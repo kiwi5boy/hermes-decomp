@@ -826,6 +826,75 @@ fn plan_env_levels(
     for _ in &selfish {
         count("shared: functions that create themselves");
     }
+    // SC0 (SELF_CREATING_SHARED_PLAN.md): each such function by its creators
+    // outside itself (not itself, nor below it): (a) one, on several scopes,
+    // copies; (b) several; (c) one, on one scope, plain recursion through an
+    // inlined helper; (d) none. Each listed under `trace` with its scopes and
+    // the parent of each, so SC1's condition can be read off real cases.
+    let below_itself = |g: u32, c: u32| -> bool {
+        let mut cur: ScopeRef = (c, None);
+        for _ in 0..64 {
+            if cur.0 == g {
+                return true;
+            }
+            match ctx
+                .scope_parents
+                .get(&cur.0)
+                .copied()
+                .or_else(|| match cur {
+                    (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),
+                    _ => None,
+                }) {
+                Some(next) => cur = next,
+                None => return false,
+            }
+        }
+        false
+    };
+    for &g in &selfish {
+        let creators = &ctx.shared_creations[&g];
+        // A creator in the same recursion is inner too: one `g` creates
+        // (mutually recursive helpers created by each other and by one outside
+        // function).
+        let (inner, outside): (Vec<_>, Vec<_>) = creators.iter().partition(|(c, _)| {
+            below_itself(g, **c)
+                || ctx
+                    .shared_creations
+                    .get(*c)
+                    .is_some_and(|cr| cr.contains_key(&g))
+        });
+        let class = match outside.as_slice() {
+            [] => "d: no outside creator",
+            [(_, s)] if s.len() == 1 => "c: one outside scope",
+            [_] => "a: one outside creator, several scopes",
+            _ => "b: several outside creators",
+        };
+        count(&format!("shared, creates itself: {class}"));
+        let parent_of = |s: &ScopeRef| -> Option<ScopeRef> {
+            match *s {
+                (f, None) => ctx.scope_parents.get(&f).copied(),
+                (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),
+            }
+        };
+        let show = |v: &[(&u32, &std::collections::BTreeSet<ScopeRef>)]| -> String {
+            v.iter()
+                .map(|(c, ss)| {
+                    let ss: Vec<String> = ss
+                        .iter()
+                        .map(|s| format!("{s:?}^{:?}", parent_of(s)))
+                        .collect();
+                    format!("F{c}: {}", ss.join(" "))
+                })
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        log::trace!(
+            target: "slots",
+            "SC0 F{g} {class}: outside [{}] inner [{}]",
+            show(&outside),
+            show(&inner)
+        );
+    }
     for g in &installed {
         if let Some(&r) = chain_parents.get(g) {
             ctx.shared_parents.insert(*g, r);
