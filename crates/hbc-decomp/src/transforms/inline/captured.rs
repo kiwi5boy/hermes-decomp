@@ -42,7 +42,10 @@ pub fn names_used_by_descendants(
 // The names each function's nested functions use for a variable of an
 // enclosing scope, the subset of `names_used_by_descendants` a declaration
 // must not shadow: a name stamped with a slot owned above the function, or an
-// unstamped name the nested function reads but never assigns. A name a nested
+// unstamped name with no identity the nested function reads but never assigns.
+// A reference carrying a register, parameter or made identity is a local of
+// the body holding it, never a capture (IDENTITY_PLAN.md A3 step 2b): a
+// capture is always an environment slot. A name a nested
 // function assigns unstamped is its own local (`const self = this` in a
 // callback), and counting it kept superagent's `Request` constructor from
 // declaring its own `self`, which then wrote the module's `root` slot.
@@ -128,6 +131,7 @@ impl Uses {
             None if write => {
                 self.unstamped_writes.insert(v.name.clone());
             }
+            None if v.local.is_some() => {}
             None => {
                 self.unstamped_reads.insert(v.name.clone());
             }
@@ -240,5 +244,40 @@ mod tests {
         assert!(used[&1].contains("set"));
         assert!(used[&2].contains("set"));
         assert!(!used.contains_key(&3));
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    use crate::ir::{LocalRef, Var};
+
+    // A nested function's read of its own register is not a read of an
+    // enclosing variable, whatever its spelling (A3 step 2b); one with no
+    // identity still is.
+    #[test]
+    fn a_nested_functions_register_is_not_an_outer_name() {
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let mut all_ir = BTreeMap::new();
+        all_ir.insert(1, vec![]);
+        all_ir.insert(
+            2,
+            vec![
+                read(Var::with_local(
+                    "x",
+                    LocalRef {
+                        function: 2,
+                        reg: 0,
+                    },
+                )),
+                read("y".into()),
+            ],
+        );
+        let parent_of = BTreeMap::from([(2, 1)]);
+        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f);
+        let names = &out[&1];
+        assert!(!names.contains("x"), "{names:?}");
+        assert!(names.contains("y"), "{names:?}");
     }
 }

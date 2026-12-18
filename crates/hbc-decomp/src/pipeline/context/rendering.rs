@@ -105,7 +105,13 @@ fn split_capture_and_local(
     // are the capture and may come first (`let tmp = self; ... self = this`).
     // The scan runs on a copy with the stamped references respelled.
     let unstamped = transforms::written_first_vars(&without_stamped(stmts, &caps));
-    let mut candidates: Vec<&String> = caps.keys().filter(|n| unstamped.contains(*n)).collect();
+    // Or, by identity (A3 step 2c): every unstamped reference of the name is a
+    // local of this body (a register or a made binding), whatever comes first.
+    let own = own_local_names(stmts);
+    let mut candidates: Vec<&String> = caps
+        .keys()
+        .filter(|n| unstamped.contains(*n) || own.contains(*n))
+        .collect();
     if candidates.is_empty() {
         return;
     }
@@ -182,6 +188,170 @@ fn split_capture_and_local(
         r.visit_statement(s);
     }
 }
+
+// The names whose unstamped references in `stmts` all carry a local identity
+// (a register or a made binding, not a parameter): the body's own variables
+// under those spellings.
+fn own_local_names(stmts: &[Statement]) -> HashSet<String> {
+    use crate::ir::{AssignTarget, Binding, Expression, Value, Var, Visitor};
+    #[derive(Default)]
+    struct V(HashMap<String, (usize, usize)>);
+    impl V {
+        fn see(&mut self, v: &Var) {
+            if v.slot.is_some() {
+                return;
+            }
+            let e = self.0.entry(v.name.clone()).or_default();
+            e.0 += 1;
+            e.1 += usize::from(v.local.is_some_and(|l| !l.is_param()));
+        }
+    }
+    impl<'a> Visitor<'a> for V {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.see(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.see(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.see(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut v = V::default();
+    for s in stmts {
+        v.visit_statement(s);
+    }
+    v.0.into_iter()
+        .filter(|(_, (n, l))| *n > 0 && n == l)
+        .map(|(name, _)| name)
+        .collect()
+}
+
+// A name a function nested in this body captures (it is in `outer`, so this
+// body must not declare it) that the body also uses for a variable of its own:
+// one name, two variables in one scope. Left as it is, the body's writes land
+// on the enclosing variable (Discord's `computeHappeningNowState` callback
+// overwrote the hook's `hasItem1`, which an arrow inside it reads). The body's
+// references, every one carrying a local identity of its own (a register or a
+// made binding, not a parameter, whose name the signature prints), take a
+// fresh name, as `split_capture_and_local` does for a capture the body itself
+// reads (IDENTITY_PLAN.md A3 step 2c). A name with any stamped reference here is
+// that function's case, and one with a reference of no identity is left alone.
+// Returns how many names were split.
+fn split_local_from_nested_capture(
+    stmts: &mut [Statement],
+    outer: &HashSet<String>,
+    params: &[String],
+) -> usize {
+    use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Var, Visitor};
+    if outer.is_empty() {
+        return 0;
+    }
+    #[derive(Default)]
+    struct Seen {
+        // name -> (references, of which a non-parameter local)
+        refs: HashMap<String, (usize, usize)>,
+    }
+    impl Seen {
+        fn see(&mut self, v: &Var) {
+            let local = v.slot.is_none() && v.local.is_some_and(|l| !l.is_param());
+            let e = self.refs.entry(v.name.clone()).or_default();
+            e.0 += 1;
+            e.1 += usize::from(local);
+        }
+    }
+    impl<'a> Visitor<'a> for Seen {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.see(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.see(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.see(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut seen = Seen::default();
+    for s in stmts.iter() {
+        seen.visit_statement(s);
+    }
+    let mut names: Vec<&String> = seen
+        .refs
+        .iter()
+        .filter(|(n, (all, local))| {
+            *all > 0 && all == local && outer.contains(*n) && !params.iter().any(|p| p == *n)
+        })
+        .map(|(n, _)| n)
+        .collect();
+    if names.is_empty() {
+        return 0;
+    }
+    names.sort();
+    let mut taken: HashSet<String> = seen.refs.keys().cloned().collect();
+    taken.extend(outer.iter().cloned());
+    taken.extend(params.iter().cloned());
+    let mut renames: HashMap<String, String> = HashMap::new();
+    for n in names {
+        let fresh = super::shared_bodies::fresh_name(n, &taken);
+        taken.insert(fresh.clone());
+        renames.insert(n.clone(), fresh);
+    }
+    struct Rename<'a>(&'a HashMap<String, String>);
+    impl Rename<'_> {
+        fn var(&self, v: &mut Var) {
+            if v.slot.is_none() && v.local.is_some() {
+                if let Some(new) = self.0.get(&v.name) {
+                    v.name = new.clone();
+                }
+            }
+        }
+    }
+    impl MutVisitor for Rename<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut r = Rename(&renames);
+    for s in stmts.iter_mut() {
+        r.visit_statement(s);
+    }
+    renames.len()
+}
+
+static NESTED_SPLITS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 impl PipelineContext {
     // The slots of a machine's scope parked in or collapsed into this function
@@ -327,8 +497,12 @@ impl PipelineContext {
             }
             fn visit_assign_target(&mut self, t: &'a AssignTarget) {
                 if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                    // A write to a parameter itself, by identity, binds to that
+                    // parameter with or without the `let`: it is no other
+                    // variable landing there (A3 step 2c).
+                    let to_a_param = v.slot.is_none() && v.local.is_some_and(|l| l.is_param());
                     for (slot, name) in self.0 {
-                        if v.name == *name || v.slot == Some(*slot) {
+                        if (v.name == *name && !to_a_param) || v.slot == Some(*slot) {
                             self.1.insert(*slot);
                         }
                     }
@@ -431,6 +605,11 @@ impl PipelineContext {
         // Precompute IPA-renamed + cleaned statements once to avoid cloning per rendering pass
         let mut prepared = self.prepare_render_bodies(file);
         crate::analysis::closure::stamps::report_identity_mix("at W17 declare");
+        log::debug!(
+            target: "slots",
+            "at W17 declare  locals split from a nested capture: {}",
+            NESTED_SPLITS.swap(0, std::sync::atomic::Ordering::Relaxed)
+        );
         let variants = self.shared_body_variants(&mut prepared);
         self.variant_origin = variants.origin;
         self.holder_variants = variants.by_holder;
@@ -683,6 +862,10 @@ impl PipelineContext {
             }
             None => ancestors.cloned().unwrap_or_default(),
         };
+        let split = split_local_from_nested_capture(stmts, &outer, params);
+        if split > 0 {
+            NESTED_SPLITS.fetch_add(split, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut own_slots = self.own_env_slot_names(func_id);
         let slot_names = self.slot_names_of(func_id);
         own_slots.extend(slot_names.iter().cloned());
@@ -1598,5 +1781,60 @@ mod retain_read_slots_tests {
         assert_eq!(ns, names(&["x"]));
         retain_read_slots(1, &[], &mut ns, &all_ir, &children, |_, _| false);
         assert!(ns.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod nested_capture_split_tests {
+    use super::split_local_from_nested_capture;
+    use crate::ir::{AssignTarget, Binding, Constant, Expression, LocalRef, Statement, Var};
+    use std::collections::HashSet;
+
+    fn assign(v: Var) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::constant(Constant::Integer(1)),
+        }
+    }
+
+    fn target(s: &Statement) -> &Var {
+        match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                ..
+            } => v,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    // A nested function captures `x`; this body's own `x` (a register) takes
+    // a fresh name, so declaring it cannot hide the capture (A3 step 2c).
+    #[test]
+    fn a_local_spelled_like_a_nested_capture_takes_a_fresh_name() {
+        let own = || {
+            Var::with_local(
+                "x",
+                LocalRef {
+                    function: 5,
+                    reg: 2,
+                },
+            )
+        };
+        let mut body = vec![assign(own()), assign(own())];
+        let outer = HashSet::from(["x".to_string()]);
+        assert_eq!(split_local_from_nested_capture(&mut body, &outer, &[]), 1);
+        assert_ne!(target(&body[0]).name, "x");
+        assert_eq!(target(&body[0]).name, target(&body[1]).name);
+
+        // Not when a reference has no identity, nor for a parameter.
+        let mut mixed = vec![assign(own()), assign("x".into())];
+        assert_eq!(split_local_from_nested_capture(&mut mixed, &outer, &[]), 0);
+        let mut param = vec![assign(Var::with_local("x", LocalRef::param(5, 0)))];
+        assert_eq!(split_local_from_nested_capture(&mut param, &outer, &[]), 0);
+        let mut named = vec![assign(own())];
+        assert_eq!(
+            split_local_from_nested_capture(&mut named, &outer, &["x".to_string()]),
+            0
+        );
     }
 }
