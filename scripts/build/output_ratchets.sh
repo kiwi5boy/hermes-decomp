@@ -7,8 +7,11 @@
 # overcount, some are held by a merge further out, so read it as a trend), and for-in
 # loops left unrecovered (`__forInKeys(`, LATER_FIXES_PLAN.md L1c). Fails on the way up.
 #
-# Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N]
+# Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N] [--only L1,L2]
 #   --bundles  also the `large` rows (each takes 10-25 minutes)
+#   --only     just these labels (the first column of the baseline), large or not:
+#              re-check the bundle a fix was aimed at without waiting on the rest.
+#              Not a gate result: a fix that moves one bundle can move another.
 #   --jobs N   measure up to N bundles at once (default $RATCHET_JOBS, else 3).
 #              Each one holds a decompile and a node heap of up to 12 GB, so
 #              memory sets the ceiling, not cores. --jobs 1 is the old serial run.
@@ -22,12 +25,15 @@ DECOMP="${DECOMP:-$ROOT/target/release/hermes-decomp}"
 BASELINE="$ROOT/scripts/build/output_baseline.tsv"
 MEASURE="$ROOT/scripts/measure"
 LARGE=0
+ONLY=
 JOBS="${RATCHET_JOBS:-3}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --bundles) LARGE=1 ;;
     --jobs) JOBS="$2"; shift ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;
+    --only) ONLY="$2"; shift ;;
+    --only=*) ONLY="${1#--only=}" ;;
   esac
   shift
 done
@@ -80,10 +86,17 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
 
 n=0
 running=0
+matched=
 while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max; do
   case "$label" in ''|'#'*) continue ;; esac
   n=$((n+1))
-  if [ "$size" = "large" ] && [ "$LARGE" -eq 0 ]; then
+  if [ -n "$ONLY" ]; then
+    case ",$ONLY," in
+      *",$label,"*) ;;
+      *) continue ;;
+    esac
+    matched="$matched,$label"
+  elif [ "$size" = "large" ] && [ "$LARGE" -eq 0 ]; then
     printf 'skip: %s (large; --bundles)\n' "$label" > "$WORK/$n.out"
     continue
   fi
@@ -102,6 +115,12 @@ done < "$BASELINE"
 wait
 
 failed=0
+if [ -n "$ONLY" ]; then
+  IFS=',' read -ra wanted <<< "$ONLY"
+  for w in "${wanted[@]}"; do
+    case "$matched," in *",$w,"*) ;; *) printf 'FAIL --only %s: no such label in %s\n' "$w" "$BASELINE"; failed=1 ;; esac
+  done
+fi
 for i in $(seq 1 "$n"); do
   [ -f "$WORK/$i.out" ] && cat "$WORK/$i.out"
   [ -f "$WORK/$i.fail" ] && failed=1

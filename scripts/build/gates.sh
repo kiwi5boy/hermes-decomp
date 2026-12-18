@@ -15,6 +15,8 @@
 #              to run; for reading a failure as it happens
 #   --nextest  run the tests with cargo-nextest (plus `cargo test --doc`, which
 #              nextest does not run)
+#   --only=L1,L2  ratchet only these bundles (labels in output_baseline.tsv); the
+#              run then ends "partial", never "all gates passed"
 #
 # Gates run in two lanes. Cargo holds one lock per profile (target/debug,
 # target/release), so the debug lane and the release lane build side by side:
@@ -43,12 +45,14 @@ QUICK=0
 BUNDLES=
 SERIAL=0
 NEXTEST=0
+ONLY=
 for arg in "$@"; do
   case "$arg" in
     --quick) QUICK=1 ;;
     --bundles) BUNDLES=--bundles ;;
     --serial) SERIAL=1 ;;
     --nextest) NEXTEST=1 ;;
+    --only=*) ONLY="${arg#--only=}" ;;
     *) printf 'gates: unknown argument %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
@@ -176,7 +180,7 @@ release_lane() {
     # A value that is wrong but defined passes the parse check; these count the
     # classes the identity work met (IDENTITY_PLAN.md §3).
     # shellcheck disable=SC2086
-    lane gate output-ratchets bash "$ROOT/scripts/build/output_ratchets.sh" $BUNDLES
+    lane gate output-ratchets bash "$ROOT/scripts/build/output_ratchets.sh" $BUNDLES ${ONLY:+--only "$ONLY"}
   fi
   wait
 }
@@ -232,7 +236,9 @@ if [ "$SERIAL" -eq 0 ]; then
 fi
 
 printf '\n'
-if [ "$failed" -eq 0 ]; then
+if [ "$failed" -eq 0 ] && [ -n "$ONLY" ]; then
+  printf 'passed, partial: ratchets ran only on %s\n' "$ONLY"
+elif [ "$failed" -eq 0 ]; then
   printf 'all gates passed\n'
 else
   printf 'at least one gate failed\n'

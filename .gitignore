@@ -83,6 +83,12 @@ THIRD_PARTY_NOTICES.md
 !/scripts/measure/*.awk
 !/scripts/measure/package.json
 !/scripts/measure/package-lock.json
+# Agent and worktree tooling (new_worktree.sh, the Claude Code hooks).
+!/scripts/dev/
+/scripts/dev/*
+!/scripts/dev/*.sh
+!/scripts/dev/*.json
+!/scripts/dev/hooks/
 # IDE / AI tooling
 .claude/
 .cursor/
