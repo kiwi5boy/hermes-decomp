@@ -33,21 +33,73 @@ run_node() { # <file>
   perl -e 'alarm 5; exec @ARGV' node "$1" 2>&1
 }
 
-run_original() { # <src.js>
-  printf '%s\n' "$SHIM" > "$TMP/o.js"
-  cat "$1" >> "$TMP/o.js"
-  run_node "$TMP/o.js"
+run_original() { # <src.js> <scratch dir>
+  printf '%s\n' "$SHIM" > "$2/o.js"
+  cat "$1" >> "$2/o.js"
+  run_node "$2/o.js"
 }
 
-run_decompiled() { # <decompiled.js>
-  printf '%s\n' "$SHIM" > "$TMP/d.js"
-  cat "$1" >> "$TMP/d.js"
+run_decompiled() { # <decompiled.js> <scratch dir>
+  printf '%s\n' "$SHIM" > "$2/d.js"
+  cat "$1" >> "$2/d.js"
   # Invoke the recovered top-level function if present.
-  printf '\ntry{ if(typeof global==="function") global(globalThis); }catch(e){ console.log("__THROW__:"+e); }\n' >> "$TMP/d.js"
-  run_node "$TMP/d.js"
+  printf '\ntry{ if(typeof global==="function") global(globalThis); }catch(e){ console.log("__THROW__:"+e); }\n' >> "$2/d.js"
+  run_node "$2/d.js"
 }
 
-total_pass=0; total_fail=0
+# Judge one snippet and print its verdict: PASS, FAIL, NO-DECOMP or JSX. Every
+# file it writes is the snippet's own (its decompiled.js and a scratch dir), so
+# snippets run side by side.
+judge() { # <expression dir> <scratch dir>
+  local edir="$1" scratch="$2" src dec hbc exp got
+  src="$edir/source.js"; dec="$edir/decompiled.js"; hbc="$edir/bytecode.hbc"
+  mkdir -p "$scratch"
+  # Regenerate decompiled.js from the current binary (unless opted out), dropping
+  # the analysis cache first so a changed decompiler is actually exercised.
+  if [ -z "${ROUNDTRIP_NO_REDECOMP:-}" ] && [ -f "$hbc" ]; then
+    rm -f "$hbc.hdcache"
+    "$DECOMP" decompile "$hbc" --output "$dec" 2>/dev/null || true
+  fi
+  if [ ! -f "$dec" ]; then
+    # No bytecode (the toolchain could not compile the snippet) is a gap. A
+    # bytecode file with no output is a decompiler that crashed or refused,
+    # and that fails the gate like a wrong output does: a stack overflow on
+    # one snippet (issue #24) hid in this column for weeks.
+    if [ -f "$hbc" ]; then echo FAIL; else echo NO-DECOMP; fi
+    return
+  fi
+  # JSX output is outside this judge, as it is for the parse check: node has
+  # no JSX. The crash guards for JSX snippets live in tests/e2e_corpus.rs.
+  if grep -qE '<[A-Z][A-Za-z0-9_.]*[ />]' "$dec" && grep -qE '/>|</[A-Z]' "$dec"; then
+    echo JSX; return
+  fi
+  exp="$(run_original "$src" "$scratch")"
+  got="$(run_decompiled "$dec" "$scratch")"
+  if [ "$exp" = "$got" ]; then echo PASS; else echo FAIL; fi
+}
+
+# Snippets run concurrently; each verdict lands in its own file and the tables
+# are written afterwards in glob order, so roundtrip.tsv reads the same as a
+# serial run. ROUNDTRIP_JOBS=1 is the serial run.
+JOBS="${ROUNDTRIP_JOBS:-$(nproc 2>/dev/null || echo 4)}"
+running=0
+for vdir in "$RN"/v*/; do
+  [ -d "$vdir" ] || continue
+  ver="$(basename "$vdir")"
+  for edir in "$vdir"expressions/*/; do
+    name="$(basename "$edir")"
+    [ -f "$edir/source.js" ] || continue
+    if [ "$running" -ge "$JOBS" ]; then
+      wait -n
+      running=$((running-1))
+    fi
+    judge "$edir" "$TMP/$ver/$name" > "$TMP/$ver.$name.verdict" &
+    running=$((running+1))
+  done
+done
+wait
+
+total_pass=0; total_fail=0; total_ran=0
 for vdir in "$RN"/v*/; do
   [ -d "$vdir" ] || continue
   ver="$(basename "$vdir")"
@@ -55,42 +107,32 @@ for vdir in "$RN"/v*/; do
   pass=0; fail=0; nodec=0; jsx=0
   for edir in "$vdir"expressions/*/; do
     name="$(basename "$edir")"
-    src="$edir/source.js"; dec="$edir/decompiled.js"; hbc="$edir/bytecode.hbc"
-    [ -f "$src" ] || continue
-    # Regenerate decompiled.js from the current binary (unless opted out), dropping
-    # the analysis cache first so a changed decompiler is actually exercised.
-    if [ -z "${ROUNDTRIP_NO_REDECOMP:-}" ] && [ -f "$hbc" ]; then
-      rm -f "$hbc.hdcache"
-      "$DECOMP" decompile "$hbc" --output "$dec" 2>/dev/null || true
-    fi
-    if [ ! -f "$dec" ]; then
-      # No bytecode (the toolchain could not compile the snippet) is a gap. A
-      # bytecode file with no output is a decompiler that crashed or refused,
-      # and that fails the gate like a wrong output does: a stack overflow on
-      # one snippet (issue #24) hid in this column for weeks.
-      if [ -f "$hbc" ]; then
-        printf '%s\tFAIL\n' "$name" >> "$tsv"; fail=$((fail+1)); continue
-      fi
-      printf '%s\tNO-DECOMP\n' "$name" >> "$tsv"; nodec=$((nodec+1)); continue
-    fi
-    # JSX output is outside this judge, as it is for the parse check: node has
-    # no JSX. The crash guards for JSX snippets live in tests/e2e_corpus.rs.
-    if grep -qE '<[A-Z][A-Za-z0-9_.]*[ />]' "$dec" && grep -qE '/>|</[A-Z]' "$dec"; then
-      printf '%s\tJSX\n' "$name" >> "$tsv"; jsx=$((jsx+1)); continue
-    fi
-    exp="$(run_original "$src")"
-    got="$(run_decompiled "$dec")"
-    if [ "$exp" = "$got" ]; then
-      printf '%s\tPASS\n' "$name" >> "$tsv"; pass=$((pass+1))
-    else
-      printf '%s\tFAIL\n' "$name" >> "$tsv"; fail=$((fail+1))
-    fi
+    [ -f "$edir/source.js" ] || continue
+    verdict="$(cat "$TMP/$ver.$name.verdict" 2>/dev/null)"
+    # A judge that died without a verdict is a failure, not a pass.
+    [ -n "$verdict" ] || verdict=FAIL
+    printf '%s\t%s\n' "$name" "$verdict" >> "$tsv"
+    case "$verdict" in
+      PASS) pass=$((pass+1)) ;;
+      FAIL) fail=$((fail+1)) ;;
+      NO-DECOMP) nodec=$((nodec+1)) ;;
+      JSX) jsx=$((jsx+1)) ;;
+    esac
   done
   printf '%-6s pass=%-3s fail=%-3s no-decomp=%-3s jsx=%-3s\n' "$ver" "$pass" "$fail" "$nodec" "$jsx"
   total_pass=$((total_pass+pass)); total_fail=$((total_fail+fail))
+  total_ran=$((total_ran+pass+fail+nodec+jsx))
 done
 
 echo "TOTAL: pass=$total_pass fail=$total_fail"
+
+# No snippet at all is a missing corpus, not a pass. examples/react-native/v*
+# is gitignored, so a fresh worktree or clone has none, and the known-failures
+# check below then reported "0 checked, all accounted for".
+if [ "$total_ran" -eq 0 ]; then
+  echo "FAIL: no corpus snippets under $RN/v*/expressions (build or copy the corpus first)"
+  exit 1
+fi
 echo "Per-version detail in v*/roundtrip.tsv; re-run corpus_report to fold into CORPUS_REPORT.md."
 
 # Compare what failed against the recorded list. The check runs both ways: a

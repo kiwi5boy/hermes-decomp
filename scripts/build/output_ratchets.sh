@@ -7,8 +7,14 @@
 # overcount, some are held by a merge further out, so read it as a trend), and for-in
 # loops left unrecovered (`__forInKeys(`, LATER_FIXES_PLAN.md L1c). Fails on the way up.
 #
-# Usage: bash scripts/build/output_ratchets.sh [--bundles]
+# Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N]
 #   --bundles  also the `large` rows (each takes 10-25 minutes)
+#   --jobs N   measure up to N bundles at once (default $RATCHET_JOBS, else 3).
+#              Each one holds a decompile and a node heap of up to 12 GB, so
+#              memory sets the ceiling, not cores. --jobs 1 is the old serial run.
+#
+# Rows run concurrently but print in baseline order, one line each, so the
+# output reads the same whatever the job count.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -16,27 +22,32 @@ DECOMP="${DECOMP:-$ROOT/target/release/hermes-decomp}"
 BASELINE="$ROOT/scripts/build/output_baseline.tsv"
 MEASURE="$ROOT/scripts/measure"
 LARGE=0
-[ "${1:-}" = "--bundles" ] && LARGE=1
-failed=0
+JOBS="${RATCHET_JOBS:-3}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --bundles) LARGE=1 ;;
+    --jobs) JOBS="$2"; shift ;;
+    --jobs=*) JOBS="${1#--jobs=}" ;;
+  esac
+  shift
+done
+case "$JOBS" in ''|*[!0-9]*|0) printf 'ratchets: --jobs wants a positive number, got %s\n' "$JOBS" >&2; exit 2 ;; esac
 
 if [ ! -d "$MEASURE/node_modules" ]; then
   printf 'skip: %s has no node_modules (npm ci there)\n' "$MEASURE"
   exit 0
 fi
 
-while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max; do
-  case "$label" in ''|'#'*) continue ;; esac
-  if [ "$size" = "large" ] && [ "$LARGE" -eq 0 ]; then
-    printf 'skip: %s (large; --bundles)\n' "$label"
-    continue
-  fi
-  case "$bundle" in /*|[A-Za-z]:/*) path="$bundle" ;; *) path="$ROOT/$bundle" ;; esac
-  if [ ! -f "$path" ]; then
-    printf 'skip: %s is not on this machine\n' "$label"
-    continue
-  fi
-  out="$(mktemp -t ratchet_XXXXXX).js"
-  trace="$(mktemp -t ratchet_XXXXXX).txt"
+WORK="$(mktemp -d -t ratchets_XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Measure one row. Writes its report to $WORK/<n>.out and, when the row fails,
+# touches $WORK/<n>.fail. Nothing it does is shared with another row: its own
+# temp files, and --no-cache so no .hdcache is written beside the bundle.
+measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max>
+  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8"
+  local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace"
+  local lost parse consts raw enum status
   RUST_LOG=structure=trace "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   lost=$(grep -ac 'lost block' "$trace")
   rm -f "$trace"
@@ -49,19 +60,50 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
   enum_max=${enum_max:-0}
   rm -f "$out"
   if [ -z "$parse" ] || [ -z "$consts" ]; then
-    printf 'FAIL %s: could not measure\n' "$label"
-    failed=1
-    continue
+    printf 'FAIL %s: could not measure\n' "$label" > "$res"
+    : > "$WORK/$n.fail"
+    return
   fi
   status=OK
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ]; then
     status=FAIL
-    failed=1
+    : > "$WORK/$n.fail"
   fi
-  printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s)\n' \
-    "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max"
-  if [ "$status" = OK ] && { [ "$parse" -lt "$parse_max" ] || [ "$consts" -lt "$consts_max" ] || [ "$raw" -lt "$raw_max" ] || [ "$lost" -lt "$lost_max" ] || [ "$enum" -lt "$enum_max" ]; }; then
-    printf '     below the ceiling: lower it in %s\n' "$BASELINE"
+  {
+    printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s)\n' \
+      "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max"
+    if [ "$status" = OK ] && { [ "$parse" -lt "$parse_max" ] || [ "$consts" -lt "$consts_max" ] || [ "$raw" -lt "$raw_max" ] || [ "$lost" -lt "$lost_max" ] || [ "$enum" -lt "$enum_max" ]; }; then
+      printf '     below the ceiling: lower it in %s\n' "$BASELINE"
+    fi
+  } > "$res"
+}
+
+n=0
+running=0
+while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max; do
+  case "$label" in ''|'#'*) continue ;; esac
+  n=$((n+1))
+  if [ "$size" = "large" ] && [ "$LARGE" -eq 0 ]; then
+    printf 'skip: %s (large; --bundles)\n' "$label" > "$WORK/$n.out"
+    continue
   fi
+  case "$bundle" in /*|[A-Za-z]:/*) path="$bundle" ;; *) path="$ROOT/$bundle" ;; esac
+  if [ ! -f "$path" ]; then
+    printf 'skip: %s is not on this machine\n' "$label" > "$WORK/$n.out"
+    continue
+  fi
+  if [ "$running" -ge "$JOBS" ]; then
+    wait -n
+    running=$((running-1))
+  fi
+  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" &
+  running=$((running+1))
 done < "$BASELINE"
+wait
+
+failed=0
+for i in $(seq 1 "$n"); do
+  [ -f "$WORK/$i.out" ] && cat "$WORK/$i.out"
+  [ -f "$WORK/$i.fail" ] && failed=1
+done
 exit "$failed"
