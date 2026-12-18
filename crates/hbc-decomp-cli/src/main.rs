@@ -464,13 +464,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Xref {
             input,
             query,
+            all,
             kind,
+            exact,
             format: format_args,
             json,
         } => {
             let file = load_file(&input, &format_args)?;
             let format = load_format(&file, format_args.format_version)?;
-            commands::xref_cmd::run_xref(&file, &format, &query, kind, json)?;
+            if all {
+                commands::xref_cmd::run_xref_all(&file, &format, json)?;
+            } else {
+                let query = query.unwrap_or_default();
+                commands::xref_cmd::run_xref(&file, &format, &query, kind, exact, json)?;
+            }
         }
         Command::BinDiff {
             input1,

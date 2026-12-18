@@ -52,7 +52,7 @@ Each HTTP connection gets its own isolated session.
 | `decompile_module` | One Metro module as ESM |
 | `get_ir_json` | Structured JSON IR |
 | `disassemble` | Raw bytecode disassembly |
-| `xref_search` | Cross-references to a string or function id; pages with `limit` / `offset` |
+| `xref_search` | Cross-references to a string (instruction operands, literal buffers, string-switch cases, function names; `exact` for one entry) or function id; pages with `limit` / `offset` |
 | `list_modules` | Metro modules (names + export counts) |
 | `module_deps` | Module dependency tree |
 | `module_exports` | Export names → function IDs |

@@ -249,11 +249,19 @@ pub enum Command {
         /// Path to the .hbc file or .bundle.
         input: PathBuf,
         /// String literal or function ID to search for.
-        #[arg(long)]
-        query: String,
+        #[arg(long, required_unless_present = "all")]
+        query: Option<String>,
+        /// List every reader of every string (no query). With `--json`, one
+        /// row per reader, each carrying its string id.
+        #[arg(long, conflicts_with_all = ["query", "exact"])]
+        all: bool,
         /// What `query` refers to: string | function.
         #[arg(long, value_enum, default_value = "string")]
         kind: XrefKind,
+        /// Match the string exactly (case included) instead of as a
+        /// case-insensitive substring.
+        #[arg(long)]
+        exact: bool,
         /// Emit JSON instead of the text report.
         #[arg(long)]
         json: bool,

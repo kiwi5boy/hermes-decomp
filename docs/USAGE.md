@@ -55,6 +55,13 @@ Useful options: `--deep`, `--stable`, `--resolve-closures`,
 `--exclude-module-name`, `--from-module`, `--module-depth`, `--no-cache`,
 `--cascade <artifact.json>` (see **Cascade** below).
 
+`--function N` (text) is a fast, single-function preview: it skips the
+whole-program stages, so captured variables print as `closure_<level>_<slot>`,
+module imports are not named and nested bodies are not rendered. To read a
+function as the full output prints it, decompile its module (`--modules <id>`;
+the `.hdcache` makes repeat runs fast). `--function N --json` already takes the
+function from the whole-program IR.
+
 `--deep` runs extra passes of inter-procedural and closure naming, so more
 parameters recover a real name instead of `argN`. It is slower and never
 overwrites a name already found, so the default output stays a subset of it.
@@ -82,6 +89,8 @@ hermes-decomp bin-diff v1.hbc v2.hbc            # --diff-code
 hermes-decomp xref app.hbc --query "loginWithToken"
 hermes-decomp xref app.hbc --query 42 --kind function
 hermes-decomp xref app.hbc --query "loginWithToken" --json
+hermes-decomp xref app.hbc --query "Compliance" --exact   # this entry only, case included
+hermes-decomp xref app.hbc --all --json                   # every reader of every string
 
 hermes-decomp graphviz app.hbc --function 5 --open
 hermes-decomp callgraph app.hbc
@@ -101,6 +110,15 @@ hermes-decomp dump app.hbc --kind obj-shapes --json
 hermes-decomp closures app.hbc --function 5
 hermes-decomp debug app.hbc --vars    # also --scopes, --callees
 ```
+
+`xref` on a string lists every reader of the matching entries, each tagged with how it
+reads it: `operand` (an instruction's string operand), `object-key` / `object-value` (an
+object literal built from the shape table and literal buffers, which is where most UI text
+lives from HBC 97 on), `array-element`, `switch-case` (a `StringSwitchImm` case label) and
+`function-name`. So "nothing else reads this entry" can be answered from the listing. On a
+function id it lists the instructions that create it (`creates`: closures, generators, async
+closures, classes) or call it (`calls-direct`), and no other numeric operand. Without
+`--exact` the query is a case-insensitive substring.
 
 `--json` gives a machine-readable report instead of text on `xref`, `bin-diff`,
 `callgraph`, `modules`, `deps`, `closures`, `dump`, `secrets` and `decompile`

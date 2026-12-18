@@ -79,4 +79,20 @@ impl BytecodeFile {
     pub fn read_value_buffer_series(&self, offset: u32, count: u32) -> Result<Vec<LiteralValue>> {
         helpers::read_value_buffer_series(self, offset, count)
     }
+
+    /// The string id of each element of an array-buffer series (`None` for a
+    /// non-string element). Same buffer and walk as `read_array_buffer_series`.
+    pub fn array_buffer_string_ids(&self, offset: u32, count: u32) -> Result<Vec<Option<u32>>> {
+        helpers::array_buffer_string_ids(self, offset, count)
+    }
+
+    /// The string id of each key of an object-key series.
+    pub fn key_buffer_string_ids(&self, offset: u32, count: u32) -> Result<Vec<Option<u32>>> {
+        helpers::key_buffer_string_ids(self, offset, count)
+    }
+
+    /// The string id of each element of an object-value series.
+    pub fn value_buffer_string_ids(&self, offset: u32, count: u32) -> Result<Vec<Option<u32>>> {
+        helpers::value_buffer_string_ids(self, offset, count)
+    }
 }

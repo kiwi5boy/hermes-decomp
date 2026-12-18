@@ -257,7 +257,12 @@ impl HermesService {
                     .map_err(|_| McpError::invalid_params("Invalid function ID", None))?;
                 hbc_decomp::analysis::find_function_refs(file, format, fid)
             } else {
-                hbc_decomp::analysis::find_string_xrefs(file, format, &params.query)
+                let mode = if params.exact {
+                    hbc_decomp::analysis::StringMatch::Exact
+                } else {
+                    hbc_decomp::analysis::StringMatch::Substring
+                };
+                hbc_decomp::analysis::find_string_xrefs_matching(file, format, &params.query, mode)
             };
 
             // A hot string in a large bundle can have thousands of xrefs; take a
@@ -283,8 +288,16 @@ impl HermesService {
                     .map(|e| e.value.as_str())
                     .unwrap_or("<anonymous>");
                 output.push_str(&format!(
-                    "  Function {} ({}) at offset {:04x}: {}\n",
-                    xref.function_id, name, xref.offset, xref.opcode
+                    "  Function {} ({}) at offset {:04x}: {} [{}]{}\n",
+                    xref.function_id,
+                    name,
+                    xref.offset,
+                    xref.opcode,
+                    xref.via.as_str(),
+                    xref.string_id
+                        .and_then(|id| file.string_at(id))
+                        .map(|e| format!(" {:?}", e.value))
+                        .unwrap_or_default()
                 ));
             }
             text_result(output)

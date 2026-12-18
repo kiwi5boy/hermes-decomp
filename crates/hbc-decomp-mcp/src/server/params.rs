@@ -112,6 +112,11 @@ pub struct XrefParams {
     )]
     #[serde(default)]
     pub offset: usize,
+    #[schemars(
+        description = "Match the string exactly (case included) instead of as a case-insensitive substring (default: false)"
+    )]
+    #[serde(default)]
+    pub exact: bool,
 }
 
 fn default_string() -> String {

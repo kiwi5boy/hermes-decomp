@@ -19,4 +19,7 @@ pub use naming::{
     RegisterRole,
 };
 pub use structure::{Structure, StructureAnalysis};
-pub use xref::{find_function_refs, find_string_xrefs, XrefResult};
+pub use xref::{
+    find_function_refs, find_string_id_readers, find_string_xrefs, find_string_xrefs_matching,
+    matching_string_ids, StringMatch, XrefResult, XrefVia,
+};

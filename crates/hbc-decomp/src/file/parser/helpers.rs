@@ -1,4 +1,4 @@
-use super::buffer::read_buffer_series;
+use super::buffer::{read_buffer_series, read_buffer_string_ids};
 use crate::error::Result;
 use crate::file::{BytecodeFile, LiteralValue};
 
@@ -119,11 +119,7 @@ pub fn read_array_buffer_series(
     offset: u32,
     count: u32,
 ) -> Result<Vec<LiteralValue>> {
-    if !file.array_buffer.is_empty() {
-        read_buffer_series(file, &file.array_buffer, offset, count)
-    } else {
-        read_buffer_series(file, &file.literal_value_buffer, offset, count)
-    }
+    read_buffer_series(file, array_buffer(file), offset, count)
 }
 
 pub fn read_key_buffer_series(
@@ -139,11 +135,49 @@ pub fn read_value_buffer_series(
     offset: u32,
     count: u32,
 ) -> Result<Vec<LiteralValue>> {
-    if !file.obj_value_buffer.is_empty() {
-        read_buffer_series(file, &file.obj_value_buffer, offset, count)
+    read_buffer_series(file, value_buffer(file), offset, count)
+}
+
+// The literal buffer each kind of series is read from, shared by the value and
+// the string-id readers so the two can never disagree about it.
+fn array_buffer(file: &BytecodeFile) -> &[u8] {
+    if !file.array_buffer.is_empty() {
+        &file.array_buffer
     } else {
-        read_buffer_series(file, &file.literal_value_buffer, offset, count)
+        &file.literal_value_buffer
     }
+}
+
+fn value_buffer(file: &BytecodeFile) -> &[u8] {
+    if !file.obj_value_buffer.is_empty() {
+        &file.obj_value_buffer
+    } else {
+        &file.literal_value_buffer
+    }
+}
+
+pub fn array_buffer_string_ids(
+    file: &BytecodeFile,
+    offset: u32,
+    count: u32,
+) -> Result<Vec<Option<u32>>> {
+    read_buffer_string_ids(file, array_buffer(file), offset, count)
+}
+
+pub fn key_buffer_string_ids(
+    file: &BytecodeFile,
+    offset: u32,
+    count: u32,
+) -> Result<Vec<Option<u32>>> {
+    read_buffer_string_ids(file, &file.obj_key_buffer, offset, count)
+}
+
+pub fn value_buffer_string_ids(
+    file: &BytecodeFile,
+    offset: u32,
+    count: u32,
+) -> Result<Vec<Option<u32>>> {
+    read_buffer_string_ids(file, value_buffer(file), offset, count)
 }
 
 #[cfg(test)]

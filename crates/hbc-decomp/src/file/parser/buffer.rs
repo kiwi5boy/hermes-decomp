@@ -134,9 +134,88 @@ fn read_buffer_value(
     })
 }
 
+// The string ids a literal-buffer series holds, one entry per element: `Some(id)`
+// for a string element, `None` for any other. The same walk as
+// `read_buffer_series`, but the id is kept instead of being resolved to text, so a
+// caller can tell which exact string-table entry an element reads (`xref`).
+pub fn read_buffer_string_ids(
+    file: &BytecodeFile,
+    buffer: &[u8],
+    offset: u32,
+    count: u32,
+) -> Result<Vec<Option<u32>>> {
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    if offset as usize >= buffer.len() {
+        return Err(Error::Parse(format!(
+            "buffer offset out of range: {} >= {}",
+            offset,
+            buffer.len()
+        )));
+    }
+
+    let mut reader = ByteReader::new(&buffer[offset as usize..]);
+    let mut ids = Vec::with_capacity(reader.capacity_hint(count as usize));
+
+    while ids.len() < count as usize {
+        let (tag, length) = read_buffer_tag(&mut reader, file.header.version)?;
+        if length == 0 {
+            continue;
+        }
+        for _ in 0..length {
+            let id = match tag {
+                DataBufferTag::ShortString => Some(reader.read_u16()? as u32),
+                DataBufferTag::LongString => Some(reader.read_u32()?),
+                DataBufferTag::ByteString => Some(reader.read_u8()? as u32),
+                DataBufferTag::Number => {
+                    reader.read_f64()?;
+                    None
+                }
+                DataBufferTag::Integer => {
+                    reader.read_i32()?;
+                    None
+                }
+                DataBufferTag::Null
+                | DataBufferTag::True
+                | DataBufferTag::False
+                | DataBufferTag::Undefined => None,
+            };
+            ids.push(id);
+            if ids.len() == count as usize {
+                break;
+            }
+        }
+    }
+
+    Ok(ids)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn string_ids_keep_the_id_and_skip_other_payloads() {
+        let bytes = crate::create_minimal(&crate::CreateOptions {
+            version: 96,
+            strings: vec!["global".into(), "a".into(), "b".into()],
+            ..Default::default()
+        })
+        .unwrap();
+        let file = BytecodeFile::parse_auto(&bytes).unwrap();
+        // Two short strings (ids 2, 1), an integer, a number, `true`, a byte string (id 0).
+        let mut buf = vec![0x52u8, 2, 0, 1, 0, 0x71];
+        buf.extend_from_slice(&7i32.to_le_bytes());
+        buf.push(0x31);
+        buf.extend_from_slice(&1.5f64.to_le_bytes());
+        buf.extend_from_slice(&[0x11, 0x61, 0]);
+        let ids = read_buffer_string_ids(&file, &buf, 0, 6).unwrap();
+        assert_eq!(ids, vec![Some(2), Some(1), None, None, None, Some(0)]);
+        // The value reader walks the same stream to the same place.
+        let vals = read_buffer_series(&file, &buf, 0, 6).unwrap();
+        assert!(matches!(&vals[5], LiteralValue::String(s) if s == "global"));
+    }
 
     #[test]
     fn tag_six_is_undefined_from_hbc_98() {
