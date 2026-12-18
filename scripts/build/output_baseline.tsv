@@ -19,6 +19,13 @@
 # 281 functions before and after; the machines sit in code that prints a different number of times.
 # 2026-11-01, G3d: Expensify raw 326 to 332. Module 1039's tail, 3 raw machines,
 # now prints on all 3 paths where it printed on one. None newly refused.
-equinox-11.43.0	quick	C:/apks/equinox/com.equinoxfitness.equinox_11.43.0/hermes_bundle/assets/index.android.bundle.backup	0	1	0	10284	6
-expensify-9.5.14-3	large	C:/apks/expensify/org.me.mobiexpensifyg_9.5.14-3/hermes_bundle/assets/index.android.bundle.backup	0	1	274	9918	74
-discord-350.8	large	C:/apks/discord/com.discord_350.8/hermes_bundle/assets/index.android.bundle.backup	0	0	452	7700	40
+# 2026-12-18: the bundles moved to C:/apks/bench, copies outside the app folders that version
+# bumps prune (equinox 11.43.0 was pruned, so the quick row had been skipped silently). Equinox
+# is now 11.48.0 (v96) and CoachRX 2.1.233 (v99, Modern layout) joins as a quick row: the first
+# v99 bundle gated. Its ceilings are what 43ba228 and 3e1e333 both produce (17 unparsable, 695
+# raw machines: HBC 99 generator machines are not lifted yet). CoachRX 2.1.230 (v96) is large.
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	10480	6
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	17	1	695	2391	23
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2036	5
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	274	9918	74
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	452	7700	40
