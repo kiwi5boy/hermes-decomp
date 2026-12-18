@@ -37,6 +37,21 @@ suspend block to the resume block of the label it stores. Rewriting that edge as
 statement followed by a jump, and dropping the dispatch, gives an ordinary function CFG, and
 the existing structurer recovers the `if`s and loops around the yields.
 
+### Census on HBC 99 (2026-12-18, CoachRX 2.1.233)
+
+The first v99 bundle gated leaves 695 machines raw (Expensify 274, Discord 452, both v98).
+`RUST_LOG=genlift=trace`: of 1,787 machines, 861 lift (854 async, 7 generators). The
+statement lifter's refusals: 516 "unparsable case, suspend under no return", 318 "machine left
+in the lift", 239 "suspend under if", 194 "two terminal cases with content", 54 "suspend under
+straight", 6 "no terminal case". The CFG reading (G2) refuses 547 as "protocol: code in front"
+and reads 183 that agree, 174 the lifter refuses.
+
+"Code in front" is not new to v99: the blocks before the action test hold slot initialisers
+(`slot = undefined`, 3,346 statements), register loads from slots, and, on a resume label inside
+a `for...of`, the iterator's `.return()` on the protocol's return side. v99 emits the same
+machine shape as v98, so this is this plan's open coverage (G3b and the protocol reading), not a
+v99 regression; the 695 is the ratchet's ceiling until it moves.
+
 ## 2. Goal and non-goals
 
 Goal: a machine whose cases form a graph through label stores lifts, whatever control flow
