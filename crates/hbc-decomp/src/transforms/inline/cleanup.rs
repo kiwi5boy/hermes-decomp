@@ -91,9 +91,102 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
         }
     });
     if !dropped.is_empty() {
+        drop_slot_initialisers(&mut result, &dropped);
         stamp_merged(&mut result, &dropped);
     }
     result
+}
+
+// HBC 99 stores `undefined` into a captured variable's environment slot before
+// the code that computes it, then copies the computed local in:
+//
+//   mode = arg0.mode; if (mode === undefined) mode = null;   // local
+//   <slot mode> = undefined;                                 // initialiser
+//   if (!mode) mode = useSelector(selectMode);               // local
+//   <slot mode> = mode;                                      // copy, dropped above
+//
+// Merging the local into the slot (`stamp_merged`) makes the initialiser a write
+// of the one variable, which then clobbers the local: `if (!mode)` always took
+// the selector (CoachRX TopbarApp). The initialiser stores what the slot
+// already holds when the slot is the merged local's own function's (the body
+// that created the environment at entry), it is that body's first store to the
+// slot as a slot (a `local` write is the register's, not yet the environment's),
+// it is at the top level (run once), and no function is created before it (an
+// earlier closure, if called, could have stored to the slot). There it moves
+// to the start of the body, where it stores what the slot holds just the same
+// and no longer lands after the local's writes. Moved, not dropped: it is the
+// write at the top the declaration pass hangs the variable's `let` on, and a
+// closure made after a block that first writes the variable reads it
+// (CoachRX `rrwebWrapped5` read a `replaceSync` declared inside an `if`).
+// Anywhere else it is left, and the merge with it.
+fn drop_slot_initialisers(
+    stmts: &mut Vec<Statement>,
+    dropped: &[(String, crate::ir::SlotRef, Option<crate::ir::LocalRef>)],
+) {
+    use crate::ir::Visitor;
+    // Does a statement store to `slot` as a slot, or create a function?
+    struct Scan<'s> {
+        slot: &'s crate::ir::SlotRef,
+        stores: bool,
+        creates: bool,
+    }
+    impl<'a> Visitor<'a> for Scan<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.stores |= v.slot.as_ref() == Some(self.slot) && v.local.is_none();
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name, .. } => {
+                    self.stores |= name.slot.as_ref() == Some(self.slot) && name.local.is_none();
+                }
+                Statement::Class { .. } => self.creates = true,
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if matches!(e, Expression::Function { .. }) {
+                self.creates = true;
+            }
+            self.walk_expression(e);
+        }
+    }
+    for (_, slot, local) in dropped {
+        if local.is_none_or(|l| l.function != slot.owner) {
+            continue;
+        }
+        let mut k = None;
+        for (i, s) in stmts.iter().enumerate() {
+            let mut scan = Scan {
+                slot,
+                stores: false,
+                creates: false,
+            };
+            scan.visit_statement(s);
+            if scan.stores {
+                k = Some(i);
+                break;
+            }
+            if scan.creates {
+                break;
+            }
+        }
+        let Some(k) = k else { continue };
+        let is_initialiser = matches!(
+            &stmts[k],
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            } if v.slot.as_ref() == Some(slot) && v.local.is_none() && is_undefined_expr(value)
+        );
+        if is_initialiser {
+            let init = stmts.remove(k);
+            stmts.insert(0, init);
+        }
+    }
 }
 
 fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
@@ -503,6 +596,52 @@ mod tests {
             })
             .collect();
         assert_eq!(slots, vec![Some(slot), None, Some(slot)], "{out:?}");
+    }
+
+    // HBC 99: `<slot> = undefined` sits between the local's writes and the copy
+    // `<slot> = mode`. Once the copy merges the local into the slot, the
+    // initialiser would clobber it; as the function's first write to its own
+    // slot it moves to the top. In another function's slot it stays (and so does the
+    // meaning: the merge is the existing behaviour there).
+    #[test]
+    fn a_merge_moves_the_slots_initialiser_to_the_top() {
+        let run = |owner: u32| {
+            let slot = crate::ir::SlotRef { owner, slot: 5 };
+            let stamped = || crate::ir::Var::with_slot("mode", Some(slot));
+            cleanup_noise(vec![
+                assign(local("mode", 1), Expression::Value(Value::Parameter(0))),
+                assign(
+                    stamped(),
+                    Expression::Value(Value::Constant(Constant::Undefined)),
+                ),
+                Statement::If {
+                    condition: read(local("mode", 1)),
+                    then_body: vec![assign(
+                        local("mode", 1),
+                        Expression::Value(Value::Constant(Constant::Null)),
+                    )],
+                    else_body: vec![],
+                },
+                assign(stamped(), read(local("mode", 1))),
+                Statement::Return(Some(read(local("mode", 1)))),
+            ])
+        };
+        let is_init = |s: &Statement| {
+            matches!(
+                s,
+                Statement::Assign {
+                    value: Expression::Value(Value::Constant(Constant::Undefined)),
+                    ..
+                }
+            )
+        };
+        let own = run(7);
+        assert_eq!(own.len(), 4, "{own:?}");
+        assert!(is_init(&own[0]), "{own:?}");
+        assert!(!own[1..].iter().any(is_init), "{own:?}");
+        let other = run(3);
+        assert_eq!(other.len(), 4, "{other:?}");
+        assert!(is_init(&other[1]), "{other:?}");
     }
 
     #[test]

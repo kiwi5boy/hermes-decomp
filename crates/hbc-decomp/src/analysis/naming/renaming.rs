@@ -503,6 +503,44 @@ fn rename_variables_in_target(target: &mut AssignTarget, renames: &BTreeMap<Stri
             rename_variables_in_expr(object, renames);
             rename_variables_in_expr(key, renames);
         }
+        // A destructuring's bindings are writes like any other: skipping them
+        // renamed a slot's readers but left its writer, and CoachRX TopbarApp
+        // stored `{ navigation: closure_0 } = arg0` while the nested `onPress`
+        // read `navigation.goBack()` -- a different, never-assigned variable.
+        AssignTarget::DestructuringObject(props) => {
+            for (_, t, def) in props {
+                rename_variables_in_target(t, renames);
+                if let Some(d) = def {
+                    rename_variables_in_expr(d, renames);
+                }
+            }
+        }
+        AssignTarget::DestructuringObjectRest { properties, rest } => {
+            for (_, t, def) in properties {
+                rename_variables_in_target(t, renames);
+                if let Some(d) = def {
+                    rename_variables_in_expr(d, renames);
+                }
+            }
+            rename_variables_in_target(rest, renames);
+        }
+        AssignTarget::DestructuringArray(elements) => {
+            for (t, def) in elements.iter_mut().flatten() {
+                rename_variables_in_target(t, renames);
+                if let Some(d) = def {
+                    rename_variables_in_expr(d, renames);
+                }
+            }
+        }
+        AssignTarget::DestructuringArrayRest { elements, rest } => {
+            for (t, def) in elements.iter_mut().flatten() {
+                rename_variables_in_target(t, renames);
+                if let Some(d) = def {
+                    rename_variables_in_expr(d, renames);
+                }
+            }
+            rename_variables_in_target(rest, renames);
+        }
         _ => {}
     }
 }
@@ -566,5 +604,44 @@ fn rename_variables_in_expr(expr: &mut Expression, renames: &BTreeMap<String, St
             rename_variables_in_expr(value, renames);
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bind(name: &str) -> AssignTarget {
+        AssignTarget::Binding(Binding::Variable(name.into()))
+    }
+
+    // `({ navigation: closure_0, rightIcon } = arg0)`: the slot's writer is a
+    // destructuring binding, and it is renamed with the slot's readers.
+    #[test]
+    fn destructuring_bindings_are_renamed() {
+        let mut stmts = vec![Statement::Assign {
+            target: AssignTarget::DestructuringObject(vec![
+                ("navigation".into(), bind("closure_0"), None),
+                ("rightIcon".into(), bind("rightIcon"), None),
+            ]),
+            value: Expression::Value(Value::Parameter(0)),
+        }];
+        let renames = BTreeMap::from([("closure_0".to_string(), "navigation".to_string())]);
+        rename_variables_in_stmts(&mut stmts, &renames);
+        let Statement::Assign {
+            target: AssignTarget::DestructuringObject(props),
+            ..
+        } = &stmts[0]
+        else {
+            unreachable!()
+        };
+        let names: Vec<String> = props
+            .iter()
+            .map(|(_, t, _)| match t {
+                AssignTarget::Binding(Binding::Variable(v)) => v.name.clone(),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(names, ["navigation", "rightIcon"]);
     }
 }

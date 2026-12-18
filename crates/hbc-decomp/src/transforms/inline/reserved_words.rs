@@ -181,6 +181,44 @@ fn rename_reserved_in_target(target: &mut AssignTarget) {
             rename_reserved_in_expr(object);
             rename_reserved_in_expr(key);
         }
+        // A pattern's bindings are names like any other: left as `var`, jQuery's
+        // `({ $: var } = self)` was hoisted as `var` beside the slot's `_var`,
+        // and both printed as `let _var;`.
+        AssignTarget::DestructuringObject(props) => {
+            for (_, t, def) in props {
+                rename_reserved_in_target(t);
+                if let Some(d) = def {
+                    rename_reserved_in_expr(d);
+                }
+            }
+        }
+        AssignTarget::DestructuringObjectRest { properties, rest } => {
+            for (_, t, def) in properties {
+                rename_reserved_in_target(t);
+                if let Some(d) = def {
+                    rename_reserved_in_expr(d);
+                }
+            }
+            rename_reserved_in_target(rest);
+        }
+        AssignTarget::DestructuringArray(elements) => {
+            for (t, def) in elements.iter_mut().flatten() {
+                rename_reserved_in_target(t);
+                if let Some(d) = def {
+                    rename_reserved_in_expr(d);
+                }
+            }
+        }
+        AssignTarget::DestructuringArrayRest { elements, rest } => {
+            for (t, def) in elements.iter_mut().flatten() {
+                rename_reserved_in_target(t);
+                if let Some(d) = def {
+                    rename_reserved_in_expr(d);
+                }
+            }
+            rename_reserved_in_target(rest);
+        }
+        AssignTarget::Rest(inner) => rename_reserved_in_target(inner),
         _ => {}
     }
 }
@@ -326,6 +364,30 @@ pub fn make_sanitized_names_distinct(stmts: &mut [Statement]) {
 #[cfg(test)]
 mod sanitized_names_tests {
     use super::*;
+
+    #[test]
+    fn a_reserved_pattern_binding_is_renamed() {
+        let mut stmts = vec![Statement::Assign {
+            target: AssignTarget::DestructuringObject(vec![(
+                "$".into(),
+                AssignTarget::Binding(Binding::Variable("var".into())),
+                None,
+            )]),
+            value: Expression::Value(crate::ir::Value::Parameter(0)),
+        }];
+        rename_reserved_words(&mut stmts);
+        let Statement::Assign {
+            target: AssignTarget::DestructuringObject(props),
+            ..
+        } = &stmts[0]
+        else {
+            unreachable!()
+        };
+        assert!(
+            matches!(&props[0].1, AssignTarget::Binding(Binding::Variable(v)) if v.name == "_var"),
+            "{props:?}"
+        );
+    }
 
     #[test]
     fn a_hyphenated_name_no_longer_prints_as_an_existing_one() {
