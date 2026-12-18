@@ -88,6 +88,69 @@ fn mentions_hermes_internal(e: &Expression) -> bool {
 // - For variable callees (not Member): strip args[0] if non-trivial
 // - For explicit .call (callee is Member with prop "call"): strip args[0] (function self-ref)
 // - Keep args[0] only when it's needed (already undefined/global -> keep as-is for consistency)
+// Give a call through an environment slot that holds a private method
+// (`function #m`, as the closure context recorded the slot's value) the
+// method's name, so `strip_hermes_this` keeps its receiver: a body built before
+// slot naming calls it through a placeholder (`closure_1_27(self)`).
+pub fn name_private_method_callees(
+    stmts: &mut [Statement],
+    closure_ctx: Option<&crate::analysis::ClosureContext>,
+    function: u32,
+) {
+    use crate::analysis::closure::ClosureSlotValue;
+    use crate::ir::MutVisitor;
+    let Some(ctx) = closure_ctx else { return };
+    struct N<'c>(&'c crate::analysis::ClosureContext, u32);
+    impl MutVisitor for N<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Call { callee, .. } = e {
+                if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) =
+                    callee.as_mut()
+                {
+                    // The stamp where there is one; else what the bake recorded
+                    // for the placeholder, or its spelling (`closure_1_27`).
+                    let at = v.slot.map(|s| (s.owner, s.slot)).or_else(|| {
+                        self.0.resolve_baked(self.1, &v.name).or_else(|| {
+                            let p = crate::ir::placeholder::parse(&v.name)?;
+                            if p.variant.is_some() {
+                                return None;
+                            }
+                            Some((self.0.slot_owner(self.1, p.level)?, p.slot))
+                        })
+                    });
+                    let held = at.and_then(|at| {
+                        self.0.private_methods.get(&at).cloned().or_else(|| {
+                            match self
+                                .0
+                                .function_closures
+                                .get(&at.0)
+                                .and_then(|info| info.slots.get(&at.1))
+                            {
+                                Some(ClosureSlotValue::Function { name: Some(n), .. })
+                                    if n.starts_with('#') =>
+                                {
+                                    Some(n.clone())
+                                }
+                                _ => None,
+                            }
+                        })
+                    });
+                    if let Some(n) = held {
+                        if !v.name.starts_with('#') {
+                            v.name = n;
+                        }
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut n = N(ctx, function);
+    for s in stmts.iter_mut() {
+        n.visit_statement(s);
+    }
+}
+
 pub fn strip_hermes_this(stmts: &mut [Statement]) {
     keep_method_receivers(stmts);
     strip_list(stmts);
@@ -340,6 +403,26 @@ fn strip_this_in_expr(expr: &mut Expression) {
             if matches!(arguments.first(), Some(Expression::Spread(_))) {
                 return;
             }
+            // A private method (`#m() {}`) is compiled to a closure called
+            // with the instance as its receiver; dropped like a plain call's,
+            // `this.#m()` printed as `#m()`, with no `this` inside. The
+            // receiver is the object the method is read off.
+            if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) =
+                callee.as_ref()
+            {
+                if crate::ir::expr::display::private_field_name(callee).is_some() {
+                    let name = v.clone();
+                    let receiver = arguments.remove(0);
+                    **callee = Expression::Member {
+                        object: Box::new(receiver),
+                        property: PropertyKey::Computed(Box::new(Expression::Value(
+                            Value::Binding(crate::ir::Binding::Variable(name)),
+                        ))),
+                        optional: false,
+                    };
+                    return;
+                }
+            }
             let first = &arguments[0];
             let should_strip = if let Expression::Member {
                 object, property, ..
@@ -447,6 +530,24 @@ mod tests {
             }
             _ => panic!("not a call: {s}"),
         }
+    }
+
+    // `#updateTimers(self, a)`: a private method's closure, called with the
+    // instance as receiver, is `self.#updateTimers(a)`.
+    #[test]
+    fn a_private_method_keeps_its_receiver() {
+        let mut stmts = vec![call(var("#updateTimers"), vec![var("self"), var("a")])];
+        strip_hermes_this(&mut stmts);
+        let (callee, args) = parts(&stmts[0]);
+        assert_eq!(
+            callee,
+            Expression::Member {
+                object: Box::new(var("self")),
+                property: PropertyKey::Computed(Box::new(var("#updateTimers"))),
+                optional: false,
+            }
+        );
+        assert_eq!(args, vec![var("a")]);
     }
 
     #[test]

@@ -18,7 +18,8 @@ impl PipelineContext {
         factories: &BTreeMap<u32, u32>,
     ) {
         // STAGE W12: Strip meaningless Hermes `this` from Call expressions
-        for stmts in all_ir.values_mut() {
+        for (&function, stmts) in all_ir.iter_mut() {
+            transforms::name_private_method_callees(stmts, closure_ctx.as_ref(), function);
             transforms::strip_hermes_this(stmts);
         }
 
@@ -1117,6 +1118,18 @@ impl PipelineContext {
                 // here, once every body is in its final form.
                 all_ir.insert(*fid, transforms::detect_short_circuit_logic(body));
             }
+        }
+
+        // STAGE W16i: HBC >= 97 builds a literal whole, with placeholders, and
+        // fills it as each value is computed, often inside a branch. Move each
+        // literal down to the fills that complete it and fold them, in every
+        // nested body, now that no generator machine is left to hide.
+        for stmts in all_ir.values_mut() {
+            let old = std::mem::take(stmts);
+            let mut s = transforms::sink_literals_to_fills(old);
+            transforms::fold_slot_index_fills_nested(&mut s);
+            let s = transforms::fold_object_literals(s);
+            *stmts = transforms::fold_array_literals(s);
         }
 
         // STAGE W16e: JSX reconstruction on the fully-assembled, named IR. The

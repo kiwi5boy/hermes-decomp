@@ -5,10 +5,12 @@ use crate::ir::{
 use std::collections::HashSet;
 
 mod inline_literals;
+mod sink;
 mod slot_fills;
 
 use inline_literals::inline_single_use_literals;
-pub use slot_fills::fold_slot_index_fills;
+pub use sink::sink_literals_to_fills;
+pub use slot_fills::{fold_slot_index_fills, fold_slot_index_fills_nested};
 
 #[cfg(test)]
 mod tests;

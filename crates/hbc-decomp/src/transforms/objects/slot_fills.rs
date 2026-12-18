@@ -21,6 +21,19 @@ pub fn fold_slot_index_fills(statements: &mut Vec<Statement>) {
     fold_slot_index_fills_here(statements);
 }
 
+// The same fold in every nested body too. Only for after generator
+// reconstruction (W16i): before it, a machine's result object folded inside a
+// branch hid the machine from its matcher (see above).
+pub fn fold_slot_index_fills_nested(statements: &mut Vec<Statement>) {
+    for stmt in statements.iter_mut() {
+        crate::ir::map_nested_bodies_mut(stmt, |mut body| {
+            fold_slot_index_fills_nested(&mut body);
+            body
+        });
+    }
+    fold_slot_index_fills_here(statements);
+}
+
 pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
     // Mark consumed fills and drop them all in one pass. Removing each fill inside
     // the loop shifts the tail on every fill, which is O(n^2) on a large function.

@@ -29,6 +29,13 @@ pub struct ClosureContext {
     // again by every rescan (`reanalyze_all`).
     #[serde(default)]
     pub block_scopes: BTreeMap<(u32, u32), u32>,
+    // (scope, slot) -> `#name` for a slot that holds a private method (HBC
+    // >= 97 compiles `#m() {}` to a closure in an environment slot). Kept apart
+    // from `function_closures`: a later analysis of the function, after the
+    // class analyzer folded the store into the class body, no longer sees it,
+    // and calls through the slot still need the name to keep their receiver.
+    #[serde(default)]
+    pub private_methods: BTreeMap<(u32, u32), String>,
     // synthetic id -> the builder level its slots are addressed with inside
     // the creating function.
     #[serde(default)]
@@ -287,6 +294,15 @@ impl ClosureContext {
     // The scope that owns slot writes `func` makes at `level`: `func` itself
     // at level 0, the block environment it built at a builder level past
     // `NESTED_ENV_LEVEL_BASE`, otherwise the ancestor that many hops up.
+    // Remember a store of a private method into (scope, slot).
+    pub(super) fn note_private_method(&mut self, scope: u32, slot: u32, val: &ClosureSlotValue) {
+        if let ClosureSlotValue::Function { name: Some(n), .. } = val {
+            if n.starts_with('#') {
+                self.private_methods.insert((scope, slot), n.clone());
+            }
+        }
+    }
+
     pub fn slot_owner(&self, func: u32, level: u32) -> Option<u32> {
         if level == 0 {
             return Some(func);

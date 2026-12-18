@@ -115,6 +115,13 @@ pub fn decompile_function_v2_with_context(
         ir_gen::trace_supers("single: after strip_this", &statements);
         statements = crate::transforms::inline_named_variables(statements);
         ir_gen::trace_supers("single: after inline_named", &statements);
+        // The whole-program W16i and W16e: fold HBC >= 97 placeholder literals
+        // (in branches too), then rebuild JSX from the completed props.
+        statements = crate::transforms::sink_literals_to_fills(statements);
+        crate::transforms::fold_slot_index_fills_nested(&mut statements);
+        statements = crate::transforms::fold_object_literals(statements);
+        statements = crate::transforms::fold_array_literals(statements);
+        statements = crate::transforms::reconstruct_jsx(statements);
         statements = crate::transforms::cleanup_noise(statements);
         ir_gen::trace_supers("single: after cleanup_noise", &statements);
         crate::transforms::rename_reserved_words(&mut statements);

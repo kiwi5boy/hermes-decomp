@@ -43,6 +43,8 @@ pub enum Oracle {
     HbcDump,
     /// The production bundle — `HBC_CORPUS_BUNDLE`.
     Corpus,
+    /// CoachRX 2.1.233, a shipped HBC 99 bundle — `HBC_V99_BUNDLE`.
+    V99,
 }
 
 impl Oracle {
@@ -52,6 +54,7 @@ impl Oracle {
             Oracle::Vm => "vm",
             Oracle::HbcDump => "hbcdump",
             Oracle::Corpus => "corpus",
+            Oracle::V99 => "v99",
         }
     }
 
@@ -65,11 +68,18 @@ impl Oracle {
             Oracle::Vm => format!("HERMES_VM_V{v}"),
             Oracle::HbcDump => format!("HERMES_HBCDUMP_V{v}"),
             Oracle::Corpus => "HBC_CORPUS_BUNDLE".to_string(),
+            Oracle::V99 => "HBC_V99_BUNDLE".to_string(),
         }
     }
 }
 
-const TOKENS: [Oracle; 4] = [Oracle::Src, Oracle::Vm, Oracle::HbcDump, Oracle::Corpus];
+const TOKENS: [Oracle; 5] = [
+    Oracle::Src,
+    Oracle::Vm,
+    Oracle::HbcDump,
+    Oracle::Corpus,
+    Oracle::V99,
+];
 
 /// Which oracles the run has declared mandatory.
 fn required() -> BTreeSet<&'static str> {

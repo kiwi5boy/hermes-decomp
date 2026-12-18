@@ -24,6 +24,7 @@ impl ClosureContext {
             };
             if let Some(target) = target {
                 super::walk::trace_store(target, slot, &val);
+                self.note_private_method(target, slot, &val);
                 self.function_closures
                     .entry(target)
                     .or_default()

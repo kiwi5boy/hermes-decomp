@@ -47,20 +47,23 @@ pub use inline::{
     extra_writes_from_nested_bodies_of, fold_array_literals, fold_object_literals,
     inline_expressions, inline_named_variables, inline_named_variables_keeping,
     insert_declarations, insert_declarations_with_extra_writes, insert_declarations_with_outer,
-    insert_declarations_with_slots, make_sanitized_names_distinct, rename_reserved_words,
-    simplify_arguments_copy, strip_hermes_this, written_first_vars,
+    insert_declarations_with_slots, make_sanitized_names_distinct, name_private_method_callees,
+    rename_reserved_words, simplify_arguments_copy, strip_hermes_this, written_first_vars,
 };
 pub use inline::{names_used_by_descendants, outer_names_used_by_descendants, renamed_reserved};
 pub use logic_simplify::simplify_logic_advanced;
 pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked};
 pub use name_inference::infer_names;
-pub use objects::{fold_slot_index_fills, transform_object_literals};
+pub use objects::{
+    fold_slot_index_fills, fold_slot_index_fills_nested, sink_literals_to_fills,
+    transform_object_literals,
+};
 mod collapse_registry;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
 pub use optimize::{
-    eliminate_dead_stores, fold_builtin_guards, optimize_statements, remove_dead_temp_bindings,
-    remove_dead_temp_bindings_keeping, repair_switch_clobbers,
+    eliminate_dead_stores, flatten_call_guards, fold_builtin_guards, optimize_statements,
+    remove_dead_temp_bindings, remove_dead_temp_bindings_keeping, repair_switch_clobbers,
 };
 pub use patterns::{
     convert_while_true_loops, detect_for_in_loops, detect_for_of_loops, detect_legacy_for_of,

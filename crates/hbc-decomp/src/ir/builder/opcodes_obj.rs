@@ -595,7 +595,15 @@ pub fn handle_put_own_getter_setter_by_val(inst: &Instruction) -> Option<Stateme
     let key = reg_expr(&inst.operands, 1)?;
     let getter = reg_expr(&inst.operands, 2)?;
     let setter = reg_expr(&inst.operands, 3)?;
-    let _enumerable = inst.operands.get(4);
+    // The last operand says whether the accessor is enumerable: set for an
+    // object literal's `get x() {}`, clear for a class's. `defineProperty`
+    // defaults to non-enumerable, so only a set flag is written out; the class
+    // analyzer folds the clear ones into the class body.
+    let enumerable = inst
+        .operands
+        .get(4)
+        .and_then(|o| o.value.as_u32())
+        .is_some_and(|v| v != 0);
 
     // Use globalThis.Object.defineProperty to avoid Variable("Object") being renamed
     // by var_naming passes. Value::Global is immune to rename_variables_in_stmts.
@@ -621,7 +629,15 @@ pub fn handle_put_own_getter_setter_by_val(inst: &Instruction) -> Option<Stateme
                         key: PropertyKey::Ident("set".to_string()),
                         value: setter,
                     },
-                ],
+                ]
+                .into_iter()
+                .chain(enumerable.then(|| ObjectProperty {
+                    key: PropertyKey::Ident("enumerable".to_string()),
+                    value: Expression::Value(crate::ir::Value::Constant(
+                        crate::ir::Constant::Bool(true),
+                    )),
+                }))
+                .collect(),
             },
         ],
     }))

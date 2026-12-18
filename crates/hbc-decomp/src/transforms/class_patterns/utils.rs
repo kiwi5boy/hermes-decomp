@@ -67,9 +67,21 @@ pub fn is_define_property_call(callee: &Expression) -> bool {
     } = callee
     {
         if prop == "defineProperty" {
-            if let Expression::Value(Value::Binding(Binding::Variable(obj_name))) = object.as_ref()
-            {
-                return obj_name == "Object";
+            match object.as_ref() {
+                Expression::Value(Value::Binding(Binding::Variable(obj_name))) => {
+                    return obj_name == "Object";
+                }
+                // `globalThis.Object`, as the HBC >= 97 accessor store is built
+                // (`handle_put_own_getter_setter_by_val`).
+                Expression::Member {
+                    object: global,
+                    property: PropertyKey::Ident(o),
+                    ..
+                } => {
+                    return o == "Object"
+                        && matches!(global.as_ref(), Expression::Value(Value::Global));
+                }
+                _ => {}
             }
         }
     }
@@ -153,61 +165,6 @@ pub fn extract_inheritance(target: &Expression, source: &Expression) -> Option<(
             }
         }
     }
-    None
-}
-
-// Extract getter/setter from defineProperty(Foo.prototype, "prop", { get: fn, set: fn })
-pub fn extract_accessor_definition(
-    target: &Expression,
-    prop_name: &Expression,
-    descriptor: &Expression,
-) -> Option<(String, String, Option<Expression>, Option<Expression>)> {
-    // target should be Foo.prototype
-    let class_name = if let Expression::Member {
-        object,
-        property: PropertyKey::Ident(prop),
-        ..
-    } = target
-    {
-        if prop == "prototype" {
-            extract_name(object)
-        } else {
-            None
-        }
-    } else {
-        None
-    }?;
-
-    // prop_name should be a string
-    let name = match prop_name {
-        Expression::Value(Value::Constant(Constant::String(s))) => s.clone(),
-        Expression::Value(Value::Binding(Binding::Variable(s))) => s.name.clone(),
-        _ => return None,
-    };
-
-    // descriptor should be an object with get/set
-    if let Expression::Object { properties } = descriptor {
-        let mut getter = None;
-        let mut setter = None;
-
-        for prop in properties {
-            match &prop.key {
-                PropertyKey::Ident(k) | PropertyKey::String(k) => {
-                    if k == "get" && matches!(&prop.value, Expression::Function { .. }) {
-                        getter = Some(prop.value.clone());
-                    } else if k == "set" && matches!(&prop.value, Expression::Function { .. }) {
-                        setter = Some(prop.value.clone());
-                    }
-                }
-                _ => {}
-            }
-        }
-
-        if getter.is_some() || setter.is_some() {
-            return Some((class_name, name, getter, setter));
-        }
-    }
-
     None
 }
 

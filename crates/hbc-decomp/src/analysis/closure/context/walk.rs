@@ -85,6 +85,7 @@ impl ClosureContext {
                         let foreign = matches!(scope.0, Some((g, _)) if g != current_fn);
                         if *level == 0 && !foreign {
                             trace_store(current_fn, *slot, &val);
+                            self.note_private_method(current_fn, *slot, &val);
                             info.store_slot(*slot, val);
                         } else if *level >= crate::ir::NESTED_ENV_LEVEL_BASE {
                             // A block environment this function built is a
@@ -116,6 +117,7 @@ impl ClosureContext {
                                 }
                             }
                             trace_store(scope, *slot, &val);
+                            self.note_private_method(scope, *slot, &val);
                             self.function_closures
                                 .entry(scope)
                                 .or_default()

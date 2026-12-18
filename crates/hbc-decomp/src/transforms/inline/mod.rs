@@ -23,7 +23,7 @@ pub use inline_named::{
 };
 pub use reserved_words::renamed_reserved;
 pub use reserved_words::{make_sanitized_names_distinct, rename_reserved_words};
-pub use strip_this::strip_hermes_this;
+pub use strip_this::{name_private_method_callees, strip_hermes_this};
 
 use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Visitor};
 use std::collections::{BTreeMap, HashSet};

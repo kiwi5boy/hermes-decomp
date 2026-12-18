@@ -154,6 +154,7 @@ impl<'a> ClassAnalyzer<'a> {
             // `strip_hermes_this` pass (it does not recurse into Statement::Class),
             // so apply it locally, otherwise super calls render as
             // `super.who(this)` instead of `super.who()`.
+            crate::transforms::name_private_method_callees(&mut body, self.closure_ctx, id.0);
             crate::transforms::strip_hermes_this(&mut body);
             Some(body)
         } else {

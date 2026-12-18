@@ -1,8 +1,7 @@
 use super::builder::ClassBuilder;
 use super::utils::{
-    extract_accessor_definition, extract_inheritance, extract_method_array, extract_name,
-    get_target_name, is_create_class_call, is_define_property_call, is_likely_class_name,
-    is_set_prototype_of_call,
+    extract_inheritance, extract_method_array, extract_name, get_target_name, is_create_class_call,
+    is_define_property_call, is_likely_class_name, is_set_prototype_of_call,
 };
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, MethodKind, PropertyKey, Statement, Value,
@@ -84,6 +83,7 @@ impl<'a> ClassAnalyzer<'a> {
         // register-keyed builder into the named one first.
         self.merge_same_named_builders();
         self.drop_unproven_classes(&candidates);
+        self.adopt_private_methods(&stmts);
 
         // Pass 3: Generate output, replacing consumed statements with classes.
         // Each class is emitted at its earliest consumed index so that multiple
@@ -133,6 +133,59 @@ impl<'a> ClassAnalyzer<'a> {
         }
 
         result
+    }
+
+    // HBC >= 97 compiles a private method (`#m() {}`) to a closure the class's
+    // module stores in an environment slot (`x = function #m() {}`), its calls
+    // to `x(instance, ...)` behind a brand check. Its bytecode name is the
+    // private name. With one class in this list it is that class's method; with
+    // several, which class it belongs to is not decided here and it stays.
+    fn adopt_private_methods(&mut self, stmts: &[Statement]) {
+        let classes: Vec<String> = self
+            .classes
+            .iter()
+            .filter(|(_, b)| b.constructor.is_some())
+            .map(|(k, _)| k.clone())
+            .collect();
+        let [class] = classes.as_slice() else {
+            return;
+        };
+        let class = class.clone();
+        for (idx, stmt) in stmts.iter().enumerate() {
+            if self.consumed.contains(&idx) {
+                continue;
+            }
+            let value = match stmt {
+                Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    value,
+                } => value,
+                Statement::Let { value, .. } => value,
+                _ => continue,
+            };
+            let Expression::Function {
+                name: Some(name),
+                is_async,
+                is_generator,
+                ..
+            } = value
+            else {
+                continue;
+            };
+            // Only a plain method: an async or generator body is lifted
+            // elsewhere, from the closure it is now.
+            if *is_async
+                || *is_generator
+                || crate::ir::expr::display::private_field_name(&Expression::Value(Value::Binding(
+                    Binding::Variable(name.as_str().into()),
+                )))
+                .is_none()
+            {
+                continue;
+            }
+            let key = name.clone();
+            self.add_method(&class, key, value.clone(), false, MethodKind::Method, idx);
+        }
     }
 
     // A capitalised `X = function(){}` is only a guess at a class. Promoted with
@@ -353,6 +406,56 @@ impl<'a> ClassAnalyzer<'a> {
         self.proto_aliases.get(&name).cloned()
     }
 
+    // `defineProperty(<target>, "name", { get, set })` as a class accessor:
+    // (class, static?, name, getter, setter). The target is the prototype (a
+    // direct `C.prototype` or an alias of it) or, for a static accessor, a class
+    // this analyzer has a constructor for. The descriptor holds only `get` and
+    // `set`, each a function or `undefined`: a class accessor is
+    // non-enumerable, so one marked `enumerable: true` (an object literal's),
+    // or with any other key, is not one.
+    #[allow(clippy::type_complexity)]
+    fn accessor_definition(
+        &self,
+        args: &[Expression],
+    ) -> Option<(String, bool, String, Option<Expression>, Option<Expression>)> {
+        let [target, key, Expression::Object { properties }] = args else {
+            return None;
+        };
+        let (class_name, is_static) = match self.resolve_proto_class(target) {
+            Some(c) => (c, false),
+            None => {
+                let name = extract_name(target)?;
+                self.classes.get(&name)?.constructor.as_ref()?;
+                (name, true)
+            }
+        };
+        let name = match key {
+            Expression::Value(Value::Constant(Constant::String(s))) => s.clone(),
+            _ => return None,
+        };
+        let mut getter = None;
+        let mut setter = None;
+        for prop in properties {
+            let (PropertyKey::Ident(k) | PropertyKey::String(k)) = &prop.key else {
+                return None;
+            };
+            let slot = match k.as_str() {
+                "get" => &mut getter,
+                "set" => &mut setter,
+                _ => return None,
+            };
+            match &prop.value {
+                Expression::Function { .. } => *slot = Some(prop.value.clone()),
+                Expression::Value(Value::Constant(Constant::Undefined)) => {}
+                _ => return None,
+            }
+        }
+        if getter.is_none() && setter.is_none() {
+            return None;
+        }
+        Some((class_name, is_static, name, getter, setter))
+    }
+
     fn analyze_statement(&mut self, stmt: &Statement, idx: usize, candidates: &HashSet<String>) {
         match stmt {
             // Pattern: Foo = function() { ... } (Constructor). Restrict to a plain
@@ -559,32 +662,40 @@ impl<'a> ClassAnalyzer<'a> {
             Statement::Expr(Expression::Call { callee, arguments })
                 if is_define_property_call(callee) =>
             {
-                if arguments.len() >= 3 {
-                    if let Some((class_name, prop_name, getter, setter)) =
-                        extract_accessor_definition(&arguments[0], &arguments[1], &arguments[2])
+                // HBC >= 97 builds the call with the receiver first, as every
+                // call is before `strip_hermes_this` runs.
+                let args = match arguments.as_slice() {
+                    [Expression::Value(Value::Constant(Constant::Undefined)), rest @ ..]
+                        if rest.len() == 3 =>
                     {
-                        if let Some(getter_fn) = getter {
-                            self.add_method(
-                                &class_name,
-                                prop_name.clone(),
-                                getter_fn,
-                                false,
-                                MethodKind::Getter,
-                                idx,
-                            );
-                        }
-                        if let Some(setter_fn) = setter {
-                            self.add_method(
-                                &class_name,
-                                prop_name,
-                                setter_fn,
-                                false,
-                                MethodKind::Setter,
-                                idx,
-                            );
-                        }
-                        self.consume(&class_name, idx);
+                        rest
                     }
+                    all => all,
+                };
+                if let Some((class_name, is_static, prop_name, getter, setter)) =
+                    self.accessor_definition(args)
+                {
+                    if let Some(getter_fn) = getter {
+                        self.add_method(
+                            &class_name,
+                            prop_name.clone(),
+                            getter_fn,
+                            is_static,
+                            MethodKind::Getter,
+                            idx,
+                        );
+                    }
+                    if let Some(setter_fn) = setter {
+                        self.add_method(
+                            &class_name,
+                            prop_name,
+                            setter_fn,
+                            is_static,
+                            MethodKind::Setter,
+                            idx,
+                        );
+                    }
+                    self.consume(&class_name, idx);
                 }
             }
 
