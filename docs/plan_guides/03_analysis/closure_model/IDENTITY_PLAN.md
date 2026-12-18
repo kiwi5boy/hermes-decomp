@@ -967,6 +967,30 @@ object shape-table index, not an environment slot.
 
 The W13 relocation question is settled: W13 moves nothing between bodies (A3.0b step 2).
 
+**2b, 2c and 3 done (2026-12-18; commits 1527b43, e69aac7).** Measured as one batch
+against 43ba228 (step 2a), whole bundle, `--no-cache`, on the bench copies the ratchets now
+read (`C:/apks/bench`, 5 bundles including CoachRX 2.1.233 on HBC 99):
+
+| | Equinox | CoachRX 2.1.233 | CoachRX 2.1.230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| lost blocks | 10,480 = | 2,391 = | 2,036 = | 9,918 = | 7,700 = |
+| consts written | 1 = | 1 = | 0 = | 1 = | 0 = |
+| undeclared | 1,095 = | 5,714 = | 1,099 = | 10,302 = | 5,102 = |
+| diff hunks | 5 | 10 | 2 | 45 | 214 |
+
+Every hunk read by class: renames where two variables had shared a spelling
+(`obj` -> `obj2`, `u` -> `u2`, `T5` -> `T6`), and Discord closures 3c now hoists into
+`const f…` once `free_name` checks the holders' chain. One Equinox hunk (`createStore`,
+`if (obj)` -> `if (obj2)`) is a correction: HEAD read the outer `obj`; `obj2` is not yet
+declared in its scope, which is step 5's (naming) to close. Gates pass on d9be5ac.
+
+Found on the way, HBC 99 only, fixed after (cleanup.rs `drop_slot_initialisers`): v99 stores
+`undefined` into a captured variable's own environment slot before computing it, and the
+`slot = local` merge then made that store clobber the local (CoachRX TopbarApp
+`mode = undefined; if (!mode)`). The initialiser is dropped where it provably stores what the
+slot holds: the merged local's own function, its first store to the slot as a slot, top level,
+no function created before it.
+
 #### Step 4 — the generator and async machinery (split 2026-10-29)
 
 **Step 4 detail (2026-11-03).** Where the code is: W15 `unwrap_async_wrappers`

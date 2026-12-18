@@ -68,6 +68,10 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   Count the undeclared names and `closure_L_S` placeholders each one's family prints. A
   function in (c) with one outside creation scope needs no copy at all: the outside scope is
   its parent and the inner creation reads the same chain.
+  *Landed 2026-12-18 (3e1e333):* `ir_gen.rs` logs `shared, creates itself: a/b/c/d` and a
+  `SC0 F..` trace line per function; inner creators include mutual recursion. Expensify,
+  before that refinement: a 4, b 23, c 1, d 1 (b is mostly mutual pairs). The output is
+  unchanged (it is a census). SC1 not started.
 - **SC1 — the parent for (c).** Install the single outside creation scope as the parent
   where every inner creation reaches the same scope one level up. Exit: (c) reads by scope,
   not by the level walk; undeclared not rising on any bundle.
