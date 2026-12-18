@@ -390,6 +390,10 @@ fn report_identity(stage: &str) {
     for (s, n) in stages {
         log::debug!(target: TARGET, "{:<14} no identity {n:>7}  (per function)", format!("  {s}"));
     }
+    let other = identity_guard::OTHER_IDENTITY.swap(0, std::sync::atomic::Ordering::Relaxed);
+    log::debug!(target: TARGET, "{stage:<14} inlined into another identity {other:>5}");
+    let fills = identity_guard::OTHER_IDENTITY_FILLS.swap(0, std::sync::atomic::Ordering::Relaxed);
+    log::debug!(target: TARGET, "{stage:<14} slot fills into another identity {fills:>5}");
 }
 
 pub fn log_census(stage: &str, c: Census) {

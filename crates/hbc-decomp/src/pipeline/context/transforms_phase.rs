@@ -217,6 +217,7 @@ impl PipelineContext {
                 closure_ctx.as_ref(),
             );
             log::debug!("[pipeline] hoisted {hoisted} repeated closures");
+            log::debug!(target: "slots", "W16g hoisted {hoisted} repeated closures");
         }
         crate::analysis::closure::stamps::report("after W16g", all_ir, closure_ctx.as_ref());
 

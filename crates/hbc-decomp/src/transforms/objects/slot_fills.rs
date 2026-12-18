@@ -62,6 +62,7 @@ pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
         let mut j = i + 1;
         while j < statements.len() {
             if let Some((slot, val)) = slot_index_fill(&statements[j], &obj, prop_count) {
+                count_other_identity(&statements[i], &statements[j]);
                 if val_refs_forward(&val, &defined_after_regs, &defined_after_vars) {
                     // Forward reference: leave this one fill in place (it assigns the
                     // slot after its value exists) but keep folding the object's other
@@ -165,6 +166,7 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
         let mut j = i + 1;
         while j < statements.len() {
             if let Some((prop, val)) = named_member_fill(&statements[j], &obj) {
+                count_other_identity(&statements[i], &statements[j]);
                 if val_refs_forward(&val, &defined_after_regs, &defined_after_vars) {
                     j += 1;
                     continue;
@@ -377,6 +379,36 @@ fn obj_ref_eq(a: &ObjRef, b: &ObjRef) -> bool {
         (ObjRef::Register(x), ObjRef::Register(y)) => x == y,
         (ObjRef::Name(x), ObjRef::Name(y)) => x == y,
         _ => false,
+    }
+}
+
+// A fill matched to its literal by name whose object carries another identity
+// than the literal's variable (IDENTITY_PLAN.md A3 step 3b): counted, with no
+// output change, to decide whether matching by identity is worth doing.
+fn count_other_identity(def: &Statement, fill: &Statement) {
+    let def_var = match def {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        }
+        | Statement::Let { name: v, .. } => v,
+        _ => return,
+    };
+    let object = match fill {
+        Statement::Assign {
+            target: AssignTarget::Index { object, .. } | AssignTarget::Member { object, .. },
+            ..
+        } => object,
+        _ => return,
+    };
+    if let Expression::Value(Value::Binding(Binding::Variable(v))) = object {
+        if let (Some(a), Some(b)) = (def_var.identity(), v.identity()) {
+            if a != b {
+                crate::ir::identity_guard::OTHER_IDENTITY_FILLS
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                log::trace!(target: "slots", "slot fill into another identity: `{}` {a:?} vs {b:?}", v.name);
+            }
+        }
     }
 }
 

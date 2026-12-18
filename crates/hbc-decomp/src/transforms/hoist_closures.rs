@@ -78,25 +78,42 @@ pub fn hoist_repeated_closures_checked(
             children.entry(parent).or_default().push(child);
         }
     }
+    // For the capture check, by name only where there is no stamp (IDENTITY_PLAN.md
+    // A3 step 3c): a stamped reference is a slot, which `slots_lost_by_hoist`
+    // judges by identity, and a stamped write stores into an enclosing
+    // variable rather than binding one. `refs_of` keeps every name read, for
+    // choosing the binding's name.
     let mut bound_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     let mut refs_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
+    let mut unstamped_refs_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     for (&fid, stmts) in all_ir.iter() {
         let mut bound = BTreeSet::new();
         let mut refs = BTreeSet::new();
+        let mut unstamped = BTreeSet::new();
         {
             let mut b = Bound(&mut bound);
-            let mut r = Refs(&mut refs);
+            let mut r = Refs(&mut refs, false);
+            let mut u = Refs(&mut unstamped, true);
             for st in stmts {
                 b.visit_statement(st);
                 r.visit_statement(st);
+                u.visit_statement(st);
             }
         }
         bound_of.insert(fid, bound);
         refs_of.insert(fid, refs);
+        unstamped_refs_of.insert(fid, unstamped);
     }
     let mut free_memo: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     for &fid in sites.keys() {
-        free_names(fid, &children, &refs_of, &bound_of, &mut free_memo, 0);
+        free_names(
+            fid,
+            &children,
+            &unstamped_refs_of,
+            &bound_of,
+            &mut free_memo,
+            0,
+        );
     }
 
     // function id -> (scopes that declare it, binding name)
@@ -201,12 +218,38 @@ pub fn hoist_repeated_closures_checked(
         let mut check: BTreeSet<u32> = holders.clone();
         check.extend(scopes.iter().copied());
         check.insert(fid);
-        let taken: BTreeSet<String> = scopes
+        // Every function between a holder and the declaring scope too: one that
+        // binds the name would hide the declaration from the site below it
+        // (IDENTITY_PLAN.md A3 step 3c).
+        for &holder in &holders {
+            for &scope in &scopes {
+                let mut cur = holder;
+                let mut hops = 0;
+                while cur != scope && hops < 64 {
+                    check.insert(cur);
+                    match parent_of.get(&cur) {
+                        Some(&p) => cur = p,
+                        None => break,
+                    }
+                    hops += 1;
+                }
+            }
+        }
+        let mut taken: BTreeSet<String> = scopes
             .iter()
             .filter_map(|s| planned.get(s))
             .flatten()
             .cloned()
             .collect();
+        // And every name those functions read: one they read from above the
+        // scope would be hidden from them by the new declaration (3c).
+        for f in &check {
+            if *f != fid {
+                if let Some(refs) = refs_of.get(f) {
+                    taken.extend(refs.iter().cloned());
+                }
+            }
+        }
         let name = free_name(base, &check, &taken, all_ir);
         for scope in &scopes {
             planned.entry(*scope).or_default().insert(name.clone());
@@ -536,18 +579,23 @@ fn free_names(
 }
 
 // Every variable name a body reads or writes.
-struct Refs<'a>(&'a mut BTreeSet<String>);
+// The names referred to; with `.1`, only references without a slot stamp.
+struct Refs<'a>(&'a mut BTreeSet<String>, bool);
 
 impl<'b> Visitor<'b> for Refs<'_> {
     fn visit_assign_target(&mut self, t: &'b crate::ir::AssignTarget) {
         if let crate::ir::AssignTarget::Binding(Binding::Variable(n)) = t {
-            self.0.insert(n.name.clone());
+            if !(self.1 && n.slot.is_some()) {
+                self.0.insert(n.name.clone());
+            }
         }
         self.walk_assign_target(t);
     }
     fn visit_expression(&mut self, e: &'b Expression) {
         if let Expression::Value(Value::Binding(Binding::Variable(n))) = e {
-            self.0.insert(n.name.clone());
+            if !(self.1 && n.slot.is_some()) {
+                self.0.insert(n.name.clone());
+            }
         }
         self.walk_expression(e);
     }
@@ -561,7 +609,10 @@ impl<'b> Visitor<'b> for Bound<'_> {
     }
     fn visit_assign_target(&mut self, t: &'b crate::ir::AssignTarget) {
         if let crate::ir::AssignTarget::Binding(Binding::Variable(n)) = t {
-            self.0.insert(n.name.clone());
+            // A store into a slot is not a binding of the function's own.
+            if n.slot.is_none() {
+                self.0.insert(n.name.clone());
+            }
         }
         self.walk_assign_target(t);
     }
@@ -841,6 +892,60 @@ mod tests {
             })
             .collect();
         assert_eq!(names, vec!["T".to_string(), "T2".to_string()]);
+    }
+
+    fn hoisted_name(stmts: &[Statement]) -> String {
+        stmts
+            .iter()
+            .find_map(|s| match s {
+                Statement::Let {
+                    name,
+                    value: Expression::Function { .. },
+                    ..
+                } => Some(name.name.clone()),
+                _ => None,
+            })
+            .expect("hoisted")
+    }
+
+    // A function between a holder and the declaring scope binds the name: the
+    // holder's site would read that local, not the hoisted function (IDENTITY_PLAN.md
+    // A3 step 3c).
+    #[test]
+    fn a_name_bound_between_a_holder_and_the_scope_is_not_taken() {
+        let mut all_ir = BTreeMap::new();
+        all_ir.insert(1, vec![Statement::Return(None)]);
+        all_ir.insert(
+            4,
+            vec![Statement::Let {
+                name: "getRawTag".into(),
+                value: Expression::constant(Constant::Integer(0)),
+                kind: VarKind::Let,
+            }],
+        );
+        all_ir.insert(2, vec![iife(9, "getRawTag")]);
+        all_ir.insert(3, vec![iife(9, "getRawTag")]);
+        let parent_of: BTreeMap<u32, u32> = [(4, 1), (2, 4), (3, 1), (9, 2)].into_iter().collect();
+        hoist_repeated_closures(&mut all_ir, &parent_of, &BTreeMap::new(), &BTreeSet::new());
+        assert_ne!(hoisted_name(&all_ir[&1]), "getRawTag");
+    }
+
+    // A holder reads the name from above the declaring scope: a `const` of it
+    // there would hide that variable from the holder (A3 step 3c).
+    #[test]
+    fn a_name_a_holder_reads_from_above_is_not_taken() {
+        let read = || {
+            Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(
+                "getRawTag".into(),
+            ))))
+        };
+        let mut all_ir = BTreeMap::new();
+        all_ir.insert(1, vec![Statement::Return(None)]);
+        all_ir.insert(2, vec![iife(9, "getRawTag"), read()]);
+        all_ir.insert(3, vec![iife(9, "getRawTag")]);
+        let parent_of: BTreeMap<u32, u32> = [(2, 1), (3, 1), (9, 2)].into_iter().collect();
+        hoist_repeated_closures(&mut all_ir, &parent_of, &BTreeMap::new(), &BTreeSet::new());
+        assert_ne!(hoisted_name(&all_ir[&1]), "getRawTag");
     }
 
     #[test]

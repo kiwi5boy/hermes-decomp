@@ -65,6 +65,16 @@ pub(crate) fn made() {
     });
 }
 
+// Substitutions by the inliner of a definition into a read of another identity
+// under the same spelling (IDENTITY_PLAN.md A3 step 3a), counted before
+// anything refuses them; logged and cleared at each checkpoint.
+pub static OTHER_IDENTITY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+// The same for `slot_fills`: a fill matched to its literal by name whose
+// object is another identity (A3 step 3b).
+pub static OTHER_IDENTITY_FILLS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
 // The per-function stage now running on this thread.
 pub fn stage(name: &'static str) {
     if on() {
