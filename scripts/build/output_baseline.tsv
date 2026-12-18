@@ -24,8 +24,14 @@
 # is now 11.48.0 (v96) and CoachRX 2.1.233 (v99, Modern layout) joins as a quick row: the first
 # v99 bundle gated. Its ceilings are what 43ba228 and 3e1e333 both produce (17 unparsable, 695
 # raw machines: HBC 99 generator machines are not lifted yet). CoachRX 2.1.230 (v96) is large.
+# 2026-12-18, 79e48c7: CoachRX 2.1.233 unparsable 17 -> 7 (class accessors and private methods
+# moved into their class; the 7 left are constructors hermesc inlined outside it). Lost blocks
+# 2391 -> 2392 is a count, not a loss: a body the class analyzer now generates a second time
+# logs its (emitted) lost block twice. Raw machines stay 695: of the 1,000-odd refusals, ~700
+# are "protocol: code in front" (v99 puts slot initialisers and hoisted loads ahead of the
+# resume protocol), see GENERATOR_LIFT_PLAN.md.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	10480	6
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	17	1	695	2391	23
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	7	1	695	2392	23
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2036	5
 expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	274	9918	74
 discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	452	7700	40
