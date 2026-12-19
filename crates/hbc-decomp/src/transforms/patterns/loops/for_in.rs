@@ -33,12 +33,174 @@ pub fn detect_for_in_loops(stmts: Vec<Statement>) -> Vec<Statement> {
                 i += 2;
                 continue;
             }
+            if log::log_enabled!(target: "for_in", log::Level::Trace)
+                && matches!(&stmts[i], Statement::Assign { value, .. } if is_object_keys_call(value).is_some())
+            {
+                log::trace!(target: "for_in", "unmatched:\n{}", crate::pipeline::stage_dump::render(&stmts[i..(i + 3).min(stmts.len())]));
+            }
         }
         result.push(stmts[i].clone());
         i += 1;
     }
+    first_key_only(&mut result);
     mark_unrecovered(&mut result);
     result
+}
+
+// An enumeration that only ever takes its first key, outside any loop: an
+// inlined `for (k in o) return true; return false` (`hasAny(o)`), left as
+//
+//   keys = <GetPNameList o>;
+//   if (keys === undefined || keys[i] === undefined) { <none> } ...
+//
+// The first key is a loop that stops at once, and `keys === undefined` is
+// `o == null` (GetPNameList's undefined is for null and undefined only):
+//
+//   keys = undefined; for (k in o) { keys = k; break; }
+//   if (o == null || keys === undefined) { <none> } ...
+fn first_key_only(stmts: &mut Vec<Statement>) {
+    use crate::ir::{MutVisitor, Visitor};
+    let mut i = 0;
+    while i < stmts.len() {
+        let found = match &stmts[i] {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } => is_object_keys_call(value).map(|o| (*r, o)),
+            _ => None,
+        };
+        let Some((keys, object)) = found else {
+            i += 1;
+            continue;
+        };
+        if !matches!(object, Expression::Value(_)) {
+            i += 1;
+            continue;
+        }
+        // Every use of `keys` after it: tests against undefined, and one
+        // fetch, in no loop.
+        struct Uses {
+            keys: u32,
+            fetches: usize,
+            in_loop: bool,
+            other: bool,
+            depth: usize,
+        }
+        impl<'a> Visitor<'a> for Uses {
+            fn visit_statement(&mut self, s: &'a Statement) {
+                let lp = matches!(
+                    s,
+                    Statement::While { .. }
+                        | Statement::DoWhile { .. }
+                        | Statement::For { .. }
+                        | Statement::ForIn { .. }
+                        | Statement::ForOf { .. }
+                );
+                if let Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } = s
+                {
+                    self.other |= *r == self.keys;
+                }
+                self.depth += lp as usize;
+                self.walk_statement(s);
+                self.depth -= lp as usize;
+            }
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if is_index_into(e, self.keys) {
+                    self.fetches += 1;
+                    self.in_loop |= self.depth > 0;
+                    return;
+                }
+                if let Expression::Binary {
+                    op: BinaryOp::StrictEq | BinaryOp::StrictNeq,
+                    left,
+                    right,
+                } = e
+                {
+                    if touches_undefined(left, right, self.keys) {
+                        return;
+                    }
+                }
+                if expr_uses_register(e, self.keys)
+                    && matches!(e, Expression::Value(Value::Binding(Binding::Register(_))))
+                {
+                    self.other = true;
+                }
+                self.walk_expression(e);
+            }
+        }
+        let mut uses = Uses {
+            keys,
+            fetches: 0,
+            in_loop: false,
+            other: false,
+            depth: 0,
+        };
+        for s in &stmts[i + 1..] {
+            uses.visit_statement(s);
+        }
+        if uses.fetches != 1 || uses.in_loop || uses.other {
+            i += 1;
+            continue;
+        }
+        struct Rewrite<'o> {
+            keys: u32,
+            object: &'o Expression,
+        }
+        impl MutVisitor for Rewrite<'_> {
+            fn visit_expression(&mut self, e: &mut Expression) {
+                if is_index_into(e, self.keys) {
+                    *e = Expression::Value(Value::Binding(Binding::Register(self.keys)));
+                    return;
+                }
+                if let Expression::Binary { op, left, right } = e {
+                    if matches!(op, BinaryOp::StrictEq | BinaryOp::StrictNeq)
+                        && touches_undefined(left, right, self.keys)
+                    {
+                        let eq = matches!(op, BinaryOp::StrictEq);
+                        *e = Expression::binary(
+                            if eq { BinaryOp::Eq } else { BinaryOp::Neq },
+                            self.object.clone(),
+                            Expression::Value(Value::Constant(Constant::Null)),
+                        );
+                        return;
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
+        let mut rw = Rewrite {
+            keys,
+            object: &object,
+        };
+        for s in stmts[i + 1..].iter_mut() {
+            rw.visit_statement(s);
+        }
+        let var = format!("key{keys}");
+        let reg = |v: Expression| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(keys)),
+            value: v,
+        };
+        stmts.splice(
+            i..=i,
+            [
+                reg(Expression::Value(Value::Constant(Constant::Undefined))),
+                Statement::ForIn {
+                    variable: var.clone(),
+                    object,
+                    body: vec![
+                        reg(Expression::Value(Value::Binding(Binding::Variable(
+                            var.as_str().into(),
+                        )))),
+                        Statement::Break(None),
+                    ],
+                },
+            ],
+        );
+        i += 2;
+    }
 }
 
 // The callee an enumeration the matcher could not rebuild prints with. It is not
@@ -120,6 +282,19 @@ fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
                 body: detect_for_in_loops(body),
             },
             Statement::Block(inner) => Statement::Block(detect_for_in_loops(inner)),
+            // React's `beginWork` builds props with for-in loops in its cases.
+            Statement::Switch {
+                discriminant,
+                cases,
+                default,
+            } => Statement::Switch {
+                discriminant,
+                cases: cases
+                    .into_iter()
+                    .map(|(c, b)| (c, detect_for_in_loops(b)))
+                    .collect(),
+                default: default.map(detect_for_in_loops),
+            },
             Statement::TryCatch {
                 try_body,
                 catch_param,
@@ -155,15 +330,22 @@ fn try_match_for_in(
     // [1] if (keys_reg === undefined) { <exit> } else { <loop> }. The exit is empty, or
     // a copy of what follows the `if`, where the loop's own exit goes (an inner loop's
     // `continue` of the outer one).
-    let else_body = match if_stmt {
+    //
+    // Or the exit is code of its own: GetPNameList's and GetNextPName's
+    // `JmpUndefined` both go to the loop's exit, and the structure put it in
+    // the `then` branch alone (moment's `isDurationValid`, inlined, its
+    // second loop). The loop then runs into it when the keys run out.
+    let (else_body, exit_after) = match if_stmt {
         Statement::If {
             condition,
             then_body,
             else_body,
-        } if is_undefined_check_eq(condition, keys_reg)
-            && (then_body.is_empty() || same_code(then_body, rest)) =>
-        {
-            else_body
+        } if is_undefined_check_eq(condition, keys_reg) => {
+            if then_body.is_empty() || same_code(then_body, rest) {
+                (else_body, None)
+            } else {
+                (else_body, Some(then_body.clone()))
+            }
         }
         _ => return None,
     };
@@ -232,6 +414,11 @@ fn try_match_for_in(
     if !same_code(&else_body[idx + 1..], &[]) && !same_code(&else_body[idx + 1..], exit) {
         return None;
     }
+    // A `break` of the loop went past the exit, as structured; whether that
+    // or the exit is right cannot be told, so such a loop is left.
+    if exit_after.is_some() && (!same_code(&else_body[idx + 1..], &[]) || breaks_loop(body)) {
+        return None;
+    }
 
     // Strip the enumeration back-edge fetch (`cur = keys[idx]`) and the trailing
     // `// continue`, then bind the loop variable.
@@ -284,7 +471,28 @@ fn try_match_for_in(
         object: obj_expr,
         body: detect_for_in_loops(cleaned),
     });
+    out.extend(exit_after.map(detect_for_in_loops).unwrap_or_default());
     Some(out)
+}
+
+// An unlabeled `break` of this loop (not of a loop or switch inside it).
+fn breaks_loop(body: &[Statement]) -> bool {
+    body.iter().any(|s| match s {
+        Statement::Break(None) => true,
+        Statement::If {
+            then_body,
+            else_body,
+            ..
+        } => breaks_loop(then_body) || breaks_loop(else_body),
+        Statement::Block(b) => breaks_loop(b),
+        Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        } => breaks_loop(try_body) || breaks_loop(catch_body) || breaks_loop(finally_body),
+        _ => false,
+    })
 }
 
 // The two lists run the same code, comments aside.
@@ -442,10 +650,13 @@ fn is_object_keys_callee(callee: &Expression) -> bool {
 }
 
 // `reg[<anything>]`, the GetNextPName lowering (property at the internal index).
+// The index is a register GetPNameList writes without the IR knowing, so a
+// constant the register held before can be propagated into it: `keys[1]`,
+// an index key (React's `createElement`, its `defaultProps` loop).
 fn is_index_into(expr: &Expression, base_reg: u32) -> bool {
     if let Expression::Member {
         object,
-        property: PropertyKey::Computed(_),
+        property: PropertyKey::Computed(_) | PropertyKey::Index(_),
         ..
     } = expr
     {
@@ -501,4 +712,134 @@ fn touches_undefined(left: &Expression, right: &Expression, reg: u32) -> bool {
     let is_undef =
         |e: &Expression| matches!(e, Expression::Value(Value::Constant(Constant::Undefined)));
     (is_reg(left) && is_undef(right)) || (is_reg(right) && is_undef(left))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reg(r: u32) -> Expression {
+        Expression::Value(Value::Binding(Binding::Register(r)))
+    }
+    fn set(r: u32, v: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value: v,
+        }
+    }
+    fn undef() -> Expression {
+        Expression::Value(Value::Constant(Constant::Undefined))
+    }
+    fn keys_of(o: u32) -> Expression {
+        Expression::Call {
+            callee: Box::new(Expression::member(
+                Expression::Value(Value::Binding(Binding::Variable("Object".into()))),
+                "keys",
+            )),
+            arguments: vec![reg(o)],
+        }
+    }
+    // `keys[<index>]`, the fetch.
+    fn fetch(keys: u32, index: PropertyKey) -> Expression {
+        Expression::Member {
+            object: Box::new(reg(keys)),
+            property: index,
+            optional: false,
+        }
+    }
+    fn is_undef(r: u32) -> Expression {
+        Expression::binary(BinaryOp::StrictEq, reg(r), undef())
+    }
+    // keys = <enumerate o>; if (keys === undefined) { exit } else { cur = keys[i];
+    // while (!(cur === undefined)) { use(cur); continue; } }
+    fn lowered(index: PropertyKey, exit: Vec<Statement>) -> Vec<Statement> {
+        vec![
+            set(2, keys_of(1)),
+            Statement::If {
+                condition: is_undef(2),
+                then_body: exit,
+                else_body: vec![
+                    set(3, fetch(2, index)),
+                    Statement::While {
+                        condition: Expression::Unary {
+                            op: UnaryOp::Not,
+                            operand: Box::new(is_undef(3)),
+                        },
+                        body: vec![
+                            Statement::Expr(Expression::call(reg(9), vec![reg(3)])),
+                            Statement::Continue(None),
+                        ],
+                    },
+                ],
+            },
+        ]
+    }
+
+    // The index register holds a constant propagated into it: `keys[1]`.
+    #[test]
+    fn a_constant_index_is_still_the_fetch() {
+        let out = detect_for_in_loops(lowered(PropertyKey::Index(1), vec![]));
+        assert!(matches!(&out[..], [Statement::ForIn { .. }]), "{out:?}");
+    }
+
+    // In a `switch` case.
+    #[test]
+    fn a_loop_in_a_switch_case_is_rebuilt() {
+        let out = detect_for_in_loops(vec![Statement::Switch {
+            discriminant: reg(0),
+            cases: vec![(
+                Expression::Value(Value::Constant(Constant::Integer(1))),
+                lowered(PropertyKey::Computed(Box::new(reg(4))), vec![]),
+            )],
+            default: None,
+        }]);
+        let Statement::Switch { cases, .. } = &out[0] else {
+            panic!()
+        };
+        assert!(
+            matches!(&cases[0].1[..], [Statement::ForIn { .. }]),
+            "{cases:?}"
+        );
+    }
+
+    // The exit is in the `then` branch alone: the loop runs into it.
+    #[test]
+    fn an_exit_of_its_own_follows_the_loop() {
+        let exit = vec![Statement::Expr(Expression::call(reg(8), vec![]))];
+        let out = detect_for_in_loops(lowered(PropertyKey::Index(1), exit.clone()));
+        assert!(
+            matches!(&out[..], [Statement::ForIn { .. }, e] if *e == exit[0]),
+            "{out:?}"
+        );
+    }
+
+    // `for (k in o) return true; return false`, inlined: one fetch, no loop.
+    #[test]
+    fn a_first_key_test_is_a_loop_that_stops() {
+        let out = detect_for_in_loops(vec![
+            set(2, keys_of(1)),
+            Statement::If {
+                condition: Expression::binary(
+                    BinaryOp::Or,
+                    is_undef(2),
+                    Expression::binary(
+                        BinaryOp::StrictEq,
+                        fetch(2, PropertyKey::Index(0)),
+                        undef(),
+                    ),
+                ),
+                then_body: vec![Statement::Return(Some(undef()))],
+                else_body: vec![],
+            },
+        ]);
+        assert!(
+            matches!(&out[1], Statement::ForIn { body, .. } if matches!(body.last(), Some(Statement::Break(None)))),
+            "{out:?}"
+        );
+        let text = format!("{:?}", out[2]);
+        assert!(
+            !text.contains("Index(0)") && text.contains("Null"),
+            "{text}"
+        );
+    }
 }

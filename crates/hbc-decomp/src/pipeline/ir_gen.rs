@@ -977,9 +977,36 @@ fn plan_env_levels(
                 if let Some(creators) = ctx.shared_creations.get(&g) {
                     let rest = n - k - 1;
                     if rest > 0 {
-                        let mut above = creators.values().flatten().map(|&s| walk(s, rest));
-                        let first = above.next().flatten().ok_or(false)?;
-                        if above.any(|a| a != Some(first)) {
+                        // A creator whose scope the walk cannot leave is
+                        // a copy hermesc inlined: the callee's scope made
+                        // again in the caller (`startUploadTask` inlined in
+                        // its caller, or a recursive `onTTFB` helper into
+                        // itself), its parent the closure's environment or
+                        // a level the graph leaves unresolved. Above the
+                        // copy, the closure reads the scopes the callee's
+                        // own creation reaches, so the creators with an
+                        // answer decide; they still have to agree.
+                        let answers: Vec<ScopeRef> = creators
+                            .values()
+                            .flatten()
+                            .filter_map(|&s| walk(s, rest))
+                            .collect();
+                        let first = *answers.first().ok_or(false)?;
+                        if answers.iter().any(|a| *a != first) {
+                            if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
+                                let all: Vec<_> = creators
+                                    .iter()
+                                    .map(|(c, ss)| {
+                                        (
+                                            c,
+                                            ss.iter()
+                                                .map(|&s| (s, walk(s, rest)))
+                                                .collect::<Vec<_>>(),
+                                        )
+                                    })
+                                    .collect();
+                                log::trace!(target: "unknown_env", "F{f} via F{g} rest {rest}: {all:?}");
+                            }
                             return Err(true);
                         }
                     }
@@ -1055,6 +1082,7 @@ fn plan_env_levels(
                             count("unresolved closure: read on the chain");
                         }
                         Err(true) => {
+                            log::trace!(target: "unknown_env", "F{f} @{off}: creation scopes disagree, level {n}");
                             levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
                             count("unresolved closure: unknown, creation scopes disagree");
                         }
@@ -1078,6 +1106,7 @@ fn plan_env_levels(
                         | crate::ir::env_values::Env::OfClosure(_)
                 ) {
                     levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
+                    log::trace!(target: "unknown_env", "F{f} @{off}: {}", through.kind());
                     count(&format!("access: unknown, {}", through.kind()));
                 }
                 tally(false);
