@@ -90,6 +90,33 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   the callback maps to the copy itself. Exit: F71548 prints two callbacks, each writing its
   own block's `selected`, with no `closure_130_0`; a round-trip snippet of the jQuery shape
   added to the corpus and passing on v96 and v98.
+  *Re-read 2026-12-19: as written, SC2 cannot be both finite and exact.* An inner creation
+  reads the block its creator just built (every (c) function reads level 1, see SC1). A copy
+  for it must be declared inside the creator to see that block, and the copy itself builds
+  the block again (it contains the inlined helper), so it needs a copy of its own, without
+  end. Mapping the inner site onto "the copy itself" stops the regress but reads the
+  enclosing creation's block from the second recursion on: `inlined_recursive` goes two
+  deep (`.optional().optional()`) and would pass while a third call reads the second's
+  `pattern`. The exact finite form is the source's: the helper hermesc inlined and deleted
+  (`chainable`, d3-ease's `custom`), called at each site; it has no function id left.
+- **SC2a — census for rebuilding the helper. Landed 2026-12-19.** `helper_census.rs`, log
+  only (`RUST_LOG=helper_census=trace`, after W16j): per self-creating family, the stretch
+  of each creator that touches the creation block's slots, compared with locals, slot owners
+  and function ids blanked, and again with constants blanked. CoachRX 2.1.233: 24 families,
+  80 sites, 1 family of one shape, none more with constants blanked; Expensify 28 families,
+  88 sites, none. The copies are not one body with different arguments: hermesc optimised
+  each against its call (d3-ease's module site folds `custom(amplitude, period)` into
+  `Math.max(1, 1)` and `0.3 / tau`; the copy in `amplitude` keeps them symbolic, and copy
+  propagation keeps a different set of statements in each). `uninline.rs`'s syntactic
+  `generalise` cannot rebuild these.
+- **SC2b — open, research.** The copy inside the function itself is the general one (its
+  inputs are parameters and slot reads, not constants). Taking it as the helper's body and
+  proving every other site an instance of it, up to constant folding and copy propagation,
+  needs a matcher by value, not by syntax. Then: a synthetic function declared in the scope
+  every creation block hangs from (the SC1 condition), the family's closures moved into it
+  and their slot references re-homed onto its scope, and each site's region replaced by the
+  call. Until then the failure stays loud (undeclared names), which this plan prefers to a
+  copy that is silently wrong past depth two.
 - **SC3 — (b).** The same with several creators, once SC2's per-site table exists.
 
 ## 3. Not in scope

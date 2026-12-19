@@ -9,6 +9,7 @@ pub mod default_params;
 pub mod destructuring;
 pub mod exports;
 pub mod generator;
+pub mod helper_census;
 mod hoist_closures;
 mod inline;
 pub mod logic_patterns;

@@ -328,6 +328,14 @@ impl PipelineContext {
             );
         }
         crate::analysis::closure::stamps::report("after W16j", all_ir, closure_ctx.as_ref());
+        // SC2a: the census for rebuilding a helper a self-creating function's
+        // creators inlined. Log only.
+        if let Some(ctx) = closure_ctx.as_ref() {
+            if log::log_enabled!(target: "helper_census", log::Level::Debug) {
+                let c = transforms::helper_census::self_creating_census(all_ir, ctx);
+                log::debug!(target: "helper_census", "SC2a: {c:?}");
+            }
+        }
     }
 
     // The wrapper statements that must survive its body being replaced: the
