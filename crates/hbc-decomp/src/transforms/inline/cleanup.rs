@@ -64,6 +64,12 @@ struct Merge {
     // Stores into a slot dropped as `x = x` where only the target is stamped:
     // the name, the slot and the local merged into it.
     dropped: Vec<(String, crate::ir::SlotRef, Option<crate::ir::LocalRef>)>,
+    // Names stored this way into more than one slot. `stamp_merged` stamps no
+    // local with two slots, so dropping those stores lost them: the closures
+    // still read each slot, by then named apart (`fn5_2`), and nothing in the
+    // body wrote it (moment.js's `addRegexToken`, inlined once per token, each
+    // copy its own block scope holding the shared `match1to4`). They stay.
+    split: std::collections::HashSet<String>,
 }
 
 thread_local! {
@@ -75,6 +81,7 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
         let mut m = m.borrow_mut();
         if m.depth == 0 {
             m.local_writes = unstamped_writes(&stmts);
+            m.split = stored_into_several_slots(&stmts);
             m.tail = true;
         }
         m.depth += 1;
@@ -85,6 +92,7 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
         m.depth -= 1;
         if m.depth == 0 {
             m.local_writes.clear();
+            m.split.clear();
             std::mem::take(&mut m.dropped)
         } else {
             Vec::new()
@@ -217,6 +225,206 @@ fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
     w.0
 }
 
+// `slot = local` of one spelling is dropped below, the two merged into one
+// variable. That is right while the local holds the slot's value from then on,
+// and wrong when the register is reused: hermesc inlined a helper twice, and
+// the second copy's result went into the register the first copy's argument
+// had held (`fn2 = /\d\d?/; <slot fn2> = fn2; if (…) fn2 = () => … fn2 …`):
+// merged, the result overwrote the slot its own closure reads, and it
+// returned itself. A slot stored from a local its body writes again after the
+// store (in statement order) takes a name of its own, everywhere its stamp
+// is, before anything merges. Writes before the store are the value's own
+// (`self = …; if (!self) self = this; <slot self> = self`) and merge, and so
+// does a later write computed from the local (`m = Object.keys(m)`, the
+// re-export idiom the module printer folds into `export * from`).
+pub fn separate_slots_from_reused_locals(
+    all_ir: &mut std::collections::BTreeMap<u32, Vec<Statement>>,
+    param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
+) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
+    use crate::ir::{MutVisitor, SlotRef, Visitor};
+    use std::collections::{BTreeMap, HashMap, HashSet};
+    // The last unstamped write per name, by statement order, and the
+    // same-spelling slot stores with their position.
+    struct Scan<'a> {
+        at: usize,
+        last_write: HashMap<&'a str, usize>,
+        stores: Vec<(&'a str, SlotRef, usize)>,
+    }
+    impl<'a> Visitor<'a> for Scan<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            self.at += 1;
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(t)),
+                value,
+            } = s
+            {
+                if t.slot.is_none() && reads_name(value, &t.name) {
+                    // A write computed from the local itself: not a reuse.
+                    return self.visit_expression(value);
+                }
+            }
+            match s {
+                Statement::Let { name, .. } if name.slot.is_none() => {
+                    self.last_write.insert(name.name.as_str(), self.at);
+                }
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(t)),
+                    value: Expression::Value(Value::Binding(Binding::Variable(v))),
+                } if t.name == v.name && v.slot.is_none() => {
+                    if let Some(slot) = t.slot {
+                        self.stores.push((t.name.as_str(), slot, self.at));
+                    }
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                if v.slot.is_none() {
+                    self.last_write.insert(v.name.as_str(), self.at);
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
+    for stmts in all_ir.values() {
+        let mut scan = Scan {
+            at: 0,
+            last_write: HashMap::new(),
+            stores: Vec::new(),
+        };
+        for s in stmts {
+            scan.visit_statement(s);
+        }
+        for (name, slot, at) in scan.stores {
+            if scan.last_write.get(name).is_some_and(|&w| w > at) {
+                split.entry(slot).or_insert_with(|| name.to_string());
+            }
+        }
+    }
+    if split.is_empty() {
+        return BTreeMap::new();
+    }
+    // A fresh name per slot, free in every body that uses the slot.
+    let mut users: BTreeMap<SlotRef, Vec<u32>> = BTreeMap::new();
+    let mut names: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
+    for (&fid, stmts) in all_ir.iter() {
+        let refs = crate::analysis::closure::stamps::var_refs(stmts);
+        for (_, slot) in &refs {
+            if let Some(s) = slot.filter(|s| split.contains_key(s)) {
+                users.entry(s).or_default().push(fid);
+            }
+        }
+        let here = names.entry(fid).or_default();
+        here.extend(refs.into_iter().map(|(n, _)| n.to_string()));
+        if let Some(ps) = param_names.get(&fid) {
+            here.extend(ps.iter().flatten().cloned());
+        }
+    }
+    let mut renames: BTreeMap<SlotRef, String> = BTreeMap::new();
+    for (slot, base) in &split {
+        let bodies = users.get(slot).cloned().unwrap_or_default();
+        let taken = |n: &str| {
+            bodies
+                .iter()
+                .any(|f| names.get(f).is_some_and(|s| s.contains(n)))
+        };
+        let mut k = 2;
+        let fresh = loop {
+            let candidate = format!("{base}_{k}");
+            if !taken(&candidate) {
+                break candidate;
+            }
+            k += 1;
+        };
+        for f in &bodies {
+            names.entry(*f).or_default().insert(fresh.clone());
+        }
+        renames.insert(*slot, fresh);
+    }
+    struct Rename<'a>(&'a BTreeMap<SlotRef, String>);
+    impl Rename<'_> {
+        fn var(&self, v: &mut crate::ir::Var) {
+            if let Some(n) = v.slot.and_then(|s| self.0.get(&s)) {
+                v.name = n.clone();
+            }
+        }
+    }
+    impl MutVisitor for Rename<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    for stmts in all_ir.values_mut() {
+        Rename(&renames).visit_statement_list(stmts);
+    }
+    renames
+}
+
+// Whether `e` reads the unstamped variable `name`.
+fn reads_name(e: &Expression, name: &str) -> bool {
+    use crate::ir::Visitor;
+    struct R<'n>(&'n str, bool);
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                if v.slot.is_none() && v.name == self.0 {
+                    self.1 = true;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(name, false);
+    r.visit_expression(e);
+    r.1
+}
+
+// Names stored as `slot = local` (one spelling, the value unstamped) into more
+// than one slot.
+fn stored_into_several_slots(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    use std::collections::{HashMap, HashSet};
+    fn walk(stmts: &[Statement], seen: &mut HashMap<String, HashSet<crate::ir::SlotRef>>) {
+        for s in stmts {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value: Expression::Value(Value::Binding(Binding::Variable(v))),
+            } = s
+            {
+                if let (Some(slot), None) = (name.slot, v.slot) {
+                    if name.name == v.name {
+                        seen.entry(name.name.clone()).or_default().insert(slot);
+                    }
+                }
+            }
+            crate::ir::for_each_nested_body(s, &mut |b| walk(b, seen));
+        }
+    }
+    let mut seen = HashMap::new();
+    walk(stmts, &mut seen);
+    seen.into_iter()
+        .filter(|(_, slots)| slots.len() > 1)
+        .map(|(name, _)| name)
+        .collect()
+}
+
 // `slot = local` printed `x = x`: the naming gave a value the name of the slot
 // it is stored into, so the two are one variable from here on. Dropping the
 // store is right only if the local's other references are the slot's too:
@@ -323,7 +531,9 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
                 target: AssignTarget::Binding(Binding::Variable(name)),
                 value,
             } => {
-                if is_self_assign_value(name, value) {
+                let split = name.slot.is_some()
+                    && MERGE.with(|m| m.borrow().split.contains(name.name.as_str()));
+                if is_self_assign_value(name, value) && !split {
                     if let (Some(slot), Expression::Value(Value::Binding(Binding::Variable(v)))) =
                         (name.slot, value)
                     {
@@ -486,6 +696,65 @@ fn cleanup_noise_recurse(stmt: &mut Statement) {
 mod tests {
     use super::*;
     use crate::ir::{Constant, VarKind};
+
+    // `<slot fn> = fn` and the register written again after it: the slot takes
+    // a name of its own everywhere. Written only before, or rewritten from
+    // itself (`m = Object.keys(m)`), it stays merged.
+    #[test]
+    fn a_slot_copied_from_a_reused_register_is_named_apart() {
+        use crate::ir::{LocalRef, SlotRef, Var};
+        use std::collections::BTreeMap;
+        let slot = SlotRef { owner: 0, slot: 0 };
+        let local = || {
+            let mut v = Var::from("fn");
+            v.local = Some(LocalRef {
+                function: 0,
+                reg: 1,
+            });
+            v
+        };
+        let stamped = || {
+            let mut v = Var::from("fn");
+            v.slot = Some(slot);
+            v
+        };
+        let assign = |t: Var, value: Expression| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(t)),
+            value,
+        };
+        let read = |v: Var| Expression::Value(Value::Binding(Binding::Variable(v)));
+        let store = || assign(stamped(), read(local()));
+        let closure_read = || vec![Statement::Return(Some(read(stamped())))];
+        let run = |body: Vec<Statement>| {
+            let mut all = BTreeMap::from([(0u32, body), (1u32, closure_read())]);
+            let renames = separate_slots_from_reused_locals(&mut all, &BTreeMap::new());
+            (renames, all)
+        };
+        let one = || Expression::constant(Constant::Integer(1));
+        let (renames, all) = run(vec![
+            assign(local(), one()),
+            store(),
+            assign(local(), one()),
+        ]);
+        assert_eq!(renames.get(&slot).map(String::as_str), Some("fn_2"));
+        assert!(
+            matches!(&all[&1][0], Statement::Return(Some(Expression::Value(Value::Binding(Binding::Variable(v))))) if v == "fn_2"),
+            "{:?}",
+            all[&1]
+        );
+        let (renames, _) = run(vec![
+            assign(local(), one()),
+            assign(local(), one()),
+            store(),
+        ]);
+        assert!(renames.is_empty());
+        let keys = Expression::call(
+            Expression::member(read(Var::from("Object")), "keys"),
+            vec![read(local())],
+        );
+        let (renames, _) = run(vec![assign(local(), one()), store(), assign(local(), keys)]);
+        assert!(renames.is_empty());
+    }
 
     #[test]
     fn return_undefined_stops_the_code_after_its_arm() {

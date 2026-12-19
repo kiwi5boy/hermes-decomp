@@ -8,8 +8,8 @@
 // Refactored to use Visitor pattern.
 
 use crate::ir::{
-    is_simple_value, stmt_uses_register, AssignTarget, Binding, Constant, Expression, MutVisitor,
-    Statement, Value, Visitor,
+    is_simple_value, AssignTarget, Binding, Constant, Expression, MutVisitor, Statement, Value,
+    Visitor,
 };
 use std::collections::{BTreeMap, HashSet};
 
@@ -41,24 +41,65 @@ pub fn cleanup_advanced(stmts: Vec<Statement>) -> Vec<Statement> {
 // holding the literal `undefined` are touched; user `x = undefined` (Variable
 // target) and any register read later are preserved.
 fn remove_dead_undefined_clears(stmts: Vec<Statement>) -> Vec<Statement> {
-    let mut result: Vec<Statement> = Vec::with_capacity(stmts.len());
-    for (i, stmt) in stmts.iter().enumerate() {
+    clears_in(stmts, &HashSet::new())
+}
+
+// `live_after`: the registers read after this list ends, in the lists around it
+// (and, inside a loop, by the loop itself on its next pass). Looking only at the
+// rest of the list dropped a clear in a branch that the code after the branch
+// reads: `if (n.done) { it = undefined; } ... if (it === undefined)`, where the
+// clear is `IteratorNext`'s own write (`expand_iterator_steps`).
+fn clears_in(stmts: Vec<Statement>, live_after: &HashSet<u32>) -> Vec<Statement> {
+    // Walked from the end, `live` is what is read after the statement at hand.
+    let mut live = live_after.clone();
+    let mut kept: Vec<Statement> = Vec::with_capacity(stmts.len());
+    for stmt in stmts.into_iter().rev() {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
             value: Expression::Value(Value::Constant(Constant::Undefined)),
-        } = stmt
+        } = &stmt
         {
-            let used_later = stmts[i + 1..].iter().any(|s| stmt_uses_register(s, *r));
-            if !used_later {
+            if !live.contains(r) {
                 continue;
             }
         }
-        result.push(recurse_undefined_clears(stmt.clone()));
+        let reads = registers_read(&stmt);
+        let stmt = recurse_undefined_clears(stmt, &live, &reads);
+        live.extend(reads);
+        kept.push(stmt);
     }
-    result
+    kept.reverse();
+    kept
 }
 
-fn recurse_undefined_clears(stmt: Statement) -> Statement {
+// Every register an expression in `stmt` mentions, at any depth: more than it
+// reads (an assignment target's own register is not counted, but nothing else is
+// told apart), which only keeps more clears.
+fn registers_read(stmt: &Statement) -> HashSet<u32> {
+    struct Reads(HashSet<u32>);
+    impl<'a> Visitor<'a> for Reads {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                self.0.insert(*r);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut reads = Reads(HashSet::new());
+    reads.visit_statement(stmt);
+    reads.0
+}
+
+// A compound statement's bodies, with what is read after it; a loop's body is
+// followed by the loop again (`reads`, everything the loop mentions).
+fn recurse_undefined_clears(
+    stmt: Statement,
+    after: &HashSet<u32>,
+    reads: &HashSet<u32>,
+) -> Statement {
+    let looping: HashSet<u32> = after.union(reads).copied().collect();
+    let in_loop = |body| clears_in(body, &looping);
+    let once = |body| clears_in(body, after);
     match stmt {
         Statement::If {
             condition,
@@ -66,15 +107,15 @@ fn recurse_undefined_clears(stmt: Statement) -> Statement {
             else_body,
         } => Statement::If {
             condition,
-            then_body: remove_dead_undefined_clears(then_body),
-            else_body: remove_dead_undefined_clears(else_body),
+            then_body: once(then_body),
+            else_body: once(else_body),
         },
         Statement::While { condition, body } => Statement::While {
             condition,
-            body: remove_dead_undefined_clears(body),
+            body: in_loop(body),
         },
         Statement::DoWhile { body, condition } => Statement::DoWhile {
-            body: remove_dead_undefined_clears(body),
+            body: in_loop(body),
             condition,
         },
         Statement::For {
@@ -86,7 +127,7 @@ fn recurse_undefined_clears(stmt: Statement) -> Statement {
             init,
             condition,
             update,
-            body: remove_dead_undefined_clears(body),
+            body: in_loop(body),
         },
         Statement::ForIn {
             variable,
@@ -95,7 +136,7 @@ fn recurse_undefined_clears(stmt: Statement) -> Statement {
         } => Statement::ForIn {
             variable,
             object,
-            body: remove_dead_undefined_clears(body),
+            body: in_loop(body),
         },
         Statement::ForOf {
             variable,
@@ -104,20 +145,23 @@ fn recurse_undefined_clears(stmt: Statement) -> Statement {
         } => Statement::ForOf {
             variable,
             iterable,
-            body: remove_dead_undefined_clears(body),
+            body: in_loop(body),
         },
-        Statement::Block(inner) => Statement::Block(remove_dead_undefined_clears(inner)),
+        Statement::Block(inner) => Statement::Block(once(inner)),
+        // A `try` can leave from any statement into the `catch` or `finally`,
+        // so what those read is read after every statement of the `try`.
         Statement::TryCatch {
             try_body,
             catch_param,
             catch_body,
             finally_body,
         } => Statement::TryCatch {
-            try_body: remove_dead_undefined_clears(try_body),
+            try_body: in_loop(try_body),
             catch_param,
-            catch_body: remove_dead_undefined_clears(catch_body),
-            finally_body: remove_dead_undefined_clears(finally_body),
+            catch_body: once(catch_body),
+            finally_body: once(finally_body),
         },
+        // A case falls through into the ones after it: read as one loop body.
         Statement::Switch {
             discriminant,
             cases,
@@ -126,9 +170,9 @@ fn recurse_undefined_clears(stmt: Statement) -> Statement {
             discriminant,
             cases: cases
                 .into_iter()
-                .map(|(e, body)| (e, remove_dead_undefined_clears(body)))
+                .map(|(e, body)| (e, in_loop(body)))
                 .collect(),
-            default: default.map(remove_dead_undefined_clears),
+            default: default.map(in_loop),
         },
         other => other,
     }

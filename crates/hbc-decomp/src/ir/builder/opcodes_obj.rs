@@ -117,6 +117,9 @@ pub fn handle_create_class(
 // (transforms/class_patterns). Never appears in real bytecode.
 pub const EXTENDS_MARKER: &str = "__hermes_class_extends__";
 
+// An object literal's `__proto__: p` key: sets the prototype, makes no property.
+pub const PROTO_KEY: &str = "__proto__";
+
 // Handle NewObjectWithParent opcode → `Object.create(parent)`.
 pub fn handle_new_object_with_parent(inst: &Instruction, file: &BytecodeFile) -> Option<Statement> {
     let dst = get_reg(&inst.operands, 0)?;
@@ -125,31 +128,26 @@ pub fn handle_new_object_with_parent(inst: &Instruction, file: &BytecodeFile) ->
     // NewObjectWithBufferAndParent carries the same shape id and value buffer
     // offset as NewObjectWithBuffer, plus the parent: `Arg3 is the index in the
     // object shape table, Arg4 is the offset in the object val buffer table`.
-    // Reading only the parent dropped every literal property the object was born
-    // with, so the properties are rebuilt and copied onto the new object.
+    // It is one object literal whose prototype is `parent`, written as such:
+    // `{ k0: v0, ..., __proto__: parent }`. The parent goes last, so key `i` is
+    // still property `i`: hermesc's ObjectMergeNewStores leaves a `null`
+    // placeholder for each value that is not a literal and fills it with a
+    // `PutOwnBySlotIdx` to slot `i`, which `fold_slot_index_fills` reads by
+    // position. It was `Object.assign(Object.create(parent), {...})`, a call,
+    // and `strip_hermes_this` took its first argument for the Hermes receiver:
+    // the prototype was dropped, and `FormData`'s constructor (hermesc's v99
+    // base-class `this`, `emitLegacyBaseClassThisInit`) printed
+    // `Object.assign({ formEntries: null })`.
     if inst.operands.len() >= 4 {
-        if let Some(properties) = buffer_object_properties(inst, file, 2, 3) {
+        if let Some(mut properties) = buffer_object_properties(inst, file, 2, 3) {
             if !properties.is_empty() {
-                let object_create = Expression::member(
-                    Expression::member(Expression::Value(crate::ir::Value::Global), "Object"),
-                    "create",
-                );
-                let assign = Expression::member(
-                    Expression::member(Expression::Value(crate::ir::Value::Global), "Object"),
-                    "assign",
-                );
+                properties.push(ObjectProperty {
+                    key: crate::ir::PropertyKey::Ident(PROTO_KEY.into()),
+                    value: parent,
+                });
                 return Some(Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(dst)),
-                    value: Expression::Call {
-                        callee: Box::new(assign),
-                        arguments: vec![
-                            Expression::Call {
-                                callee: Box::new(object_create),
-                                arguments: vec![parent],
-                            },
-                            Expression::Object { properties },
-                        ],
-                    },
+                    value: Expression::Object { properties },
                 });
             }
         }

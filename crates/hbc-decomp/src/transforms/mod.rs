@@ -1,4 +1,5 @@
 pub mod arrays;
+mod builtins;
 pub mod chain_access;
 mod class_patterns;
 mod cleanup;
@@ -27,7 +28,9 @@ pub mod var_naming;
 pub mod worklet_source;
 
 pub use chain_access::optimize_chain_access;
-pub use class_patterns::{detect_class_patterns, restore_constructor_this};
+pub use class_patterns::{
+    detect_class_patterns, restore_constructor_this, restore_inlined_constructors,
+};
 pub use cleanup::advanced::cleanup_advanced;
 pub use cleanup::cleanup_statements;
 pub use codegen::{body_hole, Codegen, CodegenOptions, BODY_HOLE};
@@ -48,7 +51,8 @@ pub use inline::{
     inline_expressions, inline_named_variables, inline_named_variables_keeping,
     insert_declarations, insert_declarations_with_extra_writes, insert_declarations_with_outer,
     insert_declarations_with_slots, make_sanitized_names_distinct, name_private_method_callees,
-    rename_reserved_words, simplify_arguments_copy, strip_hermes_this, written_first_vars,
+    rename_reserved_words, separate_slots_from_reused_locals, simplify_arguments_copy,
+    strip_hermes_this, written_first_vars,
 };
 pub use inline::{names_used_by_descendants, outer_names_used_by_descendants, renamed_reserved};
 pub use logic_simplify::simplify_logic_advanced;
@@ -59,6 +63,7 @@ pub use objects::{
     transform_object_literals,
 };
 mod collapse_registry;
+pub use builtins::lower_hermes_builtins;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
 pub use optimize::{
@@ -67,8 +72,8 @@ pub use optimize::{
 };
 pub use patterns::{
     convert_while_true_loops, detect_for_in_loops, detect_for_of_loops, detect_legacy_for_of,
-    detect_patterns, detect_short_circuit_logic, fold_guarded_loops, reconstruct_jsx,
-    UNRECOVERED_FOR_IN,
+    detect_patterns, detect_short_circuit_logic, expand_iterator_steps, fold_guarded_loops,
+    reconstruct_jsx, restore_hoisted_iterator_steps, UNRECOVERED_FOR_IN,
 };
 pub use propagate::{propagate, propagate_copies, resolve_global_reads, PropagationConfig};
 pub use simplify::{simplify_expr, simplify_statements, simplify_stmt};

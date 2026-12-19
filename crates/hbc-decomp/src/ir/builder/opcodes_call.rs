@@ -1,7 +1,7 @@
 // Opcode handlers for call and construct operations.
 
 use super::opcodes_load::{get_reg, reg_expr};
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{AssignTarget, Binding, Constant, Expression, Statement, Value};
 use crate::{BytecodeFile, Instruction};
 
 // Upper bound for a call's argument count when pre-allocating. `arg_count`
@@ -311,33 +311,37 @@ pub fn handle_call_builtin(inst: &Instruction, frame_size: u32, version: u32) ->
     let builtin_idx = inst.operands.get(1)?.value.as_u32()?;
     let arg_count = inst.operands.get(2)?.value.as_u32()? as usize;
 
-    // Argument registers follow the Hermes frame layout (like Call/Construct).
-    // arg[0] is the `this` slot (undefined for builtins); drop it so the call
-    // keeps only the real arguments. HBC ≥97 shifted the implicit-call frame
-    // down by one slot (same change that affects Construct).
+    // Argument registers follow the Hermes frame layout (like Call/Construct):
+    // arg[0] is the `this` slot. HBC ≥97 shifted the implicit-call frame down by
+    // one slot (same change that affects Construct).
     let this_from_top = if version >= NEW_TARGET_FRAME_SLOT_MIN_VERSION {
         THIS_ARG_FROM_TOP + 1
     } else {
         THIS_ARG_FROM_TOP
     };
     let mut arguments = resolve_implicit_args_from(arg_count, frame_size, this_from_top);
+    // A builtin ignores its `this`, and the compiler never writes the slot: the
+    // register holds whatever was left there. Read as such, it is a read of a
+    // register nothing defined, which in a generator machine is one from the
+    // dispatch (`machine_cfg`), and the machine stayed raw.
+    if let Some(receiver) = arguments.first_mut() {
+        *receiver = Expression::Value(Value::Constant(Constant::Undefined));
+    }
 
     // Resolve the builtin name from this version's table. The raw name is e.g.
     // "Math.acos", "HermesInternal.ensureObject" (old) or "HermesBuiltin.ensureObject"
     // (new) / "HermesBuiltin.silentSetPrototypeOf".
     let table = crate::opcode::builtins_for_version(version);
     let raw = table.get(builtin_idx as usize).map(|s| s.as_str());
-    let suffix_early = raw.and_then(|n| n.rsplit('.').next()).unwrap_or("");
-    // Most builtins are called with a dummy `this` in the first frame slot, and
-    // that slot is not a JavaScript argument. `arraySpread` and `apply` are the
-    // exception: the compiler puts the target array, and the function being
-    // applied, in that slot. Dropping it is why Discord emitted
-    // `arraySpread(source, index)` and `apply(args, undefined)` with the real
-    // receiver gone. Keep the slot for those two.
-    let keep_receiver = matches!(suffix_early, "arraySpread" | "apply");
-    if !keep_receiver && !arguments.is_empty() {
-        arguments.remove(0);
-    }
+    // The first frame slot is the call's `this`, as on every call, and it stays:
+    // `strip_hermes_this` (W12) drops arguments[0] of every call. Dropped here as
+    // well, each builtin lost its first real argument there: `copyRestArgs(N)`
+    // printed `copyRestArgs()`, `ensureObject(v, msg)` lost `v`, and
+    // `setFunctionName(F, key, prefix)` turned `F` into a `.call` receiver. A
+    // reader before W12 skips it: `copyRestArgs` (spread_rest), `apply` and
+    // `arraySpread` (which try both layouts), a builtin throw (dispatch). What
+    // W12 leaves is lowered at W16 (`transforms::builtins`).
+    let real = arguments.get(1..).unwrap_or_default().to_vec();
     let assign = |dst, value| {
         Some(Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(dst)),
@@ -349,15 +353,26 @@ pub fn handle_call_builtin(inst: &Instruction, frame_size: u32, version: u32) ->
     let suffix = raw.and_then(|n| n.rsplit('.').next()).unwrap_or("");
     match suffix {
         // x ** y
-        "exponentiationOperator" if arguments.len() >= 2 => {
+        "exponentiationOperator" if real.len() >= 2 => {
             return assign(
                 dst,
                 Expression::Binary {
                     op: crate::ir::BinaryOp::Exp,
-                    left: Box::new(arguments[0].clone()),
-                    right: Box::new(arguments[1].clone()),
+                    left: Box::new(real[0].clone()),
+                    right: Box::new(real[1].clone()),
                 },
             );
+        }
+        // `HermesBuiltin.setFunctionName(F, key, prefix)` names a method whose key
+        // is computed (`[Symbol.iterator]() {}`, hermesc's ESTreeIRGen for object
+        // literals and classes): it sets `F.name` and returns undefined. The
+        // method is installed by the `DefineOwnByVal` after it. Printed, it was a
+        // call to a global no other engine has, at module top level, and its
+        // `F` was then read as the Hermes receiver. Left out, only `F.name` differs.
+        // `initRegexNamedGroups(regexp, groups)` gives a regexp literal its named
+        // groups' table; the printed literal has the groups in its pattern.
+        "setFunctionName" | "initRegexNamedGroups" => {
+            return assign(dst, Expression::Value(Value::Constant(Constant::Undefined)));
         }
         // require(...)
         "requireFast" => {

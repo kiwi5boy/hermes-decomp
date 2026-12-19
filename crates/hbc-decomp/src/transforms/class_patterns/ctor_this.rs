@@ -17,6 +17,12 @@
 // The receiver keeps its name as an alias of `this`: an arrow made in the
 // constructor reads it through its slot.
 //
+// When the constructor's first stores are `this.k = v` (hermesc's
+// ObjectMergeNewStores), they are folded into that object: `obj = { k: v,
+// __proto__: new.target.prototype }`, with a `null` placeholder for each value
+// computed in the body and filled in by slot. Those are `this.k = v` again, in
+// key order, which is the order the hidden class was built in.
+//
 // A derived class's implicit constructor (`constructor(...args) {
 // super(...args); }`, written by the compiler when the class has fields) gets
 // its receiver from `HermesBuiltin.applyArguments(this, new.target)` instead.
@@ -25,12 +31,16 @@
 // lowers to `Reflect.construct(Object.getPrototypeOf(Own), [a, 1],
 // new.target)` (`handle_call_with_new_target`) and is `super(a, 1)`.
 
-use crate::ir::{AssignTarget, Binding, Constant, Expression, Statement, Value, Visitor};
+use crate::ir::PROTO_KEY;
+use crate::ir::{
+    AssignTarget, Binding, Constant, Expression, ObjectProperty, PropertyKey, Statement, Value,
+    Visitor,
+};
 
 const DOUBLE_INIT: &str = "Cannot initialize private field twice.";
 
 pub fn restore_constructor_this(mut stmts: Vec<Statement>) -> Vec<Statement> {
-    let Some((at, (receiver, super_args))) = stmts
+    let Some((at, (receiver, super_args, fields))) = stmts
         .iter()
         .enumerate()
         .find_map(|(i, s)| receiver_def(s).map(|b| (i, b)))
@@ -50,6 +60,7 @@ pub fn restore_constructor_this(mut stmts: Vec<Statement>) -> Vec<Statement> {
     }
 
     let mut out: Vec<Statement> = stmts.drain(..=at).collect();
+    out.extend(fields.into_iter().map(|f| this_store(&receiver, f)));
     if let Some(args) = super_args {
         // The receiver first, as on every call here (`strip_hermes_this`).
         let mut arguments = vec![Expression::Value(Value::This)];
@@ -89,11 +100,50 @@ pub fn restore_constructor_this(mut stmts: Vec<Statement>) -> Vec<Statement> {
     out
 }
 
-// `X = Object.create(new.target.prototype)` (no `super` call), or a derived
-// constructor's `X = HermesBuiltin.applyArguments(this, new.target)` or
+// A field the receiver was born with, `receiver.k = v` (the receiver is
+// `this` by now, and keeps its name as an alias).
+fn this_store(receiver: &Binding, field: ObjectProperty) -> Statement {
+    let object = Expression::Value(Value::Binding(receiver.clone()));
+    let target = match field.key {
+        PropertyKey::Ident(k) | PropertyKey::String(k) => AssignTarget::Member {
+            object,
+            property: k,
+        },
+        PropertyKey::Index(i) => AssignTarget::Index {
+            object,
+            key: Expression::Value(Value::Constant(
+                i32::try_from(i).map_or(Constant::Number(i as f64), Constant::Integer),
+            )),
+        },
+        PropertyKey::Computed(k) => AssignTarget::Index { object, key: *k },
+    };
+    Statement::Assign {
+        target,
+        value: field.value,
+    }
+}
+
+// `{ ...fields, __proto__: new.target.prototype }`: the fields.
+fn literal_with_new_target_parent(value: &Expression) -> Option<Vec<ObjectProperty>> {
+    let Expression::Object { properties } = value else {
+        return None;
+    };
+    let (last, fields) = properties.split_last()?;
+    let is_new_target_prototype = matches!(&last.value, Expression::Member {
+        object, property: PropertyKey::Ident(p) | PropertyKey::String(p), ..
+    } if p == "prototype" && matches!(object.as_ref(), Expression::Value(Value::NewTarget)));
+    let is_proto = matches!(&last.key, PropertyKey::Ident(k) if k == PROTO_KEY);
+    (is_proto && is_new_target_prototype).then(|| fields.to_vec())
+}
+
+// `X = Object.create(new.target.prototype)` or `X = { ...fields, __proto__:
+// new.target.prototype }` (no `super` call), or a derived constructor's
+// `X = HermesBuiltin.applyArguments(this, new.target)` or
 // `X = Reflect.construct(Object.getPrototypeOf(C), [args], new.target)`, with
-// the arguments of the `super` call it stands for.
-fn receiver_def(stmt: &Statement) -> Option<(Binding, Option<Vec<Expression>>)> {
+// the arguments of the `super` call it stands for and the fields it was born with.
+fn receiver_def(
+    stmt: &Statement,
+) -> Option<(Binding, Option<Vec<Expression>>, Vec<ObjectProperty>)> {
     let (binding, value) = match stmt {
         Statement::Assign {
             target: AssignTarget::Binding(b),
@@ -103,13 +153,16 @@ fn receiver_def(stmt: &Statement) -> Option<(Binding, Option<Vec<Expression>>)> 
         _ => return None,
     };
     if super::analyzer::is_object_create_new_target(value) {
-        return Some((binding, None));
+        return Some((binding, None, vec![]));
+    }
+    if let Some(fields) = literal_with_new_target_parent(value) {
+        return Some((binding, None, fields));
     }
     if is_super_forwarding(value) {
         let all = Expression::Spread(Box::new(Expression::Value(Value::Arguments)));
-        return Some((binding, Some(vec![all])));
+        return Some((binding, Some(vec![all]), vec![]));
     }
-    explicit_super_args(value).map(|args| (binding, Some(args)))
+    explicit_super_args(value).map(|args| (binding, Some(args), vec![]))
 }
 
 // `Reflect.construct(Object.getPrototypeOf(C), [args], new.target)`: the
@@ -153,12 +206,12 @@ fn is_super_forwarding(value: &Expression) -> bool {
     };
     matches!(property, crate::ir::PropertyKey::Ident(p) if p == "applyArguments")
         && matches!(object.to_string().as_str(), "HermesBuiltin" | "globalThis.HermesBuiltin")
-        // A leading argument, the receiver CreateThisForSuper made, is still
-        // there at this point; a later pass drops it.
+        // Leading arguments, the receiver slot and the one CreateThisForSuper
+        // made, are still there at this point; a later pass drops the first.
         && matches!(
             arguments.as_slice(),
             [.., Expression::Value(Value::This), Expression::Value(Value::NewTarget)]
-                if arguments.len() <= 3
+                if arguments.len() <= 4
         )
 }
 

@@ -1,11 +1,13 @@
 mod analyzer;
 mod builder;
 mod ctor_this;
+mod inlined_new;
 mod utils;
 
 use crate::ir::Statement;
 use analyzer::ClassAnalyzer;
 pub use ctor_this::restore_constructor_this;
+pub use inlined_new::restore_inlined_constructors;
 
 pub fn detect_class_patterns(
     stmts: Vec<Statement>,

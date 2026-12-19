@@ -25,6 +25,22 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W12", all_ir, closure_ctx.as_ref());
 
+        // A slot copied from a register its body reuses is a variable apart,
+        // before W13 and the render merge `slot = local` of one spelling.
+        // The context names the slot so too: the render declares a body's own
+        // slots by the names the context gives them.
+        let split =
+            transforms::separate_slots_from_reused_locals(all_ir, &global_analysis.param_names);
+        log::debug!(
+            "[pipeline] slots apart from reused registers: {}",
+            split.len()
+        );
+        if let Some(ctx) = closure_ctx.as_mut() {
+            for (slot, name) in split {
+                ctx.update_slot_variable(slot.owner, slot.slot, name);
+            }
+        }
+
         // STAGE W13: Inline single-use temporaries (tmp*, closure_*, rN), parallel.
         // A name a nested function reads stays bound here whatever this body
         // does with it.
@@ -99,6 +115,9 @@ impl PipelineContext {
 
         // STAGE W16: Post-IPA transforms (reserved words, object/array folding, arguments simplification)
         Self::apply_post_ipa_transforms(all_ir);
+        // `new C(...)` hermesc inlined, whose body names C's private fields
+        // outside C (W16b).
+        transforms::restore_inlined_constructors(all_ir, &global_analysis.param_names);
 
         // NOTE: do NOT run promote_const_bindings here. Env slots are shared
         // across closures; a binding that looks unreassigned in one body is often
@@ -1214,6 +1233,12 @@ impl PipelineContext {
         for stmts in all_ir.values_mut() {
             let old = std::mem::take(stmts);
             *stmts = transforms::simplify_arguments_copy(old);
+        }
+
+        // The Hermes builtins nothing above rebuilt, as the JavaScript they stand
+        // for (rest, spread, apply, tagged templates, object checks).
+        for stmts in all_ir.values_mut() {
+            transforms::lower_hermes_builtins(stmts);
         }
     }
 }

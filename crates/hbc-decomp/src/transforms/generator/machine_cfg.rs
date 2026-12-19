@@ -1623,11 +1623,66 @@ pub fn fold_finally(
     let mut folded = Vec::new();
     let out = fold_in(stmts, &mut folded);
     for copy in copies {
-        if !folded.contains(&canon(&essential(copy))) {
+        let copy = essential(copy);
+        if !folded.contains(&canon(&copy)) && !closes_iterators(&copy, &out) {
             return Err("a finally: a `.return` side runs something else");
         }
     }
     Ok(out)
+}
+
+// A `.return` side inside a `for...of` closes the loop's iterator: hermesc's
+// `for...of` lowering, not a `finally` of the source, so there is nothing to
+// fold. The side is accounted for when all it runs is `it.return()` on
+// iterators the body steps with `it.next()`; the loop the body prints closes
+// them the same way once it reads as a `for...of`.
+fn closes_iterators(copy: &[Statement], body: &[Statement]) -> bool {
+    let closed: Vec<&Expression> = copy
+        .iter()
+        .map(|s| match s {
+            Statement::Expr(Expression::Call { callee, arguments }) if arguments.is_empty() => {
+                match callee.as_ref() {
+                    Expression::Member {
+                        object,
+                        property: PropertyKey::Ident(p),
+                        optional: false,
+                    } if p.as_str() == "return" => Some(object.as_ref()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .collect::<Option<_>>()
+        .unwrap_or_default();
+    if closed.is_empty() {
+        return false;
+    }
+    struct Steps<'e> {
+        of: &'e Expression,
+        found: bool,
+    }
+    impl<'b> Visitor<'b> for Steps<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Expression::Call { callee, .. } = e {
+                if let Expression::Member {
+                    object,
+                    property: PropertyKey::Ident(p),
+                    ..
+                } = callee.as_ref()
+                {
+                    self.found |= p.as_str() == "next" && object.as_ref() == self.of;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    closed.into_iter().all(|of| {
+        let mut steps = Steps { of, found: false };
+        for s in body {
+            steps.visit_statement(s);
+        }
+        steps.found
+    })
 }
 
 // --- the census: this reading against the lifter's (G1's exit) ---

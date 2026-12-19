@@ -66,7 +66,8 @@ fn is_rest_args_slice(callee: &Expression) -> bool {
     matches!(
         elements.as_slice(),
         [Some(Expression::Spread(inner))]
-            if matches!(inner.as_ref(), Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) if v == "arguments")
+            if matches!(inner.as_ref(), Expression::Value(Value::Arguments))
+                || matches!(inner.as_ref(), Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) if v == "arguments")
     )
 }
 

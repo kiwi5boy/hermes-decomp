@@ -36,7 +36,94 @@ pub fn names_used_by_descendants(
             hops += 1;
         }
     }
+    keep_shared_creation_slots(all_ir, parent_of, &mut out);
     out
+}
+
+// One compiled function created on several environments of its creator:
+// hermesc inlined a factory more than once, and each inlined copy built its
+// own scope (`_interopRequireWildcard`'s `forEach` callback, once per import).
+// The body was named against one of those scopes, so it reads that scope's
+// slot names only, and the other copies' stores into the same slot of their
+// own scope looked unread: dropped, the copy the render makes for each scope
+// (`shared_bodies`) read a slot nothing wrote (`obj192_2`). A slot of the
+// creator with the index of one such read stays bound, whichever scope owns it.
+fn keep_shared_creation_slots(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    parent_of: &BTreeMap<u32, u32>,
+    out: &mut BTreeMap<u32, HashSet<String>>,
+) {
+    use crate::ir::SlotRef;
+    use std::collections::BTreeSet;
+    let mut children: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for (&c, &p) in parent_of {
+        if c != p {
+            children.entry(p).or_default().push(c);
+        }
+    }
+    for (&creator, stmts) in all_ir {
+        let mut created: BTreeMap<u32, usize> = BTreeMap::new();
+        {
+            struct Ids<'m>(&'m mut BTreeMap<u32, usize>);
+            impl<'a> Visitor<'a> for Ids<'_> {
+                fn visit_expression(&mut self, e: &'a Expression) {
+                    if let Expression::Function { id, .. } = e {
+                        *self.0.entry(id.0).or_default() += 1;
+                    }
+                    self.walk_expression(e);
+                }
+            }
+            let mut ids = Ids(&mut created);
+            for s in stmts {
+                ids.visit_statement(s);
+            }
+        }
+        let shared: Vec<u32> = created
+            .into_iter()
+            .filter(|&(_, n)| n > 1)
+            .map(|(f, _)| f)
+            .collect();
+        if shared.is_empty() {
+            continue;
+        }
+        // The creator's own stamped names, by slot index.
+        let mut mine: BTreeMap<u32, BTreeSet<(u32, String)>> = BTreeMap::new();
+        for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
+            if let Some(SlotRef { owner, slot }) = slot {
+                mine.entry(slot)
+                    .or_default()
+                    .insert((owner, name.to_string()));
+            }
+        }
+        let owners: HashSet<u32> = mine.values().flatten().map(|(o, _)| *o).collect();
+        let mut keep = Vec::new();
+        for f in shared {
+            let mut stack = vec![f];
+            let mut seen = HashSet::new();
+            while let Some(g) = stack.pop() {
+                if !seen.insert(g) {
+                    continue;
+                }
+                if let Some(body) = all_ir.get(&g) {
+                    for (_, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                        let Some(SlotRef { owner, slot }) = slot else {
+                            continue;
+                        };
+                        if !owners.contains(&owner) {
+                            continue;
+                        }
+                        if let Some(names) = mine.get(&slot) {
+                            keep.extend(names.iter().map(|(_, n)| n.clone()));
+                        }
+                    }
+                }
+                stack.extend(children.get(&g).into_iter().flatten().copied());
+            }
+        }
+        if !keep.is_empty() {
+            out.entry(creator).or_default().extend(keep);
+        }
+    }
 }
 
 // The names each function's nested functions use for a variable of an

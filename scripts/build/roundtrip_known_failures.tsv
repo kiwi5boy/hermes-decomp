@@ -18,3 +18,5 @@ v96	gen_delegate	v96 generator: yield* is not recombined, its lowered delegation
 v96	gen_finally_cases	v96 generator: the finally stays a catch and rethrow, with its copy inside the try, so `.return` skips it
 v96	gen_try_catch_finally	v96 generator: the finally stays a catch and rethrow
 v98	gen_try_catch_finally	a try with both catch and finally in a machine stays raw: the folded form does not match its `.return` sides
+v99	gen_delegate	same as v98: raw generator machine, yield* lowered to a delegation loop (G2)
+v99	gen_try_catch_finally	same as v98: a machine's try with both catch and finally stays raw

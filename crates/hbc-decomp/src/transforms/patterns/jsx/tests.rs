@@ -547,3 +547,33 @@ fn a_tag_is_a_read_of_its_variable() {
     props::count_variable_uses(&[Statement::Expr(e)], &mut uses);
     assert_eq!(uses.get("x"), Some(&1));
 }
+
+// `n = {}`, a call that can see `n` (a closure capturing it is created, or it is
+// passed along), then `n.default = m`: the store stays after the call, which
+// may add keys first (`_interopRequireWildcard`'s `forEach`).
+#[test]
+fn a_store_does_not_move_above_a_call_that_sees_the_object() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let stmts = |middle: Statement| {
+        vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("n".into())),
+                value: Expression::Object { properties: vec![] },
+            },
+            middle,
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("n"),
+                    property: "default".into(),
+                },
+                value: var("m"),
+            },
+        ]
+    };
+    let sees = Statement::Expr(Expression::call(var("copy"), vec![var("n")]));
+    assert_eq!(fold::fold_prop_assignments(stmts(sees)).len(), 3);
+    // A call that cannot reach `n` does not stop the fold.
+    let blind = Statement::Expr(Expression::call(var("log"), vec![var("m")]));
+    let out = fold::fold_prop_assignments(stmts(blind));
+    assert_eq!(out.len(), 2, "{out:?}");
+}

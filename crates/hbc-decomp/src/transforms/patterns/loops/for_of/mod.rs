@@ -1,10 +1,14 @@
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value};
 
+mod hoisted;
 mod legacy;
 mod modern;
+mod steps;
 
+pub use hoisted::restore_hoisted_iterator_steps;
 pub use legacy::detect_legacy_for_of;
 pub use modern::detect_for_of_loops;
+pub use steps::expand_iterator_steps;
 
 // `obj[Symbol.iterator]()` -> Some(obj)
 pub(super) fn is_iterator_call(expr: &Expression) -> Option<Expression> {

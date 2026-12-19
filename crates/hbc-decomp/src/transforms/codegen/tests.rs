@@ -528,3 +528,54 @@ fn test_esm_keeps_a_local_interop_helper_still_called() {
         "an unused helper was kept: {dropped}"
     );
 }
+
+// `HermesInternal.concat.call(this, parts...)` for a template literal: each part
+// is one operand of the printed `+` chain.
+fn concat_of(parts: Vec<Expression>) -> String {
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let callee = Expression::member(Expression::member(var("HermesInternal"), "concat"), "call");
+    let stmt = Statement::Expr(Expression::Call {
+        callee: Box::new(callee),
+        arguments: parts,
+    });
+    Codegen::new(CodegenOptions::new()).generate_statements(&[stmt])
+}
+
+fn var(n: &str) -> Expression {
+    Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+        n.into(),
+    )))
+}
+
+fn string(s: &str) -> Expression {
+    Expression::constant(Constant::String(s.into()))
+}
+
+// `${n + m}` stays one operand: bare, `"sum=" + n + m` appends the digits.
+#[test]
+fn a_concat_part_that_adds_is_grouped() {
+    let sum = Expression::binary(crate::ir::BinaryOp::Add, var("n"), var("m"));
+    let out = concat_of(vec![string("sum="), sum]);
+    assert!(out.contains(r#""sum=" + (n + m)"#), "{out}");
+}
+
+// `${n}${m}`: the empty prefix stays, else `n + m` adds.
+#[test]
+fn an_empty_prefix_stays_before_a_value() {
+    let out = concat_of(vec![string(""), var("n"), var("m")]);
+    assert!(out.contains(r#""" + n + m"#), "{out}");
+}
+
+// Before a string literal the empty prefix is noise, and goes.
+#[test]
+fn an_empty_prefix_goes_before_a_string() {
+    let out = concat_of(vec![string(""), string("a"), var("n")]);
+    assert!(
+        out.contains(r#""a" + n"#) && !out.contains(r#""" + "#),
+        "{out}"
+    );
+}

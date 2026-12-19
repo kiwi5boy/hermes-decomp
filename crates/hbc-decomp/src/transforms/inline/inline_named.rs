@@ -180,10 +180,19 @@ pub fn inline_named_variables_keeping(
         .map(|(name, _)| name.clone())
         .collect();
 
+    // A loop body is not substituted into (`recurse_inline_blocks`), but a
+    // multi-use definition is dropped once folded: read in a loop, the read
+    // was left with nothing defining it (`Object.defineProperty(obj1, …)` in
+    // the loop of a constructor whose `obj1 = this` went).
+    let read_in_loops = names_read_in_loops(&stmts);
     let multi_use_candidates: std::collections::HashSet<String> = def_count
         .iter()
         .filter(|(name, &defs)| {
-            if defs != 1 || !is_inlinable_name(name) || keep.contains(*name) {
+            if defs != 1
+                || !is_inlinable_name(name)
+                || keep.contains(*name)
+                || read_in_loops.contains(*name)
+            {
                 return false;
             }
             let uses = use_count.get(*name).copied().unwrap_or(0);
@@ -682,6 +691,38 @@ fn expr_reads_variable(expr: &Expression, name: &str) -> bool {
     c.1
 }
 
+// Variables read inside a loop, its header included, but not in a `while` or
+// `do … while` condition: those are substituted (`apply_multi_use_to_stmt`).
+fn names_read_in_loops(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    struct Reads<'o>(&'o mut std::collections::HashSet<String>);
+    impl<'a> crate::ir::Visitor<'a> for Reads<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(n))) = e {
+                self.0.insert(n.name.clone());
+            }
+            self.walk_expression(e);
+        }
+    }
+    fn walk(stmts: &[Statement], out: &mut std::collections::HashSet<String>) {
+        for s in stmts {
+            match s {
+                Statement::While { body, .. } | Statement::DoWhile { body, .. } => {
+                    for b in body {
+                        crate::ir::Visitor::visit_statement(&mut Reads(out), b);
+                    }
+                }
+                Statement::For { .. } | Statement::ForIn { .. } | Statement::ForOf { .. } => {
+                    crate::ir::Visitor::visit_statement(&mut Reads(out), s);
+                }
+                _ => crate::ir::for_each_nested_body(s, &mut |b| walk(b, out)),
+            }
+        }
+    }
+    let mut out = std::collections::HashSet::new();
+    walk(stmts, &mut out);
+    out
+}
+
 fn is_simple_pure_expr(expr: &Expression) -> bool {
     is_simple_pure_expr_depth(expr, 0)
 }
@@ -975,6 +1016,36 @@ mod folded_definitions {
                 }
             )) || !text.iter().any(|t| t.contains("constructResult")),
             "constructResult read without its definition: {text:?}"
+        );
+    }
+
+    #[test]
+    fn a_definition_a_loop_reads_stays() {
+        // `obj1 = this; f(obj1); do { g(obj1); } while (c); obj1.x = 1;`
+        let call = |f: &str| {
+            Statement::Expr(Expression::Call {
+                callee: Box::new(v(f)),
+                arguments: vec![v("obj1")],
+            })
+        };
+        let stmts = vec![
+            set("obj1", Expression::Value(Value::This)),
+            call("f"),
+            Statement::DoWhile {
+                body: vec![call("g")],
+                condition: v("c"),
+            },
+            call("h"),
+        ];
+        let out = inline_named_variables_keeping(stmts, &Default::default());
+        let text: Vec<String> = out.iter().map(|s| s.to_string()).collect();
+        let defined = out.iter().any(|s| {
+            matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Variable(n)), .. }
+                if n.as_str() == "obj1")
+        });
+        assert!(
+            defined,
+            "obj1 read in the loop without its definition: {text:?}"
         );
     }
 }

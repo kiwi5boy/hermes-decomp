@@ -67,6 +67,15 @@ fn apply_to_call(value: &Expression, before: &[Statement]) -> Option<Expression>
     // earlier as an array literal.
     let elements = resolve_array_elements(&args_array, before)?;
 
+    // No `this` at all is a construct call (HermesBuiltin.cpp: "If thisVal is not
+    // provided, equivalent to running `new fn`"): `new C(...a)`. As a plain call
+    // it lost the `new`. `strip_hermes_this` leaves a `new`'s arguments alone.
+    if this_arg.is_none() {
+        return Some(Expression::New {
+            callee: Box::new(func),
+            arguments: elements,
+        });
+    }
     let this_is_undefined = matches!(
         this_arg,
         None | Some(Expression::Value(Value::Constant(

@@ -152,6 +152,59 @@ pub fn rename_closure_variables_cross_function(
         }
     }
 
+    // A body that only writes a named slot (`c388 = arg1` in React's
+    // `renderWithHooks`) has no usage to collect, so it was left out of the
+    // rename and kept the placeholder while the readers took the name
+    // (`_null2.memoizedState`): two spellings, one variable, and the readers'
+    // never declared. Its stamped references follow the slot like a reader's.
+    {
+        let listed: HashSet<(u32, String)> = func_closure_to_slot
+            .iter()
+            .map(|(f, n, _, _)| (*f, n.clone()))
+            .collect();
+        // The slot each readers' key stands for, by the readers' own stamps:
+        // a block scope's slot is keyed on another id, and its index can
+        // coincide with a slot of the function holding it.
+        let mut key_of: BTreeMap<crate::ir::SlotRef, Option<(u32, u32)>> = BTreeMap::new();
+        for (f, n, pid, slot) in &func_closure_to_slot {
+            let Some(stmts) = all_ir.get(f) else { continue };
+            if let Some(s) = stamped_slots(stmts).get(n.as_str()).and_then(only_slot) {
+                key_of
+                    .entry(s)
+                    .and_modify(|k| {
+                        if *k != Some((*pid, *slot)) {
+                            *k = None;
+                        }
+                    })
+                    .or_insert(Some((*pid, *slot)));
+            }
+        }
+        let mut extra = Vec::new();
+        for (&func_id, stmts) in all_ir.iter() {
+            let written = stamped_writes(stmts);
+            for (name, slots) in stamped_slots(stmts) {
+                // Writers only: a plain read (`tmp = c2`) of a slot the owner
+                // keeps unnamed would take a name the owner never binds.
+                if !written.contains(name) {
+                    continue;
+                }
+                let Some(s) = only_slot(&slots) else { continue };
+                let Some(Some((owner, slot))) = key_of.get(&s).copied() else {
+                    continue;
+                };
+                if !slot_names.contains_key(&(owner, slot))
+                    || !is_closure_name(name)
+                    || listed.contains(&(func_id, name.to_string()))
+                    || func_id == closure_ctx.scope_function(s.owner)
+                {
+                    continue;
+                }
+                extra.push((func_id, name.to_string(), owner, slot));
+            }
+        }
+        func_closure_to_slot.extend(extra);
+    }
+
     // Phase 3a: refuse a name that already means something else anywhere from
     // the owner down to a reader. A body that binds or refers to the name for
     // another variable -- or a parameter of that name -- would shadow the slot,
@@ -580,6 +633,26 @@ fn stamped_slots(
         }
     }
     out
+}
+
+// The stamped names a body assigns.
+fn stamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    struct W(std::collections::HashSet<String>);
+    impl<'a> Visitor<'a> for W {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                if v.slot.is_some() {
+                    self.0.insert(v.name.clone());
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(Default::default());
+    for s in stmts {
+        w.visit_statement(s);
+    }
+    w.0
 }
 
 // The one slot of a set, if it has exactly one: a body that uses one name

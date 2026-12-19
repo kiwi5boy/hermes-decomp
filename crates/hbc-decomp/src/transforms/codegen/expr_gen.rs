@@ -270,6 +270,22 @@ impl Codegen {
                     self.generate_expr(callee)
                 };
 
+                // A tagged template (`transforms::builtins`): the raw strings are the
+                // template's text as written, the other arguments its values.
+                if let Some(Expression::Unknown { opcode, operands }) = arguments.first() {
+                    if opcode == crate::ir::TAGGED_TEMPLATE {
+                        let mut out = format!("{callee_str}`");
+                        for (i, raw) in operands.iter().enumerate() {
+                            out.push_str(raw);
+                            if let Some(value) = arguments.get(i + 1) {
+                                out.push_str(&format!("${{{}}}", self.generate_expr(value)));
+                            }
+                        }
+                        out.push('`');
+                        return out;
+                    }
+                }
+
                 if callee_str == "require" {
                     if let Some(map) = &self.import_map {
                         let id_arg = if arguments.len() >= 2 {
@@ -304,20 +320,46 @@ impl Codegen {
                     let is_call = callee_str.ends_with(".call");
                     // .call(thisArg, arg1, arg2, ...) → thisArg + arg1 + arg2 + ...
                     // direct(arg1, arg2, ...) → arg1 + arg2 + ...
+                    //
+                    // Each part is one operand of the chain, so one that binds as
+                    // loosely as `+` or looser is wrapped: `${n + m}` is
+                    // `concat("sum=", n + m)`, and joined bare it printed
+                    // `"sum=" + n + m`, which appends the digits.
                     let parts: Vec<String> = arguments
                         .iter()
-                        .map(|a| match a {
-                            // `"a" + yield b` does not parse.
-                            Expression::Yield { .. } => format!("({})", self.generate_expr(a)),
-                            _ => self.generate_expr(a),
+                        .map(|a| {
+                            let loose = match a {
+                                Expression::Binary { op, .. } => {
+                                    op.precedence() <= crate::ir::BinaryOp::Add.precedence()
+                                }
+                                // `"a" + yield b` does not parse.
+                                Expression::Yield { .. }
+                                | Expression::Conditional { .. }
+                                | Expression::Assignment { .. }
+                                | Expression::Function { .. } => true,
+                                _ => false,
+                            };
+                            let text = self.generate_expr(a);
+                            if loose {
+                                format!("({text})")
+                            } else {
+                                text
+                            }
                         })
                         .collect();
                     if parts.is_empty() {
                         return "\"\"".to_string();
                     }
-                    // For .call(), first arg is `this` (typically "" or ``).
-                    // Skip it if it's an empty string/template.
-                    let start = if is_call {
+                    // For .call(), first arg is `this` (typically "" or ``). Skip
+                    // it if it's an empty string/template and the next part is a
+                    // string literal: that keeps the chain a string from its first
+                    // `+`. Otherwise it stays, `"" + n + m`, since `n + m` alone
+                    // adds (`${n}${m}`).
+                    let next_is_string = matches!(
+                        arguments.get(1),
+                        Some(Expression::Value(Value::Constant(Constant::String(_))))
+                    );
+                    let start = if is_call && next_is_string {
                         let first = &parts[0];
                         if first == "\"\"" || first == "''" || first == "``" || first == "`\\``" {
                             1 // skip empty separator

@@ -102,6 +102,13 @@ pub enum Expression {
     },
 }
 
+// The first argument of a call that is a tagged template, `` tag`a${x}b` ``: an
+// `Unknown` with this opcode, whose operands are the template's raw strings. The
+// call's other arguments are the substitutions. Kept a plain `Call`, every pass
+// that walks a call's callee and arguments sees the tag and the values as they
+// are; codegen prints the template (`transforms::builtins`).
+pub const TAGGED_TEMPLATE: &str = "__tagged_template";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectProperty {
     pub key: PropertyKey,

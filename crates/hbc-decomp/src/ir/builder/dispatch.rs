@@ -469,9 +469,11 @@ fn noreturn_builtin_result(stmt: Statement) -> FlowResult {
             _ => None,
         };
         if let Some(ctor) = ctor {
+            // Argument 0 is the builtin frame's receiver slot (`handle_call_builtin`
+            // keeps it for W12): the message follows it. A `new` keeps its arguments.
             return FlowResult::Throw(Expression::New {
                 callee: Box::new(Expression::member(Expression::Value(Value::Global), ctor)),
-                arguments: arguments.clone(),
+                arguments: arguments.get(1..).unwrap_or_default().to_vec(),
             });
         }
     }

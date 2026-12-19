@@ -340,6 +340,8 @@ static LAST: Mutex<Option<HashMap<u32, NameCounts>>> = Mutex::new(None);
 
 // The census over every body at a named checkpoint, logged.
 pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&ClosureContext>) {
+    // The whole-program checkpoints are the stage dump's too (`HD_STAGE_DUMP`).
+    crate::pipeline::stage_dump::dump_all(stage, all_ir);
     if !enabled() {
         return;
     }

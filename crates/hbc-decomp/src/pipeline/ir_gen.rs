@@ -84,6 +84,7 @@ pub fn generate_ir(
         perform_resolve,
     };
     let statements = statements_from_cfg(&cfg, &inputs, &[])?;
+    checkpoint(function_id, "after F4", &statements);
 
     // A machine the statement lifter refuses, read whole off the CFG, lifts here:
     // each suspend a `yield` (GENERATOR_LIFT_PLAN.md G2). Every other body stays as
@@ -203,6 +204,7 @@ fn statements_from_cfg(
         stmts
     };
 
+    checkpoint(function_id, "before F5a", &statements);
     crate::ir::identity_guard::stage("F5a");
     // STAGE F5a: Reconstruct for-of / for-in loops from the iterator protocol right after
     // structure recovery, BEFORE inlining folds the iterator registers away
@@ -215,7 +217,11 @@ fn statements_from_cfg(
         let s = transforms::detect_for_in_loops(s);
         // Array destructuring shares the iterator protocol; match it here, before
         // inlining folds the iterator registers away.
-        transforms::detect_iterator_destructuring(s)
+        let s = transforms::detect_iterator_destructuring(s);
+        // An iterator loop none of them took gets its step back inside it, and
+        // every step left is written out with the iterator write it hides.
+        let s = transforms::restore_hoisted_iterator_steps(s);
+        transforms::expand_iterator_steps(s)
     } else {
         statements
     };
@@ -229,54 +235,60 @@ fn statements_from_cfg(
 
     // Apply high-level optimizations
     let mut statements = if options.simplify {
+        checkpoint(function_id, "before F6", &statements);
         crate::ir::identity_guard::stage("F6");
         // STAGE F6: Statement Optimization (if inversion, ternary, dead assign)
         let statements = optimize_statements(statements);
+        checkpoint(function_id, "before F7", &statements);
         crate::ir::identity_guard::stage("F7");
         // STAGE F7: Expression Inlining (single-use register elimination)
         let statements = inline_expressions(statements);
 
+        checkpoint(function_id, "before F8", &statements);
         crate::ir::identity_guard::stage("F8");
         // STAGE F8: Logic Transformation
         let mut statements = statements;
         transforms::transform_logic(&mut statements);
         let statements = statements;
 
+        checkpoint(function_id, "before F9", &statements);
         crate::ir::identity_guard::stage("F9");
         // STAGE F9: Concatenation Propagation
         let statements = transforms::data_flow::propagate_concatenation(statements);
+        checkpoint(function_id, "before F10", &statements);
         crate::ir::identity_guard::stage("F10");
         // STAGE F10: Pattern Detection (string concat, nullish, optional chaining, short-circuit)
         let statements = detect_patterns(statements);
 
+        checkpoint(function_id, "before F11", &statements);
         crate::ir::identity_guard::stage("F11");
         // STAGE F11: Class Pattern Detection (ES6 class reconstruction)
         let statements = detect_class_patterns(statements, file, format, options, closure_ctx);
 
         let mut statements = statements;
 
-        trace_supers("before F12", &statements);
+        checkpoint(function_id, "before F12", &statements);
         crate::ir::identity_guard::stage("F12");
         // STAGE F12: Object/Array Literal Reconstruction
         transforms::transform_object_literals(&mut statements);
         transforms::arrays::transform_array_literals(&mut statements);
-        trace_supers("before F13", &statements);
+        checkpoint(function_id, "before F13", &statements);
         crate::ir::identity_guard::stage("F13");
         // STAGE F13: Default Parameter Detection
         transforms::transform_default_params(&mut statements);
 
-        trace_supers("before F14", &statements);
+        checkpoint(function_id, "before F14", &statements);
         crate::ir::identity_guard::stage("F14");
         // STAGE F14: Spread/Rest Operators
         transforms::transform_spread_rest(&mut statements);
         let statements = statements;
 
-        trace_supers("before F15", &statements);
+        checkpoint(function_id, "before F15", &statements);
         crate::ir::identity_guard::stage("F15");
         // STAGE F15: Destructuring Detection
         let statements = transforms::detect_destructuring(statements);
 
-        trace_supers("before F16", &statements);
+        checkpoint(function_id, "before F16", &statements);
         crate::ir::identity_guard::stage("F16");
         // STAGE F16: Generator/Async Pattern Detection
         let statements = if has_generator {
@@ -287,7 +299,7 @@ fn statements_from_cfg(
             statements
         };
 
-        trace_supers("before F17", &statements);
+        checkpoint(function_id, "before F17", &statements);
         crate::ir::identity_guard::stage("F17");
         // STAGE F17: Yield-to-Await Conversion (async functions)
         let statements = if is_async_function {
@@ -296,30 +308,30 @@ fn statements_from_cfg(
             statements
         };
 
-        trace_supers("before F18", &statements);
+        checkpoint(function_id, "before F18", &statements);
         crate::ir::identity_guard::stage("F18");
         // STAGE F18: Cleanup (basic + advanced)
         let statements = cleanup_statements(statements);
         let statements = transforms::cleanup_advanced(statements);
 
-        trace_supers("before F19", &statements);
+        checkpoint(function_id, "before F19", &statements);
         crate::ir::identity_guard::stage("F19");
         // STAGE F19: Chain Access Optimization
         let statements = transforms::optimize_chain_access(statements);
 
-        trace_supers("before F20", &statements);
+        checkpoint(function_id, "before F20", &statements);
         crate::ir::identity_guard::stage("F20");
         // STAGE F20: Ternary Return Optimization
         let statements = transforms::optimize_ternary_returns(statements);
 
-        trace_supers("before F21", &statements);
+        checkpoint(function_id, "before F21", &statements);
         crate::ir::identity_guard::stage("F21");
         // STAGE F21: Logic Simplification (advanced)
         let statements = transforms::simplify_logic_advanced(statements);
 
         let mut statements = statements;
 
-        trace_supers("before F22", &statements);
+        checkpoint(function_id, "before F22", &statements);
         crate::ir::identity_guard::stage("F22");
         // STAGE F22: CommonJS Export Inference + Name Inference
         let param_count = file
@@ -336,28 +348,28 @@ fn statements_from_cfg(
         transforms::infer_names(&mut statements);
         let statements = statements;
 
-        trace_supers("before F23", &statements);
+        checkpoint(function_id, "before F23", &statements);
         crate::ir::identity_guard::stage("F23");
         // STAGE F23: Register Naming (analyze + debug info merge + rename)
         let statements = super::apply_register_naming(statements, file, function_id);
-        trace_supers("after F23", &statements);
+        checkpoint(function_id, "after F23", &statements);
 
-        trace_supers("before F24", &statements);
+        checkpoint(function_id, "before F24", &statements);
         crate::ir::identity_guard::stage("F24");
         // STAGE F24: Semantic Variable Naming
         let mut statements = transforms::infer_variable_names(statements);
-        trace_supers("after F24", &statements);
+        checkpoint(function_id, "after F24", &statements);
 
         // Shape-table slot fills (`obj[N] = val`) only fold while the object is
         // still a Register. After naming they are Variable/Let — fold again.
         transforms::fold_slot_index_fills(&mut statements);
 
-        trace_supers("before F25", &statements);
+        checkpoint(function_id, "before F25", &statements);
         crate::ir::identity_guard::stage("F25");
         // STAGE F25: Final Simplification
         crate::transforms::simplify_statements(&mut statements);
 
-        trace_supers("before F25b", &statements);
+        checkpoint(function_id, "before F25b", &statements);
         crate::ir::identity_guard::stage("F25b");
         // STAGE F25b: Bottom-tested `while (true) { …; if (EXIT) break; }` -> `do…while`,
         // then fold Hermes' guarded do-while shape back into a natural `for`/`while`.
@@ -372,7 +384,7 @@ fn statements_from_cfg(
         statements
     };
 
-    trace_supers("before F26", &statements);
+    checkpoint(function_id, "before F26", &statements);
     crate::ir::identity_guard::stage("F26");
     // STAGE F26: Closure Resolution (if context provided)
     if perform_resolve {
@@ -385,6 +397,7 @@ fn statements_from_cfg(
             }
         }
     }
+    checkpoint(function_id, "after F26", &statements);
     Ok(statements)
 }
 
@@ -599,6 +612,13 @@ pub(crate) fn convert_yields_to_awaits(stmts: Vec<Statement>) -> Vec<Statement> 
     let mut stmts = stmts;
     YieldToAwait.visit_statement_list(&mut stmts);
     stmts
+}
+
+// A per-function checkpoint: the `supers` trace, and the stage dump
+// (`HD_STAGE_DUMP`, see `stage_dump`).
+pub(crate) fn checkpoint(function: u32, tag: &str, statements: &[crate::ir::Statement]) {
+    trace_supers(tag, statements);
+    super::stage_dump::dump(Some(function), tag, statements);
 }
 
 // Trace target `supers`: the `extends` expression of every class in the

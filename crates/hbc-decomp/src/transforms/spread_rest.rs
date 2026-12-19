@@ -30,12 +30,15 @@ pub fn transform_spread_rest(stmts: &mut Vec<Statement>) {
         if let Statement::Assign { value, .. } = stmt {
             if let Some(args) = is_builtin_call(value, "copyRestArgs") {
                 let all_args = || Expression::Array {
+                    // `Value::Arguments`, which the renderer reads: a function
+                    // that uses it is not printed as an arrow, which has none.
                     elements: vec![Some(Expression::Spread(Box::new(Expression::Value(
-                        Value::Binding(Binding::Variable("arguments".into())),
+                        Value::Arguments,
                     ))))],
                 };
+                // args[0] is the call's receiver slot, which W12 strips.
                 let n_is_zero = matches!(
-                    args.first(),
+                    args.get(1),
                     Some(Expression::Value(Value::Constant(
                         crate::ir::Constant::Integer(0)
                     ))) | None
@@ -46,7 +49,7 @@ pub fn transform_spread_rest(stmts: &mut Vec<Statement>) {
                     // [...arguments].slice(N)
                     Expression::Call {
                         callee: Box::new(Expression::member(all_args(), "slice")),
-                        arguments: vec![args[0].clone()],
+                        arguments: vec![args[1].clone()],
                     }
                 };
             }
