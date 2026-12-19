@@ -180,6 +180,12 @@
 //
 // STAGE W16d: HBC >= 97 / Babel Array Destructuring, second short-circuit fold
 //
+// STAGE W16i: HBC >= 97 Placeholder Literals -> folded literals
+//   - Moves a literal built with placeholders down to the fills that complete
+//     it, in every nested body, and folds them. Lettered after the fact: it
+//     runs here, between W16d and W16e, so JSX sees the folded props.
+//   - REQUIRES: W16c (no machine left to hide a fill)
+//
 // STAGE W16e: JSX Reconstruction on the fully assembled, named IR
 //   - Catches calls whose props object is materialized after F10.
 //
