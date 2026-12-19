@@ -263,6 +263,7 @@ impl PipelineContext {
                 }
                 taken.extend(bound_names(stmts));
             }
+            let movable = movable_locals(&family, prepared);
             for &(g, owner) in &owners {
                 if owner == rep {
                     // Reads the body as named; it need not be its parent.
@@ -290,6 +291,7 @@ impl PipelineContext {
                 // where the shared body's name would silently read another
                 // scope's binding (or another variable of the creator).
                 let mut rename: BTreeMap<u32, String> = BTreeMap::new();
+                let mut locals: BTreeMap<String, String> = BTreeMap::new();
                 let mut avoid: Option<HashSet<String>> = None;
                 let mut unreadable =
                     |old: &str, why: &'static str, census: &mut BTreeMap<&'static str, usize>| {
@@ -309,7 +311,15 @@ impl PipelineContext {
                         Some(set) if set.len() == 1 => {
                             let new = set.iter().next().unwrap();
                             if new != old && taken.contains(new) {
-                                unreadable(old, "slot: the creator's name is another variable in the body", &mut census)
+                                if movable.contains(new.as_str()) && !locals.contains_key(new) {
+                                    // The body's own local of that name moves
+                                    // aside: the slot keeps the creator's name.
+                                    let fresh = unreadable(new, "slot: the body's local of the creator's name renamed", &mut census);
+                                    locals.insert(new.clone(), fresh);
+                                    new.clone()
+                                } else {
+                                    unreadable(old, "slot: the creator's name is another variable in the body", &mut census)
+                                }
                             } else {
                                 new.clone()
                             }
@@ -345,6 +355,7 @@ impl PipelineContext {
                     rename.insert(*slot, new);
                 }
                 if rename.iter().all(|(slot, new)| &wanted[slot] == new) {
+                    debug_assert!(locals.is_empty());
                     let bodies: Vec<&[Statement]> =
                         family.iter().map(|id| prepared[id].1.as_slice()).collect();
                     add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
@@ -353,10 +364,14 @@ impl PipelineContext {
                 }
                 let mut memo: HashMap<u32, Option<u32>> = HashMap::new();
                 let mut made: Vec<(u32, u32, Body)> = Vec::new();
+                let renames = Renames {
+                    slots: rename,
+                    locals,
+                };
                 let v = copy_renamed(
                     f,
                     (rep, owner),
-                    &rename,
+                    &renames,
                     prepared,
                     &family,
                     &mut memo,
@@ -469,6 +484,59 @@ fn slot_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
     crate::analysis::closure::stamps::var_refs(stmts)
 }
 
+// The family's locals a copy can rename: bound by a `let`, catch, for-in or
+// for-of with no slot stamp, and never a parameter, a class's name or a
+// method's parameter (whose body the visitor does not walk), nor stamped as
+// a slot anywhere in the family.
+fn movable_locals(family: &BTreeSet<u32>, prepared: &BTreeMap<u32, Body>) -> HashSet<String> {
+    struct Defs {
+        lets: HashSet<String>,
+        fixed: HashSet<String>,
+    }
+    impl<'a> Visitor<'a> for Defs {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name, value, .. } => {
+                    if name.slot.is_none() {
+                        self.lets.insert(name.name.clone());
+                    }
+                    self.visit_expression(value);
+                    return;
+                }
+                Statement::Class { name, methods, .. } => {
+                    self.fixed.insert(name.to_string());
+                    for m in methods {
+                        self.fixed.extend(m.params.iter().cloned());
+                    }
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_binding_def(&mut self, name: &'a str) {
+            self.lets.insert(name.to_string());
+        }
+    }
+    let mut d = Defs {
+        lets: HashSet::new(),
+        fixed: HashSet::new(),
+    };
+    for id in family {
+        let (params, stmts) = &prepared[id];
+        d.fixed.extend(params.iter().cloned());
+        for (name, slot) in slot_refs(stmts) {
+            if slot.is_some() {
+                d.fixed.insert(name.to_string());
+            }
+        }
+        for s in stmts {
+            d.visit_statement(s);
+        }
+    }
+    d.lets.retain(|n| !d.fixed.contains(n));
+    d.lets
+}
+
 fn bound_names(stmts: &[Statement]) -> Vec<String> {
     struct Bound(Vec<String>);
     impl<'a> Visitor<'a> for Bound {
@@ -522,7 +590,7 @@ fn owner_names(stmts: &[Statement], owner: u32) -> BTreeMap<u32, BTreeSet<String
 fn copy_renamed(
     id: u32,
     (rep, owner): (u32, u32),
-    rename: &BTreeMap<u32, String>,
+    rename: &Renames,
     prepared: &BTreeMap<u32, Body>,
     family: &BTreeSet<u32>,
     memo: &mut HashMap<u32, Option<u32>>,
@@ -539,7 +607,8 @@ fn copy_renamed(
     let mut r = RenameSlots {
         rep,
         owner,
-        rename,
+        rename: &rename.slots,
+        locals: &rename.locals,
         changed: false,
     };
     r.visit_statement_list(&mut stmts);
@@ -568,12 +637,22 @@ fn copy_renamed(
     Some(v)
 }
 
+// What a copy renames: `rep`'s slots, by index, and the family's own locals
+// moved out of the way of a creator's name for a slot.
+#[derive(Default)]
+struct Renames {
+    slots: BTreeMap<u32, String>,
+    locals: BTreeMap<String, String>,
+}
+
 // Renames `rep`'s slots and stamps them as `owner`'s: the copy reads the
 // creation scope it is created on, not the one the body was named against.
+// An unstamped local named in `locals` takes its new name.
 struct RenameSlots<'a> {
     rep: u32,
     owner: u32,
     rename: &'a BTreeMap<u32, String>,
+    locals: &'a BTreeMap<String, String>,
     changed: bool,
 }
 
@@ -590,16 +669,32 @@ impl RenameSlots<'_> {
                     slot: s.slot,
                 });
             }
+        } else if v.slot.is_none() {
+            if let Some(new) = self.locals.get(&v.name) {
+                v.name = new.clone();
+                self.changed = true;
+            }
         }
     }
 }
 
 impl MutVisitor for RenameSlots<'_> {
     fn visit_statement(&mut self, s: &mut Statement) {
-        if let Statement::Let { name, .. } = s {
+        if let Statement::Let { name, value, .. } = s {
+            // Not walked: the walk would hand the (renamed) name to
+            // `visit_binding_def` as well.
             self.var(name);
+            self.visit_expression(value);
+            return;
         }
         self.walk_statement(s);
+    }
+    // A catch, for-in or for-of binding (a `let` is handled above).
+    fn visit_binding_def(&mut self, name: &mut String) {
+        if let Some(new) = self.locals.get(name.as_str()) {
+            *name = new.clone();
+            self.changed = true;
+        }
     }
     fn visit_expression(&mut self, e: &mut Expression) {
         if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
@@ -759,7 +854,10 @@ mod tests {
         prepared.insert(5, (vec![], vec![Statement::Return(Some(read("x", 9, 0)))]));
         let family = descendants(3, &prepared, &BTreeMap::new());
         assert_eq!(family, BTreeSet::from([3, 4, 5]));
-        let rename = BTreeMap::from([(1, "closure_1".to_string())]);
+        let rename = Renames {
+            slots: BTreeMap::from([(1, "closure_1".to_string())]),
+            ..Default::default()
+        };
         let mut memo = HashMap::new();
         let mut next = FIRST_VARIANT_ID;
         let mut made = Vec::new();
@@ -812,6 +910,70 @@ mod tests {
         );
     }
 
+    // The creator calls the shared slot `params2`, a name the body gives a
+    // local of its own: the local moves aside (`params2_2`) and the slot
+    // keeps the creator's name, which the creator declares. A parameter of
+    // that name is not movable.
+    #[test]
+    fn a_clashing_body_local_moves_aside_for_the_creators_name() {
+        let local = |n: &str| Statement::Let {
+            name: n.into(),
+            value: Expression::Value(Value::Constant(crate::ir::Constant::Integer(0))),
+            kind: crate::ir::VarKind::Const,
+        };
+        let unstamped = |n: &str| {
+            Expression::Value(Value::Binding(Binding::Variable(Var {
+                name: n.into(),
+                slot: None,
+                local: None,
+            })))
+        };
+        let mut prepared: BTreeMap<u32, Body> = BTreeMap::new();
+        prepared.insert(
+            3,
+            (
+                vec!["command".to_string()],
+                vec![
+                    Statement::Expr(read("params", 2, 1)),
+                    local("params2"),
+                    Statement::Return(Some(unstamped("params2"))),
+                ],
+            ),
+        );
+        let family = descendants(3, &prepared, &BTreeMap::new());
+        let movable = movable_locals(&family, &prepared);
+        assert!(movable.contains("params2"));
+        assert!(!movable.contains("command"), "a parameter stays");
+        let rename = Renames {
+            slots: BTreeMap::from([(1, "params2".to_string())]),
+            locals: BTreeMap::from([("params2".to_string(), "params2_2".to_string())]),
+        };
+        let (mut memo, mut next, mut made) = (HashMap::new(), FIRST_VARIANT_ID, Vec::new());
+        copy_renamed(
+            3,
+            (2, 7),
+            &rename,
+            &prepared,
+            &family,
+            &mut memo,
+            &mut next,
+            &mut made,
+        )
+        .expect("a copy");
+        let names: Vec<(String, Option<SlotRef>)> = slot_refs(&made[0].2 .1)
+            .into_iter()
+            .map(|(n, s)| (n.to_string(), s))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("params2".to_string(), Some(SlotRef { owner: 7, slot: 1 })),
+                ("params2_2".to_string(), None),
+                ("params2_2".to_string(), None),
+            ]
+        );
+    }
+
     #[test]
     fn nothing_to_rename_makes_no_copy() {
         let mut prepared: BTreeMap<u32, Body> = BTreeMap::new();
@@ -820,7 +982,10 @@ mod tests {
             (vec![], vec![Statement::Return(Some(read("sum", 2, 1)))]),
         );
         let family = descendants(3, &prepared, &BTreeMap::new());
-        let rename = BTreeMap::from([(1, "sum".to_string())]);
+        let rename = Renames {
+            slots: BTreeMap::from([(1, "sum".to_string())]),
+            ..Default::default()
+        };
         let (mut memo, mut next, mut made) = (HashMap::new(), FIRST_VARIANT_ID, Vec::new());
         let v = copy_renamed(
             3,

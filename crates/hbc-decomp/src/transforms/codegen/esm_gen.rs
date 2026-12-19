@@ -202,11 +202,66 @@ impl Codegen {
                         _ => false,
                     };
                     if is_foreach {
-                        // Try source var first (Object.keys(source)), then target var
-                        let mod_name = import_var_to_module
-                            .get(&source_var)
+                        // The load this enumeration copies: the nearest earlier
+                        // `source = require(N)`. One register serves every
+                        // re-export of a module (`m = require(A); m = keys(m);
+                        // …; m = require(B)`), so the name alone maps to the
+                        // last load. Between the load and the keys sit the
+                        // stores of the module into the slot the copying
+                        // callback reads (`m2 = m`): they go with it.
+                        let mut nearest: Option<(usize, String)> = None;
+                        let mut slot_copies = Vec::new();
+                        for j in (0..i).rev() {
+                            match &statements[j] {
+                                Statement::Let { name, value, .. }
+                                | Statement::Assign {
+                                    target:
+                                        crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(
+                                            name,
+                                        )),
+                                    value,
+                                } if name.name == source_var => {
+                                    if let Some(m) = self.resolve_require_module(value) {
+                                        nearest = Some((j, m));
+                                    }
+                                    break;
+                                }
+                                Statement::Let {
+                                    name,
+                                    value:
+                                        crate::ir::Expression::Value(crate::ir::Value::Binding(
+                                            crate::ir::Binding::Variable(v),
+                                        )),
+                                    ..
+                                }
+                                | Statement::Assign {
+                                    target:
+                                        crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(
+                                            name,
+                                        )),
+                                    value:
+                                        crate::ir::Expression::Value(crate::ir::Value::Binding(
+                                            crate::ir::Binding::Variable(v),
+                                        )),
+                                } if v.name == source_var
+                                    && name.name != source_var
+                                    && mentions(statements, &name.name) <= 1 =>
+                                {
+                                    slot_copies.push(j);
+                                }
+                                _ => break,
+                            }
+                        }
+                        let mod_name = nearest
+                            .as_ref()
+                            .map(|(_, m)| m)
+                            .or_else(|| import_var_to_module.get(&source_var))
                             .or_else(|| import_var_to_module.get(&target_var));
                         if let Some(mod_name) = mod_name {
+                            if let Some((j, _)) = &nearest {
+                                reexport_skip_stmts.insert(*j);
+                                reexport_skip_stmts.extend(slot_copies.iter().copied());
+                            }
                             reexport_skip_stmts.insert(i);
                             reexport_skip_stmts.insert(i + 1);
                             reexport_exports.push((i, format!("export * from \"{mod_name}\";")));
@@ -496,7 +551,13 @@ impl Codegen {
             let top = top_level_bound_names(&imports, &top_lines, &exports);
             for name in &self.module_slot_names {
                 let name = crate::util::sanitize_identifier(name);
-                if !top.contains(name.as_str())
+                // Only a name the module still uses: a slot whose statements
+                // were folded away (a re-export's copy of the module) binds
+                // nothing.
+                let used = super::esm_imports::contains_whole_word_in(&body_stmts, &name)
+                    || super::esm_imports::contains_whole_word_in(&exports, &name);
+                if used
+                    && !top.contains(name.as_str())
                     && crate::util::is_valid_identifier(&name)
                     && !crate::ir::expr::display::is_builtin_global(&name)
                 {
@@ -1204,6 +1265,39 @@ mod tests {
         resolve_import_declaration_collisions(&mut imports, &body, &mut exports);
         assert_eq!((imports, exports), (i0, e0));
     }
+}
+
+// How many reads and assignment targets of the variable `name` the statements
+// make (a declaration's own name is not counted).
+fn mentions(statements: &[Statement], name: &str) -> usize {
+    use crate::ir::Visitor;
+    struct C<'n>(&'n str, usize);
+    impl<'a> Visitor<'a> for C<'_> {
+        fn visit_expression(&mut self, e: &'a crate::ir::Expression) {
+            if let crate::ir::Expression::Value(crate::ir::Value::Binding(
+                crate::ir::Binding::Variable(v),
+            )) = e
+            {
+                if v.name == self.0 {
+                    self.1 += 1;
+                }
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a crate::ir::AssignTarget) {
+            if let crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(v)) = t {
+                if v.name == self.0 {
+                    self.1 += 1;
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut c = C(name, 0);
+    for s in statements {
+        c.visit_statement(s);
+    }
+    c.1
 }
 
 // Every name the rendered module assigns to without binding it anywhere.

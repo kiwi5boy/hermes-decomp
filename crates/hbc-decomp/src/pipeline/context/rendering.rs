@@ -1084,6 +1084,13 @@ impl PipelineContext {
                             read.insert(name.to_string());
                         }
                     }
+                    // The closures the body creates, as its IR has them.
+                    // `child_functions` goes by scope: a function with no
+                    // environment of its own creates its closures on its
+                    // parent's, so they are filed under the parent and never
+                    // reached from it (ReadableStream.from's `a`, whose arrow
+                    // reads `func_id`'s slot).
+                    stack.extend(closures_created(body));
                 }
                 if let Some(children) = self.child_functions.get(&f) {
                     stack.extend(children.iter().copied());
