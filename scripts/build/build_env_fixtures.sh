@@ -10,6 +10,10 @@
 # (`// versions: 98 99`: v96 hermesc has no classes or async arrows; Metro
 # transpiles them away for v96 bundles).
 #
+# A `// flags: …` line among the first two replaces `-O` (`-lazy`: functions
+# compiled on first call, as a large app's bundle is, where a function's
+# variables sit in a top-level environment of its own).
+#
 # For each <name>.js and version N it writes <name>.vN.hbc (`hermesc -O
 # -emit-binary`, as a release bundle is built) and <name>.vN.expected, what
 # that version's hvm prints. The expected output is the bytecode's behaviour,
@@ -29,11 +33,13 @@ for src in "$dir"/*.js; do
   { echo 'globalThis.print = (...a) => console.log(...a);'; cat "$src"; } > "$tmp/run.js"
   node "$tmp/run.js" 2>/dev/null | tr -d '\r' > "$tmp/node.out" || true
   versions=$(sed -n '1s#^// versions: ##p' "$src")
+  flags=$(sed -n '1,2s#^// flags: ##p' "$src")
   for v in ${versions:-96 98 99}; do
     hc_var="HERMESC_V$v" vm_var="HERMES_VM_V$v"
     hc=${!hc_var:?set $hc_var}
     vm=${!vm_var:?set $vm_var}
-    "$hc" -O -emit-binary -out "$dir/$name.v$v.hbc" "$src"
+    # shellcheck disable=SC2086
+    "$hc" ${flags:--O} -emit-binary -out "$dir/$name.v$v.hbc" "$src"
     "$vm" "$dir/$name.v$v.hbc" | tr -d '\r' > "$dir/$name.v$v.expected"
     cmp -s "$tmp/node.out" "$dir/$name.v$v.expected" || note=" (differs from node)"
     echo "$name v$v: $(head -c 70 "$dir/$name.v$v.expected")${note:-}"

@@ -1347,6 +1347,37 @@ impl PipelineContext {
                 }
             }
         }
+        // A block scope's slots are the variables of the function that built
+        // it: an HBC 99 module (or any function) keeps them in a block
+        // environment, not its own, and `slot_names_of` reads one owner's
+        // range. Their names are gathered under the function at the last slot
+        // index, which no real slot reaches, so a variable only nested
+        // functions touch (rrweb's `wrappedEmit`, written in `record()` and
+        // read by its siblings; React's current fiber in the reconciler
+        // factory) is declared by the function that owns it.
+        let mut by_function: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
+        for (slot, names) in &out {
+            let f = ctx.scope_function(slot.owner);
+            if f != slot.owner {
+                by_function
+                    .entry(f)
+                    .or_default()
+                    .extend(names.all.iter().cloned());
+            }
+        }
+        for (f, names) in by_function {
+            let entry = out
+                .entry(crate::ir::SlotRef {
+                    owner: f,
+                    slot: u32::MAX,
+                })
+                .or_default();
+            for n in names {
+                if !entry.all.contains(&n) {
+                    entry.all.insert(n);
+                }
+            }
+        }
         out
     }
 
