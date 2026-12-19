@@ -1,7 +1,7 @@
 use crate::file::ExceptionHandler;
 use crate::ir::{BlockId, Expression, Statement, Terminator, CFG};
 use crate::{BytecodeFile, BytecodeFormat, Instruction, Result};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use super::dispatch::dispatch_instruction;
 use super::env_state::EnvRegMap;
@@ -213,6 +213,7 @@ impl<'a> IRBuilder<'a> {
         let mut env_map = EnvRegMap::new();
         env_map.plan = self.env_plan.clone();
         env_map.scopes = self.env_scopes.clone();
+        let this_placeholders = constructed_this_offsets(instructions, self.format);
 
         for inst in instructions {
             if let Some(&block_id) = offset_to_block.get(&inst.offset) {
@@ -246,6 +247,19 @@ impl<'a> IRBuilder<'a> {
                 frame_size,
                 &mut env_map,
             );
+            // The object a `new` passes its constructor is the placeholder the
+            // construct's result replaces; it reads as `this` and is dropped.
+            let result = match result {
+                FlowResult::Statement(Statement::Assign { target, .. })
+                    if this_placeholders.contains(&inst.offset) =>
+                {
+                    FlowResult::Statement(Statement::Assign {
+                        target,
+                        value: Expression::Value(crate::ir::Value::This),
+                    })
+                }
+                other => other,
+            };
             if let Some((child, env_reg)) = created_function_and_env(self.format, inst) {
                 let level = env_map.level_of(env_reg);
                 if level >= super::env_state::NESTED_ENV_LEVEL_BASE {
@@ -410,6 +424,38 @@ impl<'a> IRBuilder<'a> {
 // `Throw rX`. The Hermes compiler emits such handlers for an empty `finally`
 // (and for the cleanup edge of a `try/catch/finally`), where they are semantic
 // no-ops that should not surface as their own try/catch in the output.
+// The CreateThis / CreateThisForNew whose object a SelectObject later picks
+// between it and the construct's result: a `new` hermesc did not inline.
+// Without one, the constructor was inlined and the object is the instance.
+fn constructed_this_offsets(insts: &[Instruction], format: &BytecodeFormat) -> HashSet<u32> {
+    let name = |inst: &Instruction| {
+        format
+            .definitions
+            .get(inst.opcode as usize)
+            .map(|d| d.name.as_str())
+            .unwrap_or("")
+    };
+    let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
+    let mut out = HashSet::new();
+    for (i, inst) in insts.iter().enumerate() {
+        if !matches!(name(inst), "CreateThis" | "CreateThisForNew") {
+            continue;
+        }
+        let Some(dst) = reg(inst, 0) else { continue };
+        for later in &insts[i + 1..] {
+            let n = name(later);
+            if n == "SelectObject" && reg(later, 1) == Some(dst) {
+                out.insert(inst.offset);
+                break;
+            }
+            if matches!(n, "CreateThis" | "CreateThisForNew") && reg(later, 0) == Some(dst) {
+                break;
+            }
+        }
+    }
+    out
+}
+
 fn is_rethrow_only_handler(
     insts: &[Instruction],
     format: &BytecodeFormat,

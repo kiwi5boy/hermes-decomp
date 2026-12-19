@@ -25,6 +25,15 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W12", all_ir, closure_ctx.as_ref());
 
+        // A variable a body reaches only through a closure's environment, off
+        // its chain (an inlined call's copy), takes its owner's name, which a
+        // local of the body can hold too: `sum1 = sum1`, the store into the
+        // callee's `id`, is then dropped as a self-assignment by W13. Such a
+        // local takes a fresh name before W13.
+        if let Some(ctx) = closure_ctx.as_ref() {
+            Self::separate_locals_from_captures(all_ir, ctx, true);
+        }
+
         // A slot copied from a register its body reuses is a variable apart,
         // before W13 and the render merge `slot = local` of one spelling.
         // The context names the slot so too: the render declares a body's own
@@ -245,7 +254,7 @@ impl PipelineContext {
             Self::separate_step_env_names(all_ir, ctx, &global_analysis.param_names);
         }
         if let Some(ctx) = closure_ctx.as_ref() {
-            Self::separate_locals_from_captures(all_ir, ctx);
+            Self::separate_locals_from_captures(all_ir, ctx, false);
         }
 
         // STAGE W16j: a closure call hermesc inlined into a function that
@@ -602,6 +611,7 @@ impl PipelineContext {
     fn separate_locals_from_captures(
         all_ir: &mut BTreeMap<u32, Vec<Statement>>,
         ctx: &ClosureContext,
+        off_chain_only: bool,
     ) {
         use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Var, Visitor};
         use std::collections::{HashMap, HashSet};
@@ -620,14 +630,19 @@ impl PipelineContext {
             // only lost their stamp.
             ancestors: HashSet<u32>,
             own: HashSet<u32>,
+            // Scopes the body reads through a closure, off its chain.
+            off_chain: HashSet<u32>,
+            off_chain_only: bool,
             uses: HashMap<String, Use>,
         }
         impl Scan<'_> {
             fn note(&mut self, v: &Var, write: bool) {
                 let u = self.uses.entry(v.name.clone()).or_default();
                 match v.slot {
+                    Some(s) if self.off_chain.contains(&s.owner) => u.captured = true,
                     Some(s)
-                        if !self.own.contains(&s.owner)
+                        if !self.off_chain_only
+                            && !self.own.contains(&s.owner)
                             && self.ancestors.contains(&self.ctx.scope_function(s.owner)) =>
                     {
                         u.captured = true
@@ -691,10 +706,22 @@ impl PipelineContext {
             }
         }
         for (&fid, body) in all_ir.iter_mut() {
+            let off_chain: HashSet<u32> = ctx
+                .off_chain_reads
+                .get(&fid)
+                .into_iter()
+                .flatten()
+                .filter_map(|&r| ctx.known_scope_id(r))
+                .collect();
+            if off_chain_only && off_chain.is_empty() {
+                continue;
+            }
             let mut scan = Scan {
                 ctx,
                 ancestors: ctx.ancestors_of(fid).into_iter().collect(),
                 own: crate::analysis::closure::stamps::own_scopes(ctx, fid),
+                off_chain,
+                off_chain_only,
                 uses: HashMap::new(),
             };
             for s in body.iter() {
@@ -1667,7 +1694,7 @@ mod separate_locals_tests {
                 body.push(read(var(&format!("a{k}"), None)));
             }
             let mut all_ir = BTreeMap::from([(1, vec![]), (2, body)]);
-            PipelineContext::separate_locals_from_captures(&mut all_ir, &ctx);
+            PipelineContext::separate_locals_from_captures(&mut all_ir, &ctx, false);
             let written: Vec<&str> = all_ir[&2]
                 .iter()
                 .filter_map(|s| match s {

@@ -288,7 +288,13 @@ fn try_obj_handlers(
     resolve_strings: bool,
 ) -> Option<FlowResult> {
     match name {
-        "NewObject" | "CacheNewObject" => handle_new_object(inst).map(FlowResult::Statement),
+        "NewObject" => handle_new_object(inst).map(FlowResult::Statement),
+        // HBC 98 `CacheNewObject this, newTarget, shape, cache`: a lookup that
+        // gives the constructor's `this` a cached shape. It writes no
+        // register (the VM's case is a no-op). Read as `this = {}`, every
+        // v98 constructor body lost its `this` to an object literal nothing
+        // returned (`function Queue(arg0) {}`).
+        "CacheNewObject" => Some(FlowResult::Noop),
         "CreateBaseClass" | "CreateBaseClassLongIndex" => {
             handle_create_class(inst, file, resolve_strings, false).map(FlowResult::Statement)
         }
@@ -343,7 +349,7 @@ fn try_obj_handlers(
         // overwrites it and cleanup drops the placeholder. Treat like CreateThis
         // so it no longer leaves an unhandled-opcode comment + dangling temps.
         "CreateThis" | "CreateThisForNew" | "CreateThisForSuper" => {
-            handle_create_this(inst).map(FlowResult::Statement)
+            handle_create_this(inst, name).map(FlowResult::Statement)
         }
         "GetNewTarget" => handle_get_new_target(inst).map(FlowResult::Statement),
         "IteratorBegin" => handle_iterator_begin(inst).map(FlowResult::Statement),

@@ -83,6 +83,7 @@ impl<'a> ClassAnalyzer<'a> {
         // register-keyed builder into the named one first.
         self.merge_same_named_builders();
         self.drop_unproven_classes(&candidates);
+        self.drop_classes_stored_above(&stmts);
         self.adopt_private_methods(&stmts);
 
         // Pass 3: Generate output, replacing consumed statements with classes.
@@ -217,6 +218,47 @@ impl<'a> ClassAnalyzer<'a> {
             .collect();
         for key in unproven {
             log::debug!(target: "classes", "not a class, no evidence: {key}");
+            self.classes.remove(&key);
+            for idx in self.class_indices.remove(&key).unwrap_or_default() {
+                self.consumed.remove(&idx);
+            }
+        }
+    }
+
+    // A constructor stored into a variable of an enclosing function (`Queue`
+    // declared at module level, assigned in `setup()`) stays a function. A
+    // `class` statement declares a binding of this body, which shadows the
+    // outer one: the store, `Queue = Queue` once both are named, was dropped
+    // as a self-assignment, and every other function read the outer variable
+    // never assigned.
+    fn drop_classes_stored_above(&mut self, stmts: &[Statement]) {
+        // Levels 1.. below the nested-environment base (128, env_state.rs)
+        // walk up the parent chain.
+        const NESTED_ENV_LEVEL_BASE: u32 = 128;
+        let mut above: HashSet<String> = HashSet::new();
+        for s in stmts {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::ClosureVar { level, .. }),
+                value: Expression::Value(Value::Binding(b)),
+            } = s
+            {
+                if (1..NESTED_ENV_LEVEL_BASE).contains(level) {
+                    above.insert(match b {
+                        Binding::Register(r) => format!("r{r}"),
+                        Binding::Variable(v) => v.name.clone(),
+                        Binding::ClosureVar { .. } => continue,
+                    });
+                }
+            }
+        }
+        let keys: Vec<String> = self
+            .classes
+            .iter()
+            .filter(|(key, _)| above.contains(key.as_str()))
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            log::debug!(target: "classes", "not a class, stored above: {key}");
             self.classes.remove(&key);
             for idx in self.class_indices.remove(&key).unwrap_or_default() {
                 self.consumed.remove(&idx);

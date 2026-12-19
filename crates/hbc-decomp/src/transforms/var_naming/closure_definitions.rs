@@ -70,10 +70,17 @@ pub fn rename_closure_variables_cross_function(
                 // The stamp says it outright, where the body uses the name for
                 // one slot only, and the slot is a function's: a block scope
                 // has no body of its own to rename its binding in.
-                let stamped = stamps
-                    .get(closure_name.as_str())
-                    .and_then(only_slot)
-                    .filter(|s| !closure_ctx.is_block_scope(s.owner));
+                // A stamp on a block scope's slot is not keyed by its level
+                // either: the level walks the reader's chain, and a block
+                // scope reached through a closure (an inlined call's copy
+                // reading `record`'s variable) is not on it. Keyed so,
+                // `obj.limit = <setup's limit>` named the module's slot 0
+                // `limit`, the one `setup` stores `Queue` in.
+                let stamped_slot = stamps.get(closure_name.as_str()).and_then(only_slot);
+                if stamped_slot.is_some_and(|s| closure_ctx.is_block_scope(s.owner)) {
+                    continue;
+                }
+                let stamped = stamped_slot;
                 let (pid, slot) = match (stamped, recorded, parsed) {
                     (Some(s), _, _) => (Some(s.owner), s.slot),
                     (None, Some((owner, slot)), _) => (Some(owner), slot),
@@ -318,6 +325,7 @@ pub fn rename_closure_variables_cross_function(
             }
         }
         closure_ctx.update_slot_variable(*parent_id, *slot, new_name.clone());
+        log::trace!(target: "closure_names", "slot ({parent_id}, {slot}) -> {new_name}");
     }
 
     let mut total_renamed = 0;
@@ -326,6 +334,7 @@ pub fn rename_closure_variables_cross_function(
         rename_keys.sort();
         for func_id in &rename_keys {
             let renames = &per_func_renames[func_id];
+            log::trace!(target: "closure_names", "F{func_id}: {renames:?}");
             if let Some(stmts) = all_ir.get_mut(func_id) {
                 total_renamed += renames.len();
                 crate::analysis::naming::rename_variables_in_stmts(stmts, renames);
@@ -896,6 +905,14 @@ fn apply_object_key_literals(
             if !is_renamable_from_object_key(&var) {
                 continue;
             }
+            // A block scope's slot, which the name's level does not find
+            // (see the stamp check in `rename_closure_variables_cross_function`).
+            if hit
+                .slot
+                .is_some_and(|s| closure_ctx.is_block_scope(s.owner))
+            {
+                continue;
+            }
             if let Some(idx) = FactoryRoles::extract_param_index(&var) {
                 direct_params.push((*fid, idx, hit.key.clone()));
             }
@@ -1164,6 +1181,8 @@ struct ObjectKeyHits(Vec<ObjectKeyHit>);
 struct ObjectKeyHit {
     key: String,
     var: Option<String>,
+    // The variable's stamp.
+    slot: Option<crate::ir::SlotRef>,
     param: Option<u32>,
 }
 
@@ -1197,11 +1216,13 @@ impl ObjectKeyHits {
             Expression::Value(Value::Binding(Binding::Variable(n))) => self.0.push(ObjectKeyHit {
                 key,
                 var: Some(n.name.clone()),
+                slot: n.slot,
                 param: None,
             }),
             Expression::Value(Value::Parameter(idx)) => self.0.push(ObjectKeyHit {
                 key,
                 var: None,
+                slot: None,
                 param: Some(*idx),
             }),
             _ => {}

@@ -494,16 +494,37 @@ pub fn handle_reify_arguments(inst: &Instruction) -> Option<Statement> {
 }
 
 // Handle CreateThis opcode.
-pub fn handle_create_this(inst: &Instruction) -> Option<Statement> {
-    // Allocates the constructor's `this`. The real instance is produced by the
-    // following Construct + SelectObject, which overwrites this register, so this
-    // assignment is a placeholder that later cleanup drops. What survives must
-    // read as `this`, not `new.target`: `new.target` is GetNewTarget only.
-    // (operands 1/2 are the prototype and closure, not needed here.)
+pub fn handle_create_this(inst: &Instruction, name: &str) -> Option<Statement> {
+    // Allocates the object a `new` passes its constructor as `this`. Usually
+    // the following Construct + SelectObject overwrites the register and the
+    // placeholder is dropped. Where hermesc inlined the constructor there is
+    // no Construct: the object is the instance the inlined body fills, made
+    // with the constructor's prototype, `Object.create(C.prototype)`. It read
+    // `this` before, the caller's own (`self.items = []` in `use()`).
+    // CreateThisForSuper's object is the derived class's `this`.
     let dst = get_reg(&inst.operands, 0)?;
+    let parent = match name {
+        // v99: CreateThisForNew dst, closure, cacheIdx.
+        "CreateThisForNew" => Expression::member(reg_expr(&inst.operands, 1)?, "prototype"),
+        // CreateThis dst, prototype, closure.
+        "CreateThis" => reg_expr(&inst.operands, 1)?,
+        _ => {
+            return Some(Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(dst)),
+                value: Expression::Value(crate::ir::Value::This),
+            })
+        }
+    };
+    let object_create = Expression::member(
+        Expression::member(Expression::Value(crate::ir::Value::Global), "Object"),
+        "create",
+    );
     Some(Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(dst)),
-        value: Expression::Value(crate::ir::Value::This),
+        value: Expression::Call {
+            callee: Box::new(object_create),
+            arguments: vec![parent],
+        },
     })
 }
 

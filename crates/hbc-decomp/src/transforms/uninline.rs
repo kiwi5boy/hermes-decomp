@@ -63,6 +63,21 @@ struct Site {
     // plain call would word differently.
     guard: Statement,
     region: Vec<Statement>,
+    // A local the caller just stored into a slot of the callee's scope, with
+    // nothing between the store and the copy that could change the slot: the
+    // copy's read of the local is a read of the slot. hermesc forwards the
+    // stored value to the next copy (`id += 2` twice reads the first sum),
+    // which then reads the caller's local where the callee reads its own
+    // variable.
+    forward: HashMap<String, Var>,
+    // An inlined `new`: the object made with the callee's prototype just
+    // before the guard (its variable, and the kind of its declaration), the
+    // copy reading it where the callee reads `this`.
+    construct: Option<(Var, Option<VarKind>)>,
+    // A constructor's copy goes on past the last read of its scope with the
+    // stores into the new object that follow (`this.items = []`), and a
+    // `return obj`: as many of them as the callee's body has are its.
+    tail: Vec<Statement>,
 }
 
 pub fn uninline_closure_calls(
@@ -113,7 +128,7 @@ pub fn uninline_closure_calls(
             }
         }
         let arity = (input.arity)(*callee);
-        let calls: Vec<(&Site, &Form, Vec<Expression>)> = if (input.deleted)(*callee) {
+        let calls: Vec<(Site, Form, Vec<Expression>)> = if (input.deleted)(*callee) {
             // The largest run of sites, in order, one body generalises.
             let mut kept: Vec<usize> = Vec::new();
             let mut best: Option<(Vec<Statement>, Vec<Vec<Expression>>)> = None;
@@ -140,7 +155,7 @@ pub fn uninline_closure_calls(
             stats.bodies_rebuilt += 1;
             kept.iter()
                 .zip(args)
-                .map(|(&k, a)| (forms[k].0, &forms[k].1, a))
+                .map(|(&k, a)| (forms[k].0.clone(), forms[k].1.clone(), a))
                 .collect()
         } else {
             let Some(callee_form) = all_ir.get(callee).and_then(|b| callee_form(b)) else {
@@ -151,10 +166,27 @@ pub fn uninline_closure_calls(
                 continue;
             };
             let mut out = Vec::new();
+            // The copy runs to the last read of the callee's scope, and a
+            // constructor's on through the stores into its object; a later
+            // copy, or the caller's own stores, can follow the callee's body
+            // there. The longest start of it that is the body is the copy.
+            let try_site = |s: &Site| {
+                let full = s.region.len() + s.tail.len();
+                (1..=full).rev().find_map(|k| {
+                    let f = canonical_with(s, &all_ir[&s.caller], k).ok()?;
+                    let args = match_body(&f.json, &callee_form, &f.args, arity.unwrap_or(0))?;
+                    Some((f, args))
+                })
+            };
             for (s, f) in &forms {
-                match match_body(&f.json, &callee_form, &f.args, arity.unwrap_or(0)) {
-                    Some(args) => out.push((*s, f, args)),
+                let matched = try_site(s).map(|(f, a)| ((*s).clone(), f, a)).or_else(|| {
+                    let split = split_guarding_if(s, &callee_form)?;
+                    try_site(&split).map(|(f, a)| (split, f, a))
+                });
+                match matched {
+                    Some(m) => out.push(m),
                     None => {
+                        log::trace!(target: "uninline", "F{} -> F{callee}: no match\n  site   {}\n  callee {}", s.caller, f.json, callee_form);
                         *stats
                             .census
                             .entry("site: does not match the callee's body")
@@ -165,9 +197,16 @@ pub fn uninline_closure_calls(
             out
         };
         for (s, form, args) in calls {
-            let call = Expression::Call {
-                callee: Box::new(s.callee_expr.clone()),
-                arguments: args,
+            let call = if s.construct.is_some() {
+                Expression::New {
+                    callee: Box::new(s.callee_expr.clone()),
+                    arguments: args,
+                }
+            } else {
+                Expression::Call {
+                    callee: Box::new(s.callee_expr.clone()),
+                    arguments: args,
+                }
             };
             let stmt = match &form.live_out {
                 _ if form.returns => Statement::Return(Some(call)),
@@ -183,10 +222,11 @@ pub fn uninline_closure_calls(
                 None => Statement::Expr(call),
             };
             log::trace!(target: "uninline", "F{} -> F{callee}: put back", s.caller);
-            rewrites
-                .entry(s.caller)
-                .or_default()
-                .insert(s.ordinal, vec![s.guard.clone(), stmt]);
+            let mut put = vec![s.guard.clone(), stmt];
+            let s = &s;
+            // The stores past the constructor's copy are the caller's.
+            put.extend(s.region.iter().chain(&s.tail).skip(form.taken).cloned());
+            rewrites.entry(s.caller).or_default().insert(s.ordinal, put);
             stats.rewritten += 1;
         }
     }
@@ -311,10 +351,12 @@ impl Walk<'_> {
         let old = std::mem::take(list);
         let mut spans: Vec<(usize, usize, Option<Site>)> = Vec::new();
         let mut i = 0;
+        let mut free_from = 0;
         while i < old.len() {
-            if let Some((end, site)) = self.site_at(&old, i) {
-                spans.push((i, end, site));
+            if let Some((start, end, site)) = self.site_at(&old, i, free_from) {
+                spans.push((start, end, site));
                 i = end + 1;
+                free_from = i;
             } else {
                 i += 1;
             }
@@ -363,7 +405,12 @@ impl Walk<'_> {
     // A guard at `i` and the copy after it, to the last statement that reads
     // a scope off the caller's chain: (last index, the site if the callee is
     // known). None when `i` starts no copy.
-    fn site_at(&mut self, list: &[Statement], i: usize) -> Option<(usize, Option<Site>)> {
+    fn site_at(
+        &mut self,
+        list: &[Statement],
+        i: usize,
+        free_from: usize,
+    ) -> Option<(usize, usize, Option<Site>)> {
         let x = crate::transforms::optimize::non_function_guard(&list[i])?;
         let mut end = None;
         let mut owners: BTreeSet<u32> = BTreeSet::new();
@@ -377,10 +424,34 @@ impl Walk<'_> {
                 end = Some(k);
             }
         }
-        let end = end?;
+        let mut end = end?;
+        // `obj = Object.create(f.prototype)` just before the guard: a `new`.
+        let construct = i
+            .checked_sub(1)
+            .filter(|&k| k >= free_from)
+            .and_then(|k| constructed_object(&list[k], x));
+        let start = if construct.is_some() { i - 1 } else { i };
+        let mut tail = Vec::new();
+        if let Some((obj, _)) = &construct {
+            for s in &list[end + 1..] {
+                let store = matches!(s, Statement::Assign {
+                    target: AssignTarget::Member { object, .. },
+                    ..
+                } if is_var(object, &obj.name));
+                let ret = matches!(s, Statement::Return(Some(e)) if is_var(e, &obj.name));
+                if !(store || ret) || unmovable_store(s) {
+                    break;
+                }
+                tail.push(s.clone());
+                if ret {
+                    break;
+                }
+            }
+            end += tail.len();
+        }
         let census = |w: &mut Self, why: &'static str| {
             *w.census.entry(why).or_default() += 1;
-            Some((end, None))
+            Some((start, end, None))
         };
         let Expression::Value(Value::Binding(Binding::Variable(v))) = x else {
             return census(self, "site: the guarded closure is not a variable");
@@ -412,6 +483,7 @@ impl Walk<'_> {
             return census(self, "site: not one function in the slot");
         };
         Some((
+            start,
             end,
             Some(Site {
                 caller: self.caller,
@@ -420,9 +492,180 @@ impl Walk<'_> {
                 callee,
                 scopes: owners,
                 guard: list[i].clone(),
-                region: list[i + 1..=end].to_vec(),
+                region: list[i + 1..=end - tail.len()].to_vec(),
+                forward: forwarded_slots(&list[..start], self.owners),
+                construct,
+                tail,
             }),
         ))
+    }
+}
+
+fn is_var(e: &Expression, name: &str) -> bool {
+    matches!(e, Expression::Value(Value::Binding(Binding::Variable(v))) if v.name == name && v.slot.is_none())
+}
+
+// A statement past the copy that cannot be the constructor's: it creates a
+// closure (whose sites the walk counts) or reads the caller's `this`.
+fn unmovable_store(s: &Statement) -> bool {
+    unmovable(std::slice::from_ref(s)).is_some_and(|w| w != "site: returns from the caller")
+}
+
+// `obj = Object.create(f.prototype)` (from CreateThisForNew, `f` the guarded
+// closure): the object variable and its declaration's kind.
+fn constructed_object(s: &Statement, callee: &Expression) -> Option<(Var, Option<VarKind>)> {
+    let (var, value, kind) = match s {
+        Statement::Let { name, value, kind } => (name, value, Some(*kind)),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value,
+        } => (name, value, None),
+        _ => return None,
+    };
+    if var.slot.is_some() {
+        return None;
+    }
+    let Expression::Call {
+        callee: f,
+        arguments,
+    } = value
+    else {
+        return None;
+    };
+    let [Expression::Member {
+        object,
+        property: crate::ir::PropertyKey::Ident(p),
+        ..
+    }] = &arguments[..]
+    else {
+        return None;
+    };
+    let is_object_create = matches!(f.as_ref(), Expression::Member {
+        object: o,
+        property: crate::ir::PropertyKey::Ident(c),
+        ..
+    } if c == "create" && match o.as_ref() {
+        Expression::Value(Value::Binding(Binding::Variable(v))) => v.name == "Object",
+        Expression::Member {
+            object: g,
+            property: crate::ir::PropertyKey::Ident(n),
+            ..
+        } => n == "Object" && matches!(g.as_ref(), Expression::Value(Value::Global)),
+        _ => false,
+    });
+    let same = |a: &Expression, b: &Expression| match (a, b) {
+        (
+            Expression::Value(Value::Binding(Binding::Variable(a))),
+            Expression::Value(Value::Binding(Binding::Variable(b))),
+        ) => a.name == b.name || (a.slot.is_some() && a.slot == b.slot),
+        _ => a == b,
+    };
+    (is_object_create && p == "prototype" && same(object, callee)).then(|| (var.clone(), kind))
+}
+
+// Reads of the constructed object become `this`.
+fn read_object_as_this(region: &mut [Statement], name: &str) {
+    struct R<'n>(&'n str);
+    impl MutVisitor for R<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if is_var(e, self.0) {
+                *e = Expression::Value(Value::This);
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(name);
+    for s in region.iter_mut() {
+        r.visit_statement(s);
+    }
+}
+
+// The slots of `owners` the statements before a copy leave equal to a local:
+// `slot = local` with, after it, only guards and copies between locals or
+// of constants (none of them calls anything that could write the slot).
+fn forwarded_slots(before: &[Statement], owners: &BTreeSet<u32>) -> HashMap<String, Var> {
+    let mut out: HashMap<String, Var> = HashMap::new();
+    let mut written: BTreeSet<String> = BTreeSet::new();
+    let plain = |e: &Expression| {
+        matches!(
+            e,
+            Expression::Value(Value::Binding(Binding::Variable(_)))
+                | Expression::Value(Value::Constant(_))
+        )
+    };
+    for s in before.iter().rev() {
+        if crate::transforms::optimize::non_function_guard(s).is_some() {
+            continue;
+        }
+        match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(t)),
+                value: Expression::Value(Value::Binding(Binding::Variable(v))),
+            } if t.slot.is_some_and(|x| owners.contains(&x.owner)) && v.slot.is_none() => {
+                if !written.contains(&v.name) && !out.values().any(|w| w.slot == t.slot) {
+                    out.entry(v.name.clone()).or_insert_with(|| t.clone());
+                }
+                written.insert(t.name.clone());
+            }
+            Statement::Let { name: t, value, .. } if plain(value) && t.slot.is_none() => {
+                written.insert(t.name.clone());
+            }
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(t)),
+                value,
+            } if plain(value) && t.slot.is_none() => {
+                written.insert(t.name.clone());
+            }
+            _ => break,
+        }
+    }
+    out
+}
+
+// Reads of a forwarded local become reads of its slot, unless the copy
+// writes the local.
+fn read_forwarded_slots(region: &mut [Statement], forward: &HashMap<String, Var>) {
+    if forward.is_empty() {
+        return;
+    }
+    let mut keep = forward.clone();
+    struct W<'k>(&'k mut HashMap<String, Var>);
+    impl<'a> Visitor<'a> for W<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.0.remove(&name.name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.remove(&v.name);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(&mut keep);
+    for s in region.iter() {
+        w.visit_statement(s);
+    }
+    struct R<'k>(&'k HashMap<String, Var>);
+    impl MutVisitor for R<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                if v.slot.is_none() {
+                    if let Some(slot) = self.0.get(&v.name) {
+                        *v = slot.clone();
+                    }
+                }
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(&keep);
+    for s in region.iter_mut() {
+        r.visit_statement(s);
     }
 }
 
@@ -475,6 +718,7 @@ fn off_chain_reads(s: &Statement, owners: &BTreeSet<u32>) -> BTreeSet<u32> {
 // A site with its locals renamed to `__u{n}`, the caller's values it reads
 // replaced by `Parameter(k)` (in order of first use), and its one live-out
 // returned.
+#[derive(Clone)]
 struct Form {
     json: serde_json::Value,
     // The caller's value for each `Parameter(k)`.
@@ -486,22 +730,48 @@ struct Form {
     live_out: Option<(Var, Option<VarKind>)>,
     // The copy ends `return <the callee's result>`.
     returns: bool,
+    // How many statements of the site's region and constructor tail the
+    // copy took; the rest are the caller's.
+    taken: usize,
 }
 
 fn canonical(site: &Site, whole: &[Statement]) -> Result<Form, &'static str> {
+    canonical_with(site, whole, site.region.len() + site.tail.len())
+}
+
+// The site with the first `taken` statements of its region and tail.
+fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form, &'static str> {
     let scope = &site.scopes;
-    let mut region = site.region.clone();
+    let mut region: Vec<Statement> = site
+        .region
+        .iter()
+        .chain(&site.tail)
+        .take(taken)
+        .cloned()
+        .collect();
     drop_unread_this(&mut region, whole);
+    read_forwarded_slots(&mut region, &site.forward);
+    // A constructor's `return obj` is the `new`'s value.
+    let returns_object = site.construct.as_ref().is_some_and(|(obj, _)| {
+        matches!(region.last(), Some(Statement::Return(Some(e))) if is_var(e, &obj.name))
+    });
+    if returns_object {
+        region.pop();
+    }
     // `return f(x)` inlined: the copy ends returning the callee's result.
-    let returns = matches!(region.last(), Some(Statement::Return(Some(_))));
-    if let Some(why) = unmovable(&region[..region.len() - returns as usize]) {
+    let returns = returns_object || matches!(region.last(), Some(Statement::Return(Some(_))));
+    let returns_value = returns && !returns_object;
+    if let Some(why) = unmovable(&region[..region.len() - returns_value as usize]) {
         return Err(why);
     }
-    if returns
+    if returns_value
         && unmovable(std::slice::from_ref(region.last().unwrap()))
             .is_some_and(|w| w != "site: returns from the caller")
     {
         return Err("site: the returned value cannot move");
+    }
+    if let Some((obj, _)) = &site.construct {
+        read_object_as_this(&mut region, &obj.name);
     }
     // What the copy defines, in order, and what it reads before defining.
     let order = definitions_first(&region, scope);
@@ -518,10 +788,12 @@ fn canonical(site: &Site, whole: &[Statement]) -> Result<Form, &'static str> {
         .filter(|n| total.get(*n).copied().unwrap_or(0) > inside.get(*n).copied().unwrap_or(0))
         .collect();
     outs.dedup();
-    if outs.len() + returns as usize > 1 {
+    let object_result = site.construct.is_some() && !returns_object;
+    if outs.len() + returns as usize + object_result as usize > 1 {
         return Err("site: more than one result");
     }
     let live_out = match outs.first() {
+        None if !returns => site.construct.clone(),
         None => None,
         Some(name) => {
             let (var, kind) = top_level_definition(&region, name)
@@ -543,12 +815,13 @@ fn canonical(site: &Site, whole: &[Statement]) -> Result<Form, &'static str> {
     if let Some(why) = ab.failed {
         return Err(why);
     }
-    if let Some((var, _)) = &live_out {
+    if let Some((var, _)) = live_out.as_ref().filter(|_| site.construct.is_none()) {
         let n = ab.local(&var.name);
         region.push(Statement::Return(Some(Expression::Value(Value::Binding(
             Binding::Variable(Var::from(n.as_str())),
         )))));
     }
+    fold_returned_temporary(&mut region);
     let json = serde_json::to_value(&region).map_err(|_| "site: not serialisable")?;
     Ok(Form {
         json,
@@ -556,6 +829,7 @@ fn canonical(site: &Site, whole: &[Statement]) -> Result<Form, &'static str> {
         names: ab.names,
         live_out,
         returns,
+        taken,
     })
 }
 
@@ -856,7 +1130,9 @@ impl MutVisitor for Abstract<'_> {
 // in order of first use, parameters left as they are, every slot kept.
 fn callee_form(body: &[Statement]) -> Option<serde_json::Value> {
     let mut body = body.to_vec();
-    drop_unread_this(&mut body, &[]);
+    let whole = body.clone();
+    drop_unread_this(&mut body, &whole);
+    read_this_alias_as_this(&mut body);
     if unmovable_callee(&body) {
         return None;
     }
@@ -927,19 +1203,131 @@ fn callee_form(body: &[Statement]) -> Option<serde_json::Value> {
     ) {
         body.pop();
     }
+    fold_returned_temporary(&mut body);
     serde_json::to_value(&body).ok()
 }
 
-// A callee body may read `this` or `arguments` of its own; such a body is
-// not matched (its copy reads the caller's, which `canonical` refuses
-// anyway).
+// A callee whose body ends `if (c) { A } else { throw ... }` (a class-call
+// check): its copy's `if` also holds the caller's code after the call,
+// which only runs past the check. The `if` keeps A's length of its then
+// branch and the rest follows it, the same program.
+fn split_guarding_if(site: &Site, callee: &serde_json::Value) -> Option<Site> {
+    let body = callee.as_array()?;
+    let at = body.len().checked_sub(1)?;
+    let keep = body[at].get("If")?.get("then_body")?.as_array()?.len();
+    let mut s = site.clone();
+    let Statement::If {
+        then_body,
+        else_body,
+        ..
+    } = s.region.get_mut(at)?
+    else {
+        return None;
+    };
+    if then_body.len() <= keep || !matches!(else_body.last(), Some(Statement::Throw(_))) {
+        return None;
+    }
+    let rest = then_body.split_off(keep);
+    let at = at + 1;
+    s.region.splice(at..at, rest);
+    Some(s)
+}
+
+// `self = this` at the top of a constructor, the alias written once: its
+// reads are `this`, as the copy, whose object reads as `this`, has them.
+fn read_this_alias_as_this(body: &mut Vec<Statement>) {
+    let alias = body.iter().position(|s| {
+        matches!(s,
+            Statement::Let { name, value: Expression::Value(Value::This), .. }
+            | Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value: Expression::Value(Value::This),
+            } if name.slot.is_none())
+    });
+    let Some(i) = alias else { return };
+    let (Statement::Let { name, .. }
+    | Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name)),
+        ..
+    }) = &body[i]
+    else {
+        return;
+    };
+    let name = name.name.clone();
+    struct W<'n>(&'n str, usize);
+    impl<'a> Visitor<'a> for W<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.1 += (name.name == self.0) as usize;
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.1 += (v.name == self.0) as usize;
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(&name, 0);
+    for s in body.iter() {
+        w.visit_statement(s);
+    }
+    if w.1 != 1 {
+        return;
+    }
+    body.remove(i);
+    read_object_as_this(body, &name);
+}
+
+// `t = e; return t` with `t` read nowhere else is `return e`: the copy keeps
+// the result in the caller's variable, the callee returns it directly.
+fn fold_returned_temporary(body: &mut Vec<Statement>) {
+    let n = body.len();
+    if n < 2 {
+        return;
+    }
+    let Statement::Return(Some(Expression::Value(Value::Binding(Binding::Variable(t))))) =
+        &body[n - 1]
+    else {
+        return;
+    };
+    if t.slot.is_some() || reads(body).get(&t.name).copied() != Some(1) {
+        return;
+    }
+    let value = match &body[n - 2] {
+        Statement::Let { name, value, .. } if name.name == t.name && name.slot.is_none() => value,
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value,
+        } if name.name == t.name && name.slot.is_none() => value,
+        _ => return,
+    };
+    // A local defined once: a second write elsewhere would make it a
+    // variable, not a temporary.
+    let writes = body
+        .iter()
+        .filter(|s| top_level_definition(std::slice::from_ref(s), &t.name).is_some())
+        .count();
+    if writes != 1 {
+        return;
+    }
+    let value = value.clone();
+    body.truncate(n - 2);
+    body.push(Statement::Return(Some(value)));
+}
+
+// A callee body may read `arguments` of its own; such a body is not matched
+// (its copy reads the caller's, which `canonical` refuses anyway). One that
+// reads `this` matches only a constructor's copy, whose object reads as
+// `this`: a call's copy that reads the caller's `this` is refused before.
 fn unmovable_callee(body: &[Statement]) -> bool {
     struct U(bool);
     impl<'a> Visitor<'a> for U {
         fn visit_expression(&mut self, e: &'a Expression) {
             if matches!(
                 e,
-                Expression::Value(Value::This | Value::Arguments | Value::NewTarget)
+                Expression::Value(Value::Arguments | Value::NewTarget)
                     | Expression::Function { .. }
             ) {
                 self.0 = true;
@@ -1224,6 +1612,9 @@ mod tests {
             scopes: BTreeSet::from([SCOPE]),
             guard: Statement::Comment("guard".into()),
             region,
+            forward: HashMap::new(),
+            construct: None,
+            tail: Vec::new(),
         }
     }
 
@@ -1337,5 +1728,117 @@ mod tests {
             match_body(&form.json, &body, &form.args, 1),
             Some(vec![int(5)])
         );
+    }
+
+    fn assign(target: Var, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(target)),
+            value,
+        }
+    }
+    fn slot_var(name: &str, slot: u32) -> Var {
+        Var {
+            name: name.into(),
+            slot: Some(SlotRef { owner: SCOPE, slot }),
+            local: None,
+        }
+    }
+
+    // `id += 2` inlined twice: hermesc forwards the first sum to the second
+    // copy, which reads the caller's local where the callee reads `id`. Read
+    // as the slot, the two copies are one body.
+    #[test]
+    fn a_stored_local_read_by_the_next_copy_is_the_slot() {
+        let first = local("sum", 1, 1);
+        let before = vec![
+            assign(
+                first.clone(),
+                Expression::binary(BinaryOp::Add, slot("id", 1), int(2)),
+            ),
+            assign(slot_var("id", 1), read(&first)),
+        ];
+        let forward = forwarded_slots(&before, &BTreeSet::from([SCOPE]));
+        assert_eq!(forward.get("sum"), Some(&slot_var("id", 1)));
+        let second = local("sum2", 1, 2);
+        let mut s = site(
+            1,
+            vec![
+                assign(
+                    second.clone(),
+                    Expression::binary(BinaryOp::Add, read(&first), int(2)),
+                ),
+                assign(slot_var("id", 1), read(&second)),
+            ],
+        );
+        s.forward = forward;
+        let mut whole = s.region.clone();
+        whole.push(Statement::Return(Some(read(&second))));
+        let form = canonical(&s, &whole).unwrap();
+        assert!(form.args.is_empty(), "{:?}", form.args);
+        // A call between the store and the copy could change the slot.
+        let mut called = before.clone();
+        called.insert(
+            2,
+            Statement::Expr(Expression::call(read(&local("f", 1, 9)), vec![])),
+        );
+        assert!(forwarded_slots(&called, &BTreeSet::from([SCOPE])).is_empty());
+    }
+
+    // An inlined `new`: the object made just before the guard is `this` in
+    // the copy, and the stores into it that follow belong to the
+    // constructor as far as its body goes.
+    #[test]
+    fn an_inlined_new_matches_the_constructor() {
+        let obj = local("obj", 1, 4);
+        let callee_var = Expression::Value(Value::Binding(Binding::Variable(slot_var("Queue", 0))));
+        let made = Statement::Let {
+            name: obj.clone(),
+            value: Expression::call(
+                Expression::member(
+                    Expression::member(Expression::Value(Value::Global), "Object"),
+                    "create",
+                ),
+                vec![Expression::member(callee_var.clone(), "prototype")],
+            ),
+            kind: VarKind::Const,
+        };
+        let construct = constructed_object(&made, &callee_var);
+        assert_eq!(
+            construct.as_ref().map(|(v, _)| v.name.as_str()),
+            Some("obj")
+        );
+        let store = |p: &str, v: Expression| Statement::Assign {
+            target: AssignTarget::Member {
+                object: read(&obj),
+                property: p.into(),
+            },
+            value: v,
+        };
+        let mut s = site(1, vec![store("limit", slot("limit", 3))]);
+        s.construct = construct;
+        s.tail = vec![
+            store("items", Expression::Array { elements: vec![] }),
+            store("extra", int(1)),
+        ];
+        let this_store = |p: &str, v: Expression| Statement::Assign {
+            target: AssignTarget::Member {
+                object: Expression::Value(Value::This),
+                property: p.into(),
+            },
+            value: v,
+        };
+        let callee = vec![
+            this_store("limit", slot("limit", 3)),
+            this_store("items", Expression::Array { elements: vec![] }),
+        ];
+        let body = callee_form(&callee).unwrap();
+        let whole = vec![made];
+        // With every store after it the copy is not the body; with the one
+        // the body has, it is.
+        let all = canonical(&s, &whole).unwrap();
+        assert_eq!(match_body(&all.json, &body, &all.args, 0), None);
+        let one = canonical_with(&s, &whole, 2).unwrap();
+        assert_eq!(match_body(&one.json, &body, &one.args, 0), Some(vec![]));
+        assert!(matches!(&one.live_out, Some((v, Some(VarKind::Const))) if v.name == "obj"));
     }
 }
