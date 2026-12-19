@@ -75,10 +75,33 @@ pub fn sync_capture_names(
             let here_bound = bound.get(&fid).unwrap_or(&empty);
             // The owner must still bind that name, and this body must not
             // bind it itself (a local of the same name would be shadowed).
-            if !owner_bound.contains(owner_name.as_str())
-                || here_bound.contains(owner_name.as_str())
-            {
+            if !owner_bound.contains(owner_name.as_str()) {
                 continue;
+            }
+            if here_bound.contains(owner_name.as_str()) {
+                // Unless what this body binds under it is a placeholder no
+                // other body names: it takes a fresh name, and the capture the
+                // owner's. Kept apart, the capture stayed `closure_2_2`, which
+                // nothing declares but a later pass, as a second variable in
+                // the owner: `setErr` captured as `closure_2_2` beside the
+                // owner's `[err, closure_2] = useState(null)`, never assigned.
+                let free = crate::ir::placeholder::parse(owner_name).is_some()
+                    && !renames.contains_key(owner_name.as_str())
+                    && all_ir.get(&fid).is_some_and(|stmts| {
+                        let slot = name_slot(stmts, owner_name);
+                        slot.is_some()
+                            && all_ir.iter().all(|(&g, other)| {
+                                g == fid || !mentions_slot(other, owner_name, slot.flatten())
+                            })
+                    });
+                if !free {
+                    continue;
+                }
+                let mut used: HashSet<String> = here_bound.clone();
+                used.extend(here_refs.iter().cloned());
+                used.extend(renames.values().cloned());
+                let fresh = super::closure_definitions::make_unique_name(owner_name, &mut used);
+                renames.insert((*owner_name).clone(), fresh);
             }
             renames.insert(current, (*owner_name).clone());
         }
@@ -91,6 +114,60 @@ pub fn sync_capture_names(
         }
     }
     total
+}
+
+// The slot a body's variable `name` is stamped with: Some(None) for a plain
+// local, None when the body has no such variable or gives it two stamps.
+fn name_slot(stmts: &[Statement], name: &str) -> Option<Option<crate::ir::SlotRef>> {
+    struct S<'n> {
+        name: &'n str,
+        seen: Vec<Option<crate::ir::SlotRef>>,
+    }
+    impl S<'_> {
+        fn var(&mut self, v: &crate::ir::Var) {
+            if v.name == self.name && !self.seen.contains(&v.slot) {
+                self.seen.push(v.slot);
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for S<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(n)) = t {
+                self.var(n);
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &'a crate::ir::Expression) {
+            if let crate::ir::Expression::Value(crate::ir::Value::Binding(Binding::Variable(n))) = e
+            {
+                self.var(n);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut v = S {
+        name,
+        seen: Vec::new(),
+    };
+    for s in stmts {
+        v.visit_statement(s);
+    }
+    match v.seen.as_slice() {
+        [one] => Some(*one),
+        _ => None,
+    }
+}
+
+// Whether a body names `name` for `slot` (any use, when the variable is a
+// plain local, since a local cannot be named from elsewhere).
+fn mentions_slot(stmts: &[Statement], name: &str, slot: Option<crate::ir::SlotRef>) -> bool {
+    slot.is_some() && name_slot(stmts, name).is_some_and(|s| s == slot)
 }
 
 /// Every name a body binds or refers to.

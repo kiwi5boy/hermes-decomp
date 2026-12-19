@@ -19,6 +19,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 
 const ACTION: u32 = 0;
+// The label of a machine with one state, which has none: a slot no code names.
+const NO_LABEL: Slot = Slot {
+    level: u32::MAX,
+    slot: u32::MAX,
+};
 const RESUME: u32 = 1;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -343,6 +348,26 @@ impl Reader<'_> {
         None
     }
 
+    // Whether the first test reached from `entry`, through straight-line
+    // blocks, is a test of the action: a resume protocol, maybe with code in
+    // front of it.
+    fn tests_action_ahead(&self, entry: BlockId) -> bool {
+        let mut n = entry;
+        for _ in 0..16 {
+            let Some(b) = self.cfg.get(n) else {
+                return false;
+            };
+            match &b.terminator {
+                Terminator::Jump(t) => n = *t,
+                Terminator::Branch { .. } => {
+                    return matches!(self.test(n), Some((Src::Param(ACTION), ..)));
+                }
+                _ => return false,
+            }
+        }
+        false
+    }
+
     // The block a label's resume protocol runs on to.
     fn protocol(&self, entry: BlockId, status: Slot) -> Result<BlockId, &'static str> {
         let mut n = self.skip_to_protocol(entry, status);
@@ -350,6 +375,11 @@ impl Reader<'_> {
         while !(threw && returned) {
             let b = self.cfg.get(n).ok_or("protocol: no block")?;
             if self.stores_try(n) || !b.statements.iter().all(|s| self.trivial(s, status)) {
+                if log::log_enabled!(target: "genlift_front", log::Level::Trace) {
+                    let first = b.statements.iter().find(|s| !self.trivial(s, status));
+                    log::trace!(target: "genlift_front", "try {} first {}", self.stores_try(n),
+                        first.map(|s| crate::pipeline::stage_dump::render(std::slice::from_ref(s))).unwrap_or_default().trim());
+                }
                 return Err("protocol: code in front");
             }
             let Some((Src::Param(ACTION), k, on, off)) = self.test(n) else {
@@ -517,6 +547,9 @@ struct Scan<'r> {
     slots_read: bool,
     label_stores: usize,
     bad_status: bool,
+    // A machine with one state and no protocol resumes at the dispatch
+    // itself, where the status is set running.
+    running_in_body: bool,
 }
 
 impl<'a> Visitor<'a> for Scan<'_> {
@@ -527,7 +560,8 @@ impl<'a> Visitor<'a> for Scan<'_> {
                 return;
             }
             if sl == self.status {
-                self.bad_status |= !matches!(v, Some(Src::Int(1 | 3)));
+                let running = self.running_in_body && v == Some(Src::Int(2));
+                self.bad_status |= !running && !matches!(v, Some(Src::Int(1 | 3)));
                 return;
             }
             if Some(sl) == self.try_slot {
@@ -600,7 +634,11 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         entries.insert(k, on);
         n = r.skip(off, status);
     }
-    let label = label.ok_or("no label test")?;
+    // No label test: a machine with one state, a body that never suspends
+    // (`function* () {}`, an `async` function with no `await`). The label slot
+    // is never stored, and the default arm is label 0.
+    let single = label.is_none();
+    let label = label.unwrap_or(NO_LABEL);
     // A `try` in the source: its catch stores a label and rejoins the dispatch,
     // and that label has no resume protocol. The machine's own catch only marks
     // it done and rethrows.
@@ -641,6 +679,13 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             Err(_) if k == 0 && r.prologue_only(e, dispatch, &entries) => {
                 resumes.insert(k, e);
             }
+            // HBC 99, an async function with simple parameters: its inner
+            // generator starts at the body, with no resume protocol at all
+            // (only `spawnAsync`'s first `.next()` ever enters it). hermesc
+            // ESTreeIRGen-func.cpp, `genCapturingFunction`'s `else` branch.
+            Err(_) if k == 0 && !r.tests_action_ahead(e) => {
+                resumes.insert(k, e);
+            }
             Err(why) => return Err(why),
         }
     }
@@ -658,6 +703,10 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
     // The body, from the resume entries.
     let default_resume = if default_used {
         Err("the default label is a catch's")
+    } else if single && !r.tests_action_ahead(n) {
+        // The one state of an `async` function with no `await` and no
+        // protocol (see label 0 above).
+        Ok(n)
     } else {
         r.protocol(n, status)
     };
@@ -729,6 +778,12 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         (Some(_), 1, Err(why)) => return Err(why),
         _ => return Err("several labels the chain does not test"),
     }
+    if single {
+        if !suspends.is_empty() || catch_block.is_some() {
+            return Err("no label test");
+        }
+        resumes.insert(0, default_resume?);
+    }
     if !resumes.contains_key(&0) {
         return Err("no entry label");
     }
@@ -765,6 +820,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         slots_read: false,
         label_stores: 0,
         bad_status: false,
+        running_in_body: single && resumes.get(&0) == Some(&dispatch),
     };
     for &id in &body {
         let Some(b) = cfg.get(id) else { continue };
@@ -885,7 +941,14 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
 // a plain return, the dispatch and the protocols gone (`.throw` and `.return` are
 // what `yield` itself does). The structurer then runs on it as on any function.
 pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
-    if m.suspends.is_empty() {
+    // A machine with no suspend at all lifts only as a single state: one with
+    // labels and none stored is something else.
+    // A `try` adds catch labels, which no suspend stores.
+    let only_catches = m
+        .resumes
+        .keys()
+        .all(|k| *k == 0 || m.catches.iter().any(|&(_, c)| c == *k));
+    if m.suspends.is_empty() && !(m.label == NO_LABEL || only_catches) {
         return Err("no suspend");
     }
     if m.body.contains(&cfg.entry) {
@@ -1169,6 +1232,11 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
         recover_tries(cfg, m, slot, &alias, entry_to, catch_head)?;
     }
     cfg.retain_reachable();
+    if log::log_enabled!(target: "genlift_try", log::Level::Trace) {
+        for b in cfg.blocks() {
+            log::trace!(target: "genlift_try", "B{} -> {:?}\n{}", b.id.0, b.successors().iter().map(|s| s.0).collect::<Vec<_>>(), crate::pipeline::stage_dump::render(&b.statements));
+        }
+    }
     Ok(())
 }
 
@@ -1318,8 +1386,20 @@ fn recover_tries(
             }
         }
     }
-    // Nesting: a state's parent is the state it is first entered from.
+    // Nesting. A catch runs in the state its head restores, the `try` around
+    // the one it catches for: `try { try { B } catch { C } } catch { F }`, a
+    // `finally` lowered, restores the outer state for C. That holds even where
+    // hermesc dropped the store entering the outer `try` because the inner
+    // one's follows at once, and B's end then enters the outer state from the
+    // inner. Elsewhere a state's parent is the state it is first entered from.
     let mut parent: BTreeMap<i32, i32> = BTreeMap::new();
+    for (&k, h) in &head_of {
+        let r = forced[h];
+        if r != 0 && r != k {
+            parent.insert(k, r);
+        }
+    }
+    let mut entered: BTreeMap<i32, i32> = BTreeMap::new();
     let mut order = vec![0];
     let mut i = 0;
     while i < order.len() {
@@ -1331,12 +1411,38 @@ fn recover_tries(
             }
             for t in cfg.get(id).map(|b| b.successors()).unwrap_or_default() {
                 let to = state.get(&t).copied().unwrap_or(st);
-                if to != 0 && !parent.contains_key(&to) && !order.contains(&to) {
-                    parent.insert(to, from);
+                if to != 0 && !order.contains(&to) {
+                    entered.insert(to, from);
                     order.push(to);
                 }
             }
         }
+    }
+    // A state first entered from inside itself (from the inner state, whose
+    // catch says so) was entered, with its store dropped, where that inner
+    // state was.
+    let above = |parent: &BTreeMap<i32, i32>, mut s: i32, k: i32| -> Option<i32> {
+        for _ in 0..=order.len() {
+            match parent.get(&s) {
+                Some(&p) if p == k => return Some(s),
+                Some(&p) => s = p,
+                None => return None,
+            }
+        }
+        None
+    };
+    for &k in order.iter().skip(1) {
+        if parent.contains_key(&k) {
+            continue;
+        }
+        let mut from = entered[&k];
+        for _ in 0..=order.len() {
+            match above(&parent, from, k) {
+                Some(c) => from = entered.get(&c).copied().unwrap_or(0),
+                None => break,
+            }
+        }
+        parent.insert(k, from);
     }
     let within = |mut s: i32, k: i32| {
         while s != k {
@@ -1348,7 +1454,23 @@ fn recover_tries(
         true
     };
     // Outermost first.
+    let depth = |mut s: i32| {
+        let mut d = 0;
+        while let Some(&p) = parent.get(&s) {
+            s = p;
+            d += 1;
+            if d > order.len() {
+                return None;
+            }
+        }
+        (s == 0).then_some(d)
+    };
+    let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
+        by_depth.push((depth(k).ok_or(NESTING)?, k));
+    }
+    by_depth.sort();
+    for &(_, k) in &by_depth {
         let head = *head_of
             .get(&k)
             .ok_or("a try in the source: a state with no arm")?;
@@ -1399,6 +1521,7 @@ fn recover_tries(
         if exits.len() > 1 {
             return Err("a try in the source: several ways out");
         }
+        log::trace!(target: "genlift_try", "state {k} parent {:?} start {} head {} exits {:?} blocks {:?}", parent.get(&k), start.0, head.0, exits, try_blocks.iter().map(|b| b.0).collect::<Vec<_>>());
         cfg.exception_handlers.push(crate::ir::CfgExceptionHandler {
             try_block_start: start,
             catch_block: head,
@@ -1621,10 +1744,17 @@ pub fn fold_finally(
         return Ok(stmts);
     }
     let mut folded = Vec::new();
+    if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
+        log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
+    }
     let out = fold_in(stmts, &mut folded);
     for copy in copies {
         let copy = essential(copy);
         if !folded.contains(&canon(&copy)) && !closes_iterators(&copy, &out) {
+            if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
+                log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
+                    folded.len(), folded.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join("\n---\n"));
+            }
             return Err("a finally: a `.return` side runs something else");
         }
     }
@@ -1940,6 +2070,103 @@ mod tests {
         assert!(!text.contains("slot: 1,"), "status left: {text}");
         assert!(!text.contains("slot: 2,"), "label left: {text}");
         assert!(text.contains("slot: 5,"), "{text}");
+    }
+
+    // `function* () { return 3 }` or `async () => 3`: one state, so no label
+    // test. With `protocol`, the default arm runs the resume protocol first;
+    // without (an `async` function's, from some hermesc builds), the body
+    // starts at the dispatch.
+    fn single(protocol_in_front: bool) -> CFG {
+        let mut c = CFG::new();
+        let (run, finish, guard3, done, busy) = (
+            c.create_block(),
+            c.create_block(),
+            c.create_block(),
+            c.create_block(),
+            c.create_block(),
+        );
+        let entry = c.entry;
+        c.get_mut(entry).unwrap().terminator = branch(slot(1), 2, busy, guard3);
+        c.get_mut(busy).unwrap().terminator = Terminator::Throw(int(0));
+        c.get_mut(guard3).unwrap().terminator = branch(slot(1), 3, done, run);
+        c.get_mut(done).unwrap().terminator = result(param(RESUME), true);
+        let b = c.get_mut(finish).unwrap();
+        b.statements.push(call("work"));
+        b.statements.push(store(1, 3));
+        b.terminator = result(int(3), true);
+        // The running store sits in the block of the first test after the
+        // guard, as hermesc lays it out.
+        let first = if protocol_in_front {
+            protocol(&mut c, finish)
+        } else {
+            let b = c.get_mut(run).unwrap();
+            b.statements.push(call("work"));
+            b.statements.push(store(1, 3));
+            b.terminator = result(int(3), true);
+            run
+        };
+        c.get_mut(first).unwrap().statements.insert(0, store(1, 2));
+        if protocol_in_front {
+            c.get_mut(guard3).unwrap().terminator = branch(slot(1), 3, done, first);
+        }
+        c
+    }
+
+    #[test]
+    fn a_machine_with_one_state_lifts() {
+        for with_protocol in [true, false] {
+            let mut c = single(with_protocol);
+            let m = read(&c).unwrap_or_else(|e| panic!("protocol {with_protocol}: {e}"));
+            assert!(m.suspends.is_empty());
+            assert_eq!(m.resumes.len(), 1);
+            rewrite(&mut c, &m).unwrap();
+            let text = format!("{:?}", c.blocks().collect::<Vec<_>>());
+            assert!(text.contains("work"), "{text}");
+            assert!(!text.contains("Parameter"), "{text}");
+            assert!(!text.contains("slot: 1,"), "status left: {text}");
+        }
+    }
+
+    // Label 0 with no protocol in front: the body starts at its entry.
+    #[test]
+    fn a_first_label_with_no_protocol_is_read() {
+        let (mut c, _) = machine();
+        // Label 0's entry: the protocol's first test, made to run on at once.
+        let run = c
+            .blocks()
+            .find(|b| {
+                b.statements
+                    .iter()
+                    .any(|s| matches!(s, Statement::Assign { value, .. } if *value == int(2)))
+                    && matches!(b.terminator, Terminator::Branch { .. })
+            })
+            .unwrap()
+            .id;
+        let Terminator::Branch {
+            true_target: p0, ..
+        } = c.get(run).unwrap().terminator.clone()
+        else {
+            panic!()
+        };
+        let Terminator::Branch {
+            false_target: b, ..
+        } = c.get(p0).unwrap().terminator.clone()
+        else {
+            panic!()
+        };
+        let Terminator::Branch {
+            false_target: start,
+            ..
+        } = c.get(b).unwrap().terminator.clone()
+        else {
+            panic!()
+        };
+        if let Terminator::Branch { true_target, .. } = &mut c.get_mut(run).unwrap().terminator {
+            *true_target = start;
+        }
+        let m = read(&c).unwrap();
+        assert_eq!(m.resumes.get(&0), Some(&start));
+        assert_eq!(m.suspends.len(), 2);
     }
 
     #[test]

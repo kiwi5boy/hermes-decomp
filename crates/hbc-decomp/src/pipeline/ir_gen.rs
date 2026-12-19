@@ -83,43 +83,52 @@ pub fn generate_ir(
         closure_ctx,
         perform_resolve,
     };
+    // A generator machine read whole off the CFG lifts here, before the raw
+    // body is structured at all: each suspend a `yield` (GENERATOR_LIFT_PLAN.md
+    // G2). Every machine read lifts here, even one the statement lifter would
+    // take now: the passes between this point and W16b reshape the body, and
+    // 53 of CoachRX's machines it took here it refused there, left raw. The raw
+    // body is structured only when the lift does not happen; structured first
+    // and thrown away, its lost blocks were counted against output that never
+    // printed it.
+    use transforms::generator::machine_cfg;
+    let census = log::log_enabled!(target: "genlift", log::Level::Debug);
+    if options.recover_structures {
+        crate::ir::identity_guard::stage("G2 rewrite");
+        let reading = machine_cfg::read(&cfg);
+        if census {
+            let raw = statements_from_cfg(&cfg, &inputs, &[])?;
+            if transforms::is_generator_state_machine_v98(&raw) {
+                machine_cfg::record(function_id, &reading, &raw);
+            }
+        }
+        if let Ok(machine) = reading {
+            let mut lifted = cfg.clone();
+            match machine_cfg::rewrite(&mut lifted, &machine).and_then(|()| {
+                // Checked before the passes run: a refusal keeps the raw machine.
+                if !machine.finally_copies.is_empty() {
+                    let tree = StructureAnalysis::analyze(&lifted)
+                        .root
+                        .to_statements(&lifted);
+                    machine_cfg::fold_finally(tree, &machine.finally_copies)?;
+                }
+                Ok(())
+            }) {
+                Ok(()) => {
+                    let statements =
+                        statements_from_cfg(&lifted, &inputs, &machine.finally_copies)?;
+                    checkpoint(function_id, "after F4", &statements);
+                    return Ok(statements);
+                }
+                Err(why) => {
+                    log::trace!(target: "genlift", "F{function_id}: no CFG lift: {why}");
+                }
+            }
+        }
+    }
     let statements = statements_from_cfg(&cfg, &inputs, &[])?;
     checkpoint(function_id, "after F4", &statements);
-
-    // A machine the statement lifter refuses, read whole off the CFG, lifts here:
-    // each suspend a `yield` (GENERATOR_LIFT_PLAN.md G2). Every other body stays as
-    // it is. `is_generator_state_machine_v98` is cheap and false on most bodies.
-    if !options.recover_structures || !transforms::is_generator_state_machine_v98(&statements) {
-        return Ok(statements);
-    }
-    use transforms::generator::machine_cfg;
-    crate::ir::identity_guard::stage("G2 rewrite");
-    let reading = machine_cfg::read(&cfg);
-    if log::log_enabled!(target: "genlift", log::Level::Debug) {
-        machine_cfg::record(function_id, &reading, &statements);
-    }
-    let Ok(machine) = reading else {
-        return Ok(statements);
-    };
-    // The statement lifter skips a catch's label, so a machine with a `try` goes
-    // this way even where it would lift (G3).
-    if machine.catches.is_empty() && transforms::lift_generator_v98(&statements).is_ok() {
-        return Ok(statements);
-    }
-    match machine_cfg::rewrite(&mut cfg, &machine).and_then(|()| {
-        // Checked before the passes run: a refusal here keeps the raw machine.
-        if !machine.finally_copies.is_empty() {
-            let tree = StructureAnalysis::analyze(&cfg).root.to_statements(&cfg);
-            machine_cfg::fold_finally(tree, &machine.finally_copies)?;
-        }
-        Ok(())
-    }) {
-        Ok(()) => statements_from_cfg(&cfg, &inputs, &machine.finally_copies),
-        Err(why) => {
-            log::trace!(target: "genlift", "F{function_id}: no CFG lift: {why}");
-            Ok(statements)
-        }
-    }
+    Ok(statements)
 }
 
 // What the passes after structure recovery read, the same for every lift of a body.

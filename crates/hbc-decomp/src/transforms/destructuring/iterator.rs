@@ -44,12 +44,17 @@ pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
         if let Some((iter_reg, src, next_reg)) = begin {
             if let Some(close) = find_close(&stmts, i + 1, iter_reg) {
                 let used_after = registers_used_in(&stmts[close + 1..]);
-                let elements =
-                    collect_elements(&stmts[i + 1..=close], iter_reg, next_reg, &used_after);
+                let (elements, stores_after) =
+                    collect_elements(&stmts[i + 1..=close], iter_reg, next_reg, &used_after)
+                        .unwrap_or_default();
                 // Reconstruct only when every element is bound to a distinct
-                // register (holes excluded). Otherwise leave the iterator form.
-                let bound: Vec<u32> = elements.iter().flatten().copied().collect();
-                let unique: HashSet<u32> = bound.iter().copied().collect();
+                // target (holes excluded). Otherwise leave the iterator form.
+                let bound: Vec<String> = elements
+                    .iter()
+                    .flatten()
+                    .map(|t| format!("{t:?}"))
+                    .collect();
+                let unique: HashSet<&String> = bound.iter().collect();
                 let all_resolved = !elements.is_empty()
                     && unique.len() == bound.len()
                     && elements.iter().any(|e| e.is_some());
@@ -72,14 +77,13 @@ pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
                             }
                         }
                     }
-                    let targets: Vec<Option<(AssignTarget, Option<Expression>)>> = elements
-                        .into_iter()
-                        .map(|e| e.map(|r| (AssignTarget::Binding(Binding::Register(r)), None)))
-                        .collect();
+                    let targets: Vec<Option<(AssignTarget, Option<Expression>)>> =
+                        elements.into_iter().map(|e| e.map(|t| (t, None))).collect();
                     result.push(Statement::Assign {
                         target: AssignTarget::DestructuringArray(targets),
                         value: src,
                     });
+                    result.extend(stores_after);
                     i = close + 1;
                     continue;
                 }
@@ -367,12 +371,18 @@ fn registers_used_in(stmts: &[Statement]) -> HashSet<u32> {
 // `iter.next()` opens a new element; a register read after the block that holds
 // an element's value is that element's target. Returns one entry per element
 // (`Some(reg)` bound, `None` hole).
+// What the range binds: each element's target in order (None for a hole),
+// and the stores into variables of elements that also stay in a register,
+// which follow the pattern. None when the range holds code the pattern would
+// not keep.
+type Elements = (Vec<Option<AssignTarget>>, Vec<Statement>);
+
 fn collect_elements(
     stmts: &[Statement],
     iter_reg: u32,
     next_reg: Option<u32>,
     used_after: &HashSet<u32>,
-) -> Vec<Option<u32>> {
+) -> Option<Elements> {
     let mut st = WalkState {
         iter_reg,
         next_reg,
@@ -380,9 +390,34 @@ fn collect_elements(
         elements: Vec::new(),
         reg_to_elem: HashMap::new(),
         result_to_elem: HashMap::new(),
+        stored: HashMap::new(),
+        foreign: false,
     };
     st.walk(stmts);
-    st.elements
+    if st.foreign {
+        return None;
+    }
+    // The register used after the pattern is the element's target, and a
+    // store into a variable follows it; with no such register, the variable is
+    // the target.
+    let mut after = Vec::new();
+    let targets = st
+        .elements
+        .into_iter()
+        .enumerate()
+        .map(|(i, r)| match (r, st.stored.remove(&i)) {
+            (Some(r), Some(var)) => {
+                after.push(Statement::Assign {
+                    target: var,
+                    value: Expression::Value(Value::Binding(Binding::Register(r))),
+                });
+                Some(AssignTarget::Binding(Binding::Register(r)))
+            }
+            (Some(r), None) => Some(AssignTarget::Binding(Binding::Register(r))),
+            (None, var) => var,
+        })
+        .collect();
+    Some((targets, after))
 }
 
 struct WalkState<'a> {
@@ -395,6 +430,11 @@ struct WalkState<'a> {
     reg_to_elem: HashMap<u32, usize>,
     // (legacy) register holding a `.next()` RESULT object -> element index
     result_to_elem: HashMap<u32, usize>,
+    // An element stored into a variable (a captured slot, say): the pattern
+    // writes it there. Before, the store was dropped with the protocol.
+    stored: HashMap<usize, AssignTarget>,
+    // A statement the pattern would drop that is no part of the protocol.
+    foreign: bool,
 }
 
 impl WalkState<'_> {
@@ -455,8 +495,148 @@ impl WalkState<'_> {
                     self.walk(else_body);
                 }
                 Statement::Block(inner) => self.walk(inner),
-                _ => {}
+                Statement::Assign {
+                    target:
+                        target
+                        @ AssignTarget::Binding(Binding::ClosureVar { .. } | Binding::Variable(_)),
+                    value: Expression::Value(Value::Binding(Binding::Register(src))),
+                } if self.reg_to_elem.contains_key(src)
+                    && !self.stored.contains_key(&self.reg_to_elem[src]) =>
+                {
+                    self.stored.insert(self.reg_to_elem[src], target.clone());
+                }
+                Statement::Comment(_) => {}
+                s if is_iter_return(s, self.iter_reg) => {}
+                Statement::Expr(e) if is_iter_next(e, self.iter_reg) => {
+                    // A hole.
+                    self.elements.push(None);
+                }
+                _ => self.foreign = true,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reg(r: u32) -> Expression {
+        Expression::Value(Value::Binding(Binding::Register(r)))
+    }
+    fn set(r: u32, v: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value: v,
+        }
+    }
+    fn slot(n: u32) -> AssignTarget {
+        AssignTarget::Binding(Binding::ClosureVar {
+            level: 0,
+            slot: n,
+            scope: Default::default(),
+        })
+    }
+    fn method(r: u32, m: &str) -> Expression {
+        Expression::Call {
+            callee: Box::new(Expression::Member {
+                object: Box::new(reg(r)),
+                property: PropertyKey::Ident(m.into()),
+                optional: false,
+            }),
+            arguments: vec![],
+        }
+    }
+    fn guarded(then_else: Vec<Statement>) -> Statement {
+        Statement::If {
+            condition: reg(12),
+            then_body: vec![],
+            else_body: then_else,
+        }
+    }
+
+    // `const [a, setA] = src`, `setA` captured: hermesc stores the second
+    // element into its slot after the advance, ahead of the close.
+    fn lowered(first_to_slot: bool) -> Vec<Statement> {
+        let begin = Expression::Call {
+            callee: Box::new(Expression::Member {
+                object: Box::new(reg(5)),
+                property: PropertyKey::Computed(Box::new(Expression::member(
+                    Expression::Value(Value::Binding(Binding::Variable("Symbol".into()))),
+                    "iterator",
+                ))),
+                optional: false,
+            }),
+            arguments: vec![],
+        };
+        let mut v = vec![
+            set(7, begin),
+            set(9, method(7, "next")),
+            set(
+                13,
+                Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
+            ),
+            guarded(vec![set(13, reg(9))]),
+        ];
+        if first_to_slot {
+            v.push(Statement::Assign {
+                target: slot(0),
+                value: reg(13),
+            });
+        }
+        v.extend([
+            guarded(vec![set(15, method(7, "next")), set(14, reg(15))]),
+            Statement::Assign {
+                target: slot(1),
+                value: reg(14),
+            },
+            guarded(vec![Statement::Expr(method(7, "return"))]),
+            Statement::Expr(Expression::call(reg(20), vec![reg(13)])),
+        ]);
+        v
+    }
+
+    #[test]
+    fn an_element_stored_into_a_slot_is_bound_there() {
+        let out = detect_iterator_destructuring(lowered(false));
+        let Statement::Assign {
+            target: AssignTarget::DestructuringArray(t),
+            ..
+        } = &out[0]
+        else {
+            panic!("{out:?}")
+        };
+        assert_eq!(t.len(), 2);
+        assert_eq!(t[1].as_ref().map(|(t, _)| t.clone()), Some(slot(1)));
+    }
+
+    // Read after the pattern and captured too: both get it.
+    #[test]
+    fn an_element_in_a_register_and_a_slot_is_stored_after() {
+        let out = detect_iterator_destructuring(lowered(true));
+        let Statement::Assign {
+            target: AssignTarget::DestructuringArray(t),
+            ..
+        } = &out[0]
+        else {
+            panic!("{out:?}")
+        };
+        assert!(matches!(
+            &t[0],
+            Some((AssignTarget::Binding(Binding::Register(13)), _))
+        ));
+        assert!(
+            matches!(&out[1], Statement::Assign { target, value } if *target == slot(0) && *value == reg(13)),
+            "{out:?}"
+        );
+    }
+
+    // A call in the middle of the protocol would be lost with it.
+    #[test]
+    fn code_of_its_own_in_the_range_keeps_the_protocol() {
+        let mut stmts = lowered(false);
+        stmts.insert(4, Statement::Expr(Expression::call(reg(21), vec![])));
+        let out = detect_iterator_destructuring(stmts.clone());
+        assert_eq!(out.len(), stmts.len());
     }
 }

@@ -1165,7 +1165,14 @@ fn try_region_exit(
     // A `try` can leave through an empty block where its catch jumps straight to what
     // follows. Fenced at the empty block, the catch took that code for its own, and
     // the `try` never ran it: in a loop, the increment. The fence goes past it.
+    // Not for an exact range (a generator's `try`, G3): there the empty block
+    // is the enclosing `try`'s, already past empties of its own state, and
+    // going on reached the enclosing `try`'s exit, fenced already, which left
+    // this one none, its tail copied into its catch.
     let past_empty = |mut at: BlockId| {
+        if exact_range {
+            return at;
+        }
         for _ in 0..16 {
             match cfg.get(at) {
                 Some(b) if b.statements.is_empty() => match b.terminator {
