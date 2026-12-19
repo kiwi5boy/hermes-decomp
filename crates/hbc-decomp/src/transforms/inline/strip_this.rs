@@ -177,8 +177,9 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     use std::collections::HashMap;
 
     // Each binding with the number of its assignments and the value of the
-    // first: the object of a member read, or the binding a copy reads.
-    struct Defs(HashMap<Binding, (usize, Option<Expression>, Option<Binding>)>);
+    // first: the object of a member read, or the binding a copy reads, and the
+    // value itself.
+    struct Defs(HashMap<Binding, (usize, Option<Expression>, Option<Binding>, Expression)>);
     impl<'a> Visitor<'a> for Defs {
         fn visit_statement(&mut self, s: &'a Statement) {
             match s {
@@ -204,7 +205,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
                 Expression::Value(Value::Binding(c)) => Some(c.clone()),
                 _ => None,
             };
-            let e = self.0.entry(b).or_insert((0, object, copy));
+            let e = self.0.entry(b).or_insert((0, object, copy, value.clone()));
             e.0 += 1;
         }
     }
@@ -212,10 +213,19 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     for s in stmts.iter() {
         defs.visit_statement(s);
     }
+    // A binding assigned once a member read: `log = globalThis.log` holds what
+    // `globalThis.log` does where `push = globalThis.log.push` read it (one
+    // register in the bytecode, printed twice).
+    let reads: HashMap<Binding, Expression> = defs
+        .0
+        .iter()
+        .filter(|(_, (n, _, _, v))| *n == 1 && is_read(v))
+        .map(|(b, (_, _, _, v))| (b.clone(), v.clone()))
+        .collect();
     let copies: HashMap<Binding, Binding> = defs
         .0
         .iter()
-        .filter_map(|(b, (n, _, copy))| {
+        .filter_map(|(b, (n, _, copy, _))| {
             (*n == 1)
                 .then_some(())
                 .and(copy.clone().map(|c| (b.clone(), c)))
@@ -224,13 +234,38 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     let methods: HashMap<Binding, Expression> = defs
         .0
         .into_iter()
-        .filter_map(|(b, (n, object, _))| (n == 1).then_some(()).and(object.map(|o| (b, o))))
+        .filter_map(|(b, (n, object, _, _))| (n == 1).then_some(()).and(object.map(|o| (b, o))))
         .collect();
     if methods.is_empty() {
         return;
     }
-    // The same value: equal, or bindings that copy one binding.
-    fn same(copies: &HashMap<Binding, Binding>, a: &Expression, b: &Expression) -> bool {
+    // A chain of property reads off a binding or a global: read twice, the
+    // same value where nothing runs between.
+    fn is_read(e: &Expression) -> bool {
+        match e {
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(_),
+                optional: false,
+            } => matches!(object.as_ref(), Expression::Value(_)) || is_read(object),
+            _ => false,
+        }
+    }
+    // The same value: equal, bindings that copy one binding, or a binding
+    // holding the very read the other is.
+    fn same(
+        copies: &HashMap<Binding, Binding>,
+        reads: &HashMap<Binding, Expression>,
+        a: &Expression,
+        b: &Expression,
+    ) -> bool {
+        let read = |e: &Expression| match e {
+            Expression::Value(Value::Binding(x)) => reads.get(x).cloned(),
+            _ => None,
+        };
+        if read(a).is_some_and(|r| &r == b) || read(b).is_some_and(|r| &r == a) {
+            return true;
+        }
         fn root<'c>(
             copies: &'c HashMap<Binding, Binding>,
             e: &'c Expression,
@@ -252,6 +287,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     struct Keep<'m>(
         &'m HashMap<Binding, Expression>,
         &'m HashMap<Binding, Binding>,
+        &'m HashMap<Binding, Expression>,
     );
     impl MutVisitor for Keep<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
@@ -262,17 +298,27 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
             let Expression::Value(Value::Binding(b)) = callee.as_ref() else {
                 return;
             };
-            if arguments
-                .first()
-                .is_some_and(|first| self.0.get(b).is_some_and(|o| same(self.1, o, first)))
-            {
+            if arguments.first().is_some_and(|first| {
+                self.0
+                    .get(b)
+                    .is_some_and(|o| same(self.1, self.2, o, first))
+            }) {
+                // A receiver that only holds the read is the read itself: the
+                // binding, used nowhere else, is dropped as dead later.
+                if let Expression::Value(Value::Binding(x)) = &arguments[0] {
+                    if let (Some(r), Some(o)) = (self.2.get(x), self.0.get(b)) {
+                        if r == o {
+                            arguments[0] = o.clone();
+                        }
+                    }
+                }
                 let function = callee.as_ref().clone();
                 **callee = Expression::member(function.clone(), "call");
                 arguments.insert(0, function);
             }
         }
     }
-    let mut keep = Keep(&methods, &copies);
+    let mut keep = Keep(&methods, &copies, &reads);
     for s in stmts.iter_mut() {
         keep.visit_statement(s);
     }

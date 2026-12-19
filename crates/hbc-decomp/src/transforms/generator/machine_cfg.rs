@@ -1139,7 +1139,10 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
 // `yield` and a jump to the resume entry of the label it stores, each completion
 // a plain return, the dispatch and the protocols gone (`.throw` and `.return` are
 // what `yield` itself does). The structurer then runs on it as on any function.
-pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
+// What it gives back: the copies of a `finally` that the `return`s inside
+// its `try` ran on their way out, now `return`s in it again, for
+// `fold_finally` to check against the finally they fold to.
+pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'static str> {
     // A machine with no suspend at all lifts only as a single state: one with
     // labels and none stored is something else.
     // A `try` adds catch labels, which no suspend stores.
@@ -1434,8 +1437,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
         b.terminator = Terminator::Jump(entry_to);
     }
     cfg.exception_handlers.clear();
+    let mut skipped = Vec::new();
     if let Some(slot) = m.try_slot {
-        recover_tries(cfg, m, slot, &alias, entry_to, catch_head)?;
+        skipped = recover_tries(cfg, m, slot, &alias, entry_to, catch_head)?;
     }
     cfg.retain_reachable();
     if log::log_enabled!(target: "genlift_try", log::Level::Trace) {
@@ -1443,7 +1447,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
             log::trace!(target: "genlift_try", "B{} -> {:?}\n{}", b.id.0, b.successors().iter().map(|s| s.0).collect::<Vec<_>>(), crate::pipeline::stage_dump::render(&b.statements));
         }
     }
-    Ok(())
+    Ok(skipped)
 }
 
 // Hand the structurer the source's `try`s as ordinary handlers (G3). The try state
@@ -1457,8 +1461,9 @@ fn recover_tries(
     alias: &HashMap<u32, Src>,
     entry_to: BlockId,
     catch_head: Vec<Statement>,
-) -> Result<(), &'static str> {
+) -> Result<Vec<Vec<Statement>>, &'static str> {
     const NESTING: &str = "a try in the source: regions do not nest";
+    let mut skipped = Vec::new();
     let state_of = |s: &Statement| -> Option<i32> {
         let Statement::Assign {
             target: AssignTarget::Binding(Binding::ClosureVar { level, slot: n, .. }),
@@ -1738,8 +1743,68 @@ fn recover_tries(
                 }
             }
         }
+        // A `return` inside a `try`/`finally` leaves it through a copy of the
+        // finally and then returns: one way out more for each. All but one
+        // become that `return` inside the `try` again, its copy left to
+        // `fold_finally` to match against the finally. The one kept is the one
+        // that does something else, the code after the `try`, or else the last.
         if exits.len() > 1 {
-            return Err("a try in the source: several ways out");
+            let through: BTreeMap<BlockId, (Vec<Statement>, Option<Expression>)> = exits
+                .iter()
+                .filter_map(|&t| exit_through_finally(cfg, t, &state).map(|x| (t, x)))
+                .collect();
+            let others: Vec<BlockId> = exits
+                .iter()
+                .copied()
+                .filter(|t| !through.contains_key(t))
+                .collect();
+            let keep = match others.as_slice() {
+                [] => *exits.iter().next_back().expect("several"),
+                [one] => *one,
+                _ => return Err("a try in the source: several ways out"),
+            };
+            for (t, (copy, value)) in through {
+                if t == keep {
+                    continue;
+                }
+                let ret = cfg.create_block();
+                if let Some(b) = cfg.get_mut(ret) {
+                    b.terminator = Terminator::Return(value);
+                }
+                state.insert(ret, k);
+                for &b in &try_blocks {
+                    let Some(block) = cfg.get_mut(b) else {
+                        continue;
+                    };
+                    match &mut block.terminator {
+                        Terminator::Jump(x) if *x == t => *x = ret,
+                        Terminator::Branch {
+                            true_target,
+                            false_target,
+                            ..
+                        } => {
+                            if *true_target == t {
+                                *true_target = ret;
+                            }
+                            if *false_target == t {
+                                *false_target = ret;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                // Inside every `try` already placed around this one, too.
+                for h in &mut cfg.exception_handlers {
+                    if h.try_blocks.iter().any(|b| inside.contains(b)) {
+                        h.try_blocks.push(ret);
+                    }
+                }
+                try_blocks.push(ret);
+                if !essential(&copy).is_empty() {
+                    skipped.push(copy);
+                }
+            }
+            exits.retain(|&t| t == keep);
         }
         log::trace!(target: "genlift_try", "state {k} parent {:?} start {} head {} exits {:?} blocks {:?}", parent.get(&k), start.0, head.0, exits, try_blocks.iter().map(|b| b.0).collect::<Vec<_>>());
         cfg.exception_handlers.push(crate::ir::CfgExceptionHandler {
@@ -1749,7 +1814,92 @@ fn recover_tries(
             exact_range: true,
         });
     }
-    Ok(())
+    Ok(skipped)
+}
+
+// The way out of a `try` at `t` when it is a `return` run through a copy of
+// the finally: blocks all in `t`'s try state, with no `yield`, ending in one
+// `return` of a value computed before them. The copy, structured as the rest
+// is, and the value.
+fn exit_through_finally(
+    cfg: &CFG,
+    t: BlockId,
+    state: &BTreeMap<BlockId, i32>,
+) -> Option<(Vec<Statement>, Option<Expression>)> {
+    let st = *state.get(&t)?;
+    let mut region = cfg.clone();
+    region.entry = t;
+    region.exception_handlers.clear();
+    region.retain_reachable();
+    if region.block_count() > 64 {
+        return None;
+    }
+    let mut value = None;
+    let mut returns = 0;
+    let mut defined = Regs::default();
+    let ids: Vec<BlockId> = region.block_ids().collect();
+    for b in ids {
+        if state.get(&b).is_some_and(|&s| s != st) {
+            return None;
+        }
+        let block = region.get_mut(b)?;
+        if count_yields(&block.statements) > 0 {
+            return None;
+        }
+        for s in &block.statements {
+            defined.visit_statement(s);
+        }
+        match &block.terminator {
+            Terminator::Jump(_) | Terminator::Branch { .. } => {}
+            Terminator::Return(e) => {
+                returns += 1;
+                value = e.clone();
+                block.terminator = Terminator::Return(None);
+            }
+            _ => return None,
+        }
+    }
+    if returns != 1 {
+        return None;
+    }
+    if let Some(v) = &value {
+        let mut read = Regs::default();
+        read.visit_expression(v);
+        if !read.read.is_disjoint(&defined.defined) {
+            return None;
+        }
+    }
+    let mut out = crate::analysis::structure::probe(|| {
+        crate::analysis::StructureAnalysis::analyze(&region)
+            .root
+            .to_statements(&region)
+    });
+    if !matches!(out.pop(), Some(Statement::Return(None))) || leaves(&out) {
+        return None;
+    }
+    Some((out, value))
+}
+
+// Whether a statement list has a way out of its own.
+fn leaves(stmts: &[Statement]) -> bool {
+    struct Exits(bool);
+    impl<'b> Visitor<'b> for Exits {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.0 |= matches!(
+                s,
+                Statement::Return(_)
+                    | Statement::Throw(_)
+                    | Statement::Break(_)
+                    | Statement::Continue(_)
+            );
+            self.walk_statement(s);
+        }
+    }
+    let mut exits = Exits(false);
+    for s in stmts {
+        exits.visit_statement(s);
+    }
+    exits.0
 }
 
 // The blocks from `from` to a `return`, if nothing on the way can throw.
@@ -1937,6 +2087,109 @@ fn rethrown(param: &str, catch: &[Statement]) -> Option<Vec<Statement>> {
     Some(body)
 }
 
+// Registers stored into a slot before a `try` that leaves the slot alone: the
+// copy of a finally after the `try` may read the register where the others,
+// in the catch and on the `.return` sides, load the slot.
+fn kept_in_slots(before: &[Statement], tried: &Statement) -> HashMap<u32, Binding> {
+    let mut kept: HashMap<u32, Binding> = HashMap::new();
+    let mut defs: HashMap<u32, usize> = HashMap::new();
+    let same = |a: &Binding, b: &Binding| match (a, b) {
+        (
+            Binding::ClosureVar { level, slot, .. },
+            Binding::ClosureVar {
+                level: l2,
+                slot: s2,
+                ..
+            },
+        ) => level == l2 && slot == s2,
+        _ => false,
+    };
+    // Registers loaded from a slot, still holding what it holds.
+    let mut loaded: Vec<(u32, Binding)> = Vec::new();
+    for s in before {
+        let mut regs = Regs::default();
+        regs.visit_statement(s);
+        for r in regs.defined {
+            *defs.entry(r).or_default() += 1;
+        }
+        match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value: Expression::Value(Value::Binding(b @ Binding::ClosureVar { .. })),
+            } => loaded.push((*r, b.clone())),
+            Statement::Assign {
+                target: AssignTarget::Binding(b @ Binding::ClosureVar { .. }),
+                value,
+            } => {
+                kept.retain(|_, k| !same(k, b));
+                loaded.retain(|(_, k)| !same(k, b));
+                match value {
+                    Expression::Value(Value::Binding(Binding::Register(r))) => {
+                        kept.insert(*r, b.clone());
+                    }
+                    // `r = v; s = v`: r holds what s does.
+                    Expression::Value(Value::Binding(v @ Binding::ClosureVar { .. })) => {
+                        for (r, _) in loaded.iter().filter(|(_, k)| same(k, v)) {
+                            kept.insert(*r, b.clone());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    struct Writes<'w>(&'w HashMap<u32, Binding>, Vec<u32>, BTreeSet<u32>);
+    impl<'a> Visitor<'a> for Writes<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            match t {
+                AssignTarget::Binding(Binding::ClosureVar { level, slot, .. }) => {
+                    for (r, k) in self.0 {
+                        if matches!(k, Binding::ClosureVar { level: l, slot: s, .. } if l == level && s == slot)
+                        {
+                            self.1.push(*r);
+                        }
+                    }
+                }
+                AssignTarget::Binding(Binding::Register(r)) => {
+                    self.2.insert(*r);
+                }
+                _ => {}
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut writes = Writes(&kept, Vec::new(), BTreeSet::new());
+    writes.visit_statement(tried);
+    let (hit, redefined) = (writes.1, writes.2);
+    kept.retain(|r, _| {
+        !hit.contains(r) && !redefined.contains(r) && defs.get(r).is_some_and(|&n| n == 1)
+    });
+    kept
+}
+
+fn read_from_slots(mut stmts: Vec<Statement>, kept: &HashMap<u32, Binding>) -> Vec<Statement> {
+    struct Put<'k>(&'k HashMap<u32, Binding>);
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if let Some(b) = self.0.get(r) {
+                    *e = Expression::Value(Value::Binding(b.clone()));
+                    return;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    if !kept.is_empty() {
+        let mut put = Put(kept);
+        for s in &mut stmts {
+            put.visit_statement(s);
+        }
+    }
+    stmts
+}
+
 fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) -> Vec<Statement> {
     for s in &mut list {
         crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, body));
@@ -1954,9 +2207,10 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) 
         };
         if let Some(code) = code.map(|c| essential(&c)).filter(|c| !c.is_empty()) {
             let want = canon(&code, body);
+            let kept = kept_in_slots(&list[..i], &list[i]);
             // The copy on the way out of the `try`, right after it.
             let len = (1..list.len() - i).find(|&n| {
-                let e = essential(&list[i + 1..i + 1 + n]);
+                let e = read_from_slots(essential(&list[i + 1..i + 1 + n]), &kept);
                 e.len() == code.len() && canon(&e, body) == want
             });
             if let Some(n) = len {

@@ -1,1 +1,1 @@
-ok cleanup:true caught:b c-ok finfalse ok fintrue caught:c del:false ok del:false caught:d n:n rm:h ok rm:h caught:n rm:h caught:aborted
+ok:b cleanup:true caught:b c-ok finfalse ok fintrue caught:c del:false ok del:false caught:d n:n rm:h ok rm:h caught:n rm:h caught:aborted e-fin:true ok:skipped e-fin:0 ok:zero:e e-body e-fin:false ok:end

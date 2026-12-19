@@ -104,23 +104,22 @@ pub fn generate_ir(
         }
         if let Ok(machine) = reading {
             let mut lifted = cfg.clone();
-            match machine_cfg::rewrite(&mut lifted, &machine).and_then(|()| {
+            match machine_cfg::rewrite(&mut lifted, &machine).and_then(|skipped| {
+                let mut copies = machine.finally_copies.clone();
+                copies.extend(skipped);
                 // Checked before the passes run: a refusal keeps the raw machine.
-                if !machine.finally_copies.is_empty() {
+                if !copies.is_empty() {
                     let tree = crate::analysis::structure::probe(|| {
                         StructureAnalysis::analyze(&lifted)
                             .root
                             .to_statements(&lifted)
                     });
-                    machine_cfg::fold_finally(tree, &machine.finally_copies, &|f| {
-                        body_print(file, f)
-                    })?;
+                    machine_cfg::fold_finally(tree, &copies, &|f| body_print(file, f))?;
                 }
-                Ok(())
+                Ok(copies)
             }) {
-                Ok(()) => {
-                    let statements =
-                        statements_from_cfg(&lifted, &inputs, &machine.finally_copies)?;
+                Ok(copies) => {
+                    let statements = statements_from_cfg(&lifted, &inputs, &copies)?;
                     checkpoint(function_id, "after F4", &statements);
                     return Ok(statements);
                 }
