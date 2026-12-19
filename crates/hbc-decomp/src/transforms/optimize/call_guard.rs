@@ -71,6 +71,43 @@ pub fn flatten_call_guards(stmts: Vec<Statement>) -> Vec<Statement> {
     out
 }
 
+// The closure an inlined call's guard tests: `x` of
+// `if (typeof x !== "function") { throw new TypeError(...) }`, as
+// `flatten_call_guards` leaves it.
+pub(crate) fn non_function_guard(stmt: &Statement) -> Option<&Expression> {
+    let Statement::If {
+        condition,
+        then_body,
+        else_body,
+    } = stmt
+    else {
+        return None;
+    };
+    if !else_body.is_empty()
+        || function_test(condition) != Some(false)
+        || !is_non_function_throw(then_body)
+    {
+        return None;
+    }
+    fn operand(e: &Expression) -> Option<&Expression> {
+        match e {
+            Expression::Unary {
+                op: UnaryOp::Not,
+                operand: o,
+            } => operand(o),
+            Expression::Binary { left, .. } => match left.as_ref() {
+                Expression::Unary {
+                    op: UnaryOp::TypeOf,
+                    operand,
+                } => Some(operand),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+    operand(condition)
+}
+
 // `Some(true)` for `typeof x === "function"`, `Some(false)` for its negation
 // (`!==`, or `!(...)` around the positive form), `None` for anything else.
 fn function_test(condition: &Expression) -> Option<bool> {

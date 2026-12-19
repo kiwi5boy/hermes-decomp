@@ -1108,6 +1108,8 @@ fn plan_env_levels(
                         ctx.off_chain_blocks.insert(r.0);
                     }
                     ctx.closure_reached.insert(r);
+                    ctx.off_chain_reads.entry(*f).or_default().insert(r);
+                    log::trace!(target: "slots", "closure env off the chain: F{f} @{off} {through} -> {r:?}");
                     count("access: closure's environment, off the chain");
                     tally(true);
                 }

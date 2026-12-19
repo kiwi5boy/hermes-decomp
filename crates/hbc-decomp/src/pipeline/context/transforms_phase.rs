@@ -247,6 +247,78 @@ impl PipelineContext {
         if let Some(ctx) = closure_ctx.as_ref() {
             Self::separate_locals_from_captures(all_ir, ctx);
         }
+
+        // STAGE W16j: a closure call hermesc inlined into a function that
+        // cannot name the callee's scope is put back as the call.
+        if let Some(ctx) = closure_ctx.as_ref() {
+            let off_chain: BTreeMap<u32, std::collections::BTreeSet<u32>> = ctx
+                .off_chain_reads
+                .iter()
+                .map(|(&f, scopes)| {
+                    let ids = scopes
+                        .iter()
+                        .filter_map(|&r| ctx.known_scope_id(r))
+                        .collect();
+                    (f, ids)
+                })
+                .collect();
+            // A scope's parent: a block's builder scope, a function's
+            // creation scope.
+            let parent = |id: u32| -> Option<u32> {
+                let r = match ctx.scope_ref(id) {
+                    (f, Some(site)) => *ctx.block_parents.get(&(f, site))?,
+                    (f, None) => *ctx
+                        .scope_parents
+                        .get(&f)
+                        .or_else(|| ctx.shared_parents.get(&f))?,
+                };
+                ctx.known_scope_id(r)
+            };
+            let scope_chain = |c: u32| -> Vec<u32> {
+                let mut out = Vec::new();
+                let mut cur = ctx
+                    .scope_parents
+                    .get(&c)
+                    .or_else(|| ctx.shared_parents.get(&c))
+                    .and_then(|&r| ctx.known_scope_id(r));
+                while let Some(id) = cur {
+                    if out.contains(&id) || out.len() > 64 {
+                        break;
+                    }
+                    out.push(id);
+                    cur = parent(id);
+                }
+                out
+            };
+            let arity = |c: u32| {
+                file.function_headers
+                    .get(c as usize)
+                    .map(|h| h.param_count().saturating_sub(1))
+            };
+            let stats = transforms::uninline_closure_calls(
+                all_ir,
+                &transforms::UninlineInput {
+                    off_chain: &off_chain,
+                    scope_chain: &scope_chain,
+                    arity: &arity,
+                    deleted: &|c: u32| {
+                        file.function_headers
+                            .get(c as usize)
+                            .is_some_and(|h| h.bytecode_size_in_bytes() == 0)
+                    },
+                },
+            );
+            log::debug!(
+                target: "slots",
+                "W16j inlined calls: {} sites, {} put back, {} bodies rebuilt, {} marked; {:?}",
+                stats.sites,
+                stats.rewritten,
+                stats.bodies_rebuilt,
+                stats.bodies_marked,
+                stats.census
+            );
+        }
+        crate::analysis::closure::stamps::report("after W16j", all_ir, closure_ctx.as_ref());
     }
 
     // The wrapper statements that must survive its body being replaced: the

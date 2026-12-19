@@ -127,6 +127,11 @@ pub struct ClosureContext {
     // lexical capture: the relocation check does not hold it to the chain.
     #[serde(default)]
     pub closure_reached: BTreeSet<(u32, Option<u32>)>,
+    // Function -> the scopes it reads through a closure's environment off
+    // its chain: hermesc inlined a call to a closure created elsewhere
+    // (`transforms::uninline_closure_calls`).
+    #[serde(default)]
+    pub off_chain_reads: BTreeMap<u32, BTreeSet<(u32, Option<u32>)>>,
     // The same for a block environment: (creating function, creation site) ->
     // the scope it was built on.
     #[serde(default)]

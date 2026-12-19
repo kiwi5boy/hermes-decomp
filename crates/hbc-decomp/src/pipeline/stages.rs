@@ -137,7 +137,7 @@
 //   - REQUIRES: every other naming stage (locals and parameter names final)
 //   - OUTPUT: GlobalAnalysis param names
 //
-// The transform pipeline (context/transforms_phase.rs) runs W12 through W16g.
+// The transform pipeline (context/transforms_phase.rs) runs W12 through W16j.
 //
 // STAGE W12: Strip Hermes This
 //   - Removes meaningless `this` arguments from Call expressions.
@@ -196,11 +196,18 @@
 // STAGE W16g: Hoist Repeated Closures
 //   - One declaration per non-escaping function hermesc recreates at each call site.
 //   - REQUIRES: W16f
+//
+// STAGE W16j: Inlined Closure Calls Put Back
+//   - A call hermesc inlined into a function that cannot name the callee's
+//     scope (it reads it through the closure, off its chain) becomes the call
+//     again; a callee whose body hermesc deleted gets one, generalised over
+//     its sites, or a comment saying it was removed. Lettered after the fact.
+//   - REQUIRES: W16g (final bodies), the scope graph's off-chain reads (F4)
 //   - OUTPUT: final all_ir for the transform pipeline
 //
 // STAGE W16h: Import Hoisting
 //   - Hoists repeated importDefault(N)/require(N) loads into one module-level binding.
-//   - REQUIRES: W16g; must precede W17 so the rewritten bodies are the ones rendered
+//   - REQUIRES: W16j; must precede W17 so the rewritten bodies are the ones rendered
 //   - OUTPUT: final all_ir
 //
 // STAGE W17: Inline Body Rendering

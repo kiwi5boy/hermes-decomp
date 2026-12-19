@@ -23,6 +23,8 @@ mod simplify;
 pub mod spread_rest;
 pub mod ssa;
 pub mod ternary_returns;
+mod uninline;
+pub use uninline::{uninline_closure_calls, UninlineInput, UninlineStats};
 mod var_kind;
 pub mod var_naming;
 pub mod worklet_source;
