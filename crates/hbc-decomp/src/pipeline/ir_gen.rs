@@ -107,10 +107,14 @@ pub fn generate_ir(
             match machine_cfg::rewrite(&mut lifted, &machine).and_then(|()| {
                 // Checked before the passes run: a refusal keeps the raw machine.
                 if !machine.finally_copies.is_empty() {
-                    let tree = StructureAnalysis::analyze(&lifted)
-                        .root
-                        .to_statements(&lifted);
-                    machine_cfg::fold_finally(tree, &machine.finally_copies)?;
+                    let tree = crate::analysis::structure::probe(|| {
+                        StructureAnalysis::analyze(&lifted)
+                            .root
+                            .to_statements(&lifted)
+                    });
+                    machine_cfg::fold_finally(tree, &machine.finally_copies, &|f| {
+                        body_print(file, f)
+                    })?;
                 }
                 Ok(())
             }) {
@@ -129,6 +133,20 @@ pub fn generate_ir(
     let statements = statements_from_cfg(&cfg, &inputs, &[])?;
     checkpoint(function_id, "after F4", &statements);
     Ok(statements)
+}
+
+// A function's bytecode, hashed: two copies of a `finally` match only where the
+// closures they create have the same body (`machine_cfg::BodyPrint`).
+fn body_print(file: &BytecodeFile, function: u32) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    let h = file.function_headers.get(function as usize)?;
+    let start = h.offset().checked_sub(file.instruction_offset)? as usize;
+    let bytes = file
+        .instructions
+        .get(start..start.checked_add(h.bytecode_size_in_bytes() as usize)?)?;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    (h.param_count(), h.frame_size(), bytes).hash(&mut hasher);
+    Some(hasher.finish())
 }
 
 // What the passes after structure recovery read, the same for every lift of a body.
@@ -163,7 +181,10 @@ fn statements_from_cfg(
         // still plain if/else here; fold them before anything reshapes them.
         let tree = analysis.root.to_statements(cfg);
         // `generate_ir` has checked this one already.
-        let tree = transforms::generator::machine_cfg::fold_finally(tree.clone(), finally_copies)
+        let tree =
+            transforms::generator::machine_cfg::fold_finally(tree.clone(), finally_copies, &|f| {
+                body_print(inputs.file, f)
+            })
             .unwrap_or(tree);
         let tree = transforms::fold_builtin_guards(tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests

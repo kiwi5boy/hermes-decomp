@@ -69,6 +69,77 @@ pub struct Machine {
     pub body: BTreeSet<BlockId>,
 }
 
+// Registers with one definition, a constant other than an integer (those are
+// `aliases`): the strings and the like hermesc hoists into the dispatch, which
+// the body reads where a `delete` or a call kept them from propagation.
+fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Constant> {
+    let mut out = HashMap::new();
+    let mut seen = HashSet::new();
+    for b in cfg.blocks() {
+        for s in &b.statements {
+            let r = match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } => *r,
+                Statement::Delete {
+                    result: Some(r), ..
+                } => *r,
+                _ => continue,
+            };
+            if !seen.insert(r) {
+                out.remove(&r);
+                continue;
+            }
+            if let Statement::Assign {
+                value: Expression::Value(Value::Constant(c)),
+                ..
+            } = s
+            {
+                if !matches!(c, Constant::Integer(_)) {
+                    out.insert(r, c.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+// A `.return` side's copy of a finally as the rewrite leaves the rest: the
+// constants it reads from the dispatch in place.
+fn hoisted_in(cfg: &CFG, mut copy: Vec<Statement>) -> Vec<Statement> {
+    struct Put<'c> {
+        constants: &'c HashMap<u32, Constant>,
+        defined: BTreeSet<u32>,
+    }
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if !self.defined.contains(r) {
+                    if let Some(c) = self.constants.get(r) {
+                        *e = Expression::constant(c.clone());
+                        return;
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let constants = hoisted_constants(cfg);
+    let mut regs = Regs::default();
+    for s in &copy {
+        regs.visit_statement(s);
+    }
+    let mut put = Put {
+        constants: &constants,
+        defined: regs.defined,
+    };
+    for s in &mut copy {
+        put.visit_statement(s);
+    }
+    copy
+}
+
 // Registers with one definition, from a slot, a parameter or an integer.
 fn aliases(cfg: &CFG) -> HashMap<u32, Src> {
     let mut out = HashMap::new();
@@ -293,6 +364,11 @@ impl Reader<'_> {
     // return the value. What it runs, or None if that is not all it does. A finally
     // with a branch or a `yield` of its own has no such straight line.
     fn finally_side(&self, id: BlockId, status: Slot) -> Option<Vec<Statement>> {
+        self.straight_finally_side(id, status)
+            .or_else(|| self.branching_finally_side(id, status))
+    }
+
+    fn straight_finally_side(&self, id: BlockId, status: Slot) -> Option<Vec<Statement>> {
         self.try_slot?;
         let mut out = Vec::new();
         let mut left_try = false;
@@ -348,6 +424,102 @@ impl Reader<'_> {
         None
     }
 
+    // A `.return` side whose finally branches (`finally { if (c) f() }`): every
+    // way through it leaves the try and returns the resume value, with no
+    // suspend and no way back into the machine. What it runs comes out
+    // structured, the region alone, the same way the copies after the `try` and
+    // in its catch do, so `fold_finally` can compare them.
+    fn branching_finally_side(&self, id: BlockId, status: Slot) -> Option<Vec<Statement>> {
+        let try_slot = self.try_slot?;
+        let mut region = self.cfg.clone();
+        region.entry = id;
+        region.exception_handlers.clear();
+        region.retain_reachable();
+        if region.block_count() > 64 {
+            return None;
+        }
+        let mut left_try = false;
+        let ids: Vec<BlockId> = region.block_ids().collect();
+        for b in ids {
+            let block = region.get(b)?;
+            let object = match &block.terminator {
+                Terminator::Jump(_) | Terminator::Branch { .. } => None,
+                Terminator::Return(Some(e)) => {
+                    let (v, done) = self.result(b, e)?;
+                    if !done || self.src(&v) != Some(Src::Param(RESUME)) {
+                        return None;
+                    }
+                    match e {
+                        Expression::Value(Value::Binding(Binding::Register(r))) => Some(*r),
+                        _ => None,
+                    }
+                }
+                _ => return None,
+            };
+            let returns = object.is_some() || matches!(block.terminator, Terminator::Return(_));
+            let mut kept = Vec::new();
+            for s in &block.statements {
+                match self.slot_of(s) {
+                    Some((sl, _)) if sl == status => continue,
+                    Some((sl, _)) if sl == try_slot => {
+                        left_try = true;
+                        continue;
+                    }
+                    _ => {}
+                }
+                let of_result = object.is_some_and(|o| match s {
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(t)),
+                        ..
+                    } => *t == o,
+                    Statement::Assign {
+                        target: AssignTarget::Index { object: t, .. },
+                        ..
+                    } => matches!(t, Expression::Value(Value::Binding(Binding::Register(r))) if *r == o),
+                    _ => false,
+                });
+                if !of_result {
+                    kept.push(s.clone());
+                }
+            }
+            let block = region.get_mut(b)?;
+            block.statements = kept;
+            if returns {
+                block.terminator = Terminator::Return(None);
+            }
+        }
+        if !left_try {
+            return None;
+        }
+        let mut out = crate::analysis::structure::probe(|| {
+            crate::analysis::StructureAnalysis::analyze(&region)
+                .root
+                .to_statements(&region)
+        });
+        // The region's one way out, last; anything else is not a finally's shape.
+        if !matches!(out.pop(), Some(Statement::Return(None))) {
+            return None;
+        }
+        struct Exits(bool);
+        impl<'b> Visitor<'b> for Exits {
+            fn visit_statement(&mut self, s: &'b Statement) {
+                self.0 |= matches!(
+                    s,
+                    Statement::Return(_)
+                        | Statement::Throw(_)
+                        | Statement::Break(_)
+                        | Statement::Continue(_)
+                );
+                self.walk_statement(s);
+            }
+        }
+        let mut exits = Exits(false);
+        for s in &out {
+            exits.visit_statement(s);
+        }
+        (!exits.0).then_some(out)
+    }
+
     // Whether the first test reached from `entry`, through straight-line
     // blocks, is a test of the action: a resume protocol, maybe with code in
     // front of it.
@@ -392,7 +564,9 @@ impl Reader<'_> {
                     let copy = self
                         .finally_side(on, status)
                         .ok_or("protocol: unexpected branch")?;
-                    self.finally_copies.borrow_mut().push(copy);
+                    self.finally_copies
+                        .borrow_mut()
+                        .push(hoisted_in(self.cfg, copy));
                     returned = true;
                 }
                 _ => return Err("protocol: unexpected branch"),
@@ -874,6 +1048,16 @@ struct Regs {
 }
 
 impl<'a> Visitor<'a> for Regs {
+    fn visit_statement(&mut self, s: &'a Statement) {
+        if let Statement::Delete {
+            result: Some(r), ..
+        } = s
+        {
+            self.defined.insert(*r);
+            self.max = self.max.max(*r);
+        }
+        self.walk_statement(s);
+    }
     fn visit_expression(&mut self, e: &'a Expression) {
         match e {
             Expression::Value(Value::Binding(Binding::Register(r))) => {
@@ -894,11 +1078,14 @@ impl<'a> Visitor<'a> for Regs {
     }
 }
 
-// A register from the dropped dispatch becomes what it held, and the resume
-// value becomes the register each `yield` assigns.
+// A register from the dropped dispatch becomes what it held, one the function
+// never writes `undefined` (the frame starts so), and the resume value becomes
+// the register each `yield` assigns.
 struct Subst<'s> {
     alias: &'s HashMap<u32, Src>,
     defined: &'s BTreeSet<u32>,
+    never: &'s BTreeSet<u32>,
+    constants: &'s HashMap<u32, Constant>,
     resume: u32,
 }
 
@@ -913,6 +1100,18 @@ impl MutVisitor for Subst<'_> {
             Expression::Value(Value::Parameter(RESUME)) => Some(Src::Param(RESUME)),
             _ => None,
         };
+        if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+            if self.never.contains(r) {
+                *e = Expression::constant(Constant::Undefined);
+                return;
+            }
+            if !self.defined.contains(r) {
+                if let Some(c) = self.constants.get(r) {
+                    *e = Expression::constant(c.clone());
+                    return;
+                }
+            }
+        }
         match held {
             Some(Src::Int(k)) => *e = Expression::constant(Constant::Integer(k)),
             Some(Src::Param(RESUME)) => {
@@ -987,8 +1186,13 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
         }
         regs.defined.extend(head.defined);
     }
+    // Read in the body and written nowhere in the function: hermesc reads such
+    // a register at the first label (the slots the body keeps `this` in, say).
+    let never: BTreeSet<u32> = regs.read.difference(&all.defined).copied().collect();
+    let constants = hoisted_constants(cfg);
     for &r in regs.read.difference(&regs.defined) {
         match alias.get(&r) {
+            _ if never.contains(&r) || constants.contains_key(&r) => {}
             Some(Src::Int(_)) | Some(Src::Param(RESUME)) => {}
             held => {
                 log::trace!(target: "genlift", "register {r} from the dispatch, held {held:?}");
@@ -1200,6 +1404,8 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<(), &'static str> {
         let mut subst = Subst {
             alias: &alias,
             defined: &defined,
+            never: &never,
+            constants: &constants,
             resume,
         };
         for s in &mut stmts {
@@ -1418,6 +1624,20 @@ fn recover_tries(
             }
         }
     }
+    // A state no store enters, reached only from the catch of a state inside it:
+    // the outer `try` of a lowered `finally` whose store hermesc dropped, B
+    // starting in the inner state at once. It was entered where that inner
+    // state was.
+    for &k in head_of.keys() {
+        if order.contains(&k) {
+            continue;
+        }
+        let child = parent.iter().find(|(_, &p)| p == k).map(|(&c, _)| c);
+        if let Some(&from) = child.and_then(|c| entered.get(&c)) {
+            entered.insert(k, from);
+            order.push(k);
+        }
+    }
     // A state first entered from inside itself (from the inner state, whose
     // catch says so) was entered, with its store dropped, where that inner
     // state was.
@@ -1564,46 +1784,85 @@ fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
 
 // --- `finally` (G3b) ---
 
-// A statement list without its copies of what nothing in the list reads.
+// A statement list without its copies of what nothing in the list reads, at
+// any depth: one copy of a finally that branches loads a slot inside the
+// branch that another loads before it, or not at all.
 fn essential(stmts: &[Statement]) -> Vec<Statement> {
-    let mut read = BTreeSet::new();
-    let mut out = Vec::new();
-    for s in stmts.iter().rev() {
-        if matches!(s, Statement::Comment(_)) {
-            continue;
-        }
-        if let Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(r)),
-            value: Expression::Value(_),
-        } = s
-        {
-            if !read.contains(r) {
-                continue;
-            }
-        }
-        let mut regs = Regs::default();
-        regs.visit_statement(s);
-        read.extend(regs.read);
-        out.push(s.clone());
+    fn drop_unread(list: Vec<Statement>, read: &BTreeSet<u32>) -> Vec<Statement> {
+        list.into_iter()
+            .filter(|s| match s {
+                Statement::Comment(_) => false,
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(_),
+                } => read.contains(r),
+                _ => true,
+            })
+            .map(|mut s| {
+                crate::ir::map_nested_bodies_mut(&mut s, |b| drop_unread(b, read));
+                s
+            })
+            .collect()
     }
-    out.reverse();
-    out
+    let mut out = stmts.to_vec();
+    loop {
+        let mut regs = Regs::default();
+        for s in &out {
+            regs.visit_statement(s);
+        }
+        let next = drop_unread(out.clone(), &regs.read);
+        if next == out {
+            return out;
+        }
+        out = next;
+    }
 }
 
-// Two copies of a finally differ in their registers, numbered here as first met.
-fn canon(stmts: &[Statement]) -> String {
-    #[derive(Default)]
-    struct Number(HashMap<u32, u32>);
-    impl Number {
+// What a closure's compiled body is, to tell two copies of one function from
+// two functions: the same value only for the same bytecode. None where it is
+// not known, and then no two closures are the same.
+pub type BodyPrint<'a> = &'a dyn Fn(u32) -> Option<u64>;
+
+// Two copies of a finally differ in their registers, numbered here as first met,
+// and in the closures they create: hermesc compiles each copy of the finally on
+// its own, a function of its own for every function in it, created on the
+// environment that copy runs in. Those stand for their bytecode, so two copies
+// agree only where each closure of one has the same body as the other's, and
+// their environments are left out.
+fn canon(stmts: &[Statement], body: BodyPrint) -> String {
+    struct Number<'b>(HashMap<u32, u32>, BodyPrint<'b>);
+    impl Number<'_> {
         fn of(&mut self, r: &mut u32) {
             let n = self.0.len() as u32;
             *r = *self.0.entry(*r).or_insert(n);
         }
     }
-    impl MutVisitor for Number {
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+    impl MutVisitor for Number<'_> {
+        // A `delete`'s result register sits on the statement, not in a binding.
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Delete {
+                result: Some(r), ..
+            } = s
+            {
                 self.of(r);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            match e {
+                Expression::Value(Value::Binding(Binding::Register(r))) => self.of(r),
+                Expression::Function { id, env, name, .. } => {
+                    // The body's print stands for the function, across lists;
+                    // an unknown body only for itself.
+                    let key = match (self.1)(id.0) {
+                        Some(print) => format!("body {print:016x}"),
+                        None => format!("function {}", id.0),
+                    };
+                    id.0 = 0;
+                    *name = Some(format!("{} {key}", name.take().unwrap_or_default()));
+                    *env = None;
+                }
+                _ => {}
             }
             self.walk_expression(e);
         }
@@ -1614,7 +1873,7 @@ fn canon(stmts: &[Statement]) -> String {
             self.walk_assign_target(t);
         }
     }
-    let mut number = Number::default();
+    let mut number = Number(HashMap::new(), body);
     let mut copy = stmts.to_vec();
     for s in &mut copy {
         number.visit_statement(s);
@@ -1678,9 +1937,9 @@ fn rethrown(param: &str, catch: &[Statement]) -> Option<Vec<Statement>> {
     Some(body)
 }
 
-fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>) -> Vec<Statement> {
+fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) -> Vec<Statement> {
     for s in &mut list {
-        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded));
+        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, body));
     }
     let mut i = 0;
     while i < list.len() {
@@ -1694,11 +1953,11 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>) -> Vec<Statement>
             _ => None,
         };
         if let Some(code) = code.map(|c| essential(&c)).filter(|c| !c.is_empty()) {
-            let want = canon(&code);
+            let want = canon(&code, body);
             // The copy on the way out of the `try`, right after it.
             let len = (1..list.len() - i).find(|&n| {
                 let e = essential(&list[i + 1..i + 1 + n]);
-                e.len() == code.len() && canon(&e) == want
+                e.len() == code.len() && canon(&e, body) == want
             });
             if let Some(n) = len {
                 let mut defined = Regs::default();
@@ -1739,6 +1998,7 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>) -> Vec<Statement>
 pub fn fold_finally(
     stmts: Vec<Statement>,
     copies: &[Vec<Statement>],
+    body: BodyPrint,
 ) -> Result<Vec<Statement>, &'static str> {
     if copies.is_empty() {
         return Ok(stmts);
@@ -1747,10 +2007,10 @@ pub fn fold_finally(
     if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
-    let out = fold_in(stmts, &mut folded);
+    let out = fold_in(stmts, &mut folded, body);
     for copy in copies {
         let copy = essential(copy);
-        if !folded.contains(&canon(&copy)) && !closes_iterators(&copy, &out) {
+        if !folded.contains(&canon(&copy, body)) && !closes_iterators(&copy, &out) {
             if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
                 log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
                     folded.len(), folded.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join("\n---\n"));
@@ -1909,7 +2169,7 @@ mod tests {
 
     #[test]
     fn a_catch_and_rethrow_folds_to_a_finally() {
-        let out = fold_finally(lowered("f", "f"), &[vec![call("f")]]).unwrap();
+        let out = fold_finally(lowered("f", "f"), &[vec![call("f")]], &|_| None).unwrap();
         assert_eq!(out.len(), 2);
         let Statement::TryCatch {
             catch_param,
@@ -1928,12 +2188,38 @@ mod tests {
     // does not, `.return()` would change meaning, so the machine stays raw.
     #[test]
     fn a_return_side_running_something_else_refuses() {
-        assert!(fold_finally(lowered("f", "f"), &[vec![call("g")]]).is_err());
+        assert!(fold_finally(lowered("f", "f"), &[vec![call("g")]], &|_| None).is_err());
     }
 
     #[test]
     fn a_different_copy_after_the_try_refuses() {
-        assert!(fold_finally(lowered("f", "g"), &[vec![call("f")]]).is_err());
+        assert!(fold_finally(lowered("f", "g"), &[vec![call("f")]], &|_| None).is_err());
+    }
+
+    fn makes(id: u32, env: u32) -> Vec<Statement> {
+        vec![Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(7 + id)),
+            value: Expression::Function {
+                id: crate::ir::FunctionId(id),
+                name: None,
+                is_arrow: true,
+                is_async: false,
+                is_generator: false,
+                env: Some(env),
+            },
+        }]
+    }
+
+    #[test]
+    fn copies_of_a_finally_agree_on_closures_only_with_one_body() {
+        let same = |_: u32| Some(42);
+        assert_eq!(canon(&makes(1, 2), &same), canon(&makes(2, 130), &same));
+        let own = |f: u32| Some(u64::from(f));
+        assert_ne!(canon(&makes(1, 2), &own), canon(&makes(2, 2), &own));
+        assert_ne!(
+            canon(&makes(1, 2), &|_| None),
+            canon(&makes(2, 2), &|_| None)
+        );
     }
 
     fn slot(n: u32) -> Expression {

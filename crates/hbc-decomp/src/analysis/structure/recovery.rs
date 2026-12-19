@@ -684,7 +684,7 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
         .unwrap_or_else(|| {
             // Reached again with no structured form: whatever this block does is lost
             // on this path. A trace, so a count can say how often.
-            if log::log_enabled!(target: "structure", log::Level::Trace) {
+            if log::log_enabled!(target: "structure", log::Level::Trace) && !super::probing() {
                 let held = falls_into(ctx, block_id, loop_stack) || ctx.fences.contains(&block_id);
                 let empty = ctx.cfg.get(block_id).is_none_or(|b| {
                     b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_))

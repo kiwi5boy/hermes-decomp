@@ -9,6 +9,21 @@ use std::collections::{BTreeMap, HashSet};
 
 thread_local! {
     static TRACED_FUNCTION: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    static PROBING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+// Structure recovery run to look at a shape, not to print it (a generator's
+// `finally` copies compared before the lift): its lost blocks are no output's,
+// so the trace that counts them leaves them out.
+pub fn probe<T>(f: impl FnOnce() -> T) -> T {
+    let was = PROBING.with(|p| p.replace(true));
+    let out = f();
+    PROBING.with(|p| p.set(was));
+    out
+}
+
+pub(crate) fn probing() -> bool {
+    PROBING.with(|p| p.get())
 }
 
 // The function the `structure` trace's lines are about, while the guard lives.
