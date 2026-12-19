@@ -46,11 +46,32 @@ in the lift", 239 "suspend under if", 194 "two terminal cases with content", 54 
 straight", 6 "no terminal case". The CFG reading (G2) refuses 547 as "protocol: code in front"
 and reads 183 that agree, 174 the lifter refuses.
 
-"Code in front" is not new to v99: the blocks before the action test hold slot initialisers
-(`slot = undefined`, 3,346 statements), register loads from slots, and, on a resume label inside
-a `for...of`, the iterator's `.return()` on the protocol's return side. v99 emits the same
-machine shape as v98, so this is this plan's open coverage (G3b and the protocol reading), not a
-v99 regression; the 695 is the ratchet's ceiling until it moves.
+What "code in front" was, read against hermesc's source (`C:\src\hermes-v98`, `-v99`;
+`lib/Optimizer/Scalar/LowerGeneratorFunction.cpp` is identical in both, so the difference is
+IRGen's). A first reading here blamed slot initialisers and hoisted constants ahead of the
+protocol; allowing those moved one machine in 547. The two real causes:
+
+- **A parameter prologue (HBC 99, async arrows).** For a generator with non-simple parameters
+  (defaults, destructuring, rest), IRGen runs the parameters, then `SaveAndYield(undefined)`,
+  then a resume protocol, then the body, and the outer function steps the generator once with
+  `.next()` before returning it (`ESTreeIRGen-func.cpp`, `genGeneratorFunction` /
+  `genBasicFunction`). Regular `function*` and `async function` have a protocol before the
+  prologue in v98 and v99 alike; v99's `genCapturingFunction` (`GeneratorInnerArrow`, the async
+  arrow) has none, so the entry label opens with code. ~408 of the 695 opened that way. The CFG
+  reader now takes an entry label with no protocol when all it reaches is a prologue ending in
+  suspends of `undefined` (`Reader::prologue_only`), and the W16c loop drops the step's suspend
+  for a wrapper that kicks (`generator_wrapper_steps_once`, `drop_initial_suspend`). Where a
+  machine had lifted before, that suspend printed as a stray `await undefined;` /
+  `yield undefined;` after the parameter defaults: Expensify 73, Discord 288, CoachRX 181.
+- **A machine's catch dropped as `for...of` cleanup.** `is_iterator_cleanup_handler` followed
+  the catch's jump back to the dispatch, read the body and found a destructuring's
+  `IteratorClose` there, so the CFG had no handler, the reader no catch, and the catch label
+  looked like a resume with code in front. The scan no longer follows a jump into a try.
+
+After both (2026-12-18): raw machines CoachRX 2.1.233 695 -> 622, Expensify 274 -> 268,
+Discord 452 -> 443. What refuses now is this plan's open coverage, the same in v98: the
+protocol's `.return` side closing a `for...of` iterator (a `finally`, 27 on CoachRX), two
+terminal cases, suspends under an `if`.
 
 ## 2. Goal and non-goals
 

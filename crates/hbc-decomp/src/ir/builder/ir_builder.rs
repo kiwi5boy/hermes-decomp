@@ -177,7 +177,12 @@ impl<'a> IRBuilder<'a> {
             // try-bodies and defeats for-of / destructuring reconstruction. Drop
             // it (the close on the normal path remains); the `.return()` on error
             // is a no-op for non-throwing runs.
-            if is_iterator_cleanup_handler(instructions, self.format, handler.target) {
+            if is_iterator_cleanup_handler(
+                instructions,
+                self.format,
+                handler.target,
+                exception_handlers,
+            ) {
                 continue;
             }
             if let (Some(&try_start), Some(&catch_block)) = (
@@ -443,11 +448,20 @@ fn is_rethrow_only_handler(
 // iterator-cleanup handler: a `Catch` block that calls `IteratorClose` (closing
 // the iterator on abrupt completion) before the next handler block. Emitted by
 // the compiler for array destructuring and for-of; it is decompilation noise.
+//
+// The jump it follows goes forward to that shared cleanup, outside every try.
+// A jump back into a try is no cleanup: an HBC >= 97 generator machine's catch
+// stores its label and rejoins the dispatch at the head of the try, and a scan
+// that followed it read the machine's body and took a destructuring's close
+// there for this catch's. The machine then lost its catch, and with it every
+// lift that needs the catch's labels.
 fn is_iterator_cleanup_handler(
     insts: &[Instruction],
     format: &BytecodeFormat,
     target_offset: u32,
+    handlers: &[ExceptionHandler],
 ) -> bool {
+    let in_a_try = |offset: u32| handlers.iter().any(|h| (h.start..h.end).contains(&offset));
     let opcode_name = |inst: &Instruction| -> Option<&str> {
         format
             .definitions
@@ -475,6 +489,9 @@ fn is_iterator_cleanup_handler(
             .flatten()
         })?;
         let tgt = (inst.offset as i64 + rel as i64) as u32;
+        if in_a_try(tgt) {
+            return None;
+        }
         insts.iter().position(|x| x.offset == tgt)
     };
     let mut i = idx + 1;

@@ -2,6 +2,18 @@
 use crate::ir::Statement;
 
 pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
+    wrapper(body).map(|(inner, _)| inner)
+}
+
+// Whether the wrapper steps its generator once (`g.next()`) before returning it.
+// hermesc does that for a generator with non-simple parameters, to run their
+// prologue; the generator suspends with `undefined` after it, a suspend the
+// source does not have (ESTreeIRGen-func.cpp, `genGeneratorFunction`).
+pub(super) fn generator_wrapper_steps_once(body: &[Statement]) -> bool {
+    wrapper(body).is_some_and(|(_, kicked)| kicked)
+}
+
+fn wrapper(body: &[Statement]) -> Option<(u32, bool)> {
     use crate::ir::{AssignTarget, Expression, Value};
 
     // Skip comments and generator env-slot initializers that a v98 wrapper emits
@@ -90,7 +102,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
 
     match meaningful.as_slice() {
         // return function*() { ... }  OR  return (function*(){})()
-        [Statement::Return(Some(e))] => inner_gen_id(e),
+        [Statement::Return(Some(e))] => inner_gen_id(e).map(|i| (i, false)),
         // r = function*() { ... }; return r
         // r = (function*(){})(); return r
         [Statement::Assign {
@@ -101,7 +113,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
         ))))]
             if r == rr =>
         {
-            inner_gen_id(value)
+            inner_gen_id(value).map(|i| (i, false))
         }
         // let/const x = function*(){}; return x  (after naming)
         [Statement::Let { name, value, .. }, Statement::Return(Some(Expression::Value(Value::Binding(
@@ -109,7 +121,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
         ))))]
             if name == v =>
         {
-            inner_gen_id(value)
+            inner_gen_id(value).map(|i| (i, false))
         }
         [Statement::Assign {
             target: AssignTarget::Binding(crate::ir::Binding::Variable(name)),
@@ -119,7 +131,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
         ))))]
             if name == v =>
         {
-            inner_gen_id(value)
+            inner_gen_id(value).map(|i| (i, false))
         }
         // CreateGenerator + kick: `const g = (function*(){})(); g.next(); return g`
         [Statement::Let { name, value, .. }, start, Statement::Return(Some(Expression::Value(Value::Binding(
@@ -127,7 +139,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
         ))))]
             if name == v && is_iterator_next(start, name) =>
         {
-            inner_gen_id(value)
+            inner_gen_id(value).map(|i| (i, true))
         }
         [Statement::Assign {
             target: AssignTarget::Binding(crate::ir::Binding::Variable(name)),
@@ -137,7 +149,7 @@ pub(super) fn generator_wrapper_target(body: &[Statement]) -> Option<u32> {
         ))))]
             if name == v && is_iterator_next(start, name) =>
         {
-            inner_gen_id(value)
+            inner_gen_id(value).map(|i| (i, true))
         }
         _ => None,
     }
@@ -226,5 +238,14 @@ mod tests {
             )))),
         ];
         assert_eq!(generator_wrapper_target(&body), Some(9));
+        assert!(generator_wrapper_steps_once(&body));
+    }
+
+    // Without the `.next()` the generator's first suspend is the source's.
+    #[test]
+    fn a_plain_wrapper_does_not_step() {
+        let body = vec![Statement::Return(Some(gen_call()))];
+        assert_eq!(generator_wrapper_target(&body), Some(9));
+        assert!(!generator_wrapper_steps_once(&body));
     }
 }

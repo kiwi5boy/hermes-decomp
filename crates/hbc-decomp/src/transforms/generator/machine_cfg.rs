@@ -376,6 +376,51 @@ impl Reader<'_> {
         Ok(n)
     }
 
+    // Whether everything reached from `entry` is a prologue that ends in
+    // suspends of `undefined`: no way back to the dispatch or into another
+    // label's code, and no completion. The label stores beside the suspends
+    // and the reads of the action are checked with the rest of the body.
+    fn prologue_only(
+        &self,
+        entry: BlockId,
+        dispatch: BlockId,
+        entries: &BTreeMap<i32, BlockId>,
+    ) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![entry];
+        let mut suspends = 0;
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            if id == dispatch || (id != entry && entries.values().any(|&e| e == id)) {
+                return false;
+            }
+            let Some(b) = self.cfg.get(id) else {
+                return false;
+            };
+            match &b.terminator {
+                Terminator::Return(Some(e)) => {
+                    let undefined = matches!(
+                        self.result(id, e),
+                        Some((
+                            Expression::Value(Value::Constant(Constant::Undefined)),
+                            false
+                        ))
+                    );
+                    if !undefined {
+                        return false;
+                    }
+                    suspends += 1;
+                }
+                Terminator::Return(None) => return false,
+                Terminator::Throw(_) => {}
+                _ => stack.extend(b.successors()),
+            }
+        }
+        suspends > 0
+    }
+
     // The block a catch's arm stores a label in and rejoins the dispatch from.
     fn catch_arm(&self, id: BlockId, label: Slot, dispatch: BlockId) -> Option<i32> {
         let b = self.cfg.get(id)?;
@@ -582,8 +627,21 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
     for (&k, &e) in &entries {
         if catch_labels.contains(&k) {
             resumes.insert(k, e);
-        } else {
-            resumes.insert(k, r.protocol(e, status)?);
+            continue;
+        }
+        match r.protocol(e, status) {
+            Ok(b) => {
+                resumes.insert(k, b);
+            }
+            // HBC 99, an async arrow with non-simple parameters: the entry
+            // label runs the parameters' prologue and suspends once, with no
+            // resume protocol in front (the outer function steps it with one
+            // `.next()` before anyone can call `.return`). hermesc
+            // ESTreeIRGen-func.cpp, `genCapturingFunction`, GeneratorInnerArrow.
+            Err(_) if k == 0 && r.prologue_only(e, dispatch, &entries) => {
+                resumes.insert(k, e);
+            }
+            Err(why) => return Err(why),
         }
     }
     // A catch label the chain does not test is its default.
@@ -1626,8 +1684,9 @@ pub fn report() {
         return;
     }
     let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
-    for s in v.values() {
+    for (f, s) in v.iter() {
         *counts.entry(s.as_str()).or_default() += 1;
+        log::trace!(target: "genlift", "F{f}: CFG reading: {s}");
     }
     log::debug!(target: "genlift", "CFG reading: {counts:?}");
 }

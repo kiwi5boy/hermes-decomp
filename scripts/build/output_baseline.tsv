@@ -30,8 +30,15 @@
 # logs its (emitted) lost block twice. Raw machines stay 695: of the 1,000-odd refusals, ~700
 # are "protocol: code in front" (v99 puts slot initialisers and hoisted loads ahead of the
 # resume protocol), see GENERATOR_LIFT_PLAN.md.
+# 2026-12-18: that reading of "code in front" was wrong; see GENERATOR_LIFT_PLAN.md's census.
+# A parameter prologue (v99 async arrows) and a machine's catch dropped as for-of cleanup:
+# raw machines CoachRX 2.1.233 695 -> 622, Expensify 274 -> 268, Discord 452 -> 443. Lost blocks
+# rise (2392 -> 2416, 9918 -> 9923, 7700 -> 7710) without losing code: the trace now names the
+# function on each line, and per function the new entries are reads of the machine's own level-1
+# slots in machines that now lift, logged once per generation (three in a whole-program run);
+# every string literal of those functions is in the output.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	10480	6
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	7	1	695	2392	23
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	7	1	622	2416	23
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2036	5
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	274	9918	74
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	452	7700	40
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	268	9923	74
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	443	7710	40

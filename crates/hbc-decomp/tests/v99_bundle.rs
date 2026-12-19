@@ -24,6 +24,8 @@
 //!   slots, both printed outside the class body, where `this.#x` does not
 //!   parse; a private method's calls lost their receiver. Whole-program, so
 //!   `#[ignore]`d like the TopbarApp check.
+//! - A parameter prologue (module 2005): an async arrow with destructured
+//!   parameters runs them before an extra suspend, and stayed a raw machine.
 //! - `xref`: UI text lives in object literal buffers in v99; the old operand-only
 //!   scan found no reader of `"Nothing Rx'd today"`. It has exactly two.
 //!
@@ -145,6 +147,43 @@ fn whole_program_topbar_reads_what_it_wrote() {
     let read = js.find("mode = arg0.mode;").expect("the prop read");
     assert!(read < fallback, "{js}");
     assert!(!js[read..fallback].contains("mode = undefined;"), "{js}");
+}
+
+// An async arrow with destructured parameters: HBC 99 runs the destructuring
+// in the generator's entry label and suspends once, with no resume protocol
+// in front, and the wrapper steps it past that suspend with one `.next()`.
+// The machine stayed raw, and where such a machine lifted, the step's suspend
+// printed as a stray `await undefined;`. Module 2005 is CoachRX's
+// `prescriptions/getPrescriptions` thunk.
+#[test]
+#[ignore = "whole-program; gates.sh runs it with --release"]
+fn whole_program_a_parameter_prologue_lifts_without_its_suspend() {
+    let Some((file, format)) = bundle() else {
+        return;
+    };
+    let filter = hbc_decomp::ModuleFilter {
+        id_ranges: vec![(2005, 2005)],
+        ..Default::default()
+    };
+    let js = hbc_decomp::decompile_filtered_v2(
+        &file,
+        &format,
+        &DecompileOptionsV2::optimized(),
+        Some(&filter),
+    )
+    .unwrap();
+    let thunk = js
+        .find("\"prescriptions/getPrescriptions\", async (")
+        .expect("the thunk is an async arrow");
+    let body = &js[thunk..];
+    assert!(body.contains("({ getState: "), "{js}");
+    assert!(body.contains("= await get.call("), "{js}");
+    let first_await = body.find("await ").unwrap();
+    assert!(!body[first_await..].starts_with("await undefined;"), "{js}");
+    assert!(
+        !js.contains("Generator functions may not be called"),
+        "{js}"
+    );
 }
 
 // HBC 99 compiles class accessors to `defineProperty` stores after the class

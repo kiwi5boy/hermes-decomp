@@ -1,7 +1,7 @@
 // Transform pipeline stages (inline, async, generator collapse, folding).
 use super::super::ir_gen::convert_yields_to_awaits;
 use super::async_detection;
-use super::generator_wrapper::generator_wrapper_target;
+use super::generator_wrapper::{generator_wrapper_steps_once, generator_wrapper_target};
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::file::BytecodeFile;
@@ -910,8 +910,14 @@ impl PipelineContext {
         // Machines lifted and left raw, by kind and reason (GENERATOR_LIFT_PLAN.md G0).
         let mut genlift: std::collections::BTreeMap<String, u32> = Default::default();
         let mut raw: Vec<(u32, u32)> = Vec::new();
+        // Wrappers that step their generator once, past a parameter prologue:
+        // the machine's first suspend is that step's, not the source's.
+        let mut stepped_once: std::collections::HashSet<u32> = Default::default();
         for (&fid, body) in all_ir.iter() {
             if let Some(inner) = generator_wrapper_target(body) {
+                if generator_wrapper_steps_once(body) {
+                    stepped_once.insert(fid);
+                }
                 // A v98 machine that will not lift stays apart from its
                 // wrapper. Its status and label live in the wrapper's
                 // environment, kept from one call of the machine to the next;
@@ -1036,9 +1042,21 @@ impl PipelineContext {
                     // `piloteAuthHeaders`, `Bearer ` and `x-refresh-token`
                     // included, disappeared from the output while still being
                     // present in the per function decompile of the same body.
+                    // A body the CFG lift (G2) already flattened has its
+                    // suspends; only a machine still raw keeps every one.
+                    let mut body = body;
+                    if stepped_once.contains(&fid)
+                        && !transforms::is_generator_state_machine_v98(&body)
+                    {
+                        transforms::drop_initial_suspend(&mut body);
+                    }
                     all_ir.insert(fid, prepend(body));
                     continue;
                 };
+                let mut lifted = lifted;
+                if stepped_once.contains(&fid) {
+                    transforms::drop_initial_suspend(&mut lifted);
+                }
                 let mut body = prepend(lifted);
                 // Reconstruct runs after the W14 yield→await pass, so a v98
                 // machine that just became `yield` still needs the async rewrite.

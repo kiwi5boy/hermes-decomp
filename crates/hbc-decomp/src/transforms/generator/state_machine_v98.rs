@@ -64,6 +64,30 @@ pub fn is_generator_state_machine_v98(body: &[Statement]) -> bool {
     find_label_dispatch(body).is_some() && !body.iter().any(has_suspend_deep)
 }
 
+// Drop the suspend hermesc adds after a parameter prologue, for a generator its
+// wrapper steps once (`g.next()`) before returning it. It is the body's first
+// suspend: a top-level `yield undefined` (or, after the async rewrite,
+// `await undefined`) with nothing suspending before it. The caller vouches for
+// the step; this only finds the suspend, and leaves the body as it is when the
+// first suspend is anything else.
+pub fn drop_initial_suspend(body: &mut Vec<Statement>) {
+    let first = body.iter().position(has_suspend_deep);
+    let Some(i) = first else { return };
+    let undefined =
+        |e: &Expression| matches!(e, Expression::Value(Value::Constant(Constant::Undefined)));
+    let initial = match &body[i] {
+        Statement::Expr(Expression::Yield {
+            value,
+            delegate: false,
+        }) => undefined(value),
+        Statement::Expr(Expression::Await(value)) => undefined(value),
+        _ => false,
+    };
+    if initial {
+        body.remove(i);
+    }
+}
+
 fn has_suspend_deep(s: &Statement) -> bool {
     use crate::ir::Visitor;
     struct Find(bool);
@@ -929,6 +953,60 @@ fn assigned_object(stmt: &Statement) -> Option<(&str, &Expression)> {
 
 #[cfg(test)]
 mod tests {
+
+    fn suspend(value: Expression, awaited: bool) -> Statement {
+        Statement::Expr(if awaited {
+            Expression::Await(Box::new(value))
+        } else {
+            Expression::Yield {
+                value: Box::new(value),
+                delegate: false,
+            }
+        })
+    }
+
+    fn undef() -> Expression {
+        Expression::Value(Value::Constant(Constant::Undefined))
+    }
+
+    // The prologue's suspend goes, in either spelling; the code around it stays.
+    #[test]
+    fn the_prologue_suspend_is_dropped() {
+        for awaited in [false, true] {
+            let prologue = Statement::Expr(Expression::Value(Value::Parameter(0)));
+            let mut body = vec![
+                prologue.clone(),
+                suspend(undef(), awaited),
+                suspend(undef(), awaited),
+            ];
+            drop_initial_suspend(&mut body);
+            assert_eq!(body, vec![prologue, suspend(undef(), awaited)]);
+        }
+    }
+
+    // A first suspend with a value is the source's, and stays.
+    #[test]
+    fn a_first_suspend_with_a_value_stays() {
+        let mut body = vec![suspend(Expression::Value(Value::Parameter(1)), false)];
+        let before = body.clone();
+        drop_initial_suspend(&mut body);
+        assert_eq!(body, before);
+    }
+
+    // So does one behind a suspend nested in an earlier statement.
+    #[test]
+    fn only_the_first_suspend_is_considered() {
+        let nested = Statement::If {
+            condition: Expression::Value(Value::Parameter(0)),
+            then_body: vec![suspend(Expression::Value(Value::Parameter(1)), false)],
+            else_body: vec![],
+        };
+        let mut body = vec![nested, suspend(undef(), false)];
+        let before = body.clone();
+        drop_initial_suspend(&mut body);
+        assert_eq!(body, before);
+    }
+
     use super::*;
     use crate::ir::ObjectProperty;
 
