@@ -471,6 +471,15 @@ one place, each with where it is planned.
 **3. Short-circuit shapes left from G3d.** `(a && b || c) && d`, and `a && b || c` in a loop when its copy is refused.
 `branch_and_or_assign` (two in a row) passes since "Short-circuit conditions", whose `collapse_tests` may cover these
 too, but neither has a snippet. Next: add one snippet per shape and check; small, with the loop items if they fail.
+*Seen in the wild (2026-12-19), outside generators.* A hand sample of CoachRX 2.1.233's lost blocks (the
+`structure_loss` trace, 7169643) found three of seven to be paths that run the wrong code, all this shape: a block
+reached from several tests of one condition prints under the first, and the other tests end in empty arms.
+React Native `computeBlankness` (F7662), `while (i <= last && (!f || !f.isMounted))`, skips the loop when `f` is set
+but not mounted (twice). React `commitRootWhenReady` (F6274), `a || flags & 8192 || …`, keeps only `a`. React
+`updateDeferredValueImpl` (F6185), `(l & 106) === 0 || (l & 2^30 && !(w & 261930))`, loses the second half. The
+tests between carry plain loads (`r = closure_1_192; r2 = r & 2^30`), which `collapse_tests` may be refusing. The
+other four were counting noise: code after a try/catch, printed once and reached from both, and a held merge. None
+of the 1840 lost blocks is printed nowhere; the losses are paths, not code.
 
 **4. Trends and ratchets, not single bugs.**
 - Lost blocks (`structure=trace`), ratcheted: 10284, 9918, 7700. On Equinox about 3200 are held by a merge further out
