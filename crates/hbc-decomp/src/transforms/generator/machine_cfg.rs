@@ -67,6 +67,12 @@ pub struct Machine {
     pub finally_copies: Vec<Vec<Statement>>,
     // The blocks reached from the resume entries.
     pub body: BTreeSet<BlockId>,
+    // Registers a label's protocol copies the resume value into, by the block
+    // it runs on to: hermesc hoists `r = sent` above the `.return` test when
+    // both ways read it. One defined elsewhere too (`dev = opts.dev ?? await
+    // f()`) is assigned after the `yield`; dropped with the protocol, the
+    // awaited value was lost.
+    pub resume_copies: BTreeMap<BlockId, Vec<u32>>,
 }
 
 // Registers with one definition, a constant other than an integer (those are
@@ -191,6 +197,7 @@ struct Reader<'a> {
     try_slot: Option<Slot>,
     // What each `.return` side runs before it returns: a `finally`'s copy.
     finally_copies: std::cell::RefCell<Vec<Vec<Statement>>>,
+    resume_copies: std::cell::RefCell<BTreeMap<BlockId, Vec<u32>>>,
 }
 
 impl Reader<'_> {
@@ -542,7 +549,33 @@ impl Reader<'_> {
 
     // The block a label's resume protocol runs on to.
     fn protocol(&self, entry: BlockId, status: Slot) -> Result<BlockId, &'static str> {
+        let mut copies = Vec::new();
+        let mut note = |from: BlockId, to: BlockId| {
+            let mut at = from;
+            for _ in 0..16 {
+                let Some(b) = self.cfg.get(at) else { return };
+                for s in &b.statements {
+                    if let Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(r)),
+                        value,
+                    } = s
+                    {
+                        if self.src(value) == Some(Src::Param(RESUME))
+                            && self.alias.get(r) != Some(&Src::Param(RESUME))
+                            && !copies.contains(r)
+                        {
+                            copies.push(*r);
+                        }
+                    }
+                }
+                match &b.terminator {
+                    Terminator::Jump(t) if at != to => at = *t,
+                    _ => return,
+                }
+            }
+        };
         let mut n = self.skip_to_protocol(entry, status);
+        note(entry, n);
         let (mut threw, mut returned) = (false, false);
         while !(threw && returned) {
             let b = self.cfg.get(n).ok_or("protocol: no block")?;
@@ -574,8 +607,17 @@ impl Reader<'_> {
             n = if threw && returned {
                 off
             } else {
-                self.skip_to_protocol(off, status)
+                let next = self.skip_to_protocol(off, status);
+                note(off, next);
+                next
             };
+        }
+        if !copies.is_empty() {
+            self.resume_copies
+                .borrow_mut()
+                .entry(n)
+                .or_default()
+                .extend(copies);
         }
         Ok(n)
     }
@@ -724,6 +766,44 @@ struct Scan<'r> {
     // A machine with one state and no protocol resumes at the dispatch
     // itself, where the status is set running.
     running_in_body: bool,
+    // Whether the block scanned runs only on the first entry (`first_run`).
+    first: bool,
+}
+
+// The blocks that run only on the first entry, label 0, before any suspend:
+// there the label is 0 (the dispatch tested it) and the status its initial 0
+// (label 0 is entered once, by the first `next()`). hermesc reads a register
+// still holding either there, to fill a slot of the outer environment.
+fn first_run(
+    cfg: &CFG,
+    resumes: &BTreeMap<i32, BlockId>,
+    stores: &BTreeSet<BlockId>,
+) -> BTreeSet<BlockId> {
+    let reach = |starts: Vec<BlockId>| {
+        let mut seen = BTreeSet::new();
+        let mut stack = starts;
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id) || stores.contains(&id) {
+                continue;
+            }
+            if let Some(b) = cfg.get(id) {
+                stack.extend(b.successors());
+            }
+        }
+        seen
+    };
+    let Some(&zero) = resumes.get(&0) else {
+        return BTreeSet::new();
+    };
+    let first = reach(vec![zero]);
+    let others = reach(
+        resumes
+            .iter()
+            .filter(|(k, _)| **k != 0)
+            .map(|(_, b)| *b)
+            .collect(),
+    );
+    first.difference(&others).copied().collect()
 }
 
 impl<'a> Visitor<'a> for Scan<'_> {
@@ -756,8 +836,13 @@ impl<'a> Visitor<'a> for Scan<'_> {
         self.walk_statement(s);
     }
     fn visit_expression(&mut self, e: &'a Expression) {
+        let through_register = matches!(e, Expression::Value(Value::Binding(Binding::Register(_))));
         match self.reader.src(e) {
             Some(Src::Param(ACTION)) => self.action = true,
+            // A register holding the label or the status, read on the first
+            // entry: 0, put in by the rewrite.
+            Some(Src::Slot(s))
+                if self.first && through_register && (s == self.status || s == self.label) => {}
             Some(Src::Slot(s))
                 if s == self.status || s == self.label || Some(s) == self.try_slot =>
             {
@@ -775,6 +860,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         alias: aliases(cfg),
         try_slot: None,
         finally_copies: Default::default(),
+        resume_copies: Default::default(),
     };
     // The status guard.
     let mut n = cfg.entry;
@@ -788,13 +874,34 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
     }
     let status = status.ok_or("not a machine: no status guard")?;
     // `status = 2`, then the chain of label tests.
+    let guard_off = n;
     n = r.skip(n, status);
-    let running = cfg.get(n).is_some_and(|b| {
-        b.statements
-            .iter()
-            .any(|s| matches!(r.slot_of(s), Some((sl, Some(Src::Int(2)))) if sl == status))
-    });
-    if !running {
+    let stores_in = |at: BlockId, k: i32| {
+        cfg.get(at).is_some_and(|b| {
+            b.statements.iter().any(
+                |s| matches!(r.slot_of(s), Some((sl, Some(Src::Int(v)))) if sl == status && v == k),
+            )
+        })
+    };
+    let stores = |k: i32| stores_in(n, k);
+    // The blocks `skip` stepped through to here, this one last.
+    let mut path = vec![guard_off];
+    while let Some(&last) = path.last() {
+        match cfg.get(last).map(|b| &b.terminator) {
+            Some(Terminator::Jump(t)) if last != n && path.len() < 9 => path.push(*t),
+            _ => break,
+        }
+    }
+    // A body that completes at once (`async () => false`) cannot be entered
+    // again while it runs: hermesc stores no running status, only done, and
+    // returns. A machine with one state, its body this block.
+    let at_once = !stores(2)
+        && path.iter().any(|&b| stores_in(b, 3))
+        && matches!(
+            cfg.get(n).map(|b| &b.terminator),
+            Some(Terminator::Return(Some(_)))
+        );
+    if !stores(2) && !at_once {
         return Err("no running store after the guard");
     }
     let dispatch = n;
@@ -807,6 +914,31 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         label = Some(s);
         entries.insert(k, on);
         n = r.skip(off, status);
+    }
+    // Many labels: one jump table on the label slot, the chain's default its
+    // default (`UIntSwitchImm`).
+    if label.is_none() {
+        if let Some(Terminator::Switch {
+            value,
+            cases,
+            default,
+        }) = cfg.get(n).map(|b| &b.terminator)
+        {
+            if let Some(Src::Slot(s)) = r.src(value) {
+                if s != status {
+                    for (c, t) in cases {
+                        let Some(Src::Int(k)) = r.src(c) else {
+                            return Err("a label switch case that is no integer");
+                        };
+                        if entries.insert(k, *t).is_some() {
+                            return Err("a label switch with a label twice");
+                        }
+                    }
+                    label = Some(s);
+                    n = r.skip(*default, status);
+                }
+            }
+        }
     }
     // No label test: a machine with one state, a body that never suspends
     // (`function* () {}`, an `async` function with no `await`). The label slot
@@ -995,8 +1127,12 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         label_stores: 0,
         bad_status: false,
         running_in_body: single && resumes.get(&0) == Some(&dispatch),
+        first: false,
     };
+    let suspend_stores: BTreeSet<BlockId> = suspends.iter().map(|s| s.stores).collect();
+    let first = first_run(cfg, &resumes, &suspend_stores);
     for &id in &body {
+        scan.first = first.contains(&id);
         let Some(b) = cfg.get(id) else { continue };
         for s in &b.statements {
             scan.visit_statement(s);
@@ -1032,6 +1168,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         suspends,
         completes,
         finally_copies: r.finally_copies.take(),
+        resume_copies: r.resume_copies.take(),
         body,
     })
 }
@@ -1085,6 +1222,7 @@ struct Subst<'s> {
     alias: &'s HashMap<u32, Src>,
     defined: &'s BTreeSet<u32>,
     never: &'s BTreeSet<u32>,
+    zeros: &'s BTreeSet<u32>,
     constants: &'s HashMap<u32, Constant>,
     resume: u32,
 }
@@ -1103,6 +1241,10 @@ impl MutVisitor for Subst<'_> {
         if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
             if self.never.contains(r) {
                 *e = Expression::constant(Constant::Undefined);
+                return;
+            }
+            if self.zeros.contains(r) {
+                *e = Expression::constant(Constant::Integer(0));
                 return;
             }
             if !self.defined.contains(r) {
@@ -1193,9 +1335,35 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
     // a register at the first label (the slots the body keeps `this` in, say).
     let never: BTreeSet<u32> = regs.read.difference(&all.defined).copied().collect();
     let constants = hoisted_constants(cfg);
+    // A register holding the label or the status, read only on the first
+    // entry: 0 there (`first_run`).
+    let suspend_stores: BTreeSet<BlockId> = m.suspends.iter().map(|s| s.stores).collect();
+    let first = first_run(cfg, &m.resumes, &suspend_stores);
+    let read_outside_first = |r: u32| {
+        m.body.iter().filter(|b| !first.contains(b)).any(|&id| {
+            let Some(b) = cfg.get(id) else { return false };
+            let mut one = Regs::default();
+            for s in &b.statements {
+                one.visit_statement(s);
+            }
+            if let Some(e) = terminator_expressions(&mut b.terminator.clone()).first() {
+                one.visit_expression(e);
+            }
+            one.read.contains(&r)
+        })
+    };
+    let mut zeros: BTreeSet<u32> = BTreeSet::new();
+    for &r in regs.read.difference(&regs.defined) {
+        if matches!(alias.get(&r), Some(Src::Slot(s)) if *s == m.status || *s == m.label)
+            && !never.contains(&r)
+            && !read_outside_first(r)
+        {
+            zeros.insert(r);
+        }
+    }
     for &r in regs.read.difference(&regs.defined) {
         match alias.get(&r) {
-            _ if never.contains(&r) || constants.contains_key(&r) => {}
+            _ if never.contains(&r) || constants.contains_key(&r) || zeros.contains(&r) => {}
             Some(Src::Int(_)) | Some(Src::Param(RESUME)) => {}
             held => {
                 log::trace!(target: "genlift", "register {r} from the dispatch, held {held:?}");
@@ -1276,12 +1444,23 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
             }
         }
     }
+    // A label whose protocol copies the resume value into a register needs a
+    // register for the value even where nothing else reads it.
+    for (to, copies) in &m.resume_copies {
+        if !copies.is_empty() {
+            resume_of.entry(*to).or_insert_with(|| {
+                next_reg += 1;
+                next_reg - 1
+            });
+        }
+    }
     let new_blocks = {
         let reader = Reader {
             cfg,
             alias: alias.clone(),
             try_slot: m.try_slot,
             finally_copies: Default::default(),
+            resume_copies: Default::default(),
         };
         let is_machine_store = |s: &Statement| matches!(reader.slot_of(s), Some((sl, _)) if sl == m.status || sl == m.label);
         // What a block holds once the machine's stores and, where it returns a
@@ -1342,6 +1521,14 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
                 },
                 None => Statement::Expr(suspend),
             });
+            if let (Some(&reg), Some(copies)) = (resume_of.get(&to), m.resume_copies.get(&to)) {
+                for &c in copies {
+                    stmts.push(Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(c)),
+                        value: Expression::Value(Value::Binding(Binding::Register(reg))),
+                    });
+                }
+            }
             new_blocks.push((s.stores, stmts, Terminator::Jump(to)));
         }
         for &id in &m.body {
@@ -1377,6 +1564,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
                 alias: alias.clone(),
                 try_slot: m.try_slot,
                 finally_copies: Default::default(),
+                resume_copies: Default::default(),
             };
             b.statements
                 .iter()
@@ -1408,6 +1596,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
             alias: &alias,
             defined: &defined,
             never: &never,
+            zeros: &zeros,
             constants: &constants,
             resume,
         };
