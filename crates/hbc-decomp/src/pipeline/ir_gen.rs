@@ -27,6 +27,7 @@ pub fn generate_ir(
 ) -> Result<Vec<Statement>> {
     // Each stage below labels the `Var`s it makes without an identity (A3.0).
     let _run = crate::ir::identity_guard::function_run();
+    let _traced = crate::analysis::structure::TracedFunction::set(function_id);
     crate::ir::identity_guard::stage("F1");
     // STAGE F1: IR Build (bytecode -> CFG)
     let builder_options = IRBuilderOptions {

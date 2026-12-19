@@ -7,6 +7,35 @@ use crate::analysis::loops::LoopInfo;
 use crate::ir::{BlockId, CfgExceptionHandler, Expression, Statement};
 use std::collections::{BTreeMap, HashSet};
 
+thread_local! {
+    static TRACED_FUNCTION: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
+// The function the `structure` trace's lines are about, while the guard lives.
+// Functions are generated in parallel, so a marker line before a function's
+// trace says nothing about the lines that follow it; each line names its own.
+pub(crate) struct TracedFunction(Option<u32>);
+
+impl TracedFunction {
+    pub(crate) fn set(function: u32) -> Self {
+        Self(TRACED_FUNCTION.with(|f| f.replace(Some(function))))
+    }
+}
+
+impl Drop for TracedFunction {
+    fn drop(&mut self) {
+        TRACED_FUNCTION.with(|f| f.set(self.0));
+    }
+}
+
+pub(crate) fn traced_function() -> String {
+    TRACED_FUNCTION.with(|f| {
+        f.get()
+            .map(|id| format!("F{id}"))
+            .unwrap_or_else(|| "F?".into())
+    })
+}
+
 // Context passed through recursive structure recovery, avoiding 8-parameter functions.
 pub(crate) struct RecoveryCtx<'a> {
     pub cfg: &'a crate::ir::CFG,

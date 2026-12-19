@@ -685,8 +685,7 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
             // Reached again with no structured form: whatever this block does is lost
             // on this path. A trace, so a count can say how often.
             if log::log_enabled!(target: "structure", log::Level::Trace) {
-                let held = falls_into(ctx, block_id, loop_stack)
-                    || ctx.fences.contains(&block_id);
+                let held = falls_into(ctx, block_id, loop_stack) || ctx.fences.contains(&block_id);
                 let empty = ctx.cfg.get(block_id).is_none_or(|b| {
                     b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_))
                 });
@@ -698,7 +697,13 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
                         .map(|s| format!("{s:?}"))
                         .unwrap_or_default();
                     let first: String = first.chars().take(90).collect();
-                    log::trace!(target: "structure", "lost block {}: emitted {}: {first}", block_id.0, ctx.emitted.contains(&block_id));
+                    log::trace!(
+                        target: "structure",
+                        "lost block {}: emitted {}: {}: {first}",
+                        block_id.0,
+                        ctx.emitted.contains(&block_id),
+                        super::traced_function()
+                    );
                 }
             }
             Structure::Block(block_id, vec![])
