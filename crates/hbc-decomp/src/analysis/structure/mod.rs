@@ -10,6 +10,55 @@ use std::collections::{BTreeMap, HashSet};
 thread_local! {
     static TRACED_FUNCTION: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     static PROBING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    // The blocks reported lost while the function now structured was, for the
+    // check at its end (`structure_loss` trace) of which are printed nowhere.
+    static LOST: std::cell::RefCell<Vec<(BlockId, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn note_lost(b: BlockId, why: String) {
+    LOST.with(|l| l.borrow_mut().push((b, why)));
+}
+
+pub(crate) fn take_lost() -> Vec<(BlockId, String)> {
+    LOST.with(|l| std::mem::take(&mut *l.borrow_mut()))
+}
+
+impl Structure {
+    // Every block printed somewhere in the tree.
+    pub(crate) fn blocks(&self, out: &mut std::collections::HashSet<BlockId>) {
+        match self {
+            Structure::Block(id, _) => {
+                out.insert(*id);
+            }
+            Structure::Sequence(items) => items.iter().for_each(|i| i.blocks(out)),
+            Structure::If { then_, else_, .. } => {
+                then_.blocks(out);
+                else_.blocks(out);
+            }
+            Structure::While { body, .. } | Structure::DoWhile { body, .. } => body.blocks(out),
+            Structure::For {
+                init, update, body, ..
+            } => {
+                init.blocks(out);
+                update.blocks(out);
+                body.blocks(out);
+            }
+            Structure::Switch { cases, default, .. } => {
+                cases.iter().for_each(|(_, c)| c.blocks(out));
+                default.blocks(out);
+            }
+            Structure::TryCatch {
+                try_body,
+                catch_body,
+                ..
+            } => {
+                try_body.blocks(out);
+                catch_body.blocks(out);
+            }
+            Structure::Label(_, b) => b.blocks(out),
+            Structure::Return(_) | Structure::Break(_) | Structure::Continue(_) => {}
+        }
+    }
 }
 
 // Structure recovery run to look at a shape, not to print it (a generator's

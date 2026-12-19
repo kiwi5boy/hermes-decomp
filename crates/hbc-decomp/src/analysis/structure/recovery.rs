@@ -338,7 +338,35 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
         raw_machine: is_raw_machine(cfg),
     };
 
+    let outer_lost = super::take_lost();
     let root = recover_structure(&mut ctx, cfg.entry, &loop_stack);
+    let lost = super::take_lost();
+    if !lost.is_empty() && log::log_enabled!(target: "structure_loss", log::Level::Trace) {
+        // Lost on one path, but printed on another, or printed nowhere at all.
+        let mut printed = HashSet::new();
+        root.blocks(&mut printed);
+        let mut seen = HashSet::new();
+        for (b, why) in lost {
+            if !seen.insert(b) {
+                continue;
+            }
+            let body = cfg
+                .get(b)
+                .map(|blk| {
+                    crate::pipeline::stage_dump::render(&blk.statements).replace('\n', " ; ")
+                })
+                .unwrap_or_default();
+            log::trace!(
+                target: "structure_loss",
+                "{}: block {b}: {} [{why}] ||| {body}",
+                super::traced_function(),
+                if printed.contains(&b) { "printed" } else { "nowhere" }
+            );
+        }
+    }
+    for (b, why) in outer_lost {
+        super::note_lost(b, why);
+    }
     (root, loops)
 }
 
@@ -690,6 +718,16 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
                     b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_))
                 });
                 if !held && !empty {
+                    let depth = ctx.falls_to.iter().rev().position(|f| *f == Some(block_id));
+                    let in_loop = innermost_loop(loop_stack);
+                    let why = format!(
+                        "merge-depth {} loop {} exit-of-loop {} tries {}",
+                        depth.map_or("none".into(), |d| d.to_string()),
+                        in_loop.is_some(),
+                        in_loop.is_some_and(|l| !l.body.contains(&block_id)),
+                        ctx.open_tries.len()
+                    );
+                    super::note_lost(block_id, why);
                     let first = ctx
                         .cfg
                         .get(block_id)
