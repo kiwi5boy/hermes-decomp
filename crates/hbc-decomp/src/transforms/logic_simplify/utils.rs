@@ -10,17 +10,14 @@ pub fn negate_expr(expr: Expression) -> Expression {
         return *operand;
     }
 
-    // Negate comparisons
+    // Negate equalities. Not `<` and its kin: `!(a > b)` is not `a <= b` when
+    // either is NaN or converts to it (`undefined`).
     if let Expression::Binary { op, left, right } = &expr {
         let negated_op = match op {
             BinaryOp::Eq => Some(BinaryOp::Neq),
             BinaryOp::Neq => Some(BinaryOp::Eq),
             BinaryOp::StrictEq => Some(BinaryOp::StrictNeq),
             BinaryOp::StrictNeq => Some(BinaryOp::StrictEq),
-            BinaryOp::Lt => Some(BinaryOp::Ge),
-            BinaryOp::Le => Some(BinaryOp::Gt),
-            BinaryOp::Gt => Some(BinaryOp::Le),
-            BinaryOp::Ge => Some(BinaryOp::Lt),
             _ => None,
         };
 

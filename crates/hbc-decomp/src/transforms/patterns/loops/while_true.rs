@@ -220,10 +220,7 @@ fn negate(e: Expression) -> Expression {
     match e {
         Expression::Binary { op, left, right } => {
             let inverted = match op {
-                BinaryOp::Lt => Some(BinaryOp::Ge),
-                BinaryOp::Le => Some(BinaryOp::Gt),
-                BinaryOp::Gt => Some(BinaryOp::Le),
-                BinaryOp::Ge => Some(BinaryOp::Lt),
+                // Not `<` and its kin: `!(i >= len)` is true for NaN.
                 BinaryOp::Eq => Some(BinaryOp::Neq),
                 BinaryOp::Neq => Some(BinaryOp::Eq),
                 BinaryOp::StrictEq => Some(BinaryOp::StrictNeq),
@@ -302,13 +299,13 @@ mod tests {
         match &out[0] {
             Statement::DoWhile { body, condition } => {
                 assert_eq!(body.len(), 1); // the `if break` was consumed
-                                           // `i >= n` negated to `i < n`
+                                           // `!(i >= n)`, not `i < n`: the two differ when either is NaN.
                 assert!(matches!(
                     condition,
-                    Expression::Binary {
-                        op: BinaryOp::Lt,
-                        ..
-                    }
+                    Expression::Unary {
+                        op: crate::ir::UnaryOp::Not,
+                        operand,
+                    } if matches!(**operand, Expression::Binary { op: BinaryOp::Ge, .. })
                 ));
             }
             other => panic!("expected DoWhile, got {other:?}"),

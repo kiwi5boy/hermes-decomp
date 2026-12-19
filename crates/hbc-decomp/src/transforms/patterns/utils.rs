@@ -14,14 +14,5 @@ pub fn is_null_or_undefined(expr: &Expression) -> bool {
     is_null(expr) || crate::ir::is_undefined_expr(expr)
 }
 
-// Check if an expression is zero (integer 0 or float 0.0).
-pub fn is_zero(expr: &Expression) -> bool {
-    match expr {
-        Expression::Value(Value::Constant(Constant::Integer(0))) => true,
-        Expression::Value(Value::Constant(Constant::Number(n))) => *n == 0.0,
-        _ => false,
-    }
-}
-
 // Re-export from centralized location
 pub use crate::ir::exprs_equal;

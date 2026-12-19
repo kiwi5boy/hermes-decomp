@@ -75,6 +75,14 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
 - **SC1 — the parent for (c).** Install the single outside creation scope as the parent
   where every inner creation reaches the same scope one level up. Exit: (c) reads by scope,
   not by the level walk; undeclared not rising on any bundle.
+  *Checked 2026-12-19, not done:* the condition holds (the inner block is created on
+  `closure2`, the outside scope's parent), but every (c) function in CoachRX 2.1.233 (14) and
+  Expensify (14) also reads level 1, its creation block, which the function itself fills
+  before creating itself on it (d3-ease's `elastic`: `custom` inlined into `amplitude` and
+  `period`). One declaration with the outside scope as parent reads the outside block from the
+  inner creations too: today's undeclared `closure_1 * closure_2_1` would become a silent
+  wrong value. A (c) function that reads only level 2 and up is safe with SC1; none was found.
+  The rest are SC2 (copies that recurse).
 - **SC2 — copies that recurse.** A copy of F107458 for block B creates, inside itself, the
   copy for its own block (the inlined `inspect` builds a fresh block per call, so the inner
   creation is the function's own scope, not B). The rename table becomes per creation site

@@ -13,6 +13,9 @@
 # count drops.
 # 2026-10-28, after S3.4: Discord's one unparsable module is `_fireSurveyAction`
 # (a response slot named like the parameter it is sent under).
+# 2026-12-19, short-circuit tests with loads or repeated copies between them collapse, and
+# negations keep `!(a < b)` (NaN): lost blocks 10480, 2397, 2036, 9843, 7412 to 4849, 1909,
+# 1604, 7820, 5722. A sampled third of the old lost blocks were wrong paths of this shape.
 # 2026-11-02, a header's value read after its loop: Expensify lost blocks 9919 to 9940. Header
 # statements now print in the loop, so more of its body is recovered and can meet a printed block.
 # 2026-11-02, short-circuit conditions: Expensify raw 299 to 303. The lift refuses the same
@@ -43,8 +46,8 @@
 # a register from the dispatch). Lost blocks Expensify 9923 -> 9924 (F99009) and Discord 7710 ->
 # 7713 (F143815): generators whose lift attempt now gets past the dispatch and is then refused
 # ("lifter refuses" in both builds); the extra entries are the discarded attempt's structuring.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	10480	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	3	2397	0
-coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2036	1
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	30	9843	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	34	7412	4
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	4849	1
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	3	1909	0
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	1604	1
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	30	7820	1
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	34	5722	4

@@ -117,9 +117,67 @@ fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32) -> bool {
     false
 }
 
+// `r = v` (a register or constant) where `r` already holds `v`: the last write of `r`
+// before it, in `y` or up its chain of single predecessors, is the same, and `v` was not
+// written since. A phi copy hermesc repeats on each edge into a merge (React Native's
+// `computeBlankness` copies `frame` and `first` again in the test `!frame.isMounted`).
+fn repeated_copy(cfg: &CFG, y_id: BlockId, index: usize) -> bool {
+    use crate::ir::{AssignTarget, Binding, Value};
+    let Some(Statement::Assign {
+        target: AssignTarget::Binding(Binding::Register(r)),
+        value,
+    }) = cfg.get(y_id).and_then(|b| b.statements.get(index))
+    else {
+        return false;
+    };
+    // The register the copy reads, if any. A parameter is never written and a
+    // constant never changes; a variable or closure slot a call can change is refused.
+    let source = match value {
+        Expression::Value(Value::Binding(Binding::Register(v))) => Some(*v),
+        Expression::Value(Value::Constant(_) | Value::Parameter(_)) => None,
+        _ => return false,
+    };
+    let writes_source = |regs: &BlockRegs| source.is_some_and(|v| regs.assigned.contains(&v));
+    let mut at = y_id;
+    let mut upto = index;
+    for _ in 0..8 {
+        let Some(block) = cfg.get(at) else {
+            return false;
+        };
+        for stmt in block.statements[..upto].iter().rev() {
+            let mut regs = BlockRegs::default();
+            crate::ir::Visitor::visit_statement(&mut regs, stmt);
+            if regs.assigned.contains(r) {
+                return matches!(stmt, Statement::Assign { target: AssignTarget::Binding(Binding::Register(t)), value: v } if t == r && v == value);
+            }
+            if writes_source(&regs) {
+                return false;
+            }
+        }
+        let preds = cfg.predecessors(at);
+        let [p] = preds.as_slice() else { return false };
+        if cfg.exception_handlers.iter().any(|h| h.catch_block == at) {
+            return false;
+        }
+        at = *p;
+        upto = cfg.get(at).map_or(0, |b| b.statements.len());
+    }
+    false
+}
+
 // `c2` with the block's statements put back into it, if they are nothing but the
-// pure reads it tests, each used there once and nowhere after.
-fn test_with_reads(cfg: &CFG, y: &crate::ir::BasicBlock, c2: &Expression) -> Option<Expression> {
+// pure reads it tests, each used there once and nowhere after. A read nothing uses
+// after (left by propagation, `r = 1073741824` once the test reads the constant) and a
+// copy the register already holds are dropped. A pure write the test does not read and
+// the `shared` target's paths do not need is returned, to run on the edge to the other
+// target: the exit value a loop's entry test sets, which the loop overwrites.
+fn test_with_reads(
+    cfg: &CFG,
+    y_id: BlockId,
+    y: &crate::ir::BasicBlock,
+    c2: &Expression,
+    shared: BlockId,
+) -> Option<(Expression, Vec<Statement>)> {
     use crate::ir::{AssignTarget, Binding, MutVisitor, Value, Visitor};
     struct Count(u32, usize);
     impl<'a> Visitor<'a> for Count {
@@ -143,7 +201,11 @@ fn test_with_reads(cfg: &CFG, y: &crate::ir::BasicBlock, c2: &Expression) -> Opt
         }
     }
     let mut cond = c2.clone();
-    for stmt in y.statements.iter().rev() {
+    let mut moved = Vec::new();
+    for (index, stmt) in y.statements.iter().enumerate().rev() {
+        if repeated_copy(cfg, y_id, index) {
+            continue;
+        }
         let Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
             value,
@@ -156,12 +218,33 @@ fn test_with_reads(cfg: &CFG, y: &crate::ir::BasicBlock, c2: &Expression) -> Opt
         }
         let mut count = Count(*r, 0);
         count.visit_expression(&cond);
-        if count.1 != 1 || live_from(cfg, y.successors(), *r) {
+        let read_in_moved = moved.iter().any(|m: &Statement| {
+            let mut c = Count(*r, 0);
+            c.visit_statement(m);
+            c.1 > 0
+        });
+        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r) {
+            if live_from(cfg, y.successors(), *r) {
+                moved.insert(0, stmt.clone());
+            }
+            continue;
+        }
+        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r) {
             return None;
         }
         Put(*r, value).visit_expression(&mut cond);
     }
-    Some(cond)
+    // A moved write may not change what the test reads.
+    for m in &moved {
+        let mut regs = BlockRegs::default();
+        crate::ir::Visitor::visit_statement(&mut regs, m);
+        let mut reads = BlockRegs::default();
+        crate::ir::Visitor::visit_expression(&mut reads, &cond);
+        if regs.assigned.iter().any(|a| reads.read.contains(a)) {
+            return None;
+        }
+    }
+    Some((cond, moved))
 }
 
 // A generator not lifted yet. The statement lifter reads its cases in the shape they
@@ -192,6 +275,65 @@ fn is_raw_machine(cfg: &CFG) -> bool {
 // several ways in and is copied for each: a memo check `c[0] !== a || c[1] !== b || …`
 // printed the whole element once per test. A block doing anything but reading what it
 // tests stays a block.
+// `cur === undefined` where `x` just read `cur = keys[i]` off a for-in's key list: the
+// test that ends the enumeration. Joined with the body's first test (`if (n >= limit)
+// break`) the loop has no plain test left, and the for-in matcher cannot find it.
+fn enumeration_test(cfg: &CFG, x: BlockId, c1: &Expression) -> bool {
+    use crate::ir::{AssignTarget, Binding, Constant, PropertyKey, Value};
+    let Expression::Binary {
+        op: crate::ir::BinaryOp::StrictEq,
+        left,
+        right,
+    } = c1
+    else {
+        return false;
+    };
+    let reg = |e: &Expression| match e {
+        Expression::Value(Value::Binding(Binding::Register(r))) => Some(*r),
+        _ => None,
+    };
+    let undef =
+        |e: &Expression| matches!(e, Expression::Value(Value::Constant(Constant::Undefined)));
+    let cur = match (reg(left), reg(right)) {
+        (Some(r), _) if undef(right) => r,
+        (_, Some(r)) if undef(left) => r,
+        _ => return false,
+    };
+    let Some(block) = cfg.get(x) else {
+        return false;
+    };
+    let keys = block.statements.iter().rev().find_map(|s| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value:
+                Expression::Member {
+                    object,
+                    property: PropertyKey::Computed(_) | PropertyKey::Index(_),
+                    ..
+                },
+        } if *r == cur => reg(object),
+        _ => None,
+    });
+    let Some(keys) = keys else { return false };
+    cfg.blocks().any(|b| {
+        b.statements.iter().any(|s| {
+            matches!(s, Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } if *r == keys && object_keys_call(value))
+        })
+    })
+}
+
+// The GetPNameList lowering, `Object.keys(o)` with the one argument (for_in.rs).
+fn object_keys_call(e: &Expression) -> bool {
+    use crate::ir::{Binding, PropertyKey, Value};
+    matches!(e, Expression::Call { callee, arguments } if arguments.len() == 1
+        && matches!(callee.as_ref(), Expression::Member { object, property: PropertyKey::Ident(p), .. }
+            if p == "keys" && matches!(object.as_ref(),
+                Expression::Value(Value::Binding(Binding::Variable(n))) if n == "Object")))
+}
+
 fn collapse_tests(cfg: &CFG) -> Option<CFG> {
     use crate::ir::{BinaryOp, UnaryOp};
     let or = |a: Expression, b: Expression| Expression::binary(BinaryOp::LogicalOr, a, b);
@@ -211,6 +353,9 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
             else {
                 continue;
             };
+            if enumeration_test(g, *x_id, c1) {
+                continue;
+            }
             let mut found = None;
             for (y_id, on_true) in [(*t1, true), (*f1, false)] {
                 if y_id == *x_id || y_id == *t1 && y_id == *f1 {
@@ -239,7 +384,8 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
                 if !shared_true && *f2 != other || t2 == f2 {
                     continue;
                 }
-                let Some(c2) = test_with_reads(g, y, c2) else {
+                let shared = if shared_true { *t2 } else { *f2 };
+                let Some((c2, moved)) = test_with_reads(g, y_id, y, c2, shared) else {
                     continue;
                 };
                 let (cond, t, f) = match (on_true, shared_true) {
@@ -248,14 +394,35 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
                     (false, true) => (or(c1.clone(), c2), *t1, *f2),
                     (false, false) => (or(c1.clone(), not(c2)), *t1, *t2),
                 };
-                found = Some((y_id, cond, t, f));
+                found = Some((y_id, cond, t, f, moved, on_true));
                 break;
             }
-            if let Some((y_id, condition, true_target, false_target)) = found {
+            if let Some((y_id, condition, mut true_target, mut false_target, moved, on_true)) =
+                found
+            {
                 if out.is_none() && is_raw_machine(cfg) {
                     return None;
                 }
                 let g = out.get_or_insert_with(|| cfg.clone());
+                if !moved.is_empty() {
+                    // y's own target, the one x does not share, through the moved writes.
+                    let to = if on_true { true_target } else { false_target };
+                    let edge = g.create_block();
+                    if let Some(e) = g.get_mut(edge) {
+                        e.statements = moved;
+                        e.terminator = Terminator::Jump(to);
+                    }
+                    for h in &mut g.exception_handlers {
+                        if h.try_blocks.contains(&y_id) {
+                            h.try_blocks.push(edge);
+                        }
+                    }
+                    if on_true {
+                        true_target = edge;
+                    } else {
+                        false_target = edge;
+                    }
+                }
                 if let Some(x) = g.get_mut(*x_id) {
                     x.terminator = Terminator::Branch {
                         condition,

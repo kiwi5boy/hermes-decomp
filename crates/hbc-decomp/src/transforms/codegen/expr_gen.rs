@@ -78,10 +78,7 @@ impl Codegen {
                             crate::ir::BinaryOp::Neq => Some(crate::ir::BinaryOp::Eq),
                             crate::ir::BinaryOp::StrictEq => Some(crate::ir::BinaryOp::StrictNeq),
                             crate::ir::BinaryOp::StrictNeq => Some(crate::ir::BinaryOp::StrictEq),
-                            crate::ir::BinaryOp::Lt => Some(crate::ir::BinaryOp::Ge),
-                            crate::ir::BinaryOp::Le => Some(crate::ir::BinaryOp::Gt),
-                            crate::ir::BinaryOp::Gt => Some(crate::ir::BinaryOp::Le),
-                            crate::ir::BinaryOp::Ge => Some(crate::ir::BinaryOp::Lt),
+                            // Not `<` and its kin: `!(a > b)` is true for NaN.
                             _ => None,
                         };
                         if let Some(neg_op) = negated {

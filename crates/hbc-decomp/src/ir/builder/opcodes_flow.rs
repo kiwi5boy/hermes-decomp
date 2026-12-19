@@ -87,16 +87,39 @@ pub fn handle_jmp_comparison(
         "JLessEqual" | "JLessEqualN" => BinaryOp::Le,
         "JGreater" | "JGreaterN" => BinaryOp::Gt,
         "JGreaterEqual" | "JGreaterEqualN" => BinaryOp::Ge,
-        "JNotLess" | "JNotLessN" => BinaryOp::Ge,
-        "JNotLessEqual" | "JNotLessEqualN" => BinaryOp::Gt,
-        "JNotGreater" | "JNotGreaterN" => BinaryOp::Le,
-        "JNotGreaterEqual" | "JNotGreaterEqualN" => BinaryOp::Lt,
+        // `JNotLess a, b` jumps when `!(a < b)`, which is not `a >= b`: either is
+        // NaN and both comparisons are false. The negation is kept; a structurer
+        // negating the branch back strips it, giving the source's `a < b`.
+        "JNotLess" | "JNotLessN" => return negated(BinaryOp::Lt, left, right, target, fallthrough),
+        "JNotLessEqual" | "JNotLessEqualN" => {
+            return negated(BinaryOp::Le, left, right, target, fallthrough)
+        }
+        "JNotGreater" | "JNotGreaterN" => {
+            return negated(BinaryOp::Gt, left, right, target, fallthrough)
+        }
+        "JNotGreaterEqual" | "JNotGreaterEqualN" => {
+            return negated(BinaryOp::Ge, left, right, target, fallthrough)
+        }
         _ => return None,
     };
 
     let condition = Expression::binary(op, left, right);
     Some(FlowResult::Branch {
         condition,
+        target,
+        fallthrough,
+    })
+}
+
+fn negated(
+    op: BinaryOp,
+    left: Expression,
+    right: Expression,
+    target: u32,
+    fallthrough: u32,
+) -> Option<FlowResult> {
+    Some(FlowResult::Branch {
+        condition: Expression::unary(crate::ir::UnaryOp::Not, Expression::binary(op, left, right)),
         target,
         fallthrough,
     })

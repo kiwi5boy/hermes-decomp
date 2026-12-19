@@ -480,6 +480,12 @@ but not mounted (twice). React `commitRootWhenReady` (F6274), `a || flags & 8192
 tests between carry plain loads (`r = closure_1_192; r2 = r & 2^30`), which `collapse_tests` may be refusing. The
 other four were counting noise: code after a try/catch, printed once and reached from both, and a held merge. None
 of the 1840 lost blocks is printed nowhere; the losses are paths, not code.
+*Done (2026-12-19).* `collapse_tests` now drops a dead load and a copy the register already holds, and
+moves a write only the other target needs onto that edge; it leaves a for-in's enumeration test alone. All
+three functions above print their conditions (`branch_or_chain`). Negations no longer turn `!(a > b)` into
+`a <= b` (wrong for NaN), and `JNotGreater` and its kin build `!(a > b)`; `x + 0`, `x * 1` and the like are
+no longer simplified away (`"s" + 0` printed "s"), and `7 / 2` no longer folds to 3. Lost blocks fell by
+a fifth to a half on every bundle (`output_baseline.tsv`).
 
 **4. Trends and ratchets, not single bugs.**
 - Lost blocks (`structure=trace`), ratcheted: 10284, 9918, 7700. On Equinox about 3200 are held by a merge further out
