@@ -1235,7 +1235,8 @@ impl PipelineContext {
                 transforms::fold_slot_index_fills(&mut body);
                 body = transforms::remove_dead_temp_bindings_keeping(body, keep);
                 body = transforms::eliminate_dead_stores(body);
-                body = drop_unread_bookkeeping(body);
+                let own = crate::analysis::closure::stamps::own_scopes(closure_ctx, fid);
+                body = drop_unread_bookkeeping(body, &own);
                 body = Self::drop_stores_from_undefined_sources(body);
                 body = drop_duplicate_bare_requires(body);
                 all_ir.insert(fid, body);
@@ -1452,7 +1453,15 @@ fn adopt_collapsed_machines(
 
 // Drop leftover state-machine bookkeeping that reconstruct no longer reads
 // (`c1 = tmp3`, `dependencyMap = 0`). Only unread trivial copies/scalars.
-fn drop_unread_bookkeeping(stmts: Vec<crate::ir::Statement>) -> Vec<crate::ir::Statement> {
+// A protocol variable is a slot of the machine's own scopes (`own`: the
+// function and the machine scopes collapsed into it) or a local; a store into
+// another function's slot is never bookkeeping, whatever its spelling
+// (IDENTITY_PLAN.md A3 step 4c). Reads are still counted by name, which only
+// keeps more.
+fn drop_unread_bookkeeping(
+    stmts: Vec<crate::ir::Statement>,
+    own: &std::collections::HashSet<u32>,
+) -> Vec<crate::ir::Statement> {
     use crate::ir::{AssignTarget, Expression, Statement, Value, Visitor};
     use std::collections::HashMap;
 
@@ -1481,6 +1490,9 @@ fn drop_unread_bookkeeping(stmts: Vec<crate::ir::Statement>) -> Vec<crate::ir::S
                 value,
             } => {
                 if !is_bookkeeping_name(name) {
+                    return true;
+                }
+                if name.slot.is_some_and(|s| !own.contains(&s.owner)) {
                     return true;
                 }
                 if reads.get(name.as_str()).copied().unwrap_or(0) != 0 {

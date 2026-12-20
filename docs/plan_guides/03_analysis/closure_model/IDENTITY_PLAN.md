@@ -1117,6 +1117,17 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   scope's stamps where a variable has one (a protocol variable is a slot of the machine's
   scope), the spelling only as fallback. Acceptance: the raw-machine ratchet and the generator
   snippets unchanged.
+  **Done (2026-12-20).** The 4.0/4a census shows 0 dropped across W16c on every bundle measured.
+  `state_machine_v98`'s protocol set is `StateVars`: the variables compared with an integer,
+  matched by `Var::identity()` where both sides have one and by spelling where either has none,
+  so a user variable spelled like a status copy (`c0`, `tmp3`) is not bookkeeping
+  (`bookkeeping_is_told_by_identity`). `drop_unread_bookkeeping` keeps any store into a slot the
+  machine's function does not own (`own_scopes`: the function and the machine scopes collapsed
+  into it), whatever its spelling; a slot of its own scopes and an unstamped variable keep the
+  spelling test, since every variable of a machine lives in those scopes and only the name tells
+  status from user data there. Reads are still counted by name, which only keeps more. Output
+  byte-identical to HEAD on CoachRX 233 and Expensify (Discord not run), raw machines
+  unchanged, all `gen_*` and `async_*` snippets pass on v96, v98, v99.
 - **4d — `separate_step_env_names` goes.** With 4a–4c, a parked slot's clash is two identities
   under one name, and the general clash rule (step 5) renames it. Undeclared and unparsable
   counts must not rise on either v98 bundle. (2026-11-03:) Order: 4d depends on 5a's

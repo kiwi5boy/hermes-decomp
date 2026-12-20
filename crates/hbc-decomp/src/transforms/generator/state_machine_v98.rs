@@ -342,11 +342,44 @@ fn push_yield(out: &mut Vec<Statement>, value: &Expression, binding: &Option<Ass
     }
 }
 
-// Collect every variable name that is compared against an integer literal; these
+// The state-machine status / label variables and their copies (IDENTITY_PLAN.md
+// A3 step 4c). Told by identity where both sides have one: a user variable
+// that merely shares a protocol variable's spelling (`c0`, `tmp3`) is not
+// protocol, and its stores are not bookkeeping. By spelling where either has
+// none, as before identities.
+#[derive(Default)]
+struct StateVars {
+    ids: std::collections::HashSet<crate::ir::Identity>,
+    names: std::collections::HashSet<String>,
+    unidentified: std::collections::HashSet<String>,
+}
+
+impl StateVars {
+    fn insert(&mut self, v: &crate::ir::Var) {
+        self.names.insert(v.name.clone());
+        match v.identity() {
+            Some(id) => {
+                self.ids.insert(id);
+            }
+            None => {
+                self.unidentified.insert(v.name.clone());
+            }
+        }
+    }
+
+    fn contains(&self, v: &crate::ir::Var) -> bool {
+        match v.identity() {
+            Some(id) => self.ids.contains(&id) || self.unidentified.contains(&v.name),
+            None => self.names.contains(&v.name),
+        }
+    }
+}
+
+// Collect every variable that is compared against an integer literal; these
 // are the state-machine status / label slots, never user data.
-fn collect_state_vars(body: &[Statement]) -> std::collections::HashSet<String> {
+fn collect_state_vars(body: &[Statement]) -> StateVars {
     use crate::ir::Visitor;
-    struct C(std::collections::HashSet<String>);
+    struct C(StateVars);
     impl<'b> Visitor<'b> for C {
         fn visit_expression(&mut self, e: &'b Expression) {
             if let Expression::Binary {
@@ -359,7 +392,7 @@ fn collect_state_vars(body: &[Statement]) -> std::collections::HashSet<String> {
                     if int_const(a).is_some() {
                         if let Expression::Value(Value::Binding(Binding::Variable(n))) = b.as_ref()
                         {
-                            self.0.insert(n.name.clone());
+                            self.0.insert(n);
                         }
                     }
                 }
@@ -367,7 +400,7 @@ fn collect_state_vars(body: &[Statement]) -> std::collections::HashSet<String> {
             self.walk_expression(e);
         }
     }
-    let mut c = C(std::collections::HashSet::new());
+    let mut c = C(StateVars::default());
     for s in body {
         c.visit_statement(s);
     }
@@ -375,10 +408,7 @@ fn collect_state_vars(body: &[Statement]) -> std::collections::HashSet<String> {
 }
 
 // Parse one case body into (resume binding, real pre-code, yielded value, done).
-fn parse_case(
-    case_body: &[Statement],
-    state_vars: &std::collections::HashSet<String>,
-) -> Option<ParsedCase> {
+fn parse_case(case_body: &[Statement], state_vars: &StateVars) -> Option<ParsedCase> {
     let (lead, real) = strip_arg_protocol(case_body);
 
     // A leading `x = <resume param>` binds the value the generator was resumed
@@ -416,7 +446,7 @@ fn parse_case(
 fn collect_pre_and_yield(
     stmts: &[Statement],
     pre: &mut Vec<Statement>,
-    state_vars: &std::collections::HashSet<String>,
+    state_vars: &StateVars,
 ) -> Option<(Expression, bool)> {
     let mut i = 0;
     while i < stmts.len() {
@@ -472,10 +502,7 @@ fn collect_pre_and_yield(
 // Reconstruct a terminal branch (`{ ...; return {value:V,done:true} }` or
 // `{ ...; throw X }`) into plain `return V` / `throw X`, dropping bookkeeping.
 // Returns None if the branch is not a clean terminal exit.
-fn reconstruct_exit_body(
-    body: &[Statement],
-    state_vars: &std::collections::HashSet<String>,
-) -> Option<Vec<Statement>> {
+fn reconstruct_exit_body(body: &[Statement], state_vars: &StateVars) -> Option<Vec<Statement>> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < body.len() {
@@ -506,13 +533,13 @@ fn reconstruct_exit_body(
 }
 
 // Drop state-slot writes, dead `x = undefined` inits and label copies.
-fn is_bookkeeping(s: &Statement, state_vars: &std::collections::HashSet<String>) -> bool {
+fn is_bookkeeping(s: &Statement, state_vars: &StateVars) -> bool {
     if let Statement::Assign {
         target: AssignTarget::Binding(Binding::Variable(n)),
         value,
     } = s
     {
-        if state_vars.contains(n.as_str()) {
+        if state_vars.contains(n) {
             return true;
         }
         if matches!(
@@ -522,7 +549,7 @@ fn is_bookkeeping(s: &Statement, state_vars: &std::collections::HashSet<String>)
             return true;
         }
         if let Expression::Value(Value::Binding(Binding::Variable(src))) = value {
-            if state_vars.contains(src.as_str()) {
+            if state_vars.contains(src) {
                 return true;
             }
         }
@@ -967,6 +994,37 @@ mod tests {
 
     fn undef() -> Expression {
         Expression::Value(Value::Constant(Constant::Undefined))
+    }
+
+    // A user variable spelled like the status slot is not bookkeeping when the
+    // two are different variables (A3 step 4c); without an identity on either
+    // side, the spelling still decides.
+    #[test]
+    fn bookkeeping_is_told_by_identity() {
+        use crate::ir::{LocalRef, SlotRef, Var};
+        let status = Var::with_slot("c0", Some(SlotRef { owner: 5, slot: 0 }));
+        let test = Expression::Binary {
+            op: BinaryOp::StrictEq,
+            left: Box::new(Expression::Value(Value::Binding(Binding::Variable(
+                status.clone(),
+            )))),
+            right: Box::new(Expression::constant(Constant::Integer(2))),
+        };
+        let state = super::collect_state_vars(&[Statement::Expr(test)]);
+        let store = |v: Var| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::constant(Constant::Integer(1)),
+        };
+        assert!(super::is_bookkeeping(&store(status), &state));
+        let user = Var::with_local(
+            "c0",
+            LocalRef {
+                function: 5,
+                reg: 3,
+            },
+        );
+        assert!(!super::is_bookkeeping(&store(user), &state));
+        assert!(super::is_bookkeeping(&store(Var::new("c0")), &state));
     }
 
     // The prologue's suspend goes, in either spelling; the code around it stays.
