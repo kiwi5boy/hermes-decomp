@@ -1,4 +1,4 @@
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, VarKind};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarKind};
 
 // Fold the guarded do-while shape Hermes emits for `for`/`while` loops back into a
 // natural `for`/`while`.
@@ -131,25 +131,28 @@ fn fold_sequence(stmts: Vec<Statement>) -> Vec<Statement> {
     out
 }
 
-// The loop variable name + its initial value, from `let v = e;` or `v = e;`.
-fn loop_var_init(stmt: &Statement) -> Option<(String, Expression)> {
+// The loop variable + its initial value, from `let v = e;` or `v = e;`. The
+// variable is kept whole, so the `let` an assignment becomes carries its
+// identity (IDENTITY_PLAN.md A3: rebuilt from the name, it lost its stamp).
+fn loop_var_init(stmt: &Statement) -> Option<(Var, Expression)> {
     match stmt {
-        Statement::Let { name, value, .. } => Some((name.name.clone(), value.clone())),
+        Statement::Let { name, value, .. } => Some((name.clone(), value.clone())),
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(name)),
             value,
-        } => Some((name.name.clone(), value.clone())),
+        } => Some((name.clone(), value.clone())),
         _ => None,
     }
 }
 
 fn try_fold_for(
     init_stmt: &Statement,
-    var: &str,
+    loop_var: &Var,
     init_val: &Expression,
     guard_if: &Statement,
     rest: &[Statement],
 ) -> Option<Statement> {
+    let var = loop_var.name.as_str();
     let (guard, dowhile) = as_guarded_dowhile(guard_if)?;
     let Statement::DoWhile {
         body,
@@ -192,7 +195,7 @@ fn try_fold_for(
     let for_init = match init_stmt {
         Statement::Let { .. } => init_stmt.clone(),
         _ => Statement::Let {
-            name: var.into(),
+            name: loop_var.clone(),
             value: init_val.clone(),
             kind: VarKind::Let,
         },
@@ -502,6 +505,33 @@ mod tests {
                 assert_eq!(body.len(), 1); // the increment was pulled into the header
             }
             other => panic!("expected For, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_assigned_loop_variable_keeps_its_identity_in_the_for_init() {
+        // `sum = 0` (stamped) becomes `for (let sum = 0; ...)`: the `let` is
+        // the same variable, slot included, not one rebuilt from its name.
+        let slot = crate::ir::SlotRef { owner: 7, slot: 2 };
+        let stamped = Var::with_slot("sum", Some(slot));
+        let input = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(stamped.clone())),
+                value: int(0),
+            },
+            guarded(
+                lt(int(0), var("n")),
+                vec![Statement::Expr(var("work")), inc("sum")],
+                lt(var("sum"), var("n")),
+            ),
+        ];
+        let out = fold_guarded_loops(input);
+        let Some(Statement::For { init, .. }) = out.first() else {
+            panic!("expected a for: {out:?}");
+        };
+        match init.as_deref() {
+            Some(Statement::Let { name, .. }) => assert_eq!(name.slot, Some(slot)),
+            other => panic!("expected a let init: {other:?}"),
         }
     }
 
