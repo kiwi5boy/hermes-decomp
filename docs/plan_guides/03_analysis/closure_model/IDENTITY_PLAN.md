@@ -1135,12 +1135,11 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   locals' identity, its clash test can stop ignoring unstamped references in the step: a local
   carrying the step's `LocalRef` is a clash with a known other variable; only references with no
   identity stay ignored. That narrows by identity and needs no new name.
-  **Done (2026-12-20), unmeasured on Discord.** With the naming passes renaming by identity and
-  refusing a taken name (5a), `separate_step_env_names` named 1 slot and renamed none apart on
-  CoachRX 233 and Expensify, and the output without it is byte-identical on both; it is removed.
-  Discord, where its clash rule fixed 48 of 49 unparsable modules, was not run (the user asked
-  to skip Discord for now): its unparsable ceiling in `output_ratchets.sh --bundles` is the
-  check still owed.
+  **Done (2026-12-20).** With the naming passes renaming by identity and refusing a taken name
+  (5a), `separate_step_env_names` named 1 slot and renamed none apart on CoachRX 233 and
+  Expensify, and the output without it is byte-identical on both; it is removed. Discord, where
+  its clash rule had fixed 48 of 49 unparsable modules, stays at unparsable 0 and raw machines
+  23 without it (all its ceilings hold).
 
 #### Step 5 — naming and shared bodies (split 2026-10-29)
 
