@@ -164,6 +164,11 @@ pub fn is_generic_name(name: &str) -> bool {
     if crate::ir::placeholder::has_prefix(name) || name.starts_with("outer") {
         return true;
     }
+    // A constant slot's placeholder (`_setReadyState(c7)`): once the slot is
+    // named (`DONE`), a parameter left `c7` names nothing.
+    if crate::ir::placeholder::is_counter_slot(name) {
+        return true;
+    }
 
     // Check for generic prefixes like r0, arg1, var2, etc.
     let prefixes = ["r", "t", "arg", "var", "val", "tmp", "obj", "str", "num"];

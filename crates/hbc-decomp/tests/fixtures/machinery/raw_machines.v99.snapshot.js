@@ -70,7 +70,7 @@ function global() {
             return { value, done: true };
           } else {
             closure_2$2 = value;
-            globalThis.out.push(((c1) => closure_0$2 + c1)(c1) + ":" + closure_2$2);
+            globalThis.out.push(((arg0) => closure_0$2 + arg0)(c1) + ":" + closure_2$2);
             c7 = 1;
           }
           const nextResult = closure_2.next();

@@ -209,6 +209,7 @@ impl PipelineContext {
         log::debug!("[pipeline] IPA closure re-resolve: {:.2?}", t.elapsed());
 
         crate::analysis::closure::stamps::report("after W9", all_ir, closure_ctx.as_ref());
+        crate::analysis::closure::identity::report_ir("after W9", all_ir, closure_ctx.as_ref());
 
         // STAGE W10: Closure Property Naming (cross-function)
         let t = std::time::Instant::now();
@@ -235,6 +236,7 @@ impl PipelineContext {
         );
 
         crate::analysis::closure::stamps::report("after W10", all_ir, closure_ctx.as_ref());
+        crate::analysis::closure::identity::report_ir("after W10", all_ir, closure_ctx.as_ref());
 
         // STAGE W11: Definition-site closure naming
         let def_renames = transforms::rename_closures_from_definitions(all_ir);
@@ -288,6 +290,7 @@ impl PipelineContext {
         }
 
         crate::analysis::closure::stamps::report("after W11b", all_ir, closure_ctx.as_ref());
+        crate::analysis::closure::identity::report_ir("after W11c", all_ir, closure_ctx.as_ref());
 
         // STAGE W11d (deep mode only): converge naming to a fixed point. The closure and
         // ancestor renames above improved the names inside `all_ir`, so a second IPA over

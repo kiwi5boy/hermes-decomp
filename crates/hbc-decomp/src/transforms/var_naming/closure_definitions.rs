@@ -147,7 +147,10 @@ pub fn rename_closure_variables_cross_function(
             // `lib`/`mod`/`obj` are type fallbacks. Do not paint an ancestor
             // capture with them: they stick and hide a later object-key name
             // (`{ login: closure_1_0 }` only appears after reconstruct).
-            if from_key.is_none() && is_weak_usage_name(&inferred) {
+            // `null` (a slot's constant) prints as `_null`.
+            let weak = is_weak_usage_name(&inferred)
+                || is_weak_usage_name(&super::suggestions::sanitize_name(&inferred));
+            if from_key.is_none() && weak {
                 continue;
             }
             let used = per_parent_used.entry(parent_id).or_default();
@@ -324,23 +327,65 @@ pub fn rename_closure_variables_cross_function(
                 fill_param_name(param_names, *parent_id, idx, new_name);
             }
         }
-        closure_ctx.update_slot_variable(*parent_id, *slot, new_name.clone());
         log::trace!(target: "closure_names", "slot ({parent_id}, {slot}) -> {new_name}");
     }
 
-    let mut total_renamed = 0;
-    if !slot_names.is_empty() {
-        let mut rename_keys: Vec<_> = per_func_renames.keys().copied().collect();
-        rename_keys.sort();
-        for func_id in &rename_keys {
-            let renames = &per_func_renames[func_id];
-            log::trace!(target: "closure_names", "F{func_id}: {renames:?}");
-            if let Some(stmts) = all_ir.get_mut(func_id) {
-                total_renamed += renames.len();
-                crate::analysis::naming::rename_variables_in_stmts(stmts, renames);
+    // Each slot is renamed where its stamp is, in every body, and in the
+    // context with it (IDENTITY_PLAN.md A3 step 5a); a body's own variable of
+    // the old spelling keeps it.
+    // W10 names what its readers call by a placeholder. A slot some body
+    // already calls by a real name (the factory's `require`, a `navigation`
+    // the owner binds) keeps that name, now in every body: renamed after its
+    // placeholder readers, imports read `_require` and stopped resolving.
+    let mut by_slot: BTreeMap<crate::ir::SlotRef, String> = slot_names
+        .iter()
+        .map(|(&(owner, slot), n)| (crate::ir::SlotRef { owner, slot }, n.clone()))
+        .collect();
+    let mut real: BTreeMap<crate::ir::SlotRef, BTreeMap<String, u32>> = BTreeMap::new();
+    for stmts in all_ir.values() {
+        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
+            let Some(s) = s.filter(|s| by_slot.contains_key(s)) else {
+                continue;
+            };
+            if !crate::ir::placeholder::is_slot_placeholder(n)
+                && !crate::ir::placeholder::has_prefix(n)
+                && !is_weak_usage_name(n)
+            {
+                *real.entry(s).or_default().entry(n.to_string()).or_default() += 1;
             }
         }
     }
+    for (s, names) in real {
+        let Some(new) = by_slot.get_mut(&s) else {
+            continue;
+        };
+        if names.contains_key(new.as_str()) {
+            continue;
+        }
+        if let Some((best, _)) = names
+            .iter()
+            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+        {
+            *new = best.clone();
+        }
+    }
+    crate::analysis::closure::rename::compare_with_spelling(
+        "W10",
+        all_ir,
+        &per_func_renames,
+        &by_slot,
+    );
+    let renames: Vec<(crate::ir::SlotRef, String)> = by_slot.into_iter().collect();
+    let done =
+        crate::analysis::closure::rename::rename_slots(all_ir, closure_ctx, &renames, param_names);
+    log::debug!(
+        target: "slots",
+        "W10 renamed {} slots ({} references), refused {}",
+        done.slots.len(),
+        done.refs,
+        done.refused.len()
+    );
+    let mut total_renamed = done.refs;
 
     // After folding / reconstruct, `{ login: closure_1_0 }` (or `{ login: lib }`
     // if a weak name already stuck) is visible. Apply the key even when usage
@@ -859,10 +904,16 @@ fn param_name_is_placeholder(name: &str) -> bool {
     matches!(name, "first" | "second" | "third" | "fourth" | "last")
 }
 
+// A type fallback, or a name made of the constant the slot first held
+// (`_null`): renamed so in every body, it took the place of the name a later
+// pass reads off the slot's real store (`set = new Set(items)`).
 fn is_weak_usage_name(name: &str) -> bool {
     matches!(
         name,
         "lib" | "mod" | "obj" | "callback" | "arr" | "fn" | "table" | "ctor" | "store"
+    ) || matches!(
+        name.trim_end_matches(|c: char| c.is_ascii_digit()),
+        "_null" | "_undefined" | "_true" | "_false"
     )
 }
 
@@ -1791,9 +1842,15 @@ mod tests {
         all_ir.insert(1, vec![]);
         all_ir.insert(
             2,
+            // Stamped, as every capture is by W10 (renamed by its stamp).
             vec![Statement::Return(Some(object_with(
                 "login",
-                var("closure_1_1"),
+                Expression::Value(Value::Binding(Binding::Variable(
+                    crate::ir::Var::with_slot(
+                        "closure_1_1",
+                        Some(crate::ir::SlotRef { owner: 1, slot: 1 }),
+                    ),
+                ))),
             )))],
         );
 
