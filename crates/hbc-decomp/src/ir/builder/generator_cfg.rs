@@ -30,6 +30,9 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
         return;
     }
 
+    // `yield*`, lowered to a loop of delegated yields, first.
+    let delegations = super::yield_star::lift_yield_star(cfg);
+
     // Build offset → BlockId map for resume targets
     let offset_to_block = cfg.offset_to_block.clone();
 
@@ -52,7 +55,9 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
         }
     }
 
-    if yield_blocks.is_empty() {
+    // A generator whose only yields were `yield*` still has its entry's
+    // resume check to drop.
+    if yield_blocks.is_empty() && delegations == 0 {
         return;
     }
 
@@ -168,6 +173,13 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     }
 
     // Also remove CompleteGenerator blocks (they just have Return terminators, already handled)
+
+    if delegations > 0 {
+        super::yield_star::prune(cfg);
+        // Every block is reached by now (the yields are jumps), so what the
+        // lifted loops alone read can go.
+        super::yield_star::drop_unread_loads(cfg);
+    }
 }
 
 // Where a test of ResumeGenerator's "return requested" flag goes when it is

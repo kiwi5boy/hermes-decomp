@@ -1115,6 +1115,12 @@ impl PipelineContext {
                 if !captures.is_empty() {
                     wrapper_captures.insert(fid, captures);
                 }
+                // The wrapper's parameter names were checked against its own
+                // body; they now render with the inner one, whose locals may
+                // hold the same name (`function* f(items) { items = []; ... }`).
+                if let Some(names) = param_names.get_mut(&fid) {
+                    crate::pipeline::clear_param_names_taken_by_locals(fid, names, &inner_body);
+                }
                 all_ir.insert(fid, inner_body);
                 // Both ends are generators: wrapper becomes the callable function*,
                 // inner was the CreateGenerator body (state machine / yields).

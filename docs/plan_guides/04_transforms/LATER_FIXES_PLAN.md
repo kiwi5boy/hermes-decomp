@@ -190,22 +190,23 @@ Then only explicit `.return()` and early exit from a `for...of` over a generator
 - **L3c.** `try`, `catch` and `finally` together: `gen_try_catch_finally`, printed today as a catch-and-rethrow around a
   `try`. Depends on L3b. Split off if the nesting does not fold directly.
 
-## L4. v96 `yield*`
+## L4. v96 `yield*` — done (2026-12-19)
 
-`var r = yield* inner();` prints as the lowered loop, with `HermesBuiltin.ensureObject`, `getMethod` and
-`generatorSetDelegated`. `yield iter2` then yields the result object. **Verified** from `gen_delegate`.
+`var r = yield* inner();` printed as the lowered loop (`HermesBuiltin.ensureObject`, `getMethod`,
+`generatorSetDelegated`). Done on the CFG, not as a pattern: `ir/builder/yield_star.rs` `lift_yield_star` runs at the
+start of `transform_generator_cfg`, matches the setup, the `next` header, the delegated yields and their shared resume,
+and the `throw`/`return` arms, and replaces the region with `r = yield* obj`. It refuses (trace `yield_star`) on any
+other yield in the region, a way in or out other than setup and result, or a loop register read past the loop
+(constants and copies parked in the setup tail are kept, after the `yield*`). Tests: `gen_delegate`, `gen_yield_star`.
 
-`Expression::Yield` already has `delegate`, and `generator_cfg.rs` always sets it to false. **Plan:** recognise the shape
-as a pattern in `transforms/patterns/`: the `generatorSetDelegated` call identifies it, then match the whole loop,
-including the `throw` and `return` arms, and print `yield*`. Refuse and keep today's form if any arm differs.
-
-**Reach.** `generatorSetDelegated` is printed on 4 lines of Equinox and 0 of Expensify and Discord. This is low value, and
-the match is exact, so it is small.
+Left: one Equinox site, an async generator's delegation (`await` inside the loop): "another yield inside".
 
 ## L5. v98 machines
 
-- **`gen_delegate` (v98).** The machine stays raw and `yield*` is lowered inside it. Reuse L4's match on the CFG lift's
-  region. Do this only if a real bundle needs it: none of the 882 raw machines prints `generatorSetDelegated`.
+- **`gen_delegate` (v98) — done (2026-12-19).** `yield_star::lift_machine` runs before `machine_cfg::read`: each
+  delegation (header checked with "iterator.next() did not return an object") becomes `r = yield* obj`, its label
+  and catch label leave the dispatch, and its arm leaves the catch chain (the catch rethrows if none is left). Raw
+  machines: Expensify 30 → 11, Discord 34 → 25, CoachRX 2.1.233 3 → 2.
 - **`gen_try_catch_finally` (v98).** `fold_finally`'s `.return` sides do not match when the `try` has both `catch` and
   `finally`. **Guess:** the state table holds a dispatch entry for the handler, read at `finally_side`. Start from the
   refusal in the lift trace. This also covers the "still raw" list in GENERATOR_LIFT_PLAN.md G3b only if the same refusal

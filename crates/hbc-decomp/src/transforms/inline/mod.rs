@@ -115,7 +115,12 @@ impl MutVisitor for ExpressionInliner {
 
             let mut kept_pending = Vec::new();
             for (r, s, expr) in pending {
-                if stmt_uses(&stmt, r) {
+                // A value with effects goes only where it still runs, once and
+                // first: not into a branch or a loop body, which might run it
+                // never or again (`got = yield x; if (c) { o.v = got }`).
+                if stmt_uses(&stmt, r) && expr.has_side_effects() && !runs_first(&stmt, r) {
+                    result.push(s);
+                } else if stmt_uses(&stmt, r) {
                     // Activate inline for this statement!
                     self.definitions.insert(r, expr);
                 } else if has_side_effects || stmt_redefines_source(&stmt, &expr) {
@@ -194,6 +199,25 @@ impl MutVisitor for ExpressionInliner {
 }
 
 // Helpers
+
+// `reg` is read where `stmt` runs before anything else of its own: the whole
+// of a simple statement, the head of a compound one evaluated once.
+fn runs_first(stmt: &Statement, reg: u32) -> bool {
+    let head = |e: &Expression| stmt_uses(&Statement::Expr(e.clone()), reg);
+    match stmt {
+        Statement::If { condition, .. } => head(condition),
+        Statement::Switch { discriminant, .. } => head(discriminant),
+        Statement::ForOf { iterable, .. } => head(iterable),
+        Statement::ForIn { object, .. } => head(object),
+        Statement::While { .. }
+        | Statement::DoWhile { .. }
+        | Statement::For { .. }
+        | Statement::TryCatch { .. }
+        | Statement::Block(_) => false,
+        _ => true,
+    }
+}
+
 fn stmt_uses(stmt: &Statement, reg: u32) -> bool {
     struct UsesRegister(u32, bool);
     impl<'a> Visitor<'a> for UsesRegister {

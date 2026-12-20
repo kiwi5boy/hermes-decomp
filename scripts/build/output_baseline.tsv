@@ -47,7 +47,7 @@
 # 7713 (F143815): generators whose lift attempt now gets past the dispatch and is then refused
 # ("lifter refuses" in both builds); the extra entries are the discarded attempt's structuring.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	4849	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	3	1909	0
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	2	1907	0
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	1604	1
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	30	7820	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	34	5722	4
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	11	7795	1
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	25	5689	4

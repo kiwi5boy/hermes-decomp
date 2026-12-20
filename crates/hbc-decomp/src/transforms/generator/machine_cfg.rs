@@ -693,13 +693,16 @@ impl Reader<'_> {
         if slot == status || slot == label || !self.own_catch(on, status) {
             return Err(NOT);
         }
+        // Through jumps: a `yield*` lifted out of the machine (L4) leaves the
+        // test of its try state a jump to the next.
+        n = self.skip(n, status);
         let mut arms = Vec::new();
         while let Some((Src::Slot(s), k, on, off)) = self.test(n) {
             if s != slot {
                 return Err(NOT);
             }
             arms.push((k, self.catch_arm(on, label, dispatch).ok_or(NOT)?));
-            n = off;
+            n = self.skip(off, status);
         }
         let default = self.catch_arm(n, label, dispatch).ok_or(NOT)?;
         Ok((slot, arms, default))
@@ -901,7 +904,11 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             cfg.get(n).map(|b| &b.terminator),
             Some(Terminator::Return(Some(_)))
         );
-    if !stores(2) && !at_once {
+    // The running store can sit in a block `skip` stepped through: a machine
+    // whose `yield*` loops were lifted (L4) keeps only label 0, and its label
+    // test became a jump.
+    let running = stores(2) || path.iter().any(|&b| stores_in(b, 2));
+    if !running && !at_once {
         return Err("no running store after the guard");
     }
     let dispatch = n;

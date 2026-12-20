@@ -547,7 +547,11 @@ fn is_iterator_cleanup_handler(
         steps += 1;
         match opcode_name(&insts[i]) {
             Some("IteratorClose") => return true,
-            Some("Catch") => return false,
+            // The cleanup closes the iterator before it rethrows. A block that
+            // ends otherwise is not it, and scanning on would run into the
+            // next one: a `yield*` loop's catch, inside a for-of, read as the
+            // for-of's cleanup and dropped.
+            Some("Catch") | Some("Throw") | Some("Ret") => return false,
             Some("Jmp") | Some("JmpLong") if !followed => {
                 if let Some(p) = jmp_target(&insts[i]) {
                     followed = true;

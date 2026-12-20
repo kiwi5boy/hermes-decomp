@@ -95,9 +95,15 @@ pub fn generate_ir(
     let census = log::log_enabled!(target: "genlift", log::Level::Debug);
     if options.recover_structures {
         crate::ir::identity_guard::stage("G2 rewrite");
-        let reading = machine_cfg::read(&cfg);
+        // L4: a machine's `yield*` loops, each one `yield*` statement first.
+        let delegating = crate::ir::yield_star::lift_machine(&cfg, function_id);
+        let cfg = delegating.as_ref().unwrap_or(&cfg);
+        let reading = machine_cfg::read(cfg);
+        if let (Some(_), Err(why)) = (&delegating, &reading) {
+            log::trace!(target: "yield_star", "F{function_id}: yield* lifted, machine unread: {why}");
+        }
         if census {
-            let raw = statements_from_cfg(&cfg, &inputs, &[])?;
+            let raw = statements_from_cfg(cfg, &inputs, &[])?;
             if transforms::is_generator_state_machine_v98(&raw) {
                 machine_cfg::record(function_id, &reading, &raw);
             }

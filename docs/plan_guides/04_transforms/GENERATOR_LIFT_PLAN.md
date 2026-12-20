@@ -454,8 +454,7 @@ one place, each with where it is planned.
 **1. Machines that stay raw on v98 (the lift refuses).**
 - A `try` with both `catch` and `finally`: `fold_finally`'s `.return` sides do not match (`gen_try_catch_finally`, known
   failure on v98). Planned: LATER_FIXES_PLAN.md L5.
-- `yield*` inside a machine (`gen_delegate`, known failure on v98). Planned: L5, only if a bundle needs it (none of the
-  raw machines prints `generatorSetDelegated`).
+- `yield*` inside a machine (`gen_delegate`): done, LATER_FIXES_PLAN.md L5.
 - A `finally` with a branch or a `yield` of its own, and a `return` through a `finally` whose exit can throw (a call in
   it, "several ways out"). Not planned yet; the rest of G3b.
 - The CFG lift's other refusals, as last counted (Expensify, Discord): "a register from the dispatch" 13, 37 (the dispatch
@@ -466,7 +465,7 @@ one place, each with where it is planned.
 **2. Wrong on v96, a different path from the lift.**
 - `finally` stays a catch and rethrow, so `.return()` skips it (`gen_try_finally`, `gen_finally_cases`,
   `gen_try_catch_finally`, known failures on v96). Planned: L3.
-- `yield*` prints as its lowered delegation loop (`gen_delegate` on v96). Planned: L4.
+- `yield*` printed as its lowered delegation loop (`gen_delegate` on v96): done, L4.
 
 **3. Short-circuit shapes left from G3d.** `(a && b || c) && d`, and `a && b || c` in a loop when its copy is refused.
 `branch_and_or_assign` (two in a row) passes since "Short-circuit conditions", whose `collapse_tests` may cover these
@@ -527,8 +526,7 @@ as v96 known failures:
   printed `return yield 2`, so the trailing `yield 3` is gone from that branch.
 - `gen_try_finally`: the `finally` is printed as catch-and-rethrow (its body copied after the
   `try` and into the `catch`), so `.return()` on a suspended generator skips it.
-- `gen_delegate`: `yield*` is not recombined; the lowered delegation loop prints with
-  `HermesBuiltin.ensureObject`, `getMethod` and `generatorSetDelegated`.
+- `gen_delegate`: fixed by L4 (`yield*` recombined).
 
 Equinox is v96, and its patch sites are found by reading decompiled code. **Until these are
 fixed, read a decompiled v96 generator or `async` function against its disassembly before

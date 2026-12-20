@@ -140,7 +140,13 @@ impl MutVisitor for ConcatPropagator {
                         if Self::is_string_or_template(left) || Self::is_string_or_template(right) {
                             let base = Self::expr_to_template_base(left);
                             if let Some(new_tmpl) = Self::append_to_template(&base, right) {
-                                self.tracked_strings.insert(*r, new_tmpl.clone());
+                                // Copied into every read of `r`: a call or a
+                                // `yield` inside would run once per read.
+                                if new_tmpl.has_side_effects() {
+                                    self.tracked_strings.remove(r);
+                                } else {
+                                    self.tracked_strings.insert(*r, new_tmpl.clone());
+                                }
                                 *value = new_tmpl; // Update AST inline
                             } else {
                                 self.tracked_strings.remove(r);
@@ -149,7 +155,7 @@ impl MutVisitor for ConcatPropagator {
                             self.tracked_strings.remove(r);
                         }
                     }
-                    Expression::TemplateLiteral { .. } => {
+                    Expression::TemplateLiteral { .. } if !value.has_side_effects() => {
                         // Re-assignment of a tracked template literal
                         self.tracked_strings.insert(*r, value.clone());
                     }
