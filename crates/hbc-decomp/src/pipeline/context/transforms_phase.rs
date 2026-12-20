@@ -1192,6 +1192,10 @@ impl PipelineContext {
                 let mut body = prepend(lifted);
                 // Reconstruct runs after the W14 yield→await pass, so a v98
                 // machine that just became `yield` still needs the async rewrite.
+                // An async generator's body (it delegates) stays a generator.
+                if closure_ctx.is_async(fid) && async_detection::delegates(&body) {
+                    closure_ctx.unmark_async(fid);
+                }
                 if closure_ctx.is_async(fid) {
                     body = convert_yields_to_awaits(body);
                 }
@@ -1244,6 +1248,11 @@ impl PipelineContext {
             .collect();
         for func_id in async_fids {
             if let Some(body) = all_ir.remove(&func_id) {
+                if async_detection::delegates(&body) {
+                    closure_ctx.unmark_async(func_id);
+                    all_ir.insert(func_id, body);
+                    continue;
+                }
                 all_ir.insert(func_id, convert_yields_to_awaits(body));
             }
         }

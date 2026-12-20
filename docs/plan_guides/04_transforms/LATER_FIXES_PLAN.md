@@ -199,7 +199,24 @@ and the `throw`/`return` arms, and replaces the region with `r = yield* obj`. It
 other yield in the region, a way in or out other than setup and result, or a loop register read past the loop
 (constants and copies parked in the setup tail are kept, after the `yield*`). Tests: `gen_delegate`, `gen_yield_star`.
 
-Left: one Equinox site, an async generator's delegation (`await` inside the loop): "another yield inside".
+A `yield*` inside a `try`/`finally`: the `return` arm runs on into the generator's own return path, a copy of the
+`finally` that can hold suspends of its own. `return_exits` finds where it hands over (no `return` method, or
+`iter.return(v)` done) and the region stops there; on v98/v99 the labels only that path stores (`orphan_entries`)
+leave the dispatch with the loop. Test: `gen_yield_star_finally`.
+
+Babel's async generators (`_wrapAsyncGenerator(function* () {...})`, Equinox's one site) have the same shape W14 takes
+for `_asyncToGenerator`, so their `yield`s became `await`s and the `yield*` lost its star. A body that delegates to
+anything but a generator it defines itself (Babel's `yield* _loop(i)`, which reads as `await`) now stays a generator
+(`async_detection::delegates`). Test: `gen_wrapped_delegate`.
+
+Found on the way, in Discord's last machine with a `yield*` (`yield* _loop()` in a `for` with `break`): two loop
+structuring bugs, in any code. A loop's header statements were hoisted out (run once, the loop never ended) when its
+other ways out were only an empty jump to the header's exit and a `return`. And a `break` whose target was also the
+merge of an `if` around the loop printed nothing, so the loop ran on (`if (r === 0) {}`): it is a `break` when the
+loop's exit is empty jumps to it, and a copy when it is a held merge ending in a `return` (the copy used to stop at a
+`return` not printed yet). Test: `loop_break_shared_exit`. Still wrong: the same loop inlined several times by hermesc,
+where two exits reach code already printed (v98 `run` x4 in one function); and a plain function's loop-carried
+`c = plan[i++]` before `if (c === 0) break` is dropped, the loop reading the first value forever (pre-existing).
 
 ## L5. v98 machines
 

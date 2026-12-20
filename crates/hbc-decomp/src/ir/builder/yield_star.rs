@@ -281,6 +281,109 @@ pub fn lift_yield_star(cfg: &mut CFG) -> usize {
     lifted
 }
 
+// `v` is a builtin call `name(..., msg)`.
+fn builtin_with_message(v: &Expression, name: &str, msg: &str) -> bool {
+    builtin(v) == Some(name)
+        && matches!(v, Expression::Call { arguments, .. }
+            if arguments.iter().any(|a| matches!(a,
+                Expression::Value(Value::Constant(Constant::String(m))) if m == msg)))
+}
+
+// Where the `return` arm hands over to the generator's own `return`: past
+// `getMethod(iter, "return")` when there is none (return what was sent), and
+// past `iter.return(v)` when it is done (return its value). hermesc copies the
+// generator's return path there, with any `finally` around the `yield*` and
+// the `yield`s in it: it belongs to the code around the loop, not the loop.
+// Empty unless both are found.
+fn return_exits(cfg: &CFG, d: BlockId, h: BlockId) -> BTreeSet<BlockId> {
+    let mut exits = BTreeSet::new();
+    let Some(db) = cfg.get(d) else {
+        return exits;
+    };
+    let mut seen = BTreeSet::new();
+    let mut queue: std::collections::VecDeque<(BlockId, u32)> = std::iter::once(d)
+        .chain(db.successors())
+        .filter(|&b| b != h)
+        .map(|b| (b, u32::from(b != d)))
+        .collect();
+    while let Some((b, depth)) = queue.pop_front() {
+        if depth > 4 || b == h || !seen.insert(b) {
+            continue;
+        }
+        let Some(blk) = cfg.get(b) else {
+            continue;
+        };
+        // The message is a constant, or (v96) a register the block just set.
+        const MSG: &str = "iterator.return() did not return an object";
+        let mut strings: BTreeMap<u32, &str> = BTreeMap::new();
+        let mut checks_return = false;
+        for s in &blk.statements {
+            let Some((r, v)) = assigned_reg(s) else {
+                continue;
+            };
+            if let Expression::Call { arguments, .. } = v {
+                if builtin_with_message(v, "ensureObject", MSG)
+                    || (builtin(v) == Some("ensureObject")
+                        && arguments
+                            .iter()
+                            .any(|a| reg(a).and_then(|r| strings.get(&r)) == Some(&MSG)))
+                {
+                    checks_return = true;
+                }
+            }
+            match v {
+                Expression::Value(Value::Constant(Constant::String(m))) => {
+                    strings.insert(r, m.as_str());
+                }
+                _ => {
+                    strings.remove(&r);
+                }
+            }
+        }
+        if !checks_return {
+            queue.extend(blk.successors().into_iter().map(|s| (s, depth + 1)));
+            continue;
+        }
+        let Terminator::Branch {
+            true_target,
+            false_target,
+            ..
+        } = &blk.terminator
+        else {
+            return BTreeSet::new();
+        };
+        let done: Vec<BlockId> = [*true_target, *false_target]
+            .into_iter()
+            .filter(|&t| {
+                cfg.get(t).is_some_and(|x| {
+                    delegated_yield(x).is_none()
+                        && matches!(x.statements.first().and_then(assigned_reg),
+                            Some((_, Expression::Member { property: PropertyKey::Ident(p), .. })) if p == "value")
+                })
+            })
+            .collect();
+        let none: Vec<BlockId> = cfg
+            .predecessors(b)
+            .into_iter()
+            .filter_map(|p| cfg.get(p).map(|pb| (p, pb)))
+            .filter(|(_, pb)| {
+                matches!(pb.terminator, Terminator::Branch { .. })
+                    && pb.statements.iter().any(|s| {
+                        assigned_reg(s).is_some_and(|(_, v)| builtin(v) == Some("getMethod"))
+                    })
+            })
+            .flat_map(|(_, pb)| pb.successors())
+            .filter(|&t| t != b)
+            .collect();
+        if done.len() == 1 && none.len() == 1 {
+            exits.extend(done);
+            exits.extend(none);
+        }
+        break;
+    }
+    exits
+}
+
 fn lift_one(cfg: &mut CFG, at: u32, yields: &[BlockId]) -> Result<(), &'static str> {
     let d = *cfg.offset_to_block.get(&at).ok_or("no resume block")?;
     let h = continue_target(&cfg.get(d).ok_or("no resume block")?.terminator)
@@ -317,11 +420,12 @@ fn lift_one(cfg: &mut CFG, at: u32, yields: &[BlockId]) -> Result<(), &'static s
     }
 
     // The region: from H and D, and the catch blocks guarding it, up to E.
+    let exits = return_exits(cfg, d, h);
     let mut region: BTreeSet<BlockId> = BTreeSet::new();
     let mut stack = vec![h, d];
     loop {
         while let Some(b) = stack.pop() {
-            if b == e || !region.insert(b) {
+            if b == e || exits.contains(&b) || !region.insert(b) {
                 continue;
             }
             stack.extend(cfg.get(b).ok_or("missing block")?.successors());
@@ -416,7 +520,7 @@ fn lift_one(cfg: &mut CFG, at: u32, yields: &[BlockId]) -> Result<(), &'static s
             written.extend(regs.written);
         }
         for succ in blk.successors() {
-            if succ != e && !region.contains(&succ) {
+            if succ != e && !region.contains(&succ) && !exits.contains(&succ) {
                 return Err("leaves the region");
             }
         }
@@ -935,10 +1039,11 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
     }
 
     // The region.
+    let exits = return_exits(cfg, entry_k, h);
     let mut region: BTreeSet<BlockId> = BTreeSet::new();
     let mut stack = vec![h, entry_k, entry_c];
     while let Some(b) = stack.pop() {
-        if b == e || !region.insert(b) {
+        if b == e || exits.contains(&b) || !region.insert(b) {
             continue;
         }
         stack.extend(cfg.get(b).ok_or("missing block")?.successors());
@@ -979,7 +1084,7 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
             }
         }
         for succ in blk.successors() {
-            if succ != e && !region.contains(&succ) {
+            if succ != e && !region.contains(&succ) && !exits.contains(&succ) {
                 return Err("leaves the region");
             }
         }
@@ -1126,6 +1231,15 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
     // The dispatch stops testing k and c. A test whose both sides go is
     // gone too, and the test before it then keeps its other side.
     let mut gone: BTreeSet<BlockId> = [entry_k, entry_c].into_iter().collect();
+    gone.extend(orphan_entries(
+        m,
+        &region,
+        &exits,
+        label,
+        e,
+        &[k, c],
+        &entry_of,
+    ));
     let mut extra_tests: BTreeSet<BlockId> = BTreeSet::new();
     loop {
         let before = gone.len();
@@ -1274,6 +1388,87 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
         }
     }
     Ok(out)
+}
+
+// Labels stored only on the `return` arm's way out (the generator's own return
+// path, a `finally` with suspends of its own): once the loop is gone nothing
+// stores them, so their dispatch entries go too. The entries of labels still
+// stored somewhere reachable stay, found by growing what the dispatch reaches.
+fn orphan_entries(
+    m: &Machine,
+    region: &BTreeSet<BlockId>,
+    exits: &BTreeSet<BlockId>,
+    label: SlotId,
+    e: BlockId,
+    lifted: &[i32],
+    entry_of: &dyn Fn(i32) -> Option<BlockId>,
+) -> Vec<BlockId> {
+    let cfg = m.cfg;
+    if exits.is_empty() {
+        return Vec::new();
+    }
+    let stores_in = |blocks: &BTreeSet<BlockId>| -> BTreeSet<i32> {
+        blocks
+            .iter()
+            .filter_map(|b| cfg.get(*b))
+            .flat_map(|b| b.statements.iter())
+            .filter_map(|s| match m.slot_store(s) {
+                Some((sl, Src::Int(v))) if sl == label => Some(v),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut from_exits = BTreeSet::new();
+    let mut stack: Vec<BlockId> = exits.iter().copied().collect();
+    while let Some(b) = stack.pop() {
+        if region.contains(&b) || !from_exits.insert(b) {
+            continue;
+        }
+        if let Some(x) = cfg.get(b) {
+            stack.extend(x.successors());
+        }
+    }
+    let mut blocked: BTreeMap<BlockId, i32> = stores_in(&from_exits)
+        .into_iter()
+        .filter(|v| !lifted.contains(v))
+        .filter_map(|v| entry_of(v).map(|en| (en, v)))
+        .collect();
+    loop {
+        // What runs once the loop is `S -> E`.
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![cfg.entry];
+        loop {
+            while let Some(b) = stack.pop() {
+                let b = if region.contains(&b) { e } else { b };
+                if blocked.contains_key(&b) || !seen.insert(b) {
+                    continue;
+                }
+                if let Some(x) = cfg.get(b) {
+                    stack.extend(x.successors());
+                }
+            }
+            stack.extend(
+                cfg.exception_handlers
+                    .iter()
+                    .filter(|x| {
+                        !region.contains(&x.catch_block)
+                            && !seen.contains(&x.catch_block)
+                            && x.try_blocks.iter().any(|t| seen.contains(t))
+                    })
+                    .map(|x| x.catch_block),
+            );
+            if stack.is_empty() {
+                break;
+            }
+        }
+        let live = stores_in(&seen);
+        let before = blocked.len();
+        blocked.retain(|_, v| !live.contains(v));
+        if blocked.len() == before {
+            break;
+        }
+    }
+    blocked.into_keys().collect()
 }
 
 // Whether a block outside the region (and reachable once it is gone) reads `sl`.

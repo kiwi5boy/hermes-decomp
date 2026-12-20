@@ -19,8 +19,84 @@ pub(super) fn detect_async_generator_wrappers(all_ir: &BTreeMap<u32, Vec<Stateme
             collect_async_generators_from_stmt(stmt, &mut async_func_ids);
         }
     }
+    // `_wrapAsyncGenerator(function* () {...})` has the same shape as
+    // `_asyncToGenerator`, but its body is an async generator's: `yield` is a
+    // yield there, and only it delegates (`yield* _asyncGeneratorDelegate(..)`),
+    // which no `await` can say. It stays a generator.
+    // The generator passed is often still the thin wrapper; the yields are in
+    // the inner body it creates.
+    async_func_ids.retain(|id| {
+        let mut at = *id;
+        for _ in 0..MAX_WRAPPER_CHAIN_DEPTH {
+            let Some(body) = all_ir.get(&at) else {
+                return true;
+            };
+            if delegates(body) {
+                return false;
+            }
+            match super::generator_wrapper::generator_wrapper_target(body) {
+                Some(inner) if inner != at => at = inner,
+                _ => return true,
+            }
+        }
+        true
+    });
 
     async_func_ids
+}
+
+// The body has a `yield*` of its own (nested functions are their own bodies)
+// that no `await` can stand for. One into a generator the body defines
+// (Babel's loop closure, `if (yield* _loop(i)) continue`) is fine: that
+// generator turns async with it, and `await _loop(i)` says the same.
+pub(super) fn delegates(body: &[Statement]) -> bool {
+    use crate::ir::{AssignTarget, Binding, Expression, Value, Visitor};
+    #[derive(Default)]
+    struct Find {
+        generators: Vec<Binding>,
+        operands: Vec<Expression>,
+    }
+    impl<'a> Visitor<'a> for Find {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(b),
+                    value:
+                        Expression::Function {
+                            is_generator: true, ..
+                        },
+                } => self.generators.push(b.clone()),
+                Statement::Let {
+                    name,
+                    value:
+                        Expression::Function {
+                            is_generator: true, ..
+                        },
+                    ..
+                } => self.generators.push(Binding::Variable(name.clone())),
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Yield {
+                value,
+                delegate: true,
+            } = e
+            {
+                self.operands.push(value.as_ref().clone());
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut f = Find::default();
+    for s in body {
+        f.visit_statement(s);
+    }
+    f.operands.iter().any(|op| {
+        !matches!(op, Expression::Call { callee, .. }
+            if matches!(callee.as_ref(), Expression::Value(Value::Binding(b)) if f.generators.contains(b)))
+    })
 }
 
 fn collect_async_generators_from_stmt(stmt: &Statement, results: &mut Vec<u32>) {

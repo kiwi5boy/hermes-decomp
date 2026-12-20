@@ -603,6 +603,10 @@ impl ClosureContext {
         self.async_functions.insert(function_id);
     }
 
+    pub fn unmark_async(&mut self, function_id: u32) {
+        self.async_functions.remove(&function_id);
+    }
+
     pub fn mark_generator(&mut self, function_id: u32) {
         self.generator_functions.insert(function_id);
     }

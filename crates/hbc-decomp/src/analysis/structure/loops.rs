@@ -157,11 +157,28 @@ pub(super) fn recover_loop(
                 (false, true) => Some(true_target),
                 _ => None,
             };
+            // Another way out, past empty jumps; a block that returns or throws is
+            // printed where it is taken and needs no `break`.
+            let past_jumps = |mut t: BlockId| {
+                for _ in 0..8 {
+                    match ctx.cfg.get(t) {
+                        Some(x) if x.statements.is_empty() => match x.terminator {
+                            Terminator::Jump(n) => t = n,
+                            _ => break,
+                        },
+                        _ => break,
+                    }
+                }
+                t
+            };
             let mut others: Vec<BlockId> = Vec::new();
             for b in &loop_info.body {
                 for t in ctx.cfg.get(*b).map(|x| x.successors()).unwrap_or_default() {
+                    let ends = ctx.cfg.get(t).is_some_and(|x| x.successors().is_empty());
                     if !loop_info.body.contains(&t)
                         && Some(t) != header_exit
+                        && Some(past_jumps(t)) != header_exit
+                        && !ends
                         && !others.contains(&t)
                     {
                         others.push(t);

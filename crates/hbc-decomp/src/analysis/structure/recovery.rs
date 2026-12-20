@@ -640,7 +640,15 @@ fn reemit_branches(
             Structure::Break(label)
         });
     }
-    let printed = ctx.emitted.contains(&block_id) || held_past_loop(ctx, block_id, loop_stack);
+    // A block that ends the function copies as it is, printed yet or not: a held
+    // merge copied out of a loop runs on into its `return false`.
+    let ends = ctx
+        .cfg
+        .get(block_id)
+        .is_some_and(|b| matches!(b.terminator, Terminator::Return(_) | Terminator::Throw(_)));
+    let printed = ctx.emitted.contains(&block_id)
+        || held_past_loop(ctx, block_id, loop_stack)
+        || (ends && !copied.is_empty());
     if !printed || *budget == 0 {
         return None;
     }
@@ -915,6 +923,29 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
         })
 }
 
+// The loop's exit is empty jumps to `b`: a way to `b` from inside is a `break`.
+// Taken for the merge of an `if` around the loop, it printed nothing and so fell
+// into the next pass (`if (r === 0) {}` for `if (r === 0) break`).
+fn exit_leads_to(ctx: &RecoveryCtx<'_>, loop_info: &LoopInfo, b: BlockId) -> bool {
+    if ctx.raw_machine || loop_info.body.contains(&b) {
+        return false;
+    }
+    let Some(mut at) = loop_info.exit else {
+        return false;
+    };
+    for _ in 0..8 {
+        match ctx.cfg.get(at) {
+            Some(x) if x.statements.is_empty() => match x.terminator {
+                Terminator::Jump(n) if n == b => return true,
+                Terminator::Jump(n) => at = n,
+                _ => return false,
+            },
+            _ => return false,
+        }
+    }
+    false
+}
+
 pub(super) fn recover_structure(
     ctx: &mut RecoveryCtx<'_>,
     block_id: BlockId,
@@ -931,7 +962,7 @@ pub(super) fn recover_structure(
                 };
                 return Structure::Continue(label);
             }
-            if loop_info.exit == Some(block_id) {
+            if loop_info.exit == Some(block_id) || exit_leads_to(ctx, loop_info, block_id) {
                 let label = if i < loop_stack.len() - 1 {
                     Some(format!("label{i}"))
                 } else {
