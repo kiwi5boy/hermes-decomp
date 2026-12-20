@@ -274,52 +274,9 @@ pub fn rename_closure_variables_cross_function(
         }
     }
 
-    // Phase 3b: Build per-function rename maps and apply
-    // Group the func_closure_to_slot entries by func_id
-    let mut per_func_renames: BTreeMap<u32, BTreeMap<String, String>> = BTreeMap::new();
-    for (func_id, closure_name, parent_id, slot) in &func_closure_to_slot {
-        if let Some(new_name) = slot_names.get(&(*parent_id, *slot)) {
-            per_func_renames
-                .entry(*func_id)
-                .or_default()
-                .insert(closure_name.clone(), new_name.clone());
-        }
-    }
-
-    // The slot owner writes `closure_{slot} = param`. Rename that binding too,
-    // and fill the parameter from an object-key name. Look up the param index
-    // before rewriting the slot value (`arg0` → `login`).
-    let follow = SlotFollow::new(all_ir);
+    // Phase 3b: fill the parameter a slot holds from an object-key name. Look
+    // up the param index before the slot is renamed (`arg0` -> `login`).
     for ((parent_id, slot), new_name) in &slot_names {
-        let var = follow.owner_binding(
-            closure_ctx,
-            &owner_names,
-            (*parent_id, *slot),
-            new_name,
-            &per_func_renames,
-        );
-        // A block scope's slot is bound in the body of the function that
-        // built the block: keyed on the scope's own id, which has no body,
-        // the owner was never renamed and kept `let closure_38 = …` while
-        // its readers said `regex5`. That body is renamed by name, so only
-        // when every reference follows (the name stands for this slot alone).
-        let verified = !closure_ctx.is_block_scope(*parent_id)
-            || follow
-                .owner_binding_if_follows(
-                    closure_ctx,
-                    &owner_names,
-                    (*parent_id, *slot),
-                    new_name,
-                    &per_func_renames,
-                )
-                .is_some();
-        if verified {
-            per_func_renames
-                .entry(closure_ctx.scope_function(*parent_id))
-                .or_default()
-                .entry(var)
-                .or_insert_with(|| new_name.clone());
-        }
         if object_key_slots.contains(&(*parent_id, *slot)) {
             if let Some(idx) =
                 param_index_stored_in_slot(*parent_id, *slot, closure_ctx, all_ir, param_names)
@@ -369,12 +326,6 @@ pub fn rename_closure_variables_cross_function(
             *new = best.clone();
         }
     }
-    crate::analysis::closure::rename::compare_with_spelling(
-        "W10",
-        all_ir,
-        &per_func_renames,
-        &by_slot,
-    );
     let renames: Vec<(crate::ir::SlotRef, String)> = by_slot.into_iter().collect();
     let done =
         crate::analysis::closure::rename::rename_slots(all_ir, closure_ctx, &renames, param_names);
@@ -414,12 +365,6 @@ fn stamped_owner_var(owner_names: &OwnerSlotNames, slot: crate::ir::SlotRef) -> 
     let placeholder = crate::ir::placeholder::parse(name).is_some()
         || (name.len() <= 7 && crate::ir::placeholder::is_counter_slot(name));
     placeholder.then(|| name.clone())
-}
-
-// `_undefined`, `_null2`: the sanitized spelling of a constant, numbered.
-fn is_constant_spelling(name: &str) -> bool {
-    let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
-    matches!(base, "_undefined" | "_null" | "_true" | "_false")
 }
 
 // The owner's decided placeholder for the slot, whether or not its body uses it.
@@ -494,98 +439,6 @@ fn add_owner_slot_names(
             if slots.len() > 1 || unstamped {
                 names.insert(String::new());
             }
-        }
-    }
-}
-
-// Who else references each slot, to decide which owner binding a rename may
-// take (`owner_binding`).
-pub(super) struct SlotFollow {
-    stamped: BTreeMap<crate::ir::SlotRef, std::collections::BTreeSet<(u32, String)>>,
-    unstamped: std::collections::HashMap<String, std::collections::BTreeSet<u32>>,
-}
-
-impl SlotFollow {
-    pub(super) fn new(all_ir: &BTreeMap<u32, Vec<Statement>>) -> Self {
-        let mut unstamped: std::collections::HashMap<String, std::collections::BTreeSet<u32>> =
-            std::collections::HashMap::new();
-        for (&func, stmts) in all_ir {
-            for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
-                if slot.is_none() && is_closure_name(name) {
-                    unstamped.entry(name.to_string()).or_default().insert(func);
-                }
-            }
-            for (name, slot) in class_method_refs(stmts, all_ir) {
-                if slot.is_none() && is_closure_name(&name) {
-                    unstamped.entry(name).or_default().insert(IN_CLASS);
-                }
-            }
-        }
-        SlotFollow {
-            stamped: stamped_slot_refs(all_ir),
-            unstamped,
-        }
-    }
-
-    // The owner binding to rename to `new_name`. The one the owner's references
-    // are stamped with, when every other reference to the slot is renamed with
-    // it (`renames`): one left behind would read a name nothing binds any more,
-    // whether another body's (an XHR class method's `c14`), one inside a class
-    // statement no per-function rename reaches, or one below the owner that
-    // lost its stamp (Sentry's `allowTouches`, read as `c15`). Otherwise the
-    // owner's decided placeholder, as before.
-    fn owner_binding(
-        &self,
-        closure_ctx: &ClosureContext,
-        owner_names: &OwnerSlotNames,
-        (owner, slot): (u32, u32),
-        new_name: &str,
-        renames: &BTreeMap<u32, BTreeMap<String, String>>,
-    ) -> String {
-        self.owner_binding_if_follows(closure_ctx, owner_names, (owner, slot), new_name, renames)
-            .unwrap_or_else(|| decided_owner_var(closure_ctx, owner, slot))
-    }
-
-    // `owner_binding`'s stamped binding, when every reference follows it.
-    pub(super) fn owner_binding_if_follows(
-        &self,
-        closure_ctx: &ClosureContext,
-        owner_names: &OwnerSlotNames,
-        (owner, slot): (u32, u32),
-        new_name: &str,
-        renames: &BTreeMap<u32, BTreeMap<String, String>>,
-    ) -> Option<String> {
-        let key = crate::ir::SlotRef { owner, slot };
-        let owner_fn = closure_ctx.scope_function(owner);
-        let renamed = |f: u32, n: &str| {
-            n == new_name
-                || renames.get(&f).and_then(|m| m.get(n)).map(String::as_str) == Some(new_name)
-        };
-        let stamped_follow = || {
-            self.stamped
-                .get(&key)
-                .into_iter()
-                .flatten()
-                .filter(|(f, _)| *f != owner_fn)
-                .all(|(f, n)| *f != IN_CLASS && renamed(*f, n))
-        };
-        let unstamped_follow = |var: &str| {
-            self.unstamped.get(var).into_iter().flatten().all(|&f| {
-                f != IN_CLASS
-                    && (f == owner_fn
-                        || !closure_ctx.ancestors_of(f).contains(&owner_fn)
-                        || renamed(f, var))
-            })
-        };
-        // A name that only spells a constant the slot once held (`_undefined`,
-        // `_null`) is no name to give the owner's binding: two slots of one
-        // owner that both start out `undefined` would bind the same name.
-        if is_constant_spelling(new_name) {
-            return None;
-        }
-        match stamped_owner_var(owner_names, key) {
-            Some(var) if stamped_follow() && unstamped_follow(&var) => Some(var),
-            _ => None,
         }
     }
 }
@@ -932,8 +785,6 @@ fn apply_object_key_literals(
     let fids: Vec<u32> = all_ir.keys().copied().collect();
     // (owner, slot) -> unique key, or None if ambiguous
     let mut slot_keys: BTreeMap<(u32, u32), Option<String>> = BTreeMap::new();
-    // (func, var) -> key, for the rename in that function
-    let mut var_keys: BTreeMap<(u32, String), String> = BTreeMap::new();
     // Same-function `{ login: arg0 }` / Parameter
     let mut direct_params: Vec<(u32, u32, String)> = Vec::new();
 
@@ -980,7 +831,6 @@ fn apply_object_key_literals(
                     }
                     _ => {}
                 }
-                var_keys.insert((*fid, var), hit.key);
             }
         }
     }
@@ -994,10 +844,12 @@ fn apply_object_key_literals(
     // closures reading `obj`, which nothing bound any more.
     let stamped = stamped_slot_refs(all_ir);
     let mut names: BTreeMap<u32, std::collections::HashSet<String>> = BTreeMap::new();
-    let mut readers: BTreeMap<(u32, u32), Vec<Reader>> = BTreeMap::new();
+    // A slot with two keys, or refused, keeps its name everywhere. Renamed in the
+    // owner alone, `root.punycode = x; module.exports = x` printed the local as
+    // `exports = {...}`, over the module's own, with its closures still reading `obj`.
     for ((owner, slot), key) in slot_keys.iter_mut() {
         let Some(k) = key.as_ref() else { continue };
-        match slot_readers(
+        if !slot_readers(
             all_ir,
             closure_ctx,
             &stamped,
@@ -1005,98 +857,41 @@ fn apply_object_key_literals(
             (*owner, *slot),
             k,
         ) {
-            Some(r) => {
-                readers.insert((*owner, *slot), r);
-            }
-            None => {
-                *key = None;
-            }
+            *key = None;
         }
     }
-    // A slot with two keys, or refused, keeps its name everywhere. Renamed in the
-    // owner alone, `root.punycode = x; module.exports = x` printed the local as
-    // `exports = {...}`, over the module's own, with its closures still reading `obj`.
-    var_keys.retain(|(fid, var), _| {
-        resolve_var_to_slot(*fid, var, closure_ctx)
-            .is_none_or(|s| matches!(slot_keys.get(&s), Some(Some(_))))
-    });
 
-    let mut total = 0;
-    let mut per_func: BTreeMap<u32, BTreeMap<String, String>> = BTreeMap::new();
-    let mut by_stamp: BTreeMap<u32, Vec<(crate::ir::SlotRef, String)>> = BTreeMap::new();
+    // Each keyed slot is renamed where its stamp is, in every body, and in
+    // the context (IDENTITY_PLAN.md A3 step 5a).
+    let mut renames: Vec<(crate::ir::SlotRef, String)> = Vec::new();
     for ((owner, slot), key) in &slot_keys {
         let Some(key) = key else { continue };
-        for r in readers.get(&(*owner, *slot)).into_iter().flatten() {
-            if r.by_stamp {
-                let s = crate::ir::SlotRef {
-                    owner: *owner,
-                    slot: *slot,
-                };
-                by_stamp.entry(r.func).or_default().push((s, key.clone()));
-            } else {
-                per_func
-                    .entry(r.func)
-                    .or_default()
-                    .entry(r.old.clone())
-                    .or_insert_with(|| key.clone());
-            }
-        }
         if let Some(idx) =
             param_index_stored_in_slot(*owner, *slot, closure_ctx, all_ir, param_names)
         {
             fill_param_name(param_names, *owner, idx, key);
         }
-        per_func
-            .entry(*owner)
-            .or_default()
-            .entry(decided_owner_var(closure_ctx, *owner, *slot))
-            .or_insert_with(|| key.clone());
-        if let Some(info) = closure_ctx.function_closures.get(owner) {
-            if let Some(ClosureSlotValue::Variable(v)) = info.slots.get(slot) {
-                if is_renamable_from_object_key(v) {
-                    per_func
-                        .entry(*owner)
-                        .or_default()
-                        .entry(v.clone())
-                        .or_insert_with(|| key.clone());
-                }
-            }
-        }
-        closure_ctx.update_slot_variable(*owner, *slot, key.clone());
+        renames.push((
+            crate::ir::SlotRef {
+                owner: *owner,
+                slot: *slot,
+            },
+            key.clone(),
+        ));
     }
-    for ((fid, var), key) in var_keys {
-        per_func.entry(fid).or_default().entry(var).or_insert(key);
-    }
-
-    for (fid, slots) in &by_stamp {
-        if let Some(stmts) = all_ir.get_mut(fid) {
-            total += slots.len();
-            rename_stamped(stmts, slots);
-        }
-    }
-    let mut keys: Vec<u32> = per_func.keys().copied().collect();
-    keys.sort();
-    for fid in keys {
-        let renames = &per_func[&fid];
-        if let Some(stmts) = all_ir.get_mut(&fid) {
-            total += renames.len();
-            crate::analysis::naming::rename_variables_in_stmts(stmts, renames);
-        }
-    }
-    total
+    let done =
+        crate::analysis::closure::rename::rename_slots(all_ir, closure_ctx, &renames, param_names);
+    log::debug!(
+        target: "slots",
+        "object keys renamed {} slots ({} references), refused {}",
+        done.slots.len(),
+        done.refs,
+        done.refused.len()
+    );
+    done.refs
 }
 
-// A body other than the owner's that reads a slot, and the name it reads it
-// by. When the body also uses that name for another variable, only the
-// references stamped with the slot are renamed (`by_stamp`): a module's `obj`
-// read beside a closure's own `obj`.
-struct Reader {
-    func: u32,
-    old: String,
-    by_stamp: bool,
-}
-
-// The bodies other than the owner's that read the slot, when each can take
+// Whether every body other than the owner's that reads the slot can take
 // `key`: none is a class method (no per-function rename reaches one), none
 // reads that name unstamped without writing it (a read that may mean the slot
 // or not), and neither they nor the bodies between them and the owner already
@@ -1108,18 +903,17 @@ fn slot_readers(
     names: &mut BTreeMap<u32, std::collections::HashSet<String>>,
     (owner, slot): (u32, u32),
     key: &str,
-) -> Option<Vec<Reader>> {
+) -> bool {
     let owner_fn = closure_ctx.scope_function(owner);
     let this = crate::ir::SlotRef { owner, slot };
     let refs = stamped.get(&this);
-    let mut out = Vec::new();
     let mut bodies = std::collections::BTreeSet::new();
     for (f, old) in refs.into_iter().flatten() {
         if *f == owner_fn {
             continue;
         }
         if *f == IN_CLASS {
-            return None;
+            return false;
         }
         let others: Vec<Option<crate::ir::SlotRef>> = all_ir
             .get(f)
@@ -1132,14 +926,7 @@ fn slot_readers(
             })
             .unwrap_or_default();
         if others.contains(&None) && !writes_unstamped(&all_ir[f], old) {
-            return None;
-        }
-        if old != key {
-            out.push(Reader {
-                func: *f,
-                old: old.clone(),
-                by_stamp: !others.is_empty(),
-            });
+            return false;
         }
         bodies.insert(*f);
         let mut seen = std::collections::HashSet::from([*f]);
@@ -1160,7 +947,7 @@ fn slot_readers(
                 .or_insert_with(|| all_ir.get(f).map(|s| names_in(s)).unwrap_or_default())
                 .contains(key)
     });
-    (!clash).then_some(out)
+    !clash
 }
 
 // Whether `stmts` assign `name` unstamped: a local of the body's own, which an
@@ -1187,43 +974,6 @@ fn writes_unstamped(stmts: &[Statement], name: &str) -> bool {
         w.visit_statement(s);
     }
     w.1
-}
-
-// Rename each reference stamped with one of `slots` to its new name.
-fn rename_stamped(stmts: &mut [Statement], slots: &[(crate::ir::SlotRef, String)]) {
-    use crate::ir::MutVisitor;
-    struct R<'a>(&'a [(crate::ir::SlotRef, String)]);
-    impl R<'_> {
-        fn rename(&self, v: &mut crate::ir::Var) {
-            if let Some((_, new)) = self.0.iter().find(|(s, _)| v.slot == Some(*s)) {
-                v.name = new.clone();
-            }
-        }
-    }
-    impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.rename(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.rename(v);
-            }
-            self.walk_assign_target(t);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.rename(v);
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut r = R(slots);
-    for s in stmts {
-        r.visit_statement(s);
-    }
 }
 
 #[derive(Default)]
@@ -1593,7 +1343,10 @@ mod tests {
         all_ir.insert(
             1,
             vec![Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable("closure_0".into())),
+                target: AssignTarget::Binding(Binding::Variable(crate::ir::Var::with_slot(
+                    "closure_0",
+                    Some(crate::ir::SlotRef { owner: 1, slot: 0 }),
+                ))),
                 value: Expression::Value(Value::Parameter(0)),
             }],
         );
@@ -1601,7 +1354,13 @@ mod tests {
             2,
             vec![Statement::Return(Some(object_with(
                 "login",
-                var("closure_1_0"),
+                // Stamped, as every reference is by W10.
+                Expression::Value(Value::Binding(Binding::Variable(
+                    crate::ir::Var::with_slot(
+                        "closure_1_0",
+                        Some(crate::ir::SlotRef { owner: 1, slot: 0 }),
+                    ),
+                ))),
             )))],
         );
 

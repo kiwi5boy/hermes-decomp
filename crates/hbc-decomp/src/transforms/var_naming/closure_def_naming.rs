@@ -11,7 +11,11 @@ use super::closure_definitions::{collect_existing_names, make_unique_name};
 // at what value is assigned to `closure_N` in the function body.
 //
 // Returns the total number of variables renamed across all functions.
-pub fn rename_closures_from_definitions(all_ir: &mut BTreeMap<u32, Vec<Statement>>) -> usize {
+pub fn rename_closures_from_definitions(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: Option<&mut crate::analysis::ClosureContext>,
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> usize {
     use crate::ir::SlotRef;
     use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -111,6 +115,20 @@ pub fn rename_closures_from_definitions(all_ir: &mut BTreeMap<u32, Vec<Statement
             names_in.get_mut(f).unwrap().insert(name.clone());
         }
         chosen.insert(*slot, name);
+    }
+    // With the context, each slot is renamed by its stamps and the context
+    // with it (IDENTITY_PLAN.md A3 step 5a).
+    if let Some(ctx) = ctx {
+        let renames: Vec<(SlotRef, String)> = chosen.into_iter().collect();
+        let done = crate::analysis::closure::rename::rename_slots(all_ir, ctx, &renames, params);
+        log::debug!(
+            target: "slots",
+            "definition naming renamed {} slots ({} references), refused {}",
+            done.slots.len(),
+            done.refs,
+            done.refused.len()
+        );
+        return total + done.refs;
     }
     let mut per_body: BTreeMap<u32, BTreeMap<SlotRef, String>> = BTreeMap::new();
     for (slot, name) in &chosen {

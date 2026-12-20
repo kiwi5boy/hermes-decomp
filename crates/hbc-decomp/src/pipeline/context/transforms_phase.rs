@@ -200,11 +200,8 @@ impl PipelineContext {
                 ctx,
                 &mut global_analysis.param_names,
             );
-            let inherited = transforms::inherit_ancestor_closure_names(
-                all_ir,
-                ctx,
-                &global_analysis.param_names,
-            );
+            let inherited =
+                transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
             if renamed > 0 || inherited > 0 {
                 log::debug!(
                     "[pipeline] post-reconstruct object-key naming: {renamed} closures, {inherited} inherited"

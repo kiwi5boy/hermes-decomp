@@ -1158,6 +1158,33 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   W10/W11's gate, ancestor inherit and the declaration pass), which regressed only because a
   rename reached some bodies and not others. Acceptance: I1 and I2 not rising per commit;
   `resolveThenable` and `genMethod` correct.
+  **Done in part (2026-12-20).** `analysis::closure::rename::rename_slots` renames a slot where
+  its stamp is, in every body, and in the context with it, and refuses a name another variable
+  holds where the slot is seen: another slot, a local or parameter of a reader or of a body
+  between, a declared function, or an enclosing slot the name would shadow. The owner's own
+  local or parameter is an alias, no refusal, only when the slot is stored from it (a slot
+  holding `arg0` took the name of the local `instrumentPageLoad = arg0.instrumentPageLoad`
+  beside it, and the two printed as one); a parameter counts that way only from W11f
+  (`params_settled`), since before it W11f gives the name up on the parameter instead. Through
+  it: W10 and its object-key half, W11's definition naming, W11b (inherit: a slot every body
+  still calls by a placeholder takes the context's real name) and W11c (sync: a slot under two
+  names takes the owner's real name, else the most used real one, else the owner's placeholder;
+  a reader's own placeholder variable in the way moves to a fresh name). W16f and the deep loop
+  use the same inherit. `ancestor_inherit` and `capture_sync` are gone but for
+  `is_inheritable` and `names_in`; `baked_captures` keeps two readers (W10's fallback for a name
+  with no stamp, `strip_this`). Side fixes the moves exposed: a slot some body already calls by
+  a real name keeps it in W10 (renamed after its placeholder readers, the factory's `require`
+  became `_require` and imports stopped resolving); a name made of a slot's constant (`_null6`)
+  is weak, like `obj`; IPA no longer names a parameter after a constant slot's placeholder
+  (`_setReadyState(c7)`). Identity at codegen, HEAD -> now: Equinox I1 475 -> 223, I2 281 ->
+  224, I3 14 -> 12; CoachRX 233 I1 945 -> 43, I2 639 -> 557, I3 107 -> 91; Expensify I1 1139 ->
+  142, I2 1025 -> 931, I3 84 -> 77. At the end of naming I1 is 45 / 39 / 50. Imports unchanged
+  but one Equinox module, whose local `obj` the spelling rename used to merge into its
+  `exports` slot: it now prints `const obj = {…}; exports = obj` and reads `require("Request")`
+  five times instead of hoisting it. `genMethod`'s slot 1 is `index` in the owner and its
+  readers (was `let closure_1 = index` beside readers' `index`). Discord not measured. Left:
+  the context-only renames (metro W5/W7b `propagate_module_names_to_closures`, W9's IPA and
+  Metro-role refresh, W12's `separate_slots_from_reused_locals`), and C10's experiment.
 - **5a2 — the late renamers by identity** (was K4.6b). K4.3 found I1 at 828 at the end of
   naming and 2,294 at codegen (Equinox): the stages after naming made two thirds of the I1
   violations. The renamers there work per body and by text (W13's inliner,

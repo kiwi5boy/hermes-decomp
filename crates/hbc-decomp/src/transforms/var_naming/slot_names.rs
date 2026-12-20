@@ -1,0 +1,251 @@
+// Ancestor inherit and capture sync by identity (IDENTITY_PLAN.md A3 step 5a,
+// K4.5.3 and K4.5.4).
+//
+// Both passes matched a capture to its slot through the bake record
+// (`baked_captures`) and renamed it by spelling, body by body: the reader took
+// the ancestor's name, then the owner was made to follow, then the readers
+// were synced to the owner. Each step could reach some bodies and not others.
+// With every reference stamped, a slot's references are known outright, so
+// both are one decision per slot, applied by `rename_slots` in every body at
+// once:
+//
+// - inherit: a slot that every body still calls by a placeholder takes the
+//   name the context has for it, when that is a real name;
+// - sync: a slot called by more than one name takes the owner's real name,
+//   else the real name most of its references use, else the owner's
+//   placeholder (a reader's `closure_1_40` is the owner's `closure_40`).
+//
+// A name another variable holds where the slot is seen is refused, and the
+// slot keeps its names.
+
+use crate::analysis::closure::rename::rename_slots;
+use crate::analysis::ClosureContext;
+use crate::ir::{Identity, SlotRef, Statement};
+use std::collections::{BTreeMap, HashMap};
+
+// A name that says nothing about the slot: a placeholder, or the type or
+// constant fallback a naming pass gives an unnamed slot.
+fn is_placeholder(name: &str) -> bool {
+    crate::ir::placeholder::is_slot_placeholder(name)
+        || crate::ir::placeholder::has_prefix(name)
+        || matches!(
+            name.trim_end_matches(|c: char| c.is_ascii_digit()),
+            "_null" | "_undefined" | "_true" | "_false"
+        )
+}
+
+// Each slot's spellings: across all bodies, and in the body that holds it.
+struct Spellings {
+    all: BTreeMap<SlotRef, BTreeMap<String, u32>>,
+    home: HashMap<SlotRef, BTreeMap<String, u32>>,
+    read_elsewhere: HashMap<SlotRef, bool>,
+}
+
+fn spellings(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) -> Spellings {
+    let mut out = Spellings {
+        all: BTreeMap::new(),
+        home: HashMap::new(),
+        read_elsewhere: HashMap::new(),
+    };
+    for (&fid, stmts) in all_ir {
+        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
+            let Some(s) = s else { continue };
+            *out.all
+                .entry(s)
+                .or_default()
+                .entry(n.to_string())
+                .or_default() += 1;
+            if ctx.scope_function(s.owner) == fid {
+                *out.home
+                    .entry(s)
+                    .or_default()
+                    .entry(n.to_string())
+                    .or_default() += 1;
+            } else {
+                out.read_elsewhere.insert(s, true);
+            }
+        }
+    }
+    out
+}
+
+fn most_used_real(names: &BTreeMap<String, u32>) -> Option<&String> {
+    names
+        .iter()
+        .filter(|(n, _)| !is_placeholder(n))
+        .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+        .map(|(n, _)| n)
+}
+
+fn most_used(names: &BTreeMap<String, u32>) -> Option<&String> {
+    names
+        .iter()
+        .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+        .map(|(n, _)| n)
+}
+
+// A slot every body calls by a placeholder, read from a body other than its
+// owner's, takes the context's name for it when that is a real name.
+pub fn inherit_slot_names(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> usize {
+    let sp = spellings(all_ir, ctx);
+    let mut renames: Vec<(SlotRef, String)> = Vec::new();
+    let mut infos: HashMap<u32, crate::analysis::ClosureInfo> = HashMap::new();
+    for (slot, names) in &sp.all {
+        if !sp.read_elsewhere.contains_key(slot) || !names.keys().all(|n| is_placeholder(n)) {
+            continue;
+        }
+        let info = infos
+            .entry(slot.owner)
+            .or_insert_with(|| ctx.get_closure_info_for(slot.owner));
+        let name = info.get_slot_name(slot.slot);
+        if super::ancestor_inherit::is_inheritable(&name)
+            && !is_placeholder(&name)
+            && !names.contains_key(&name)
+        {
+            renames.push((*slot, name));
+        }
+    }
+    let done = rename_slots(all_ir, ctx, &renames, params);
+    log::debug!(
+        target: "slots",
+        "inherit by identity: {} slots ({} references), refused {}",
+        done.slots.len(),
+        done.refs,
+        done.refused.len()
+    );
+    done.refs
+}
+
+// A slot called by more than one name takes one: the owner's real name, else
+// the real name most of its references use.
+pub fn sync_slot_names(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> usize {
+    let sp = spellings(all_ir, ctx);
+    let mut renames: Vec<(SlotRef, String)> = Vec::new();
+    for (slot, names) in &sp.all {
+        if names.len() < 2 {
+            continue;
+        }
+        let home = sp.home.get(slot);
+        let chosen = home
+            .and_then(most_used_real)
+            .or_else(|| most_used_real(names))
+            .or_else(|| home.and_then(most_used));
+        if let Some(n) = chosen {
+            renames.push((*slot, n.clone()));
+        }
+    }
+    let mut done = rename_slots(all_ir, ctx, &renames, params);
+    // Refused where the reader's own variable holds the name, and that name is
+    // a placeholder: the variable is the one to move, to a fresh name, and the
+    // slot takes the name after all. Kept apart, the capture stayed
+    // `closure_2_2`, which nothing declares, beside a catch variable that took
+    // the owner's placeholder (`setErr` captured, `[err, closure_2] =
+    // useState(null)` in the owner).
+    let wanted: HashMap<SlotRef, String> = renames.into_iter().collect();
+    let mut moved = 0;
+    let mut retry: Vec<(SlotRef, String)> = Vec::new();
+    let mut kept = 0;
+    for (slot, body) in std::mem::take(&mut done.refused) {
+        let Some(name) = wanted.get(&slot) else {
+            continue;
+        };
+        if !is_placeholder(name) || ctx.scope_function(slot.owner) == body {
+            kept += 1;
+            continue;
+        }
+        let others = crate::analysis::closure::rename::others_named(
+            all_ir,
+            body,
+            name,
+            Identity::Slot(slot),
+        );
+        if others.is_empty() || others.iter().any(Option::is_none) {
+            kept += 1;
+            continue;
+        }
+        let mut taken = crate::analysis::closure::rename::names_in_bodies(all_ir, [&body]);
+        let fresh = super::closure_definitions::make_unique_name(name, &mut taken);
+        for other in others.into_iter().flatten() {
+            match other {
+                Identity::Local(l) => {
+                    moved += crate::analysis::closure::rename::rename_local(all_ir, l, &fresh);
+                }
+                Identity::Slot(t) => {
+                    moved += rename_slots(all_ir, ctx, &[(t, fresh.clone())], params).refs;
+                }
+            }
+        }
+        retry.push((slot, name.clone()));
+    }
+    let again = rename_slots(all_ir, ctx, &retry, params);
+    log::debug!(
+        target: "slots",
+        "capture sync by identity: {} slots ({} references), refused {}; {} after moving {} references of the reader's own",
+        done.slots.len(),
+        done.refs,
+        kept + again.refused.len(),
+        again.slots.len(),
+        moved
+    );
+    done.refs + again.refs + moved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{AssignTarget, Binding, Expression, Value, Var};
+
+    fn slot_var(name: &str) -> Var {
+        Var::with_slot(name, Some(SlotRef { owner: 1, slot: 0 }))
+    }
+
+    // Function 1 stores its parameter in slot 0; function 2 reads the slot
+    // by the parameter's name. `local` is a further statement for the owner.
+    fn owner_and_reader(local: Option<Statement>) -> BTreeMap<u32, Vec<Statement>> {
+        let mut owner = vec![Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(slot_var("closure_0"))),
+            value: Expression::Value(Value::Parameter(0)),
+        }];
+        owner.extend(local);
+        let reader = vec![Statement::Expr(Expression::Value(Value::Binding(
+            Binding::Variable(slot_var("filterBy")),
+        )))];
+        BTreeMap::from([(1, owner), (2, reader)])
+    }
+
+    fn sync(all_ir: &mut BTreeMap<u32, Vec<Statement>>) -> usize {
+        let mut ctx = ClosureContext::default();
+        ctx.parent_function.insert(2, 1);
+        let params = BTreeMap::from([(1, vec![Some("filterBy".to_string())])]);
+        sync_slot_names(all_ir, &mut ctx, &params)
+    }
+
+    // The owner's placeholder follows its readers' name; the parameter the
+    // slot holds is an alias, and its store prints as `filterBy = filterBy`.
+    #[test]
+    fn the_owner_takes_the_name_its_readers_use() {
+        let mut all_ir = owner_and_reader(None);
+        assert_eq!(sync(&mut all_ir), 1);
+        assert_eq!(all_ir[&1][0].to_string(), "filterBy = arg0;");
+    }
+
+    // Another variable of the name in the owner's body: the slot keeps both.
+    #[test]
+    fn the_owner_keeps_its_binding_when_the_name_is_taken() {
+        let local = Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(Var::new("filterBy"))),
+            value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
+        };
+        let mut all_ir = owner_and_reader(Some(local));
+        assert_eq!(sync(&mut all_ir), 0);
+        assert_eq!(all_ir[&1][0].to_string(), "closure_0 = arg0;");
+    }
+}

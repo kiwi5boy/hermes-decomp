@@ -65,6 +65,12 @@ pub struct ClosureContext {
     // resolves it from this record once the owner has named the slot.
     #[serde(default)]
     pub baked_captures: BTreeMap<u32, BTreeMap<String, (u32, u32)>>,
+    // Parameter names are final (set at W11f, which drops a parameter name a
+    // variable of the body already holds). Before, a slot may take its owner's
+    // parameter's name and W11f then gives the name up on the parameter; after,
+    // `rename::rename_slots` refuses it unless the slot copies that parameter.
+    #[serde(default)]
+    pub params_settled: bool,
     // function -> (baked name -> the scope W6 stamped it with), IDENTITY_PLAN.md
     // A1b3: the owner, recorded, where `slot_owner` would walk the chain from
     // the level again.

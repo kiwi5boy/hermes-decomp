@@ -239,7 +239,11 @@ impl PipelineContext {
         crate::analysis::closure::identity::report_ir("after W10", all_ir, closure_ctx.as_ref());
 
         // STAGE W11: Definition-site closure naming
-        let def_renames = transforms::rename_closures_from_definitions(all_ir);
+        let def_renames = transforms::rename_closures_from_definitions(
+            all_ir,
+            closure_ctx.as_mut(),
+            &global_analysis.param_names,
+        );
         if def_renames > 0 {
             log::debug!("[pipeline] closure definition naming: {def_renames} variables renamed");
         }
@@ -270,19 +274,19 @@ impl PipelineContext {
         // so a descendant capture inside a `.then()`/`.catch()` callback inherits the
         // real name instead of staying `closure_1_9` / `closure_1_5`.
         let t = std::time::Instant::now();
-        if let Some(ctx) = closure_ctx.as_ref() {
-            let inherited = transforms::inherit_ancestor_closure_names(
-                all_ir,
-                ctx,
-                &global_analysis.param_names,
-            );
+        if let Some(ctx) = closure_ctx.as_mut() {
+            // A slot no body names yet takes the context's name, by its
+            // stamps (IDENTITY_PLAN.md A3 step 5a, K4.5.3).
+            let inherited =
+                transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
             log::debug!(
                 "[pipeline] ancestor closure inherit: {inherited} references renamed ({:.2?})",
                 t.elapsed()
             );
             // STAGE W11c: every capture takes the name its owner binds now.
             let t = std::time::Instant::now();
-            let synced = transforms::sync_capture_names(all_ir, ctx);
+            // One name per slot, the owner's where it has one (K4.5.4).
+            let synced = transforms::sync_slot_names(all_ir, ctx, &global_analysis.param_names);
             log::debug!(
                 "[pipeline] capture sync: {synced} references renamed ({:.2?})",
                 t.elapsed()
@@ -353,11 +357,8 @@ impl PipelineContext {
                     );
                     // A slot that was Unknown / argN becomes inheritable once IPA has
                     // named it, so re-run the inherit pass each round (Piste 2).
-                    renamed += transforms::inherit_ancestor_closure_names(
-                        all_ir,
-                        ctx,
-                        &global_analysis.param_names,
-                    );
+                    renamed +=
+                        transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
                 }
                 if added == 0 && renamed == 0 {
                     break;
@@ -387,6 +388,9 @@ impl PipelineContext {
             if let Some(body) = all_ir.get(fid) {
                 crate::pipeline::clear_param_names_taken_by_locals(*fid, names, body);
             }
+        }
+        if let Some(ctx) = closure_ctx.as_mut() {
+            ctx.params_settled = true;
         }
         crate::analysis::closure::identity::report_ir(
             "end of naming",

@@ -85,7 +85,7 @@ pub use ssa::transform_to_ssa;
 pub use ternary_returns::optimize_ternary_returns;
 pub use var_kind::promote_const_bindings;
 pub use var_naming::{
-    infer_variable_names, inherit_ancestor_closure_names, rename_closure_variables,
-    rename_closure_variables_cross_function, rename_closures_from_definitions, sync_capture_names,
+    infer_variable_names, inherit_slot_names, rename_closure_variables,
+    rename_closure_variables_cross_function, rename_closures_from_definitions, sync_slot_names,
 };
 pub use worklet_source::collect_worklet_sources;

@@ -1,12 +1,13 @@
 mod analysis;
-mod capture_sync;
-pub use capture_sync::sync_capture_names;
 mod ancestor_inherit;
+mod capture_sync;
 mod closure_def_naming;
 mod closure_definitions;
 mod closure_inference;
 mod closure_usage;
 mod renaming;
+mod slot_names;
+pub use slot_names::{inherit_slot_names, sync_slot_names};
 mod state;
 mod suggestions;
 
@@ -14,7 +15,6 @@ use crate::ir::Statement;
 use state::VariableNamer;
 
 use analysis::analyze_stmt;
-pub use ancestor_inherit::inherit_ancestor_closure_names;
 pub use closure_def_naming::rename_closures_from_definitions;
 pub use closure_definitions::{rename_closure_variables, rename_closure_variables_cross_function};
 
