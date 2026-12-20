@@ -388,7 +388,18 @@ fn strip_redundant_async_helper_expr(
 // names go into `originals`: an HBC >= 97 machine that later fails to lift
 // puts them back (`collapse_generator_wrappers`), since an `async function`
 // is only right once the machine reads as awaits.
-pub(super) type Unwrapped = BTreeMap<u32, (Vec<Statement>, Option<Vec<Option<String>>>)>;
+pub(super) type Unwrapped = BTreeMap<u32, Original>;
+
+// A wrapper's own body and parameter names, from before W15 put the innermost
+// body in its place, and the scopes W15 re-owned to it doing so: the body's
+// function and the block scopes it built (`rehome_block_scopes`), each with
+// the function it belonged to. Restoring the body hands them back.
+pub(super) struct Original {
+    pub body: Vec<Statement>,
+    pub params: Option<Vec<Option<String>>>,
+    pub from: u32,
+    pub rehomed: Vec<u32>,
+}
 
 pub(super) fn unwrap_async_wrappers(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
@@ -417,8 +428,30 @@ pub(super) fn unwrap_async_wrappers(
 
         // Step 3: Copy body's IR to the wrapper function
         if let Some(body_stmts) = all_ir.get(&body_id).cloned() {
+            // The body names its own function's slots, and the block scopes
+            // it builds, by their stamps. Moved into the wrapper they are the
+            // wrapper's now (IDENTITY_PLAN.md A3 step 4a): the function's scope
+            // and its blocks are held by the wrapper (`block_function`), so
+            // the slots are its own and in reach of every closure the body
+            // creates. Not parked, unlike a collapsed machine's scope
+            // (`adopt_collapsed_machines`): the body declares its own variables
+            // as it did in its own function, where parked slots would be bound
+            // up front under every name they ever had (`bind_parked_slots`).
+            let mut rehomed = Vec::new();
+            if body_id != wrapper_id {
+                rehomed = closure_ctx.rehome_block_scopes(body_id, wrapper_id);
+                closure_ctx.block_function.insert(body_id, wrapper_id);
+            }
             if let Some(own) = all_ir.insert(wrapper_id, body_stmts) {
-                originals.insert(wrapper_id, (own, param_names.get(&wrapper_id).cloned()));
+                originals.insert(
+                    wrapper_id,
+                    Original {
+                        body: own,
+                        params: param_names.get(&wrapper_id).cloned(),
+                        from: body_id,
+                        rehomed,
+                    },
+                );
             }
             crate::analysis::closure::stamps::replaced_by(wrapper_id, body_id);
         }

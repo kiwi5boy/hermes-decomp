@@ -1021,7 +1021,9 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   in the reach check's `new`, is against `from`'s last counts; `stamps::restored(to)` puts
   `to`'s own back where `keep_raw_machines` restores a W15 original. Measured (`--no-cache`,
   `slots=debug`), dropped is 0 at every checkpoint from W14 to W16h on Equinox, CoachRX 233
-  and Expensify. Out of reach:
+  and Expensify, but for 2 at W16a2 on Expensify (corrected 2026-12-20, the first read skipped
+  that checkpoint): F86208's `sum5`, `sum6`, from `fold_guarded_loops`, whose `for` init
+  rebuilds an assigned loop variable from its name (`name: var.into()`). Out of reach:
   - Equinox (v96): 11 from W15, as before, no other move.
   - Expensify (v98): 0 throughout.
   - CoachRX 233 (v99), not measured before: W15 4,088 new (v99 async unwraps; W15 re-owns
@@ -1049,6 +1051,24 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   W15, so it may lose what W16 to W16a3 did to it (inferred): diff a restored body against the
   same body run through those stages, and fix if they differ. The W16c chain's droppers are
   fixed with step 2.0's.
+  **Done (2026-12-20).** W15 re-owns the unwrapped body's function scope and the block scopes
+  it builds to the wrapper (`block_function`, `rehome_block_scopes`), and records them in the
+  wrapper's `async_detection::Original`; `keep_raw_machines` hands them back when it restores
+  the wrapper's own body. Not parked, unlike the plan's first idea: parked, `bind_parked_slots`
+  bound every name the slots ever had at the top of the wrapper (`let c4; let c5;`, and `let
+  self; self = this` for `const self = this`), where the body already declares its own as it
+  did in its own function. Out of reach is now 0 at every checkpoint from W14 to W16h on
+  Equinox (was 11), CoachRX 233 (was 4,847: the collapse's and W16c's were the same scopes,
+  read from the machine's body once it sat in the wrapper), Expensify and Discord; dropped is
+  unchanged (0, but for W16a2's 2 on Expensify above). One output change, on the fixtures only
+  (`param_slot`): a named async IIFE is now declared and called (`async function
+  fireSurveyAction(...) {...}` ... `fireSurveyAction("open", null)`), which is W16g's rule for a
+  named IIFE (`a_named_iife_in_one_function_is_declared_there`); its stamp check had refused it
+  because the body's slots were out of reach. The restored body: `catch_up_w16` runs W16's
+  per-body passes (`post_ipa_body`, now shared with W16), W16a2's and W16a3's on it; it changes
+  no restored body on CoachRX 233, Expensify or Discord (`W16b restored 0 bodies W16-W16a3
+  would change`), so the inferred loss does not happen today, and the catch-up keeps it so.
+  `restore_inlined_constructors` is left out of it (it needs every class).
 - **4b — the async parameter and its slot copy are two identities.** W15's `url` case: the
   wrapper's parameter and the slot it is copied into are told apart by identity, so the
   slot's `let` cannot redeclare the parameter. Measured by the I2 rows on async wrappers.

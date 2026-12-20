@@ -533,11 +533,29 @@ impl PipelineContext {
         // A function W15 unwrapped is not the machine's wrapper: its body was
         // a copy of the wrapper's, and it gets its own back (`spawnAsync(…)`)
         // before anything is moved to the wrapper proper.
+        let mut caught_up = 0usize;
         for &(fid, inner) in raw {
-            if let Some((own, params)) = async_originals.get(&fid) {
-                all_ir.insert(fid, own.clone());
+            if let Some(original) = async_originals.get(&fid) {
+                // Kept aside at W15, the body missed W16 to W16a3.
+                let body = catch_up_w16(original.body.clone());
+                if body != original.body {
+                    caught_up += 1;
+                    log::trace!(target: "slots", "F{fid}: restored body changed by W16-W16a3");
+                }
+                all_ir.insert(fid, body);
                 crate::analysis::closure::stamps::restored(fid);
-                match params {
+                // The scopes W15 re-owned go back to the function whose
+                // body this was not.
+                if original.from != fid {
+                    closure_ctx.block_function.remove(&original.from);
+                    for &id in &original.rehomed {
+                        closure_ctx.block_function.insert(id, original.from);
+                        closure_ctx
+                            .block_index
+                            .retain(|&(f, _), v| !(f == fid && *v == id));
+                    }
+                }
+                match &original.params {
                     Some(p) => param_names.insert(fid, p.clone()),
                     None => param_names.remove(&fid),
                 };
@@ -545,6 +563,9 @@ impl PipelineContext {
                 closure_ctx.generator_functions.remove(&inner);
                 closure_ctx.async_functions.remove(&inner);
             }
+        }
+        if !raw.is_empty() {
+            log::debug!(target: "slots", "W16b restored {caught_up} bodies W16-W16a3 would change");
         }
         // The environment a machine builds on its first step is parked in its
         // wrapper's slot and lives as long as the generator: its slots (a loop
@@ -1338,37 +1359,43 @@ impl PipelineContext {
     }
 
     pub(super) fn apply_post_ipa_transforms(all_ir: &mut BTreeMap<u32, Vec<Statement>>) {
-        // Rename reserved JS keywords used as variable names (default → _default)
         for stmts in all_ir.values_mut() {
-            transforms::rename_reserved_words(stmts);
-        }
-
-        // Fold incremental object/array construction into literals
-        for stmts in all_ir.values_mut() {
-            transforms::fold_slot_index_fills(stmts);
-            let old = std::mem::take(stmts);
-            *stmts = transforms::fold_object_literals(old);
-            let old = std::mem::take(stmts);
-            *stmts = transforms::fold_array_literals(old);
-        }
-
-        // Spread calls the register-level pass could not see (W16).
-        for stmts in all_ir.values_mut() {
-            transforms::fold_named_spreads(stmts);
-        }
-
-        // Simplify Babel arguments-to-array copy pattern
-        for stmts in all_ir.values_mut() {
-            let old = std::mem::take(stmts);
-            *stmts = transforms::simplify_arguments_copy(old);
-        }
-
-        // The Hermes builtins nothing above rebuilt, as the JavaScript they stand
-        // for (rest, spread, apply, tagged templates, object checks).
-        for stmts in all_ir.values_mut() {
-            transforms::lower_hermes_builtins(stmts);
+            post_ipa_body(stmts);
         }
     }
+}
+
+// The per-body passes of W16 (see STAGE W16), each body on its own.
+fn post_ipa_body(stmts: &mut Vec<Statement>) {
+    // Rename reserved JS keywords used as variable names (default → _default)
+    transforms::rename_reserved_words(stmts);
+    // Fold incremental object/array construction into literals
+    transforms::fold_slot_index_fills(stmts);
+    let old = std::mem::take(stmts);
+    *stmts = transforms::fold_object_literals(old);
+    let old = std::mem::take(stmts);
+    *stmts = transforms::fold_array_literals(old);
+    // Spread calls the register-level pass could not see (W16).
+    transforms::fold_named_spreads(stmts);
+    // Simplify Babel arguments-to-array copy pattern
+    let old = std::mem::take(stmts);
+    *stmts = transforms::simplify_arguments_copy(old);
+    // The Hermes builtins nothing above rebuilt, as the JavaScript they stand
+    // for (rest, spread, apply, tagged templates, object checks).
+    transforms::lower_hermes_builtins(stmts);
+}
+
+// What W16 to W16a3 do to one body, for a body that missed them: the
+// wrapper's own body W15 kept aside, put back by `keep_raw_machines` after
+// those stages ran (IDENTITY_PLAN.md A3 step 4a). W16's
+// `restore_inlined_constructors` is left out: it needs every class in the
+// program, and a restored wrapper only hands its arguments to `spawnAsync`.
+fn catch_up_w16(stmts: Vec<Statement>) -> Vec<Statement> {
+    let mut stmts = stmts;
+    post_ipa_body(&mut stmts);
+    let stmts = transforms::convert_while_true_loops(stmts);
+    let stmts = transforms::fold_guarded_loops(stmts);
+    transforms::reconstruct_jsx(stmts)
 }
 
 // After a collapse the machine's body is the wrapper's, but its variables are
