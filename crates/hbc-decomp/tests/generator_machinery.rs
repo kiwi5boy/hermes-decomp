@@ -73,7 +73,7 @@ fn generator_machinery_output_is_unchanged() {
     let mut changed = Vec::new();
     for &(dir, case) in CASES {
         let got = decompile(&fixtures.join(dir).join(format!("{case}.hbc"))).replace('\r', "");
-        let snapshot = snapshots.join(format!("{case}.decompiled.js"));
+        let snapshot = snapshots.join(format!("{case}.snapshot.js"));
         if bless {
             std::fs::create_dir_all(&snapshots).unwrap();
             std::fs::write(&snapshot, &got).unwrap();

@@ -114,6 +114,8 @@ paper/
 !/crates/hbc-decomp-cli/tests/fixtures/*.hbc
 # The environment-model fixtures (tests/env_model.rs), a few KB each.
 !/crates/hbc-decomp/tests/fixtures/env/*.hbc
+# The generator machinery fixtures (tests/generator_machinery.rs).
+!/crates/hbc-decomp/tests/fixtures/machinery/*.hbc
 *.bundle
 *.hasm
 *.apk
