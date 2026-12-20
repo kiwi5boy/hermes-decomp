@@ -2169,6 +2169,13 @@ fn essential(stmts: &[Statement]) -> Vec<Statement> {
 // another, already propagated, calls `closure_2_0.push`. A copy holds until its
 // register, or the binding it copies, is written. Nested bodies are left alone.
 fn forward_copies(stmts: &[Statement]) -> Vec<Statement> {
+    forward_copies_from(stmts, HashMap::new())
+}
+
+// The same, starting from the copies `map` holds. An `if` reads them in its
+// test and in each branch, which starts where the `if` is; a loop's body does
+// not (its next round starts past the writes of the last).
+fn forward_copies_from(stmts: &[Statement], mut map: HashMap<u32, Expression>) -> Vec<Statement> {
     use crate::ir::MutVisitor;
     struct Subst<'m>(&'m HashMap<u32, Expression>);
     impl MutVisitor for Subst<'_> {
@@ -2183,11 +2190,20 @@ fn forward_copies(stmts: &[Statement]) -> Vec<Statement> {
             uncall(e);
         }
     }
-    let mut map: HashMap<u32, Expression> = HashMap::new();
     let mut out = Vec::with_capacity(stmts.len());
     for s in stmts {
         let mut s = s.clone();
         match &mut s {
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } => {
+                Subst(&map).visit_expression(condition);
+                *then_body = forward_copies_from(then_body, map.clone());
+                *else_body = forward_copies_from(else_body, map.clone());
+                map.clear();
+            }
             Statement::Assign { target, value } => {
                 Subst(&map).visit_expression(value);
                 if !matches!(target, AssignTarget::Binding(_)) {
@@ -2535,9 +2551,17 @@ fn read_from_slots(mut stmts: Vec<Statement>, kept: &HashMap<u32, Binding>) -> V
     stmts
 }
 
-fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) -> Vec<Statement> {
+// `kept` gathers, for each `try` folded with the copy after it, the registers
+// that copy read for slots: the `.return` sides and the `return`s inside the
+// `try` the lifter took copies off may read them the same way.
+fn fold_in(
+    mut list: Vec<Statement>,
+    folded: &mut Vec<String>,
+    kepts: &mut Vec<HashMap<u32, Binding>>,
+    body: BodyPrint,
+) -> Vec<Statement> {
     for s in &mut list {
-        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, body));
+        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, kepts, body));
     }
     let mut i = 0;
     while i < list.len() {
@@ -2585,6 +2609,9 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) 
                         *finally_body = code;
                     }
                     folded.push(want);
+                    if !kept.is_empty() {
+                        kepts.push(kept);
+                    }
                 }
             } else if let Statement::TryCatch {
                 try_body,
@@ -2685,7 +2712,8 @@ pub fn fold_finally(
     if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
-    let mut out = fold_in(stmts, &mut folded, body);
+    let mut kepts = Vec::new();
+    let mut out = fold_in(stmts, &mut folded, &mut kepts, body);
     for copy in copies {
         let copy = essential(copy);
         let want = canon(&copy, body);
@@ -2698,7 +2726,24 @@ pub fn fold_finally(
     }
     for copy in copies {
         let copy = essential(copy);
-        if !folded.contains(&canon(&copy, body)) && !closes_iterators(&copy, &out) {
+        // A side inside nested `try`/`finally`s runs each finally in turn,
+        // innermost first: a run of folded finallys, one after the other.
+        let one = |run: &[Statement]| {
+            let run = essential(run);
+            !run.is_empty()
+                && (folded.contains(&canon(&run, body))
+                    || kepts.iter().any(|k| {
+                        let read = essential(&read_from_slots(run.clone(), k));
+                        folded.contains(&canon(&read, body))
+                    }))
+        };
+        let mut ends = vec![false; copy.len() + 1];
+        ends[0] = true;
+        for j in 1..=copy.len() {
+            ends[j] = (0..j).any(|i| ends[i] && one(&copy[i..j]));
+        }
+        let matched = !copy.is_empty() && ends[copy.len()];
+        if !matched && !closes_iterators(&copy, &out) {
             if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
                 log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
                     folded.len(), folded.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join("\n---\n"));
@@ -2854,9 +2899,16 @@ fn returns(list: &[Statement]) -> bool {
 // iterators the body steps with `it.next()`; the loop the body prints closes
 // them the same way once it reads as a `for...of`.
 fn closes_iterators(copy: &[Statement], body: &[Statement]) -> bool {
+    !copy.is_empty() && leading_closes(copy, body) == copy.len()
+}
+
+// How many of a `.return` side's first statements close such iterators: a
+// side inside a `for...of` inside a `try`/`finally` closes the loop's iterator
+// and then runs the finally.
+fn leading_closes(copy: &[Statement], body: &[Statement]) -> usize {
     let closed: Vec<&Expression> = copy
         .iter()
-        .map(|s| match s {
+        .map_while(|s| match s {
             Statement::Expr(Expression::Call { callee, arguments }) if arguments.is_empty() => {
                 match callee.as_ref() {
                     Expression::Member {
@@ -2869,11 +2921,7 @@ fn closes_iterators(copy: &[Statement], body: &[Statement]) -> bool {
             }
             _ => None,
         })
-        .collect::<Option<_>>()
-        .unwrap_or_default();
-    if closed.is_empty() {
-        return false;
-    }
+        .collect();
     struct Steps<'e> {
         of: &'e Expression,
         found: bool,
@@ -2893,13 +2941,16 @@ fn closes_iterators(copy: &[Statement], body: &[Statement]) -> bool {
             self.walk_expression(e);
         }
     }
-    closed.into_iter().all(|of| {
-        let mut steps = Steps { of, found: false };
-        for s in body {
-            steps.visit_statement(s);
-        }
-        steps.found
-    })
+    closed
+        .into_iter()
+        .take_while(|of| {
+            let mut steps = Steps { of, found: false };
+            for s in body {
+                steps.visit_statement(s);
+            }
+            steps.found
+        })
+        .count()
 }
 
 // --- the census: this reading against the lifter's (G1's exit) ---

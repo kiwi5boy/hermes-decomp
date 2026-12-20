@@ -224,34 +224,45 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
     }
     // The last load of `r` on the way to the `yield` the side resumes, through
     // blocks with one way in: a constant or a parameter, or nothing known.
-    let before = |r: u32, from: BlockId| -> Option<Expression> {
-        let mut at = from;
-        for _ in 0..16 {
-            let b = cfg.get(at)?;
-            for s in b.statements.iter().rev() {
-                if let Statement::Assign {
-                    target: AssignTarget::Binding(Binding::Register(t)),
-                    value,
-                } = s
-                {
-                    if *t == r {
-                        return matches!(
-                            value,
-                            Expression::Value(
-                                Value::Constant(_) | Value::Parameter(_) | Value::Global
-                            )
-                        )
-                        .then(|| value.clone());
+    // A register copied from another (`Mov r3, r0`) reads through to that
+    // one's load, at the copy. Where paths join, every way in must agree.
+    fn before(cfg: &CFG, r: u32, at: BlockId, budget: &mut u32) -> Option<Expression> {
+        if *budget == 0 {
+            return None;
+        }
+        *budget -= 1;
+        let b = cfg.get(at)?;
+        let mut r = r;
+        for s in b.statements.iter().rev() {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(t)),
+                value,
+            } = s
+            {
+                if *t != r {
+                    continue;
+                }
+                match value {
+                    Expression::Value(Value::Constant(_) | Value::Parameter(_) | Value::Global) => {
+                        return Some(value.clone())
                     }
+                    Expression::Value(Value::Binding(Binding::Register(src))) => r = *src,
+                    _ => return None,
                 }
             }
-            match cfg.predecessors(at).as_slice() {
-                [p] => at = *p,
-                _ => return None,
-            }
         }
-        None
-    };
+        let preds = cfg.predecessors(at);
+        let mut found: Option<Expression> = None;
+        for p in preds.iter().filter(|&&p| p != at) {
+            let v = before(cfg, r, *p, budget)?;
+            if found.as_ref().is_some_and(|f| *f != v) {
+                return None;
+            }
+            found = Some(v);
+        }
+        found
+    }
+    let before = |r: u32, from: BlockId| before(cfg, r, from, &mut 32);
     struct Subst<'m> {
         loads: &'m BTreeMap<u32, Option<Expression>>,
         // Registers written on the side, each write numbered afresh as the
@@ -283,53 +294,104 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
     }
     let unreadable = || vec![Statement::Comment(".return side not read".into())];
     let mut copies = Vec::new();
-    'sides: for &(side, yielded) in sides {
-        let mut out: Vec<Statement> = Vec::new();
-        let mut defined: BTreeMap<u32, u32> = BTreeMap::new();
-        let mut at = side;
-        for _ in 0..32 {
-            let Some(b) = cfg.get(at) else {
-                break;
-            };
-            for s in &b.statements {
-                if matches!(s, Statement::Comment(_)) {
+    for &(side, yielded) in sides {
+        let back = |r: u32| before(r, yielded);
+        let copy = side_region(cfg, side).map(|mut region| {
+            // Each write numbered afresh, in block order, reads after it
+            // renamed to match.
+            let mut defined: BTreeMap<u32, u32> = BTreeMap::new();
+            let mut n = 0;
+            let ids: Vec<BlockId> = region.block_ids().collect();
+            for id in ids {
+                let Some(b) = region.get_mut(id) else {
                     continue;
-                }
-                let mut s = s.clone();
-                let back = |r: u32| before(r, yielded);
-                let mut subst = Subst {
-                    loads: &loads,
-                    defined: &defined,
-                    before: &back,
                 };
-                match &mut s {
-                    Statement::Assign {
-                        target: AssignTarget::Binding(Binding::Register(r)),
-                        value,
-                    } => {
-                        subst.visit_expression(value);
-                        let n = FRESH + out.len() as u32;
-                        defined.insert(*r, n);
-                        *r = n;
+                for s in b.statements.iter_mut() {
+                    let mut subst = Subst {
+                        loads: &loads,
+                        defined: &defined,
+                        before: &back,
+                    };
+                    match s {
+                        Statement::Assign {
+                            target: AssignTarget::Binding(Binding::Register(r)),
+                            value,
+                        } => {
+                            subst.visit_expression(value);
+                            defined.insert(*r, FRESH + n);
+                            *r = FRESH + n;
+                            n += 1;
+                        }
+                        other => subst.visit_statement(other),
                     }
-                    other => subst.visit_statement(other),
                 }
-                out.push(s);
-            }
-            match &b.terminator {
-                Terminator::Jump(t) => at = *t,
-                Terminator::Return(_) => {
-                    if !out.is_empty() {
-                        copies.push(out);
+                if let Terminator::Branch { condition, .. } = &mut b.terminator {
+                    Subst {
+                        loads: &loads,
+                        defined: &defined,
+                        before: &back,
                     }
-                    continue 'sides;
+                    .visit_expression(condition);
                 }
-                _ => break,
             }
+            region
+        });
+        let copy = copy.and_then(|region| {
+            let mut out = crate::analysis::structure::probe(|| {
+                crate::analysis::StructureAnalysis::analyze(&region)
+                    .root
+                    .to_statements(&region)
+            });
+            matches!(out.pop(), Some(Statement::Return(None))).then_some(out)
+        });
+        match copy {
+            Some(out) if out.iter().all(|s| matches!(s, Statement::Comment(_))) => {}
+            Some(out) => copies.push(out),
+            None => copies.push(unreadable()),
         }
-        copies.push(unreadable());
     }
     copies
+}
+
+// The blocks a `.return` side runs, on their own: no `yield`, no throw, one
+// `return` they all reach, made `return;`, comments gone. None otherwise.
+fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
+    struct Yields(bool);
+    impl<'a> crate::ir::Visitor<'a> for Yields {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= matches!(e, Expression::Yield { .. } | Expression::Await(_));
+            self.walk_expression(e);
+        }
+    }
+    let mut region = cfg.clone();
+    region.entry = side;
+    region.exception_handlers.clear();
+    region.retain_reachable();
+    if region.block_count() > 32 {
+        return None;
+    }
+    let mut returns = 0;
+    let ids: Vec<BlockId> = region.block_ids().collect();
+    for id in ids {
+        let b = region.get_mut(id)?;
+        b.statements.retain(|s| !matches!(s, Statement::Comment(_)));
+        let mut y = Yields(false);
+        for s in &b.statements {
+            crate::ir::Visitor::visit_statement(&mut y, s);
+        }
+        if y.0 {
+            return None;
+        }
+        match &b.terminator {
+            Terminator::Jump(_) | Terminator::Branch { .. } => {}
+            Terminator::Return(_) => {
+                returns += 1;
+                b.set_terminator(Terminator::Return(None));
+            }
+            _ => return None,
+        }
+    }
+    (returns == 1).then_some(region)
 }
 
 // Where a test of ResumeGenerator's "return requested" flag goes when it is

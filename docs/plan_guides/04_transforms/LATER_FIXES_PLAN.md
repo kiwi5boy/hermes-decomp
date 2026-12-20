@@ -218,8 +218,24 @@ where two exits reach code already printed (v98 `run` x4 in one function); and a
 - **`gen_try_catch_finally` (v98) — passed already** (lifted by the G3b "several ways out" work). What remained of
   "a `.return` side runs something else" was a catch that cannot throw: hermesc gives it no catch-and-rethrow, only the
   copies after the `try` and at the end of the catch. `fold_caught` folds those (`gen_caught_finally`). Discord 5 → 3
-  such refusals. The 3 left have a `return` inside the `try` printed without its copy (the structurer reached the copy
-  after the `try` by a `return`), a structuring problem first.
+  such refusals.
+- **The 3 left (2026-12-20): Discord 24 → 23.** Not a structuring problem: the bare `return`s inside the `try` are the
+  lifter's own, their copies handed to `fold_finally`. What failed was the comparison:
+  - The `return`s' copies read the registers the copy after the `try` reads, where the folded finally reads the
+    slots they were stored to. They now read through `kept_in_slots` as that copy does (Discord F140387;
+    `gen_finally_early_return`, also v96, where a `Mov` of a parameter and a join on the way to the `yield` are now
+    read through).
+  - A side inside nested `try`/`finally`s runs both, inner first: a copy matches as a run of folded finallys
+    (`gen_nested_finally`). On v96 a side whose finally branches is now structured on its own, as v98's are, and
+    register copies read through into an `if`'s test and branches. Expensify raw 11 → 10.
+  - **Still raw: F147365.** Not nested after all: its `.return` side's copy is the finally (`ref.current = false`)
+    followed by the code after the enclosing `if` (`track(...)`, `onClose?.()`), which a `.return()` should never
+    run, and the tree prints the `try`'s normal exit as `return` past that code. Reading the side runs on through a
+    block it shares with the normal exit; the side reading (`finally_side`) is where to look.
+  - **Still raw: F155695, F155437**, a `for...of` inside a `try`/`finally`: the side closes the iterator, then runs the
+    finally. Taking the close as the loop's own is right only once the loop prints as a `for...of`, and a lifted
+    machine's loop does not yet (it prints the iterator protocol, its catch calling `it.return()` unguarded), so
+    they stay raw. The same loop on v96 skips the finally on `.return()` (pre-existing). That `for...of` is next.
 
 ## No plan needed here
 
