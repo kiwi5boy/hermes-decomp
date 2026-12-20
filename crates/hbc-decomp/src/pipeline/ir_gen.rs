@@ -135,7 +135,8 @@ pub fn generate_ir(
             }
         }
     }
-    let statements = statements_from_cfg(&cfg, &inputs, &[])?;
+    // A v96 generator's `.return` sides: the `finally` copies (L3).
+    let statements = statements_from_cfg(&cfg, &inputs, &cfg.finally_copies)?;
     checkpoint(function_id, "after F4", &statements);
     Ok(statements)
 }

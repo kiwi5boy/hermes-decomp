@@ -34,7 +34,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("lang_destructuring", 96, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
     ("lang_destructuring", 98, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
     ("lang_destructuring", 99, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
-    ("lang_iterators", 96, "other: the run never ends and exhausts memory (for-of with an early break over an iterable with `return`)"),
     ("lang_object_literals", 98, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
     ("lang_object_literals", 99, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
     ("inlined_recursive", 98, "env: `optional` is created by each creator and by itself; one declaration serves every creation and cannot read each one's `pattern` (the level model's `closure_1_0` is undeclared)"),

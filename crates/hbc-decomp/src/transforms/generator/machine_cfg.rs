@@ -2150,7 +2150,7 @@ fn essential(stmts: &[Statement]) -> Vec<Statement> {
             })
             .collect()
     }
-    let mut out = stmts.to_vec();
+    let mut out = forward_copies(stmts);
     loop {
         let mut regs = Regs::default();
         for s in &out {
@@ -2162,6 +2162,155 @@ fn essential(stmts: &[Statement]) -> Vec<Statement> {
         }
         out = next;
     }
+}
+
+// A straight run's register copies of a constant, a binding or a parameter read where they
+// are used: one copy of a finally loads `r4 = closure_2_0` and calls `r4.push`,
+// another, already propagated, calls `closure_2_0.push`. A copy holds until its
+// register, or the binding it copies, is written. Nested bodies are left alone.
+fn forward_copies(stmts: &[Statement]) -> Vec<Statement> {
+    use crate::ir::MutVisitor;
+    struct Subst<'m>(&'m HashMap<u32, Expression>);
+    impl MutVisitor for Subst<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if let Some(v) = self.0.get(r) {
+                    *e = v.clone();
+                    return;
+                }
+            }
+            self.walk_expression(e);
+            uncall(e);
+        }
+    }
+    let mut map: HashMap<u32, Expression> = HashMap::new();
+    let mut out = Vec::with_capacity(stmts.len());
+    for s in stmts {
+        let mut s = s.clone();
+        match &mut s {
+            Statement::Assign { target, value } => {
+                Subst(&map).visit_expression(value);
+                if !matches!(target, AssignTarget::Binding(_)) {
+                    Subst(&map).walk_assign_target(target);
+                }
+                match target {
+                    AssignTarget::Binding(Binding::Register(r)) => {
+                        let r = *r;
+                        map.remove(&r);
+                        map.retain(|_, v| {
+                            !matches!(v, Expression::Value(Value::Binding(Binding::Register(x))) if *x == r)
+                        });
+                        if matches!(
+                            value,
+                            Expression::Value(
+                                Value::Constant(_) | Value::Binding(_) | Value::Parameter(_)
+                            )
+                        ) {
+                            map.insert(r, value.clone());
+                        }
+                    }
+                    AssignTarget::Binding(b) => {
+                        let b = b.clone();
+                        map.retain(
+                            |_, v| !matches!(v, Expression::Value(Value::Binding(x)) if *x == b),
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            Statement::Expr(e) | Statement::Throw(e) | Statement::Return(Some(e)) => {
+                Subst(&map).visit_expression(e);
+            }
+            _ => map.clear(),
+        }
+        out.push(s);
+    }
+    out
+}
+
+// `f.call(t, ..)` is the call `f(..)` with `this` t, as a later pass prints it.
+fn uncall(e: &mut Expression) {
+    if let Expression::Call { callee, arguments } = e {
+        if let Expression::Member {
+            object,
+            property: crate::ir::PropertyKey::Ident(p),
+            optional: false,
+        } = callee.as_ref()
+        {
+            if p == "call" && arguments.len() >= 2 && arguments[0] == **object {
+                let f = object.as_ref().clone();
+                arguments.remove(0);
+                **callee = f;
+            }
+        }
+    }
+}
+
+// For comparing two copies only: a register holding a read with no effect of
+// its own (a value, or a property read of one) read where it is used, and the
+// load then dropped. The body's passes inline `globalThis.log` where a
+// `.return` side's copy kept it in registers. Never for code that prints: a
+// property can change between the load and the use.
+fn read_through(stmts: &[Statement]) -> Vec<Statement> {
+    fn pure(e: &Expression) -> bool {
+        match e {
+            Expression::Value(_) => true,
+            Expression::Member {
+                object,
+                property: crate::ir::PropertyKey::Ident(_),
+                ..
+            } => pure(object),
+            _ => false,
+        }
+    }
+    struct Subst<'m>(&'m HashMap<u32, Expression>);
+    impl MutVisitor for Subst<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if let Some(v) = self.0.get(r) {
+                    *e = v.clone();
+                    return;
+                }
+            }
+            self.walk_expression(e);
+            uncall(e);
+        }
+    }
+    let mut map: HashMap<u32, Expression> = HashMap::new();
+    let mut out = Vec::with_capacity(stmts.len());
+    for s in stmts {
+        let mut s = s.clone();
+        let mut held = None;
+        match &mut s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } => {
+                Subst(&map).visit_expression(value);
+                let r = *r;
+                map.retain(|k, v| {
+                    let mut reads = Regs::default();
+                    reads.visit_expression(v);
+                    *k != r && !reads.read.contains(&r)
+                });
+                if pure(value) {
+                    held = Some((r, value.clone()));
+                }
+            }
+            other => {
+                Subst(&map).visit_statement(other);
+                if !matches!(other, Statement::Assign { .. } | Statement::Expr(_)) {
+                    map.clear();
+                }
+            }
+        }
+        if let Some((r, v)) = held {
+            map.insert(r, v);
+        } else {
+            out.push(s);
+        }
+    }
+    out
 }
 
 // What a closure's compiled body is, to tell two copies of one function from
@@ -2220,7 +2369,7 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
         }
     }
     let mut number = Number(HashMap::new(), body);
-    let mut copy = stmts.to_vec();
+    let mut copy = read_through(stmts);
     for s in &mut copy {
         number.visit_statement(s);
     }
@@ -2401,13 +2550,16 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) 
             } if finally_body.is_empty() => rethrown(p, catch_body),
             _ => None,
         };
-        if let Some(code) = code.map(|c| essential(&c)).filter(|c| !c.is_empty()) {
+        if let Some(code) = code
+            .map(|c| essential(&c))
+            .filter(|c| !read_through(c).is_empty())
+        {
             let want = canon(&code, body);
             let kept = kept_in_slots(&list[..i], &list[i]);
             // The copy on the way out of the `try`, right after it.
             let len = (1..list.len() - i).find(|&n| {
                 let e = read_from_slots(essential(&list[i + 1..i + 1 + n]), &kept);
-                e.len() == code.len() && canon(&e, body) == want
+                canon(&e, body) == want
             });
             if let Some(n) = len {
                 let mut defined = Regs::default();
@@ -2421,16 +2573,37 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) 
                 if defined.defined.is_disjoint(&later.read) {
                     list.drain(i + 1..i + 1 + n);
                     if let Statement::TryCatch {
+                        try_body,
                         catch_param,
                         catch_body,
                         finally_body,
-                        ..
                     } = &mut list[i]
                     {
+                        strip_returns(try_body, &want, body);
                         *catch_param = None;
                         catch_body.clear();
                         *finally_body = code;
                     }
+                    folded.push(want);
+                }
+            } else if let Statement::TryCatch {
+                try_body,
+                catch_param,
+                catch_body,
+                finally_body,
+            } = &mut list[i]
+            {
+                // The copy on the way out inside the `try` itself (v96: the
+                // structurer runs the `try` on past it), or at the end of a
+                // `catch` the `try` ends in. What follows the copy is past the
+                // `try`.
+                if let Some(after) = cut_inner(try_body, &want, body) {
+                    strip_returns(try_body, &want, body);
+                    *catch_param = None;
+                    catch_body.clear();
+                    *finally_body = code;
+                    let at = i + 1;
+                    list.splice(at..at, after);
                     folded.push(want);
                 }
             }
@@ -2438,6 +2611,61 @@ fn fold_in(mut list: Vec<Statement>, folded: &mut Vec<String>, body: BodyPrint) 
         i += 1;
     }
     list
+}
+
+// The `finally` copy (its canonical form `want`) inside a `try` body, the way out of it: its last
+// run there (the source's own statements in the `try` come before it), with
+// nothing it defines read after it; or else, where the body ends in a `try`
+// whose own body cannot run on past it, the same at the end of that `catch`.
+// Cuts the copy and what follows it out of the body, and returns what followed:
+// it is past the `try`. A `return` alone stays where it was, inside: it runs
+// the `finally` first all the same.
+fn cut_inner(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<Vec<Statement>> {
+    let len = list.len();
+    for k in (0..len).rev() {
+        let Some(n) = (1..=len - k).find(|&n| {
+            let e = essential(&list[k..k + n]);
+            canon(&e, body) == want
+        }) else {
+            continue;
+        };
+        let mut defined = Regs::default();
+        for s in &list[k..k + n] {
+            defined.visit_statement(s);
+        }
+        let mut later = Regs::default();
+        for s in &list[k + n..] {
+            later.visit_statement(s);
+        }
+        if !defined.defined.is_disjoint(&later.read) {
+            return None;
+        }
+        let mut after = list.split_off(k + n);
+        list.truncate(k);
+        if matches!(
+            after.as_slice(),
+            [Statement::Return(_) | Statement::Throw(_)]
+        ) {
+            list.append(&mut after);
+        }
+        return Some(after);
+    }
+    match list.last_mut() {
+        Some(Statement::TryCatch {
+            try_body,
+            catch_param: Some(_),
+            catch_body,
+            finally_body,
+        }) if finally_body.is_empty()
+            && matches!(
+                try_body.last(),
+                Some(Statement::Return(_) | Statement::Throw(_))
+            ) =>
+        {
+            cut_inner(catch_body, want, body)
+        }
+        _ => None,
+    }
 }
 
 // `hermesc` lowers `try { B } finally { F }` in a generator to a catch that runs F
@@ -2457,7 +2685,17 @@ pub fn fold_finally(
     if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
-    let out = fold_in(stmts, &mut folded, body);
+    let mut out = fold_in(stmts, &mut folded, body);
+    for copy in copies {
+        let copy = essential(copy);
+        let want = canon(&copy, body);
+        if !folded.contains(&want)
+            && !read_through(&copy).is_empty()
+            && fold_caught(&mut out, &copy, &want, body)
+        {
+            folded.push(want);
+        }
+    }
     for copy in copies {
         let copy = essential(copy);
         if !folded.contains(&canon(&copy, body)) && !closes_iterators(&copy, &out) {
@@ -2469,6 +2707,145 @@ pub fn fold_finally(
         }
     }
     Ok(out)
+}
+
+// `try { B } catch (e) { C } finally { F }` whose catch cannot throw: hermesc
+// gives it no catch-and-rethrow, only the copies of F, after the `try` and at
+// the end of C (before the `return` C ends in, or after the `try` too where C
+// runs on). F, one `.return` side's copy, folds to a `finally` there, where B
+// has no `return` of its own (that would run its own copy of F first) and C
+// none but its last. Whether it folded.
+fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: BodyPrint) -> bool {
+    for s in list.iter_mut() {
+        let mut done = false;
+        crate::ir::map_nested_bodies_mut(s, |mut b| {
+            if !done {
+                done = fold_caught(&mut b, code, want, body);
+            }
+            b
+        });
+        if done {
+            return true;
+        }
+    }
+    let matches = |run: &[Statement]| {
+        let e = essential(run);
+        canon(&e, body) == want
+    };
+    let reads_after = |run: &[Statement], rest: &[Statement]| {
+        let mut defined = Regs::default();
+        for s in run {
+            defined.visit_statement(s);
+        }
+        let mut later = Regs::default();
+        for s in rest {
+            later.visit_statement(s);
+        }
+        !defined.defined.is_disjoint(&later.read)
+    };
+    for i in 0..list.len() {
+        let Statement::TryCatch {
+            try_body,
+            catch_param: Some(_),
+            catch_body,
+            finally_body,
+        } = &list[i]
+        else {
+            continue;
+        };
+        if !finally_body.is_empty() || returns(try_body) {
+            continue;
+        }
+        let ends = matches!(catch_body.last(), Some(Statement::Return(_)));
+        let tail = &catch_body[..catch_body.len() - usize::from(ends)];
+        if returns(tail) {
+            continue;
+        }
+        // The copy at the end of the catch, unless the catch runs on.
+        let in_catch = if ends {
+            match (0..tail.len()).rev().find(|&k| matches(&tail[k..])) {
+                Some(k) if !reads_after(&tail[k..], &catch_body[tail.len()..]) => Some(k),
+                _ => continue,
+            }
+        } else {
+            None
+        };
+        // The copy after the `try`, unless neither B nor C runs on past it.
+        let rest = &list[i + 1..];
+        let falls = !matches!(try_body.last(), Some(Statement::Throw(_))) || !ends;
+        let after = if falls {
+            match (1..=rest.len()).find(|&n| matches(&rest[..n])) {
+                Some(n) if !reads_after(&rest[..n], &rest[n..]) => n,
+                _ => continue,
+            }
+        } else {
+            0
+        };
+        list.drain(i + 1..i + 1 + after);
+        if let Statement::TryCatch {
+            catch_body,
+            finally_body,
+            ..
+        } = &mut list[i]
+        {
+            if let Some(k) = in_catch {
+                let end = catch_body.len() - 1;
+                catch_body.drain(k..end);
+            }
+            *finally_body = code.to_vec();
+        }
+        return true;
+    }
+    false
+}
+
+// A `return` inside a `try` with a `finally` runs it first: hermesc puts a copy of
+// F before each one, which the `finally` now stands for. Cuts each such copy,
+// nested bodies too, where the `return` reads nothing it defines.
+fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) {
+    for s in list.iter_mut() {
+        crate::ir::map_nested_bodies_mut(s, |mut b| {
+            strip_returns(&mut b, want, body);
+            b
+        });
+    }
+    let mut j = list.len();
+    while j > 0 {
+        j -= 1;
+        if !matches!(list[j], Statement::Return(_)) {
+            continue;
+        }
+        let found = (0..j).rev().find(|&k| {
+            let e = essential(&list[k..j]);
+            canon(&e, body) == want
+        });
+        let Some(k) = found else {
+            continue;
+        };
+        let mut defined = Regs::default();
+        for s in &list[k..j] {
+            defined.visit_statement(s);
+        }
+        let mut later = Regs::default();
+        later.visit_statement(&list[j]);
+        if defined.defined.is_disjoint(&later.read) {
+            list.drain(k..j);
+            j = k;
+        }
+    }
+}
+
+// Whether a `return` is anywhere in the list, nested bodies too.
+fn returns(list: &[Statement]) -> bool {
+    list.iter().any(|s| {
+        let mut found = matches!(s, Statement::Return(_));
+        let mut s = s.clone();
+        crate::ir::map_nested_bodies_mut(&mut s, |b| {
+            found |= returns(&b);
+            b
+        });
+        found
+    })
 }
 
 // A `.return` side inside a `for...of` closes the loop's iterator: hermesc's

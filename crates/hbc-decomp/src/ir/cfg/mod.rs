@@ -55,6 +55,9 @@ pub struct CFG {
     next_id: u32,
     pub exception_handlers: Vec<CfgExceptionHandler>,
     pub offset_to_block: BTreeMap<u32, BlockId>,
+    // v96 generators: what each `.return` side cut off a resume runs, the
+    // copies of a `finally` that `fold_finally` checks against (L3).
+    pub finally_copies: Vec<Vec<Statement>>,
 }
 
 impl CFG {
@@ -69,6 +72,7 @@ impl CFG {
             next_id: 1,
             exception_handlers: Vec::new(),
             offset_to_block: BTreeMap::new(),
+            finally_copies: Vec::new(),
         }
     }
 

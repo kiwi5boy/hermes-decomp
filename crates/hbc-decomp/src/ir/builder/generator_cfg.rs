@@ -80,6 +80,7 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     }
 
     // Transform each yield block
+    let mut sides: Vec<(BlockId, BlockId)> = Vec::new();
     for (block_id, yield_value, resume_offset) in yield_blocks {
         let resume_block = match offset_to_block.get(&resume_offset) {
             Some(&bid) => bid,
@@ -137,10 +138,16 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
             // If the terminator is a Branch checking the "is completed" flag,
             // redirect to just the "not completed" (continue) path
             if let Some(next) = not_returned(&resume_block_data.terminator) {
+                let returned = resume_block_data
+                    .successors()
+                    .into_iter()
+                    .find(|&b| b != next);
                 resume_block_data.set_terminator(Terminator::Jump(next));
+                sides.extend(returned.map(|r| (r, block_id)));
             }
         }
     }
+    cfg.finally_copies = finally_copies(cfg, &sides);
 
     // Clean up the StartGenerator comment and initial resume check
     // The entry block typically has: StartGenerator, arg setup, ResumeGenerator, Branch
@@ -180,6 +187,149 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
         // lifted loops alone read can go.
         super::yield_star::drop_unread_loads(cfg);
     }
+}
+
+// What each `.return` side runs before it returns the value sent in: the
+// copies of the `finally`s around that `yield`, for `fold_finally`. Nothing for
+// a side that only returns. hermesc hoists constants and parameter copies to
+// the entry, so a register every write of which loads the same one reads as
+// that (and `globalThis` likewise). A side that is not one straight run to a `return` (a branch in the
+// `finally`, a `yield` in it) gives a copy no `finally` matches, so the
+// function keeps its catch-and-rethrow rather than fold half its sides.
+// Where the registers of a `.return` side's copy are numbered from: past any
+// the body uses.
+const FRESH: u32 = 1 << 24;
+
+fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>> {
+    use crate::ir::{MutVisitor, Value};
+    let mut loads: BTreeMap<u32, Option<Expression>> = BTreeMap::new();
+    for b in cfg.blocks() {
+        for s in &b.statements {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } = s
+            {
+                let v = matches!(
+                    value,
+                    Expression::Value(Value::Constant(_) | Value::Parameter(_) | Value::Global)
+                )
+                .then(|| value.clone());
+                let e = loads.entry(*r).or_insert_with(|| v.clone());
+                if *e != v {
+                    *e = None;
+                }
+            }
+        }
+    }
+    // The last load of `r` on the way to the `yield` the side resumes, through
+    // blocks with one way in: a constant or a parameter, or nothing known.
+    let before = |r: u32, from: BlockId| -> Option<Expression> {
+        let mut at = from;
+        for _ in 0..16 {
+            let b = cfg.get(at)?;
+            for s in b.statements.iter().rev() {
+                if let Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(t)),
+                    value,
+                } = s
+                {
+                    if *t == r {
+                        return matches!(
+                            value,
+                            Expression::Value(
+                                Value::Constant(_) | Value::Parameter(_) | Value::Global
+                            )
+                        )
+                        .then(|| value.clone());
+                    }
+                }
+            }
+            match cfg.predecessors(at).as_slice() {
+                [p] => at = *p,
+                _ => return None,
+            }
+        }
+        None
+    };
+    struct Subst<'m> {
+        loads: &'m BTreeMap<u32, Option<Expression>>,
+        // Registers written on the side, each write numbered afresh as the
+        // SSA'd body has it: two copies differ in reuse, not in what they do.
+        defined: &'m BTreeMap<u32, u32>,
+        before: &'m dyn Fn(u32) -> Option<Expression>,
+    }
+    impl MutVisitor for Subst<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if let Some(&n) = self.defined.get(r) {
+                    *r = n;
+                    return;
+                } else {
+                    if let Some(v) = self
+                        .loads
+                        .get(r)
+                        .cloned()
+                        .flatten()
+                        .or_else(|| (self.before)(*r))
+                    {
+                        *e = v;
+                        return;
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let unreadable = || vec![Statement::Comment(".return side not read".into())];
+    let mut copies = Vec::new();
+    'sides: for &(side, yielded) in sides {
+        let mut out: Vec<Statement> = Vec::new();
+        let mut defined: BTreeMap<u32, u32> = BTreeMap::new();
+        let mut at = side;
+        for _ in 0..32 {
+            let Some(b) = cfg.get(at) else {
+                break;
+            };
+            for s in &b.statements {
+                if matches!(s, Statement::Comment(_)) {
+                    continue;
+                }
+                let mut s = s.clone();
+                let back = |r: u32| before(r, yielded);
+                let mut subst = Subst {
+                    loads: &loads,
+                    defined: &defined,
+                    before: &back,
+                };
+                match &mut s {
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(r)),
+                        value,
+                    } => {
+                        subst.visit_expression(value);
+                        let n = FRESH + out.len() as u32;
+                        defined.insert(*r, n);
+                        *r = n;
+                    }
+                    other => subst.visit_statement(other),
+                }
+                out.push(s);
+            }
+            match &b.terminator {
+                Terminator::Jump(t) => at = *t,
+                Terminator::Return(_) => {
+                    if !out.is_empty() {
+                        copies.push(out);
+                    }
+                    continue 'sides;
+                }
+                _ => break,
+            }
+        }
+        copies.push(unreadable());
+    }
+    copies
 }
 
 // Where a test of ResumeGenerator's "return requested" flag goes when it is

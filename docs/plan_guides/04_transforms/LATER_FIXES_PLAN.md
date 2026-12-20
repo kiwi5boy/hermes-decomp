@@ -165,30 +165,21 @@ is a hoisting bug and gets its own snippet. If none remain, close the item.
   reference (`undeclared.mjs --per-module --show`) was matched against its line: none is a range read. The undeclared
   `tmpN` that remain are other reads of the same common names, not this shape.
 
-## L3. v96 generator `finally`
+## L3. v96 generator `finally` — done (2026-12-19)
 
-```js
-function* g() { try { yield 1; yield 2; } finally { log.push("fin"); } }
-```
+`function* g() { try { yield 1; yield 2; } finally { log.push("fin"); } }` printed as a catch-and-rethrow with the
+copy inside the `try`, so `.return()` skipped the `finally`.
 
-prints as `try { yield 1; yield 2; log.push("fin"); } catch (e) { log.push("fin"); throw e; }`, so `.return()` skips the
-`finally`.
-
-**Cause. Verified:** v96 has real generator opcodes. After each `ResumeGenerator`, a jump on the return flag leads to a
-copy of the `finally` (`L62`, `L86` in the disassembly). `transform_generator_cfg` (`ir/builder/generator_cfg.rs`) keeps
-only the `not_returned` side, so the copies vanish. v98 already solves the same shape with `fold_finally`
-(`transforms/generator/machine_cfg.rs`), but v96 never reaches it.
-
-**Reach. Guess:** an `async` function resumes only by next and throw, so its catch-and-rethrow already behaves correctly.
-Then only explicit `.return()` and early exit from a `for...of` over a generator are wrong. L3a should count this.
-
-**Stages.**
-- **L3a.** Keep each dropped side's statements in `transform_generator_cfg`, ignoring a bare `CompleteGenerator; Ret`.
-  Count, with no output change, how many v96 generators and async functions in Equinox have a non-trivial side.
-- **L3b.** Pass those copies to `fold_finally` after structure recovery. `gen_try_finally` and `gen_finally_cases` are the
-  tests. v96 has no raw machine to fall back on, so a side that does not match prints as today and is counted in a trace.
-- **L3c.** `try`, `catch` and `finally` together: `gen_try_catch_finally`, printed today as a catch-and-rethrow around a
-  `try`. Depends on L3b. Split off if the nesting does not fold directly.
+- `transform_generator_cfg` keeps each resume's dropped return side; `CFG::finally_copies` reads what it runs, one
+  straight run to its `return`, with hoisted constant and parameter loads read through and each write numbered afresh
+  as the SSA'd body numbers it. `ir_gen` hands them to `fold_finally`, as a machine's are. A side not read so gives a
+  copy nothing matches, and the function prints as before.
+- `fold_finally` also finds the copy on the way out inside the `try` (the structurer runs the `try` on past it), or at
+  the end of a `catch` the `try` ends in (`try`, `catch` and `finally` together), and cuts the copy before every
+  `return` inside the `try`. Copies compare with register copies of constants, bindings and parameters read through,
+  and `f.call(t, ..)` as `f(..)`.
+- Tests: `gen_try_finally`, `gen_finally_cases`, `gen_try_catch_finally` (off the known-failures list),
+  `gen_caught_finally`.
 
 ## L4. v96 `yield*` — done (2026-12-19)
 
@@ -224,10 +215,11 @@ where two exits reach code already printed (v98 `run` x4 in one function); and a
   delegation (header checked with "iterator.next() did not return an object") becomes `r = yield* obj`, its label
   and catch label leave the dispatch, and its arm leaves the catch chain (the catch rethrows if none is left). Raw
   machines: Expensify 30 → 11, Discord 34 → 25, CoachRX 2.1.233 3 → 2.
-- **`gen_try_catch_finally` (v98).** `fold_finally`'s `.return` sides do not match when the `try` has both `catch` and
-  `finally`. **Guess:** the state table holds a dispatch entry for the handler, read at `finally_side`. Start from the
-  refusal in the lift trace. This also covers the "still raw" list in GENERATOR_LIFT_PLAN.md G3b only if the same refusal
-  reads there, so count refusals before and after.
+- **`gen_try_catch_finally` (v98) — passed already** (lifted by the G3b "several ways out" work). What remained of
+  "a `.return` side runs something else" was a catch that cannot throw: hermesc gives it no catch-and-rethrow, only the
+  copies after the `try` and at the end of the catch. `fold_caught` folds those (`gen_caught_finally`). Discord 5 → 3
+  such refusals. The 3 left have a `return` inside the `try` printed without its copy (the structurer reached the copy
+  after the `try` by a `return`), a structuring problem first.
 
 ## No plan needed here
 
