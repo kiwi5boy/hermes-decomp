@@ -1014,6 +1014,32 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   its source's last counts. Characterisation tests for the five untested functions, from the
   `raw_generators`, `parked_scopes` and `param_slot` fixtures, pinning today's output. Byte-
   identical.
+  **Done (2026-12-20).** Checkpoints `after W16b-raw` (after `keep_raw_machines`), `after
+  W16b-col` (collapse and adoption), `after W16c` and `after W16e`; `after W16b` stays the
+  end of the function. `stamps::replaced_by(to, from)` is called where a body is replaced
+  wholesale (W15's unwrap, W16b's collapse): `to`'s next comparison, in the dropped census and
+  in the reach check's `new`, is against `from`'s last counts; `stamps::restored(to)` puts
+  `to`'s own back where `keep_raw_machines` restores a W15 original. Measured (`--no-cache`,
+  `slots=debug`), dropped is 0 at every checkpoint from W14 to W16h on Equinox, CoachRX 233
+  and Expensify. Out of reach:
+  - Equinox (v96): 11 from W15, as before, no other move.
+  - Expensify (v98): 0 throughout.
+  - CoachRX 233 (v99), not measured before: W15 4,088 new (v99 async unwraps; W15 re-owns
+    nothing), the collapse 3,406 new against the inners' own counts (total 4,079 -> 3,428),
+    W16c 1,413 new, W16b's tail 35, ending at 4,847. The output runs (env_model, gates), so
+    the wrapper declares them as with v96's 11; re-owning them is 4a's, and 4a's measure is
+    this count on CoachRX, not only Equinox's 11.
+  Characterisation: `tests/generator_machinery.rs` pins the whole decompiled text of seven
+  fixture builds (`HD_BLESS=1` re-records). `raw_generators` and `parked_scopes` lift
+  completely since L5, so they no longer reach `keep_raw_machines` or
+  `separate_step_env_names`; a new `tests/fixtures/machinery/raw_machines.js` (a yield and
+  an await in a `for...of` inside try/finally, the one shape found still raw) does:
+  `keep_raw_machines` with its W15 restore, `bind_parked_slots`, and
+  `separate_step_env_names`' one-name-per-slot part. Its clash rename fires on no fixture
+  (the slots do not take source names); only the v98 bundles reach it. `raw_machines` stays
+  out of `env` because its output does not run right: the raw step prints `IteratorNext`
+  as `.next()` and never sees the iterator go `undefined` at the end, so the loop never ends
+  (the same `for...of` as L5's F155695).
 - **4a — moves keep identities.** `keep_raw_machines` (the `createGenerator(step)` rewrite and
   the rehome to the wrapper), W16b's collapse (the step's body moved into the wrapper) and
   W15's unwrap carry every stamp they move. Measured by the dropped-stamp census taken

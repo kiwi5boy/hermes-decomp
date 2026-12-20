@@ -536,6 +536,7 @@ impl PipelineContext {
         for &(fid, inner) in raw {
             if let Some((own, params)) = async_originals.get(&fid) {
                 all_ir.insert(fid, own.clone());
+                crate::analysis::closure::stamps::restored(fid);
                 match params {
                     Some(p) => param_names.insert(fid, p.clone()),
                     None => param_names.remove(&fid),
@@ -1088,6 +1089,7 @@ impl PipelineContext {
             replacements.iter().map(|(fid, _, _)| *fid).collect();
         replacements.retain(|(_, inner, _)| !wrappers.contains(inner));
         Self::keep_raw_machines(all_ir, closure_ctx, param_names, async_originals, &raw);
+        crate::analysis::closure::stamps::report("after W16b-raw", all_ir, Some(closure_ctx));
         // Parameter captures held back from each collapsed wrapper, re-attached
         // once the state machine has been lifted.
         let mut wrapper_captures: BTreeMap<u32, Vec<Statement>> = BTreeMap::new();
@@ -1122,6 +1124,7 @@ impl PipelineContext {
                     crate::pipeline::clear_param_names_taken_by_locals(fid, names, &inner_body);
                 }
                 all_ir.insert(fid, inner_body);
+                crate::analysis::closure::stamps::replaced_by(fid, inner);
                 // Both ends are generators: wrapper becomes the callable function*,
                 // inner was the CreateGenerator body (state machine / yields).
                 closure_ctx.mark_generator(fid);
@@ -1134,6 +1137,7 @@ impl PipelineContext {
             }
         }
         adopt_collapsed_machines(all_ir, &collapsed, closure_ctx);
+        crate::analysis::closure::stamps::report("after W16b-col", all_ir, Some(closure_ctx));
         // The wrapper collapse above just marked new generators, and W14 marked the
         // wrappers async. Propagate now so a generator whose parent is async is
         // known to be async BEFORE the reconstruction loop below, which is what
@@ -1219,6 +1223,7 @@ impl PipelineContext {
         if !genlift.is_empty() {
             log::debug!(target: "genlift", "census: {genlift:?}");
         }
+        crate::analysis::closure::stamps::report("after W16c", all_ir, Some(closure_ctx));
 
         // W14 ran before reconstruct, so v98 machines had no `yield` yet and
         // detect may have missed `asyncGeneratorStep(undefined, function*(){})`.
@@ -1300,6 +1305,7 @@ impl PipelineContext {
                 all_ir.insert(*fid, transforms::reconstruct_jsx(body));
             }
         }
+        crate::analysis::closure::stamps::report("after W16e", all_ir, Some(closure_ctx));
 
         // Single-use `tmp = fn()` / `tmp = x.prop` created by the passes above
         // are still inlinable. Same rule as the earlier pass: one definition,

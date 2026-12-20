@@ -236,6 +236,11 @@ where two exits reach code already printed (v98 `run` x4 in one function); and a
     finally. Taking the close as the loop's own is right only once the loop prints as a `for...of`, and a lifted
     machine's loop does not yet (it prints the iterator protocol, its catch calling `it.return()` unguarded), so
     they stay raw. The same loop on v96 skips the finally on `.return()` (pre-existing). That `for...of` is next.
+    Found 2026-12-20 (IDENTITY_PLAN.md step 4.0): left raw, the same loop does not run right either.
+    Over an array, hermesc's `IteratorNext` sets the iterator register to `undefined` when the loop
+    ends; the raw step prints it as `iter.next()` and tests the iterator for `undefined`, which never
+    happens, and yields the result object rather than its value. `tests/fixtures/machinery/raw_machines.js`
+    reproduces it (pinned as is by `tests/generator_machinery.rs`, kept out of `env_model`).
 
 ## No plan needed here
 

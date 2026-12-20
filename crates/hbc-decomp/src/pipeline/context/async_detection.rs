@@ -420,6 +420,7 @@ pub(super) fn unwrap_async_wrappers(
             if let Some(own) = all_ir.insert(wrapper_id, body_stmts) {
                 originals.insert(wrapper_id, (own, param_names.get(&wrapper_id).cloned()));
             }
+            crate::analysis::closure::stamps::replaced_by(wrapper_id, body_id);
         }
 
         // Step 4: Mark wrapper as async

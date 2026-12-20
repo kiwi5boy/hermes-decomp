@@ -380,6 +380,61 @@ pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&
     *last = Some(now);
 }
 
+// A body replaced wholesale (IDENTITY_PLAN.md A3 step 4.0). The census and
+// the reach check compare a function's body with that function's counts at the
+// last checkpoint, so a wrapper whose body became a copy of another function's
+// was compared with its own old body, and a removed inner dropped out
+// uncounted. `replaced_by(to, from)` makes `to`'s next comparison use `from`'s
+// last counts (a reference out of reach there and here is not new; one out of
+// reach only here is, the move put it there), and keeps `to`'s own aside for
+// `restored(to)`, which puts them back when the original body returns
+// (`keep_raw_machines` undoing W15).
+type Shelf = (Option<NameCounts>, Option<usize>);
+static SHELVED: Mutex<Option<HashMap<u32, Shelf>>> = Mutex::new(None);
+
+pub fn replaced_by(to: u32, from: u32) {
+    if !enabled() || to == from {
+        return;
+    }
+    let (Ok(mut last), Ok(mut reach), Ok(mut shelved)) =
+        (LAST.lock(), REACH.lock(), SHELVED.lock())
+    else {
+        return;
+    };
+    let names = last.as_mut().and_then(|m| {
+        let source = m.get(&from).cloned().unwrap_or_default();
+        m.insert(to, source)
+    });
+    let out = reach.as_mut().and_then(|m| {
+        let source = m.get(&from).copied().unwrap_or(0);
+        m.insert(to, source)
+    });
+    shelved
+        .get_or_insert_with(HashMap::new)
+        .entry(to)
+        .or_insert((names, out));
+}
+
+pub fn restored(to: u32) {
+    if !enabled() {
+        return;
+    }
+    let (Ok(mut last), Ok(mut reach), Ok(mut shelved)) =
+        (LAST.lock(), REACH.lock(), SHELVED.lock())
+    else {
+        return;
+    };
+    let Some((names, out)) = shelved.as_mut().and_then(|s| s.remove(&to)) else {
+        return;
+    };
+    if let (Some(m), Some(names)) = (last.as_mut(), names) {
+        m.insert(to, names);
+    }
+    if let (Some(m), Some(out)) = (reach.as_mut(), out) {
+        m.insert(to, out);
+    }
+}
+
 // The identity guard (IDENTITY_PLAN.md A3.0): `Var`s made without an identity
 // since the last checkpoint, by the whole-program stages in between, and by
 // each per-function stage that ran in between (all of them, the first time).
