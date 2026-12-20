@@ -180,6 +180,11 @@ impl LocalRef {
         self.reg >= PARAM_REG_BASE
     }
 
+    // The parameter's position, for a parameter identity.
+    pub fn param_index(&self) -> Option<u32> {
+        self.is_param().then(|| self.reg - PARAM_REG_BASE)
+    }
+
     pub fn is_made(&self) -> bool {
         (MADE_REG_BASE..PARAM_REG_BASE).contains(&self.reg)
     }

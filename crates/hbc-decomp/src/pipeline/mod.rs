@@ -196,7 +196,7 @@ pub(crate) fn apply_register_naming(
 // Collect every source-level variable name appearing in `statements` (variable
 // values/targets and destructuring-pattern names), so register naming can reserve
 // them and avoid collisions.
-fn collect_existing_var_names(
+pub(crate) fn collect_existing_var_names(
     statements: &[crate::ir::Statement],
     out: &mut std::collections::HashSet<String>,
 ) {

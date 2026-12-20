@@ -1023,7 +1023,8 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   `slots=debug`), dropped is 0 at every checkpoint from W14 to W16h on Equinox, CoachRX 233
   and Expensify, but for 2 at W16a2 on Expensify (corrected 2026-12-20, the first read skipped
   that checkpoint): F86208's `sum5`, `sum6`, from `fold_guarded_loops`, whose `for` init
-  rebuilds an assigned loop variable from its name (`name: var.into()`). Out of reach:
+  rebuilds an assigned loop variable from its name (`name: var.into()`; fixed 2026-12-20, the
+  `let` is the assigned `Var`). Out of reach:
   - Equinox (v96): 11 from W15, as before, no other move.
   - Expensify (v98): 0 throughout.
   - CoachRX 233 (v99), not measured before: W15 4,088 new (v99 async unwraps; W15 re-owns
@@ -1080,6 +1081,33 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   `drop_slot_lets_of_params` goes with A4d. There is a fixture for the `action_type` twin
   (`param_slot.js`) but none for `url` itself: add one (an async wrapper whose parameter is
   copied into a same-named slot read by a closure).
+  **Done (2026-12-20).** Three parts.
+  - The `url` fixture, `env/async_param_slot.js` (v96, v98, v99): the parameter `url`, a
+    closure reading it, the slot sent under the key `url`. It does not clash today: v98/v99
+    refuse the slot the parameter's name (`closure_0$2` beside `url`), and it runs right.
+  - `drop_slot_lets_of_params` tells the parameter's copy by identity: a same-named store
+    counts as a copy only when its value is the parameter or a slot, not a local that shares
+    the spelling. It disagrees with the spelling test nowhere (0 on Equinox, CoachRX 233 and
+    Expensify; Discord not run), so no output moves.
+  - The I2 `CaptureAndParam` rows were not the `url` case at all. Of CoachRX's 20 (6 in async
+    functions), each was a parameter named from what its callers pass, the name of a variable
+    of an enclosing function the body reads, so the printed parameter hid it:
+    `activateKeepAwakeAsync(ExpoKeepAwakeDefaultTag)` read its default from itself,
+    `launchCameraAsync(module_2904)` called `module_2904.mapDeprecatedOptions` on its options
+    object, Equinox's `createFiberFromTypeAndProps` compared `elementType === elementType`.
+    The check at naming (`clear_param_names_taken_by_locals`) could not see it: the outer
+    name comes later (W16h's module bindings, import names). At render,
+    `separate_params_from_captures` gives such a parameter `arg<i>`, renaming its references
+    by their parameter identity, when the body or a function nested in it reads, under the
+    name, a slot of an enclosing function (a nested function's own slot hides nothing).
+    `CaptureAndParam` 20 / 20 / 37 -> 0 on Equinox / CoachRX 233 / Expensify, `Shadowed` 215
+    / 289 / 489 -> 204 / 282 / 481, the rest of I1-I3 unchanged; 60 / 48 / 94 parameters
+    renamed. Against HEAD on Equinox the output moved in 270 lines, all such renames, and one
+    lost store came back (`ensureRootIsScheduled`'s `next = next`, a store into the outer
+    `next` from the parameter of that name, dropped as a self-assignment, now `next =
+    arg0`). New fixture `env/async_param_capture.js`: v99 printed `on:x:x` for `on:x:dflt`.
+  The slot's own clash rename (a slot named like a parameter identity) stays 5a's, and
+  `drop_slot_lets_of_params` goes with A4d.
 - **4c — W16c reconstruction keeps identities.** `state_machine_v98` flattens cases into one
   body; the variables of each case keep their identity through the flattening, census before
   and after W16c. (2026-11-03:) The lift itself clones (`parse_case`, `lift_cases`), so stamps on

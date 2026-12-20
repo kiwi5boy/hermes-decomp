@@ -549,6 +549,13 @@ pub fn log_violations(stage: &str, v: &Violations, ctx: &ClosureContext) {
         v.aliases,
         ctx.slot_held_accesses
     );
+    // I2 in async functions (IDENTITY_PLAN.md A3 step 4b's measure: an async
+    // wrapper's parameter and the slot it is copied into).
+    let mut async_i2 = BTreeMap::new();
+    for x in v.i2.iter().filter(|x| ctx.is_async(x.func)) {
+        *async_i2.entry(x.kind).or_insert(0usize) += 1;
+    }
+    log::debug!(target: TARGET, "identity {stage}: I2 in async functions {async_i2:?}");
     log::debug!(target: TARGET, "env accesses by kind: {:?}", ctx.env_access_kinds);
     log::debug!(target: TARGET, "scope graph: {:?}", ctx.scope_graph_stats);
     let [walked, agree, disagree] = super::scope_stamp_counts();

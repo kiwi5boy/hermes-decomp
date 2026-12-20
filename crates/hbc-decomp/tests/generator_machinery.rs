@@ -26,6 +26,11 @@
 //! - `env/param_slot` (v98, v99): an async function whose machine lifts and is
 //!   collapsed into its wrapper after W15's unwrap.
 //! - `env/async_closures` (v96): W15's unwrap where the machine is native.
+//! - `env/async_param_slot` (v96, v98, v99): an async function's parameter
+//!   copied into a slot named after the key it is sent under, the parameter's
+//!   own name (step 4b's `url`): the slot must never be declared beside it.
+//! - `env/async_param_capture` (v96, v98, v99): a parameter named like a
+//!   variable of the enclosing function its body reads; it takes `arg<i>`.
 
 use hbc_decomp::{BytecodeFile, BytecodeFormat, DecompileOptionsV2};
 use std::path::{Path, PathBuf};
@@ -41,6 +46,12 @@ const CASES: &[(&str, &str)] = &[
     ("env", "param_slot.v98"),
     ("env", "param_slot.v99"),
     ("env", "async_closures.v96"),
+    ("env", "async_param_slot.v96"),
+    ("env", "async_param_slot.v98"),
+    ("env", "async_param_slot.v99"),
+    ("env", "async_param_capture.v96"),
+    ("env", "async_param_capture.v98"),
+    ("env", "async_param_capture.v99"),
 ];
 
 fn tests_dir() -> PathBuf {

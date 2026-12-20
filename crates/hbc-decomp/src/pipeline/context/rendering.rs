@@ -444,6 +444,129 @@ impl PipelineContext {
         }
     }
 
+    // A parameter named like a variable of an enclosing function that the body,
+    // or a function nested in it, reads under that name (IDENTITY_PLAN.md A3
+    // step 4b, I2 `CaptureAndParam`). The parameter is named early, from what
+    // callers pass (`activateKeepAwakeAsync(ExpoKeepAwakeDefaultTag)`), and the
+    // enclosing variable late (W16h's module bindings, import names), so no
+    // check at naming time saw the two meet: printed, the parameter shadowed
+    // the capture (`module_2904.mapDeprecatedOptions(obj)` called on the
+    // options object). Judged by identity: a reference under the name stamped
+    // to a slot this function does not own is the capture; the parameter's
+    // own references carry its parameter identity. Only a slot of an
+    // enclosing function counts: a nested function's own slot under the name
+    // is bound there and hides nothing. The parameter takes
+    // `arg<i>` then, its references renamed by that identity. A slot of the
+    // function's own under the name (the parameter's copy, `url`) is not a
+    // capture: `drop_slot_lets_of_params` decides that one.
+    fn separate_params_from_captures(
+        &self,
+        func_id: u32,
+        params: &mut [String],
+        stmts: &mut [Statement],
+    ) {
+        use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value};
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return;
+        };
+        // A slot of an enclosing function (or a scope parked in one): what the
+        // parameter would hide. A nested function's own slots are not: it
+        // binds them itself.
+        let ancestors: HashSet<u32> = ctx.ancestors_of(func_id).into_iter().collect();
+        let outer = |s: &crate::ir::SlotRef| {
+            ancestors.contains(&s.owner)
+                || (ctx.is_block_scope(s.owner) || ctx.parked_scopes.contains(&s.owner))
+                    && ancestors.contains(&ctx.scope_function(s.owner))
+        };
+        let captured_names = |body: &[Statement], into: &mut HashSet<String>| {
+            for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                if slot.as_ref().is_some_and(outer) {
+                    into.insert(name.to_string());
+                }
+            }
+        };
+        let mut captures: HashSet<String> = HashSet::new();
+        captured_names(stmts, &mut captures);
+        let mut stack: Vec<u32> = self
+            .child_functions
+            .get(&func_id)
+            .cloned()
+            .unwrap_or_default();
+        let mut seen = HashSet::new();
+        while let Some(f) = stack.pop() {
+            if !seen.insert(f) {
+                continue;
+            }
+            if let Some(body) = self.all_ir.get(&f) {
+                captured_names(body, &mut captures);
+            }
+            if let Some(kids) = self.child_functions.get(&f) {
+                stack.extend(kids.iter().copied());
+            }
+        }
+        let clashing: Vec<usize> = (0..params.len())
+            .filter(|&i| captures.contains(&params[i]))
+            .collect();
+        if clashing.is_empty() {
+            return;
+        }
+        let mut taken: HashSet<String> = params.iter().cloned().collect();
+        crate::pipeline::collect_existing_var_names(stmts, &mut taken);
+        taken.extend(captures.iter().cloned());
+        let mut renames: HashMap<u32, String> = HashMap::new();
+        for i in clashing {
+            let mut fresh = format!("arg{i}");
+            let mut k = 2;
+            while taken.contains(&fresh) {
+                fresh = format!("arg{i}_{k}");
+                k += 1;
+            }
+            taken.insert(fresh.clone());
+            log::debug!(target: "slots", "F{func_id}: parameter {i} `{}` is a capture's name; now `{fresh}`", params[i]);
+            params[i] = fresh.clone();
+            renames.insert(i as u32, fresh);
+        }
+        struct Rename<'r>(&'r HashMap<u32, String>);
+        impl Rename<'_> {
+            fn var(&self, v: &mut crate::ir::Var) {
+                if v.slot.is_some() {
+                    return;
+                }
+                if let Some(name) = v
+                    .local
+                    .and_then(|l| l.param_index())
+                    .and_then(|i| self.0.get(&i))
+                {
+                    v.name = name.clone();
+                }
+            }
+        }
+        impl MutVisitor for Rename<'_> {
+            fn visit_statement(&mut self, s: &mut Statement) {
+                if let Statement::Let { name, .. } = s {
+                    self.var(name);
+                }
+                self.walk_statement(s);
+            }
+            fn visit_expression(&mut self, e: &mut Expression) {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                    self.var(v);
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+                if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                    self.var(v);
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        let mut r = Rename(&renames);
+        for s in stmts.iter_mut() {
+            r.visit_statement(s);
+        }
+    }
+
     // A bare `let x;` for a slot of this body named like one of its
     // parameters, a slot nothing ever writes: the body copied the parameter in
     // (an async wrapper's machine slots, `url = url` dropped as a
@@ -478,10 +601,15 @@ impl PipelineContext {
         // name binds to the parameter, and a write to another variable under
         // it (Discord's `_fireSurveyAction`, whose response slot shares the
         // parameter copy's name: `action_type = value`) would land there.
-        // A copy of the name into itself (`url = url`, the machine's prologue
-        // copying the wrapper's slot into its own) is the same chain of
-        // copies of the parameter, not another variable; render drops it.
-        struct Writes<'a>(&'a [(SlotRef, String)], HashSet<SlotRef>);
+        // A copy of the parameter under its name (`url = url`: the slot
+        // filled from the parameter, or the machine's prologue copying the
+        // wrapper's slot into its own) is the same chain of copies of the
+        // parameter, not another variable; render drops it. Told by identity
+        // (IDENTITY_PLAN.md A3 step 4b): the value is the parameter or a slot.
+        // A same-named value that is neither, a local of the body, is another
+        // variable, and its write counts. `spelled` counts the copies the
+        // spelling alone would have let through and identity does not.
+        struct Writes<'a>(&'a [(SlotRef, String)], HashSet<SlotRef>, usize);
         impl<'a> Visitor<'a> for Writes<'_> {
             fn visit_statement(&mut self, s: &'a Statement) {
                 if let Statement::Assign {
@@ -490,7 +618,17 @@ impl PipelineContext {
                 } = s
                 {
                     if t.name == v.name {
-                        return;
+                        let copy = v.slot.is_some() || v.local.is_some_and(|l| l.is_param());
+                        if copy {
+                            return;
+                        }
+                        if self
+                            .0
+                            .iter()
+                            .any(|(slot, name)| t.name == *name || t.slot == Some(*slot))
+                        {
+                            self.2 += 1;
+                        }
                     }
                 }
                 self.walk_statement(s);
@@ -511,7 +649,7 @@ impl PipelineContext {
             }
         }
         let candidates_ref = &candidates;
-        let mut w = Writes(candidates_ref, HashSet::new());
+        let mut w = Writes(candidates_ref, HashSet::new(), 0);
         for s in stmts.iter() {
             w.visit_statement(s);
         }
@@ -535,6 +673,9 @@ impl PipelineContext {
             }
         }
         let written = w.1;
+        if w.2 > 0 {
+            log::debug!(target: "slots", "F{func_id}: {} same-named copies of a parameter slot are no copy by identity", w.2);
+        }
         stmts.retain(|s| match s {
             Statement::Let {
                 name,
@@ -1143,7 +1284,7 @@ impl PipelineContext {
             .par_iter()
             .filter(|(func_id, _)| !self.registry.function_to_module.contains_key(func_id))
             .map(|(&func_id, stmts)| {
-                let params = self.render_params(file, func_id, stmts);
+                let mut params = self.render_params(file, func_id, stmts);
 
                 let mut body_stmts = stmts.clone();
                 let _here = crate::ir::in_function(func_id);
@@ -1158,6 +1299,7 @@ impl PipelineContext {
                         func_id,
                     );
                 }
+                self.separate_params_from_captures(func_id, &mut params, &mut body_stmts);
                 stage("W17 cleanup");
                 body_stmts = transforms::cleanup_noise(body_stmts);
                 // Drop dead stores of a reused slot (`nativePerformanceNowResult =
