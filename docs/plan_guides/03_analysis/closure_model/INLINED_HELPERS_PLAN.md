@@ -63,47 +63,80 @@ Plan A), undeclared and placeholder counts, strings and properties per module (h
 
 ### B0 — Census (small)
 
-Per shared function: creators, scopes, whether an uninlined original exists (a creator whose
-own body is the slice, or a function whose body matches it), output size attributable to the
-copies. Exit: the numbers per bundle in this file, and the candidates ranked by size.
+- **B0a — shared functions by shape.** Per bundle: shared functions with more than one creator,
+  their creators and creation scopes, and the output lines their copies take
+  (`shared_body_variants`' census plus a line count per copy). Ranked by size. Log only.
+- **B0b — surviving originals.** For each, whether some creator's own body is the slice (§3)
+  and is called from elsewhere: the B2 candidates (Discord's F65764 is the known one). Log
+  only.
+- **B0c — the self-creating rest.** Families SC2c/SC3 (`creation_factory`) already turned into
+  factories, and the ones they refuse, by reason: which of those B3 could reach and which only
+  a matcher by value could (SC2b). Log only.
+
+Exit: the three counts per bundle in this file; B1 started on the top of B0a's ranking.
 
 ### B1 — Recognise the slice (medium)
 
-Find each creator's slice (§3) and compare slices across creators. A slice that differs only
-in its inputs is a copy; one that differs otherwise (hermesc folded a constant argument into
-it, dropped a branch the constant made dead, or inlined only part) is not, and is counted by
-why. Exit: the share of creators whose slice matches, per bundle, with the mismatches
-classified.
+- **B1a — find the slice.** In each creator, the statements from the creation scope's build to
+  the shared closures' creation, by identity: those writing the scope's slots, those the
+  closures read, and what they read from outside (the inputs). A slice that is not one
+  contiguous stretch, or whose inputs are written inside it, is counted and left.
+- **B1b — compare slices.** Two slices match when they are the same operations on
+  corresponding identities, inputs abstracted (the comparison `helper_census` does with locals,
+  slot owners and function ids blanked, on the slice instead of the whole stretch).
+  Mismatches classified: a constant folded in, a dropped branch, partial inlining, order.
+- **B1c — inputs and their order.** For a matching set, the inputs as parameters, in the
+  order the slices evaluate them; `this`, `arguments` and `new.target` in a slice are a
+  refusal (§6).
+
+Exit: the share of creators whose slice matches, per bundle, with the mismatches classified.
 
 ### B2 — Call the surviving original (medium)
 
-Where an uninlined original exists and the slices match it, replace each copy with
-`original(args)`, the arguments being the slice's inputs in the original's parameter order.
-The original's name is its own. Exit: Discord's `dispatchOrResetSocket` printed once and
-called at 186 sites; the env fixtures for shared bodies still pass; output smaller, nothing
-else lost.
+- **B2a — the original's parameters.** Map the slice's inputs onto the original's parameters
+  (its own slots filled from them at entry); refuse when an input matches no parameter.
+- **B2b — replace the copies.** Each matching slice becomes `original(args)` at the slice's
+  position; the creator's copy of the shared closures goes, and so do the shared-body copies
+  `shared_body_variants` made for that creator.
+- **B2c — the original stays reachable.** The call needs the original's binding in the
+  creator's scope (a module-level function, an import): refuse otherwise, or hoist it under
+  the relocation check (A3.0b).
 
-### B3 — Synthesize the factory (medium to large)
+Exit: Discord's `dispatchOrResetSocket` printed once and called at 186 sites; the env fixtures
+for shared bodies still pass; output smaller, nothing else lost.
 
-Where no original survives, print the slice once as a function: parameters are the inputs that
-differ between creators (an input the same everywhere stays inside), the body is the slice,
-the result is what it returns. Name it from the closure it creates or the property it is
-stored under, as the naming passes would. The self-creating case is this with the factory
-calling itself: `optional(pattern)` creating `chainable({ ... })` whose method calls
-`optional`. Exit: `inlined_recursive` passes; ts-pattern's matchers each call one `chainable`.
+### B3 — Synthesize the helper (medium to large)
+
+- **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range, its
+  parameters named through `param_names` (header-less arity), its body the slice with inputs
+  turned into parameter reads, the result what the slice yields.
+- **B3b — naming.** From the closure it creates or the property it is stored under, as the
+  naming passes would; distinct from every binding where it is declared.
+- **B3c — self-creating families.** Where the slice contains its own creation, the helper
+  calls itself (SC2c's factory is the special case whose slice is only the creation): this
+  is where B3 meets SC2b, and only for slices B1b matched.
+
+Exit: `inlined_recursive` and `inlined_recursive_deep` still pass; ts-pattern's matchers each
+call one `chainable`.
 
 ### B4 — Placement and order (medium)
 
-The synthesized function is declared where every creator sees it (the nearest common scope,
-usually the module), never above a binding it reads; a call replaces the slice at the slice's
-position so evaluation order holds; a slice whose inputs are evaluated in an order a call
-would change is left as copies and counted. Exit: no new undeclared or TDZ reads (module
-oracle), the fixtures pass.
+- **B4a — where it is declared.** The nearest scope every creator sees, never above a
+  binding it reads (W16g's common scope, under the relocation check).
+- **B4b — evaluation order.** A call evaluates its arguments first; a slice that interleaves
+  an input's evaluation with its own effects stays as copies, counted.
+- **B4c — TDZ and hoisting.** No read moved above its `let`; the module oracle and the
+  undeclared counts are the check.
+
+Exit: no new undeclared or TDZ reads (module oracle), the fixtures pass.
 
 ## 5. Order and size
 
 Plan A to A3 step 5 → B0 → B1 → B2 → B3 → B4. B2 is the cheap win where originals survive
-and can land before B3. B3 and B4 are the larger part.
+and can land before B3. B3 and B4 are the larger part. Each sub-stage is one commit with its
+counts; B0's are log only, B1a-B1c change no output, B2b, B3 and B4 are the ones that do.
+(2026-12-20: A3 step 5 is done, so B0 can start; SC2c and SC3 already built B3a's synthetic
+function and placement for the self-creating case.)
 
 ## 6. Risks
 
