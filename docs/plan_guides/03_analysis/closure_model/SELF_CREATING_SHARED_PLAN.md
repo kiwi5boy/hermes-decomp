@@ -117,6 +117,18 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   and their slot references re-homed onto its scope, and each site's region replaced by the
   call. Until then the failure stays loud (undeclared names), which this plan prefers to a
   copy that is silently wrong past depth two.
+- **SC2c — proposed 2026-12-20, not started: a factory over the creation scope.** A finite,
+  exact form that needs no helper rebuilt, for a family that only reads its creation scope's
+  slots, and whose slots nothing writes after the creation (the creator fills the block, then
+  creates; checked per slot by the creator's stores after the site, the family's stores, and
+  every other closure created on the block). Then the family is one synthetic declaration
+  `function optional_of(pattern) { return function optional() { … optional_of(obj) … }; }`
+  in the scope every creation block hangs from (the SC1 condition), its slot reads turned into
+  reads of the parameters, and every site, outer or inner, becomes `optional_of(obj)`: each
+  creation reads its own block's values at any depth. A family that writes a slot, or whose
+  slot a later store changes, stays as today (loud). Re-checked 2026-12-20 (after 5b): the
+  `inlined_recursive` output is unchanged, `optional` declared once in `global` reading an
+  outer `let tag` nothing assigns.
 - **SC3 — (b).** The same with several creators, once SC2's per-site table exists.
 
 ## 3. Not in scope
