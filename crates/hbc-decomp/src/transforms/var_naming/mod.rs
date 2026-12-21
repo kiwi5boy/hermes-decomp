@@ -7,7 +7,7 @@ mod closure_inference;
 mod closure_usage;
 mod renaming;
 mod slot_names;
-pub use slot_names::{inherit_slot_names, sync_slot_names};
+pub use slot_names::{inherit_slot_names, sanitize_slot_names, sync_slot_names};
 mod state;
 mod suggestions;
 

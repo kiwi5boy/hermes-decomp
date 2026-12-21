@@ -1198,6 +1198,19 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   naming the same slot. Each moves, one commit at a time, to renaming a stamped `Var` by
   identity (all bodies) or not at all, with I1 at codegen measured per commit. Acceptance: I1
   at codegen no higher than at the end of naming.
+  **Done (2026-12-20).** Measured stage by stage (`RUST_LOG=slots=debug,i1stages=debug` runs
+  the identity check at every checkpoint), after 5a no IR stage from W12 to W16h raises I1:
+  Equinox holds 45 from the end of naming to W16h, CoachRX goes 39 -> 38. The whole rise was at
+  codegen, and on Equinox all of it was `make_sanitized_names_distinct`: a slot spelled
+  `react-native` took its printable form body by body, so the owner, which also held the import
+  `react_native`, called it `react_native2` while its readers printed `react_native` (the
+  import: `react_native.default.EQX_MFA_BYPASS_TOKEN` where the slot held the interop wrapper).
+  `sanitize_slot_names` runs after W16h and gives each such slot (reserved words included) its
+  printable form through `rename_slots`, numbered past every printable name its bodies use, so
+  codegen's per-body renamers find no slot left to rename. I1 at codegen, after 5a -> now:
+  Equinox 223 -> 45 (end of naming 45), CoachRX 233 43 -> 42 (39), Expensify 142 -> 57 (50);
+  I3 12 -> 7, 91 -> 91, 77 -> 75; imports unchanged. What is left above the end of naming is
+  in the copies of shared bodies (function ids from 2^30), which is 5b's.
 - **5b — shared bodies by identity.** A copy of a shared body maps identities per creator
   scope; `separate_copy_names` and the rename half of `shared_body_variants` go. I1 at the
   shared-body floor. (2026-11-03:) SC2 and SC3 of SELF_CREATING_SHARED_PLAN.md land here: the

@@ -208,6 +208,13 @@ impl PipelineContext {
             phase.finish();
         }
 
+        // A slot named as no identifier prints (`react-native`) takes its
+        // printable form in every body at once, before codegen's per-body
+        // renamers would give it one form per body (IDENTITY_PLAN.md A3 5a2).
+        if let Some(ctx) = closure_ctx.as_mut() {
+            transforms::sanitize_slot_names(&mut all_ir, ctx, &global_analysis.param_names);
+        }
+
         crate::analysis::closure::stamps::report("after W16h", &all_ir, closure_ctx.as_ref());
 
         // STAGE W17: Inline body rendering

@@ -346,6 +346,11 @@ pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&
         return;
     }
     let Some(ctx) = ctx else { return };
+    // The identity check at every checkpoint, to find the stage that splits a
+    // slot's name (IDENTITY_PLAN.md A3 step 5a2): `RUST_LOG=slots=debug,i1stages=debug`.
+    if log::log_enabled!(target: "i1stages", log::Level::Debug) {
+        super::identity::report_ir(stage, all_ir, Some(ctx));
+    }
     let Ok(mut last) = LAST.lock() else { return };
     let before = last.take().unwrap_or_default();
     let mut now = HashMap::with_capacity(all_ir.len());

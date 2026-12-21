@@ -198,6 +198,84 @@ pub fn sync_slot_names(
     done.refs + again.refs + moved
 }
 
+// A slot whose name is no identifier as printed (`react-native`, `default`)
+// takes its printable form in every body before codegen (IDENTITY_PLAN.md A3
+// step 5a2). Codegen's per-body `make_sanitized_names_distinct` gave it that
+// form body by body: the owner, which also held the import `react_native`,
+// called it `react_native2`, while its readers, holding nothing else of the
+// name, printed `react_native`: the import, not the slot. The form is
+// numbered past every printable name the slot's bodies already use.
+pub fn sanitize_slot_names(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> usize {
+    use crate::analysis::closure::rename::names_in_bodies;
+    use crate::util::sanitize_identifier;
+    use std::collections::{BTreeSet, HashSet};
+    let mut wanted: BTreeMap<SlotRef, (String, BTreeSet<u32>)> = BTreeMap::new();
+    for (&fid, stmts) in all_ir.iter() {
+        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
+            let Some(s) = s else { continue };
+            if sanitize_identifier(n) != n {
+                let e = wanted
+                    .entry(s)
+                    .or_insert_with(|| (n.to_string(), BTreeSet::new()));
+                e.1.insert(fid);
+            }
+        }
+    }
+    // Each slot's candidates, in order: the printable form, then numbered.
+    let mut pending: Vec<(SlotRef, String, HashSet<String>, u32)> = wanted
+        .into_iter()
+        .map(|(slot, (name, bodies))| {
+            let taken: HashSet<String> = names_in_bodies(all_ir, bodies.iter())
+                .into_iter()
+                .filter(|n| *n != name)
+                .map(|n| sanitize_identifier(&n))
+                .collect();
+            (slot, sanitize_identifier(&name), taken, 1)
+        })
+        .collect();
+    let mut done = 0;
+    for _ in 0..8 {
+        if pending.is_empty() {
+            break;
+        }
+        let renames: Vec<(SlotRef, String)> = pending
+            .iter_mut()
+            .map(|(slot, base, taken, i)| {
+                loop {
+                    // Numbered from the stem: `react_native2` taken gives
+                    // `react_native3`, not `react_native22`.
+                    let cand = if *i == 1 {
+                        base.clone()
+                    } else {
+                        let stem = base.trim_end_matches(|c: char| c.is_ascii_digit());
+                        let stem = if stem.is_empty() { base.as_str() } else { stem };
+                        format!("{stem}{i}")
+                    };
+                    if !taken.contains(&cand) {
+                        taken.insert(cand.clone());
+                        break (*slot, cand);
+                    }
+                    *i += 1;
+                }
+            })
+            .collect();
+        let out = rename_slots(all_ir, ctx, &renames, params);
+        done += out.slots.len();
+        let refused: BTreeSet<SlotRef> = out.refused.iter().map(|(s, _)| *s).collect();
+        pending.retain(|(s, ..)| refused.contains(s));
+    }
+    log::debug!(
+        target: "slots",
+        "slot names made printable: {done}, left {}",
+        pending.len()
+    );
+    done
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,5 +325,33 @@ mod tests {
         let mut all_ir = owner_and_reader(Some(local));
         assert_eq!(sync(&mut all_ir), 0);
         assert_eq!(all_ir[&1][0].to_string(), "closure_0 = arg0;");
+    }
+
+    // The owner also holds the import `react_native`: the slot takes the next
+    // printable form in the owner and its reader alike.
+    #[test]
+    fn a_slot_takes_one_printable_name_in_every_body() {
+        let local = Var::with_local(
+            "react_native",
+            crate::ir::LocalRef {
+                function: 1,
+                reg: 3,
+            },
+        );
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let mut all_ir = BTreeMap::from([
+            (1, vec![read(slot_var("react-native")), read(local)]),
+            (2, vec![read(slot_var("react-native"))]),
+        ]);
+        let mut ctx = ClosureContext::default();
+        ctx.parent_function.insert(2, 1);
+        assert_eq!(
+            sanitize_slot_names(&mut all_ir, &mut ctx, &BTreeMap::new()),
+            1
+        );
+        assert_eq!(all_ir[&1][0].to_string(), "react_native2;");
+        assert_eq!(all_ir[&1][1].to_string(), "react_native;");
+        assert_eq!(all_ir[&2][0].to_string(), "react_native2;");
     }
 }
