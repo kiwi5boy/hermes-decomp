@@ -141,23 +141,29 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   once before the site" (7 / 8: written again, or in the statement that creates it, so the
   value is not fixed at the creation), "writes a captured slot" (0 / 1).
 - **SC3 — (b) and mutual families. Landed 2026-12-21** in `creation_factory.rs`:
-  - functions that create each other (regenerator's `invoke` callbacks, an inlined `wire`
-    whose `ok` and `fail` create each other) are one family: each member gets its factory or
-    none does, and inside the family a site calls the partner's factory by name. The SC2c
-    commit had made one member of such a pair a factory alone, `fn32177_of = (…) => fn32177`
-    with `fn32177` undeclared; now the pair is refused together and prints as before SC2c;
-  - a function scope every outside creator sits in (the module's) is read as itself, not
-    as a parameter, unless some site creates the function on it;
+  - functions that create each other (an inlined `wire` whose `ok` and `fail` create each
+    other) are one family: each member gets its factory or none does, and inside the family a
+    site calls the partner's factory by name. The SC2c commit had made one member of such a
+    pair a factory alone, `fn32177_of = (…) => fn32177` with `fn32177` undeclared; now the
+    pair is refused together and prints as before SC2c;
+  - a scope above every outside creator (the module's) is read as itself, not as a
+    parameter. A creator's own function scope is read as itself only where that creator
+    writes the slot: one it never touches is the creation scope behind an imprecise stamp
+    (`inlined_recursive`'s `optional` reads each call's `pattern` as global's slot 0, and
+    taking that for an outer variable left it no creation read at all). Regenerator's
+    `invoke` callbacks fall on that line: they read `resolve` as the executor's slot 0, which
+    the executor never writes (its `let closure_2_0;`, a defect from before), so the family
+    stays refused rather than reading `resolve` from the outermost creation;
   - "filled before the site" goes by path through nested statements (a write in the `else`
     that also holds the creation), not by top-level index;
   - a factory parameter is never a placeholder (`closure_0` became `arg0` in the signature
     while the reads kept `closure_0`, an outer variable's): `{name}Env` instead.
   Corpus snippet `mutual_recursive_inlined` round-trips on v96, v98 and v99 (printed
-  `closure_1_0` undeclared before). Factories: CoachRX 233 1 -> 10, Expensify 1 -> 10; I1, I2,
-  imports and ceilings unchanged; I3 85 -> 91 and 69 -> 75, all the refused pair's copies
-  (`let closure_2_5` unused), the price of not printing the broken factory. Still refused:
-  slots written after the creation (7 / 6), and families reading several creation scopes
-  (5 / 7).
+  `closure_1_0` undeclared before). Factories made: CoachRX 233 1 -> 7, Expensify 1 -> 8,
+  Equinox 0; I1, I2 (Expensify +1), imports and ceilings unchanged; I3 85 -> 91 and 69 -> 75,
+  all the refused pair's copies (`let closure_2_5` unused), the price of not printing the
+  broken factory. Still refused: slots written after the creation (7 / 6), families reading
+  several creation scopes (8 / 10).
 
 ## 3. Not in scope
 

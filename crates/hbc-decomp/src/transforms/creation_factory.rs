@@ -268,8 +268,20 @@ fn plan_for(
         .into_iter()
         .filter_map(|(g, env, _)| site_scope(ctx, f, g, env))
         .collect();
-    let outer = |o: u32| {
-        !created_on.contains(&o)
+    // A read stamped with a creator's own function scope is an outer
+    // variable only when that creator keeps it (its body writes the slot):
+    // one it never touches is the creation scope seen through an imprecise
+    // stamp (`optional` reading `pattern` on each inlined call's block). A
+    // scope above every creator is outer whoever writes it.
+    let kept = |s: SlotRef| {
+        all_ir
+            .get(&s.owner)
+            .is_some_and(|b| vars(b).iter().any(|(v, w)| *w && v.slot == Some(s)))
+    };
+    let outer = |s: SlotRef| {
+        let o = s.owner;
+        (!creators.contains_key(&o) || kept(s))
+            && !created_on.contains(&o)
             && !ctx.block_function.contains_key(&o)
             && !outside.is_empty()
             && outside.iter().all(|a| a.contains(&o))
@@ -278,7 +290,7 @@ fn plan_for(
     let mut slots = BTreeSet::new();
     for (v, written) in vars(body) {
         let Some(s) = v.slot else { continue };
-        if own(s.owner) || outer(s.owner) {
+        if own(s.owner) || outer(s) {
             continue;
         }
         if written {
