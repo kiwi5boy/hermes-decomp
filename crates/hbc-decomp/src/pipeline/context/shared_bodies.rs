@@ -306,6 +306,21 @@ impl PipelineContext {
                         avoid.insert(fresh.clone());
                         fresh
                     };
+                // The slot's own name, when the creator never says it: the
+                // name the context decided for it, which every body naming
+                // the slot uses (IDENTITY_PLAN.md A3 step 5b), when nothing
+                // else in the family or the creator has it.
+                let decided = |slot: u32| {
+                    ctx.function_closures
+                        .get(&owner)
+                        .and_then(|i| i.names.get(&slot))
+                        .filter(|n| {
+                            crate::util::is_valid_identifier(n)
+                                && !taken.contains(*n)
+                                && !others.contains(*n)
+                        })
+                        .cloned()
+                };
                 for (slot, old) in wanted {
                     let new = match names.get(slot) {
                         Some(set) if set.len() == 1 => {
@@ -314,11 +329,19 @@ impl PipelineContext {
                                 if movable.contains(new.as_str()) && !locals.contains_key(new) {
                                     // The body's own local of that name moves
                                     // aside: the slot keeps the creator's name.
-                                    let fresh = unreadable(new, "slot: the body's local of the creator's name renamed", &mut census);
+                                    let fresh = unreadable(
+                                        new,
+                                        "slot: the body's local of the creator's name renamed",
+                                        &mut census,
+                                    );
                                     locals.insert(new.clone(), fresh);
                                     new.clone()
                                 } else {
-                                    unreadable(old, "slot: the creator's name is another variable in the body", &mut census)
+                                    unreadable(
+                                        old,
+                                        "slot: the creator's name is another variable in the body",
+                                        &mut census,
+                                    )
                                 }
                             } else {
                                 new.clone()
@@ -334,22 +357,31 @@ impl PipelineContext {
                         // `const fn = ...` whose stamp went with a rewrite).
                         None if stamps.get(old.as_str()).is_some_and(|set| {
                             set.iter().any(|s| !(s.owner == owner && s.slot == *slot))
-                        }) =>
+                        }) || owners.contains(&(g, rep)) =>
                         {
-                            unreadable(
+                            if let Some(n) = decided(*slot).filter(|n| n != old) {
+                                *census
+                                    .entry("slot: never named by the creator, its decided name")
+                                    .or_default() += 1;
+                                n
+                            } else if !owners.contains(&(g, rep)) {
+                                unreadable(
                                 old,
                                 "slot: never named by the creator, which stamps the body's name as another slot",
                                 &mut census,
                             )
+                            } else {
+                                // The creator also holds the scope the body
+                                // was named against: the body's name is that
+                                // copy's binding, in this very function,
+                                // whatever the stamps kept.
+                                unreadable(
+                                    old,
+                                    "slot: never named by the creator, which holds the named copy too",
+                                    &mut census,
+                                )
+                            }
                         }
-                        // The creator also holds the scope the body was named
-                        // against: the body's name is that copy's binding, in
-                        // this very function, whatever the stamps kept.
-                        None if owners.contains(&(g, rep)) => unreadable(
-                            old,
-                            "slot: never named by the creator, which holds the named copy too",
-                            &mut census,
-                        ),
                         None => old.clone(),
                     };
                     rename.insert(*slot, new);
@@ -485,9 +517,11 @@ fn slot_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
 }
 
 // The family's locals a copy can rename: bound by a `let`, catch, for-in or
-// for-of with no slot stamp, and never a parameter, a class's name or a
-// method's parameter (whose body the visitor does not walk), nor stamped as
-// a slot anywhere in the family.
+// for-of with no slot stamp, or a parameter of a family member (the copy
+// renames its parameter list with it: blur's `(substr, substr2, arg2,
+// rounded, arg4)` beside the creator's slot `rounded`), and never a class's
+// name or a method's parameter (whose body the visitor does not walk), nor
+// stamped as a slot anywhere in the family.
 fn movable_locals(family: &BTreeSet<u32>, prepared: &BTreeMap<u32, Body>) -> HashSet<String> {
     struct Defs {
         lets: HashSet<String>,
@@ -523,7 +557,7 @@ fn movable_locals(family: &BTreeSet<u32>, prepared: &BTreeMap<u32, Body>) -> Has
     };
     for id in family {
         let (params, stmts) = &prepared[id];
-        d.fixed.extend(params.iter().cloned());
+        d.lets.extend(params.iter().cloned());
         for (name, slot) in slot_refs(stmts) {
             if slot.is_some() {
                 d.fixed.insert(name.to_string());
@@ -604,6 +638,14 @@ fn copy_renamed(
     memo.insert(id, None);
     let (params, stmts) = &prepared[&id];
     let mut stmts = stmts.clone();
+    let mut params = params.clone();
+    let mut params_changed = false;
+    for p in params.iter_mut() {
+        if let Some(new) = rename.locals.get(p.as_str()) {
+            *p = new.clone();
+            params_changed = true;
+        }
+    }
     let mut r = RenameSlots {
         rep,
         owner,
@@ -612,7 +654,7 @@ fn copy_renamed(
         changed: false,
     };
     r.visit_statement_list(&mut stmts);
-    let mut changed = r.changed;
+    let mut changed = r.changed || params_changed;
     let mut children: BTreeMap<u32, u32> = BTreeMap::new();
     for c in created(&stmts) {
         if family.contains(&c) && !children.contains_key(&c) {
@@ -632,7 +674,7 @@ fn copy_renamed(
     }
     let v = *next;
     *next += 1;
-    made.push((v, id, (params.clone(), stmts)));
+    made.push((v, id, (params, stmts)));
     memo.insert(id, Some(v));
     Some(v)
 }
@@ -913,7 +955,8 @@ mod tests {
     // The creator calls the shared slot `params2`, a name the body gives a
     // local of its own: the local moves aside (`params2_2`) and the slot
     // keeps the creator's name, which the creator declares. A parameter of
-    // that name is not movable.
+    // that name moves the same way, in the copy's parameter list too (blur's
+    // `rounded` parameter beside the creator's slot `rounded`).
     #[test]
     fn a_clashing_body_local_moves_aside_for_the_creators_name() {
         let local = |n: &str| Statement::Let {
@@ -943,10 +986,13 @@ mod tests {
         let family = descendants(3, &prepared, &BTreeMap::new());
         let movable = movable_locals(&family, &prepared);
         assert!(movable.contains("params2"));
-        assert!(!movable.contains("command"), "a parameter stays");
+        assert!(movable.contains("command"), "a parameter moves too");
         let rename = Renames {
             slots: BTreeMap::from([(1, "params2".to_string())]),
-            locals: BTreeMap::from([("params2".to_string(), "params2_2".to_string())]),
+            locals: BTreeMap::from([
+                ("params2".to_string(), "params2_2".to_string()),
+                ("command".to_string(), "command2".to_string()),
+            ]),
         };
         let (mut memo, mut next, mut made) = (HashMap::new(), FIRST_VARIANT_ID, Vec::new());
         copy_renamed(
@@ -972,6 +1018,7 @@ mod tests {
                 ("params2_2".to_string(), None),
             ]
         );
+        assert_eq!(made[0].2 .0, vec!["command2".to_string()]);
     }
 
     #[test]

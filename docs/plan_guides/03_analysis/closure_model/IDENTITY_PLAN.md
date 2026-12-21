@@ -1217,6 +1217,18 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   map is keyed per creation site (A2c1's key), so a copy that creates itself maps its inner
   site onto itself and the outer sites onto their copies. Acceptance adds `inlined_recursive`
   (KNOWN today) passing and SC2's jQuery-shape round-trip snippet on v96 and v98.
+  **Done in part (2026-12-20).** What was left above the end of naming after 5a2 was in
+  copies whose slot the body's own variable already spelled: blur's copy reads the creator's
+  slot `rounded`, and the body (named against the other creator) has a parameter `rounded`,
+  so the copy read an undeclared `rounded1_2`. A copy now moves a family member's parameter
+  aside as it does a `let` (the parameter list with it), and a slot the creator never names
+  takes the context's decided name for it when nothing in the family or the creator has it.
+  I1 at codegen, after 5a2 -> now: Equinox 45 -> 45 (end of naming 45), CoachRX 233 42 -> 39
+  (39), Expensify 57 -> 53 (50). The copies were already keyed by identity: `copy_renamed`
+  re-stamps the named scope's slots as the creation scope's, and `separate_copy_names`
+  renames by stamp; neither goes, since a slot the creator calls by one name is still renamed
+  by what that creator calls it. Not done: SC2 (`inlined_recursive` stays KNOWN), see
+  SELF_CREATING_SHARED_PLAN.md SC2b.
 - **5c — the leftovers.** Every pass still renaming by spelling, from the guard's counts, each
   converted or shown to rename only locals it created. (2026-11-03:) The list as the guard
   shows it after step 1: W8 (IPA, 2,413 / 2,386 / 3,214), W16a2, W16b, W16f, W16g and W16h (step
