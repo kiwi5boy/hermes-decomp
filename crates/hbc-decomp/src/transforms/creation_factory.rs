@@ -120,18 +120,91 @@ fn created(stmts: &[Statement]) -> BTreeSet<u32> {
     c.0
 }
 
-// The top-level statements of `stmts` that write `slot`.
-fn writes_at(stmts: &[Statement], slot: SlotRef) -> Vec<usize> {
-    stmts
-        .iter()
-        .enumerate()
-        .filter(|(_, s)| {
-            vars(std::slice::from_ref(*s))
-                .iter()
-                .any(|(v, w)| *w && v.slot == Some(slot))
-        })
-        .map(|(i, _)| i)
-        .collect()
+// Where a statement sits: at each level, its index and which of the
+// enclosing statement's lists holds the next level (`HEAD` for the statement
+// itself: its condition, its value).
+type Path = Vec<(usize, usize)>;
+const HEAD: usize = usize::MAX;
+
+// The paths of the statements in `stmts` whose own expressions satisfy `hit`.
+fn paths(stmts: &[Statement], hit: &dyn Fn(&Statement) -> bool) -> Vec<Path> {
+    fn expr(e: &Expression) -> Statement {
+        Statement::Expr(e.clone())
+    }
+    fn walk(
+        stmts: &[Statement],
+        prefix: &mut Path,
+        hit: &dyn Fn(&Statement) -> bool,
+        out: &mut Vec<Path>,
+    ) {
+        for (i, s) in stmts.iter().enumerate() {
+            let (heads, lists): (Vec<Statement>, Vec<&[Statement]>) = match s {
+                Statement::If {
+                    condition,
+                    then_body,
+                    else_body,
+                } => (vec![expr(condition)], vec![then_body, else_body]),
+                Statement::While { condition, body } | Statement::DoWhile { body, condition } => {
+                    (vec![expr(condition)], vec![body])
+                }
+                Statement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    let mut h: Vec<Statement> = init.iter().map(|b| (**b).clone()).collect();
+                    h.extend(condition.iter().map(expr));
+                    h.extend(update.iter().map(|b| (**b).clone()));
+                    (h, vec![body])
+                }
+                Statement::Switch {
+                    discriminant,
+                    cases,
+                    default,
+                } => {
+                    let mut h = vec![expr(discriminant)];
+                    h.extend(cases.iter().map(|(c, _)| expr(c)));
+                    let mut l: Vec<&[Statement]> =
+                        cases.iter().map(|(_, b)| b.as_slice()).collect();
+                    l.extend(default.iter().map(|b| b.as_slice()));
+                    (h, l)
+                }
+                Statement::Block(b) => (vec![], vec![b]),
+                Statement::TryCatch {
+                    try_body,
+                    catch_body,
+                    finally_body,
+                    ..
+                } => (vec![], vec![try_body, catch_body, finally_body]),
+                Statement::ForIn { object, body, .. } => (vec![expr(object)], vec![body]),
+                Statement::ForOf { iterable, body, .. } => (vec![expr(iterable)], vec![body]),
+                _ => (vec![s.clone()], vec![]),
+            };
+            if heads.iter().any(hit) {
+                let mut p = prefix.clone();
+                p.push((i, HEAD));
+                out.push(p);
+            }
+            for (l, list) in lists.into_iter().enumerate() {
+                prefix.push((i, l));
+                walk(list, prefix, hit, out);
+                prefix.pop();
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(stmts, &mut Vec::new(), hit, &mut out);
+    out
+}
+
+// Whether the statement at `w` has run whenever the one at `c` runs, and
+// before it: `w` sits in a list on `c`'s way, ahead of `c`'s statement there.
+fn runs_before(w: &Path, c: &Path) -> bool {
+    let Some((&(wi, wl), up)) = w.split_last() else {
+        return false;
+    };
+    wl == HEAD && c.len() > up.len() && c[..up.len()] == *up && c[up.len()].0 > wi
 }
 
 struct Plan {
@@ -154,13 +227,58 @@ fn plan_for(
     if !creators.contains_key(&f) {
         return Err("does not create itself");
     }
+    // A creator it creates in turn, which does not create itself, would put
+    // the factory inside the function it makes: a cycle with no family to
+    // name it by.
+    let made = created(body);
+    if creators.keys().any(|&g| {
+        g != f
+            && made.contains(&g)
+            && !ctx
+                .shared_creations
+                .get(&g)
+                .is_some_and(|c| c.contains_key(&g))
+    }) {
+        return Err("a creator it creates does not create itself");
+    }
     // The function's own scopes: itself and the blocks it builds.
     let own = |o: u32| o == f || ctx.block_function.get(&o) == Some(&f);
+    // A function scope every outside creator sits in (the module's): the
+    // factory, declared where the creators meet, reads and writes it as
+    // the function did. Only the creation block becomes parameters.
+    let ancestors = |g: u32| {
+        let mut out = BTreeSet::from([g]);
+        let mut cur = g;
+        while let Some(&p) = ctx.parent_function.get(&cur) {
+            if !out.insert(p) {
+                break;
+            }
+            cur = p;
+        }
+        out
+    };
+    let outside: Vec<BTreeSet<u32>> = creators
+        .keys()
+        .filter(|g| **g != f)
+        .map(|g| ancestors(*g))
+        .collect();
+    // A scope some site creates the function on is a creation scope, even
+    // when it is also a creator's own (`let tag = "a"; … ok`).
+    let created_on: BTreeSet<u32> = sites(all_ir, f)
+        .into_iter()
+        .filter_map(|(g, env, _)| site_scope(ctx, f, g, env))
+        .collect();
+    let outer = |o: u32| {
+        !created_on.contains(&o)
+            && !ctx.block_function.contains_key(&o)
+            && !outside.is_empty()
+            && outside.iter().all(|a| a.contains(&o))
+    };
     let mut read_owner = None;
     let mut slots = BTreeSet::new();
     for (v, written) in vars(body) {
         let Some(s) = v.slot else { continue };
-        if own(s.owner) {
+        if own(s.owner) || outer(s.owner) {
             continue;
         }
         if written {
@@ -199,9 +317,21 @@ fn plan_for(
         }
     }
     let mut out = Vec::new();
-    for (g, env, at) in sites(all_ir, f) {
+    // The holders' creation sites, by path, in the order `sites` finds them.
+    let mut site_paths: BTreeMap<u32, std::vec::IntoIter<Path>> = BTreeMap::new();
+    for (g, env, _) in sites(all_ir, f) {
         let scope = site_scope(ctx, f, g, env).ok_or("a site's scope is unknown")?;
         let holder = &all_ir[&g];
+        let at = site_paths
+            .entry(g)
+            .or_insert_with(|| {
+                paths(holder, &|s| {
+                    !sites(&BTreeMap::from([(0, vec![s.clone()])]), f).is_empty()
+                })
+                .into_iter()
+            })
+            .next()
+            .ok_or("a site has no path")?;
         let mut held = Vec::new();
         for &k in &slots {
             let slot = SlotRef {
@@ -209,9 +339,13 @@ fn plan_for(
                 slot: k,
             };
             // Filled once, before the creation, and by the holder only.
-            let w = writes_at(holder, slot);
-            if w.len() != 1 || w[0] >= at {
-                log::trace!(target: "slots", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at}");
+            let w = paths(holder, &|s| {
+                vars(std::slice::from_ref(s))
+                    .iter()
+                    .any(|(v, wr)| *wr && v.slot == Some(slot))
+            });
+            if w.len() != 1 || !runs_before(&w[0], &at) {
+                log::trace!(target: "slots", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at:?}");
                 return Err("a slot is not filled once before the site");
             }
             for (&h, stmts) in all_ir {
@@ -309,9 +443,59 @@ pub fn make_creation_factories(
         .filter(|(f, c)| c.contains_key(f))
         .map(|(f, _)| *f)
         .collect();
+    // SC3: functions that create each other (`optional` creating `and`,
+    // which creates `optional`) are one family. Each gets its factory, or
+    // none does: a member's factory would otherwise create the member whose
+    // own factory it is inside, a cycle W16g takes apart. Within the family
+    // a site calls the partner's factory by name.
+    let mut plans: BTreeMap<u32, Result<Plan, &'static str>> = candidates
+        .iter()
+        .map(|&f| (f, plan_for(all_ir, ctx, f)))
+        .collect();
+    let mut group_of: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+    for &f in &candidates {
+        let mut group = BTreeSet::from([f]);
+        let mut work = vec![f];
+        while let Some(a) = work.pop() {
+            for (&b, cr) in &ctx.shared_creations {
+                let linked = candidates.contains(&b)
+                    && (cr.contains_key(&a)
+                        || ctx
+                            .shared_creations
+                            .get(&a)
+                            .is_some_and(|ca| ca.contains_key(&b)));
+                if linked && group.insert(b) {
+                    work.push(b);
+                }
+            }
+        }
+        group_of.insert(f, group);
+    }
+    for (&f, group) in &group_of {
+        if group.len() < 2 || plans[&f].is_err() {
+            continue;
+        }
+        let why = if group
+            .iter()
+            .any(|m| plans.get(m).is_none_or(|p| p.is_err()))
+        {
+            Some("a function it creates each other with is refused")
+        } else {
+            let holders: BTreeSet<u32> = group
+                .iter()
+                .flat_map(|m| plans[m].as_ref().unwrap().sites.iter().map(|(g, ..)| *g))
+                .filter(|g| !group.contains(g))
+                .collect();
+            (holders.len() != 1).then_some("its family is created in several functions")
+        };
+        if let Some(why) = why {
+            plans.insert(f, Err(why));
+        }
+    }
     let mut next = FIRST_FACTORY_ID;
     for f in candidates {
-        let plan = match plan_for(all_ir, ctx, f) {
+        let group = &group_of[&f];
+        let plan = match plans.remove(&f).unwrap() {
             Ok(p) => p,
             Err(why) => {
                 log::debug!(target: "slots", "SC2c F{f}: {why}");
@@ -327,7 +511,13 @@ pub fn make_creation_factories(
         // A name the function's body already uses would be that variable
         // inside it: the function's own name for the slot first, then the
         // outside site's, then a fresh one.
-        let outside = plan.sites.iter().find(|(g, ..)| *g != f).unwrap();
+        let Some(outside) = plan.sites.iter().find(|(g, ..)| !group.contains(g)) else {
+            *census
+                .refused
+                .entry("no site outside its family")
+                .or_default() += 1;
+            continue;
+        };
         let mut used: BTreeSet<String> = all_ir[&f]
             .iter()
             .flat_map(|s| vars(std::slice::from_ref(s)))
@@ -335,6 +525,14 @@ pub fn make_creation_factories(
             .map(|(v, _)| v.name)
             .collect();
         used.insert(fac_name.clone());
+        // Its parameters, as the renderer will name them.
+        let declared = param_names.get(&f).cloned().unwrap_or_default();
+        for i in 0..declared.len().max(8) {
+            match declared.get(i).cloned().flatten() {
+                Some(n) => used.insert(n),
+                None => used.insert(format!("arg{i}")),
+            };
+        }
         let own_name = |k: u32| {
             vars(&all_ir[&f])
                 .into_iter()
@@ -353,10 +551,24 @@ pub fn make_creation_factories(
             let name = [own_name(k), Some(outside_name.clone())]
                 .into_iter()
                 .flatten()
+                // A placeholder (`closure_0`) is no parameter name: the
+                // renderer drops it for `arg0`, and the reads kept the
+                // placeholder, an outer variable's.
+                .filter(|n| {
+                    !crate::ir::placeholder::is_slot_placeholder(n)
+                        && !crate::ir::placeholder::has_prefix(n)
+                })
                 .find(|n| crate::util::is_valid_identifier(n) && !used.contains(n))
                 .unwrap_or_else(|| {
-                    (2u32..)
-                        .map(|j| format!("{outside_name}{j}"))
+                    let base = if crate::ir::placeholder::is_slot_placeholder(&outside_name)
+                        || crate::ir::placeholder::has_prefix(&outside_name)
+                    {
+                        format!("{}Env", plan.name)
+                    } else {
+                        outside_name.clone()
+                    };
+                    std::iter::once(base.clone())
+                        .chain((2u32..).map(|j| format!("{base}{j}")))
                         .find(|c| !used.contains(c))
                         .unwrap()
                 });
@@ -393,8 +605,8 @@ pub fn make_creation_factories(
         for (g, env, held) in &plan.sites {
             let make = |e: Option<u32>| -> Option<Expression> {
                 (e == *env).then(|| {
-                    if *g == f {
-                        let me = Var::with_local(fac_name.clone(), LocalRef::made(f));
+                    if group.contains(g) {
+                        let me = Var::with_local(fac_name.clone(), LocalRef::made(*g));
                         call(
                             Expression::Value(Value::Binding(Binding::Variable(me))),
                             held,
