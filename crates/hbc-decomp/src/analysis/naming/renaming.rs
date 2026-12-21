@@ -24,8 +24,14 @@ pub fn rename_registers_of(
     out
 }
 
+// The register's variable, with its identity: the function is the one
+// `rename_registers_of` names, or else the one being built (a loop or class
+// pattern renaming registers of the body `generate_ir` is building).
 fn named(reg: u32, name: &str) -> crate::ir::Var {
-    match FUNCTION.with(|f| f.get()) {
+    match FUNCTION
+        .with(|f| f.get())
+        .or_else(crate::ir::current_function)
+    {
         Some(function) => crate::ir::Var::with_local(name, crate::ir::LocalRef { function, reg }),
         None => name.into(),
     }

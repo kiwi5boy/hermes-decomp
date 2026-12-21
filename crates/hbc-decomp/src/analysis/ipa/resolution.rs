@@ -114,8 +114,9 @@ pub(super) fn get_base_name(expr: &Expression) -> Option<String> {
 // - We strip common verb prefixes ("get", "fetch", "load", etc.).
 // - This helps naming variables holding the result: `var email = getEmail();`
 pub(super) fn extract_name_from_callee(callee: &Expression) -> Option<String> {
-    let name = match callee {
-        Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => name.clone(),
+    // A spelling to read, not a variable: a `String`, so no `Var` is made.
+    let name: String = match callee {
+        Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => name.name.clone(),
         Expression::Member {
             property: PropertyKey::String(prop),
             ..
@@ -123,7 +124,7 @@ pub(super) fn extract_name_from_callee(callee: &Expression) -> Option<String> {
         | Expression::Member {
             property: PropertyKey::Ident(prop),
             ..
-        } => prop.clone().into(),
+        } => prop.clone(),
         _ => return None,
     };
 

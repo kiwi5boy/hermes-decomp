@@ -818,7 +818,7 @@ fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form
     if let Some((var, _)) = live_out.as_ref().filter(|_| site.construct.is_none()) {
         let n = ab.local(&var.name);
         region.push(Statement::Return(Some(Expression::Value(Value::Binding(
-            Binding::Variable(Var::from(n.as_str())),
+            Binding::Variable(Var::free(n)),
         )))));
     }
     fold_returned_temporary(&mut region);
@@ -967,7 +967,7 @@ fn definitions_first(region: &[Statement], scope: &BTreeSet<u32>) -> Order {
             self.walk_assign_target(t);
         }
         fn visit_binding_def(&mut self, name: &'a str) {
-            let v = Var::from(name);
+            let v = Var::free(name);
             self.define(&v);
         }
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -1071,7 +1071,7 @@ impl Abstract<'_> {
         }
         if self.defined.contains(&v.name) {
             let n = self.local(&v.name);
-            *v = Var::from(n.as_str());
+            *v = Var::free(n);
         } else {
             self.failed = Some("site: writes a variable of the caller");
         }
@@ -1106,7 +1106,7 @@ impl MutVisitor for Abstract<'_> {
                     v.local = None;
                 } else if self.defined.contains(&v.name) {
                     let n = self.local(&v.name);
-                    *v = Var::from(n.as_str());
+                    *v = Var::free(n);
                 } else {
                     let key = format!("v:{}", v.name);
                     let value = e.clone();
@@ -1155,7 +1155,7 @@ fn callee_form(body: &[Statement]) -> Option<serde_json::Value> {
                 v.local = None;
             } else if self.defined.contains(&v.name) {
                 let n = self.local(&v.name);
-                *v = Var::from(n.as_str());
+                *v = Var::free(n);
             }
         }
     }

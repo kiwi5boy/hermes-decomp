@@ -20,6 +20,12 @@
 // On only under `RUST_LOG=slots=debug`, like the census; otherwise each
 // construction costs one load of a cached flag. A cached function's IR is
 // not rebuilt, so measure with `--no-cache`.
+//
+// `HD_GUARD_SITES=<stage>,…` (`W17 declare`, `F5a`, or `program` for the
+// whole-program stages) also takes a backtrace at each such `Var` made in
+// that stage and counts the first frame of this crate past the `Var`
+// constructors, logged at the next checkpoint: the caller `.into()` hides.
+// Slow; for finding sites, not for measuring.
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
@@ -31,6 +37,41 @@ type Counts = HashMap<&'static str, u64>;
 const PROGRAM: &str = "";
 
 static ON: OnceLock<bool> = OnceLock::new();
+
+// The stage `HD_GUARD_SITES` names, and the sites counted in it.
+static SITES_STAGE: OnceLock<Option<String>> = OnceLock::new();
+static SITES: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
+
+fn sites_stage() -> Option<&'static str> {
+    SITES_STAGE
+        .get_or_init(|| std::env::var("HD_GUARD_SITES").ok())
+        .as_deref()
+}
+
+// The first frames of this crate in `bt` past the `Var` constructors, three
+// deep: a release build inlines and folds functions, so the first alone can
+// name a function that builds nothing.
+fn site(bt: &std::backtrace::Backtrace) -> String {
+    let text = bt.to_string();
+    let frames: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter_map(|l| l.split_once(": ").map(|(_, f)| f))
+        .filter(|f| {
+            f.contains("hbc_decomp::")
+                && !f.contains("identity_guard")
+                && !f.contains("ir::types")
+                && !f.starts_with("<alloc::")
+                && !f.starts_with("<core::")
+        })
+        .take(3)
+        .collect();
+    if frames.is_empty() {
+        "?".to_string()
+    } else {
+        frames.join("  <  ")
+    }
+}
 
 // Every thread's counts, so a checkpoint on the main thread sees the work of
 // rayon's workers.
@@ -58,6 +99,21 @@ pub(crate) fn made() {
         return;
     }
     let stage = STAGE.with(Cell::get).unwrap_or(PROGRAM);
+    if let Some(want) = sites_stage() {
+        if want
+            .split(',')
+            .any(|w| w == stage || (w == "program" && stage == PROGRAM))
+        {
+            let at = format!(
+                "[{}] {}",
+                if stage == PROGRAM { "program" } else { stage },
+                site(&std::backtrace::Backtrace::force_capture())
+            );
+            if let Ok(mut sites) = SITES.lock() {
+                *sites.entry(at).or_default() += 1;
+            }
+        }
+    }
     LOCAL.with(|c| {
         if let Ok(mut c) = c.lock() {
             *c.entry(stage).or_default() += 1;
@@ -103,6 +159,15 @@ pub fn take() -> (u64, BTreeMap<&'static str, u64>) {
     let mut stages: BTreeMap<&'static str, u64> = BTreeMap::new();
     if !on() {
         return (program, stages);
+    }
+    if sites_stage().is_some() {
+        if let Ok(mut sites) = SITES.lock() {
+            let mut top: Vec<_> = std::mem::take(&mut *sites).into_iter().collect();
+            top.sort_by_key(|t| std::cmp::Reverse(t.1));
+            for (at, n) in top.iter().take(40) {
+                log::debug!(target: "slots", "    made at {n:>8}  {at}");
+            }
+        }
     }
     let Ok(all) = ALL.lock() else {
         return (program, stages);

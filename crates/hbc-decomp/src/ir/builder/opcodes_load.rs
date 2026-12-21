@@ -123,10 +123,12 @@ pub fn handle_declare_global(
         format!("var{idx}")
     };
 
-    Some(Statement::var_stmt(
-        name,
-        Expression::constant(Constant::Undefined),
-    ))
+    // A top-level `var` is a property of the global object: a free name.
+    Some(Statement::Let {
+        name: crate::ir::Var::free(name),
+        value: Expression::constant(Constant::Undefined),
+        kind: crate::ir::VarKind::Var,
+    })
 }
 
 // Helper to get register number from operand.

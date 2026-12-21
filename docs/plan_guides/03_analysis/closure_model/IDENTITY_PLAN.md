@@ -1241,6 +1241,45 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   binding is new and local to the pass. Exit: the guard reads 0 at every checkpoint from W6 on,
   and 0 per F stage; this is the "count must reach zero before A4" below.
 
+  **5c, first round (2026-12-21).** `HD_GUARD_SITES=<stage>,…` (`program` for the
+  whole-program stages) makes the guard take a backtrace at each identity-less `Var` of those
+  stages and log the top sites, three frames deep, at the next checkpoint: the caller `.into()`
+  hides, found by running it rather than reading. What it found, and what each got:
+  - a name that binds nothing in the program has no identity to carry: `Var::free`, not
+    counted. The builder's globals (`Object`, `Symbol`, `Reflect`, `eval`, `HermesBuiltin`, a
+    top-level `var`), private names, the `__exception` and extends markers, `__forInKeys`,
+    and `uninline`'s `__u0` placeholders, which only feed a comparison and are dropped;
+  - `extract_name_from_callee` (W8) built a `Var` to hold a spelling: a `String` now;
+  - the register renames of F5a/F11 (`for-in`, both `for-of` forms) ran without the function
+    and so dropped the register's identity: `generate_ir` now marks the function it builds
+    (`in_function`), which `named` falls back to;
+  - the declaration pass's `let`s (W17) take the identity of the variable they declare, a
+    written reference first, then a slot, then a local; a name nothing in the body identifies
+    is the pass's own binding (the made identity);
+  - the for-in loop's own variable: the made identity.
+  Guard, Equinox / CoachRX 233 / Expensify, before -> after: F1 4,403 / 9,601 / 11,650 -> 0
+  (and 172 / 2,406 / - for bodies generated again -> 0); F5a 13,270 / 3,118 / 25,342 -> 0;
+  W8 2,443 / 720 / 2,405 -> 0; W16j - / 1,549 / 1,262 -> 0; W16b-raw - / 2 / 11 -> 0; W17
+  declare 24,549 / 22,126 / 110,246 -> 0; at codegen 3,658 / 8,821 / 1,568 -> 0; after W6
+  4,720 / 8,932 / 12,651 -> 397 / 129 / 242; F11 4,283 / 3,405 / 5,022 -> 2,993 / 3,026 /
+  3,520. Output byte-identical on Equinox and CoachRX; Expensify 2 lines, `let` -> `const` for
+  a once-written variable whose nested namesake is the nested function's own (its hoisted
+  `let` now says so, which the 2a rule reads). I3 rises (CoachRX 91 -> 101, Expensify 75 -> 81, "declares a capture"): a
+  hoisted `let` now carries the capture it shadows, e.g. `f48054`'s `let timeout; let
+  uploadBytesResumableResult;` reading `undefined` instead of `startUploadTask`'s; defects
+  from before, seen now.
+
+  Left, each with its reason:
+  - class references (F11, the 2,993 / 3,026 / 3,520): a `Statement::Class` declares the
+    class by a `String`, so a reference with an identity is renamed apart from its declaration (tried:
+    `BugReporting2 = BugReporting3` read the import). They wait for `Class` to carry a `Var`;
+  - `bake` without a stamp (after W6: Equinox 397, CoachRX 129, Expensify 242): a capture the
+    scope walk cannot place, A2's gap, not a pass's name;
+  - `module_scope_loader` (W16h, Expensify 4,086): the factory's `require` parameter, whose
+    identity is `LocalRef::param(factory, i)` but the helper is told neither;
+  - `module_hoist` on Equinox and CoachRX (5 / 3), the same helper. F14, F22, F25b and F26
+    read 0 in these runs.
+
 #### A3 exit
 
 During the transition a debug check reports every `Var` made without an identity, per pass;

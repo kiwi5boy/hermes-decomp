@@ -6,7 +6,7 @@ use super::utils::{
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, MethodKind, PropertyKey, Statement, Value,
 };
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 mod emit;
 pub(crate) use emit::is_object_create_new_target;
@@ -131,6 +131,43 @@ impl<'a> ClassAnalyzer<'a> {
         }
         if !reg_to_class.is_empty() {
             result = crate::analysis::rename_registers(result, &reg_to_class);
+            // Each reference is the class, not the register, and the class
+            // is declared by a `Statement::Class`, whose name carries no
+            // identity yet: a reference with one is renamed apart from its
+            // declaration (`BugReporting2 = BugReporting3` read the import).
+            // So the references stay spelled, and the guard counts them
+            // (IDENTITY_PLAN.md A3 step 5c).
+            let regs: BTreeSet<u32> = reg_to_class.keys().copied().collect();
+            let function = crate::ir::current_function();
+            struct ClassRefs(BTreeSet<u32>, Option<u32>);
+            impl ClassRefs {
+                fn spell(&self, v: &mut crate::ir::Var) {
+                    if v.local
+                        .is_some_and(|l| Some(l.function) == self.1 && self.0.contains(&l.reg))
+                    {
+                        v.local = None;
+                        crate::ir::identity_guard::made();
+                    }
+                }
+            }
+            impl crate::ir::MutVisitor for ClassRefs {
+                fn visit_expression(&mut self, e: &mut Expression) {
+                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                        self.spell(v);
+                    }
+                    self.walk_expression(e);
+                }
+                fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+                    if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                        self.spell(v);
+                    }
+                    self.walk_assign_target(t);
+                }
+            }
+            crate::ir::MutVisitor::visit_statement_list(
+                &mut ClassRefs(regs, function),
+                &mut result,
+            );
         }
 
         result
@@ -178,7 +215,7 @@ impl<'a> ClassAnalyzer<'a> {
             if *is_async
                 || *is_generator
                 || crate::ir::expr::display::private_field_name(&Expression::Value(Value::Binding(
-                    Binding::Variable(name.as_str().into()),
+                    Binding::Variable(crate::ir::Var::free(name.as_str())),
                 )))
                 .is_none()
             {
@@ -690,9 +727,22 @@ impl<'a> ClassAnalyzer<'a> {
                     if let Some((class_name, super_name)) =
                         extract_inheritance(&arguments[0], &arguments[1])
                     {
+                        // The base class's own variable, identity included,
+                        // when `Bar.prototype` read one; else its name.
+                        let super_var = match &arguments[1] {
+                            Expression::Member { object, .. } => match object.as_ref() {
+                                Expression::Value(Value::Binding(Binding::Variable(v)))
+                                    if v.name == super_name =>
+                                {
+                                    Some(v.clone())
+                                }
+                                _ => None,
+                            },
+                            _ => None,
+                        };
                         if let Some(builder) = self.classes.get_mut(&class_name) {
                             builder.super_class = Some(Expression::Value(Value::Binding(
-                                Binding::Variable(super_name.into()),
+                                Binding::Variable(super_var.unwrap_or_else(|| super_name.into())),
                             )));
                         }
                         self.consume(&class_name, idx);

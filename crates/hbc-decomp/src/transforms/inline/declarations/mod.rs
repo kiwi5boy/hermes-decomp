@@ -1,4 +1,4 @@
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, VarKind};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarKind};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 mod patterns;
@@ -15,6 +15,67 @@ use writes::count_writes;
 
 #[cfg(test)]
 mod tests;
+
+// The identities the variables of `stmts` carry, by name: a written one
+// first (a declaration binds what its writes store to, not a capture read
+// under the same spelling), then a slot, then a local. A declaration this
+// pass adds takes the identity of the variable it declares (IDENTITY_PLAN.md
+// A3 step 5c), so the `let` and its uses are one variable to every check
+// after it, not two that share a spelling.
+fn identities(stmts: &[Statement]) -> HashMap<String, Var> {
+    use crate::ir::Visitor;
+    struct I(HashMap<String, (u8, Var)>);
+    impl I {
+        fn see(&mut self, v: &Var, written: bool) {
+            if v.slot.is_none() && v.local.is_none() {
+                return;
+            }
+            let rank = 2 * u8::from(written) + u8::from(v.slot.is_some());
+            if self.0.get(&v.name).is_none_or(|(have, _)| rank > *have) {
+                self.0.insert(v.name.clone(), (rank, v.clone()));
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for I {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.see(name, true);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.see(v, false);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.see(v, true);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut i = I(HashMap::new());
+    for s in stmts {
+        i.visit_statement(s);
+    }
+    i.0.into_iter().map(|(n, (_, v))| (n, v)).collect()
+}
+
+// The variable a declaration of `name` binds: the identity `known` has for
+// it, or, for a name nothing there identifies, a new binding of this pass
+// (the made identity, in the function `in_function` names).
+fn declared_var(known: &HashMap<String, Var>, name: &str) -> Var {
+    match known.get(name) {
+        Some(v) => {
+            let mut v = v.clone();
+            v.name = name.to_string();
+            v
+        }
+        None => Var::with_local(name, crate::ir::LocalRef::made_here()),
+    }
+}
 
 // Insert `const`/`let` declarations for first-assignments of variables.
 // Converts `x = expr;` into `const x = expr;` (if never reassigned) or `let x = expr;`.
@@ -251,10 +312,11 @@ fn insert_declarations_impl(
     }
 
     if !hoist.is_empty() {
+        let known = identities(stmts);
         let mut decls: Vec<Statement> = hoist
             .iter()
             .map(|name| Statement::Let {
-                name: name.clone().into(),
+                name: declared_var(&known, name),
                 value: Expression::constant(crate::ir::Constant::Undefined),
                 kind: VarKind::Let,
             })
@@ -302,6 +364,11 @@ fn declare_switch_case(
     names.sort();
     names.dedup();
     let mut prelude = Vec::new();
+    let known = if names.is_empty() {
+        HashMap::new()
+    } else {
+        identities(body)
+    };
     for name in names {
         if params.contains(name.as_str())
             || let_declared.contains(&name)
@@ -313,7 +380,7 @@ fn declare_switch_case(
         }
         skip.declared.insert(name.clone());
         prelude.push(Statement::Let {
-            name: name.into(),
+            name: declared_var(&known, &name),
             value: Expression::constant(crate::ir::Constant::Undefined),
             kind: VarKind::Let,
         });
@@ -391,10 +458,11 @@ fn insert_decls_in_block(
         .collect();
     if !escaping.is_empty() {
         log::debug!(target: "decl", "block hoist {escaping:?}");
+        let known = identities(stmts);
         let mut decls: Vec<Statement> = escaping
             .iter()
             .map(|name| Statement::Let {
-                name: name.clone().into(),
+                name: declared_var(&known, name),
                 value: Expression::constant(crate::ir::Constant::Undefined),
                 kind: VarKind::Let,
             })

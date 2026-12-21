@@ -158,13 +158,17 @@ pub fn handle_call_with_new_target(
         target: AssignTarget::Binding(Binding::Register(dst)),
         value: Expression::Call {
             callee: Box::new(Expression::member(
-                Expression::Value(Value::Binding(Binding::Variable("Reflect".into()))),
+                Expression::Value(Value::Binding(Binding::Variable(crate::ir::Var::free(
+                    "Reflect",
+                )))),
                 "construct",
             )),
             // The receiver first, as every call the builder emits carries it
             // (`strip_hermes_this` takes it off).
             arguments: vec![
-                Expression::Value(Value::Binding(Binding::Variable("Reflect".into()))),
+                Expression::Value(Value::Binding(Binding::Variable(crate::ir::Var::free(
+                    "Reflect",
+                )))),
                 callee,
                 Expression::Array {
                     elements: arguments.into_iter().map(Some).collect(),
@@ -185,11 +189,15 @@ pub fn handle_load_parent(inst: &Instruction) -> Option<Statement> {
         target: AssignTarget::Binding(Binding::Register(dst)),
         value: Expression::Call {
             callee: Box::new(Expression::member(
-                Expression::Value(Value::Binding(Binding::Variable("Object".into()))),
+                Expression::Value(Value::Binding(Binding::Variable(crate::ir::Var::free(
+                    "Object",
+                )))),
                 "getPrototypeOf",
             )),
             arguments: vec![
-                Expression::Value(Value::Binding(Binding::Variable("Object".into()))),
+                Expression::Value(Value::Binding(Binding::Variable(crate::ir::Var::free(
+                    "Object",
+                )))),
                 object,
             ],
         },
@@ -521,7 +529,7 @@ pub fn handle_direct_eval(inst: &Instruction) -> Option<Statement> {
         target: AssignTarget::Binding(Binding::Register(dst)),
         value: Expression::Call {
             callee: Box::new(Expression::Value(Value::Binding(Binding::Variable(
-                "eval".into(),
+                crate::ir::Var::free("eval"),
             )))),
             arguments: vec![source],
         },

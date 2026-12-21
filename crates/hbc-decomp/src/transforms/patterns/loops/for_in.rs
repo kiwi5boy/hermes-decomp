@@ -191,8 +191,12 @@ fn first_key_only(stmts: &mut Vec<Statement>) {
                     variable: var.clone(),
                     object,
                     body: vec![
+                        // The loop's own variable, a binding this pass makes.
                         reg(Expression::Value(Value::Binding(Binding::Variable(
-                            var.as_str().into(),
+                            crate::ir::Var::with_local(
+                                var.as_str(),
+                                crate::ir::LocalRef::made_here(),
+                            ),
                         )))),
                         Statement::Break(None),
                     ],
@@ -219,7 +223,7 @@ fn mark_unrecovered(stmts: &mut [Statement]) {
             if let Expression::Call { callee, arguments } = e {
                 if arguments.len() == 1 && is_object_keys_callee(callee) {
                     **callee = Expression::Value(Value::Binding(Binding::Variable(
-                        UNRECOVERED_FOR_IN.into(),
+                        crate::ir::Var::free(UNRECOVERED_FOR_IN),
                     )));
                 }
             }

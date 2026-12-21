@@ -522,7 +522,9 @@ impl PipelineContext {
                             *e = Expression::Call {
                                 callee: Box::new(Expression::member(
                                     Expression::Value(Value::Binding(
-                                        crate::ir::Binding::Variable("HermesBuiltin".into()),
+                                        crate::ir::Binding::Variable(crate::ir::Var::free(
+                                            "HermesBuiltin",
+                                        )),
                                     )),
                                     "createGenerator",
                                 )),

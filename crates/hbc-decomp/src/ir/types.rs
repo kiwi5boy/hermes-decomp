@@ -198,6 +198,11 @@ thread_local! {
 // restores what it found on drop.
 pub struct InFunction(Option<u32>);
 
+// The function this thread is working on, as `in_function` set it.
+pub fn current_function() -> Option<u32> {
+    HERE.with(|h| h.get())
+}
+
 pub fn in_function(function: u32) -> InFunction {
     InFunction(HERE.with(|h| h.replace(Some(function))))
 }
@@ -241,6 +246,21 @@ impl Var {
     }
 
     // A local named from a register; not counted, it has an identity.
+    // A name that binds nothing in this program: a global it reads from the
+    // global object (`Object`, `Symbol`, a top-level `var`), a private name
+    // (`#field`), a marker a later pass replaces (`__exception`), or a
+    // placeholder in a form that is compared and thrown away (`uninline`'s
+    // `__u0`). It has no slot or register to carry, so its missing identity is
+    // the right one and the identity guard does not count it (IDENTITY_PLAN.md
+    // A3 step 5c).
+    pub fn free(name: impl Into<String>) -> Self {
+        Var {
+            name: name.into(),
+            slot: None,
+            local: None,
+        }
+    }
+
     pub fn with_local(name: impl Into<String>, local: LocalRef) -> Self {
         Var {
             name: name.into(),
