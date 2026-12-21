@@ -211,6 +211,17 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W16f", all_ir, closure_ctx.as_ref());
 
+        // SC2c: a shared function that creates itself, as a factory over the
+        // block it is created on, before W16g declares it once.
+        if let Some(ctx) = closure_ctx.as_mut() {
+            let c = transforms::creation_factory::make_creation_factories(
+                all_ir,
+                ctx,
+                &mut global_analysis.param_names,
+            );
+            log::debug!(target: "slots", "SC2c: {c:?}");
+        }
+
         // STAGE W16g: hermesc creates a non-escaping function declaration afresh at every
         // call site. Give each such function one declaration in the scope the
         // sites share, so the text of a module grows with its source and not

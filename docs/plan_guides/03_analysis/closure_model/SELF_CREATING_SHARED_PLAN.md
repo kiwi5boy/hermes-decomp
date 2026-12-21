@@ -117,7 +117,7 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   and their slot references re-homed onto its scope, and each site's region replaced by the
   call. Until then the failure stays loud (undeclared names), which this plan prefers to a
   copy that is silently wrong past depth two.
-- **SC2c — proposed 2026-12-20, not started: a factory over the creation scope.** A finite,
+- **SC2c — landed 2026-12-20: a factory over the creation scope.** A finite,
   exact form that needs no helper rebuilt, for a family that only reads its creation scope's
   slots, and whose slots nothing writes after the creation (the creator fills the block, then
   creates; checked per slot by the creator's stores after the site, the family's stores, and
@@ -129,6 +129,17 @@ create themselves` in the scope-graph census); Discord and v96 are to be counted
   slot a later store changes, stays as today (loud). Re-checked 2026-12-20 (after 5b): the
   `inlined_recursive` output is unchanged, `optional` declared once in `global` reading an
   outer `let tag` nothing assigns.
+  *Landed:* `transforms/creation_factory.rs`, after W16f and before W16g, which then declares
+  the factory once where its sites meet. The factory is a synthetic function (ids from
+  `0x3000_0000`) whose parameters are the slots read; `params_from_names` takes a header-less
+  function's arity from its names. `inlined_recursive` passes on v98 and v99 (off KNOWN), and
+  the corpus snippet `inlined_recursive_deep` (three calls deep, which today's single
+  declaration printed silently wrong) round-trips on v96, v98 and v99. Bundles: CoachRX 233
+  and Expensify make one factory each; I3 91 -> 85 and 75 -> 69, I2 557 -> 553 and 931 -> 927,
+  I1, imports and every ceiling unchanged. Refused, and left as they were: "reads several
+  scopes" (16 / 18: created by several functions, mutual pairs, SC3), "a slot is not filled
+  once before the site" (7 / 8: written again, or in the statement that creates it, so the
+  value is not fixed at the creation), "writes a captured slot" (0 / 1).
 - **SC3 — (b).** The same with several creators, once SC2's per-site table exists.
 
 ## 3. Not in scope

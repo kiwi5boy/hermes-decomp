@@ -1,0 +1,436 @@
+// SC2c (SELF_CREATING_SHARED_PLAN.md): a shared function that creates itself,
+// given a factory over its creation scope.
+//
+// hermesc inlined a helper (`chainable(pattern)`) into a function and into its
+// callers, and the helper creates the function: so the function is created by
+// each caller, on a block the caller built, and by itself, on a block it
+// builds. Each creation reads its own block. One declaration reads one block
+// for all of them, and a copy per site needs a copy for the site inside the
+// copy, without end.
+//
+// When the function only reads its creation block, and nothing writes the
+// slots it reads once they are filled, the block's values are fixed at the
+// creation, and the function is exactly a factory over them:
+//
+//     function optional_of(pattern) { return function optional() { … optional_of(obj) … }; }
+//
+// with every creation site, outer or inner, a call `optional_of(obj)`. The
+// factory is a synthetic function (an id from `FIRST_FACTORY_ID`) whose
+// parameters are the slots read; the function's reads of the slots become
+// reads of those parameters. Anything else stays as it is.
+
+use crate::analysis::ClosureContext;
+use crate::ir::{
+    AssignTarget, Binding, Expression, FunctionId, LocalRef, MutVisitor, SlotRef, Statement, Value,
+    Var, Visitor,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+// Synthetic function ids for the factories: below the shared-body copies
+// (`0x4000_0000`) and the block-scope ids at the top of the range.
+pub const FIRST_FACTORY_ID: u32 = 0x3000_0000;
+
+// The scope a creation site of `f` in `g` creates it on.
+fn site_scope(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
+    let scopes = ctx.shared_creations.get(&f)?.get(&g)?;
+    let owners: BTreeSet<u32> = scopes
+        .iter()
+        .filter_map(|r| ctx.known_scope_id(*r))
+        .collect();
+    if owners.len() == 1 {
+        return owners.into_iter().next();
+    }
+    let owner = match env? {
+        0 => g,
+        l if l >= crate::ir::NESTED_ENV_LEVEL_BASE => *ctx.block_index.get(&(g, l))?,
+        _ => return None,
+    };
+    owners.contains(&owner).then_some(owner)
+}
+
+// Every creation site of `f`: (holder, env, its top-level statement).
+fn sites(all_ir: &BTreeMap<u32, Vec<Statement>>, f: u32) -> Vec<(u32, Option<u32>, usize)> {
+    struct S(u32, Vec<Option<u32>>);
+    impl<'a> Visitor<'a> for S {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Function { id, env, .. } = e {
+                if id.0 == self.0 {
+                    self.1.push(*env);
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut out = Vec::new();
+    for (&g, stmts) in all_ir {
+        for (i, st) in stmts.iter().enumerate() {
+            let mut s = S(f, Vec::new());
+            s.visit_statement(st);
+            out.extend(s.1.into_iter().map(|env| (g, env, i)));
+        }
+    }
+    out
+}
+
+// Each stamped variable in `stmts`, and whether it is written.
+fn vars(stmts: &[Statement]) -> Vec<(Var, bool)> {
+    struct V(Vec<(Var, bool)>);
+    impl<'a> Visitor<'a> for V {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.0.push((name.clone(), true));
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.0.push((v.clone(), false));
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.push((v.clone(), true));
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut v = V(Vec::new());
+    for s in stmts {
+        v.visit_statement(s);
+    }
+    v.0
+}
+
+// The functions `stmts` create.
+fn created(stmts: &[Statement]) -> BTreeSet<u32> {
+    struct C(BTreeSet<u32>);
+    impl<'a> Visitor<'a> for C {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Function { id, .. } = e {
+                self.0.insert(id.0);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut c = C(BTreeSet::new());
+    for s in stmts {
+        c.visit_statement(s);
+    }
+    c.0
+}
+
+// The top-level statements of `stmts` that write `slot`.
+fn writes_at(stmts: &[Statement], slot: SlotRef) -> Vec<usize> {
+    stmts
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            vars(std::slice::from_ref(*s))
+                .iter()
+                .any(|(v, w)| *w && v.slot == Some(slot))
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
+struct Plan {
+    // The slot indices the function reads from its creation scope, and the
+    // owner its references are stamped with.
+    read_owner: u32,
+    slots: Vec<u32>,
+    // Each site: holder, env, the variables holding the block's slots there.
+    sites: Vec<(u32, Option<u32>, Vec<Var>)>,
+    name: String,
+}
+
+fn plan_for(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    f: u32,
+) -> Result<Plan, &'static str> {
+    let body = all_ir.get(&f).ok_or("no body")?;
+    let creators = ctx.shared_creations.get(&f).ok_or("not shared")?;
+    if !creators.contains_key(&f) {
+        return Err("does not create itself");
+    }
+    // The function's own scopes: itself and the blocks it builds.
+    let own = |o: u32| o == f || ctx.block_function.get(&o) == Some(&f);
+    let mut read_owner = None;
+    let mut slots = BTreeSet::new();
+    for (v, written) in vars(body) {
+        let Some(s) = v.slot else { continue };
+        if own(s.owner) {
+            continue;
+        }
+        if written {
+            return Err("writes a captured slot");
+        }
+        if read_owner.is_some_and(|o| o != s.owner) {
+            log::trace!(target: "slots", "SC2c F{f}: reads {:?} and {s:?}; creators {:?}", read_owner, creators.keys().collect::<Vec<_>>());
+        }
+        if read_owner.replace(s.owner).is_some_and(|o| o != s.owner) {
+            return Err("reads several scopes");
+        }
+        slots.insert(s.slot);
+    }
+    let read_owner = read_owner.ok_or("reads no captured slot")?;
+    let slots: Vec<u32> = slots.into_iter().collect();
+    // The functions it creates must not read that scope: they would need the
+    // factory's parameters too.
+    for c in created(body) {
+        // A shared function it creates gets a copy for each creation scope
+        // at codegen, its own block's here (`shared_bodies`).
+        if c == f
+            || ctx
+                .shared_creations
+                .get(&c)
+                .is_some_and(|cr| cr.contains_key(&f))
+        {
+            continue;
+        }
+        if let Some(b) = all_ir.get(&c) {
+            if vars(b)
+                .iter()
+                .any(|(v, _)| v.slot.is_some_and(|s| s.owner == read_owner))
+            {
+                return Err("a function it creates reads the scope");
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (g, env, at) in sites(all_ir, f) {
+        let scope = site_scope(ctx, f, g, env).ok_or("a site's scope is unknown")?;
+        let holder = &all_ir[&g];
+        let mut held = Vec::new();
+        for &k in &slots {
+            let slot = SlotRef {
+                owner: scope,
+                slot: k,
+            };
+            // Filled once, before the creation, and by the holder only.
+            let w = writes_at(holder, slot);
+            if w.len() != 1 || w[0] >= at {
+                log::trace!(target: "slots", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at}");
+                return Err("a slot is not filled once before the site");
+            }
+            for (&h, stmts) in all_ir {
+                if h != g
+                    && vars(stmts)
+                        .iter()
+                        .any(|(v, wr)| *wr && v.slot == Some(slot))
+                {
+                    return Err("another function writes a slot");
+                }
+            }
+            let var = vars(holder)
+                .into_iter()
+                .find(|(v, _)| v.slot == Some(slot))
+                .map(|(v, _)| v)
+                .ok_or("the holder never names a slot")?;
+            held.push(var);
+        }
+        out.push((g, env, held));
+    }
+    if !out.iter().any(|(g, ..)| *g != f) {
+        return Err("no outside site");
+    }
+    let name = ctx
+        .get_function_name(f)
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("fn{f}"));
+    Ok(Plan {
+        read_owner,
+        slots,
+        sites: out,
+        name,
+    })
+}
+
+// Replaces each creation of `f` (with an env among `envs`) by `make(env)`.
+struct ReplaceSites<'a> {
+    f: u32,
+    make: &'a dyn Fn(Option<u32>) -> Option<Expression>,
+    n: usize,
+}
+
+impl MutVisitor for ReplaceSites<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Function { id, env, .. } = e {
+            if id.0 == self.f {
+                if let Some(new) = (self.make)(*env) {
+                    *e = new;
+                    self.n += 1;
+                    return;
+                }
+            }
+        }
+        self.walk_expression(e);
+    }
+}
+
+// The function's reads of its creation scope, as reads of the factory's
+// parameters.
+struct ReadParams<'a> {
+    owner: u32,
+    params: &'a BTreeMap<u32, (u32, String)>,
+    fac: u32,
+}
+
+impl MutVisitor for ReadParams<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            if let Some(s) = v.slot.filter(|s| s.owner == self.owner) {
+                if let Some((i, name)) = self.params.get(&s.slot) {
+                    *v = Var::with_local(name.clone(), LocalRef::param(self.fac, *i));
+                }
+            }
+        }
+        self.walk_expression(e);
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Census {
+    pub made: usize,
+    pub refused: BTreeMap<&'static str, usize>,
+}
+
+// Gives each self-creating shared function that qualifies its factory.
+pub fn make_creation_factories(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+) -> Census {
+    let mut census = Census::default();
+    let candidates: Vec<u32> = ctx
+        .shared_creations
+        .iter()
+        .filter(|(f, c)| c.contains_key(f))
+        .map(|(f, _)| *f)
+        .collect();
+    let mut next = FIRST_FACTORY_ID;
+    for f in candidates {
+        let plan = match plan_for(all_ir, ctx, f) {
+            Ok(p) => p,
+            Err(why) => {
+                log::debug!(target: "slots", "SC2c F{f}: {why}");
+                *census.refused.entry(why).or_default() += 1;
+                continue;
+            }
+        };
+        let fac = next;
+        next += 1;
+        let fac_name = format!("{}_of", plan.name);
+        // The parameters: one per slot read, named as the first outside site
+        // calls the slot.
+        // A name the function's body already uses would be that variable
+        // inside it: the function's own name for the slot first, then the
+        // outside site's, then a fresh one.
+        let outside = plan.sites.iter().find(|(g, ..)| *g != f).unwrap();
+        let mut used: BTreeSet<String> = all_ir[&f]
+            .iter()
+            .flat_map(|s| vars(std::slice::from_ref(s)))
+            .filter(|(v, _)| v.slot.is_none_or(|s| s.owner != plan.read_owner))
+            .map(|(v, _)| v.name)
+            .collect();
+        used.insert(fac_name.clone());
+        let own_name = |k: u32| {
+            vars(&all_ir[&f])
+                .into_iter()
+                .find(|(v, _)| {
+                    v.slot
+                        == Some(SlotRef {
+                            owner: plan.read_owner,
+                            slot: k,
+                        })
+                })
+                .map(|(v, _)| v.name)
+        };
+        let mut params: BTreeMap<u32, (u32, String)> = BTreeMap::new();
+        for (i, &k) in plan.slots.iter().enumerate() {
+            let outside_name = outside.2[i].name.clone();
+            let name = [own_name(k), Some(outside_name.clone())]
+                .into_iter()
+                .flatten()
+                .find(|n| crate::util::is_valid_identifier(n) && !used.contains(n))
+                .unwrap_or_else(|| {
+                    (2u32..)
+                        .map(|j| format!("{outside_name}{j}"))
+                        .find(|c| !used.contains(c))
+                        .unwrap()
+                });
+            used.insert(name.clone());
+            params.insert(k, (i as u32, name));
+        }
+        param_names.insert(
+            fac,
+            plan.slots
+                .iter()
+                .map(|k| Some(params[k].1.clone()))
+                .collect(),
+        );
+        let shape = |id: u32, name: &str| Expression::Function {
+            id: FunctionId(id),
+            name: Some(name.to_string()),
+            is_arrow: false,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        };
+        // The factory: `return function f() { … }`, created afresh per call.
+        all_ir.insert(fac, vec![Statement::Return(Some(shape(f, &plan.name)))]);
+        let call = |callee: Expression, args: &[Var]| Expression::Call {
+            callee: Box::new(callee),
+            arguments: args
+                .iter()
+                .map(|v| Expression::Value(Value::Binding(Binding::Variable(v.clone()))))
+                .collect(),
+        };
+        // Each site calls the factory: outside, as the function expression
+        // itself (W16g declares it once where the sites meet); inside the
+        // function, by its name, in scope there.
+        for (g, env, held) in &plan.sites {
+            let make = |e: Option<u32>| -> Option<Expression> {
+                (e == *env).then(|| {
+                    if *g == f {
+                        let me = Var::with_local(fac_name.clone(), LocalRef::made(f));
+                        call(
+                            Expression::Value(Value::Binding(Binding::Variable(me))),
+                            held,
+                        )
+                    } else {
+                        call(shape(fac, &fac_name), held)
+                    }
+                })
+            };
+            if let Some(stmts) = all_ir.get_mut(g) {
+                let mut r = ReplaceSites {
+                    f,
+                    make: &make,
+                    n: 0,
+                };
+                r.visit_statement_list(stmts);
+            }
+        }
+        if let Some(stmts) = all_ir.get_mut(&f) {
+            let mut r = ReadParams {
+                owner: plan.read_owner,
+                params: &params,
+                fac,
+            };
+            r.visit_statement_list(stmts);
+        }
+        // The tree: the factory sits where the function did; the function
+        // in the factory, created there only.
+        if let Some(&p) = ctx.parent_function.get(&f) {
+            ctx.parent_function.insert(fac, p);
+        }
+        ctx.parent_function.insert(f, fac);
+        ctx.function_names.insert(fac, fac_name.clone());
+        ctx.shared_creations.remove(&f);
+        census.made += 1;
+        log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
+    }
+    census
+}

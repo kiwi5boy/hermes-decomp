@@ -1227,8 +1227,10 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   (39), Expensify 57 -> 53 (50). The copies were already keyed by identity: `copy_renamed`
   re-stamps the named scope's slots as the creation scope's, and `separate_copy_names`
   renames by stamp; neither goes, since a slot the creator calls by one name is still renamed
-  by what that creator calls it. Not done: SC2 (`inlined_recursive` stays KNOWN), see
-  SELF_CREATING_SHARED_PLAN.md SC2b.
+  by what that creator calls it. SC2 landed as SC2c (SELF_CREATING_SHARED_PLAN.md): a
+  self-creating function whose creation slots are fixed at the creation becomes a factory over
+  them; `inlined_recursive` passes, and the jQuery-shape snippet `inlined_recursive_deep`
+  round-trips on v96, v98 and v99. SC2b (the helper rebuilt by value) and SC3 stay open.
 - **5c — the leftovers.** Every pass still renaming by spelling, from the guard's counts, each
   converted or shown to rename only locals it created. (2026-11-03:) The list as the guard
   shows it after step 1: W8 (IPA, 2,413 / 2,386 / 3,214), W16a2, W16b, W16f, W16g and W16h (step

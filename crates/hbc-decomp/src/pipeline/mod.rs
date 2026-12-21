@@ -299,6 +299,13 @@ pub(crate) fn params_from_names(
     body: &[crate::ir::Statement],
 ) -> Vec<String> {
     let declared = user_param_count(file, function_id);
+    // A function no header describes (an SC2c factory, whose parameters only
+    // the function it returns reads) declares the names it was given.
+    let declared = if file.function_headers.get(function_id as usize).is_none() {
+        declared.max(names.len())
+    } else {
+        declared
+    };
     let count = declared.max(highest_param_read(body).map_or(0, |i| i as usize + 1));
     make_params_distinct((0..count).map(|idx| {
         names

@@ -4,6 +4,7 @@ pub mod chain_access;
 mod class_patterns;
 mod cleanup;
 mod codegen;
+pub mod creation_factory;
 pub mod data_flow;
 pub mod default_params;
 pub mod destructuring;
