@@ -217,7 +217,8 @@ pub fn sanitize_slot_names(
     for (&fid, stmts) in all_ir.iter() {
         for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
             let Some(s) = s else { continue };
-            if sanitize_identifier(n) != n {
+            // A private name (`#secret`) prints as itself in its class.
+            if !n.starts_with('#') && sanitize_identifier(n) != n {
                 let e = wanted
                     .entry(s)
                     .or_insert_with(|| (n.to_string(), BTreeSet::new()));
