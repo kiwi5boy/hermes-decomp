@@ -86,7 +86,7 @@ fn is_plain_read(e: &Expression) -> bool {
 // statement list, everything before it copies parameters or reads, and
 // everything after it is a `return`. The stretch ending in the `return` of
 // the closures is the common case.
-fn body_is_stretch(body: &[Statement], stretch: &[Statement]) -> bool {
+pub(crate) fn body_is_stretch(body: &[Statement], stretch: &[Statement]) -> bool {
     let range = body.as_ptr_range();
     if !range.contains(&stretch.as_ptr()) {
         return false;
@@ -380,7 +380,7 @@ pub(crate) struct Slice<'a> {
 // The variables a statement writes, and those it reads, by `key` (a stamped
 // one with its slot: another scope's slot the creator fills feeds the slice
 // as much as a local does).
-fn writes_of(s: &Statement) -> HashSet<String> {
+pub(crate) fn writes_of(s: &Statement) -> HashSet<String> {
     struct W(HashSet<String>);
     impl<'a> Visitor<'a> for W {
         fn visit_statement(&mut self, s: &'a Statement) {
@@ -416,7 +416,7 @@ fn writes_of(s: &Statement) -> HashSet<String> {
     w.0
 }
 
-fn reads_of(s: &Statement) -> HashSet<String> {
+pub(crate) fn reads_of(s: &Statement) -> HashSet<String> {
     struct R(HashSet<String>);
     impl<'a> Visitor<'a> for R {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -448,7 +448,7 @@ impl<'a> Creations<'a> {
 
     // The envs of `g`'s creations of `fns` that are the scope `owner`, when
     // `g` builds more than one scope for them.
-    fn of_site(
+    pub(crate) fn of_site(
         ctx: &ClosureContext,
         g: u32,
         owner: u32,
@@ -555,7 +555,7 @@ fn membership(stretch: &[Statement], owner: u32, on: &Creations) -> Vec<Option<b
 
 // Whether a statement may have an effect a reordering could expose: a call,
 // `new`, a store through a member, `delete`, `yield` or `await`.
-fn has_effect(s: &Statement) -> bool {
+pub(crate) fn has_effect(s: &Statement) -> bool {
     struct E(bool);
     impl<'a> Visitor<'a> for E {
         fn visit_statement(&mut self, s: &'a Statement) {
@@ -626,18 +626,31 @@ fn step_over(stretch: &[Statement], part: &[Option<bool>]) -> Result<(), &'stati
 
 // The variable the slice's last statement assigns, if any: its result, which
 // the creator reads afterwards as it read the copy's value.
-fn result_key(last: &Statement) -> Option<String> {
+pub(crate) fn result_key(last: &Statement) -> Option<String> {
     match last {
         Statement::Let { name, .. } => Some(key(name)),
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(v)),
             ..
         } => Some(key(v)),
+        // `items[1] = R`: the store into the object is the result's.
+        Statement::Assign {
+            target:
+                AssignTarget::Member {
+                    object: Expression::Value(Value::Binding(Binding::Variable(v))),
+                    ..
+                }
+                | AssignTarget::Index {
+                    object: Expression::Value(Value::Binding(Binding::Variable(v))),
+                    ..
+                },
+            ..
+        } => Some(key(v)),
         _ => None,
     }
 }
 
-fn is_loop(s: &Statement) -> bool {
+pub(crate) fn is_loop(s: &Statement) -> bool {
     matches!(
         s,
         Statement::While { .. }
@@ -768,7 +781,7 @@ fn extra_output(
     scan.list(body)
 }
 
-fn key(v: &Var) -> String {
+pub(crate) fn key(v: &Var) -> String {
     match v.slot {
         Some(s) => format!("{}#{}:{}", v.name, s.owner, s.slot),
         None => v.name.clone(),
@@ -919,7 +932,7 @@ pub(crate) fn find_slice_on<'a>(
 }
 
 // How many scopes each creator builds for the same shared closures.
-fn scopes_per_creator(
+pub(crate) fn scopes_per_creator(
     sites: &BTreeMap<(u32, u32), BTreeSet<u32>>,
 ) -> HashMap<(u32, &BTreeSet<u32>), usize> {
     let mut n: HashMap<(u32, &BTreeSet<u32>), usize> = HashMap::new();
@@ -1109,7 +1122,7 @@ impl Blank<'_> {
 
 // An array or object literal of constants only (`["x", "y"]`): with
 // constants blanked, a value like any other constant.
-fn is_constant_literal(e: &Expression) -> bool {
+pub(crate) fn is_constant_literal(e: &Expression) -> bool {
     match e {
         Expression::Value(Value::Constant(_)) => true,
         Expression::Array { elements } => elements.iter().flatten().all(is_constant_literal),

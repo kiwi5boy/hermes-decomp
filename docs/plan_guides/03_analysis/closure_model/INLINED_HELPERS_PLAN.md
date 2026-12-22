@@ -1,6 +1,7 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
-Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21).** Depends on
+Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21); B2 landed without
+Discord (2026-12-22).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -258,6 +259,72 @@ different code (F39290 against F6269, F8135), which stays as copies (§6). Disco
 
 Exit: Discord's `dispatchOrResetSocket` printed once and called at 186 sites; the env fixtures
 for shared bodies still pass; output smaller, nothing else lost.
+
+**B2 landed without Discord (2026-12-22).** `transforms/call_originals.rs`, after SC2c and
+before W16g; the census is `B2:` under `RUST_LOG=planb=debug`, a line per helper at debug and
+each refusal at trace. It is the first Plan B stage that changes output.
+- **B2a — the original.** A creator whose whole body is the copy (B0b's test, on its own scope
+  or a block it builds), created exactly once and not in a loop, not async or a generator, not
+  itself shared or block-created. Its slice is compared with each copy's after both are
+  normalized alike:
+  - each slot it fills from a parameter (directly or through the local it copied the
+    parameter into) is an argument, `@arg{slot}`; the slots it fills with anything else are
+    its body and compared as they are;
+  - its reads of a parameter are inputs, so a copy's read of the site's variable there is that
+    parameter's argument;
+  - a local that only aliases another variable is read as that variable, and a variable stored
+    into a slot and not written again is read as the slot: hermesc's later passes left one or
+    the other in different copies.
+
+  Its result is its last statement's whole value when its `return` returns it. In the copy it
+  is the expression of the last statement that renames to the same thing, wherever it sits
+  (`[box("x"), box("y")]`). An original that returns nothing of the slice's (nothing, a
+  constant, a parameter) has its call put in as a statement.
+- **B2b — the call.** The copy's statements go, but for the caller's argument computations
+  (B1c's left-out feeders), which stay where they were; the result's place takes the call. Refused:
+  - an argument that could run code (a call, `new`; a member read is let through);
+  - a statement left between a fill and the call that writes what the fill read;
+  - an effect of the copy that would move past one of the creator's;
+  - a creator that still uses the copy's scope anywhere once the call is in (checked on the
+    rewritten body, which is put back otherwise).
+
+  The copy's scope stops being a creation scope of the closures (`shared_creations`). Where the
+  closures' body was stamped against a scope that is now gone, it is restamped to the
+  original's, under the original's names for the slots, and the original becomes their parent
+  (`parent_function`, `shared_parents`): the render reads the body as named there and declares
+  the slots the closures write in the original.
+- **B2c — reachable.** The call names the original by its creation expression. W16g, which runs
+  next, sees it created in several places and declares it once where they meet, under its own
+  capture checks (`const createNotifyManager2 = function createNotifyManager() {…}` at the
+  module, read by the export and the call).
+
+| | CoachRX 2.1.233 | Expensify 9.5.14-3 |
+|---|---|---|
+| Helpers with a qualifying original | 72 | 175 |
+| Their copies with a slice | 123 | 384 |
+| **Copies called** | **31** | **83** |
+| Statements the copies took | 64 | 189 |
+| Lines of output | 649,431 → 648,830 | 2,714,437 → 2,712,438 |
+| Undeclared (undeclared.mjs) | 650 → 651 | 2,662 → 2,655 |
+
+Left, by reason, CoachRX / Expensify: the copy differs from the original 42 / 127; an output
+besides its result 16 / 77; a statement between writes what the slice uses 11 / 34; the
+original's result not in the copy 8 / 25; an input written inside 2 / 11; another variable read
+4 / 10. Originals refused: "created on a block, or shared" 8 / 30, `this`/`arguments` 10 / 19,
+"returns a value the copy computes" 9 / 12, an output besides its result 10 / 14.
+
+- **Expensify loses seven undeclared names** (`login` 2, `setDraft` 1, `__DEV__` 4): copies that
+  read a name their creator did not bind are gone. CoachRX gains one: d3-interpolate's `hue`
+  declares the inlined `linear`'s slot `diff1` in both branches of an `if` (`let diff1` twice,
+  read after); that bug is there before B2, and B2's other calls in the module change only
+  which name the count meets first.
+- **"Differs from the original"** is mostly real: hermesc folded a constant into the copy
+  (`OAUTH_PROVIDER.APPLE` where the original reads its parameter), or optimized the copy's
+  control flow differently. Those wait for B3, which synthesizes the helper from the copies.
+- **Fixtures:** `inlined_original_called` (results in an array literal, a member store and a
+  map callback, a self-writing closure pair) and `inlined_original_map` (a copy that filled two
+  slots from one argument, printed wrong before B2: it read the original's slot) pass, as do all
+  shared-body fixtures. Discord's `dispatchOrResetSocket` is measured with the Discord run.
 
 ### B3 — Synthesize the helper (medium to large)
 

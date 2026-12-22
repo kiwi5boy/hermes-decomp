@@ -222,6 +222,14 @@ impl PipelineContext {
             sc2c_outcome = c.outcome;
         }
 
+        // INLINED_HELPERS_PLAN.md B2: an inlined helper whose original
+        // survives: each copy that is the original's body with the site's
+        // values becomes a call to it, which W16g then declares once.
+        if let Some(ctx) = closure_ctx.as_mut() {
+            let c = transforms::call_originals::call_surviving_originals(all_ir, ctx);
+            log::debug!(target: "planb", "B2: {c:?}");
+        }
+
         // STAGE W16g: hermesc creates a non-escaping function declaration afresh at every
         // call site. Give each such function one declaration in the scope the
         // sites share, so the text of a module grows with its source and not
