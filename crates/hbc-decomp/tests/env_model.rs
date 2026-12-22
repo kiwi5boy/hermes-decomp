@@ -39,14 +39,10 @@ const KNOWN: &[(&str, u32, &str)] = &[
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
-    ("inlined_family_array_optional", 98, "env: the family's one `optional` reads one creation's pattern, so a second `optional()` wraps the first's (silently wrong)"),
-    ("inlined_family_array_optional", 99, "env: the family's one `optional` reads one creation's pattern, so a second `optional()` wraps the first's (silently wrong)"),
     ("inlined_family_tspattern", 98, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
     ("inlined_family_tspattern", 99, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
     ("inlined_mutual_pair", 98, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
-    ("inlined_retry_async", 98, "env: the self-created error callback reads the outer copy's attempt, not its own, so the retry never stops (stack overflow)"),
-    ("inlined_retry_async", 99, "env: the self-created error callback reads the outer copy's attempt, not its own, so the retry never stops (stack overflow)"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),

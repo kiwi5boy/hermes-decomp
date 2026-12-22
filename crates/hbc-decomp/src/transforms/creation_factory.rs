@@ -278,13 +278,59 @@ fn plan_for(
             .get(&s.owner)
             .is_some_and(|b| vars(b).iter().any(|(v, w)| *w && v.slot == Some(s)))
     };
+    // The blocks on an outside creator's chain of scopes (`run`'s block
+    // holding `limit`, which the retry starter `start` was created on): a
+    // block every outside creator sits in is outer too, as a function scope
+    // is.
+    let chain_blocks = |g: u32| {
+        let mut out = BTreeSet::new();
+        let mut cur = ctx
+            .scope_parents
+            .get(&g)
+            .or(ctx.shared_parents.get(&g))
+            .copied();
+        for _ in 0..64 {
+            let Some(r) = cur else { break };
+            match r.1 {
+                Some(site) => {
+                    if let Some(id) = ctx.known_scope_id(r) {
+                        if !out.insert(id) {
+                            break;
+                        }
+                    }
+                    cur = ctx
+                        .block_parents
+                        .get(&(r.0, site))
+                        .copied()
+                        .or(Some((r.0, None)));
+                }
+                None => {
+                    cur = ctx
+                        .scope_parents
+                        .get(&r.0)
+                        .or(ctx.shared_parents.get(&r.0))
+                        .copied()
+                }
+            }
+        }
+        out
+    };
+    let outside_blocks: Vec<BTreeSet<u32>> = creators
+        .keys()
+        .filter(|g| **g != f)
+        .map(|g| chain_blocks(*g))
+        .collect();
     let outer = |s: SlotRef| {
         let o = s.owner;
-        (!creators.contains_key(&o) || kept(s))
-            && !created_on.contains(&o)
-            && !ctx.block_function.contains_key(&o)
-            && !outside.is_empty()
-            && outside.iter().all(|a| a.contains(&o))
+        if created_on.contains(&o) || outside.is_empty() {
+            return false;
+        }
+        match ctx.block_function.get(&o) {
+            Some(bf) => !creators.contains_key(bf) && outside_blocks.iter().all(|a| a.contains(&o)),
+            None => {
+                (!creators.contains_key(&o) || kept(s)) && outside.iter().all(|a| a.contains(&o))
+            }
+        }
     };
     let mut read_owner = None;
     let mut slots = BTreeSet::new();
@@ -297,7 +343,7 @@ fn plan_for(
             return Err("writes a captured slot");
         }
         if read_owner.is_some_and(|o| o != s.owner) {
-            log::trace!(target: "slots", "SC2c F{f}: reads {:?} and {s:?}; creators {:?}", read_owner, creators.keys().collect::<Vec<_>>());
+            log::trace!(target: "slots", "SC2c F{f}: reads {:?} and {s:?} ({:?}, `{}`); creators {:?}", read_owner, ctx.scope_ref(s.owner), v.name, creators.keys().collect::<Vec<_>>());
         }
         if read_owner.replace(s.owner).is_some_and(|o| o != s.owner) {
             return Err("reads several scopes");
@@ -374,7 +420,7 @@ fn plan_for(
                 .find(|(v, _)| v.slot == Some(slot))
                 .map(|(v, _)| v)
                 .ok_or("the holder never names a slot")?;
-            held.push(var);
+            held.push(fill_source(holder, slot).unwrap_or(var));
         }
         out.push((g, env, held));
     }
@@ -391,6 +437,32 @@ fn plan_for(
         sites: out,
         name,
     })
+}
+
+// The local the holder fills `slot` from (`closure_130_0 = obj`), when that
+// local is written once: the site passes it rather than the slot. The slot
+// is the block's, and the holder's render may drop the copy into it and name
+// the slot as another local (`obj2`), where the local is what it held.
+fn fill_source(holder: &[Statement], slot: SlotRef) -> Option<Var> {
+    let found = std::cell::RefCell::new(None);
+    paths(holder, &|s| {
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(t)),
+            value: Expression::Value(Value::Binding(Binding::Variable(x))),
+        } = s
+        {
+            if t.slot == Some(slot) && x.slot.is_none() && x.local.is_some() {
+                *found.borrow_mut() = Some(x.clone());
+            }
+        }
+        false
+    });
+    let x = found.into_inner()?;
+    let writes = vars(holder)
+        .iter()
+        .filter(|(v, w)| *w && v.slot.is_none() && v.local == x.local)
+        .count();
+    (writes == 1).then_some(x)
 }
 
 // Replaces each creation of `f` (with an env among `envs`) by `make(env)`.

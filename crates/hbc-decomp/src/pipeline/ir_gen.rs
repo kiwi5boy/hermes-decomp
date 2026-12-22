@@ -799,11 +799,18 @@ fn plan_env_levels(
     let mut creations_of: HashMap<u32, Vec<(u32, &crate::ir::env_values::Env)>> = HashMap::new();
     for (g, e) in env {
         for (child, through) in &e.facts.closures {
-            if graph.creations(*child).is_some_and(|set| set.len() > 1) {
+            if graph.creations(*child).is_some() {
                 creations_of.entry(*child).or_default().push((*g, through));
             }
         }
     }
+    // The scope graph leaves out a function's creations of itself (its chain
+    // would run through its own scope): one created once outside and again by
+    // itself still has two creation scopes (INLINED_HELPERS_PLAN.md B3a:
+    // `arrayChainable` inlined into its own `optional`).
+    creations_of.retain(|f, sites| {
+        graph.creations(*f).is_some_and(|set| set.len() > 1) || sites.iter().any(|(g, _)| g == f)
+    });
     // The chain the levels below are counted on: the graph's single answers,
     // and for a shared function its first creation scope (S3.4). It is the
     // plan's alone (IDENTITY_PLAN.md A2d): `ctx.scope_parents` keeps only the
@@ -820,7 +827,10 @@ fn plan_env_levels(
                 Some(r) => {
                     by_creator.entry(g).or_default().insert(r);
                 }
-                None => unresolved = true,
+                None => {
+                    log::trace!(target: "slots", "S3.3 F{f} in F{g}: {through:?} unresolved");
+                    unresolved = true
+                }
             }
         }
         let scopes: usize = by_creator.values().map(|s| s.len()).sum();
