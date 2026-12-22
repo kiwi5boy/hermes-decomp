@@ -834,6 +834,7 @@ fn plan_env_levels(
             }
         }
         let scopes: usize = by_creator.values().map(|s| s.len()).sum();
+        log::trace!(target: "slots", "S3.3 F{f}: creators {by_creator:?}");
         if unresolved || scopes < 2 {
             count("shared: a creation scope unresolved");
             continue;
@@ -1058,6 +1059,11 @@ fn plan_env_levels(
                             }
                             return Err(true);
                         }
+                        // Every creator with an answer reaches `first` at
+                        // level `n`: that is the read, whether or not `g`
+                        // keeps a parent of its own (a function that
+                        // creates itself keeps none).
+                        return Ok(first);
                     }
                 }
             }

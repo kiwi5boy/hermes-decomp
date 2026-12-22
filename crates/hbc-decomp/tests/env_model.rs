@@ -39,8 +39,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
-    ("inlined_family_tspattern", 98, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
-    ("inlined_family_tspattern", 99, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
     ("inlined_mutual_pair", 98, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
@@ -203,21 +201,27 @@ fn decompiled_fixtures_print_what_their_bytecode_prints() {
 }
 
 // The guard PARENT_CYCLES_PLAN.md asks of any parent-cycle fix, in seconds instead
-// of a Discord run. ts-pattern's `optional` has a creator per matcher and creates
-// itself; today it is printed once per creator. The parked fix gave it one parent,
-// hoisted one declaration to the top level, and Discord's module 5745 then wrote a
-// module `const` and read the wrong pattern. Both counts print wrongly today (the
-// fixture is on `KNOWN`), so this pins the form, not the behaviour. INLINED_HELPERS_PLAN.md
-// B3 lowers the count on purpose, with one helper for the family: update it then.
+// of a Discord run. ts-pattern's `optional`s (chainable's, and array chainable's)
+// have a creator per matcher and create themselves. The parked fix gave one a
+// parent, hoisted one declaration to the top level, and Discord's module 5745 then
+// wrote a module `const` and read the wrong pattern. INLINED_HELPERS_PLAN.md B3a
+// gives each one factory over its creation block, called at every creation: two
+// declarations, one per compiled function, each inside its factory (the
+// fixture's run is checked with the others).
 #[test]
-fn tspattern_optional_stays_one_copy_per_creator() {
+fn tspattern_optional_is_one_factory_per_function() {
     for v in [98, 99] {
         let hbc = fixture_dir().join(format!("inlined_family_tspattern.v{v}.hbc"));
         let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
         let copies = js.matches("function optional(").count();
         assert_eq!(
-            copies, 7,
-            "v{v}: `optional` printed {copies} times, expected one per creator (7)"
+            copies, 2,
+            "v{v}: `optional` printed {copies} times, expected one per compiled function (2)"
+        );
+        let factories = js.matches("=> (function optional(").count();
+        assert_eq!(
+            factories, 2,
+            "v{v}: {factories} of the two `optional`s are in a factory"
         );
     }
 }

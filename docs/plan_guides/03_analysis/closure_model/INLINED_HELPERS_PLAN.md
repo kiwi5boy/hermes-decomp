@@ -1,7 +1,7 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
 Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21); B2 landed without
-Discord (2026-12-22); B3a's first step (2026-12-22).** Depends on
+Discord (2026-12-22); B3a's first two steps (2026-12-22).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -384,6 +384,37 @@ factories: CoachRX 2.1.233 7 → 11, Expensify 8 → 24 (undeclared unchanged, 6
 sampled changes are recursive callbacks that read the outer creation's values at every depth
 before (a route walk's `combined` prefix, React DevTools' `recordMount` walk, CoachRX's upload
 retry, `handleUpload`'s shape) and now read their own.
+
+**B3a, second step (2026-12-22): ts-pattern's family.** `inlined_family_tspattern` passes and
+is off `KNOWN`:
+- **A read two levels up through a function that creates itself** (the matcher symbol `M`
+  and `chainable`, in the module's scope) is what every creator from outside the family
+  reaches there. S3.4's `chain_answer` already checked that the creators agree, then walked on
+  from the function itself, which keeps no parent: the walk broke and the level model put the
+  read on `select`'s scope (`tag2`).
+- **SC2c's outside creators leave out the family**: a creator the function creates in turn
+  (`select`, made by `optional` and making it) sits below it. A function that creates itself
+  sits where all its other creators sit (`ancestors_of`).
+- **A family with several outside holders** is let through when each member's factory can see
+  the ones it calls: members that create each other both ways still need one holder; one that
+  only creates another needs that one's factory where its own holders all sit
+  (`family_placement`). Each factory is declared where its outside sites meet.
+- **Names:** factories are distinct (`optional_of`, `optional_of2`: array chainable's
+  `optional` calls chainable's), and a factory's function renames its own slots that would hide
+  an outer variable it now reads by name (its block's `closure_0` hid the module's `closure_0`,
+  the matcher symbol), through `rename_slots`.
+
+`tspattern_optional_stays_one_copy_per_creator` becomes `tspattern_optional_is_one_factory_per_function`:
+two declarations, one per compiled `optional`, each in its factory. SC2c's factories: CoachRX
+2.1.233 11 → 13, Expensify 24 → 26; undeclared 651 → 634 and 2,655 → 2,632, only
+`closure_N_M` placeholders going.
+
+Left: `inlined_self_node` and `inlined_mutual_pair`, where the helper's outer function (`make`,
+`outer`) is inlined twice into `global`, so the level-2 scope (`t`) differs between creations.
+They need a factory over the level-2 slots too, an inner creation passing its own, and the
+shared-body copies renaming level-2 reads per creation scope. Reading a self-creating
+function's creation scope as its first one gave `self_node` its `next_of` but broke
+ts-pattern's declaration order (`optional_of2 is not defined`), and was taken back.
 
 **Tried and taken back:** a cycle-tolerant scope graph (a way up that comes back to a chain
 being computed adds nothing) resolves the chains of functions that create each other, and
