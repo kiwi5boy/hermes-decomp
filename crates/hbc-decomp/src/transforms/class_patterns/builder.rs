@@ -9,4 +9,7 @@ pub struct ClassBuilder {
     pub constructor_params: Vec<String>,
     pub super_class: Option<Expression>,
     pub methods: Vec<ClassMethod>,
+    // The variable the constructor was assigned to (`Foo = function Foo() {}`,
+    // `let Foo = …`), identity included; none for a register target.
+    pub var: Option<crate::ir::Var>,
 }

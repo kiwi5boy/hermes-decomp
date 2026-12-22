@@ -67,7 +67,13 @@ pub(super) fn is_real_class_name(name: &str) -> bool {
 }
 
 impl<'a> ClassAnalyzer<'a> {
-    pub(super) fn register_constructor(&mut self, name: &str, value: Expression, idx: usize) {
+    pub(super) fn register_constructor(
+        &mut self,
+        name: &str,
+        var: Option<&crate::ir::Var>,
+        value: Expression,
+        idx: usize,
+    ) {
         let body = self.fetch_body(&value);
         let params = self.fetch_params(&value);
         // The class display name comes from the constructor *function* name (e.g.
@@ -86,6 +92,7 @@ impl<'a> ClassAnalyzer<'a> {
             }
         }
         builder.constructor = Some(value);
+        builder.var = var.cloned();
         builder.constructor_body = body;
         builder.constructor_params = params;
         self.consume(name, idx);
@@ -162,7 +169,7 @@ impl<'a> ClassAnalyzer<'a> {
         }
     }
 
-    pub(super) fn build_class(&self, builder: &ClassBuilder) -> Statement {
+    pub(super) fn build_class(&self, builder: &ClassBuilder, name: crate::ir::Var) -> Statement {
         let mut methods = Vec::new();
 
         // Add constructor first if present, but omit the compiler-synthesized
@@ -185,7 +192,7 @@ impl<'a> ClassAnalyzer<'a> {
         methods.extend(builder.methods.clone());
 
         Statement::Class {
-            name: builder.name.clone(),
+            name,
             super_class: builder.super_class.clone(),
             constructor: None,
             methods,

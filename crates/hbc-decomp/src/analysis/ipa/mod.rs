@@ -402,7 +402,7 @@ fn top_level_declarations(body: &[Statement]) -> HashSet<String> {
     use crate::ir::{AssignTarget, Binding, Expression};
     body.iter()
         .filter_map(|s| match s {
-            Statement::Class { name, .. } => Some(name.clone()),
+            Statement::Class { name, .. } => Some(name.name.clone()),
             Statement::Let { name, .. } => Some(name.name.clone()),
             Statement::Assign {
                 target: AssignTarget::Binding(Binding::Variable(v)),

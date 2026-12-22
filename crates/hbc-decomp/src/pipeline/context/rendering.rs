@@ -42,7 +42,7 @@ fn without_stamped(
     }
     impl MutVisitor for Respell<'_> {
         fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var_mut() {
                 self.var(name);
             }
             self.walk_statement(s);
@@ -118,7 +118,7 @@ fn split_capture_and_local(
     struct StampedWrites(HashSet<String>);
     impl<'a> Visitor<'a> for StampedWrites {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 if name.slot.is_some() {
                     self.0.insert(name.name.clone());
                 }
@@ -165,7 +165,7 @@ fn split_capture_and_local(
     }
     impl MutVisitor for Rename<'_> {
         fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var_mut() {
                 self.var(name);
             }
             self.walk_statement(s);
@@ -208,7 +208,7 @@ fn own_local_names(stmts: &[Statement]) -> HashSet<String> {
     }
     impl<'a> Visitor<'a> for V {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 self.see(name);
             }
             self.walk_statement(s);
@@ -271,7 +271,7 @@ fn split_local_from_nested_capture(
     }
     impl<'a> Visitor<'a> for Seen {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 self.see(name);
             }
             self.walk_statement(s);
@@ -326,7 +326,7 @@ fn split_local_from_nested_capture(
     }
     impl MutVisitor for Rename<'_> {
         fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var_mut() {
                 self.var(name);
             }
             self.walk_statement(s);
@@ -374,7 +374,7 @@ impl PipelineContext {
         }
         let mut have: HashSet<String> = params.iter().cloned().collect();
         for s in stmts.iter() {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 have.insert(name.name.clone());
             }
         }
@@ -543,7 +543,7 @@ impl PipelineContext {
         }
         impl MutVisitor for Rename<'_> {
             fn visit_statement(&mut self, s: &mut Statement) {
-                if let Statement::Let { name, .. } = s {
+                if let Some(name) = s.declared_var_mut() {
                     self.var(name);
                 }
                 self.walk_statement(s);

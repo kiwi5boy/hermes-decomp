@@ -38,17 +38,15 @@ impl PipelineContext {
         // before W13 and the render merge `slot = local` of one spelling.
         // The context names the slot so too: the render declares a body's own
         // slots by the names the context gives them.
-        let split =
-            transforms::separate_slots_from_reused_locals(all_ir, &global_analysis.param_names);
+        let split = transforms::separate_slots_from_reused_locals(
+            all_ir,
+            &global_analysis.param_names,
+            closure_ctx.as_mut(),
+        );
         log::debug!(
             "[pipeline] slots apart from reused registers: {}",
             split.len()
         );
-        if let Some(ctx) = closure_ctx.as_mut() {
-            for (slot, name) in split {
-                ctx.update_slot_variable(slot.owner, slot.slot, name);
-            }
-        }
 
         // STAGE W13: Inline single-use temporaries (tmp*, closure_*, rN), parallel.
         // A name a nested function reads stays bound here whatever this body

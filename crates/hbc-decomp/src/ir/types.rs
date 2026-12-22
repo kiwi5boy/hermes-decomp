@@ -223,6 +223,7 @@ pub enum Identity {
 impl Var {
     // A variable known by its name alone, counted by the identity guard
     // (IDENTITY_PLAN.md A3.0).
+    #[track_caller]
     pub fn new(name: impl Into<String>) -> Self {
         super::identity_guard::made();
         Var {
@@ -234,6 +235,7 @@ impl Var {
 
     // A variable with the slot it stands for, when there is one; counted by the
     // identity guard when there is not.
+    #[track_caller]
     pub fn with_slot(name: impl Into<String>, slot: Option<SlotRef>) -> Self {
         if slot.is_none() {
             super::identity_guard::made();
@@ -372,18 +374,21 @@ impl AsRef<str> for Var {
 }
 
 impl From<String> for Var {
+    #[track_caller]
     fn from(name: String) -> Self {
         Var::new(name)
     }
 }
 
 impl From<&str> for Var {
+    #[track_caller]
     fn from(name: &str) -> Self {
         Var::new(name)
     }
 }
 
 impl From<&String> for Var {
+    #[track_caller]
     fn from(name: &String) -> Self {
         Var::new(name.clone())
     }

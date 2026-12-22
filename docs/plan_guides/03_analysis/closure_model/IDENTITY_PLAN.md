@@ -1189,7 +1189,8 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   five times instead of hoisting it. `genMethod`'s slot 1 is `index` in the owner and its
   readers (was `let closure_1 = index` beside readers' `index`). Discord not measured. Left:
   the context-only renames (metro W5/W7b `propagate_module_names_to_closures`, W9's IPA and
-  Metro-role refresh, W12's `separate_slots_from_reused_locals`), and C10's experiment.
+  Metro-role refresh, W12's `separate_slots_from_reused_locals`), and C10's experiment: done
+  (2026-12-21), see step 5c's second round.
 - **5a2 — the late renamers by identity** (was K4.6b). K4.3 found I1 at 828 at the end of
   naming and 2,294 at codegen (Equinox): the stages after naming made two thirds of the I1
   violations. The renamers there work per body and by text (W13's inliner,
@@ -1269,16 +1270,76 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   uploadBytesResumableResult;` reading `undefined` instead of `startUploadTask`'s; defects
   from before, seen now.
 
-  Left, each with its reason:
-  - class references (F11, the 2,993 / 3,026 / 3,520): a `Statement::Class` declares the
-    class by a `String`, so a reference with an identity is renamed apart from its declaration (tried:
-    `BugReporting2 = BugReporting3` read the import). They wait for `Class` to carry a `Var`;
-  - `bake` without a stamp (after W6: Equinox 397, CoachRX 129, Expensify 242): a capture the
-    scope walk cannot place, A2's gap, not a pass's name;
-  - `module_scope_loader` (W16h, Expensify 4,086): the factory's `require` parameter, whose
-    identity is `LocalRef::param(factory, i)` but the helper is told neither;
-  - `module_hoist` on Equinox and CoachRX (5 / 3), the same helper. F14, F22, F25b and F26
-    read 0 in these runs.
+  **5c, second round (2026-12-21).** What the first round left:
+  - `module_scope_loader` (W16h, Expensify 4,086; Equinox / CoachRX 5 / 3): the hoisted
+    loader is the factory's parameter, `LocalRef::param(factory, i)`, or a global when it is
+    not one. W16h reads 0 on all three;
+  - class references (F11): `Statement::Class` declares a `Var`. Its identity is the variable
+    the constructor was assigned to, when the class keeps that name, else the register its key
+    names (`class_var`), and the class analyzer no longer strips its references. A rename by
+    identity then moves the declaration with them, so every pass that looks at a declaration
+    reads `Statement::declared_var` (a `let` or a class) instead of matching `Let` alone; the
+    render's splitters did not, and that was the `BugReporting3` of the first attempt. Equinox
+    changes three classes, each a fix: a class inside an IIFE was spelled like the module
+    variable a nested method reads (`BugReporting.default`), which then read the class; the
+    class and its references now take a fresh name together. F11 0 on all three;
+  - the guard's site log reads `#[track_caller]` lines (`emit.rs:195`), not only frames,
+    which a release build folds;
+  - unplaced captures (after W6), by cause (`unplaced:` at `slots=trace`). Cycles in
+    `parent_function`, where two functions creating each other each recorded the other as
+    parent, placed CoachRX's 15 and Expensify's 27 once a `set_parent` refused the closing
+    edge. It was dropped before commit: it hoisted ts-pattern's `optional` to its module and
+    broke Discord's module 5745 (consts written 0 -> 1). PARENT_CYCLES_PLAN.md has the
+    evidence, the env fixtures that now guard it, and the next attempt. A function placed in
+    its module that way can be a Proxy `get` trap, which W16h took for a descriptor getter and
+    so kept the modules it loads lazy (Expensify's Google GenAI module lost two imports). That
+    fix stays: a handler passed to `new Proxy` is no descriptor. Left, Equinox 397 / CoachRX
+    129 / Expensify 242:
+    - functions creating each other (PARENT_CYCLES_PLAN.md);
+    - `closure_unknown_N` (CoachRX 114): environments stored in a parent's slots 0 and 1 and
+      walked up from (v99, F41815). The graph has no single answer for those slots; Plan B's
+      inlined helpers are the shape;
+    - Equinox's 397: closures of 29 generator wrappers whose creator expression is gone from
+      the IR (F66140, `CreateGeneratorClosure` in F66139, lifted away) before the context scans
+      it, so the inner body has no parent. The lifting should re-point those edges.
+
+  **5a's context-only renames, and C10's experiment (2026-12-21).**
+  `rename::carry_context_renames` runs after a step that renames slots in the context alone. It
+  sends each slot whose name moved through `rename_slots`, in every body, and puts a refused
+  slot back as it was. Through it:
+  - W7b's `propagate_module_names_to_closures`: 6 / 19 / 70 slots, all refused (the module's
+    name is taken where the slot is seen), so the context and the IR keep the old name;
+  - W9's IPA and Metro-role refresh: 1,418 / 1,526 / 2,172 slots renamed, 243 / 120 / 278
+    refused. Before, the bodies kept their names and W10/W11 renamed from a context that had
+    moved on.
+  
+  A parameter's name goes to a slot only where the slot copies that parameter. At W9 the IR
+  does not spell the parameters yet, so `rename_slots` saw no clash and Reanimated's
+  `withSequence` printed `reduceMotion: withTimingResult`, the animation argument, where the
+  recovered source leaves it undefined. `rename_slots`' alias rule is stricter for the same
+  reason. A slot is an alias of its owner's local or parameter only when:
+  - the owner stores it at its top level, not under an `if`;
+  - no body stores anything else into the slot;
+  - the variable is not written again (`resolveThenable`'s `status = status.status`).
+
+  W10 gives a slot whose name is taken on its chain the first free number instead of
+  dropping it (`headers2` beside the parameter `headers`). W12's
+  `separate_slots_from_reused_locals` renames through `rename_slots`, the next number on a
+  refusal.
+
+  C10: `is_closure_name` lets `closure_N$K` through to W10/W11. `resolveThenable` now reads
+  `status3` in the owner and both callbacks, and `useAnimatedPropsLifecycleWithPrevNodeRef`'s
+  capture is `current2` beside the local `current`. The declaration pass's env-slot test
+  still refuses `$K`: let through, all 1,393 `const closure_N$K` on Equinox became `let`.
+
+  Against HEAD, Equinox / CoachRX 233 / Expensify:
+  - changed lines: 5,947 / 4,437 / 27,410;
+  - placeholder references (`closure_N…`): 40,406 / 42,149 / 37,611 -> 38,731 / 40,913 /
+    34,395;
+  - `const`: +192 / +171 / +1,837;
+  - `require("…")` left unhoisted: 2,443 / 187 / 5,010 -> 2,433 / 187 / 5,000;
+  - identity at codegen: Equinox I1 45 -> 41, I2 209 -> 206, undeclared 2 -> 1; CoachRX I3
+    101 -> 94; Expensify I3 81 -> 81.
 
 #### A3 exit
 

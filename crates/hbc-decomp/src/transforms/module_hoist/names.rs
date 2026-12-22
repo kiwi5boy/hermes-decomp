@@ -165,7 +165,7 @@ pub(super) fn collect_existing_binding_names(stmts: &[Statement], out: &mut Hash
                 methods,
                 ..
             } => {
-                out.insert(name.clone());
+                out.insert(name.name.clone());
                 if let Some(c) = constructor {
                     collect_existing_binding_names(std::slice::from_ref(c.as_ref()), out);
                 }

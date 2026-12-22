@@ -145,7 +145,10 @@ fn rename_stmt(stmt: Statement, names: &BTreeMap<u32, String>) -> Statement {
             // Rename class name if it's a register pattern (r10xxx)
             let new_name =
                 if let Some(reg_num) = name.strip_prefix('r').and_then(|s| s.parse::<u32>().ok()) {
-                    names.get(&reg_num).cloned().unwrap_or(name)
+                    names
+                        .get(&reg_num)
+                        .map(|n| named(reg_num, n))
+                        .unwrap_or(name)
                 } else {
                     name
                 };

@@ -342,6 +342,17 @@ static LAST: Mutex<Option<HashMap<u32, NameCounts>>> = Mutex::new(None);
 pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&ClosureContext>) {
     // The whole-program checkpoints are the stage dump's too (`HD_STAGE_DUMP`).
     crate::pipeline::stage_dump::dump_all(stage, all_ir);
+    // The time since the last checkpoint: `RUST_LOG=stagetime=debug`.
+    if log::log_enabled!(target: "stagetime", log::Level::Debug) {
+        static AT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+        if let Ok(mut at) = AT.lock() {
+            let now = std::time::Instant::now();
+            if let Some(then) = *at {
+                log::debug!(target: "stagetime", "{stage:<12} {:.1?}", now - then);
+            }
+            *at = Some(now);
+        }
+    }
     if !enabled() {
         return;
     }

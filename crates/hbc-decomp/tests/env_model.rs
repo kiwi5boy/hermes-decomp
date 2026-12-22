@@ -36,6 +36,19 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("lang_destructuring", 99, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
     ("lang_object_literals", 98, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
     ("lang_object_literals", 99, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
+    // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
+    // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
+    // fix: the ts-pattern one then hoists `optional` to the top level.
+    ("inlined_family_array_optional", 98, "env: the family's one `optional` reads one creation's pattern, so a second `optional()` wraps the first's (silently wrong)"),
+    ("inlined_family_array_optional", 99, "env: the family's one `optional` reads one creation's pattern, so a second `optional()` wraps the first's (silently wrong)"),
+    ("inlined_family_tspattern", 98, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
+    ("inlined_family_tspattern", 99, "env: the self-creating `optional` reads its creation scope's slot under a name no scope declares (`tag2`)"),
+    ("inlined_mutual_pair", 98, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
+    ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
+    ("inlined_retry_async", 98, "env: the self-created error callback reads the outer copy's attempt, not its own, so the retry never stops (stack overflow)"),
+    ("inlined_retry_async", 99, "env: the self-created error callback reads the outer copy's attempt, not its own, so the retry never stops (stack overflow)"),
+    ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
+    ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
     ("class_super", 99, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
 ];
@@ -191,4 +204,24 @@ fn decompiled_fixtures_print_what_their_bytecode_prints() {
     let _ = std::fs::remove_dir_all(&scratch_dir);
     println!("{}", table.join("\n"));
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+// The guard PARENT_CYCLES_PLAN.md asks of any parent-cycle fix, in seconds instead
+// of a Discord run. ts-pattern's `optional` has a creator per matcher and creates
+// itself; today it is printed once per creator. The parked fix gave it one parent,
+// hoisted one declaration to the top level, and Discord's module 5745 then wrote a
+// module `const` and read the wrong pattern. Both counts print wrongly today (the
+// fixture is on `KNOWN`), so this pins the form, not the behaviour. INLINED_HELPERS_PLAN.md
+// B3 lowers the count on purpose, with one helper for the family: update it then.
+#[test]
+fn tspattern_optional_stays_one_copy_per_creator() {
+    for v in [98, 99] {
+        let hbc = fixture_dir().join(format!("inlined_family_tspattern.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        let copies = js.matches("function optional(").count();
+        assert_eq!(
+            copies, 7,
+            "v{v}: `optional` printed {copies} times, expected one per creator (7)"
+        );
+    }
 }

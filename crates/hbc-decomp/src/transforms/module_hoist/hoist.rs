@@ -120,6 +120,7 @@ fn hoist_one_module(
     // A Metro factory is never itself a lazy getter.
     getter_fns.remove(&factory_id);
 
+    let factory_params = (factory_id, param_names.get(&factory_id).map(Vec::as_slice));
     let mut lazy_ids: HashSet<u32> = HashSet::new();
     let mut eager: HashMap<HoistKey, Expression> = HashMap::new();
     let mut existing_names: HashSet<String> = HashSet::new();
@@ -154,7 +155,7 @@ fn hoist_one_module(
         for (id, kind, callee) in loader_uses(stmts, &aliases, deps) {
             eager
                 .entry((id, kind))
-                .or_insert_with(|| module_scope_loader(callee, kind));
+                .or_insert_with(|| module_scope_loader(callee, kind, factory_params));
         }
     }
 
@@ -177,7 +178,7 @@ fn hoist_one_module(
                 factory_id,
             );
             if !lost.is_empty() {
-                log::trace!(target: "slots", "W16h keeps {key:?} in place: F{factory_id} cannot see {lost:?}");
+                log::debug!(target: "slots", "W16h keeps {key:?} in place: F{factory_id} cannot see {lost:?}");
             }
             lost.is_empty()
         });
@@ -326,8 +327,13 @@ impl MutVisitor for LoaderRewriter<'_> {
 // function happened to use a `tmp31` of its own) was hoisted with the alias as
 // its callee, which the module's top level does not have: `const TextInput2 =
 // tmp31(6286)` beside an undeclared `tmp31`. The alias stands for the loader
-// itself, so the hoisted call uses the loader's own name.
-fn module_scope_loader(callee: Expression, kind: LoaderKind) -> Expression {
+// itself, so the hoisted call uses the loader's own name: the factory's
+// parameter, whose identity it carries (IDENTITY_PLAN.md A3 5c).
+fn module_scope_loader(
+    callee: Expression,
+    kind: LoaderKind,
+    (factory, params): (u32, Option<&[String]>),
+) -> Expression {
     let Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) = &callee else {
         return callee;
     };
@@ -339,7 +345,14 @@ fn module_scope_loader(callee: Expression, kind: LoaderKind) -> Expression {
         .find(|n| LoaderKind::from_seed(n) == Some(kind))
     {
         Some(name) => {
-            Expression::Value(Value::Binding(crate::ir::Binding::Variable((*name).into())))
+            let v = match params.and_then(|ps| ps.iter().position(|p| p == name)) {
+                Some(i) => {
+                    crate::ir::Var::with_local(*name, crate::ir::LocalRef::param(factory, i as u32))
+                }
+                // Not the factory's parameter: the loader as a global.
+                None => crate::ir::Var::free(*name),
+            };
+            Expression::Value(Value::Binding(crate::ir::Binding::Variable(v)))
         }
         None => callee,
     }
@@ -356,16 +369,27 @@ mod loader_alias_tests {
     #[test]
     fn a_call_through_a_local_alias_is_hoisted_with_the_loader() {
         assert_eq!(
-            module_scope_loader(var("tmp31"), LoaderKind::Require),
+            module_scope_loader(var("tmp31"), LoaderKind::Require, (0, None)),
             var("require")
         );
         assert_eq!(
-            module_scope_loader(var("tmp3"), LoaderKind::ImportDefault),
+            module_scope_loader(var("tmp3"), LoaderKind::ImportDefault, (0, None)),
             var("importDefault")
         );
         assert_eq!(
-            module_scope_loader(var("require"), LoaderKind::Require),
+            module_scope_loader(var("require"), LoaderKind::Require, (0, None)),
             var("require")
         );
+    }
+
+    #[test]
+    fn the_hoisted_loader_is_the_factorys_parameter() {
+        let params = ["global".to_string(), "require".to_string()];
+        let Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) =
+            module_scope_loader(var("tmp31"), LoaderKind::Require, (7, Some(&params)))
+        else {
+            panic!("not a variable");
+        };
+        assert_eq!(v.local, Some(crate::ir::LocalRef::param(7, 1)));
     }
 }

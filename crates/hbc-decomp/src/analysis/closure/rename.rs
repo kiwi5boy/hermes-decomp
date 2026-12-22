@@ -165,53 +165,139 @@ fn enclosing(ctx: &ClosureContext, body: u32) -> HashSet<u32> {
     out
 }
 
-// Whether the body stores parameter `index` into `slot`, as itself or through
-// the local it was baked into.
-fn stores_param(stmts: Option<&Vec<Statement>>, slot: SlotRef, index: u32) -> bool {
-    stores(stmts, slot, &|value| match value {
-        Expression::Value(Value::Parameter(i)) => *i == index,
-        Expression::Value(Value::Binding(Binding::Variable(v))) => {
-            v.slot.is_none() && v.local.and_then(|l| l.param_index()) == Some(index)
-        }
-        _ => false,
-    })
-}
-
-// Whether the body stores the local `local` into `slot`.
-fn stores_local(stmts: Option<&Vec<Statement>>, slot: SlotRef, local: crate::ir::LocalRef) -> bool {
-    stores(stmts, slot, &|value| {
-        matches!(value, Expression::Value(Value::Binding(Binding::Variable(v)))
-            if v.slot.is_none() && v.local == Some(local))
-    })
-}
-
-fn stores(
-    stmts: Option<&Vec<Statement>>,
+// Whether `slot` is a copy of parameter `index` of its owner `home`, as
+// itself or through the local it was baked into (`copies`).
+fn copies_param(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    home: u32,
+    readers: &BTreeSet<u32>,
     slot: SlotRef,
-    value_is: &dyn Fn(&Expression) -> bool,
+    index: u32,
 ) -> bool {
-    struct S<'f>(SlotRef, &'f dyn Fn(&Expression) -> bool, bool);
+    let is_param =
+        |v: &Var| v.slot.is_none() && v.local.and_then(|l| l.param_index()) == Some(index);
+    copies(
+        all_ir,
+        home,
+        readers,
+        slot,
+        0,
+        &|value| match value {
+            Expression::Value(Value::Parameter(i)) => *i == index,
+            Expression::Value(Value::Binding(Binding::Variable(v))) => is_param(v),
+            _ => false,
+        },
+        &is_param,
+    )
+}
+
+// Whether `slot` is a copy of the owner's local `local` (`copies`).
+fn copies_local(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    home: u32,
+    readers: &BTreeSet<u32>,
+    slot: SlotRef,
+    local: crate::ir::LocalRef,
+) -> bool {
+    let is_local = |v: &Var| v.slot.is_none() && v.local == Some(local);
+    copies(
+        all_ir,
+        home,
+        readers,
+        slot,
+        1,
+        &|value| matches!(value, Expression::Value(Value::Binding(Binding::Variable(v))) if is_local(v)),
+        &is_local,
+    )
+}
+
+// Whether the slot and a variable of its owner hold one value wherever either
+// is read, so that they may print as one: the owner stores the variable into
+// the slot unconditionally (a statement of its body's top level), no body
+// stores anything else into the slot, and the variable is written no more
+// than its definition (`writes`: 0 for a parameter, 1 for a local). A store
+// under an `if` left the slot undefined where the parameter was not
+// (Reanimated's `withSequence`: `reduceMotion` printed as the animation
+// argument); a parameter written again (`status = status.status` in
+// `resolveThenable`) parts from the copy taken before.
+fn copies(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    home: u32,
+    readers: &BTreeSet<u32>,
+    slot: SlotRef,
+    writes: usize,
+    value_is: &dyn Fn(&Expression) -> bool,
+    is_var: &dyn Fn(&Var) -> bool,
+) -> bool {
+    fn store(s: &Statement) -> Option<(&Var, &Expression)> {
+        match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            } => Some((v, value)),
+            Statement::Let { name, value, .. } => Some((name, value)),
+            _ => None,
+        }
+    }
+    let Some(body) = all_ir.get(&home) else {
+        return false;
+    };
+    let top = body
+        .iter()
+        .filter_map(store)
+        .any(|(t, value)| t.slot == Some(slot) && value_is(value));
+    if !top {
+        return false;
+    }
+    struct S<'f> {
+        slot: SlotRef,
+        value_is: &'f dyn Fn(&Expression) -> bool,
+        is_var: &'f dyn Fn(&Var) -> bool,
+        other: bool,
+        writes: usize,
+    }
     impl<'a> Visitor<'a> for S<'_> {
         fn visit_statement(&mut self, s: &'a Statement) {
-            let (target, value) = match s {
-                Statement::Assign {
-                    target: AssignTarget::Binding(Binding::Variable(v)),
-                    value,
-                } => (v, value),
-                Statement::Let { name, value, .. } => (name, value),
-                _ => return self.walk_statement(s),
-            };
-            if target.slot == Some(self.0) {
-                self.2 |= (self.1)(value);
+            if let Some((t, value)) = store(s) {
+                if t.slot == Some(self.slot) && !(self.value_is)(value) {
+                    self.other = true;
+                }
+                if (self.is_var)(t) {
+                    self.writes += 1;
+                }
             }
             self.walk_statement(s);
         }
     }
-    let mut v = S(slot, value_is, false);
-    for s in stmts.into_iter().flatten() {
+    let mut v = S {
+        slot,
+        value_is,
+        is_var,
+        other: false,
+        writes: 0,
+    };
+    for s in body {
         v.visit_statement(s);
     }
-    v.2
+    if v.other || v.writes > writes {
+        return false;
+    }
+    for b in readers.iter().filter(|b| **b != home) {
+        let mut r = S {
+            slot,
+            value_is,
+            is_var: &|_| false,
+            other: false,
+            writes: 0,
+        };
+        for s in all_ir.get(b).into_iter().flatten() {
+            r.visit_statement(s);
+        }
+        if r.other {
+            return false;
+        }
+    }
+    true
 }
 
 // Where `name` already means another variable for `slot`'s bodies, if it does.
@@ -231,7 +317,7 @@ fn taken_at(
     let home = ctx.scope_function(slot.owner);
     for &b in &chain {
         let alias = |id: &Option<Identity>| match id {
-            Some(Identity::Local(l)) => b == home && stores_local(all_ir.get(&b), slot, *l),
+            Some(Identity::Local(l)) => b == home && copies_local(all_ir, home, readers, slot, *l),
             _ => false,
         };
         let other = index
@@ -243,7 +329,8 @@ fn taken_at(
             ps.iter().enumerate().any(|(i, p)| {
                 p.as_deref() == Some(name)
                     && (b != home
-                        || ctx.params_settled && !stores_param(all_ir.get(&b), slot, i as u32))
+                        || ctx.params_settled
+                            && !copies_param(all_ir, home, readers, slot, i as u32))
             })
         });
         let function = declared
@@ -289,6 +376,7 @@ pub fn rename_slots(
     let mut declared: HashMap<u32, HashSet<String>> = HashMap::new();
     for (slot, name) in renames {
         if let Some(b) = taken_at(all_ir, ctx, &index, *slot, name, params, &mut declared) {
+            log::trace!(target: "slots", "rename refused: F{}:{} `{name}` taken at F{b}", slot.owner, slot.slot);
             out.refused.push((*slot, b));
             continue;
         }
@@ -312,6 +400,110 @@ pub fn rename_slots(
         out.slots.push(*slot);
     }
     out
+}
+
+// Carry what a context-only naming step changed (the context's slot table was
+// `before` it ran) into the bodies: each slot whose
+// name moved goes through `rename_slots`, in every body that names it. A slot
+// renamed keeps the value `update` gave it; a refused one keeps its old value,
+// so the context and the bodies never disagree (IDENTITY_PLAN.md A3 5a, the
+// context-only renames).
+pub fn carry_context_renames(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    before: &BTreeMap<u32, super::ClosureInfo>,
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> Renamed {
+    let mut changes: Vec<(SlotRef, String)> = Vec::new();
+    for (&owner, info) in &ctx.function_closures {
+        let Some(old) = before.get(&owner) else {
+            continue;
+        };
+        for &slot in info.slots.keys() {
+            if !old.slots.contains_key(&slot) {
+                continue;
+            }
+            let new = info.get_slot_name(slot);
+            if old.get_slot_name(slot) != new {
+                changes.push((SlotRef { owner, slot }, new));
+            }
+        }
+    }
+    if changes.is_empty() {
+        return Renamed::default();
+    }
+    // Each changed slot as it was, the new value kept aside.
+    let mut after: HashMap<SlotRef, (Option<super::ClosureSlotValue>, Option<String>)> =
+        HashMap::new();
+    for (s, _) in &changes {
+        let (Some(info), Some(old)) = (
+            ctx.function_closures.get_mut(&s.owner),
+            before.get(&s.owner),
+        ) else {
+            continue;
+        };
+        let value = old.slots.get(&s.slot).cloned();
+        let name = old.names.get(&s.slot).cloned();
+        let new_value = match value {
+            Some(v) => info.slots.insert(s.slot, v),
+            None => info.slots.remove(&s.slot),
+        };
+        let new_name = match name {
+            Some(n) => info.names.insert(s.slot, n),
+            None => info.names.remove(&s.slot),
+        };
+        after.insert(*s, (new_value, new_name));
+    }
+    // A name the owner's parameter has (or will have: W9 runs before the IR
+    // spells the parameters by name, W11f) is the slot's only where the slot
+    // copies that parameter; else the two would print as one.
+    if changes
+        .iter()
+        .any(|(s, n)| owner_param(params, ctx, *s, n).is_some())
+    {
+        let index = Index::build(all_ir);
+        let none = BTreeSet::new();
+        // Not a copy: the slot is another variable, and its name is left to
+        // the naming passes (W10's object key, `reduceMotion`), not derived
+        // from the parameter's.
+        changes.retain(|(s, n)| match owner_param(params, ctx, *s, n) {
+            Some((home, i)) => {
+                copies_param(all_ir, home, index.bodies.get(s).unwrap_or(&none), *s, i)
+            }
+            None => true,
+        });
+    }
+    let done = rename_slots(all_ir, ctx, &changes, params);
+    for s in &done.slots {
+        let (Some(info), Some((value, name))) =
+            (ctx.function_closures.get_mut(&s.owner), after.remove(s))
+        else {
+            continue;
+        };
+        if let Some(v) = value {
+            info.slots.insert(s.slot, v);
+        }
+        match name {
+            Some(n) => info.names.insert(s.slot, n),
+            None => info.names.remove(&s.slot),
+        };
+    }
+    done
+}
+
+// The owner function and index of the parameter of `slot`'s owner named `name`.
+fn owner_param(
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+    ctx: &ClosureContext,
+    slot: SlotRef,
+    name: &str,
+) -> Option<(u32, u32)> {
+    let home = ctx.scope_function(slot.owner);
+    let i = params
+        .get(&home)?
+        .iter()
+        .position(|p| p.as_deref() == Some(name))?;
+    Some((home, i as u32))
 }
 
 // The variables other than `except` that `name` stands for in `body`.
@@ -574,6 +766,56 @@ mod tests {
             &BTreeMap::new(),
         );
         assert_eq!(done.slots, vec![s]);
+    }
+
+    // A copy only under an `if` leaves the slot undefined where the local is
+    // not (Reanimated's `withSequence`), and a local written again parts from
+    // the copy: neither prints as one variable with the slot.
+    #[test]
+    fn a_conditional_or_stale_copy_is_no_alias() {
+        let s = SlotRef { owner: 1, slot: 0 };
+        let l = crate::ir::LocalRef {
+            function: 1,
+            reg: 3,
+        };
+        let local = || {
+            Expression::Value(Value::Binding(Binding::Variable(Var::with_local(
+                "load", l,
+            ))))
+        };
+        let store = || Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(Var::with_slot("closure_0", Some(s)))),
+            value: local(),
+        };
+        let write_local = || Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(Var::with_local("load", l))),
+            value: Expression::Value(Value::Parameter(0)),
+        };
+        let mut ctx = ctx();
+        let conditional = vec![
+            Statement::If {
+                condition: Expression::Value(Value::Parameter(1)),
+                then_body: vec![store()],
+                else_body: vec![],
+            },
+            Statement::Expr(local()),
+        ];
+        let stale = vec![
+            write_local(),
+            store(),
+            write_local(),
+            Statement::Expr(local()),
+        ];
+        for body in [conditional, stale] {
+            let mut all_ir = BTreeMap::from([(1, body)]);
+            let done = rename_slots(
+                &mut all_ir,
+                &mut ctx,
+                &[(s, "load".into())],
+                &BTreeMap::new(),
+            );
+            assert_eq!(done.refused, vec![(s, 1)]);
+        }
     }
 
     #[test]

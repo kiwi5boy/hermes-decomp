@@ -237,9 +237,13 @@ fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
 // (`self = …; if (!self) self = this; <slot self> = self`) and merge, and so
 // does a later write computed from the local (`m = Object.keys(m)`, the
 // re-export idiom the module printer folds into `export * from`).
+// With the closure context, each name goes through `rename_slots`, which also
+// renames the slot in the context and refuses a name an enclosing scope's
+// variable holds where the slot is seen; a refused slot tries the next number.
 pub fn separate_slots_from_reused_locals(
     all_ir: &mut std::collections::BTreeMap<u32, Vec<Statement>>,
     param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
+    ctx: Option<&mut crate::analysis::ClosureContext>,
 ) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
     use crate::ir::{MutVisitor, SlotRef, Visitor};
     use std::collections::{BTreeMap, HashMap, HashSet};
@@ -343,6 +347,31 @@ pub fn separate_slots_from_reused_locals(
             names.entry(*f).or_default().insert(fresh.clone());
         }
         renames.insert(*slot, fresh);
+    }
+    if let Some(ctx) = ctx {
+        let mut applied: BTreeMap<SlotRef, String> = BTreeMap::new();
+        let mut pending: Vec<(SlotRef, String)> = renames.into_iter().collect();
+        for _ in 0..8 {
+            if pending.is_empty() {
+                break;
+            }
+            let done =
+                crate::analysis::closure::rename::rename_slots(all_ir, ctx, &pending, param_names);
+            let accepted: HashSet<SlotRef> = done.slots.into_iter().collect();
+            let mut next = Vec::new();
+            for (slot, name) in pending {
+                if accepted.contains(&slot) {
+                    applied.insert(slot, name);
+                    continue;
+                }
+                // `{base}_{k}` -> `{base}_{k+1}`.
+                let (base, k) = name.rsplit_once('_').unwrap_or((name.as_str(), "1"));
+                let k: u32 = k.parse().unwrap_or(1);
+                next.push((slot, format!("{base}_{}", k + 1)));
+            }
+            pending = next;
+        }
+        return applied;
     }
     struct Rename<'a>(&'a BTreeMap<SlotRef, String>);
     impl Rename<'_> {
@@ -727,7 +756,7 @@ mod tests {
         let closure_read = || vec![Statement::Return(Some(read(stamped())))];
         let run = |body: Vec<Statement>| {
             let mut all = BTreeMap::from([(0u32, body), (1u32, closure_read())]);
-            let renames = separate_slots_from_reused_locals(&mut all, &BTreeMap::new());
+            let renames = separate_slots_from_reused_locals(&mut all, &BTreeMap::new(), None);
             (renames, all)
         };
         let one = || Expression::constant(Constant::Integer(1));

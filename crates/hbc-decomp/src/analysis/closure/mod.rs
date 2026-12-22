@@ -142,6 +142,13 @@ impl Resolver<'_> {
                 }
                 Some(id)
             });
+        if stamp.is_none() {
+            if let Some((ctx, func)) = self.scope {
+                log::trace!(target: stamps::TARGET, "unplaced: F{func} level {level} slot {slot} `{name}`: {}", ctx.why_no_owner(func, level));
+            } else {
+                log::trace!(target: stamps::TARGET, "unplaced: no context, level {level} slot {slot} `{name}`");
+            }
+        }
         self.record(&name, level, slot, stamp);
         let slot = stamp.map(|owner| SlotRef { owner, slot });
         Var::with_slot(name, slot)

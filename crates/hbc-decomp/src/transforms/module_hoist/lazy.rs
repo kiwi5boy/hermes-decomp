@@ -127,16 +127,24 @@ fn is_var_or_default_of_var(expr: &Expression) -> bool {
 // Function ids that appear as a `get:` descriptor value in `stmts`.
 // Walks object literals (covers inline `Object.defineProperty` descriptors)
 // and hops one step through `get: var` when `var` is bound to a Function.
+// A Proxy handler's `get` is a trap, not a descriptor's getter: an object
+// passed to `new Proxy(target, handler)`, inline or through the variable
+// holding it, is left out. Taken as a descriptor, Sentry's Google GenAI
+// instrumentation (a `get` trap that builds the next proxy around itself) made
+// every module it loads lazy, and the factory's own imports of them stayed
+// `require(...)` calls.
 pub(super) fn collect_descriptor_getter_ids(stmts: &[Statement]) -> HashSet<u32> {
     let mut var_fns = HashMap::new();
     collect_function_bindings(stmts, &mut var_fns);
+    let handlers = proxy_handler_names(stmts);
     let mut ids = HashSet::new();
     struct C<'a> {
         var_fns: &'a HashMap<String, u32>,
+        handlers: &'a HashSet<String>,
         out: &'a mut HashSet<u32>,
     }
-    impl Visitor<'_> for C<'_> {
-        fn visit_expression(&mut self, e: &Expression) {
+    impl C<'_> {
+        fn getters(&mut self, e: &Expression) {
             if let Expression::Object { properties } = e {
                 for p in properties {
                     if is_get_key(&p.key) {
@@ -146,17 +154,103 @@ pub(super) fn collect_descriptor_getter_ids(stmts: &[Statement]) -> HashSet<u32>
                     }
                 }
             }
+        }
+    }
+    impl Visitor<'_> for C<'_> {
+        fn visit_statement(&mut self, s: &Statement) {
+            // `handler = { get }` for a `new Proxy(target, handler)`.
+            let held = match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } => Some((v.name.as_str(), value)),
+                Statement::Let { name, value, .. } => Some((name.name.as_str(), value)),
+                _ => None,
+            };
+            if let Some((name, value @ Expression::Object { .. })) = held {
+                if self.handlers.contains(name) {
+                    // The trap's own literal is skipped; its values are walked.
+                    if let Expression::Object { properties } = value {
+                        for p in properties {
+                            self.visit_expression(&p.value);
+                        }
+                    }
+                    return;
+                }
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &Expression) {
+            if let Expression::New { callee, arguments } = e {
+                if is_proxy(callee) {
+                    self.visit_expression(callee);
+                    for (i, a) in arguments.iter().enumerate() {
+                        if i == 1 {
+                            if let Expression::Object { properties } = a {
+                                for p in properties {
+                                    self.visit_expression(&p.value);
+                                }
+                                continue;
+                            }
+                        }
+                        self.visit_expression(a);
+                    }
+                    return;
+                }
+            }
+            self.getters(e);
             self.walk_expression(e);
         }
     }
     let mut c = C {
         var_fns: &var_fns,
+        handlers: &handlers,
         out: &mut ids,
     };
     for s in stmts {
         c.visit_statement(s);
     }
     ids
+}
+
+// `Proxy` (read off the global object, or as a name), or the `_Proxy` local a
+// body copies it into.
+fn is_proxy(callee: &Expression) -> bool {
+    match callee {
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } => p == "Proxy" && matches!(object.as_ref(), Expression::Value(Value::Global)),
+        Expression::Value(Value::Binding(Binding::Variable(v))) => {
+            v.name == "Proxy" || v.name.starts_with("_Proxy")
+        }
+        _ => false,
+    }
+}
+
+// Variables passed as a `new Proxy(target, handler)`'s handler.
+fn proxy_handler_names(stmts: &[Statement]) -> HashSet<String> {
+    struct P(HashSet<String>);
+    impl Visitor<'_> for P {
+        fn visit_expression(&mut self, e: &Expression) {
+            if let Expression::New { callee, arguments } = e {
+                if is_proxy(callee) {
+                    if let Some(Expression::Value(Value::Binding(Binding::Variable(v)))) =
+                        arguments.get(1)
+                    {
+                        self.0.insert(v.name.clone());
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut p = P(HashSet::new());
+    for s in stmts {
+        p.visit_statement(s);
+    }
+    p.0
 }
 
 fn is_get_key(key: &PropertyKey) -> bool {

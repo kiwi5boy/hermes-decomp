@@ -146,9 +146,9 @@ pub(super) struct ClosureUsageInfo {
 // `closure_{level}_{slot}`, or short `cN` from constant-initialised env slots).
 pub(super) fn is_closure_name(name: &str) -> bool {
     use crate::ir::placeholder;
-    // A disambiguated `closure_N$K` is not let through: see `crate::ir::placeholder::parse`.
-    placeholder::parse(name).is_some_and(|p| p.variant.is_none())
-        || (name.len() <= 7 && placeholder::is_counter_slot(name))
+    // A disambiguated `closure_N$K` too: the passes it opens rename by stamp,
+    // in every body (C10's experiment, IDENTITY_PLAN.md A3 5a).
+    placeholder::parse(name).is_some() || (name.len() <= 7 && placeholder::is_counter_slot(name))
 }
 
 // A unique, usable object-key this capture was stored under. Ground truth:

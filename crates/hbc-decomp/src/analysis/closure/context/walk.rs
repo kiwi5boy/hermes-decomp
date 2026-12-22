@@ -358,10 +358,10 @@ impl ClosureContext {
                 if let Some(ctor) = methods.iter().find(|m| m.key == "constructor") {
                     if let Expression::Function { id, .. } = &ctor.value {
                         named_values.insert(
-                            name.clone(),
+                            name.name.clone(),
                             ClosureSlotValue::Function {
                                 id: id.0,
-                                name: Some(name.clone()),
+                                name: Some(name.name.clone()),
                             },
                         );
                     }

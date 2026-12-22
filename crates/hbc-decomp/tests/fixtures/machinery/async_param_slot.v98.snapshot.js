@@ -7,11 +7,10 @@ function global() {
     return Promise.resolve(obj);
   }
   async function fetchJson(url, arg1) {
-    const closure_0$2 = url;
     const retries = arg1;
-    const closure_0$3 = closure_0$2;
+    const closure_0$3 = url;
     const closure_1$2 = retries;
-    const obj = { url: closure_0$2, retries };
+    const obj = { url, retries };
     let closure_2 = await get(obj);
     function describe() {
       return closure_0$3 + ":" + closure_1$2;

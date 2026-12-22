@@ -6,7 +6,7 @@ use super::utils::{
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, MethodKind, PropertyKey, Statement, Value,
 };
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 mod emit;
 pub(crate) use emit::is_object_create_new_target;
@@ -105,7 +105,8 @@ impl<'a> ClassAnalyzer<'a> {
                 if let Some(class_name) = anchor_to_class.get(&idx).cloned() {
                     if !emitted_classes.contains(&class_name) {
                         if let Some(builder) = self.classes.get(&class_name) {
-                            result.push(self.build_class(builder));
+                            let name = class_var(&builder.name, &class_name, builder.var.as_ref());
+                            result.push(self.build_class(builder, name));
                             emitted_classes.insert(class_name);
                         }
                     }
@@ -131,43 +132,9 @@ impl<'a> ClassAnalyzer<'a> {
         }
         if !reg_to_class.is_empty() {
             result = crate::analysis::rename_registers(result, &reg_to_class);
-            // Each reference is the class, not the register, and the class
-            // is declared by a `Statement::Class`, whose name carries no
-            // identity yet: a reference with one is renamed apart from its
-            // declaration (`BugReporting2 = BugReporting3` read the import).
-            // So the references stay spelled, and the guard counts them
-            // (IDENTITY_PLAN.md A3 step 5c).
-            let regs: BTreeSet<u32> = reg_to_class.keys().copied().collect();
-            let function = crate::ir::current_function();
-            struct ClassRefs(BTreeSet<u32>, Option<u32>);
-            impl ClassRefs {
-                fn spell(&self, v: &mut crate::ir::Var) {
-                    if v.local
-                        .is_some_and(|l| Some(l.function) == self.1 && self.0.contains(&l.reg))
-                    {
-                        v.local = None;
-                        crate::ir::identity_guard::made();
-                    }
-                }
-            }
-            impl crate::ir::MutVisitor for ClassRefs {
-                fn visit_expression(&mut self, e: &mut Expression) {
-                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                        self.spell(v);
-                    }
-                    self.walk_expression(e);
-                }
-                fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-                    if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                        self.spell(v);
-                    }
-                    self.walk_assign_target(t);
-                }
-            }
-            crate::ir::MutVisitor::visit_statement_list(
-                &mut ClassRefs(regs, function),
-                &mut result,
-            );
+            // Each reference keeps the register's identity, and so does the
+            // class's declaration (`declared_by`): a rename by identity moves
+            // them together (IDENTITY_PLAN.md A3 step 5c).
         }
 
         result
@@ -552,7 +519,11 @@ impl<'a> ClassAnalyzer<'a> {
                     // isn't class-like; accept it when the closure carries a name.
                     let named_ctor = matches!(value, Expression::Function { name: Some(n), .. } if super::utils::is_likely_class_name(n));
                     if candidates.contains(&name) || is_likely_class_name(&name) || named_ctor {
-                        self.register_constructor(&name, value.clone(), idx);
+                        let var = match target {
+                            AssignTarget::Binding(Binding::Variable(v)) => Some(v),
+                            _ => None,
+                        };
+                        self.register_constructor(&name, var, value.clone(), idx);
                     }
                 }
             }
@@ -560,7 +531,7 @@ impl<'a> ClassAnalyzer<'a> {
             // Pattern: let Foo = function() { ... }
             Statement::Let { name, value, .. } if matches!(value, Expression::Function { .. }) => {
                 if candidates.contains(name.as_str()) || is_likely_class_name(name) {
-                    self.register_constructor(name, value.clone(), idx);
+                    self.register_constructor(name, Some(name), value.clone(), idx);
                 }
             }
 
@@ -1060,5 +1031,22 @@ mod nesting_tests {
             let out = analyzer.analyze(stmts.clone());
             assert_eq!(out, stmts);
         });
+    }
+}
+
+// The class's declaration carries the identity its references do: the
+// variable its constructor was assigned to, when the class keeps that
+// variable's name, or else the register `rN` its key names, whose references
+// were renamed to the class. With neither, the name alone (counted).
+fn class_var(name: &str, key: &str, var: Option<&crate::ir::Var>) -> crate::ir::Var {
+    if let Some(v) = var.filter(|v| v.name == name) {
+        return v.clone();
+    }
+    let reg = key.strip_prefix('r').and_then(|n| n.parse::<u32>().ok());
+    match (reg, crate::ir::current_function()) {
+        (Some(reg), Some(function)) => {
+            crate::ir::Var::with_local(name, crate::ir::LocalRef { function, reg })
+        }
+        _ => name.into(),
     }
 }

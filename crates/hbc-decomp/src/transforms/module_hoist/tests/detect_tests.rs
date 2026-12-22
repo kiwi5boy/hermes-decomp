@@ -142,3 +142,45 @@ fn collects_getter_ids_from_get_descriptor() {
     let ids = collect_descriptor_getter_ids(&aliased);
     assert!(ids.contains(&8), "expected aliased getter 8, got {ids:?}");
 }
+
+// A Proxy handler's `get` is a trap, not a descriptor's getter: its loads are
+// the module's own (Sentry's Google GenAI instrumentation kept two imports as
+// `require(...)` calls while it counted as one).
+#[test]
+fn a_proxy_handlers_get_is_no_descriptor_getter() {
+    let trap = Expression::Function {
+        id: FunctionId(9),
+        name: None,
+        is_arrow: false,
+        is_async: false,
+        is_generator: false,
+        env: None,
+    };
+    let handler = Expression::Object {
+        properties: vec![ObjectProperty {
+            key: PropertyKey::Ident("get".into()),
+            value: trap,
+        }],
+    };
+    let proxy = || Expression::Member {
+        object: Box::new(Expression::Value(crate::ir::Value::Global)),
+        property: PropertyKey::Ident("Proxy".into()),
+        optional: false,
+    };
+    let held = vec![
+        Statement::Assign {
+            target: AssignTarget::Binding(crate::ir::Binding::Variable("obj".into())),
+            value: handler.clone(),
+        },
+        Statement::Expr(Expression::New {
+            callee: Box::new(proxy()),
+            arguments: vec![var("target"), var("obj")],
+        }),
+    ];
+    assert!(collect_descriptor_getter_ids(&held).is_empty());
+    let inline = vec![Statement::Expr(Expression::New {
+        callee: Box::new(proxy()),
+        arguments: vec![var("target"), handler],
+    })];
+    assert!(collect_descriptor_getter_ids(&inline).is_empty());
+}

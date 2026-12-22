@@ -358,6 +358,12 @@ collision on these probes and on `genMethod`.
 
 ### C10 — the late renamers resolve by text, and opening them is not free **[measured]** — open
 
+**Closed for W10/W11 (2026-12-21).** The renames that moved the context and not the IR now go
+through `rename_slots` (`carry_context_renames`, IDENTITY_PLAN.md step 5c's second round), and
+`is_closure_name` lets `closure_N$K` through: `resolveThenable` and
+`useAnimatedPropsLifecycleWithPrevNodeRef` are correct. The declaration pass's env-slot test
+still refuses the `$` form, which would make every `const closure_N$K` a `let`.
+
 K3 set out to route every placeholder test through one parser. Where the old predicates
 *disagreed*, unifying them is a decision, not a respelling, and each was measured on Equinox
 against the K2 output:

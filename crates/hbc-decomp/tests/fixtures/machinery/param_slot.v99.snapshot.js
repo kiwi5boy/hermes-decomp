@@ -3,11 +3,11 @@
 
 function global() {
   async function fireSurveyAction(open, arg1) {
-    const closure_0$2 = open;
+    const action_type = open;
     let closure_1 = arg1;
-    const closure_0$3 = closure_0$2;
+    const closure_0$3 = action_type;
     let closure_1$2;
-    const obj = { action_type: closure_0$2 };
+    const obj = { action_type };
     const tmp2 = closure_1;
     if (closure_1 != null) {
       obj.metadata = tmp2;

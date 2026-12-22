@@ -53,19 +53,34 @@ fn sites_stage() -> Option<&'static str> {
 // name a function that builds nothing.
 fn site(bt: &std::backtrace::Backtrace) -> String {
     let text = bt.to_string();
-    let frames: Vec<&str> = text
-        .lines()
-        .map(str::trim)
-        .filter_map(|l| l.split_once(": ").map(|(_, f)| f))
-        .filter(|f| {
-            f.contains("hbc_decomp::")
-                && !f.contains("identity_guard")
-                && !f.contains("ir::types")
-                && !f.starts_with("<alloc::")
-                && !f.starts_with("<core::")
-        })
-        .take(3)
-        .collect();
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let mut frames: Vec<String> = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        let Some((_, f)) = l.split_once(": ") else {
+            continue;
+        };
+        if !(f.contains("hbc_decomp::")
+            && !f.contains("identity_guard")
+            && !f.contains("ir::types")
+            && !f.starts_with("<alloc::")
+            && !f.starts_with("<core::"))
+        {
+            continue;
+        }
+        // The source line, where the build kept it (an inlined frame names
+        // the function it was folded into; the line says where).
+        let at = lines
+            .get(i + 1)
+            .and_then(|n| n.strip_prefix("at "))
+            .map(|a| a.rsplit(['\\', '/']).next().unwrap_or(a).to_string());
+        frames.push(match at {
+            Some(a) => format!("{f} ({a})"),
+            None => f.to_string(),
+        });
+        if frames.len() == 3 {
+            break;
+        }
+    }
     if frames.is_empty() {
         "?".to_string()
     } else {
@@ -94,6 +109,7 @@ fn on() -> bool {
 
 // A `Var` was made without an identity.
 #[inline]
+#[track_caller]
 pub(crate) fn made() {
     if !on() {
         return;
@@ -104,9 +120,21 @@ pub(crate) fn made() {
             .split(',')
             .any(|w| w == stage || (w == "program" && stage == PROGRAM))
         {
+            // The caller's line where it is this crate's (`Var::new`, a
+            // `From`); through `.into()` it is core's, and the frames say.
+            let caller = std::panic::Location::caller();
+            let line = caller.file().contains("hbc-decomp").then(|| {
+                let f = caller
+                    .file()
+                    .rsplit(['\\', '/'])
+                    .next()
+                    .unwrap_or(caller.file());
+                format!("{f}:{}  <  ", caller.line())
+            });
             let at = format!(
-                "[{}] {}",
+                "[{}] {}{}",
                 if stage == PROGRAM { "program" } else { stage },
+                line.unwrap_or_default(),
                 site(&std::backtrace::Backtrace::force_capture())
             );
             if let Ok(mut sites) = SITES.lock() {

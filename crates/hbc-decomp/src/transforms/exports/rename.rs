@@ -226,8 +226,8 @@ fn rename_stmt(
             methods,
             ..
         } => {
-            if let Some(new_name) = var_map.get(name) {
-                *name = new_name.clone();
+            if let Some(new_name) = var_map.get(name.as_str()) {
+                name.name = new_name.clone();
             }
             if let Some(sc) = super_class {
                 rename_expr(sc, reg_map, var_map);

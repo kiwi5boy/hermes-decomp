@@ -402,7 +402,7 @@ fn declaration_names(stmts: &[Statement]) -> HashSet<String> {
         fn visit_statement(&mut self, s: &'a Statement) {
             match s {
                 Statement::Class { name, .. } => {
-                    self.0.insert(name.clone());
+                    self.0.insert(name.name.clone());
                 }
                 Statement::Let {
                     name,
@@ -425,7 +425,9 @@ fn declaration_names(stmts: &[Statement]) -> HashSet<String> {
 
 fn is_env_slot_name(name: &str) -> bool {
     // closure_0, closure_0$2, closure_1_2, c0, c12 — Hermes env / counter bindings
-    // A disambiguated `closure_N$K` is not let through: see `crate::ir::placeholder::parse`.
+    // A disambiguated `closure_N$K` is left out: let through (C10's
+    // experiment), all 1,393 `const closure_N$K` on Equinox, written once,
+    // became `let`.
     crate::ir::placeholder::parse(name).is_some_and(|p| p.variant.is_none())
         || crate::ir::placeholder::is_counter_slot(name)
 }
@@ -481,7 +483,7 @@ fn insert_decls_in_block(
     let classes: HashSet<String> = stmts
         .iter()
         .filter_map(|s| match s {
-            Statement::Class { name, .. } => Some(name.clone()),
+            Statement::Class { name, .. } => Some(name.name.clone()),
             _ => None,
         })
         .collect();

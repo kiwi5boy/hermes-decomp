@@ -261,14 +261,31 @@ pub fn rename_closure_variables_cross_function(
                 g = p;
             }
         }
-        let clash = chain.iter().any(|(body, old)| {
-            old.as_deref() != Some(new_name.as_str())
-                && in_use.get(body).is_some_and(|u| u.contains(&new_name))
-        });
-        if clash {
-            slot_names.remove(&key);
-            continue;
-        }
+        let clash = |name: &str| {
+            chain.iter().any(|(body, old)| {
+                old.as_deref() != Some(name) && in_use.get(body).is_some_and(|u| u.contains(name))
+            })
+        };
+        // A name taken on the chain (the owner's parameter of that name, most
+        // often) takes the first free number instead, as the context's
+        // allocation would; dropped, the slot stayed a placeholder.
+        let new_name = if clash(&new_name) {
+            match (2..10)
+                .map(|k| format!("{new_name}{k}"))
+                .find(|n| !clash(n))
+            {
+                Some(n) => {
+                    slot_names.insert(key, n.clone());
+                    n
+                }
+                None => {
+                    slot_names.remove(&key);
+                    continue;
+                }
+            }
+        } else {
+            new_name
+        };
         for body in chain.keys() {
             in_use.entry(*body).or_default().insert(new_name.clone());
         }
@@ -1131,7 +1148,7 @@ fn collect_names_in_stmt(stmt: &Statement, names: &mut std::collections::HashSet
     // A class binds its name like a `let` does; a capture named after
     // `NativeModules.ExternalPip` next to `class ExternalPip` does not parse.
     if let Statement::Class { name, .. } = stmt {
-        names.insert(name.clone());
+        names.insert(name.name.clone());
     }
     match stmt {
         Statement::Assign { target, value } => {

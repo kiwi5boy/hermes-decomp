@@ -114,7 +114,7 @@ pub enum Statement {
     Block(Vec<Statement>),
 
     Class {
-        name: String,
+        name: crate::ir::Var,
         super_class: Option<Expression>,
         constructor: Option<Box<Statement>>,
         methods: Vec<ClassMethod>,
@@ -218,6 +218,23 @@ pub enum Terminator {
 }
 
 impl Statement {
+    // The variable this statement declares: a `let`'s, or a class's, which
+    // binds its name as a `let` does and carries the same identity its
+    // references do (IDENTITY_PLAN.md A3 step 5c).
+    pub fn declared_var(&self) -> Option<&crate::ir::Var> {
+        match self {
+            Statement::Let { name, .. } | Statement::Class { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+
+    pub fn declared_var_mut(&mut self) -> Option<&mut crate::ir::Var> {
+        match self {
+            Statement::Let { name, .. } | Statement::Class { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+
     pub fn expr(e: Expression) -> Self {
         Statement::Expr(e)
     }

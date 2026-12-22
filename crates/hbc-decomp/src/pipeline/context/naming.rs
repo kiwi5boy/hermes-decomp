@@ -135,11 +135,23 @@ impl PipelineContext {
                 named_any = true;
             }
             if named_any {
+                // The bodies are baked by now: the names it gives go through
+                // `rename_slots` into every body, not the context alone.
+                let before = closure_ctx.as_ref().map(|c| c.function_closures.clone());
                 crate::analysis::metro::propagate_module_names_to_closures(
                     all_ir,
                     registry,
                     closure_ctx,
                 );
+                if let (Some(ctx), Some(before)) = (closure_ctx.as_mut(), before) {
+                    let done = crate::analysis::closure::rename::carry_context_renames(
+                        all_ir,
+                        ctx,
+                        &before,
+                        &BTreeMap::new(),
+                    );
+                    log::debug!(target: "slots", "W7b renames: {} slots, {} refused", done.slots.len(), done.refused.len());
+                }
             }
         }
 
@@ -195,16 +207,26 @@ impl PipelineContext {
             // Second resolve: do NOT reanalyze (would wipe env stores already turned
             // into Variables). Only refresh names on existing slot maps + resolve
             // any residual ClosureVar.
-            Self::resolve_all_closures(all_ir, ctx, false, |ctx| {
-                ctx.update_with_ipa_names(&global_analysis.param_names);
-                ctx.apply_metro_factory_param_roles(|id| {
-                    registry
-                        .function_to_module
-                        .get(&id)
-                        .and_then(|mid| registry.modules.get(mid))
-                        .map(|m| m.roles.clone())
-                });
+            // The refreshed names reach every body that already reads the
+            // slot, through `rename_slots`; the resolve then bakes what is
+            // still raw with them.
+            let before = ctx.function_closures.clone();
+            ctx.update_with_ipa_names(&global_analysis.param_names);
+            ctx.apply_metro_factory_param_roles(|id| {
+                registry
+                    .function_to_module
+                    .get(&id)
+                    .and_then(|mid| registry.modules.get(mid))
+                    .map(|m| m.roles.clone())
             });
+            let done = crate::analysis::closure::rename::carry_context_renames(
+                all_ir,
+                ctx,
+                &before,
+                &global_analysis.param_names,
+            );
+            log::debug!(target: "slots", "W9 renames: {} slots, {} refused", done.slots.len(), done.refused.len());
+            Self::resolve_all_closures(all_ir, ctx, false, |_| {});
         }
         log::debug!("[pipeline] IPA closure re-resolve: {:.2?}", t.elapsed());
 

@@ -534,7 +534,7 @@ fn declared_class_names(stmts: &[Statement]) -> std::collections::HashSet<String
     impl<'a> Visitor<'a> for C {
         fn visit_statement(&mut self, s: &'a Statement) {
             if let Statement::Class { name, .. } = s {
-                self.0.insert(name.clone());
+                self.0.insert(name.name.clone());
             }
             self.walk_statement(s);
         }

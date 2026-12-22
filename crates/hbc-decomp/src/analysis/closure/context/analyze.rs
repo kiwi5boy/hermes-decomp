@@ -53,12 +53,12 @@ impl ClosureContext {
                     Some(crate::ir::Expression::Function { id, .. }) => {
                         ClosureSlotValue::Function {
                             id: id.0,
-                            name: Some(name.clone()),
+                            name: Some(name.name.clone()),
                         }
                     }
-                    _ => ClosureSlotValue::Variable(name.clone()),
+                    _ => ClosureSlotValue::Variable(name.name.clone()),
                 };
-                named_values.insert(name.clone(), value);
+                named_values.insert(name.name.clone(), value);
             }
         }
 

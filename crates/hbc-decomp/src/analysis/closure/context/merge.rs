@@ -164,6 +164,26 @@ impl ClosureContext {
         Some(current)
     }
 
+    // Why `slot_owner(func, level)` has no answer, for the trace.
+    pub fn why_no_owner(&self, func: u32, level: u32) -> String {
+        if level >= crate::ir::NESTED_ENV_LEVEL_BASE {
+            return format!(
+                "block level {} not indexed",
+                level - crate::ir::NESTED_ENV_LEVEL_BASE
+            );
+        }
+        let mut current = func;
+        let mut seen = HashSet::from([func]);
+        for k in 0..level {
+            match self.parent_function.get(&current) {
+                None => return format!("F{current} (step {k}) has no parent"),
+                Some(&p) if !seen.insert(p) => return format!("cycle at F{p}"),
+                Some(&p) => current = p,
+            }
+        }
+        "placed".to_string()
+    }
+
     /// Re-scan all function IR to refresh slot maps and parent edges.
     ///
     /// Call after semantic naming / IPA so stores capture meaningful variable
