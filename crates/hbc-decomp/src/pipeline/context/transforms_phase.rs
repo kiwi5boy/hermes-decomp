@@ -354,8 +354,10 @@ impl PipelineContext {
                 let c = transforms::inlined_slices::slice_census(all_ir, ctx);
                 log::debug!(target: "planb", "B1a: {c:?}");
                 // B1b: whether the copies of each helper match.
-                let c = transforms::inlined_slices::slice_comparison(all_ir, ctx);
-                log::debug!(target: "planb", "B1b: {c:?}; matched share {:.3}", c.matched_share());
+                let (b, c) = transforms::inlined_slices::slice_comparison(all_ir, ctx);
+                log::debug!(target: "planb", "B1b: {b:?}; matched share {:.3}", b.matched_share());
+                // B1c: the same with arguments and result abstracted.
+                log::debug!(target: "planb", "B1c: {c:?}; matched share {:.3}", c.matched_share());
             }
         }
     }

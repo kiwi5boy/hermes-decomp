@@ -1,6 +1,6 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
-Status: **proposed (2026-10-28); B0, B1a and B1b landed (2026-12-21).** Depends on
+Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -207,6 +207,43 @@ B1 exit (the share of compared sites whose slice matches its helper's model):
 differing slice leaves no model. Others differ only in constants (`setTimeout` and
 `clearTimeout` passed to one wrapper), which B1c's inputs could take as parameters. "Other"
 has not been sampled yet. Discord is measured at B2.
+
+**B1c landed (2026-12-21).** Log only (`B1c:` under `RUST_LOG=planb=debug`, next to `B1b:`;
+per matching set among the top 40, its parameter list and the argument expressions each site
+passes), in `transforms/inlined_slices.rs`. A sample of CoachRX's "other" mismatches showed
+most were the inlined function's arguments, computed at each call site (an input at one, a
+callback or a member read at another, folded constants at a third), or its result going to
+another place. So B1c compares the slices again with both abstracted:
+- each top-level store into a creation-scope slot fills one of the inlined function's
+  parameters: its value becomes the argument `@arg{slot}`, and the statements that only
+  compute such values (feeders read by nothing but slot stores and other such feeders) are
+  the caller's argument computation and are left out;
+- the destination of the slice's final statement is the result, `@result`, so `x = R`,
+  `obj.p = R` and `return R` compare equal;
+- constants, and array or object literals of constants only, are blanked: one that differs
+  between copies is an argument too;
+- the inputs are numbered as the remaining statements read them.
+
+The parameters of a matching set are its slot arguments by slot number, then its free inputs
+in order of first read. A matching set one of whose slices reads `this`, `arguments` or
+`new.target` is refused (counted under "caller frame refused").
+
+| | CoachRX 2.1.233 | Expensify 9.5.14-3 |
+|---|---|---|
+| Sites compared | 832 | 1,560 |
+| Matched, B1b (as they are) | 317 (38.1%) | 568 (36.4%) |
+| **Matched, B1c (arguments and result abstracted)** | **529 (63.6%)** | **980 (62.8%)** |
+| Of those, refused for the caller's frame | 2 | 54 |
+| Helpers whose slices all match | 116 (B1b 46) | 202 (B1b 94) |
+| No two alike | 227 | 417 |
+| Other | 56 | 124 |
+| Partial inlining | 19 | 37 |
+| A dropped branch | 1 | 2 |
+
+Blanking every constant takes in constants that are the same in every copy as well; it can
+only merge copies that differ in a constant, never split them, and B3 can still pass a
+constant every site shares as itself. The sample put the rest of "other" down to genuinely
+different code (F39290 against F6269, F8135), which stays as copies (§6). Discord is measured at B2.
 
 ### B2 — Call the surviving original (medium)
 

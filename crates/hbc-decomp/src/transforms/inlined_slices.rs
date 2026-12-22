@@ -1014,6 +1014,9 @@ pub struct MatchCensus {
     // Of the "no two alike" sites, those in helpers where two or more
     // slices are alike once constants are blanked.
     pub no_two_alike_but_constants: usize,
+    // Matched sites in matching sets one of whose slices reads `this`,
+    // `arguments` or `new.target`: B1c refuses the set.
+    pub caller_frame_refused: usize,
 }
 
 impl MatchCensus {
@@ -1033,71 +1036,6 @@ impl MatchCensus {
 // is the site's own (a callback the caller passed to the inlined helper): it
 // is numbered by order of appearance, like an input.
 fn blank(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, constants: bool) -> Vec<Statement> {
-    struct B<'r> {
-        owner: u32,
-        fns: &'r BTreeSet<u32>,
-        own_fns: HashMap<u32, u32>,
-        inputs: HashMap<&'r str, usize>,
-        locals: HashMap<String, String>,
-        constants: bool,
-    }
-    impl B<'_> {
-        fn var(&mut self, v: &mut Var) {
-            let name = match v.slot {
-                Some(s) if s.owner == self.owner => format!("s{}", s.slot),
-                _ => {
-                    let k = key(v);
-                    match self.inputs.get(k.as_str()) {
-                        Some(i) => format!("in{i}"),
-                        None => {
-                            let n = self.locals.len();
-                            self.locals
-                                .entry(k)
-                                .or_insert_with(|| format!("v{n}"))
-                                .clone()
-                        }
-                    }
-                }
-            };
-            *v = Var::from(name.as_str());
-        }
-    }
-    impl MutVisitor for B<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-                return;
-            }
-            self.walk_assign_target(t);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            match e {
-                Expression::Value(Value::Binding(Binding::Variable(v))) => {
-                    self.var(v);
-                    return;
-                }
-                Expression::Value(Value::Constant(_)) if self.constants => {
-                    *e = Expression::constant(crate::ir::Constant::Undefined);
-                    return;
-                }
-                Expression::Function { id, env, .. } => {
-                    *env = None;
-                    if !self.fns.contains(&id.0) {
-                        let n = self.own_fns.len() as u32;
-                        *id = crate::ir::FunctionId(*self.own_fns.entry(id.0).or_insert(n));
-                    }
-                }
-                _ => {}
-            }
-            self.walk_expression(e);
-        }
-    }
     let mut out: Vec<Statement> = slice
         .stmts
         .iter()
@@ -1105,7 +1043,7 @@ fn blank(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, constants: bool) ->
         .filter(|(_, r)| **r != Part::SteppedOver)
         .map(|(s, _)| s.clone())
         .collect();
-    let mut b = B {
+    let mut b = Blank {
         owner,
         fns,
         own_fns: HashMap::new(),
@@ -1113,13 +1051,117 @@ fn blank(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, constants: bool) ->
             .inputs
             .iter()
             .enumerate()
-            .map(|(i, k)| (k.as_str(), i))
+            .map(|(i, k)| (k.clone(), i))
             .collect(),
+        written: None,
         locals: HashMap::new(),
         constants,
     };
     b.visit_statement_list(&mut out);
     out
+}
+
+// The renaming `blank` and `abstracted` share. With `written` (B1c), the
+// inputs are numbered as they appear: whatever the statements read and do not
+// write, the argument computations being gone.
+struct Blank<'r> {
+    owner: u32,
+    fns: &'r BTreeSet<u32>,
+    own_fns: HashMap<u32, u32>,
+    inputs: HashMap<String, usize>,
+    written: Option<HashSet<String>>,
+    locals: HashMap<String, String>,
+    constants: bool,
+}
+
+impl Blank<'_> {
+    fn var(&mut self, v: &mut Var) {
+        if v.name.starts_with('@') {
+            return;
+        }
+        let name = match v.slot {
+            Some(s) if s.owner == self.owner => format!("s{}", s.slot),
+            _ => {
+                let k = key(v);
+                let input = match &self.written {
+                    Some(w) if !w.contains(&k) => {
+                        let n = self.inputs.len();
+                        Some(*self.inputs.entry(k.clone()).or_insert(n))
+                    }
+                    Some(_) => None,
+                    None => self.inputs.get(&k).copied(),
+                };
+                match input {
+                    Some(i) => format!("in{i}"),
+                    None => {
+                        let n = self.locals.len();
+                        self.locals
+                            .entry(k)
+                            .or_insert_with(|| format!("v{n}"))
+                            .clone()
+                    }
+                }
+            }
+        };
+        *v = Var::from(name.as_str());
+    }
+}
+
+// An array or object literal of constants only (`["x", "y"]`): with
+// constants blanked, a value like any other constant.
+fn is_constant_literal(e: &Expression) -> bool {
+    match e {
+        Expression::Value(Value::Constant(_)) => true,
+        Expression::Array { elements } => elements.iter().flatten().all(is_constant_literal),
+        Expression::Object { properties } => properties.iter().all(|p| {
+            matches!(
+                p.key,
+                crate::ir::PropertyKey::Ident(_) | crate::ir::PropertyKey::String(_)
+            ) && is_constant_literal(&p.value)
+        }),
+        _ => false,
+    }
+}
+
+impl MutVisitor for Blank<'_> {
+    fn visit_statement(&mut self, s: &mut Statement) {
+        if let Statement::Let { name, .. } = s {
+            self.var(name);
+        }
+        self.walk_statement(s);
+    }
+    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            self.var(v);
+            return;
+        }
+        self.walk_assign_target(t);
+    }
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if self.constants && self.written.is_some() && is_constant_literal(e) {
+            *e = Expression::constant(crate::ir::Constant::Undefined);
+            return;
+        }
+        match e {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                self.var(v);
+                return;
+            }
+            Expression::Value(Value::Constant(_)) if self.constants => {
+                *e = Expression::constant(crate::ir::Constant::Undefined);
+                return;
+            }
+            Expression::Function { id, env, .. } => {
+                *env = None;
+                if !self.fns.contains(&id.0) {
+                    let n = self.own_fns.len() as u32;
+                    *id = crate::ir::FunctionId(*self.own_fns.entry(id.0).or_insert(n));
+                }
+            }
+            _ => {}
+        }
+        self.walk_expression(e);
+    }
 }
 
 fn shapes(stmts: &[Statement]) -> Vec<String> {
@@ -1166,6 +1208,11 @@ struct Shape {
     exact: Vec<String>,
     loose: Vec<String>,
     leaves: Vec<String>,
+    caller_frame: bool,
+    // B1c: the parameters (slot arguments, then free inputs) and how many
+    // argument expressions the site passes.
+    params: String,
+    args: usize,
 }
 
 fn shape_of(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, site: String) -> Shape {
@@ -1177,6 +1224,123 @@ fn shape_of(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, site: String) ->
         exact: shapes(&exact),
         loose: shapes(&blank(slice, owner, fns, true)),
         leaves: l,
+        caller_frame: slice.caller_frame,
+        params: String::new(),
+        args: 0,
+    }
+}
+
+// B1c: the slice with the inlined function's arguments and its result
+// abstracted. Each top-level store into a creation-scope slot fills one of
+// the inlined function's parameters: its value is the caller's argument,
+// `@arg{slot}`, and the statements that only compute such values (feeders
+// read by nothing but slot stores and other such feeders) are the caller's
+// argument computation and are left out. The final statement's destination
+// is `@result` (`x = R`, `obj.p = R` and `return R` alike). Constants, and
+// array or object literals of constants only, are blanked: one that differs
+// between copies is an argument too. Inputs are numbered as the remaining
+// statements read them.
+fn abstracted(
+    slice: &Slice<'_>,
+    owner: u32,
+    fns: &BTreeSet<u32>,
+) -> (Vec<Statement>, Vec<u32>, usize) {
+    let kept: Vec<usize> = (0..slice.stmts.len())
+        .filter(|&i| slice.roles[i] != Part::SteppedOver)
+        .collect();
+    let slot_of = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => v.slot.filter(|r| r.owner == owner).map(|r| r.slot),
+        _ => None,
+    };
+    let mut left_out: HashSet<usize> = HashSet::new();
+    for (n, &i) in kept.iter().enumerate().rev() {
+        if slice.roles[i] != Part::Feeding {
+            continue;
+        }
+        let w = writes_of(&slice.stmts[i]);
+        let readers: Vec<usize> = kept[n + 1..]
+            .iter()
+            .copied()
+            .filter(|&j| reads_of(&slice.stmts[j]).iter().any(|r| w.contains(r)))
+            .collect();
+        if !readers.is_empty()
+            && readers
+                .iter()
+                .all(|j| left_out.contains(j) || slot_of(&slice.stmts[*j]).is_some())
+        {
+            left_out.insert(i);
+        }
+    }
+    let last = kept.last().copied();
+    let mut slots: Vec<u32> = Vec::new();
+    let mut out: Vec<Statement> = Vec::new();
+    for &i in &kept {
+        if left_out.contains(&i) {
+            continue;
+        }
+        let mut st = slice.stmts[i].clone();
+        if let Some(slot) = slot_of(&st) {
+            if let Statement::Assign { value, .. } = &mut st {
+                *value = Expression::Value(Value::Binding(Binding::Variable(Var::from(
+                    format!("@arg{slot}").as_str(),
+                ))));
+            }
+            slots.push(slot);
+        } else if Some(i) == last {
+            let result = AssignTarget::Binding(Binding::Variable(Var::from("@result")));
+            st = match st {
+                Statement::Assign { value, .. } | Statement::Let { value, .. } => {
+                    Statement::Assign {
+                        target: result,
+                        value,
+                    }
+                }
+                Statement::Return(Some(value)) => Statement::Assign {
+                    target: result,
+                    value,
+                },
+                other => other,
+            };
+        }
+        out.push(st);
+    }
+    let written: HashSet<String> = out
+        .iter()
+        .flat_map(writes_of)
+        .filter(|k| !k.starts_with('@'))
+        .collect();
+    let mut b = Blank {
+        owner,
+        fns,
+        own_fns: HashMap::new(),
+        inputs: HashMap::new(),
+        written: Some(written),
+        locals: HashMap::new(),
+        constants: true,
+    };
+    b.visit_statement_list(&mut out);
+    slots.sort_unstable();
+    slots.dedup();
+    let inputs = b.inputs.len();
+    (out, slots, inputs)
+}
+
+fn abstract_shape_of(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, site: String) -> Shape {
+    let (stmts, slots, inputs) = abstracted(slice, owner, fns);
+    let mut l = Vec::new();
+    leaves(&stmts, &mut l);
+    let exact = shapes(&stmts);
+    Shape {
+        site,
+        loose: exact.clone(),
+        exact,
+        leaves: l,
+        caller_frame: slice.caller_frame,
+        params: format!("slots {slots:?} + {inputs} inputs"),
+        args: slots.len() + inputs,
     }
 }
 
@@ -1205,6 +1369,7 @@ fn mismatch(c: &Shape, m: &Shape) -> &'static str {
 fn compare_helpers(
     helpers: &BTreeMap<BTreeSet<u32>, Vec<Shape>>,
     ctx: Option<&ClosureContext>,
+    label: &str,
     out: &mut MatchCensus,
 ) {
     let mut ranked: Vec<(&BTreeSet<u32>, &Vec<Shape>)> = helpers.iter().collect();
@@ -1230,6 +1395,9 @@ fn compare_helpers(
             out.helpers_all_match += 1;
         }
         let model = &copies[top[0]];
+        if matched > 0 && top.iter().any(|&i| copies[i].caller_frame) {
+            out.caller_frame_refused += matched;
+        }
         let loose_shared = matched == 0 && {
             let mut seen: HashSet<&Vec<String>> = HashSet::new();
             copies.iter().any(|c| !seen.insert(&c.loose))
@@ -1265,16 +1433,25 @@ fn compare_helpers(
             logged += 1;
             log::debug!(
                 target: "planb",
-                "B1b   [{}]: {} slices, {matched} match ({} statements); {why:?}",
+                "{label}   [{}]: {} slices, {matched} match ({} statements); {why:?}",
                 names(),
                 copies.len(),
                 model.exact.len()
             );
+            if matched > 0 && !model.params.is_empty() {
+                let args: BTreeSet<usize> = top.iter().map(|&i| copies[i].args).collect();
+                log::debug!(
+                    target: "planb",
+                    "{label}   [{}]: parameters {}; argument expressions per site {args:?}",
+                    names(),
+                    model.params
+                );
+            }
         }
         if matched == 0 && logged <= 40 {
             log::trace!(
                 target: "planb",
-                "B1b   [{}]: first two shapes\n{}\n{}",
+                "{label}   [{}]: first two shapes\n{}\n{}",
                 names(),
                 copies[0].exact.join("\n"),
                 copies[1].exact.join("\n")
@@ -1282,7 +1459,7 @@ fn compare_helpers(
         }
         log::trace!(
             target: "planb",
-            "B1b   [{}]: shapes by size {:?}",
+            "{label}   [{}]: shapes by size {:?}",
             names(),
             groups
                 .iter()
@@ -1292,10 +1469,12 @@ fn compare_helpers(
     }
 }
 
+// B1b's comparison of the slices as they are, and B1c's of the slices with
+// their arguments and result abstracted.
 pub fn slice_comparison(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     ctx: &ClosureContext,
-) -> MatchCensus {
+) -> (MatchCensus, MatchCensus) {
     let mut sites: BTreeMap<(u32, u32), BTreeSet<u32>> = BTreeMap::new();
     for (&f, creators) in &ctx.shared_creations {
         if creators.values().map(BTreeSet::len).sum::<usize>() < 2 {
@@ -1310,11 +1489,21 @@ pub fn slice_comparison(
         }
     }
     let mut helpers: BTreeMap<BTreeSet<u32>, Vec<Shape>> = BTreeMap::new();
+    let mut abstract_helpers: BTreeMap<BTreeSet<u32>, Vec<Shape>> = BTreeMap::new();
     let scopes_in = scopes_per_creator(&sites);
     for ((g, owner), fns) in &sites {
         let Some(body) = all_ir.get(g) else { continue };
         let on = Creations::of_site(ctx, *g, *owner, fns, body, scopes_in[&(*g, fns)]);
         if let Ok(slice) = find_slice_on(body, *owner, &on) {
+            abstract_helpers
+                .entry(fns.clone())
+                .or_default()
+                .push(abstract_shape_of(
+                    &slice,
+                    *owner,
+                    fns,
+                    format!("F{g}/{owner}"),
+                ));
             helpers.entry(fns.clone()).or_default().push(shape_of(
                 &slice,
                 *owner,
@@ -1324,8 +1513,10 @@ pub fn slice_comparison(
         }
     }
     let mut out = MatchCensus::default();
-    compare_helpers(&helpers, Some(ctx), &mut out);
-    out
+    compare_helpers(&helpers, Some(ctx), "B1b", &mut out);
+    let mut abstracted_out = MatchCensus::default();
+    compare_helpers(&abstract_helpers, Some(ctx), "B1c", &mut abstracted_out);
+    (out, abstracted_out)
 }
 
 #[cfg(test)]
@@ -1627,7 +1818,7 @@ mod b1b_tests {
             vec![shape(a, 100), shape(a, 100), shape(b, 100)],
         );
         let mut out = MatchCensus::default();
-        compare_helpers(&helpers, None, &mut out);
+        compare_helpers(&helpers, None, "B1b", &mut out);
         out
     }
 
@@ -1649,7 +1840,7 @@ mod b1b_tests {
         let mut helpers = BTreeMap::new();
         helpers.insert(BTreeSet::from([9]), vec![a, b]);
         let mut out = MatchCensus::default();
-        compare_helpers(&helpers, None, &mut out);
+        compare_helpers(&helpers, None, "B1b", &mut out);
         assert_eq!(out.matched, 2);
         assert_eq!(out.matched_share(), 1.0);
     }
@@ -1719,5 +1910,134 @@ mod b1b_tests {
         ];
         let out = classify(&a, &b);
         assert_eq!(out.mismatched.get("order"), Some(&1));
+    }
+}
+
+#[cfg(test)]
+mod b1c_tests {
+    use super::*;
+    use crate::ir::{Constant, FunctionId, ObjectProperty, PropertyKey, SlotRef};
+
+    fn slot(owner: u32, slot: u32) -> Var {
+        let mut v = Var::from("s");
+        v.slot = Some(SlotRef { owner, slot });
+        v
+    }
+    fn read(name: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(Var::from(name))))
+    }
+    fn assign(v: Var, e: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: e,
+        }
+    }
+    fn create(f: u32) -> Expression {
+        Expression::Function {
+            id: FunctionId(f),
+            name: None,
+            is_arrow: false,
+            is_async: false,
+            is_generator: false,
+            env: Some(3),
+        }
+    }
+    fn call(name: &str, args: Vec<Expression>) -> Expression {
+        Expression::Call {
+            callee: Box::new(read(name)),
+            arguments: args,
+        }
+    }
+    fn abs(body: &[Statement]) -> Shape {
+        let fns = BTreeSet::from([9]);
+        let slice = find_slice(body, 100, &fns).unwrap();
+        abstract_shape_of(&slice, 100, &fns, String::new())
+    }
+    fn compare(a: Shape, b: Shape) -> MatchCensus {
+        let mut helpers = BTreeMap::new();
+        helpers.insert(BTreeSet::from([9]), vec![a, b]);
+        let mut out = MatchCensus::default();
+        compare_helpers(&helpers, None, "B1c", &mut out);
+        out
+    }
+
+    // `t = make(x); <slot 0> = t; obj = function F9` and `<slot 0> = y; obj =
+    // function F9`: the argument is computed at one site and read at the other.
+    #[test]
+    fn an_argument_computed_differently_matches() {
+        let a = vec![
+            assign(Var::from("t"), call("make", vec![read("x")])),
+            assign(slot(100, 0), read("t")),
+            assign(Var::from("obj"), create(9)),
+        ];
+        let b = vec![
+            assign(slot(100, 0), read("y")),
+            assign(Var::from("obj"), create(9)),
+        ];
+        let (sa, sb) = (abs(&a), abs(&b));
+        assert_eq!(sa.exact, sb.exact);
+        assert_eq!(compare(sa, sb).matched, 2);
+    }
+
+    // `obj = { k: 1, f: function F9 }` against `{ k: 2, … }`: the constant
+    // is an argument.
+    #[test]
+    fn a_differing_constant_is_an_argument() {
+        let copy = |k: i32| {
+            vec![
+                assign(slot(100, 0), read("x")),
+                assign(
+                    Var::from("obj"),
+                    Expression::Object {
+                        properties: vec![
+                            ObjectProperty {
+                                key: PropertyKey::Ident("k".into()),
+                                value: Expression::Value(Value::Constant(Constant::Integer(k))),
+                            },
+                            ObjectProperty {
+                                key: PropertyKey::Ident("f".into()),
+                                value: create(9),
+                            },
+                        ],
+                    },
+                ),
+            ]
+        };
+        assert_eq!(abs(&copy(1)).exact, abs(&copy(2)).exact);
+    }
+
+    // `obj = function F9` against `holder.p = function F9`: the result goes
+    // elsewhere, the copy is the same.
+    #[test]
+    fn a_result_stored_into_a_member_matches_one_in_a_local() {
+        let a = vec![
+            assign(slot(100, 0), read("x")),
+            assign(Var::from("obj"), create(9)),
+        ];
+        let b = vec![
+            assign(slot(100, 0), read("x")),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: read("holder"),
+                    property: "p".into(),
+                },
+                value: create(9),
+            },
+        ];
+        assert_eq!(abs(&a).exact, abs(&b).exact);
+    }
+
+    // Two copies storing `this` into the slot match, and B1c refuses them.
+    #[test]
+    fn a_slice_reading_this_is_refused() {
+        let copy = || {
+            vec![
+                assign(slot(100, 0), Expression::Value(Value::This)),
+                assign(Var::from("obj"), create(9)),
+            ]
+        };
+        let out = compare(abs(&copy()), abs(&copy()));
+        assert_eq!(out.matched, 2);
+        assert_eq!(out.caller_frame_refused, 2);
     }
 }
