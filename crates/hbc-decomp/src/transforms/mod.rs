@@ -13,6 +13,7 @@ pub mod generator;
 pub mod helper_census;
 mod hoist_closures;
 mod inline;
+pub mod inlined_slices;
 pub mod logic_patterns;
 pub mod logic_simplify;
 mod module_hoist;

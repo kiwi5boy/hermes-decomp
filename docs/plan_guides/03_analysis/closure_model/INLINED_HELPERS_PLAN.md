@@ -1,7 +1,7 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
-Status: **proposed (2026-10-28), not started.** Depends on IDENTITY_PLAN.md (Plan A) through
-stage A3 step 5 (shared bodies by identity); starts after it.
+Status: **proposed (2026-10-28); B0 landed (2026-12-21), B1 in progress.** Depends on
+IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
 
@@ -74,6 +74,46 @@ Plan A), undeclared and placeholder counts, strings and properties per module (h
   a matcher by value could (SC2b). Log only.
 
 Exit: the three counts per bundle in this file; B1 started on the top of B0a's ranking.
+
+**B0 landed (2026-12-21), Discord deferred to B1's exit.** All three are log only, under
+`RUST_LOG=planb=debug`:
+- B0a is `log_shared_shapes`, in `shared_bodies.rs`, before the copies are made;
+- B0b and B0c are in `transforms/inlined_slices.rs`, after W16j.
+
+B0a counts statements, not printed lines, because the copies are only made at render.
+For B0b, a creator is the original when its whole body is the stretch that touches the
+creation scope and creates the closures, with only parameter copies before it and a
+`return` after it, and some other body creates it. Thin wrappers whose body is only the
+copy qualify too, so a helper can have several originals. B0c gives each refused SC2c
+candidate the verdict of SC2a's shape check:
+- B3 when every site cuts one shape;
+- SC2b only when the shapes differ, in constants or more;
+- no stretch when a site cuts none.
+
+| | CoachRX 2.1.233 | Expensify 9.5.14-3 | CoachRX 2.1.230, Equinox (v96) |
+|---|---|---|---|
+| B0a shared functions on several scopes | 615 | 972 | 0 |
+| B0a creation scopes | 2,358 | 3,573 | 0 |
+| B0a statements in copies past the first | 24,835 | 43,612 | 0 |
+| B0b helpers, sites | 452, 1,688 | 781, 2,847 | 0 |
+| B0b helpers with an original | 129 | 284 | 0 |
+| B0b copies of those, B2's reach | 271 | 751 | 0 |
+| B0b sites with no stretch | 21 | 25 | 0 |
+| B0c factories made, refused | 7, 17 | 8, 20 | 0 |
+| B0c refused: B3 / SC2b only / no stretch | 0 / 16 / 1 | 0 / 20 / 0 | — |
+
+- **The v96 bundles have no shared functions.** The shared-body census agrees (it is empty
+  there): their hermesc inlined no function that creates a closure. So Plan B is for
+  v98/v99 bundles.
+- **B0a's top entry differs by bundle.** On CoachRX, the largest is F46993: 7 creators,
+  56 scopes and 34 statements a copy, so 1,870 statements past the first.
+  `reconcileChildFibersImpl` follows: 2 scopes in one creator, 988 statements a copy.
+  B1 starts on the top of that ranking.
+- **B2 has a real target.** About 30% of helpers have an original (CoachRX 129 of 452,
+  Expensify 284 of 781). Turned into calls, their copies would take out 271 and 751 copies.
+- **B3 reaches no self-creating family SC2c refused.** Their sites never cut one shape.
+  The refusals are mostly "reads several scopes" (8 and 10) and "a slot is not filled once
+  before the site" (6 and 6). So the remaining self-creating families wait on SC2b.
 
 ### B1 — Recognise the slice (medium)
 

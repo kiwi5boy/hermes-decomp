@@ -46,7 +46,7 @@ fn self_creating(ctx: &ClosureContext) -> BTreeSet<u32> {
 
 // Whether `s` names a slot of scope `owner`, anywhere inside it (nested
 // function bodies are their own IR and are not walked).
-fn touches(s: &Statement, owner: u32) -> bool {
+pub(crate) fn touches(s: &Statement, owner: u32) -> bool {
     struct T(u32, bool);
     impl<'a> Visitor<'a> for T {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -92,7 +92,7 @@ fn region(list: &[Statement], owner: u32) -> Option<Vec<Statement>> {
     Some(list[first..=last].to_vec())
 }
 
-fn nested_lists(s: &Statement) -> Vec<&[Statement]> {
+pub(crate) fn nested_lists(s: &Statement) -> Vec<&[Statement]> {
     match s {
         Statement::If {
             then_body,
@@ -185,6 +185,54 @@ fn shape(region: &[Statement], constants: bool) -> String {
     serde_json::to_string(&r).unwrap_or_default()
 }
 
+// Whether the sites of shared function `g` cut the same stretch (SC2a's
+// verdict): "one shape", "one shape but constants", "shapes differ", or "a
+// site has no region"; with the shapes, by the sites holding each.
+pub(crate) fn family_verdict(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    g: u32,
+) -> (&'static str, usize, BTreeMap<String, Vec<String>>) {
+    let mut shapes: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut loose: BTreeSet<String> = BTreeSet::new();
+    let mut missing = 0;
+    let mut sites = 0;
+    for (&creator, scopes) in ctx.shared_creations.get(&g).into_iter().flatten() {
+        for &r in scopes {
+            sites += 1;
+            let (Some(owner), Some(body)) = (ctx.known_scope_id(r), all_ir.get(&creator)) else {
+                missing += 1;
+                continue;
+            };
+            let Some(reg) = region(body, owner) else {
+                missing += 1;
+                continue;
+            };
+            log::trace!(
+                target: "helper_census",
+                "F{g} site F{creator} {r:?}: {} statements\n{}",
+                reg.len(),
+                crate::pipeline::stage_dump::render(&reg)
+            );
+            shapes
+                .entry(shape(&reg, false))
+                .or_default()
+                .push(format!("F{creator}{r:?}"));
+            loose.insert(shape(&reg, true));
+        }
+    }
+    let verdict = if missing > 0 || sites == 0 {
+        "a site has no region"
+    } else if shapes.len() == 1 {
+        "one shape"
+    } else if loose.len() == 1 {
+        "one shape but constants"
+    } else {
+        "shapes differ"
+    };
+    (verdict, sites, shapes)
+}
+
 pub fn self_creating_census(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     ctx: &ClosureContext,
@@ -192,48 +240,14 @@ pub fn self_creating_census(
     let mut out = HelperCensus::default();
     for g in self_creating(ctx) {
         out.families += 1;
-        let mut shapes: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        let mut loose: BTreeSet<String> = BTreeSet::new();
-        let mut missing = 0;
-        for (&creator, scopes) in &ctx.shared_creations[&g] {
-            for &r in scopes {
-                out.sites += 1;
-                let (Some(owner), Some(body)) = (ctx.known_scope_id(r), all_ir.get(&creator))
-                else {
-                    missing += 1;
-                    continue;
-                };
-                let Some(reg) = region(body, owner) else {
-                    missing += 1;
-                    continue;
-                };
-                log::trace!(
-                    target: "helper_census",
-                    "F{g} site F{creator} {r:?}: {} statements\n{}",
-                    reg.len(),
-                    crate::pipeline::stage_dump::render(&reg)
-                );
-                shapes
-                    .entry(shape(&reg, false))
-                    .or_default()
-                    .push(format!("F{creator}{r:?}"));
-                loose.insert(shape(&reg, true));
-            }
+        let (verdict, sites, shapes) = family_verdict(all_ir, ctx, g);
+        out.sites += sites;
+        match verdict {
+            "a site has no region" => out.no_region += 1,
+            "one shape" => out.agree += 1,
+            "one shape but constants" => out.agree_but_constants += 1,
+            _ => {}
         }
-        if missing > 0 {
-            out.no_region += 1;
-        }
-        let verdict = if missing > 0 {
-            "a site has no region"
-        } else if shapes.len() == 1 {
-            out.agree += 1;
-            "one shape"
-        } else if loose.len() == 1 {
-            out.agree_but_constants += 1;
-            "one shape but constants"
-        } else {
-            "shapes differ"
-        };
         log::trace!(
             target: "helper_census",
             "SC2a F{g}: {verdict}; {} shapes over {:?}",

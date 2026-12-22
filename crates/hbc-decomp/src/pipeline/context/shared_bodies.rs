@@ -197,6 +197,71 @@ impl PipelineContext {
         n
     }
 
+    // INLINED_HELPERS_PLAN.md B0a, log only (`RUST_LOG=planb=debug`): each
+    // shared function created on more than one scope, with its creators, its
+    // creation scopes and the statements of its family (itself and what it
+    // creates), ranked by what the copies past the first cost. Statements,
+    // not printed lines: the copies are made later, at render.
+    pub(super) fn log_shared_shapes(&self, prepared: &BTreeMap<u32, Body>) {
+        if !log::log_enabled!(target: "planb", log::Level::Debug) {
+            return;
+        }
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return;
+        };
+        struct Count(usize);
+        impl<'a> Visitor<'a> for Count {
+            fn visit_statement(&mut self, s: &'a Statement) {
+                self.0 += 1;
+                self.walk_statement(s);
+            }
+        }
+        // (extra statements, function, creator functions, scopes, family size, statements per copy)
+        let mut rows: Vec<(usize, u32, usize, usize, usize, usize)> = Vec::new();
+        let mut no_body = 0usize;
+        for (&f, creators) in &ctx.shared_creations {
+            let scopes: usize = creators.values().map(BTreeSet::len).sum();
+            if scopes < 2 {
+                continue;
+            }
+            if !prepared.contains_key(&f) {
+                no_body += 1;
+                continue;
+            }
+            let family = descendants(f, prepared, &self.registry.function_to_module);
+            let mut count = Count(0);
+            for id in &family {
+                for s in &prepared[id].1 {
+                    count.visit_statement(s);
+                }
+            }
+            let per_copy = count.0;
+            rows.push((
+                per_copy * (scopes - 1),
+                f,
+                creators.len(),
+                scopes,
+                family.len(),
+                per_copy,
+            ));
+        }
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        let extra: usize = rows.iter().map(|r| r.0).sum();
+        let copies: usize = rows.iter().map(|r| r.3).sum();
+        log::debug!(
+            target: "planb",
+            "B0a shared functions on several scopes: {} ({no_body} without a body), {copies} creation scopes, {extra} statements in copies past the first",
+            rows.len()
+        );
+        for (extra, f, creators, scopes, family, per_copy) in rows.iter().take(40) {
+            let name = ctx.function_names.get(f).map_or("?", String::as_str);
+            log::debug!(
+                target: "planb",
+                "B0a   F{f} {name}: {creators} creators, {scopes} scopes, family {family}, {per_copy} statements a copy, {extra} past the first"
+            );
+        }
+    }
+
     // Makes the copies, adds them to `prepared`, and points each creator in
     // `prepared` at its copy. Module factories and orphan roots are prepared
     // elsewhere; `codegen_statements` points them through `by_holder`.

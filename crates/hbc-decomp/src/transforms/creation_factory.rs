@@ -440,6 +440,9 @@ impl MutVisitor for ReadParams<'_> {
 pub struct Census {
     pub made: usize,
     pub refused: BTreeMap<&'static str, usize>,
+    // Each candidate's outcome: "factory", or why it was refused
+    // (INLINED_HELPERS_PLAN.md B0c reads it).
+    pub outcome: BTreeMap<u32, &'static str>,
 }
 
 // Gives each self-creating shared function that qualifies its factory.
@@ -512,6 +515,7 @@ pub fn make_creation_factories(
             Err(why) => {
                 log::debug!(target: "slots", "SC2c F{f}: {why}");
                 *census.refused.entry(why).or_default() += 1;
+                census.outcome.insert(f, why);
                 continue;
             }
         };
@@ -528,6 +532,7 @@ pub fn make_creation_factories(
                 .refused
                 .entry("no site outside its family")
                 .or_default() += 1;
+            census.outcome.insert(f, "no site outside its family");
             continue;
         };
         let mut used: BTreeSet<String> = all_ir[&f]
@@ -654,6 +659,7 @@ pub fn make_creation_factories(
         ctx.function_names.insert(fac, fac_name.clone());
         ctx.shared_creations.remove(&f);
         census.made += 1;
+        census.outcome.insert(f, "factory");
         log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
     census

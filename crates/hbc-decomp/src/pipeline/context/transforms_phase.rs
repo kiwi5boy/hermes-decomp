@@ -211,13 +211,15 @@ impl PipelineContext {
 
         // SC2c: a shared function that creates itself, as a factory over the
         // block it is created on, before W16g declares it once.
+        let mut sc2c_outcome = BTreeMap::new();
         if let Some(ctx) = closure_ctx.as_mut() {
             let c = transforms::creation_factory::make_creation_factories(
                 all_ir,
                 ctx,
                 &mut global_analysis.param_names,
             );
-            log::debug!(target: "slots", "SC2c: {c:?}");
+            log::debug!(target: "slots", "SC2c: made {}, refused {:?}", c.made, c.refused);
+            sc2c_outcome = c.outcome;
         }
 
         // STAGE W16g: hermesc creates a non-escaping function declaration afresh at every
@@ -337,6 +339,17 @@ impl PipelineContext {
             if log::log_enabled!(target: "helper_census", log::Level::Debug) {
                 let c = transforms::helper_census::self_creating_census(all_ir, ctx);
                 log::debug!(target: "helper_census", "SC2a: {c:?}");
+            }
+            // INLINED_HELPERS_PLAN.md B0b: the inlined helpers whose original
+            // survives as one of the creators. Log only.
+            if log::log_enabled!(target: "planb", log::Level::Debug) {
+                let c = transforms::inlined_slices::surviving_originals_census(all_ir, ctx);
+                log::debug!(target: "planb", "B0b: {c:?}");
+                // B0c: SC2c's factories and refusals, by what could reach
+                // the refused.
+                let c =
+                    transforms::inlined_slices::creation_factory_census(all_ir, ctx, &sc2c_outcome);
+                log::debug!(target: "planb", "B0c: {c:?}");
             }
         }
     }

@@ -751,6 +751,7 @@ impl PipelineContext {
             "at W17 declare  locals split from a nested capture: {}",
             NESTED_SPLITS.swap(0, std::sync::atomic::Ordering::Relaxed)
         );
+        self.log_shared_shapes(&prepared);
         let variants = self.shared_body_variants(&mut prepared);
         self.variant_origin = variants.origin;
         self.holder_variants = variants.by_holder;
