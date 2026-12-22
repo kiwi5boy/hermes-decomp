@@ -1,6 +1,6 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
-Status: **proposed (2026-10-28); B0 and B1a landed (2026-12-21), B1b in progress.** Depends on
+Status: **proposed (2026-10-28); B0, B1a and B1b landed (2026-12-21).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -148,25 +148,65 @@ it out would reorder them. Leaving a site has its own reasons:
 - the scope is unknown.
 
 Inputs are what the slice reads from outside, in order of first read. `this`, `arguments`
-and `new.target` are counted, and B1c refuses them. CoachRX 2.1.233:
+and `new.target` are counted, and B1c refuses them. A creator that builds several scopes for
+the same closures (hermesc inlined the helper more than once into it) creates them on each;
+only the creations on the site's own scope, by their env, count for its slice (B1b's first
+run showed one slice running over the next copy's statements). CoachRX 2.1.233:
 
 | | Sites |
 |---|---|
 | Creation sites | 1,714 |
-| Slice found | 781 (46%): 3,339 statements, 360 of them feeders; 1,175 inputs; 68 read the caller's frame |
-| The copy has an output besides its result | 383 |
-| A statement in between orders an effect against the slice's | 329 |
-| A statement in between writes what the slice uses | 106 |
-| An input is written inside | 61 |
-| No creation in the stretch | 33 |
+| Slice found | 914 (53%): 3,250 statements, 321 of them feeders; 1,544 inputs; 66 read the caller's frame |
+| The copy has an output besides its result | 411 |
+| An input is written inside | 105 |
+| No creation in the stretch | 105 |
+| A statement in between writes what the slice uses | 87 |
+| A statement in between orders an effect against the slice's | 64 |
 | Scope unknown | 21 |
+| No statement touches the scope | 7 |
 
-Stepped over: 4,381 statements, in 208 slices. Some are module factories, where a few slice
+Stepped over: 5,749 statements, in 261 slices. Some are module factories, where a few slice
 statements sit spread across about 1,500 statements; B4's placement check owns those.
 
 The checks stop at the first failure, so a reason's count depends on the checks before it.
 A member store into an input object counts as a write of it, which errs toward refusing.
 Discord is measured at B2.
+
+**B1b landed (2026-12-21).** Log only (`B1b:` under `RUST_LOG=planb=debug`, the top 40
+helpers by sites at debug, each helper's groups at trace), in `transforms/inlined_slices.rs`.
+Sites are grouped into helpers by the set of shared closures they create. Two slices match
+when their statements, stepped-over ones left out, are identical once the scope's slots are
+named by slot number, the inputs by order of first read and the slice's own locals by order
+of appearance, with creation envs blanked. The shared closures' ids stay. A function the
+slice creates that is not one of them is the site's own (a callback the caller passed to the
+inlined helper, compiled once per call site) and is numbered by order of appearance, like an
+input. Per helper, the most common shape is the model when two or more slices share it, and
+every other slice is classified against it: a constant folded in (equal once constants are
+blanked), order (the same statements in another order), a dropped branch or partial inlining
+(one flattened statement sequence a subsequence of the other, a dropped branch when the
+count of nested statements differs), other. A helper where no shape has two is "no two
+alike", with the ones alike once constants are blanked counted apart.
+
+B1 exit (the share of compared sites whose slice matches its helper's model):
+
+| | CoachRX 2.1.233 | Expensify 9.5.14-3 |
+|---|---|---|
+| Creation sites / slices found | 1,714 / 914 | 2,879 / 1,708 |
+| Helpers compared (two or more slices) | 245 | 440 |
+| Sites compared | 832 | 1,560 |
+| **Matched** | **317 (38.1%)** | **568 (36.4%)** |
+| Helpers whose slices all match | 46 | 94 |
+| No two alike | 407 (68 alike but for constants) | 759 (117 alike but for constants) |
+| Other | 89 | 199 |
+| Partial inlining | 12 | 20 |
+| A constant folded in | 6 | 14 |
+| A dropped branch | 1 | 0 |
+| Slices alone in their helper | 82 | 148 |
+
+"No two alike" is most of the rest. Many of those helpers have two or three slices, so one
+differing slice leaves no model. Others differ only in constants (`setTimeout` and
+`clearTimeout` passed to one wrapper), which B1c's inputs could take as parameters. "Other"
+has not been sampled yet. Discord is measured at B2.
 
 ### B2 — Call the surviving original (medium)
 
@@ -195,6 +235,27 @@ for shared bodies still pass; output smaller, nothing else lost.
 
 Exit: `inlined_recursive` and `inlined_recursive_deep` still pass; ts-pattern's matchers each
 call one `chainable`.
+
+**B3's targets in the env suite (2026-12-21, from PARENT_CYCLES_PLAN.md).** Five fixtures model
+the self-creating families in small. All fail today and are on `env_model.rs`'s `KNOWN`, so
+each one B3 fixes fails that list until it is taken off, which is the measure B3 wants:
+- `inlined_family_array_optional`, the smallest family (`arrayChainable` inlined into its own
+  `optional`): a second `.optional()` wraps the first's pattern. **Silently wrong**, the worst
+  of the five, so start here;
+- `inlined_family_tspattern`, ts-pattern's shape (Discord module 5745): `tag2` undeclared;
+- `inlined_retry_async`, CoachRX `handleUpload`'s shape (an async retry starter inlined into
+  its own error callback): the callback reads the outer copy's attempt, and the retry never
+  stops;
+- `inlined_self_node` (`node` inlined into its own `next`): `closure_unknown_0`, where the
+  environment walked through a slot is also Plan A's left-over `closure_unknown` case;
+- `inlined_mutual_pair`, two functions creating each other through each other's inlined
+  helper: `closure_unknown_0`, and a TDZ read.
+
+`tspattern_optional_stays_one_copy_per_creator`, in `env_model.rs`, pins today's form:
+`function optional(` printed 7 times, once per creator. B3 lowers that count on purpose, to
+one helper the matchers call, so B3 updates the test, and the fixture's run has to pass by
+then. The test exists for the parent-cycle fix of PARENT_CYCLES_PLAN.md: that fix lowered the
+count to 2 by hoisting one copy to the module, which was wrong.
 
 ### B4 — Placement and order (medium)
 

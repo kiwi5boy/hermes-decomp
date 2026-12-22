@@ -353,6 +353,9 @@ impl PipelineContext {
                 // B1a: each creation site's slice, or why it has none.
                 let c = transforms::inlined_slices::slice_census(all_ir, ctx);
                 log::debug!(target: "planb", "B1a: {c:?}");
+                // B1b: whether the copies of each helper match.
+                let c = transforms::inlined_slices::slice_comparison(all_ir, ctx);
+                log::debug!(target: "planb", "B1b: {c:?}; matched share {:.3}", c.matched_share());
             }
         }
     }

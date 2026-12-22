@@ -329,7 +329,8 @@ pub fn creation_factory_census(
 //
 // Log only (`RUST_LOG=planb=debug`, a trace line per refused site).
 
-use crate::ir::{AssignTarget, Binding, Var};
+use crate::ir::{AssignTarget, Binding, MutVisitor, Var};
+use std::collections::HashMap;
 
 #[derive(Debug, Default)]
 pub struct SliceCensus {
@@ -430,13 +431,114 @@ fn reads_of(s: &Statement) -> HashSet<String> {
     r.0
 }
 
+// The creations that belong to one site: the shared closures, created on an
+// env that is this site's scope. A creator that builds several scopes for the
+// same closures (hermesc inlined the helper more than once into it) creates
+// them on each; only `envs` are this site's (`None`: any env, the creator
+// builds one scope).
+pub(crate) struct Creations<'a> {
+    pub fns: &'a BTreeSet<u32>,
+    pub envs: Option<HashSet<Option<u32>>>,
+}
+
+impl<'a> Creations<'a> {
+    pub fn any(fns: &'a BTreeSet<u32>) -> Self {
+        Creations { fns, envs: None }
+    }
+
+    // The envs of `g`'s creations of `fns` that are the scope `owner`, when
+    // `g` builds more than one scope for them.
+    fn of_site(
+        ctx: &ClosureContext,
+        g: u32,
+        owner: u32,
+        fns: &'a BTreeSet<u32>,
+        body: &[Statement],
+        scopes_in_g: usize,
+    ) -> Self {
+        if scopes_in_g < 2 {
+            return Creations::any(fns);
+        }
+        struct Envs<'f>(&'f BTreeSet<u32>, HashSet<Option<u32>>);
+        impl<'a> Visitor<'a> for Envs<'_> {
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Function { id, env, .. } = e {
+                    if self.0.contains(&id.0) {
+                        self.1.insert(*env);
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
+        let mut found = Envs(fns, HashSet::new());
+        for s in body {
+            found.visit_statement(s);
+        }
+        let envs = found
+            .1
+            .into_iter()
+            .filter(|env| {
+                let scope = match *env {
+                    Some(0) => Some(g),
+                    Some(l) if l >= crate::ir::NESTED_ENV_LEVEL_BASE => {
+                        ctx.block_index.get(&(g, l)).copied()
+                    }
+                    _ => None,
+                };
+                scope == Some(owner)
+            })
+            .collect();
+        Creations {
+            fns,
+            envs: Some(envs),
+        }
+    }
+}
+
+fn creates_on(s: &Statement, on: &Creations) -> bool {
+    struct C<'c, 'f>(&'c Creations<'f>, bool);
+    impl<'a> Visitor<'a> for C<'_, '_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Function { id, env, .. } = e {
+                self.1 |= self.0.fns.contains(&id.0)
+                    && self.0.envs.as_ref().is_none_or(|envs| envs.contains(env));
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut c = C(on, false);
+    c.visit_statement(s);
+    c.1
+}
+
+fn hit_on(s: &Statement, owner: u32, on: &Creations) -> bool {
+    touches(s, owner) || creates_on(s, on)
+}
+
+// `region`, counting only this site's creations.
+fn region_on<'a>(list: &'a [Statement], owner: u32, on: &Creations) -> Option<&'a [Statement]> {
+    let hits: Vec<usize> = (0..list.len())
+        .filter(|&i| hit_on(&list[i], owner, on))
+        .collect();
+    let (&first, &last) = (hits.first()?, hits.last()?);
+    if first == last {
+        if let Some(inner) = nested_lists(&list[first])
+            .into_iter()
+            .find_map(|l| region_on(l, owner, on))
+        {
+            return Some(inner);
+        }
+    }
+    Some(&list[first..=last])
+}
+
 // Per statement of the stretch: Some(true) touching the scope or creating
 // the closures, Some(false) feeding a later statement of the slice
 // (transitively), None foreign.
-fn membership(stretch: &[Statement], owner: u32, fns: &BTreeSet<u32>) -> Vec<Option<bool>> {
+fn membership(stretch: &[Statement], owner: u32, on: &Creations) -> Vec<Option<bool>> {
     let mut part: Vec<Option<bool>> = stretch
         .iter()
-        .map(|s| hit(s, owner, fns).then_some(true))
+        .map(|s| hit_on(s, owner, on).then_some(true))
         .collect();
     // Backwards, so a feeder of a feeder is found in one pass.
     let mut needed: HashSet<String> = HashSet::new();
@@ -748,16 +850,25 @@ impl<'a> Visitor<'a> for Roles {
 
 // The slice of `body` for the scope `owner` creating `fns`, or why there is
 // none.
+#[cfg(test)]
 pub(crate) fn find_slice<'a>(
     body: &'a [Statement],
     owner: u32,
     fns: &BTreeSet<u32>,
 ) -> Result<Slice<'a>, &'static str> {
-    let stretch = region(body, owner, fns).ok_or("no statement touches the scope")?;
-    if !stretch.iter().any(|s| creates_any(s, fns)) {
+    find_slice_on(body, owner, &Creations::any(fns))
+}
+
+pub(crate) fn find_slice_on<'a>(
+    body: &'a [Statement],
+    owner: u32,
+    on: &Creations,
+) -> Result<Slice<'a>, &'static str> {
+    let stretch = region_on(body, owner, on).ok_or("no statement touches the scope")?;
+    if !stretch.iter().any(|s| creates_on(s, on)) {
         return Err("no creation of the closures in the stretch");
     }
-    let part = membership(stretch, owner, fns);
+    let part = membership(stretch, owner, on);
     if let Err(why) = step_over(stretch, &part) {
         if log::log_enabled!(target: "planb", log::Level::Trace) {
             let foreign: Vec<String> = stretch
@@ -807,6 +918,17 @@ pub(crate) fn find_slice<'a>(
     })
 }
 
+// How many scopes each creator builds for the same shared closures.
+fn scopes_per_creator(
+    sites: &BTreeMap<(u32, u32), BTreeSet<u32>>,
+) -> HashMap<(u32, &BTreeSet<u32>), usize> {
+    let mut n: HashMap<(u32, &BTreeSet<u32>), usize> = HashMap::new();
+    for ((g, _), fns) in sites {
+        *n.entry((*g, fns)).or_default() += 1;
+    }
+    n
+}
+
 pub fn slice_census(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) -> SliceCensus {
     let mut out = SliceCensus::default();
     // Each creation site and the shared closures created on it: one inlined
@@ -831,10 +953,14 @@ pub fn slice_census(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext
             }
         }
     }
+    let scopes_in = scopes_per_creator(&sites);
     for ((g, owner), fns) in &sites {
         out.sites += 1;
         let result = match all_ir.get(g) {
-            Some(body) => find_slice(body, *owner, fns),
+            Some(body) => {
+                let on = Creations::of_site(ctx, *g, *owner, fns, body, scopes_in[&(*g, fns)]);
+                find_slice_on(body, *owner, &on)
+            }
             None => Err("the creator has no body"),
         };
         match result {
@@ -859,6 +985,346 @@ pub fn slice_census(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext
             }
         }
     }
+    out
+}
+
+// INLINED_HELPERS_PLAN.md B1b: whether the copies of one helper match.
+//
+// Sites are grouped into helpers by the set of shared closures they create.
+// Two slices match when their statements (stepped-over ones left out) are
+// identical once the scope's slots are named by slot number, the inputs by
+// order of first read and the slice's own locals by order of appearance, and
+// creation envs are blanked; function ids stay (the copies create the same
+// compiled closures). Per helper, the most common shape, when two or more
+// slices share it, is the model, and every other slice is classified against
+// it. Log only (`RUST_LOG=planb=debug`, `planb=trace` for the groups).
+
+#[derive(Debug, Default)]
+pub struct MatchCensus {
+    // Helpers with two or more found slices, and their sites.
+    pub helpers_compared: usize,
+    pub sites_compared: usize,
+    // Helpers whose slices all match the model.
+    pub helpers_all_match: usize,
+    // Sites whose slice is the model's shape.
+    pub matched: usize,
+    pub mismatched: BTreeMap<&'static str, usize>,
+    // Found slices alone in their helper (nothing to compare with).
+    pub alone: usize,
+    // Of the "no two alike" sites, those in helpers where two or more
+    // slices are alike once constants are blanked.
+    pub no_two_alike_but_constants: usize,
+}
+
+impl MatchCensus {
+    // The B1 exit figure: the share of compared sites that match.
+    pub fn matched_share(&self) -> f64 {
+        if self.sites_compared == 0 {
+            0.0
+        } else {
+            self.matched as f64 / self.sites_compared as f64
+        }
+    }
+}
+
+// The slice's own statements with every variable renamed to its role and
+// creation envs blanked; with `constants`, every constant blanked too. A
+// function the slice creates that is not one of the helper's shared closures
+// is the site's own (a callback the caller passed to the inlined helper): it
+// is numbered by order of appearance, like an input.
+fn blank(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, constants: bool) -> Vec<Statement> {
+    struct B<'r> {
+        owner: u32,
+        fns: &'r BTreeSet<u32>,
+        own_fns: HashMap<u32, u32>,
+        inputs: HashMap<&'r str, usize>,
+        locals: HashMap<String, String>,
+        constants: bool,
+    }
+    impl B<'_> {
+        fn var(&mut self, v: &mut Var) {
+            let name = match v.slot {
+                Some(s) if s.owner == self.owner => format!("s{}", s.slot),
+                _ => {
+                    let k = key(v);
+                    match self.inputs.get(k.as_str()) {
+                        Some(i) => format!("in{i}"),
+                        None => {
+                            let n = self.locals.len();
+                            self.locals
+                                .entry(k)
+                                .or_insert_with(|| format!("v{n}"))
+                                .clone()
+                        }
+                    }
+                }
+            };
+            *v = Var::from(name.as_str());
+        }
+    }
+    impl MutVisitor for B<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+                return;
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            match e {
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    self.var(v);
+                    return;
+                }
+                Expression::Value(Value::Constant(_)) if self.constants => {
+                    *e = Expression::constant(crate::ir::Constant::Undefined);
+                    return;
+                }
+                Expression::Function { id, env, .. } => {
+                    *env = None;
+                    if !self.fns.contains(&id.0) {
+                        let n = self.own_fns.len() as u32;
+                        *id = crate::ir::FunctionId(*self.own_fns.entry(id.0).or_insert(n));
+                    }
+                }
+                _ => {}
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut out: Vec<Statement> = slice
+        .stmts
+        .iter()
+        .zip(&slice.roles)
+        .filter(|(_, r)| **r != Part::SteppedOver)
+        .map(|(s, _)| s.clone())
+        .collect();
+    let mut b = B {
+        owner,
+        fns,
+        own_fns: HashMap::new(),
+        inputs: slice
+            .inputs
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (k.as_str(), i))
+            .collect(),
+        locals: HashMap::new(),
+        constants,
+    };
+    b.visit_statement_list(&mut out);
+    out
+}
+
+fn shapes(stmts: &[Statement]) -> Vec<String> {
+    stmts
+        .iter()
+        .map(|s| serde_json::to_string(s).unwrap_or_default())
+        .collect()
+}
+
+// The statements with every nested list flattened into the sequence, behind
+// a marker naming the statement that held it.
+fn leaves(stmts: &[Statement], out: &mut Vec<String>) {
+    for s in stmts {
+        let lists = nested_lists(s);
+        if lists.is_empty() {
+            out.push(serde_json::to_string(s).unwrap_or_default());
+        } else {
+            out.push(format!("<{}>", nested_kind(s)));
+            for l in lists {
+                leaves(l, out);
+            }
+        }
+    }
+}
+
+fn nested_kind(s: &Statement) -> &'static str {
+    match s {
+        Statement::If { .. } => "if",
+        Statement::Switch { .. } => "switch",
+        Statement::TryCatch { .. } => "try",
+        Statement::Block(_) => "block",
+        _ => "loop",
+    }
+}
+
+fn is_subsequence(short: &[String], long: &[String]) -> bool {
+    let mut it = long.iter();
+    short.iter().all(|s| it.any(|l| l == s))
+}
+
+// One found slice, blanked.
+struct Shape {
+    site: String,
+    exact: Vec<String>,
+    loose: Vec<String>,
+    leaves: Vec<String>,
+}
+
+fn shape_of(slice: &Slice<'_>, owner: u32, fns: &BTreeSet<u32>, site: String) -> Shape {
+    let exact = blank(slice, owner, fns, false);
+    let mut l = Vec::new();
+    leaves(&exact, &mut l);
+    Shape {
+        site,
+        exact: shapes(&exact),
+        loose: shapes(&blank(slice, owner, fns, true)),
+        leaves: l,
+    }
+}
+
+// Why a slice is not the model's shape.
+fn mismatch(c: &Shape, m: &Shape) -> &'static str {
+    if c.loose == m.loose {
+        return "a constant folded in";
+    }
+    let (mut a, mut b) = (c.exact.clone(), m.exact.clone());
+    a.sort();
+    b.sort();
+    if a == b {
+        return "order";
+    }
+    let markers = |l: &[String]| l.iter().filter(|s| s.starts_with('<')).count();
+    if is_subsequence(&c.leaves, &m.leaves) || is_subsequence(&m.leaves, &c.leaves) {
+        if markers(&c.leaves) != markers(&m.leaves) {
+            return "a dropped branch";
+        }
+        return "partial inlining";
+    }
+    "other"
+}
+
+// Classifies each helper's shapes against its model, into `out`.
+fn compare_helpers(
+    helpers: &BTreeMap<BTreeSet<u32>, Vec<Shape>>,
+    ctx: Option<&ClosureContext>,
+    out: &mut MatchCensus,
+) {
+    let mut ranked: Vec<(&BTreeSet<u32>, &Vec<Shape>)> = helpers.iter().collect();
+    ranked.sort_by_key(|(fns, copies)| (std::cmp::Reverse(copies.len()), *fns));
+    let mut logged = 0;
+    for (fns, copies) in ranked {
+        if copies.len() < 2 {
+            out.alone += copies.len();
+            continue;
+        }
+        out.helpers_compared += 1;
+        out.sites_compared += copies.len();
+        let mut by_shape: HashMap<&Vec<String>, Vec<usize>> = HashMap::new();
+        for (i, c) in copies.iter().enumerate() {
+            by_shape.entry(&c.exact).or_default().push(i);
+        }
+        let mut groups: Vec<Vec<usize>> = by_shape.into_values().collect();
+        groups.sort_by_key(|g| (std::cmp::Reverse(g.len()), g[0]));
+        let top = &groups[0];
+        let matched = if top.len() >= 2 { top.len() } else { 0 };
+        out.matched += matched;
+        if matched == copies.len() {
+            out.helpers_all_match += 1;
+        }
+        let model = &copies[top[0]];
+        let loose_shared = matched == 0 && {
+            let mut seen: HashSet<&Vec<String>> = HashSet::new();
+            copies.iter().any(|c| !seen.insert(&c.loose))
+        };
+        let mut why: BTreeMap<&'static str, usize> = BTreeMap::new();
+        for (i, c) in copies.iter().enumerate() {
+            if matched > 0 && top.contains(&i) {
+                continue;
+            }
+            let w = if matched == 0 {
+                if loose_shared {
+                    out.no_two_alike_but_constants += 1;
+                }
+                "no two alike"
+            } else {
+                mismatch(c, model)
+            };
+            *why.entry(w).or_default() += 1;
+            *out.mismatched.entry(w).or_default() += 1;
+        }
+        let names = || {
+            fns.iter()
+                .map(|f| {
+                    let name = ctx
+                        .and_then(|c| c.function_names.get(f))
+                        .map_or("?", String::as_str);
+                    format!("F{f} {name}")
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        if logged < 40 {
+            logged += 1;
+            log::debug!(
+                target: "planb",
+                "B1b   [{}]: {} slices, {matched} match ({} statements); {why:?}",
+                names(),
+                copies.len(),
+                model.exact.len()
+            );
+        }
+        if matched == 0 && logged <= 40 {
+            log::trace!(
+                target: "planb",
+                "B1b   [{}]: first two shapes\n{}\n{}",
+                names(),
+                copies[0].exact.join("\n"),
+                copies[1].exact.join("\n")
+            );
+        }
+        log::trace!(
+            target: "planb",
+            "B1b   [{}]: shapes by size {:?}",
+            names(),
+            groups
+                .iter()
+                .map(|g| g.iter().map(|&i| copies[i].site.as_str()).collect::<Vec<_>>())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+pub fn slice_comparison(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+) -> MatchCensus {
+    let mut sites: BTreeMap<(u32, u32), BTreeSet<u32>> = BTreeMap::new();
+    for (&f, creators) in &ctx.shared_creations {
+        if creators.values().map(BTreeSet::len).sum::<usize>() < 2 {
+            continue;
+        }
+        for (&g, scopes) in creators {
+            for &r in scopes {
+                if let Some(owner) = ctx.known_scope_id(r) {
+                    sites.entry((g, owner)).or_default().insert(f);
+                }
+            }
+        }
+    }
+    let mut helpers: BTreeMap<BTreeSet<u32>, Vec<Shape>> = BTreeMap::new();
+    let scopes_in = scopes_per_creator(&sites);
+    for ((g, owner), fns) in &sites {
+        let Some(body) = all_ir.get(g) else { continue };
+        let on = Creations::of_site(ctx, *g, *owner, fns, body, scopes_in[&(*g, fns)]);
+        if let Ok(slice) = find_slice_on(body, *owner, &on) {
+            helpers.entry(fns.clone()).or_default().push(shape_of(
+                &slice,
+                *owner,
+                fns,
+                format!("F{g}/{owner}"),
+            ));
+        }
+    }
+    let mut out = MatchCensus::default();
+    compare_helpers(&helpers, Some(ctx), &mut out);
     out
 }
 
@@ -1109,5 +1575,149 @@ mod b1a_tests {
                 Part::Direct
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod b1b_tests {
+    use super::*;
+    use crate::ir::{Constant, FunctionId, SlotRef};
+
+    fn slot(owner: u32, slot: u32) -> Var {
+        let mut v = Var::from("s");
+        v.slot = Some(SlotRef { owner, slot });
+        v
+    }
+    fn read(name: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(Var::from(name))))
+    }
+    fn assign(v: Var, e: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: e,
+        }
+    }
+    fn create(f: u32, env: u32) -> Expression {
+        Expression::Function {
+            id: FunctionId(f),
+            name: None,
+            is_arrow: false,
+            is_async: false,
+            is_generator: false,
+            env: Some(env),
+        }
+    }
+    fn call(name: &str, args: Vec<Expression>) -> Expression {
+        Expression::Call {
+            callee: Box::new(read(name)),
+            arguments: args,
+        }
+    }
+    fn shape(body: &[Statement], owner: u32) -> Shape {
+        let fns = BTreeSet::from([9]);
+        let slice = find_slice(body, owner, &fns).unwrap();
+        shape_of(&slice, owner, &fns, format!("{owner}"))
+    }
+    // The class of `b` against the model `a` (with a second copy of `a` so
+    // `a`'s shape is shared by two).
+    fn classify(a: &[Statement], b: &[Statement]) -> MatchCensus {
+        let mut helpers = BTreeMap::new();
+        helpers.insert(
+            BTreeSet::from([9]),
+            vec![shape(a, 100), shape(a, 100), shape(b, 100)],
+        );
+        let mut out = MatchCensus::default();
+        compare_helpers(&helpers, None, &mut out);
+        out
+    }
+
+    // `<slot 0> = pattern; t = wrap(pattern); <slot 1> = t; obj = function F9`
+    // in two creators, under other names and envs: one shape.
+    #[test]
+    fn slices_differing_only_in_names_match() {
+        let copy = |owner: u32, input: &str, local: &str, result: &str, env: u32| {
+            vec![
+                assign(slot(owner, 0), read(input)),
+                assign(Var::from(local), call("wrap", vec![read(input)])),
+                assign(slot(owner, 1), read(local)),
+                assign(Var::from(result), create(9, env)),
+            ]
+        };
+        let a = shape(&copy(100, "pattern", "t", "obj", 3), 100);
+        let b = shape(&copy(200, "arg0", "tmp", "fn2", 8), 200);
+        assert_eq!(a.exact, b.exact);
+        let mut helpers = BTreeMap::new();
+        helpers.insert(BTreeSet::from([9]), vec![a, b]);
+        let mut out = MatchCensus::default();
+        compare_helpers(&helpers, None, &mut out);
+        assert_eq!(out.matched, 2);
+        assert_eq!(out.matched_share(), 1.0);
+    }
+
+    // `<slot 0> = function F21` (the caller's callback, its own compiled
+    // function) where the other copy has `function F22`: one shape.
+    #[test]
+    fn a_sites_own_callback_is_numbered_like_an_input() {
+        let copy = |cb: u32| {
+            vec![
+                assign(slot(100, 0), create(cb, 3)),
+                assign(Var::from("obj"), create(9, 3)),
+            ]
+        };
+        assert_eq!(shape(&copy(21), 100).exact, shape(&copy(22), 100).exact);
+    }
+
+    // One creator inlined the helper twice, on envs 3 and 4: the slice of
+    // the env-3 scope ends at its own creation.
+    #[test]
+    fn a_second_copy_in_the_creator_is_not_in_the_first_slice() {
+        let fns = BTreeSet::from([9]);
+        let body = vec![
+            assign(slot(100, 0), read("x")),
+            assign(Var::from("a"), create(9, 3)),
+            assign(slot(200, 0), read("y")),
+            assign(Var::from("b"), create(9, 4)),
+        ];
+        let on = Creations {
+            fns: &fns,
+            envs: Some(HashSet::from([Some(3)])),
+        };
+        let slice = find_slice_on(&body, 100, &on).unwrap();
+        assert_eq!(slice.stmts.len(), 2);
+    }
+
+    // `<slot 1> = 2` where the model stores `<slot 1> = 1`.
+    #[test]
+    fn a_constant_difference_is_a_constant_folded_in() {
+        let copy = |k: i32| {
+            vec![
+                assign(slot(100, 0), read("x")),
+                assign(
+                    slot(100, 1),
+                    Expression::Value(Value::Constant(Constant::Integer(k))),
+                ),
+                assign(Var::from("obj"), create(9, 3)),
+            ]
+        };
+        let out = classify(&copy(1), &copy(2));
+        assert_eq!(out.matched, 2);
+        assert_eq!(out.mismatched.get("a constant folded in"), Some(&1));
+    }
+
+    // The two slot stores the other way round.
+    #[test]
+    fn a_reordered_pair_is_order() {
+        let a = vec![
+            assign(slot(100, 0), read("x")),
+            assign(slot(100, 1), read("x")),
+            assign(Var::from("obj"), create(9, 3)),
+        ];
+        let b = vec![
+            assign(slot(100, 1), read("x")),
+            assign(slot(100, 0), read("x")),
+            assign(Var::from("obj"), create(9, 3)),
+        ];
+        let out = classify(&a, &b);
+        assert_eq!(out.mismatched.get("order"), Some(&1));
     }
 }
