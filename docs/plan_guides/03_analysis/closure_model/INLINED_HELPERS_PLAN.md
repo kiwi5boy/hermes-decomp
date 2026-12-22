@@ -329,9 +329,10 @@ original's result not in the copy 8 / 25; an input written inside 2 / 11; anothe
 **Discord 350.8 (2026-12-22).** The ratchet holds at every ceiling (raw 23, lost 5,462, for-in
 4). B2 calls 137 of 752 copies (218 helpers, 303 statements taken). **The plan's exit case is
 not met:** `dispatchOrResetSocket` (F65764) is the original of its 184-creator family, but 3 of
-its 186 copies are called. Left across Discord, "an argument could run code" is 176, nearly
-all of them that family's: its copies pass a call's result where the original takes a
-parameter, and B2 does not move a call. Next for B2: let an argument that runs code through
+its 186 copies are called. The run logged the census, not each copy's reason; across Discord
+"an argument could run code" is 176 of the copies left, and with 183 of this family's left it
+is most likely most of them (to confirm with a `planb=trace` run): a copy that passes a call's
+result where the original takes a parameter, which B2 does not move. Next for B2: let an argument that runs code through
 when nothing the copy removes runs between where it was computed and the call, as B1c's
 argument feeders already are.
 
