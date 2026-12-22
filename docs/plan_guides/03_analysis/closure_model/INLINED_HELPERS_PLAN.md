@@ -331,10 +331,19 @@ original's result not in the copy 8 / 25; an input written inside 2 / 11; anothe
 not met:** `dispatchOrResetSocket` (F65764) is the original of its 184-creator family, but 3 of
 its 186 copies are called. The run logged the census, not each copy's reason; across Discord
 "an argument could run code" is 176 of the copies left, and with 183 of this family's left it
-is most likely most of them (to confirm with a `planb=trace` run): a copy that passes a call's
-result where the original takes a parameter, which B2 does not move. Next for B2: let an argument that runs code through
-when nothing the copy removes runs between where it was computed and the call, as B1c's
-argument feeders already are.
+was confirmed by a `planb=trace` run: 158 of the 183 were refused for an argument that could run
+code, and that argument was the action literal the copy dispatches (`{ type: "GUILD_UNAVAILABLE",
+guildId: guild.id }`), which `is_quiet` turned down as an object literal.
+
+**The object-literal fix (2026-12-22).** An object or array literal whose keys and values are
+quiet is a quiet argument; a spread or a call inside still refuses. Discord: 279 copies called
+(137 before), 728 statements taken (303), 1,174 lines fewer; undeclared unchanged (2,571).
+`dispatchOrResetSocket` is called at 144 of its 186 copies. The 42 left: differs 18, an argument
+that could run code 17 (a call inside the literal, `channel: closure_6(module_109(...))`),
+reads another variable 3, a statement between 3, an input written 1. The exit case is still
+short by those 42; the 17 are the next for B2, letting a call through when nothing the copy
+removes runs between where it was computed and the call, as B1c's argument feeders already are.
+CoachRX 2.1.233 31 -> 32 copies called, Expensify 83 -> 84.
 
 ### B3 — Synthesize the helper (medium to large)
 
