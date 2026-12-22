@@ -326,6 +326,15 @@ original's result not in the copy 8 / 25; an input written inside 2 / 11; anothe
   slots from one argument, printed wrong before B2: it read the original's slot) pass, as do all
   shared-body fixtures. Discord's `dispatchOrResetSocket` is measured with the Discord run.
 
+**Discord 350.8 (2026-12-22).** The ratchet holds at every ceiling (raw 23, lost 5,462, for-in
+4). B2 calls 137 of 752 copies (218 helpers, 303 statements taken). **The plan's exit case is
+not met:** `dispatchOrResetSocket` (F65764) is the original of its 184-creator family, but 3 of
+its 186 copies are called. Left across Discord, "an argument could run code" is 176, nearly
+all of them that family's: its copies pass a call's result where the original takes a
+parameter, and B2 does not move a call. Next for B2: let an argument that runs code through
+when nothing the copy removes runs between where it was computed and the call, as B1c's
+argument feeders already are.
+
 ### B3 — Synthesize the helper (medium to large)
 
 - **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range, its
