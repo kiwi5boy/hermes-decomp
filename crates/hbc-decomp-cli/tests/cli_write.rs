@@ -27,13 +27,12 @@ const VERSIONS: [u32; 3] = [96, 98, 99];
 const PLAIN_OUTPUT: &str = "hi bob alpha\n10";
 const HANDLERS_OUTPUT: &str = "no-throw: 3\nthrow: -1";
 
+/// The binary under test, as cargo built it for this test run. Cargo sets this
+/// path; working it out from the test's own location broke when cargo 1.100
+/// moved test executables out of `target/<profile>/deps` into `build/`, and every
+/// test here failed to start in CI.
 fn exe() -> PathBuf {
-    let mut p = std::env::current_exe().expect("test exe path");
-    p.pop();
-    if p.ends_with("deps") {
-        p.pop();
-    }
-    p.join(format!("hermes-decomp{}", std::env::consts::EXE_SUFFIX))
+    PathBuf::from(env!("CARGO_BIN_EXE_hermes-decomp"))
 }
 
 struct Run {
