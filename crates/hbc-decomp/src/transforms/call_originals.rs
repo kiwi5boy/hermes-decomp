@@ -688,6 +688,18 @@ fn is_quiet(e: &Expression) -> bool {
         Expression::Value(v) => !matches!(v, Value::This | Value::Arguments | Value::NewTarget),
         Expression::Function { .. } => true,
         Expression::Member { object, .. } => is_quiet(object),
+        // An object or array literal of quiet parts only builds a value
+        // (Discord's dispatch helper is passed `{ type: "GUILD_UNAVAILABLE",
+        // guildId: guild.id }` at 158 of its copies). A spread runs an
+        // iterator or getters and is not quiet.
+        Expression::Object { properties } => properties.iter().all(|p| {
+            is_quiet(&p.value)
+                && match &p.key {
+                    crate::ir::PropertyKey::Computed(k) => is_quiet(k),
+                    _ => true,
+                }
+        }),
+        Expression::Array { elements } => elements.iter().flatten().all(is_quiet),
         e => is_constant_literal(e),
     }
 }
@@ -1319,6 +1331,30 @@ mod tests {
     fn an_argument_that_could_run_code_is_refused() {
         let all_ir = program(vec![
             assign(slot(50, 0), call(read("make"), vec![])),
+            assign(slot(50, 1), int(1)),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        assert_eq!(plan(&all_ir).err(), Some("an argument could run code"));
+    }
+
+    // An object literal of reads only builds a value: it moves into the
+    // call; one with a call in it does not.
+    #[test]
+    fn an_object_literal_of_reads_is_an_argument() {
+        let obj = |v: Expression| Expression::Object {
+            properties: vec![crate::ir::ObjectProperty {
+                key: crate::ir::PropertyKey::Ident("type".into()),
+                value: v,
+            }],
+        };
+        let all_ir = program(vec![
+            assign(slot(50, 0), obj(read("x"))),
+            assign(slot(50, 1), int(1)),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        assert!(plan(&all_ir).is_ok());
+        let all_ir = program(vec![
+            assign(slot(50, 0), obj(call(read("make"), vec![]))),
             assign(slot(50, 1), int(1)),
             Statement::Return(Some(create(9, 3))),
         ]);
