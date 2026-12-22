@@ -345,6 +345,22 @@ short by those 42; the 17 are the next for B2, letting a call through when nothi
 removes runs between where it was computed and the call, as B1c's argument feeders already are.
 CoachRX 2.1.233 31 -> 32 copies called, Expensify 83 -> 84.
 
+**Running arguments and arguments built on (2026-12-22).** Two more kinds of copy are called:
+- **An argument that runs code** moves into the call when nothing B2 leaves in place sits
+  between where the copy computed it and the call, nothing the call removes but slot fills runs
+  before it, and the arguments are computed in parameter order (`running_args_hold`).
+- **An argument the caller goes on building after the copy stored it** (`obj.nonce = …`,
+  destructuring into it, `Object.assign(obj, …)`): the shortest run of statements after the
+  fills that, left to the caller, makes the copy the original stays where it is; the fill
+  becomes `const obj = {…}` and the call passes `obj` (`built_after`). Nothing moves.
+
+Discord: 331 copies called (279), 840 statements taken (728), undeclared 2,481;
+`dispatchOrResetSocket` is called at 177 of its 186 copies. Expensify 84 -> 86 copies,
+per-module undeclared 11,204 -> 11,174; CoachRX unchanged. All ratchets hold, Discord's
+included. **The 9 left:** another variable read 3, a statement between writing what the slice
+uses 3, still different 2 (a copy wrapped in `if (s0 != null)`, one keeping the `.catch(…)`
+result in a local), an input written inside 1.
+
 ### B3 — Synthesize the helper (medium to large)
 
 - **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range, its

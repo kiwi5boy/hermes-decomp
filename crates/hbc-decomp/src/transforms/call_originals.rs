@@ -51,8 +51,9 @@ struct Form {
     // by order of first read, locals by order of appearance), slot fills as
     // `@arg{slot}`, the result as `@result`; serialized.
     shape: Vec<String>,
-    // Each slot fill's value, as written.
+    // Each slot fill's value, as written, and where in the slice it sits.
     fills: BTreeMap<u32, Expression>,
+    fill_index: BTreeMap<u32, usize>,
     // The inputs in the order the renaming numbered them: key, and the
     // variable as read.
     inputs: Vec<(String, Var)>,
@@ -367,6 +368,7 @@ fn form(
     }
     let last = *kept.last().ok_or("empty slice")?;
     let mut fills = BTreeMap::new();
+    let mut fill_index = BTreeMap::new();
     let mut fill_at: Vec<(usize, Var, Expression)> = Vec::new();
     let mut out = Vec::new();
     let mut removed = Vec::new();
@@ -385,6 +387,7 @@ fn form(
                 if fills.insert(slot, value.clone()).is_some() {
                     return Err("a slot is filled twice");
                 }
+                fill_index.insert(slot, i);
                 let mut x = value.clone();
                 if params {
                     Params.visit_expression(&mut x);
@@ -479,6 +482,7 @@ fn form(
             .map(|s| serde_json::to_string(s).unwrap_or_default())
             .collect(),
         fills,
+        fill_index,
         inputs: r.inputs,
         removed,
         last,
@@ -740,6 +744,51 @@ fn reads_scope(e: &Expression, owner: u32) -> bool {
     r.1
 }
 
+// An argument that could run code is evaluated at the call, not where the
+// copy computed it: it holds when that changes nothing observable. Nothing
+// the call leaves in place may sit between where it was computed and the
+// call (the code would move past it), nothing the call removes may run
+// before it other than slot fills (the original's body runs after its
+// arguments), and the arguments are computed in parameter order (the call
+// evaluates them so, and one that runs code could change what another
+// reads).
+fn running_args_hold(
+    slice: &Slice<'_>,
+    f: &Form,
+    computed: &[(Option<usize>, bool)],
+) -> Result<(), &'static str> {
+    if !computed.iter().any(|(_, running)| *running) {
+        return Ok(());
+    }
+    let removed: HashSet<usize> = f.removed.iter().copied().collect();
+    let fills: HashSet<usize> = f.fill_index.values().copied().collect();
+    let mut prev = None;
+    for &(at, running) in computed {
+        if let Some(at) = at {
+            if prev.is_some_and(|p| p > at) {
+                return Err("an argument that runs code is computed out of order");
+            }
+            prev = Some(at);
+        }
+        if !running {
+            continue;
+        }
+        let Some(at) = at else {
+            return Err("an argument could run code");
+        };
+        for j in 0..slice.stmts.len() {
+            let between = j > at && j < f.last;
+            if between && !removed.contains(&j) {
+                return Err("an argument that runs code would move past a statement");
+            }
+            if j < at && removed.contains(&j) && !fills.contains(&j) {
+                return Err("an argument that runs code would move past the body");
+            }
+        }
+    }
+    Ok(())
+}
+
 // The edit one copy needs: where its stretch sits, which of its statements
 // go, and the call that takes the result's place.
 struct Edit {
@@ -747,6 +796,102 @@ struct Edit {
     removed: Vec<usize>,
     last: usize,
     call: Statement,
+    // Statements rewritten in place: an argument the caller goes on building
+    // after the copy filled it is kept as a local (`built_after`).
+    replaced: BTreeMap<usize, Statement>,
+}
+
+// The statements after a copy's slot fills that only go on building an
+// argument (Discord's dispatch copies: `obj.nonce = …` on the action after
+// it was stored, `Object.assign(obj, …)`, and the locals those compute),
+// found as the shortest run that, left to the caller, makes the copy the
+// original. They touch no slot of the scope but the filled ones, and those
+// only through their value: the fill is kept as a local and they read it.
+// Returns the form without them, the run, and the slots they read.
+fn built_after(
+    slice: &Slice<'_>,
+    owner: u32,
+    want: Want<'_>,
+    orig: &Original,
+    f: &Form,
+) -> Option<(Form, Vec<usize>, BTreeSet<u32>)> {
+    let fills: BTreeMap<usize, u32> = f.fill_index.iter().map(|(k, i)| (*i, *k)).collect();
+    let after_fills = *fills.keys().max()?;
+    let candidates: Vec<usize> = f
+        .removed
+        .iter()
+        .copied()
+        .filter(|&i| i > after_fills && i != f.last && !fills.contains_key(&i))
+        .take(64)
+        .collect();
+    let mut read: BTreeSet<u32> = BTreeSet::new();
+    for (n, &i) in candidates.iter().enumerate() {
+        let st = &slice.stmts[i];
+        if slot_of(st, owner).is_some() {
+            return None;
+        }
+        let mut slots = SlotReads(owner, BTreeSet::new(), false);
+        slots.visit_statement(st);
+        if slots.2 || slots.1.iter().any(|k| !f.fill_index.contains_key(k)) {
+            return None;
+        }
+        read.extend(slots.1);
+        let mut roles = slice.roles.clone();
+        for &j in &candidates[..=n] {
+            roles[j] = Part::SteppedOver;
+        }
+        let trial = Slice {
+            stmts: slice.stmts,
+            roles,
+            inputs: slice.inputs.clone(),
+            caller_frame: slice.caller_frame,
+        };
+        if let Ok(g) = form(&trial, owner, want, &orig.literal, true) {
+            if g.shape == orig.form.shape {
+                return Some((g, candidates[..=n].to_vec(), read));
+            }
+        }
+    }
+    None
+}
+
+// The slots of `owner` a statement reads, and whether it writes one.
+struct SlotReads(u32, BTreeSet<u32>, bool);
+
+impl<'a> Visitor<'a> for SlotReads {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            if let Some(s) = v.slot.filter(|s| s.owner == self.0) {
+                self.1.insert(s.slot);
+            }
+        }
+        self.walk_expression(e);
+    }
+    fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            self.2 |= v.slot.is_some_and(|s| s.owner == self.0);
+        }
+        self.walk_assign_target(t);
+    }
+}
+
+// Points the reads of the slots in `locals` at the local of the same name.
+struct ToLocal<'a>(u32, &'a BTreeMap<u32, Var>);
+
+impl MutVisitor for ToLocal<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            if let Some(local) = v
+                .slot
+                .filter(|s| s.owner == self.0)
+                .and_then(|s| self.1.get(&s.slot))
+            {
+                *v = local.clone();
+                return;
+            }
+        }
+        self.walk_expression(e);
+    }
 }
 
 fn plan_copy(
@@ -760,10 +905,37 @@ fn plan_copy(
         Some(r) => Want::Match(r),
         None => Want::Effect,
     };
-    let f = form(&slice, owner, want, &orig.literal, true)?;
+    let mut f = form(&slice, owner, want, &orig.literal, true)?;
+    let mut built: Vec<usize> = Vec::new();
+    let mut localized: BTreeMap<u32, Var> = BTreeMap::new();
     if f.shape != orig.form.shape {
-        log::trace!(target: "planb", "B2 differs\n--- original\n{}\n--- copy\n{}", orig.form.shape.join("\n"), f.shape.join("\n"));
-        return Err("differs from the original");
+        match built_after(&slice, owner, want, orig, &f) {
+            Some((g, run, read)) => {
+                for k in read {
+                    let i = f.fill_index[&k];
+                    if let Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Variable(v)),
+                        ..
+                    } = &slice.stmts[i]
+                    {
+                        localized.insert(
+                            k,
+                            Var {
+                                name: v.name.clone(),
+                                slot: None,
+                                local: None,
+                            },
+                        );
+                    }
+                }
+                f = g;
+                built = run;
+            }
+            None => {
+                log::trace!(target: "planb", "B2 differs\n--- original\n{}\n--- copy\n{}", orig.form.shape.join("\n"), f.shape.join("\n"));
+                return Err("differs from the original");
+            }
+        }
     }
     // The inputs that are not parameters are the same variable in both.
     let param_inputs: BTreeSet<usize> = orig
@@ -782,10 +954,16 @@ fn plan_copy(
     }
     let n = orig.params.keys().max().map_or(0, |m| m + 1);
     let mut args = Vec::new();
+    // Where each argument's value was computed in the copy, when a slot
+    // fill gave it, and whether it could run code.
+    let mut computed: Vec<(Option<usize>, bool)> = Vec::new();
     for i in 0..n {
         let mut values: Vec<Expression> = Vec::new();
         for feed in orig.params.get(&i).into_iter().flatten() {
             values.push(match feed {
+                Feed::Slot(k) if localized.contains_key(k) => {
+                    Expression::Value(Value::Binding(Binding::Variable(localized[k].clone())))
+                }
                 Feed::Slot(k) => f.fills.get(k).cloned().ok_or("a slot is not filled")?,
                 Feed::Input(j) => {
                     let v = &f.inputs.get(*j).ok_or("an input is missing")?.1;
@@ -796,6 +974,16 @@ fn plan_copy(
                 }
             });
         }
+        let at = orig
+            .params
+            .get(&i)
+            .into_iter()
+            .flatten()
+            .filter_map(|feed| match feed {
+                Feed::Slot(k) => f.fill_index.get(k).copied(),
+                Feed::Input(_) => None,
+            })
+            .min();
         let arg = match values.split_first() {
             None => Expression::constant(crate::ir::Constant::Undefined),
             Some((first, rest)) => {
@@ -805,18 +993,23 @@ fn plan_copy(
                 first.clone()
             }
         };
-        if !is_quiet(&arg) {
-            return Err("an argument could run code");
-        }
         if reads_scope(&arg, owner) {
             return Err("an argument reads the copy's scope");
         }
+        computed.push((at, !is_quiet(&arg)));
         args.push(arg);
     }
+    running_args_hold(&slice, &f, &computed)?;
     // Moving the fills to the call: nothing left in between may write what
     // an argument reads, and no effect of the copy may move past one of the
     // creator's.
-    let removed: HashSet<usize> = f.removed.iter().copied().collect();
+    // A fill kept as a local stays where it is.
+    let removed: HashSet<usize> = f
+        .removed
+        .iter()
+        .copied()
+        .filter(|i| !localized.keys().any(|k| f.fill_index.get(k) == Some(i)))
+        .collect();
     let mut arg_reads: HashSet<String> = HashSet::new();
     let mut effect_before = false;
     for (i, s) in slice.stmts.iter().enumerate() {
@@ -866,11 +1059,33 @@ fn plan_copy(
         return Err("the creator reads the copy's scope around the result");
     }
     let call = call_stmt;
+    // The argument built on after its fill: the fill becomes a local, and
+    // the statements building it read that local.
+    let mut replaced = BTreeMap::new();
+    let mut removed = f.removed;
+    for (k, local) in &localized {
+        let i = f.fill_index[k];
+        removed.retain(|&j| j != i);
+        replaced.insert(
+            i,
+            Statement::Let {
+                name: local.clone(),
+                value: f.fills[k].clone(),
+                kind: crate::ir::VarKind::Const,
+            },
+        );
+    }
+    for &i in &built {
+        let mut st = slice.stmts[i].clone();
+        ToLocal(owner, &localized).visit_statement(&mut st);
+        replaced.insert(i, st);
+    }
     Ok(Edit {
         at: slice.stmts.as_ptr() as usize,
-        removed: f.removed,
+        removed,
         last: f.last,
         call,
+        replaced,
     })
 }
 
@@ -887,6 +1102,8 @@ fn apply(list: &mut Vec<Statement>, edit: &mut Option<Edit>) {
         for (i, s) in std::mem::take(list).into_iter().enumerate() {
             if i == start + e.last {
                 out.push(e.call.clone());
+            } else if let Some(r) = i.checked_sub(start).and_then(|j| e.replaced.get(&j)) {
+                out.push(r.clone());
             } else if !gone.contains(&i) {
                 out.push(s);
             }
@@ -1328,17 +1545,32 @@ mod tests {
     // An argument that calls something would run at the call, after what
     // the copy did between: left as a copy.
     #[test]
-    fn an_argument_that_could_run_code_is_refused() {
+    fn an_argument_that_could_run_code_moves_when_nothing_is_between() {
         let all_ir = program(vec![
             assign(slot(50, 0), call(read("make"), vec![])),
             assign(slot(50, 1), int(1)),
             Statement::Return(Some(create(9, 3))),
         ]);
-        assert_eq!(plan(&all_ir).err(), Some("an argument could run code"));
+        assert!(plan(&all_ir).is_ok());
+    }
+
+    // The call would run `make()` after the creator's `log()`, not before.
+    #[test]
+    fn an_argument_that_could_run_code_does_not_move_past_a_statement() {
+        let all_ir = program(vec![
+            assign(slot(50, 0), call(read("make"), vec![])),
+            Statement::Expr(call(read("log"), vec![])),
+            assign(slot(50, 1), int(1)),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        assert_eq!(
+            plan(&all_ir).err(),
+            Some("an argument that runs code would move past a statement")
+        );
     }
 
     // An object literal of reads only builds a value: it moves into the
-    // call; one with a call in it does not.
+    // call; one with a call in it does not move past the creator's code.
     #[test]
     fn an_object_literal_of_reads_is_an_argument() {
         let obj = |v: Expression| Expression::Object {
@@ -1355,10 +1587,58 @@ mod tests {
         assert!(plan(&all_ir).is_ok());
         let all_ir = program(vec![
             assign(slot(50, 0), obj(call(read("make"), vec![]))),
+            Statement::Expr(call(read("log"), vec![])),
             assign(slot(50, 1), int(1)),
             Statement::Return(Some(create(9, 3))),
         ]);
-        assert_eq!(plan(&all_ir).err(), Some("an argument could run code"));
+        assert_eq!(
+            plan(&all_ir).err(),
+            Some("an argument that runs code would move past a statement")
+        );
+    }
+
+    // The caller goes on building the argument after storing it
+    // (`<s0> = { type: x }; <s1> = 10; <s0>.extra = y`): the store stays the
+    // caller's, on a local, and the call takes the local.
+    #[test]
+    fn an_argument_built_on_after_its_fill_stays_the_callers() {
+        let obj = Expression::Object {
+            properties: vec![crate::ir::ObjectProperty {
+                key: crate::ir::PropertyKey::Ident("type".into()),
+                value: read("x"),
+            }],
+        };
+        let store = |on: Var| Statement::Assign {
+            target: AssignTarget::Member {
+                object: Expression::Value(Value::Binding(Binding::Variable(on))),
+                property: "extra".into(),
+            },
+            value: read("y"),
+        };
+        let mut all_ir = program(vec![
+            assign(slot(50, 0), obj.clone()),
+            assign(slot(50, 1), int(10)),
+            store(slot(50, 0)),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        let mut e = Some(plan(&all_ir).unwrap());
+        apply(all_ir.get_mut(&2).unwrap(), &mut e);
+        let local = Var::from("s");
+        assert_eq!(
+            all_ir[&2],
+            vec![
+                Statement::Let {
+                    name: local.clone(),
+                    value: obj,
+                    kind: VarKind::Const,
+                },
+                store(local.clone()),
+                Statement::Return(Some(the_call(vec![
+                    Expression::Value(Value::Binding(Binding::Variable(local))),
+                    int(10)
+                ]))),
+            ]
+        );
     }
 
     // A copy that does something the original does not is no call.
