@@ -100,6 +100,35 @@ pub fn hoist_repeated_closures_checked(
                 u.visit_statement(st);
             }
         }
+        // A function's own locals are bound in it, declared or not: a
+        // factory's parameters (SC2c) are read only by the function it
+        // returns, with no declaration in the factory's body.
+        {
+            struct Own<'a>(u32, &'a mut BTreeSet<String>);
+            impl<'b> Visitor<'b> for Own<'_> {
+                fn visit_expression(&mut self, e: &'b crate::ir::Expression) {
+                    if let crate::ir::Expression::Value(crate::ir::Value::Binding(
+                        Binding::Variable(v),
+                    )) = e
+                    {
+                        if v.slot.is_none() && v.local.is_some_and(|l| l.function == self.0) {
+                            self.1.insert(v.name.clone());
+                        }
+                    }
+                    self.walk_expression(e);
+                }
+            }
+            let mut own = BTreeSet::new();
+            for (&g, body) in all_ir.iter() {
+                if g == fid || parent_of.get(&g) == Some(&fid) {
+                    let mut o = Own(fid, &mut own);
+                    for st in body {
+                        o.visit_statement(st);
+                    }
+                }
+            }
+            bound.extend(own);
+        }
         bound_of.insert(fid, bound);
         refs_of.insert(fid, refs);
         unstamped_refs_of.insert(fid, unstamped);
@@ -129,6 +158,7 @@ pub fn hoist_repeated_closures_checked(
         let named_iife = found.iter().any(|s| s.iife) && shape.name.is_some();
         let cyclic = scc.cyclic.contains(&scc.component[&fid]);
         if found.len() < 2 && !named_iife && !cyclic {
+            log::trace!(target: "slots", "W16g leaves F{fid}: {} sites, not cyclic", found.len());
             continue;
         }
         // Created on a block environment: each site reads its own block's
@@ -137,6 +167,7 @@ pub fn hoist_repeated_closures_checked(
         // declaring scope, never the blocks inside one. Likewise a shared
         // function, each of whose creators renders its own copy.
         if stay_at_sites.contains(&fid) && !cyclic {
+            log::trace!(target: "slots", "W16g leaves F{fid}: stays at its sites");
             continue;
         }
         // The declaration goes outside the function itself and outside its
@@ -163,7 +194,10 @@ pub fn hoist_repeated_closures_checked(
                     // Nothing outside the cycle refers to it: the names stay
                     // free and the members are rendered on their own.
                     None if cyclic => Vec::new(),
-                    None => continue,
+                    None => {
+                        log::trace!(target: "slots", "W16g leaves F{fid}: no scope for holders {holders:?}");
+                        continue;
+                    }
                 }
             }
         };
@@ -195,6 +229,7 @@ pub fn hoist_repeated_closures_checked(
                 })
             });
             if captures_on_the_way {
+                log::trace!(target: "slots", "W16g keeps F{fid} at its sites: a function on the way binds one of {free:?}");
                 continue;
             }
             // The same by identity: no slot the closure or a function nested
