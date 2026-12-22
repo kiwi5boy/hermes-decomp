@@ -416,6 +416,25 @@ shared-body copies renaming level-2 reads per creation scope. Reading a self-cre
 function's creation scope as its first one gave `self_node` its `next_of` but broke
 ts-pattern's declaration order (`optional_of2 is not defined`), and was taken back.
 
+**Level two, investigated (2026-12-22).** In `inlined_self_node` the two inlined `make`s give
+four sibling blocks in `global`, and three findings came out of it:
+- **A naming collision:** `allocate_slot_names` named the second `make`'s `t` and the first
+  copy's `n` both `c02`, since sibling blocks only share a namespace when reached off their
+  chain. W13 then moved `c02 = 5` above `obj.next()` as if it were one variable. A fix (blocks
+  written by a statement at their function's top level share one namespace) is parked on the
+  local branch `wip/flat-block-names`: it passes the gate and fixes real misreads (CoachRX's
+  `c0("Failed to set gesture state")` read another copy's variable), but it changes SC2c's
+  outcome for CoachRX F39459–62, whose functions then read an undeclared `obj3`; per-module
+  undeclared CoachRX 1,501 -> 1,504, Expensify 11,204 -> 11,211.
+- **Those four factories are already broken:** `fn39459_of`…`fn39462_of` are referenced and
+  never declared, in every build since S3 (8 undeclared references in CoachRX).
+- **The level-two reads are not worth their machinery yet.** Stamping the reads the creations
+  disagree on with the first creation scope's answer, so SC2c could make them parameters, finds
+  no such read in CoachRX or Expensify (12 and 15 reads stay explicit unknowns), and alone it
+  makes the fixture print `12 10` silently where it used to fail loudly. Taken back. A full fix
+  needs the factory over both scopes and the shared-body copies renaming level-two reads per
+  creation scope, which only these two fixtures would use.
+
 **Tried and taken back:** a cycle-tolerant scope graph (a way up that comes back to a chain
 being computed adds nothing) resolves the chains of functions that create each other, and
 with them ts-pattern's `optional` to one parent: printed twice, hoisted, wrong
