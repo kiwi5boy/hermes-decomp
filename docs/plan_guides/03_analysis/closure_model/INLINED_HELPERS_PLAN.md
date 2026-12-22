@@ -1,7 +1,7 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
 Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21); B2 landed without
-Discord (2026-12-22).** Depends on
+Discord (2026-12-22); B3a's first two steps (2026-12-22).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -379,6 +379,87 @@ each one B3 fixes fails that list until it is taken off, which is the measure B3
 one helper the matchers call, so B3 updates the test, and the fixture's run has to pass by
 then. The test exists for the parent-cycle fix of PARENT_CYCLES_PLAN.md: that fix lowered the
 count to 2 by hoisting one copy to the module, which was wrong.
+
+**B3a, first step (2026-12-22): self-creating functions reach SC2c's factory.** The smallest
+families were not wrong for want of a synthesized helper: the factory over the creation block
+(SC2c) is that helper for them, and it never saw them.
+- **A function created once outside and again by itself is shared.** The scope graph leaves a
+  function's creations of itself out of its creation set (its chain would run through its own
+  scope), so `optional`, created by `array` and by its own inlined `arrayChainable`, had one
+  creation scope and was printed once, reading the first pattern in every creation. S3.3 in
+  `ir_gen.rs` now counts a function among the shared ones when it creates itself, whatever
+  the graph's set says; SC2c then gives it `optional_of(pattern)`.
+- **A site passes what the creator filled the slot from.** Where the creator copies a local
+  into the block (`closure_130_0 = obj`), the factory call passes the local: the creator's
+  render drops the copy and names the slot like another local (`optional_of(obj2)`, a
+  different object).
+- **A block every outside creator sits in is outer.** SC2c's outer variables were function
+  scopes only, so a callback reading `run`'s block (`limit`) beside its creation block was
+  "reads several scopes". A block on the chain of every outside creator (`scope_parents`,
+  `block_parents`) is outer as its function would be.
+
+`inlined_family_array_optional` and `inlined_retry_async` pass and are off `KNOWN`. SC2c's
+factories: CoachRX 2.1.233 7 → 11, Expensify 8 → 24 (undeclared unchanged, 651 and 2,655); the
+sampled changes are recursive callbacks that read the outer creation's values at every depth
+before (a route walk's `combined` prefix, React DevTools' `recordMount` walk, CoachRX's upload
+retry, `handleUpload`'s shape) and now read their own.
+
+**B3a, second step (2026-12-22): ts-pattern's family.** `inlined_family_tspattern` passes and
+is off `KNOWN`:
+- **A read two levels up through a function that creates itself** (the matcher symbol `M`
+  and `chainable`, in the module's scope) is what every creator from outside the family
+  reaches there. S3.4's `chain_answer` already checked that the creators agree, then walked on
+  from the function itself, which keeps no parent: the walk broke and the level model put the
+  read on `select`'s scope (`tag2`).
+- **SC2c's outside creators leave out the family**: a creator the function creates in turn
+  (`select`, made by `optional` and making it) sits below it. A function that creates itself
+  sits where all its other creators sit (`ancestors_of`).
+- **A family with several outside holders** is let through when each member's factory can see
+  the ones it calls: members that create each other both ways still need one holder; one that
+  only creates another needs that one's factory where its own holders all sit
+  (`family_placement`). Each factory is declared where its outside sites meet.
+- **Names:** factories are distinct (`optional_of`, `optional_of2`: array chainable's
+  `optional` calls chainable's), and a factory's function renames its own slots that would hide
+  an outer variable it now reads by name (its block's `closure_0` hid the module's `closure_0`,
+  the matcher symbol), through `rename_slots`.
+
+`tspattern_optional_stays_one_copy_per_creator` becomes `tspattern_optional_is_one_factory_per_function`:
+two declarations, one per compiled `optional`, each in its factory. SC2c's factories: CoachRX
+2.1.233 11 → 13, Expensify 24 → 26; undeclared 651 → 634 and 2,655 → 2,632, only
+`closure_N_M` placeholders going.
+
+Left: `inlined_self_node` and `inlined_mutual_pair`, where the helper's outer function (`make`,
+`outer`) is inlined twice into `global`, so the level-2 scope (`t`) differs between creations.
+They need a factory over the level-2 slots too, an inner creation passing its own, and the
+shared-body copies renaming level-2 reads per creation scope. Reading a self-creating
+function's creation scope as its first one gave `self_node` its `next_of` but broke
+ts-pattern's declaration order (`optional_of2 is not defined`), and was taken back.
+
+**Level two, investigated (2026-12-22).** In `inlined_self_node` the two inlined `make`s give
+four sibling blocks in `global`, and three findings came out of it:
+- **A naming collision:** `allocate_slot_names` named the second `make`'s `t` and the first
+  copy's `n` both `c02`, since sibling blocks only share a namespace when reached off their
+  chain. W13 then moved `c02 = 5` above `obj.next()` as if it were one variable. A fix (blocks
+  written by a statement at their function's top level share one namespace) is parked on the
+  local branch `wip/flat-block-names`: it passes the gate and fixes real misreads (CoachRX's
+  `c0("Failed to set gesture state")` read another copy's variable), but it changes SC2c's
+  outcome for CoachRX F39459–62, whose functions then read an undeclared `obj3`; per-module
+  undeclared CoachRX 1,501 -> 1,504, Expensify 11,204 -> 11,211.
+- **Those four factories are already broken:** `fn39459_of`…`fn39462_of` are referenced and
+  never declared, in every build since S3 (8 undeclared references in CoachRX).
+- **The level-two reads are not worth their machinery yet.** Stamping the reads the creations
+  disagree on with the first creation scope's answer, so SC2c could make them parameters, finds
+  no such read in CoachRX or Expensify (12 and 15 reads stay explicit unknowns), and alone it
+  makes the fixture print `12 10` silently where it used to fail loudly. Taken back. A full fix
+  needs the factory over both scopes and the shared-body copies renaming level-two reads per
+  creation scope, which only these two fixtures would use.
+
+**Tried and taken back:** a cycle-tolerant scope graph (a way up that comes back to a chain
+being computed adds nothing) resolves the chains of functions that create each other, and
+with them ts-pattern's `optional` to one parent: printed twice, hoisted, wrong
+(`tspattern_optional_stays_one_copy_per_creator`). The three fixtures left
+(`inlined_family_tspattern`'s `tag2`, `inlined_mutual_pair`, `inlined_self_node`'s
+`closure_unknown_0`) need their level-2 reads placed per creator, not one chain.
 
 ### B4 — Placement and order (medium)
 
