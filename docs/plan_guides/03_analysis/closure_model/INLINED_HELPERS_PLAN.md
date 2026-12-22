@@ -1,6 +1,6 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
-Status: **proposed (2026-10-28); B0 landed (2026-12-21), B1 in progress.** Depends on
+Status: **proposed (2026-10-28); B0 and B1a landed (2026-12-21), B1b in progress.** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.
 
 ## 1. Where things stand
@@ -75,7 +75,7 @@ Plan A), undeclared and placeholder counts, strings and properties per module (h
 
 Exit: the three counts per bundle in this file; B1 started on the top of B0a's ranking.
 
-**B0 landed (2026-12-21), Discord deferred to B1's exit.** All three are log only, under
+**B0 landed (2026-12-21), Discord deferred to B2.** All three are log only, under
 `RUST_LOG=planb=debug`:
 - B0a is `log_shared_shapes`, in `shared_bodies.rs`, before the copies are made;
 - B0b and B0c are in `transforms/inlined_slices.rs`, after W16j.
@@ -130,6 +130,43 @@ candidate the verdict of SC2a's shape check:
   refusal (§6).
 
 Exit: the share of creators whose slice matches, per bundle, with the mismatches classified.
+
+**B1a landed (2026-12-21).** It is log only (`B1a:` under `RUST_LOG=planb=debug`, one line
+per site it leaves at `planb=trace`), in `transforms/inlined_slices.rs`. For each creation
+site, the slice is the stretch's statements that touch the creation scope or create the
+shared closures. Statements that feed them are added, worked out backwards: through a
+variable, another scope's slot, or a member store into an object the slice reads. A
+statement in the stretch that shares nothing with the slice is stepped over. It is refused
+when it writes what the slice uses, or when it has an effect (a call, `new`, a member store,
+`delete`, `yield`, `await`) and the slice has effects both before and after it, since moving
+it out would reorder them. Leaving a site has its own reasons:
+- the copy has an output besides its result: something the slice writes, other than its
+  scope's slots and its result, is read in the creator after the write, or anywhere in an
+  enclosing loop;
+- an input is written inside;
+- no creation in the stretch;
+- the scope is unknown.
+
+Inputs are what the slice reads from outside, in order of first read. `this`, `arguments`
+and `new.target` are counted, and B1c refuses them. CoachRX 2.1.233:
+
+| | Sites |
+|---|---|
+| Creation sites | 1,714 |
+| Slice found | 781 (46%): 3,339 statements, 360 of them feeders; 1,175 inputs; 68 read the caller's frame |
+| The copy has an output besides its result | 383 |
+| A statement in between orders an effect against the slice's | 329 |
+| A statement in between writes what the slice uses | 106 |
+| An input is written inside | 61 |
+| No creation in the stretch | 33 |
+| Scope unknown | 21 |
+
+Stepped over: 4,381 statements, in 208 slices. Some are module factories, where a few slice
+statements sit spread across about 1,500 statements; B4's placement check owns those.
+
+The checks stop at the first failure, so a reason's count depends on the checks before it.
+A member store into an input object counts as a write of it, which errs toward refusing.
+Discord is measured at B2.
 
 ### B2 — Call the surviving original (medium)
 

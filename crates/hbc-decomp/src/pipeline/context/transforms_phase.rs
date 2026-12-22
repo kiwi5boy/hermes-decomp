@@ -350,6 +350,9 @@ impl PipelineContext {
                 let c =
                     transforms::inlined_slices::creation_factory_census(all_ir, ctx, &sc2c_outcome);
                 log::debug!(target: "planb", "B0c: {c:?}");
+                // B1a: each creation site's slice, or why it has none.
+                let c = transforms::inlined_slices::slice_census(all_ir, ctx);
+                log::debug!(target: "planb", "B1a: {c:?}");
             }
         }
     }
