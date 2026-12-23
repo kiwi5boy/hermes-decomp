@@ -21,6 +21,8 @@
 >   is set to the fork; leave it there. Feature requests and bug reports for work happening
 >   here belong on the fork's own tracker.
 > - Syncing *from* upstream is fine and expected; that is what the fetch URL is for.
+> - How a change is checked here (gates, the per-name ratchet, snapshots, sample modules):
+>   [docs/GATES.md](docs/GATES.md).
 >
 > Everything below this line is upstream's own contribution guide, kept unmodified for
 > reference. It describes how to contribute to *that* project, from a checkout that is not

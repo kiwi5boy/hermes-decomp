@@ -1,0 +1,75 @@
+# Checking a change: gates, names, snapshots, samples
+
+How a change is checked in this fork, from fastest to slowest. Each step reads what
+the one before it produced; none of them decompiles a bundle twice.
+
+| Tier | Command | Time | What it says |
+|---|---|---|---|
+| unit + env fixtures | `cargo nextest run -p hbc-decomp` | minutes | the shape you fixed, in a 30-line program run on the real VM |
+| gate | `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest` | ~20 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
+| gate + samples | add `--sample` | +seconds | the sample modules of those bundles, against the latest snapshot |
+| large ratchets | add `--bundles` | +~75 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
+| compare | `bash scripts/measure/compare_snapshot.sh` | ~75 min | every bundle against the branch's latest snapshot, name by name |
+| snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~80 min | the new baseline, after a merge |
+
+The large bundles cannot be sampled faster than a whole run: the analysis is
+whole-program (Discord spends 50 of its 58 minutes in naming and transforms), and
+`--function N` skips it, so its output is not what the bundle run prints.
+
+## The per-name ratchet
+
+`output_ratchets.sh` fails on any `(module, name)` pair of undeclared references
+that `scripts/build/undeclared/<label>.tsv` does not list, and on any pair whose
+count rose. A total hides a trade (ten names fixed, three new ones broken); this
+names each new one the run it appears.
+
+```bash
+bash scripts/build/undeclared_names.sh lower  <label>                 # names went away: shrink the list
+bash scripts/build/undeclared_names.sh accept <label> <module> <name> # a new name is deliberate (say why in the commit)
+bash scripts/build/undeclared_names.sh init   <label> [pairs.tsv]     # rebuild a list wholesale (say why)
+```
+
+Each ratchet run keeps its pairs in `target/ratchets/<label>.undeclared.tsv`, which
+`lower` and `accept` read. A module is its Metro id; all orphan functions are
+module `orphan`.
+
+## Snapshots
+
+After each merge to `feat/s3`, run `bash scripts/measure/snapshot.sh feat-s3` on the
+merged tree. It keeps, per bundle, the output, the undeclared pairs, the B2 copy
+census (copies called in all and per original) and the ratchet line, under
+`$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
+`C:/src/hd-snapshots` here), and points `feat-s3.latest` at it.
+
+A branch then compares against that one baseline, never against an older output
+lying around:
+
+```bash
+bash scripts/measure/compare_snapshot.sh                 # build, decompile, compare (all bundles the snapshot has)
+bash scripts/measure/compare_snapshot.sh --only coachrx-2.1.233
+bash scripts/measure/compare_snapshot.sh --dirs <base dir> <new dir>   # two kept runs, no decompile
+```
+
+Read `NEW`/`MORE` first, then any original that lost copies, then the ratchet lines,
+then the sample diffs.
+
+## Sample modules
+
+`scripts/build/sample_modules.tsv` lists the modules recent fixes aimed at
+(dispatchSocketMessage, handleUpload, jQuery's mightThrow, …). Whenever a bundle is
+decompiled by the gate with `--sample` or by `compare_snapshot.sh`, each listed
+module is shown as `same` or `+a -b lines` against the snapshot, with its undeclared
+names; the diffs land in `<gate log dir>/samples/<label>/`. Add the module a fix
+targets when the fix lands. On its own:
+
+```bash
+bash scripts/measure/sample_check.sh <label> <out.js> [<ref.js>] [--save <dir>]
+```
+
+## The large-run lock
+
+Discord takes ~50 minutes and up to 12 GB; two large runs at once starve each other.
+Every script that decompiles a large bundle takes `large.lock` in the snapshot root
+first (`scripts/measure/large_lock.sh`; `HD_LARGE_LOCK` moves it). Its `owner` file
+says who holds it. A hand-run that holds the lock by some other means sets
+`HD_LARGE_LOCK_HELD=1` so the scripts it calls do not wait on it.
