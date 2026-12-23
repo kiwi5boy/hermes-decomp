@@ -30,6 +30,30 @@ Last updated 2026-12-23, `feat/s3` at `f653baf`.
 
   Until they land, the rules above are kept by hand.
 
+## Order of work (decided 2026-12-23)
+
+Closure naming is one subsystem, so these run one after another. Plan B depends on Plan A
+through A3 step 5 (shared bodies by identity). That step's 5b was never finished, and B3 was
+started ahead of it. BINDING_MODEL.md option (c) steps 1–3 finish it, so they come before the
+rest of B3.
+
+1. **In flight:** `wip/gate-tooling` (the per-name undeclared gate, `snapshot.sh`, the quick
+   tier), then `wip/parent-cycles`, which is checked against the first snapshot.
+2. **BINDING_MODEL.md §5 steps 1–3:**
+   - the log-only census of `x = x` drops between different identities;
+   - keep those stores, and split the names, one drop site per commit;
+   - each shared-body copy names its slots from its own creator's references (A3 step 5b;
+     acceptance is the stall-timer case from `ad3dd74`).
+3. **The rest of B3** (INLINED_HELPERS_PLAN.md):
+   - B3c and the parked level-two factories, measured against the four B3 fixtures still on
+     `KNOWN`;
+   - B3b naming, through identities, not a new naming pass.
+
+   The exit: ts-pattern's matchers call one `chainable`.
+4. **B4:** placement, evaluation order, TDZ.
+5. **BINDING_MODEL.md §5 steps 4–5:** ranks for parameter and local names, then A4a's shadow
+   allocator, before deciding on A4b–A4e.
+
 ## Gate state at `f653baf`
 
 - Full gate: passed, on `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest`, without the
