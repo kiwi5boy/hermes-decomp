@@ -68,7 +68,7 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Functions creating each other: placing the one outside creator, then naming the shared body against that creator's scope | [PARENT_CYCLES_PLAN.md](03_analysis/closure_model/PARENT_CYCLES_PLAN.md) §7 | in progress, `wip/parent-cycles` (`ad3dd74`, fixing `shared_body_variants` now) | as of `ad3dd74` against `eb5ca2a`: loops left CoachRX 1 / Expensify 2 / Discord 3. It adds `c32` and `uploadBytesResumableResult2` (CoachRX) and `c02` (Expensify), which the fix in progress must remove. |
-| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | research, decision pending | none |
+| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | adopted 2026-12-23: option (c); step 1 (log-only census of `x = x` drops by identity) waits on wip/gate-tooling and wip/parent-cycles | none |
 | Shared bodies by identity: the rest of 5b (`separate_copy_names`, the rename half of `shared_body_variants`) | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A3 step 5b | open | I1 at codegen, as of 2026-12-20: Equinox 45, CoachRX 233 39, Expensify 53 |
 | Unplaced captures after W6 | IDENTITY_PLAN.md A3 step 5c, second round | open | as of 2026-12-21: Equinox 397 / CoachRX 129 / Expensify 242 |
 | … `closure_unknown_N` (environments in a parent's slots 0 and 1) | IDENTITY_PLAN.md 5c; INLINED_HELPERS_PLAN.md B3 | open | CoachRX 114, as of 2026-12-21 |

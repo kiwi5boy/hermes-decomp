@@ -1,6 +1,6 @@
 # Design pass: how names bind
 
-Status: **proposed (2026-12-23), decision pending.** This is a review, not a new plan. It asks
+Status: **adopted (2026-12-23): option (c), staged as in §5.** Step 1 starts once `wip/gate-tooling` (the per-name gate) has merged and `wip/parent-cycles` is closed. This is a review, not a new plan. It asks
 why the closure-naming fixes keep producing new naming bugs, and what to do next. The work it
 recommends is already staged in IDENTITY_PLAN.md A4. This doc proposes the order, and a first
 step small enough to measure.
