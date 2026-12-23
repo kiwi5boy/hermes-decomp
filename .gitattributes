@@ -10,3 +10,7 @@ crates/hbc-decomp/tests/fixtures/*.js text eol=lf
 crates/hbc-decomp/tests/fixtures/env/*.js text eol=lf
 crates/hbc-decomp/tests/fixtures/env/*.expected text eol=lf
 crates/hbc-decomp/tests/fixtures/machinery/*.js text eol=lf
+
+# Gate baselines are read by bash and node line by line: keep them LF on every checkout.
+scripts/build/*.tsv text eol=lf
+scripts/build/undeclared/*.tsv text eol=lf
