@@ -361,6 +361,31 @@ included. **The 9 left:** another variable read 3, a statement between writing w
 uses 3, still different 2 (a copy wrapped in `if (s0 != null)`, one keeping the `.catch(…)`
 result in a local), an input written inside 1.
 
+**The exit's last copies (2026-12-22).** Eight of the nine are calls:
+- **A local copy of an outer slot** (`const tmp = closure_1_1` hoisted above two copies) reads
+  the same variable as the original when it is that local's only store and nothing else stores
+  into the slot (`alias_of`).
+- **A store into a fresh object the slice holds** (`obj.userIgnored = tmp` after the action
+  `{ …, relationship: obj }` is built) is stepped over: the slice holds the object, not what is
+  in it, so long as nothing in the slice reads a property of it (`store_into_fresh`).
+- **A result nothing reads** (`catchPromise = dispatchResult.catch(…)`) is the original's
+  effect, tried only when the copy as it stands does not match (CoachRX's `flushValue` keeps
+  its own `const item1 = set.forEach(…)`).
+- **Operators that convert nothing** (`===`, `!==`, `&&`, `||`, `??`, `!`, `typeof`, `void`,
+  `?:`) over quiet operands are quiet arguments (`shouldNotify: true === action.should_notify`).
+- **`FORUM_UNREADS` read `threads` before it was set**, a wrong output older than Plan B: F15
+  had made a destructuring out of a placeholder fill, and the fill folding then moved
+  `obj.threads = threads.map(…)` above it, since neither saw a destructuring's targets. A store
+  that fills a literal's placeholder is no destructuring slot now, and destructuring targets
+  count as definitions and uses. Placeholder objects across the bundles now print as one literal.
+
+Discord: `dispatchOrResetSocket` is called at 185 of its 186 copies, 339 copies called (331),
+872 statements taken (840); undeclared 2,481 -> 2,489, all from one name already undeclared
+(`item10010`) whose one destructuring became twelve member reads. Expensify 86 -> 98 copies,
+per-module undeclared 11,174 -> 11,169; CoachRX 32 -> 33 copies, 1,501 -> 1,493. **Left:** the
+`pinot` copy, whose scope Hermes creates inside `if (null != …)` while its fill sits before the
+`if`; calling it needs B2 to localize the fill and work on the `if`'s own list.
+
 ### B3 — Synthesize the helper (medium to large)
 
 - **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range, its

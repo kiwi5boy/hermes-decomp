@@ -21,13 +21,13 @@
 // block, or reading a scope the copy does not read the same way (B2c).
 
 use super::inlined_slices::{
-    body_is_stretch, find_slice_on, has_effect, is_constant_literal, is_loop, key, reads_of,
-    region, scopes_per_creator, writes_of, Creations, Part, Slice,
+    binding_writes, body_is_stretch, find_slice_on, has_effect, is_constant_literal, is_loop, key,
+    reads_of, region, scopes_per_creator, writes_of, Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
-    map_nested_bodies_mut, AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var,
-    Visitor,
+    map_nested_bodies_mut, AssignTarget, BinaryOp, Binding, Expression, MutVisitor, Statement,
+    UnaryOp, Value, Var, Visitor,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -337,6 +337,7 @@ fn form(
     want: Want<'_>,
     literal: &BTreeSet<u32>,
     params: bool,
+    unread_result: bool,
 ) -> Result<Form, &'static str> {
     if slice.caller_frame {
         return Err("reads this, arguments or new.target");
@@ -402,6 +403,20 @@ fn form(
             }
         } else if params {
             Params.visit_statement(&mut st);
+        }
+        // `v = p.catch(f)` where nothing reads `v`: the statement the original
+        // has as `p.catch(f)`. Hermes keeps the value when the register joins
+        // two branches (Discord LOGOUT's `catchPromise`).
+        if i == last && unread_result && matches!(want, Want::Effect) {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            } = &st
+            {
+                if v.slot.is_none() {
+                    st = Statement::Expr(value.clone());
+                }
+            }
         }
         out.push(st);
     }
@@ -605,7 +620,7 @@ fn original_for(
     } else {
         Want::Effect
     };
-    let first = form(&slice, owner, want, &BTreeSet::new(), true)?;
+    let first = form(&slice, owner, want, &BTreeSet::new(), true, false)?;
     // The parameter copies before the stretch: local -> parameter.
     let mut param_local: HashMap<String, u32> = HashMap::new();
     for s in body {
@@ -664,7 +679,7 @@ fn original_for(
         .filter(|(_, v)| param_of(v).is_none())
         .map(|(k, _)| *k)
         .collect();
-    let f = form(&slice, owner, want, &literal, true)?;
+    let f = form(&slice, owner, want, &literal, true, false)?;
     let mut params: BTreeMap<u32, Vec<Feed>> = BTreeMap::new();
     for (&slot, value) in &f.fills {
         let i = param_of(value).ok_or("fills a slot with a value of its own")?;
@@ -704,6 +719,30 @@ fn is_quiet(e: &Expression) -> bool {
                 }
         }),
         Expression::Array { elements } => elements.iter().flatten().all(is_quiet),
+        // Operators that convert nothing: strict comparison, the logical
+        // ones (they only test truthiness), `!`, `typeof` and `void`
+        // (Discord's `shouldNotify: true === action.should_notify`).
+        Expression::Binary { op, left, right } => {
+            matches!(
+                op,
+                BinaryOp::StrictEq
+                    | BinaryOp::StrictNeq
+                    | BinaryOp::And
+                    | BinaryOp::Or
+                    | BinaryOp::LogicalAnd
+                    | BinaryOp::LogicalOr
+                    | BinaryOp::NullishCoalesce
+            ) && is_quiet(left)
+                && is_quiet(right)
+        }
+        Expression::Unary { op, operand } => {
+            matches!(op, UnaryOp::Not | UnaryOp::TypeOf | UnaryOp::Void) && is_quiet(operand)
+        }
+        Expression::Conditional {
+            condition,
+            then_expr,
+            else_expr,
+        } => is_quiet(condition) && is_quiet(then_expr) && is_quiet(else_expr),
         e => is_constant_literal(e),
     }
 }
@@ -779,6 +818,7 @@ fn running_args_hold(
         for j in 0..slice.stmts.len() {
             let between = j > at && j < f.last;
             if between && !removed.contains(&j) {
+                log::trace!(target: "planb", "B2 running argument computed at {at} would move past {j}: {}", slice.stmts[j]);
                 return Err("an argument that runs code would move past a statement");
             }
             if j < at && removed.contains(&j) && !fills.contains(&j) {
@@ -814,6 +854,7 @@ fn built_after(
     want: Want<'_>,
     orig: &Original,
     f: &Form,
+    unread: bool,
 ) -> Option<(Form, Vec<usize>, BTreeSet<u32>)> {
     let fills: BTreeMap<usize, u32> = f.fill_index.iter().map(|(k, i)| (*i, *k)).collect();
     let after_fills = *fills.keys().max()?;
@@ -846,9 +887,14 @@ fn built_after(
             inputs: slice.inputs.clone(),
             caller_frame: slice.caller_frame,
         };
-        if let Ok(g) = form(&trial, owner, want, &orig.literal, true) {
-            if g.shape == orig.form.shape {
-                return Some((g, candidates[..=n].to_vec(), read));
+        for drop_result in [false, unread] {
+            if let Ok(g) = form(&trial, owner, want, &orig.literal, true, drop_result) {
+                if g.shape == orig.form.shape {
+                    return Some((g, candidates[..=n].to_vec(), read));
+                }
+            }
+            if !unread {
+                break;
             }
         }
     }
@@ -899,17 +945,29 @@ fn plan_copy(
     on: &Creations<'_>,
     owner: u32,
     orig: &Original,
+    slot_writes: &mut dyn FnMut(&str) -> usize,
 ) -> Result<Edit, &'static str> {
     let slice = find_slice_on(body, owner, on)?;
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),
         None => Want::Effect,
     };
-    let mut f = form(&slice, owner, want, &orig.literal, true)?;
+    // A result nothing reads is the original's effect only when the
+    // original does not keep it too (`const item = set.forEach(…)` in both
+    // is the same shape as it stands).
+    let unread = unread_result(body, &slice);
+    let mut f = form(&slice, owner, want, &orig.literal, true, false)?;
+    if unread && f.shape != orig.form.shape {
+        if let Ok(g) = form(&slice, owner, want, &orig.literal, true, true) {
+            if g.shape == orig.form.shape {
+                f = g;
+            }
+        }
+    }
     let mut built: Vec<usize> = Vec::new();
     let mut localized: BTreeMap<u32, Var> = BTreeMap::new();
     if f.shape != orig.form.shape {
-        match built_after(&slice, owner, want, orig, &f) {
+        match built_after(&slice, owner, want, orig, &f, unread) {
             Some((g, run, read)) => {
                 for k in read {
                     let i = f.fill_index[&k];
@@ -948,7 +1006,13 @@ fn plan_copy(
         })
         .collect();
     for (j, (k, _)) in orig.form.inputs.iter().enumerate() {
-        if !param_inputs.contains(&j) && f.inputs.get(j).map(|(x, _)| x) != Some(k) {
+        if param_inputs.contains(&j) {
+            continue;
+        }
+        let Some((x, _)) = f.inputs.get(j) else {
+            return Err("reads another variable than the original does");
+        };
+        if x != k && alias_of(body, x, slot_writes).as_ref() != Some(k) {
             return Err("reads another variable than the original does");
         }
     }
@@ -1020,7 +1084,15 @@ fn plan_copy(
             effect_before |= i != f.last && has_effect(s);
             continue;
         }
-        if writes_of(s).iter().any(|w| arg_reads.contains(w)) {
+        // A statement B1a stepped over may store into a fresh object the
+        // fills hold (`store_into_fresh`): the object, not what they read.
+        let w = if slice.roles[i] == Part::SteppedOver {
+            binding_writes(s)
+        } else {
+            writes_of(s)
+        };
+        if w.iter().any(|w| arg_reads.contains(w)) {
+            log::trace!(target: "planb", "B2 writes what a fill reads: {:?} at {i} ({:?}) writes {w:?}, fills read {arg_reads:?}\n{}", s, slice.roles[i], slice.stmts.iter().enumerate().map(|(j, s)| format!("{j} {:?} {}{}", slice.roles[j], if removed.contains(&j) { "- " } else { "  " }, s)).collect::<Vec<_>>().join("\n"));
             return Err("a statement after a fill writes what it reads");
         }
         if effect_before && has_effect(s) {
@@ -1089,6 +1161,112 @@ fn plan_copy(
     })
 }
 
+// The variable the local `x` copies, when it is the copy's one store into
+// `x` and reads an environment slot that no function but one stores into
+// and this one does not: `tmp = closure_1_1` that hermesc hoisted above two
+// inlined copies (Discord GUILD_UPDATE / GUILD_UNAVAILABLE) reads the import
+// the original reads at its call.
+fn alias_of(
+    body: &[Statement],
+    x: &str,
+    slot_writes: &mut dyn FnMut(&str) -> usize,
+) -> Option<String> {
+    struct Stores<'x> {
+        x: &'x str,
+        values: Vec<Expression>,
+        assigns: usize,
+        targets: usize,
+    }
+    impl<'a> Visitor<'a> for Stores<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name, value, .. } if key(name) == self.x => {
+                    self.values.push(value.clone())
+                }
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } if key(v) == self.x => {
+                    self.values.push(value.clone());
+                    self.assigns += 1;
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.targets += usize::from(key(v) == self.x);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    if x.contains('#') {
+        return None;
+    }
+    let mut st = Stores {
+        x,
+        values: Vec::new(),
+        assigns: 0,
+        targets: 0,
+    };
+    for s in body {
+        st.visit_statement(s);
+    }
+    let [Expression::Value(Value::Binding(Binding::Variable(v)))] = st.values.as_slice() else {
+        return None;
+    };
+    let slot = v.slot?;
+    if st.targets != st.assigns {
+        return None;
+    }
+    let k = key(v);
+    let place = format!("{}:{}", slot.owner, slot.slot);
+    (!body.iter().any(|s| writes_of(s).contains(&k)) && slot_writes(&place) <= 1).then_some(k)
+}
+
+// Each environment slot's stores across the program, by `owner:slot`.
+fn slot_store_counts(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<String, usize> {
+    struct C<'m>(&'m mut HashMap<String, usize>);
+    impl<'a> Visitor<'a> for C<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                if let Some(s) = v.slot {
+                    *self.0.entry(format!("{}:{}", s.owner, s.slot)).or_default() += 1;
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut m = HashMap::new();
+    for body in all_ir.values() {
+        let mut c = C(&mut m);
+        for s in body {
+            c.visit_statement(s);
+        }
+    }
+    m
+}
+
+// Whether the slice's last statement assigns a local nothing in `body` reads.
+fn unread_result(body: &[Statement], slice: &Slice<'_>) -> bool {
+    let Some(last) = (0..slice.stmts.len())
+        .rev()
+        .find(|&i| slice.roles[i] != Part::SteppedOver)
+    else {
+        return false;
+    };
+    let Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(v)),
+        ..
+    } = &slice.stmts[last]
+    else {
+        return false;
+    };
+    let k = key(v);
+    v.slot.is_none() && !body.iter().any(|s| reads_of(s).contains(&k))
+}
+
 // Applies `edit` to the statement list holding its stretch.
 fn apply(list: &mut Vec<Statement>, edit: &mut Option<Edit>) {
     let Some(e) = edit.as_ref() else { return };
@@ -1150,6 +1328,7 @@ pub fn call_surviving_originals(
     }
     helpers.retain(|_, s| s.len() >= 2);
     let made = creations(all_ir);
+    let mut slot_counts: Option<HashMap<String, usize>> = None;
     let name = |ctx: &ClosureContext, f: u32| {
         format!(
             "F{f} {}",
@@ -1201,7 +1380,15 @@ pub fn call_surviving_originals(
                     continue;
                 };
                 let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in[&(g, fns.clone())]);
-                plan_copy(body, &on, owner, &orig)
+                let counts = &mut slot_counts;
+                let ir = &*all_ir;
+                plan_copy(body, &on, owner, &orig, &mut |k| {
+                    counts
+                        .get_or_insert_with(|| slot_store_counts(ir))
+                        .get(k)
+                        .copied()
+                        .unwrap_or(0)
+                })
             };
             match edit {
                 Ok(e) => {
@@ -1468,7 +1655,7 @@ mod tests {
         let fns = BTreeSet::from([9]);
         let made = creations(all_ir);
         let orig = original_for(all_ir, &ctx, &made, 1, 1, &fns)?;
-        plan_copy(&all_ir[&2], &Creations::any(&fns), 50, &orig)
+        plan_copy(&all_ir[&2], &Creations::any(&fns), 50, &orig, &mut |_| 0)
     }
 
     fn the_call(args: Vec<Expression>) -> Expression {
@@ -1639,6 +1826,230 @@ mod tests {
                 ]))),
             ]
         );
+    }
+
+    // `obj = { id: x }; <s0> = { rel: obj }; <s1> = 10; obj.extra = y`: the
+    // store between changes the object, not what the slice reads, so the
+    // call built after it passes the same object.
+    #[test]
+    fn a_store_into_a_fresh_object_the_slice_holds_is_stepped_over() {
+        let lit = |k: &str, v: Expression| Expression::Object {
+            properties: vec![crate::ir::ObjectProperty {
+                key: crate::ir::PropertyKey::Ident(k.into()),
+                value: v,
+            }],
+        };
+        let store = Statement::Assign {
+            target: AssignTarget::Member {
+                object: read("obj"),
+                property: "extra".into(),
+            },
+            value: read("y"),
+        };
+        let mut all_ir = program(vec![
+            assign(Var::from("obj"), lit("id", read("x"))),
+            assign(slot(50, 0), lit("rel", read("obj"))),
+            assign(slot(50, 1), int(10)),
+            store.clone(),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        let mut e = Some(plan(&all_ir).unwrap());
+        apply(all_ir.get_mut(&2).unwrap(), &mut e);
+        assert_eq!(
+            all_ir[&2],
+            vec![
+                assign(Var::from("obj"), lit("id", read("x"))),
+                store.clone(),
+                Statement::Return(Some(the_call(vec![lit("rel", read("obj")), int(10)]))),
+            ]
+        );
+        // Reading a property of it, the slice would see the store.
+        let all_ir = program(vec![
+            assign(Var::from("obj"), lit("id", read("x"))),
+            assign(
+                slot(50, 0),
+                lit(
+                    "rel",
+                    Expression::Member {
+                        object: Box::new(read("obj")),
+                        property: crate::ir::PropertyKey::Ident("extra".into()),
+                        optional: false,
+                    },
+                ),
+            ),
+            assign(slot(50, 1), int(10)),
+            store,
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        assert_eq!(
+            plan(&all_ir).err(),
+            Some("a statement between writes what the slice uses")
+        );
+    }
+
+    // Discord's RELATIONSHIP_ADD: the action is built in a local, the
+    // relationship it holds is stored into after, then the copy's slot is
+    // filled from the local and the body dispatches it. The action holds
+    // `true === action.should_notify`, which runs no code at the call.
+    #[test]
+    fn an_action_built_in_a_local_and_stored_into_after_is_the_argument() {
+        let lit = |k: &str, v: Expression| Expression::Object {
+            properties: vec![crate::ir::ObjectProperty {
+                key: crate::ir::PropertyKey::Ident(k.into()),
+                value: v,
+            }],
+        };
+        let m = |o: Expression, p: &str| Expression::Member {
+            object: Box::new(o),
+            property: crate::ir::PropertyKey::Ident(p.into()),
+            optional: false,
+        };
+        let store = Statement::Assign {
+            target: AssignTarget::Member {
+                object: read("obj"),
+                property: "extra".into(),
+            },
+            value: read("y"),
+        };
+        let body = |a: Expression, env: u32| {
+            let c = call(m(read("r"), "catch"), vec![create(9, env)]);
+            vec![
+                assign(Var::from("t"), call(read("g"), vec![])),
+                assign(Var::from("r"), call(m(read("t"), "dispatch"), vec![a])),
+                if env == 0 {
+                    Statement::Expr(c)
+                } else {
+                    assign(Var::from("c"), c)
+                },
+                Statement::Return(None),
+            ]
+        };
+        let mut orig = vec![assign(slot(1, 0), param(0))];
+        orig.extend(body(param(0), 0));
+        let mut copy = vec![
+            assign(Var::from("obj"), lit("id", read("x"))),
+            assign(
+                Var::from("obj1"),
+                Expression::Object {
+                    properties: vec![
+                        crate::ir::ObjectProperty {
+                            key: crate::ir::PropertyKey::Ident("rel".into()),
+                            value: read("obj"),
+                        },
+                        crate::ir::ObjectProperty {
+                            key: crate::ir::PropertyKey::Ident("notify".into()),
+                            value: Expression::Binary {
+                                op: BinaryOp::StrictEq,
+                                left: Box::new(Expression::Value(Value::Constant(Constant::Bool(
+                                    true,
+                                )))),
+                                right: Box::new(m(read("x"), "n")),
+                            },
+                        },
+                    ],
+                },
+            ),
+            assign(Var::from("y"), m(read("x"), "q")),
+            store.clone(),
+            assign(slot(50, 0), read("obj1")),
+        ];
+        copy.extend(body(read("obj1"), 3));
+        let all_ir = BTreeMap::from([
+            (0, vec![Statement::Expr(create(1, 0))]),
+            (1, orig),
+            (2, copy),
+        ]);
+        assert_eq!(plan(&all_ir).err(), None);
+    }
+
+    // `t = <outer slot>` hoisted above the copy: the copy reading `t` reads
+    // what the original reads, when nothing else stores into the slot.
+    #[test]
+    fn a_local_copy_of_an_outer_slot_reads_the_same_variable() {
+        let mut all_ir = program(vec![
+            assign(
+                Var::from("t"),
+                Expression::Value(Value::Binding(Binding::Variable(slot(7, 0)))),
+            ),
+            assign(slot(50, 0), read("x")),
+            assign(slot(50, 1), read("t")),
+            Statement::Return(Some(create(9, 3))),
+        ]);
+        all_ir.insert(
+            1,
+            vec![
+                assign(slot(1, 0), param(0)),
+                assign(
+                    slot(1, 1),
+                    Expression::Value(Value::Binding(Binding::Variable(slot(7, 0)))),
+                ),
+                Statement::Return(Some(create(9, 0))),
+            ],
+        );
+        assert!(plan(&all_ir).is_ok());
+        let ctx = ClosureContext::default();
+        let fns = BTreeSet::from([9]);
+        let made = creations(&all_ir);
+        let orig = original_for(&all_ir, &ctx, &made, 1, 1, &fns).unwrap();
+        assert_eq!(
+            plan_copy(&all_ir[&2], &Creations::any(&fns), 50, &orig, &mut |_| 2).err(),
+            Some("reads another variable than the original does")
+        );
+    }
+
+    // The original ends on `use(F9)`; the copy keeps that value in a local
+    // nothing reads (`r = use(F9)`): the same statement.
+    #[test]
+    fn an_unread_result_is_the_originals_effect() {
+        let mut all_ir = program(vec![
+            assign(slot(50, 0), read("x")),
+            assign(slot(50, 1), int(1)),
+            assign(Var::from("r"), call(read("use"), vec![create(9, 3)])),
+        ]);
+        all_ir.insert(
+            1,
+            vec![
+                assign(slot(1, 0), param(0)),
+                assign(slot(1, 1), param(1)),
+                Statement::Expr(call(read("use"), vec![create(9, 0)])),
+            ],
+        );
+        let mut e = Some(plan(&all_ir).unwrap());
+        apply(all_ir.get_mut(&2).unwrap(), &mut e);
+        assert_eq!(
+            all_ir[&2],
+            vec![Statement::Expr(the_call(vec![read("x"), int(1)]))]
+        );
+        // Read afterwards, it is a value the original does not return.
+        all_ir.insert(
+            2,
+            vec![
+                assign(slot(50, 0), read("x")),
+                assign(slot(50, 1), int(1)),
+                assign(Var::from("r"), call(read("use"), vec![create(9, 3)])),
+                Statement::Return(Some(read("r"))),
+            ],
+        );
+        assert!(plan(&all_ir).is_err());
+        // The original keeps its unread result too (CoachRX's flushValue,
+        // `const item1 = set.forEach(…)`): the copy matches it as it stands.
+        all_ir.insert(
+            1,
+            vec![
+                assign(slot(1, 0), param(0)),
+                assign(slot(1, 1), param(1)),
+                assign(Var::from("item"), call(read("use"), vec![create(9, 0)])),
+            ],
+        );
+        all_ir.insert(
+            2,
+            vec![
+                assign(slot(50, 0), read("x")),
+                assign(slot(50, 1), int(1)),
+                assign(Var::from("r"), call(read("use"), vec![create(9, 3)])),
+            ],
+        );
+        assert!(plan(&all_ir).is_ok());
     }
 
     // A copy that does something the original does not is no call.

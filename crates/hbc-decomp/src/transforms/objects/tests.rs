@@ -394,3 +394,62 @@ fn a_literal_reading_a_name_bound_before_its_last_fill_stays() {
         "{stmts:?}"
     );
 }
+
+// `obj = { channelId: null, threads: null }; ({ channel_id: obj.channelId,
+// threads } = arg0); obj.threads = threads.map(f)`: the destructuring binds
+// `threads` and stores into `obj`, so the last store cannot move above it
+// (Discord FORUM_UNREADS read `threads` before it was set).
+#[test]
+fn a_fill_does_not_move_above_a_destructuring_that_binds_what_it_reads() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let mut stmts = vec![
+        Statement::Let {
+            name: "obj".into(),
+            value: Expression::Object {
+                properties: vec![
+                    ObjectProperty {
+                        key: PropertyKey::Ident("channelId".into()),
+                        value: null(),
+                    },
+                    ObjectProperty {
+                        key: PropertyKey::Ident("threads".into()),
+                        value: null(),
+                    },
+                ],
+            },
+            kind: VarKind::Const,
+        },
+        Statement::Assign {
+            target: AssignTarget::DestructuringObject(vec![
+                (
+                    "channel_id".into(),
+                    AssignTarget::Member {
+                        object: var("obj"),
+                        property: "channelId".into(),
+                    },
+                    None,
+                ),
+                (
+                    "threads".into(),
+                    AssignTarget::Binding(Binding::Variable("threads".into())),
+                    None,
+                ),
+            ]),
+            value: var("arg0"),
+        },
+        Statement::Assign {
+            target: AssignTarget::Member {
+                object: var("obj"),
+                property: "threads".into(),
+            },
+            value: Expression::Member {
+                object: Box::new(var("threads")),
+                property: PropertyKey::Ident("length".into()),
+                optional: false,
+            },
+        },
+    ];
+    let before = stmts.clone();
+    fold_slot_index_fills(&mut stmts);
+    assert_eq!(stmts, before);
+}
