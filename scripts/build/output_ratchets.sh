@@ -6,6 +6,16 @@
 # reached again with no structured form (`structure` trace, "lost block"; an
 # overcount, some are held by a merge further out, so read it as a trend), and for-in
 # loops left unrecovered (`__forInKeys(`, LATER_FIXES_PLAN.md L1c). Fails on the way up.
+# Also the per-name ratchet: each (module, undeclared name) pair against
+# scripts/build/undeclared/<label>.tsv (undeclared_names.sh), so a new broken
+# reference fails even when the total falls. Each run's pairs are kept in
+# target/ratchets/<label>.undeclared.tsv, which `undeclared_names.sh lower` reads.
+#
+# RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
+# (out.js), its pairs (pairs.tsv), the B2 copy census (census.tsv, from the
+# planb log) and the result line (ratchet.txt). snapshot.sh and
+# compare_snapshot.sh read these. Large rows take the large-run lock
+# (scripts/measure/large_lock.sh) for their decompile.
 #
 # Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N] [--only L1,L2]
 #   --bundles  also the `large` rows (each takes 10-25 minutes)
@@ -46,42 +56,66 @@ fi
 
 WORK="$(mktemp -d -t ratchets_XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$ROOT/target/ratchets"
+# shellcheck source=../measure/large_lock.sh
+. "$MEASURE/large_lock.sh"
+KEEP="${RATCHET_KEEP:-}"
+
+# The B2 copy census from a planb log: `total<TAB>replaced<TAB>copies`, then one
+# `original<TAB><Fn name><TAB>called<TAB>copies` row per original, sorted.
+census() { # <planb log>
+  sed -n 's/.*B2: CallCensus { helpers: [0-9]*, copies: \([0-9]*\), replaced: \([0-9]*\),.*/total\t\2\t\1/p' "$1" | head -1
+  sed -n 's/.*B2   \[.*\]: original \(F[0-9]* [^,]*\), \([0-9]*\) of \([0-9]*\) copies called.*/original\t\1\t\2\t\3/p' "$1" | LC_ALL=C sort
+}
 
 # Measure one row. Writes its report to $WORK/<n>.out and, when the row fails,
 # touches $WORK/<n>.fail. Nothing it does is shared with another row: its own
 # temp files, and --no-cache so no .hdcache is written beside the bundle.
-measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max>
-  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8"
-  local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace"
-  local lost parse consts raw enum status
-  RUST_LOG=structure=trace "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
+measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <size>
+  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" size="$9"
+  local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
+  local lost parse consts raw enum status names keep=
+  [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
+  [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
+  RUST_LOG=structure=trace,planb=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
+  [ "$size" = large ] && large_lock_release
   lost=$(grep -ac 'lost block' "$trace")
+  if [ -n "$keep" ]; then
+    grep -a 'planb' "$trace" > "$keep/planb.log"
+    census "$keep/planb.log" > "$keep/census.tsv"
+  fi
   rm -f "$trace"
-  parse=$(node --max-old-space-size=12000 "$MEASURE/undeclared.mjs" "$out" --per-module \
+  parse=$(node --max-old-space-size=12000 "$MEASURE/undeclared.mjs" "$out" --per-module --module-dump "$pairs" \
     | head -1 | sed -n 's/.*"unparsedChunks":\([0-9]*\).*/\1/p')
   consts=$(node --max-old-space-size=12000 "$MEASURE/const_assign.mjs" "$out" \
     | sed -n 's/.*"constsWritten":\([0-9]*\).*/\1/p')
   raw=$(grep -c 'Generator functions may not be called on executing generators' "$out")
   enum=$(grep -c '__forInKeys(' "$out")
   enum_max=${enum_max:-0}
-  rm -f "$out"
+  if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
+  [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
+  [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
+  rm -f "$pairs"
   if [ -z "$parse" ] || [ -z "$consts" ]; then
     printf 'FAIL %s: could not measure\n' "$label" > "$res"
     : > "$WORK/$n.fail"
     return
   fi
   status=OK
+  names="$(bash "$ROOT/scripts/build/undeclared_names.sh" check "$label" "$ROOT/target/ratchets/$label.undeclared.tsv")" || status=FAIL
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ]; then
     status=FAIL
-    : > "$WORK/$n.fail"
   fi
+  [ "$status" = FAIL ] && : > "$WORK/$n.fail"
   {
     printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s)\n' \
       "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max"
     if [ "$status" = OK ] && { [ "$parse" -lt "$parse_max" ] || [ "$consts" -lt "$consts_max" ] || [ "$raw" -lt "$raw_max" ] || [ "$lost" -lt "$lost_max" ] || [ "$enum" -lt "$enum_max" ]; }; then
       printf '     below the ceiling: lower it in %s\n' "$BASELINE"
     fi
+    [ -n "$names" ] && printf '%s\n' "$names"
   } > "$res"
+  [ -n "$keep" ] && cp "$res" "$keep/ratchet.txt"
 }
 
 n=0
@@ -109,7 +143,7 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
     wait -n
     running=$((running-1))
   fi
-  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" &
+  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" "$size" &
   running=$((running+1))
 done < "$BASELINE"
 wait
