@@ -21,12 +21,11 @@ Last updated 2026-12-23, `feat/s3` at `f653baf`.
 - **A new undeclared name counts, even when the total falls.** A fix that removes some names
   and adds others is a trade. Read the added names before merging (`wip/parent-cycles`'s first
   round removed some and added `c32` and `c02`).
-- **Being built on `wip/gate-tooling`:**
-  - a per-name undeclared gate (a committed baseline of undeclared names per module and
-    bundle, where a new name fails unless it is accepted);
-  - `snapshot.sh`, which records outputs, undeclared lists and copy counts per `feat/s3`
-    commit;
-  - a quick tier (a fixed sample of bundle functions decompiled one by one, in minutes).
+- **The gate tooling** (docs/GATES.md): the per-name undeclared check runs in every ratchet
+  (`scripts/build/undeclared_names.sh check|lower|accept`); `snapshot.sh` records a `feat/s3`
+  baseline (latest: `C:/src/hd-snapshots/52e0d88239ba`, same decompiler code as `f653baf`);
+  `compare_snapshot.sh` diffs a branch against it; `gates.sh --sample` checks 14 sample
+  modules. Large runs take the lock in `scripts/measure/large_lock.sh`.
 
   Until they land, the rules above are kept by hand.
 
@@ -37,8 +36,7 @@ through A3 step 5 (shared bodies by identity). That step's 5b was never finished
 started ahead of it. BINDING_MODEL.md option (c) steps 1–3 finish it, so they come before the
 rest of B3.
 
-1. **In flight:** `wip/gate-tooling` (the per-name undeclared gate, `snapshot.sh`, the quick
-   tier). `wip/parent-cycles` is parked (`66baf57`, WIP): rebase what is left of it onto step 3
+1. **Done:** the gate tooling (merged 2026-12-23). `wip/parent-cycles` is parked (`66baf57`, WIP): rebase what is left of it onto step 3
    below and re-measure.
 2. **BINDING_MODEL.md §5 steps 1–3:**
    - the log-only census of `x = x` drops between different identities;
@@ -93,7 +91,7 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Functions creating each other: placing the one outside creator, then naming the shared body against that creator's scope | [PARENT_CYCLES_PLAN.md](03_analysis/closure_model/PARENT_CYCLES_PLAN.md) §7 | parked, `wip/parent-cycles` (`66baf57`, WIP, not for merge): waits on BINDING_MODEL.md §5 step 3 (A3 step 5b) | as of `66baf57` against `f653baf`: CoachRX undeclared 1,477 → 1,472 (no new names), Expensify 11,100 → 11,095 with `commandName` ×2 new (from the W16g change); Discord not measured. `inlined_retry_stall` on KNOWN: the retry copy's stall timer keeps `start`'s name (5b), and the retry rereads attempt 1 (B2's call-the-original would fix it). |
-| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | adopted 2026-12-23: option (c); step 1 (log-only census of `x = x` drops by identity) waits on wip/gate-tooling | none |
+| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | adopted 2026-12-23: option (c); step 1 (log-only census of `x = x` drops by identity) in progress | none |
 | Shared bodies by identity: the rest of 5b (`separate_copy_names`, the rename half of `shared_body_variants`) | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A3 step 5b | open | I1 at codegen, as of 2026-12-20: Equinox 45, CoachRX 233 39, Expensify 53 |
 | Unplaced captures after W6 | IDENTITY_PLAN.md A3 step 5c, second round | open | as of 2026-12-21: Equinox 397 / CoachRX 129 / Expensify 242 |
 | … `closure_unknown_N` (environments in a parent's slots 0 and 1) | IDENTITY_PLAN.md 5c; INLINED_HELPERS_PLAN.md B3 | open | CoachRX 114, as of 2026-12-21 |
@@ -146,7 +144,7 @@ table in [README.md](README.md) § The lineage.
 
 | Item | Where | State |
 |---|---|---|
-| Per-name undeclared gate, `snapshot.sh`, the quick tier | `wip/gate-tooling` | in progress |
+| Per-name undeclared gate, `snapshot.sh`, compare, sample modules | docs/GATES.md | done 2026-12-23; a quick tier for Discord/Expensify isn't possible (whole-program analysis is 50 of Discord's 58 minutes) |
 
 ## Done, most recent first
 

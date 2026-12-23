@@ -35,8 +35,11 @@ module `orphan`.
 
 ## Snapshots
 
-After each merge to `feat/s3`, run `bash scripts/measure/snapshot.sh feat-s3` on the
-merged tree. It keeps, per bundle, the output, the undeclared pairs, the B2 copy
+After each merge to `feat/s3` that changes decompiler code (not docs or scripts), run
+`bash scripts/measure/snapshot.sh feat-s3` on the merged tree. It takes about 80 minutes, so
+when several branches merge together, take one snapshot after the last of them. On a branch,
+use the env fixtures and the normal gate with `--sample` (about 20 minutes), and run the large
+bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the undeclared pairs, the B2 copy
 census (copies called in all and per original) and the ratchet line, under
 `$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
 `C:/src/hd-snapshots` here), and points `feat-s3.latest` at it.
