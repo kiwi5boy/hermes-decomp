@@ -1222,7 +1222,10 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   map is keyed per creation site (A2c1's key), so a copy that creates itself maps its inner
   site onto itself and the outer sites onto their copies. Acceptance adds `inlined_recursive`
   (KNOWN today) passing and SC2's jQuery-shape round-trip snippet on v96 and v98.
-  **Done in part (2026-12-20).** What was left above the end of naming after 5a2 was in
+  **Done in part (2026-12-20); open (2026-12-23):** `separate_copy_names` and the rename half of
+  `shared_body_variants` are still there, so each copy is still named against one creator and
+  renamed for the others (the source of `item10010`, and of `c32`/`c02` on `wip/parent-cycles`);
+  SC2b and SC3 are open. BINDING_MODEL.md §5 step 3 closes it. What was left above the end of naming after 5a2 was in
   copies whose slot the body's own variable already spelled: blur's copy reads the creator's
   slot `rounded`, and the body (named against the other creator) has a parameter `rounded`,
   so the copy read an undeclared `rounded1_2`. A copy now moves a family member's parameter
