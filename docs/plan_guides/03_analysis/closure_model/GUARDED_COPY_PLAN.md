@@ -1,8 +1,8 @@
 # A copy whose scope is created inside the `if` its fill guards
 
-INLINED_HELPERS_PLAN.md B2 calls 185 of Discord's 186 `dispatchOrResetSocket` copies.
-This is the one left, written up on its own: what B2 sees, why it refuses, a fix, and the
-fixture that reproduces it.
+Status: **done (2026-12-22).** INLINED_HELPERS_PLAN.md B2 called 185 of Discord's 186
+`dispatchOrResetSocket` copies. This is the one that was left: what B2 saw, why it refused,
+the fix (`plan_guarded` in `call_originals.rs`), and its fixture. Results at the end.
 
 ## The case
 
@@ -88,10 +88,23 @@ local, the common guard before a dispatch.
 `crates/hbc-decomp/tests/fixtures/env/inlined_guarded_copy.js`: `send(action)` pushes a
 closure reading `action`, and `ready` calls it as `if (null != a) send(a)` with `a` a
 local, and as `send({ … })` inside a second `if`. Both copies are inlined; `send` survives
-through `globalThis.keep`. At v98 and v99 B2 calls the second copy and refuses the first
-for the reason above (`--log planb=trace`: "B2 F1 send in F0: differs from the
-original", the same shape as Discord's). The decompiled program prints what the bytecode
-prints (`2 2 picked,token,kept`), so the fixture passes today; it guards the fix's output.
+through `globalThis.keep`. Before the fix, at v98 and v99, B2 called the second copy and
+refused the first for the reason above (`--log planb=trace`: "B2 F1 send in F0: differs
+from the original", the same shape as Discord's). The decompiled program printed what the
+bytecode prints (`2 2 picked,token,kept`) before and after; the fixture guards the output.
 
-`call_originals` has the unit test `a_copy_guarded_by_its_filled_local_is_not_yet_called`,
-which asserts the refusal: it fails when the fix lands, to be turned around then.
+`call_originals` has the unit test
+`a_copy_guarded_by_its_filled_local_is_called_in_the_branch`: it asserted the refusal
+first, then the edit (the definition and the test stay, unslotted; the call is the
+then-branch), and that an `if` with an else branch is still refused.
+
+## Results
+
+- The fixture: `original F1 send, 4 of 4 copies called` at v98 and v99 (2 of 4 before),
+  printing `const pickResult = obj.pick(obj); if (null != pickResult) { send(pickResult); }`.
+- Discord: `dispatchOrResetSocket` 186 of 186; 344 copies called in all, against 339 at
+  the build before cb69934 (one of the five is CoachRX's `flushValue` fix in cb69934, seen
+  in Discord too). Undeclared unchanged (2,489, the same names). The handler prints
+  `if (null != pinotReadyAction) { dispatchOrResetSocket2(pinotReadyAction); }`.
+- CoachRX 2.1.233: 33 copies called, output byte-identical to cb69934.
+- Gate and the Expensify and Discord ratchets pass.
