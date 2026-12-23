@@ -1,5 +1,9 @@
 # Later fixes: staged plan
 
+> **Current state and latest numbers: [STATUS.md](../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 Status: planned 2026-11-02. Item 1 and L1 done, L2 closed, 2026-11-03. This covers what is left after the loop header fixes and
 `for_of_nested_for` (see `scripts/build/roundtrip_known_failures.tsv`). Measurements are from the build at 6f3705d.
 
