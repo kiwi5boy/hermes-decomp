@@ -21,8 +21,9 @@
 // block, or reading a scope the copy does not read the same way (B2c).
 
 use super::inlined_slices::{
-    binding_writes, body_is_stretch, find_slice_on, has_effect, is_constant_literal, is_loop, key,
-    reads_of, region, scopes_per_creator, writes_of, Creations, Part, Slice,
+    binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
+    is_loop, key, reads_of, region, region_on, scopes_per_creator, writes_of, Creations, Part,
+    Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -834,6 +835,8 @@ fn running_args_hold(
 struct Edit {
     at: usize,
     removed: Vec<usize>,
+    // The statements the call takes the place of, less the one it stands in.
+    taken: usize,
     last: usize,
     call: Statement,
     // Statements rewritten in place: an argument the caller goes on building
@@ -947,7 +950,162 @@ fn plan_copy(
     orig: &Original,
     slot_writes: &mut dyn FnMut(&str) -> usize,
 ) -> Result<Edit, &'static str> {
-    let slice = find_slice_on(body, owner, on)?;
+    match plan_copy_in(body, body, on, owner, orig, slot_writes) {
+        Err(why) => match plan_guarded(body, on, owner, orig, slot_writes) {
+            Some(Ok(e)) => Ok(e),
+            Some(Err(guarded)) => {
+                log::trace!(target: "planb", "B2 guarded copy: {guarded}");
+                Err(why)
+            }
+            None => Err(why),
+        },
+        ok => ok,
+    }
+}
+
+// Sets the slot of the scope `owner` off every variable: a fill merged with
+// the local of its name stays as that local (GUARDED_COPY_PLAN.md).
+struct Unslot(u32);
+
+impl MutVisitor for Unslot {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            if v.slot.is_some_and(|s| s.owner == self.0) {
+                v.slot = None;
+            }
+        }
+        self.walk_expression(e);
+    }
+    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            if v.slot.is_some_and(|s| s.owner == self.0) {
+                v.slot = None;
+            }
+        }
+        self.walk_assign_target(t);
+    }
+}
+
+// A copy whose scope is created inside the `if` its fill guards
+// (GUARDED_COPY_PLAN.md, Discord's `pinotReadyAction`): W6 names the slot
+// after the local it is filled from and W13 merges the two, so the slot's
+// write is the local's definition before the `if`, and the stretch is that
+// definition and the whole `if`. The copy is the then-branch, with its fill
+// given from the local: planned on `[slot = local, ...then]`, the call goes
+// in the then-branch, and the definition and the test stay, as the local.
+// None when the stretch is not of that shape.
+fn plan_guarded(
+    body: &[Statement],
+    on: &Creations<'_>,
+    owner: u32,
+    orig: &Original,
+    slot_writes: &mut dyn FnMut(&str) -> usize,
+) -> Option<Result<Edit, &'static str>> {
+    let (_, stretch) = region_on(body, owner, on)?;
+    let (
+        Statement::If {
+            condition,
+            then_body,
+            else_body,
+        },
+        fills,
+    ) = stretch.split_last()?
+    else {
+        return None;
+    };
+    if !else_body.is_empty() || fills.is_empty() || !then_body.iter().any(|s| creates_on(s, on)) {
+        return None;
+    }
+    let mut filled: Vec<Var> = Vec::new();
+    for s in fills {
+        match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                ..
+            } if v.slot.is_some_and(|k| k.owner == owner) => filled.push(v.clone()),
+            _ => return None,
+        }
+    }
+    // The test reads nothing of the scope but the filled slots.
+    let mut slots = SlotReads(owner, BTreeSet::new(), false);
+    slots.visit_expression(condition);
+    if slots
+        .1
+        .iter()
+        .any(|k| !filled.iter().any(|v| v.slot.is_some_and(|s| s.slot == *k)))
+    {
+        return Some(Err("the test reads another slot of the copy's scope"));
+    }
+    let n = filled.len();
+    let mut list: Vec<Statement> = filled
+        .iter()
+        .map(|v| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v.clone())),
+            value: Expression::Value(Value::Binding(Binding::Variable(Var {
+                name: v.name.clone(),
+                slot: None,
+                local: v.local,
+            }))),
+        })
+        .collect();
+    list.extend(then_body.iter().cloned());
+    let inner = match plan_copy_in(body, &list, on, owner, orig, slot_writes) {
+        Ok(e) => e,
+        Err(why) => return Some(Err(why)),
+    };
+    if inner.last < n
+        || (0..n).any(|i| !inner.removed.contains(&i))
+        || inner.replaced.keys().any(|&i| i < n)
+    {
+        return Some(Err("a guarded copy keeps its fill"));
+    }
+    let removed: HashSet<usize> = inner.removed.iter().copied().collect();
+    let mut then = Vec::with_capacity(list.len());
+    for (i, s) in list.into_iter().enumerate().skip(n) {
+        if i == inner.last {
+            then.push(inner.call.clone());
+        } else if let Some(r) = inner.replaced.get(&i) {
+            then.push(r.clone());
+        } else if !removed.contains(&i) {
+            then.push(s);
+        }
+    }
+    let mut condition = condition.clone();
+    Unslot(owner).visit_expression(&mut condition);
+    let replaced = fills
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let mut s = s.clone();
+            Unslot(owner).visit_statement(&mut s);
+            (i, s)
+        })
+        .collect();
+    Some(Ok(Edit {
+        at: stretch.as_ptr() as usize,
+        removed: Vec::new(),
+        taken: inner.taken.saturating_sub(n),
+        last: n,
+        call: Statement::If {
+            condition,
+            then_body: then,
+            else_body: Vec::new(),
+        },
+        replaced,
+    }))
+}
+
+// Plans the copy on `list`, a statement list of `body` or one standing for
+// it; `body` is the creator's whole body, for what reads a local.
+fn plan_copy_in(
+    body: &[Statement],
+    list: &[Statement],
+    on: &Creations<'_>,
+    owner: u32,
+    orig: &Original,
+    slot_writes: &mut dyn FnMut(&str) -> usize,
+) -> Result<Edit, &'static str> {
+    let slice = find_slice_on(list, owner, on)?;
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),
         None => Want::Effect,
@@ -1154,6 +1312,7 @@ fn plan_copy(
     }
     Ok(Edit {
         at: slice.stmts.as_ptr() as usize,
+        taken: removed.len() - 1,
         removed,
         last: f.last,
         call,
@@ -1392,7 +1551,7 @@ pub fn call_surviving_originals(
             };
             match edit {
                 Ok(e) => {
-                    let removed = e.removed.len() - 1;
+                    let removed = e.taken;
                     let mut e = Some(e);
                     let saved = all_ir[&g].clone();
                     apply(all_ir.get_mut(&g).unwrap(), &mut e);
@@ -2050,6 +2209,68 @@ mod tests {
             ],
         );
         assert!(plan(&all_ir).is_ok());
+    }
+
+    // Discord's `pinotReadyAction` (GUARDED_COPY_PLAN.md): the copy's scope is
+    // created inside `if (null != a)`, but its first slot is the local `a`
+    // itself, named like the slot and merged with it before the `if`.
+    fn guarded_copy() -> BTreeMap<u32, Vec<Statement>> {
+        let mut a = Var::from("a");
+        a.slot = Some(SlotRef { owner: 50, slot: 0 });
+        program(vec![
+            assign(a.clone(), call(read("pick"), vec![])),
+            Statement::If {
+                condition: Expression::Unary {
+                    op: UnaryOp::Not,
+                    operand: Box::new(Expression::Binary {
+                        op: BinaryOp::Eq,
+                        left: Box::new(Expression::Value(Value::Constant(Constant::Null))),
+                        right: Box::new(Expression::Value(Value::Binding(Binding::Variable(a)))),
+                    }),
+                },
+                then_body: vec![
+                    assign(slot(50, 1), int(10)),
+                    Statement::Return(Some(create(9, 3))),
+                ],
+                else_body: vec![],
+            },
+        ])
+    }
+
+    // The copy is the then-branch with the local as its first argument: the
+    // definition and the test stay, as the local, and the call goes in the
+    // branch.
+    #[test]
+    fn a_copy_guarded_by_its_filled_local_is_called_in_the_branch() {
+        let mut all_ir = guarded_copy();
+        let mut e = Some(plan(&all_ir).unwrap());
+        apply(all_ir.get_mut(&2).unwrap(), &mut e);
+        assert!(e.is_none());
+        assert_eq!(
+            all_ir[&2],
+            vec![
+                assign(Var::from("a"), call(read("pick"), vec![])),
+                Statement::If {
+                    condition: Expression::Unary {
+                        op: UnaryOp::Not,
+                        operand: Box::new(Expression::Binary {
+                            op: BinaryOp::Eq,
+                            left: Box::new(Expression::Value(Value::Constant(Constant::Null))),
+                            right: Box::new(read("a")),
+                        }),
+                    },
+                    then_body: vec![Statement::Return(Some(the_call(vec![read("a"), int(10)])))],
+                    else_body: vec![],
+                },
+            ]
+        );
+        assert!(!all_ir[&2].iter().any(|s| reads_scope_stmt(s, 50)));
+        // An else branch, or a test reading another slot, is no such copy.
+        let mut all_ir = guarded_copy();
+        if let Statement::If { else_body, .. } = &mut all_ir.get_mut(&2).unwrap()[1] {
+            else_body.push(Statement::Expr(call(read("other"), vec![])));
+        }
+        assert_eq!(plan(&all_ir).err(), Some("differs from the original"));
     }
 
     // A copy that does something the original does not is no call.

@@ -495,7 +495,7 @@ impl<'a> Creations<'a> {
     }
 }
 
-fn creates_on(s: &Statement, on: &Creations) -> bool {
+pub(crate) fn creates_on(s: &Statement, on: &Creations) -> bool {
     struct C<'c, 'f>(&'c Creations<'f>, bool);
     impl<'a> Visitor<'a> for C<'_, '_> {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -518,7 +518,7 @@ fn hit_on(s: &Statement, owner: u32, on: &Creations) -> bool {
 // `region`, counting only this site's creations.
 // The stretch, and the statements before it in its list.
 #[allow(clippy::type_complexity)]
-fn region_on<'a>(
+pub(crate) fn region_on<'a>(
     list: &'a [Statement],
     owner: u32,
     on: &Creations,

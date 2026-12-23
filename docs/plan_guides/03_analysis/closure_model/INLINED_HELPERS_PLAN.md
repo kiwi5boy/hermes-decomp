@@ -385,6 +385,8 @@ Discord: `dispatchOrResetSocket` is called at 185 of its 186 copies, 339 copies 
 per-module undeclared 11,174 -> 11,169; CoachRX 32 -> 33 copies, 1,501 -> 1,493. **Left:** the
 `pinot` copy, whose scope Hermes creates inside `if (null != …)` while its fill sits before the
 `if`; calling it needs B2 to localize the fill and work on the `if`'s own list.
+**Called since (GUARDED_COPY_PLAN.md):** B2 plans such a copy on the then-branch with its fill
+given from the local, so `dispatchOrResetSocket` is called at all 186 of its copies.
 
 ### B3 — Synthesize the helper (medium to large)
 
