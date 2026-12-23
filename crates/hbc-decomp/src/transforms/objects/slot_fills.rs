@@ -627,6 +627,35 @@ fn record_defs(stmt: &Statement, regs: &mut Vec<u32>, vars: &mut Vec<String>) {
             ..
         } => vars.push(n.name.clone()),
         Statement::Let { name, .. } => vars.push(name.name.clone()),
+        // `({ a: obj.x, threads } = arg0)` binds `threads`: a later fill reading
+        // it cannot move above it (Discord FORUM_UNREADS read `threads` before
+        // the destructuring set it).
+        Statement::Assign { target, .. } => destructured_bindings(target, regs, vars),
+        _ => {}
+    }
+}
+
+// The registers and variables a destructuring target binds.
+fn destructured_bindings(target: &AssignTarget, regs: &mut Vec<u32>, vars: &mut Vec<String>) {
+    let mut one = |t: &AssignTarget| match t {
+        AssignTarget::Binding(Binding::Register(r)) => regs.push(*r),
+        AssignTarget::Binding(Binding::Variable(n)) => vars.push(n.name.clone()),
+        _ => destructured_bindings(t, regs, vars),
+    };
+    match target {
+        AssignTarget::DestructuringArray(items) => {
+            items.iter().flatten().for_each(|(slot, _)| one(slot))
+        }
+        AssignTarget::DestructuringArrayRest { elements, rest } => {
+            elements.iter().flatten().for_each(|(slot, _)| one(slot));
+            one(rest);
+        }
+        AssignTarget::DestructuringObject(props) => props.iter().for_each(|(_, slot, _)| one(slot)),
+        AssignTarget::DestructuringObjectRest { properties, rest } => {
+            properties.iter().for_each(|(_, slot, _)| one(slot));
+            one(rest);
+        }
+        AssignTarget::Rest(inner) => one(inner),
         _ => {}
     }
 }
@@ -720,7 +749,12 @@ fn target_uses_var(target: &AssignTarget, name: &str) -> bool {
         AssignTarget::Index { object, key } => {
             expr_uses_var(object, name) || expr_uses_var(key, name)
         }
-        _ => false,
+        // A destructuring slot can store into the object: `({ a: obj.x } = v)`.
+        _ => {
+            let mut hit = false;
+            crate::ir::for_each_target_expression(target, &mut |e| hit |= expr_uses_var(e, name));
+            hit
+        }
     }
 }
 

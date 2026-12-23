@@ -8,6 +8,10 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>) {
     while i < stmts.len() {
         // Look for start of a sequence
         if let Some((obj_expr, prop, target)) = extract_property_access(&stmts[i]) {
+            if fills_placeholder(&stmts[..i], &target) {
+                i += 1;
+                continue;
+            }
             // Check if obj_expr is simple (register/variable) to avoid side effects
             if !obj_expr.is_simple() {
                 i += 1;
@@ -48,7 +52,9 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>) {
 
                 if let Some((next_obj, next_prop, next_target)) = extract_property_access(&stmts[j])
                 {
-                    if exprs_equal(&obj_expr, &next_obj) {
+                    if exprs_equal(&obj_expr, &next_obj)
+                        && !fills_placeholder(&stmts[..j], &next_target)
+                    {
                         properties.push((next_prop, next_target, None));
                         j += 1;
                         continue;
@@ -152,6 +158,46 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>) {
         }
         i += 1;
     }
+}
+
+// Whether `target` is `obj.key` filling a placeholder of the literal `obj` was
+// last given in `before`: `obj = { channelId: null, ... }; obj.channelId = v.x`.
+// That store completes the literal, and the object fold takes it; made a
+// destructuring slot (`({ channel_id: obj.channelId, threads } = v)`) it is
+// lost to the fold, and the copy of an inlined helper no longer matches its
+// original (Discord FORUM_UNREADS).
+fn fills_placeholder(before: &[Statement], target: &AssignTarget) -> bool {
+    let AssignTarget::Member { object, property } = target else {
+        return false;
+    };
+    let Expression::Value(crate::ir::Value::Binding(b)) = object else {
+        return false;
+    };
+    for s in before.iter().rev() {
+        let Statement::Assign {
+            target: AssignTarget::Binding(w),
+            value,
+        } = s
+        else {
+            continue;
+        };
+        if w != b {
+            continue;
+        }
+        let Expression::Object { properties } = value else {
+            return false;
+        };
+        return properties.iter().any(|p| {
+            matches!(&p.key, PropertyKey::Ident(k) | PropertyKey::String(k) if k == property)
+                && matches!(
+                    p.value,
+                    Expression::Value(crate::ir::Value::Constant(
+                        crate::ir::Constant::Null | crate::ir::Constant::Undefined
+                    ))
+                )
+        });
+    }
+    false
 }
 
 // The global object, however it is spelled, should never be destructured.

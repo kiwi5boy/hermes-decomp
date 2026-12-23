@@ -516,7 +516,13 @@ fn hit_on(s: &Statement, owner: u32, on: &Creations) -> bool {
 }
 
 // `region`, counting only this site's creations.
-fn region_on<'a>(list: &'a [Statement], owner: u32, on: &Creations) -> Option<&'a [Statement]> {
+// The stretch, and the statements before it in its list.
+#[allow(clippy::type_complexity)]
+fn region_on<'a>(
+    list: &'a [Statement],
+    owner: u32,
+    on: &Creations,
+) -> Option<(&'a [Statement], &'a [Statement])> {
     let hits: Vec<usize> = (0..list.len())
         .filter(|&i| hit_on(&list[i], owner, on))
         .collect();
@@ -529,7 +535,7 @@ fn region_on<'a>(list: &'a [Statement], owner: u32, on: &Creations) -> Option<&'
             return Some(inner);
         }
     }
-    Some(&list[first..=last])
+    Some((&list[..first], &list[first..=last]))
 }
 
 // Per statement of the stretch: Some(true) touching the scope or creating
@@ -591,7 +597,11 @@ pub(crate) fn has_effect(s: &Statement) -> bool {
 // The statements of the stretch outside the slice: each stepped over, or the
 // reason the slice is left. Reading what the slice writes is the output
 // check's (`extra_output`), not this.
-fn step_over(stretch: &[Statement], part: &[Option<bool>]) -> Result<(), &'static str> {
+fn step_over(
+    before: &[Statement],
+    stretch: &[Statement],
+    part: &[Option<bool>],
+) -> Result<(), &'static str> {
     let mut reads: HashSet<String> = HashSet::new();
     let mut writes: HashSet<String> = HashSet::new();
     for (s, p) in stretch.iter().zip(part) {
@@ -611,7 +621,8 @@ fn step_over(stretch: &[Statement], part: &[Option<bool>]) -> Result<(), &'stati
         }
         if writes_of(s)
             .iter()
-            .any(|n| reads.contains(n) || writes.contains(n))
+            .filter(|n| reads.contains(*n) || writes.contains(*n))
+            .any(|n| !store_into_fresh(before, stretch, part, i, n, &writes))
         {
             return Err("a statement between writes what the slice uses");
         }
@@ -622,6 +633,163 @@ fn step_over(stretch: &[Statement], part: &[Option<bool>]) -> Result<(), &'stati
         }
     }
     Ok(())
+}
+
+// Whether the statement between at `i` only stores into the object `n` holds,
+// where no part of the slice can see the change wherever it is computed:
+//
+//   obj = { id: a.id, userIgnored: null };     // fresh, before the stretch
+//   s0 = { type: "RELATIONSHIP_ADD", relationship: obj };   // the slice
+//   tmp = a.user_ignored || false;             // between
+//   obj.userIgnored = tmp;                     // between: a store into `obj`
+//   ...dispatch(s0)
+//
+// The slice puts the reference into a literal and nothing more, so built
+// after the store (as the call to the original builds it) it holds the same
+// object. That holds when `n` was last given a fresh object or array literal
+// and is read nowhere since but as such a value in a slice statement before
+// `i`, and those statements run nothing and read no property of a binding
+// the stretch writes before `i` (which could hold `obj`).
+fn store_into_fresh(
+    before: &[Statement],
+    stretch: &[Statement],
+    part: &[Option<bool>],
+    i: usize,
+    n: &str,
+    slice_writes: &HashSet<String>,
+) -> bool {
+    if slice_writes.contains(n) || binding_writes(&stretch[i]).contains(n) {
+        return false;
+    }
+    let Some(def) = before.iter().rposition(|s| writes_of(s).contains(n)) else {
+        return false;
+    };
+    let fresh = match &before[def] {
+        Statement::Let { name, value, .. } => key(name) == n && is_literal_value(value),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        } => key(v) == n && is_literal_value(value),
+        _ => false,
+    };
+    if !fresh || before[def + 1..].iter().any(|s| mentions(s, n)) {
+        return false;
+    }
+    let mut written_before: HashSet<String> = HashSet::new();
+    for (k, s) in stretch[..i].iter().enumerate() {
+        if part[k].is_some() {
+            if has_effect(s)
+                || !only_as_literal_value(s, n)
+                || reads_property_of(s, &written_before)
+            {
+                return false;
+            }
+        } else if !binding_writes(s).is_empty() && mentions(s, n) {
+            return false;
+        } else if mentions(s, n) && !binding_writes(s).contains(n) {
+            // A store into it, like the one at `i`.
+            if !matches!(s, Statement::Assign { target: AssignTarget::Member { .. }, value } if !mentions_expr(value, n))
+            {
+                return false;
+            }
+        }
+        written_before.extend(writes_of(s));
+    }
+    true
+}
+
+fn is_literal_value(e: &Expression) -> bool {
+    matches!(e, Expression::Object { .. } | Expression::Array { .. })
+}
+
+// The variables a statement binds, leaving out the objects it stores into.
+pub(crate) fn binding_writes(s: &Statement) -> HashSet<String> {
+    struct W(HashSet<String>);
+    impl<'a> Visitor<'a> for W {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.0.insert(key(name));
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.insert(key(v));
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(HashSet::new());
+    w.visit_statement(s);
+    w.0
+}
+
+fn mentions(s: &Statement, n: &str) -> bool {
+    reads_of(s).contains(n) || writes_of(s).contains(n)
+}
+
+fn mentions_expr(e: &Expression, n: &str) -> bool {
+    struct R<'n>(&'n str, bool);
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.1 |= key(v) == self.0;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(n, false);
+    r.visit_expression(e);
+    r.1
+}
+
+// Every read of `n` in `s` is a property value of an object literal or an
+// element of an array literal.
+fn only_as_literal_value(s: &Statement, n: &str) -> bool {
+    struct R<'n> {
+        n: &'n str,
+        all: usize,
+        held: usize,
+    }
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            let is_n = |x: &Expression| matches!(x, Expression::Value(Value::Binding(Binding::Variable(v))) if key(v) == self.n);
+            match e {
+                Expression::Value(Value::Binding(Binding::Variable(v))) if key(v) == self.n => {
+                    self.all += 1
+                }
+                Expression::Object { properties } => {
+                    self.held += properties.iter().filter(|p| is_n(&p.value)).count()
+                }
+                Expression::Array { elements } => {
+                    self.held += elements.iter().flatten().filter(|x| is_n(x)).count()
+                }
+                _ => {}
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R { n, all: 0, held: 0 };
+    r.visit_statement(s);
+    r.all == r.held
+}
+
+// Whether `s` reads a property of one of `names`.
+fn reads_property_of(s: &Statement, names: &HashSet<String>) -> bool {
+    struct R<'n>(&'n HashSet<String>, bool);
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Member { object, .. } = e {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = &**object {
+                    self.1 |= self.0.contains(&key(v));
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(names, false);
+    r.visit_statement(s);
+    r.1
 }
 
 // The variable the slice's last statement assigns, if any: its result, which
@@ -877,12 +1045,12 @@ pub(crate) fn find_slice_on<'a>(
     owner: u32,
     on: &Creations,
 ) -> Result<Slice<'a>, &'static str> {
-    let stretch = region_on(body, owner, on).ok_or("no statement touches the scope")?;
+    let (before, stretch) = region_on(body, owner, on).ok_or("no statement touches the scope")?;
     if !stretch.iter().any(|s| creates_on(s, on)) {
         return Err("no creation of the closures in the stretch");
     }
     let part = membership(stretch, owner, on);
-    if let Err(why) = step_over(stretch, &part) {
+    if let Err(why) = step_over(before, stretch, &part) {
         if log::log_enabled!(target: "planb", log::Level::Trace) {
             let foreign: Vec<String> = stretch
                 .iter()

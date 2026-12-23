@@ -136,6 +136,44 @@ mod tests {
         }
     }
 
+    // `obj = { a: null }; obj.a = v.a; t = v.b`: the first store fills the
+    // literal's placeholder and is the object fold's, not a destructuring
+    // slot.
+    #[test]
+    fn a_store_filling_a_placeholder_is_no_destructuring_slot() {
+        let var =
+            |n: &str| Expression::Value(Value::Binding(crate::ir::Binding::Variable(n.into())));
+        let get = |p: &str| Expression::Member {
+            object: Box::new(var("v")),
+            property: PropertyKey::Ident(p.into()),
+            optional: false,
+        };
+        let stmts = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(crate::ir::Binding::Variable("obj".into())),
+                value: Expression::Object {
+                    properties: vec![crate::ir::ObjectProperty {
+                        key: PropertyKey::Ident("a".into()),
+                        value: Expression::Value(Value::Constant(Constant::Null)),
+                    }],
+                },
+            },
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("obj"),
+                    property: "a".into(),
+                },
+                value: get("a"),
+            },
+            Statement::Assign {
+                target: AssignTarget::Binding(crate::ir::Binding::Variable("t".into())),
+                value: get("b"),
+            },
+        ];
+        let result = detect_destructuring(stmts.clone());
+        assert_eq!(result, stmts);
+    }
+
     #[test]
     fn test_array_destructuring_detection() {
         // r1 = arr[0]; r2 = arr[1]; r3 = arr[2];
