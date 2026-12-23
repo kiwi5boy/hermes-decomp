@@ -16,6 +16,17 @@ resolution), `closure` (closure slot naming), `pipeline` (stage timings). Narrow
 targets: `slotname`, `renames`, `decl`, `hoist`, `ipa`, `cascade`, `depmap`, `genlift`,
 `supers`.
 
+`timing` profiles the analysis. `--log timing=debug` prints `[timing] <pass>: <secs>` for each
+pass, from W1 to codegen, and then a summary sorted by time with each pass's share of the run.
+Parts of a slow pass, written `W16g/ …`, are listed under it but not added to the total.
+`--log timing=trace` also records each function's time in the per-function passes (W13, W16,
+W16a2, W16a3) and logs the 20 slowest per pass. With the log off, the timers cost two clock reads
+a pass. A one-off profile of a bundle:
+
+```bash
+hermes-decomp decompile app.hbc --no-cache -o out.js --log timing=debug 2> timing.log
+```
+
 The `cascade` subcommands take only `--format-version`; `create` and `asm-check` take none of
 the three.
 

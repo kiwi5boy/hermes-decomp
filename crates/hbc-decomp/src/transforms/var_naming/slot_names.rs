@@ -127,7 +127,10 @@ pub fn sync_slot_names(
     ctx: &mut ClosureContext,
     params: &BTreeMap<u32, Vec<Option<String>>>,
 ) -> usize {
+    use crate::pipeline::timing;
+    let tt = timing::start("W11c/ spellings");
     let sp = spellings(all_ir, ctx);
+    tt.end();
     let mut renames: Vec<(SlotRef, String)> = Vec::new();
     for (slot, names) in &sp.all {
         if names.len() < 2 {
@@ -142,7 +145,11 @@ pub fn sync_slot_names(
             renames.push((*slot, n.clone()));
         }
     }
+    let tt = timing::start("W11c/ rename slots");
     let mut done = rename_slots(all_ir, ctx, &renames, params);
+    tt.end();
+    let tt = timing::start("W11c/ move the reader's own variables");
+    let mut fresh_walks = 0usize;
     // Refused where the reader's own variable holds the name, and that name is
     // a placeholder: the variable is the one to move, to a fresh name, and the
     // slot takes the name after all. Kept apart, the capture stayed
@@ -176,16 +183,27 @@ pub fn sync_slot_names(
         for other in others.into_iter().flatten() {
             match other {
                 Identity::Local(l) => {
+                    fresh_walks += 1;
                     moved += crate::analysis::closure::rename::rename_local(all_ir, l, &fresh);
                 }
                 Identity::Slot(t) => {
+                    fresh_walks += 1;
                     moved += rename_slots(all_ir, ctx, &[(t, fresh.clone())], params).refs;
                 }
             }
         }
         retry.push((slot, name.clone()));
     }
+    tt.end();
+    log::debug!(
+        target: "timing",
+        "[timing] W11c: {} renames, {} refused, {fresh_walks} whole-program walks moving the reader's own",
+        wanted.len(),
+        retry.len() + kept
+    );
+    let tt = timing::start("W11c/ rename slots again");
     let again = rename_slots(all_ir, ctx, &retry, params);
+    tt.end();
     log::debug!(
         target: "slots",
         "capture sync by identity: {} slots ({} references), refused {}; {} after moving {} references of the reader's own",

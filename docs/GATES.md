@@ -69,6 +69,14 @@ targets when the fix lands. On its own:
 bash scripts/measure/sample_check.sh <label> <out.js> [<ref.js>] [--save <dir>]
 ```
 
+## Where the time goes
+
+`--log timing=debug` gives each pass's time and its share of the run (docs/USAGE.md). On
+CoachRX 233 (`b302114`) three passes take two thirds of the run, and each one repeats a walk
+over the whole program once per item. That is why Discord, with 3.3 times the functions and
+5.8 times the bytecode, takes far more than 5.8 times as long. Details are in the commit that
+added the timers.
+
 ## The large-run lock
 
 Discord takes ~50 minutes and up to 12 GB; two large runs at once starve each other.

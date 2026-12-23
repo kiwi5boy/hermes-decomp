@@ -48,6 +48,8 @@ pub fn hoist_repeated_closures_checked(
     stay_at_sites: &BTreeSet<u32>,
     ctx: Option<&crate::analysis::closure::ClosureContext>,
 ) -> usize {
+    use crate::pipeline::timing;
+    let tt = timing::start("W16g/ collect sites");
     let mut refused_by_stamp = 0usize;
     let mut sites: BTreeMap<u32, Vec<Site>> = BTreeMap::new();
     let mut shapes: BTreeMap<u32, Shape> = BTreeMap::new();
@@ -66,7 +68,11 @@ pub fn hoist_repeated_closures_checked(
     // a cycle (it creates a closure of itself, or of a function that creates
     // one of it back) can never be embedded in place: the renderer would
     // recurse through the cycle without end.
+    tt.end();
+    let tt = timing::start("W16g/ strongly connected");
     let scc = strongly_connected(&sites, all_ir);
+    tt.end();
+    let tt = timing::start("W16g/ bound and read names per function");
 
     // The names each function reads or writes that it does not bind itself,
     // its nested functions included: what a hoisted copy would still need in
@@ -133,6 +139,8 @@ pub fn hoist_repeated_closures_checked(
         refs_of.insert(fid, refs);
         unstamped_refs_of.insert(fid, unstamped);
     }
+    tt.end();
+    let tt = timing::start("W16g/ free names");
     let mut free_memo: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     for &fid in sites.keys() {
         free_names(
@@ -145,6 +153,8 @@ pub fn hoist_repeated_closures_checked(
         );
     }
 
+    tt.end();
+    let tt = timing::start("W16g/ plan");
     // function id -> (scopes that declare it, binding name)
     let mut plan: BTreeMap<u32, (Vec<u32>, String)> = BTreeMap::new();
     // scope -> names this pass already gave out there. Three different
@@ -296,6 +306,7 @@ pub fn hoist_repeated_closures_checked(
         );
         plan.insert(fid, (scopes, name));
     }
+    tt.end();
     if ctx.is_some() {
         log::debug!(target: "slots", "W16g relocation check: {refused_by_stamp} hoists refused by stamp");
     }

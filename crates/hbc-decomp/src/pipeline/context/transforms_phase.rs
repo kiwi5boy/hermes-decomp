@@ -17,11 +17,14 @@ impl PipelineContext {
         file: &BytecodeFile,
         factories: &BTreeMap<u32, u32>,
     ) {
+        use super::super::timing;
         // STAGE W12: Strip meaningless Hermes `this` from Call expressions
+        let t = timing::start("W12 private callees, strip this");
         for (&function, stmts) in all_ir.iter_mut() {
             transforms::name_private_method_callees(stmts, closure_ctx.as_ref(), function);
             transforms::strip_hermes_this(stmts);
         }
+        t.end();
 
         crate::analysis::closure::stamps::report("after W12", all_ir, closure_ctx.as_ref());
 
@@ -30,19 +33,23 @@ impl PipelineContext {
         // local of the body can hold too: `sum1 = sum1`, the store into the
         // callee's `id`, is then dropped as a self-assignment by W13. Such a
         // local takes a fresh name before W13.
+        let t = timing::start("separate locals from captures (before W13)");
         if let Some(ctx) = closure_ctx.as_ref() {
             Self::separate_locals_from_captures(all_ir, ctx, true);
         }
+        t.end();
 
         // A slot copied from a register its body reuses is a variable apart,
         // before W13 and the render merge `slot = local` of one spelling.
         // The context names the slot so too: the render declares a body's own
         // slots by the names the context gives them.
+        let t = timing::start("slots apart from reused registers");
         let split = transforms::separate_slots_from_reused_locals(
             all_ir,
             &global_analysis.param_names,
             closure_ctx.as_mut(),
         );
+        t.end();
         log::debug!(
             "[pipeline] slots apart from reused registers: {}",
             split.len()
@@ -52,6 +59,7 @@ impl PipelineContext {
         // A name a nested function reads stays bound here whatever this body
         // does with it.
         let t = std::time::Instant::now();
+        let tp = timing::start("W13 names used by descendants");
         let empty_parents = BTreeMap::new();
         let captured = transforms::names_used_by_descendants(
             all_ir,
@@ -60,6 +68,8 @@ impl PipelineContext {
                 .map(|c| &c.parent_function)
                 .unwrap_or(&empty_parents),
         );
+        tp.end();
+        let tp = timing::start("W13 variable inlining");
         {
             use rayon::prelude::*;
             let keys: Vec<u32> = all_ir.keys().copied().collect();
@@ -71,17 +81,21 @@ impl PipelineContext {
             entries.par_iter_mut().for_each(|(id, stmts)| {
                 let old = std::mem::take(stmts);
                 let keep = captured.get(id).unwrap_or(&none);
-                *stmts = transforms::inline_named_variables_keeping(old, keep);
+                *stmts = timing::each("W13 variable inlining", *id, old, |old| {
+                    transforms::inline_named_variables_keeping(old, keep)
+                });
             });
             for (id, stmts) in entries {
                 all_ir.insert(id, stmts);
             }
         }
+        tp.end();
         log::debug!("[pipeline] variable inlining: {:.2?}", t.elapsed());
 
         crate::analysis::closure::stamps::report("after W13", all_ir, closure_ctx.as_ref());
 
         // STAGE W14: Detect async generator patterns (yield → await)
+        let t = timing::start("W14 async generators");
         if let Some(ctx) = closure_ctx.as_mut() {
             let async_gen_ids = async_detection::detect_async_generator_wrappers(all_ir);
             for func_id in &async_gen_ids {
@@ -101,9 +115,11 @@ impl PipelineContext {
             }
         }
 
+        t.end();
         crate::analysis::closure::stamps::report("after W14", all_ir, closure_ctx.as_ref());
 
         // STAGE W15: Unwrap Babel async wrappers
+        let t = timing::start("W15 async wrapper unwrap");
         let mut async_originals = async_detection::Unwrapped::new();
         if let Some(ctx) = closure_ctx.as_mut() {
             let unwrapped = async_detection::unwrap_async_wrappers(
@@ -118,13 +134,18 @@ impl PipelineContext {
             }
         }
 
+        t.end();
         crate::analysis::closure::stamps::report("after W15", all_ir, closure_ctx.as_ref());
 
         // STAGE W16: Post-IPA transforms (reserved words, object/array folding, arguments simplification)
+        let t = timing::start("W16 post-IPA transforms");
         Self::apply_post_ipa_transforms(all_ir);
+        t.end();
+        let t = timing::start("W16b restore inlined constructors");
         // `new C(...)` hermesc inlined, whose body names C's private fields
         // outside C (W16b).
         transforms::restore_inlined_constructors(all_ir, &global_analysis.param_names);
+        t.end();
 
         // NOTE: do NOT run promote_const_bindings here. Env slots are shared
         // across closures; a binding that looks unreassigned in one body is often
@@ -133,6 +154,7 @@ impl PipelineContext {
         crate::analysis::closure::stamps::report("after W16", all_ir, closure_ctx.as_ref());
 
         // STAGE W16a2: while(true)+trailing break → do/while (after inlining cleans latch)
+        let t = timing::start("W16a2 do/while");
         {
             use rayon::prelude::*;
             let keys: Vec<u32> = all_ir.keys().copied().collect();
@@ -140,20 +162,23 @@ impl PipelineContext {
                 .into_iter()
                 .filter_map(|id| all_ir.remove(&id).map(|s| (id, s)))
                 .collect();
-            entries.par_iter_mut().for_each(|(_, stmts)| {
+            entries.par_iter_mut().for_each(|(id, stmts)| {
                 let old = std::mem::take(stmts);
-                *stmts = transforms::convert_while_true_loops(old);
-                let old = std::mem::take(stmts);
-                *stmts = transforms::fold_guarded_loops(old);
+                *stmts = timing::each("W16a2 do/while", *id, old, |old| {
+                    let new = transforms::convert_while_true_loops(old);
+                    transforms::fold_guarded_loops(new)
+                });
             });
             for (id, stmts) in entries {
                 all_ir.insert(id, stmts);
             }
         }
 
+        t.end();
         crate::analysis::closure::stamps::report("after W16a2", all_ir, closure_ctx.as_ref());
 
         // STAGE W16a3: second JSX pass after inlining (props often still variables before)
+        let t = timing::start("W16a3 JSX");
         {
             use rayon::prelude::*;
             let keys: Vec<u32> = all_ir.keys().copied().collect();
@@ -161,15 +186,16 @@ impl PipelineContext {
                 .into_iter()
                 .filter_map(|id| all_ir.remove(&id).map(|s| (id, s)))
                 .collect();
-            entries.par_iter_mut().for_each(|(_, stmts)| {
+            entries.par_iter_mut().for_each(|(id, stmts)| {
                 let old = std::mem::take(stmts);
-                *stmts = transforms::reconstruct_jsx(old);
+                *stmts = timing::each("W16a3 JSX", *id, old, transforms::reconstruct_jsx);
             });
             for (id, stmts) in entries {
                 all_ir.insert(id, stmts);
             }
         }
 
+        t.end();
         crate::analysis::closure::stamps::report("after W16a3", all_ir, closure_ctx.as_ref());
 
         // STAGE W16b: Collapse generator wrappers. A `function* gen()` compiles to
@@ -177,6 +203,7 @@ impl PipelineContext {
         // actual state machine (the yields) in a separate inner function. Inline
         // the inner body into the wrapper so we emit `function* gen() { yield ... }`
         // instead of `function* gen() { return function*() { yield ... } }`.
+        let t = timing::start("W16b collapse generator wrappers");
         if let Some(ctx) = closure_ctx.as_mut() {
             Self::collapse_generator_wrappers(
                 all_ir,
@@ -186,6 +213,7 @@ impl PipelineContext {
             );
         }
 
+        t.end();
         crate::analysis::closure::stamps::report("after W16b", all_ir, closure_ctx.as_ref());
 
         // STAGE W16f: object-key names (`{ login: closure_1_0 }`) are often only
@@ -193,13 +221,17 @@ impl PipelineContext {
         // closure naming so a captured param stored under a property key is named
         // from that key (ground truth), including the parent parameter.
         if let Some(ctx) = closure_ctx.as_mut() {
+            let t = timing::start("W16f closure naming from object keys");
             let renamed = transforms::rename_closure_variables_cross_function(
                 all_ir,
                 ctx,
                 &mut global_analysis.param_names,
             );
+            t.end();
+            let t = timing::start("W16f inherit slot names");
             let inherited =
                 transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
+            t.end();
             if renamed > 0 || inherited > 0 {
                 log::debug!(
                     "[pipeline] post-reconstruct object-key naming: {renamed} closures, {inherited} inherited"
@@ -212,6 +244,7 @@ impl PipelineContext {
         // SC2c: a shared function that creates itself, as a factory over the
         // block it is created on, before W16g declares it once.
         let mut sc2c_outcome = BTreeMap::new();
+        let t = timing::start("SC2c creation factories");
         if let Some(ctx) = closure_ctx.as_mut() {
             let c = transforms::creation_factory::make_creation_factories(
                 all_ir,
@@ -221,19 +254,23 @@ impl PipelineContext {
             log::debug!(target: "slots", "SC2c: made {}, refused {:?}", c.made, c.refused);
             sc2c_outcome = c.outcome;
         }
+        t.end();
 
         // INLINED_HELPERS_PLAN.md B2: an inlined helper whose original
         // survives: each copy that is the original's body with the site's
         // values becomes a call to it, which W16g then declares once.
+        let t = timing::start("B2 call surviving originals");
         if let Some(ctx) = closure_ctx.as_mut() {
             let c = transforms::call_originals::call_surviving_originals(all_ir, ctx);
             log::debug!(target: "planb", "B2: {c:?}");
         }
+        t.end();
 
         // STAGE W16g: hermesc creates a non-escaping function declaration afresh at every
         // call site. Give each such function one declaration in the scope the
         // sites share, so the text of a module grows with its source and not
         // with its call sites.
+        let t = timing::start("W16g hoist repeated closures");
         {
             let empty = BTreeMap::new();
             let parent_of = closure_ctx
@@ -264,14 +301,18 @@ impl PipelineContext {
             log::debug!("[pipeline] hoisted {hoisted} repeated closures");
             log::debug!(target: "slots", "W16g hoisted {hoisted} repeated closures");
         }
+        t.end();
         crate::analysis::closure::stamps::report("after W16g", all_ir, closure_ctx.as_ref());
 
+        let t = timing::start("separate locals from captures (after W16g)");
         if let Some(ctx) = closure_ctx.as_ref() {
             Self::separate_locals_from_captures(all_ir, ctx, false);
         }
+        t.end();
 
         // STAGE W16j: a closure call hermesc inlined into a function that
         // cannot name the callee's scope is put back as the call.
+        let t = timing::start("W16j put back inlined calls");
         if let Some(ctx) = closure_ctx.as_ref() {
             let off_chain: BTreeMap<u32, std::collections::BTreeSet<u32>> = ctx
                 .off_chain_reads
@@ -340,7 +381,9 @@ impl PipelineContext {
                 stats.census
             );
         }
+        t.end();
         crate::analysis::closure::stamps::report("after W16j", all_ir, closure_ctx.as_ref());
+        let t = timing::start("censuses (log only)");
         // SC2a: the census for rebuilding a helper a self-creating function's
         // creators inlined. Log only.
         if let Some(ctx) = closure_ctx.as_ref() {
@@ -368,6 +411,8 @@ impl PipelineContext {
                 log::debug!(target: "planb", "B1c: {c:?}; matched share {:.3}", c.matched_share());
             }
         }
+        t.end();
+        timing::top(file);
     }
 
     // The wrapper statements that must survive its body being replaced: the
@@ -1146,8 +1191,12 @@ impl PipelineContext {
     }
 
     pub(super) fn apply_post_ipa_transforms(all_ir: &mut BTreeMap<u32, Vec<Statement>>) {
-        for stmts in all_ir.values_mut() {
-            post_ipa_body(stmts);
+        for (&id, stmts) in all_ir.iter_mut() {
+            let body = std::mem::take(stmts);
+            *stmts = super::super::timing::each("W16 post-IPA transforms", id, body, |mut b| {
+                post_ipa_body(&mut b);
+                b
+            });
         }
     }
 }

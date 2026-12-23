@@ -17,10 +17,12 @@ impl PipelineContext {
         deep: bool,
         stable: bool,
     ) -> crate::analysis::GlobalAnalysis {
+        use super::super::timing;
         // STAGE W4b: name modules from `fileFinishedImporting("…/Foo.tsx")`.
         // Some apps record the source path as a string
         // literal in the factory. That path is ground truth and overwrites a
         // heuristic factory/export name such as `clear`.
+        let tt = timing::start("W4b modules from fileFinishedImporting");
         let mut gt_named = std::collections::HashSet::new();
         let mut gt_paths: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
         let named_ffi = name_modules_from_file_finished_importing(
@@ -30,6 +32,7 @@ impl PipelineContext {
             &mut gt_named,
             &mut gt_paths,
         );
+        tt.end();
         if named_ffi > 0 {
             log::debug!("[pipeline] module naming from fileFinishedImporting: {named_ffi} named");
         }
@@ -39,15 +42,19 @@ impl PipelineContext {
         // the name table for library and worklet functions, so the source file, which
         // IS the module, is recoverable ground truth. Runs before propagation so the
         // names flow into imports and closure captures.
+        let tt = timing::start("W4c modules from source files");
         let named_src =
             name_modules_from_source_files(file, registry, closure_ctx.as_ref(), &mut gt_named);
+        tt.end();
         if named_src > 0 {
             log::debug!("[pipeline] module naming from source files: {named_src} named");
         }
 
         // STAGE W5: Module Name Propagation
         let t = std::time::Instant::now();
+        let tt = timing::start("W5 module name propagation");
         crate::analysis::metro::propagate_module_names(all_ir, registry, closure_ctx);
+        tt.end();
         log::debug!("[pipeline] module name propagation: {:.2?}", t.elapsed());
 
         // STAGE W6: Closure Resolution (first pass)
@@ -60,7 +67,10 @@ impl PipelineContext {
             // First resolve: rebuild slot maps from IR that still has ClosureVar stores,
             // then apply Metro factory param roles.
             if let Some(ctx) = closure_ctx.as_mut() {
+                let tt = timing::start("W6 reanalyze all");
                 ctx.reanalyze_all(all_ir);
+                tt.end();
+                let tt = timing::start("W6 metro factory roles");
                 ctx.apply_metro_factory_param_roles(|id| {
                     registry
                         .function_to_module
@@ -68,20 +78,27 @@ impl PipelineContext {
                         .and_then(|mid| registry.modules.get(mid))
                         .map(|m| m.roles.clone())
                 });
+                tt.end();
             }
             // `reanalyze_all` cleared the module names W5 propagated into the closure
             // slots (a `require(id)` store rebuilds as Unknown -> closure_N). Re-inject
             // them so a slot holding `require(id)` is named after the module again,
             // otherwise the import binding regresses to `closure_N`.
+            let tt = timing::start("W6 module names to closures");
             crate::analysis::metro::propagate_module_names_to_closures(
                 all_ir,
                 registry,
                 closure_ctx,
             );
+            tt.end();
             if let Some(ctx) = closure_ctx.as_mut() {
+                let tt = timing::start("W6 enrich slot names");
                 ctx.enrich_function_slot_names();
+                tt.end();
                 // reanalyze already done above; only run the resolve loop now.
+                let tt = timing::start("W6 resolve closures");
                 Self::resolve_all_closures(all_ir, ctx, false, |_| {});
+                tt.end();
             }
         }
         log::debug!("[pipeline] closure resolution: {:.2?}", t.elapsed());
@@ -90,6 +107,7 @@ impl PipelineContext {
 
         // STAGE W7: Metro Export Analysis
         let t = std::time::Instant::now();
+        let tt = timing::start("W7 metro exports");
         let mut export_mod_ids: Vec<_> = registry.modules.keys().copied().collect();
         export_mod_ids.sort();
         for mid in export_mod_ids {
@@ -97,6 +115,7 @@ impl PipelineContext {
                 crate::analysis::metro::exports::ExportAnalyzer::analyze(module, all_ir);
             }
         }
+        tt.end();
         log::debug!("[pipeline] metro export analysis: {:.2?}", t.elapsed());
 
         crate::analysis::closure::stamps::report("after W7", all_ir, closure_ctx.as_ref());
@@ -107,6 +126,7 @@ impl PipelineContext {
         // churn. Conservative: only when exactly one meaningful non-default export
         // exists, to keep the chosen name unambiguous and stable.
         {
+            let tt = timing::start("W7b modules from exports and function table");
             let unnamed: Vec<u32> = registry
                 .modules
                 .iter()
@@ -153,6 +173,7 @@ impl PipelineContext {
                     log::debug!(target: "slots", "W7b renames: {} slots, {} refused", done.slots.len(), done.refused.len());
                 }
             }
+            tt.end();
         }
 
         crate::analysis::closure::stamps::report("after W7b", all_ir, closure_ctx.as_ref());
@@ -160,13 +181,17 @@ impl PipelineContext {
         // STAGE W7c: drop placeholder specifiers (`clear`, `keys`, `module_N` stored
         // as a recovered name) and uniquify collisions so two Metro ids never share
         // a `from "…"` string. Must run after every fill pass and before IPA/codegen.
+        let tt = timing::start("W7c finalize module specifiers");
         crate::analysis::metro::finalize_module_specifiers(registry, &gt_named, &gt_paths);
+        tt.end();
 
         crate::analysis::closure::stamps::report("after W7c", all_ir, closure_ctx.as_ref());
 
         // STAGE W8: Inter-Procedural Analysis (IPA)
         let t = std::time::Instant::now();
+        let tt = timing::start("W8 function name index");
         let mut func_name_index = build_function_name_index(file);
+        tt.end();
         // Deep mode: a function that is anonymous in the name table but exported
         // under a real name (`exports.loginWithToken = <anon fn>`) is resolvable
         // through that ground-truth key. Feed the export keys into the callee
@@ -178,7 +203,9 @@ impl PipelineContext {
                 log::debug!("[pipeline] name index augmented with {n} export keys");
             }
         }
+        let tt = timing::start("W8 IPA");
         let mut global_analysis = crate::analysis::run_ipa(all_ir, registry, &func_name_index);
+        tt.end();
         log::debug!("[pipeline] IPA: {:.2?}", t.elapsed());
 
         // A module factory is called by Metro alone, so no call site names its
@@ -187,6 +214,7 @@ impl PipelineContext {
         // itself (a module that only requires lazily, inside its functions)
         // still binds `require` at the parameter, and every `require(id)` that
         // reads it resolves to an import.
+        let tt = timing::start("W8 factory parameters from roles");
         let mut factories_named = 0usize;
         for (&fid, mid) in &registry.function_to_module {
             if let Some(module) = registry.modules.get(mid) {
@@ -197,6 +225,7 @@ impl PipelineContext {
                 }
             }
         }
+        tt.end();
         log::debug!("[pipeline] factory parameters named from roles: {factories_named}");
 
         crate::analysis::closure::stamps::report("after W8", all_ir, closure_ctx.as_ref());
@@ -210,6 +239,7 @@ impl PipelineContext {
             // The refreshed names reach every body that already reads the
             // slot, through `rename_slots`; the resolve then bakes what is
             // still raw with them.
+            let tt = timing::start("W9 update names and roles");
             let before = ctx.function_closures.clone();
             ctx.update_with_ipa_names(&global_analysis.param_names);
             ctx.apply_metro_factory_param_roles(|id| {
@@ -219,14 +249,19 @@ impl PipelineContext {
                     .and_then(|mid| registry.modules.get(mid))
                     .map(|m| m.roles.clone())
             });
+            tt.end();
+            let tt = timing::start("W9 carry context renames");
             let done = crate::analysis::closure::rename::carry_context_renames(
                 all_ir,
                 ctx,
                 &before,
                 &global_analysis.param_names,
             );
+            tt.end();
             log::debug!(target: "slots", "W9 renames: {} slots, {} refused", done.slots.len(), done.refused.len());
+            let tt = timing::start("W9 resolve closures");
             Self::resolve_all_closures(all_ir, ctx, false, |_| {});
+            tt.end();
         }
         log::debug!("[pipeline] IPA closure re-resolve: {:.2?}", t.elapsed());
 
@@ -235,6 +270,7 @@ impl PipelineContext {
 
         // STAGE W10: Closure Property Naming (cross-function)
         let t = std::time::Instant::now();
+        let tt = timing::start("W10 closure property naming");
         let closure_renames = if let Some(ctx) = closure_ctx.as_mut() {
             transforms::rename_closure_variables_cross_function(
                 all_ir,
@@ -252,6 +288,7 @@ impl PipelineContext {
             }
             count
         };
+        tt.end();
         log::debug!(
             "[pipeline] closure property naming: {:.2?} ({closure_renames} variables renamed)",
             t.elapsed()
@@ -261,11 +298,13 @@ impl PipelineContext {
         crate::analysis::closure::identity::report_ir("after W10", all_ir, closure_ctx.as_ref());
 
         // STAGE W11: Definition-site closure naming
+        let tt = timing::start("W11 definition-site closure naming");
         let def_renames = transforms::rename_closures_from_definitions(
             all_ir,
             closure_ctx.as_mut(),
             &global_analysis.param_names,
         );
+        tt.end();
         if def_renames > 0 {
             log::debug!("[pipeline] closure definition naming: {def_renames} variables renamed");
         }
@@ -277,12 +316,14 @@ impl PipelineContext {
         // renamed to `dependencyMap` / `dependencyMap2` only in W10, so this must
         // run last among the naming stages.
         let t = std::time::Instant::now();
+        let tt = timing::start("W11a dependencyMap rewrite");
         crate::analysis::metro::rewrite_dependency_maps_late(
             all_ir,
             registry,
             closure_ctx,
             &global_analysis.param_names,
         );
+        tt.end();
         log::debug!(
             "[pipeline] dependencyMap rewrite (post-naming): {:.2?}",
             t.elapsed()
@@ -299,8 +340,10 @@ impl PipelineContext {
         if let Some(ctx) = closure_ctx.as_mut() {
             // A slot no body names yet takes the context's name, by its
             // stamps (IDENTITY_PLAN.md A3 step 5a, K4.5.3).
+            let tt = timing::start("W11b inherit slot names");
             let inherited =
                 transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
+            tt.end();
             log::debug!(
                 "[pipeline] ancestor closure inherit: {inherited} references renamed ({:.2?})",
                 t.elapsed()
@@ -308,7 +351,9 @@ impl PipelineContext {
             // STAGE W11c: every capture takes the name its owner binds now.
             let t = std::time::Instant::now();
             // One name per slot, the owner's where it has one (K4.5.4).
+            let tt = timing::start("W11c capture sync");
             let synced = transforms::sync_slot_names(all_ir, ctx, &global_analysis.param_names);
+            tt.end();
             log::debug!(
                 "[pipeline] capture sync: {synced} references renamed ({:.2?})",
                 t.elapsed()
