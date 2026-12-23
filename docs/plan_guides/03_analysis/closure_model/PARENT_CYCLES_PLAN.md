@@ -1,9 +1,9 @@
 # Impl plan — cycles in `parent_function`, and the Discord regression a fix caused
 
-Status: **parked (2026-12-21).** Split out of IDENTITY_PLAN.md A3 step 5c, second round. A fix
-was built and measured, and then dropped before commit because it broke Discord module 5745
-(ts-pattern). This file records the problem, the attempt and why it failed, so the next attempt
-starts from the evidence.
+Status: **second attempt landed (2026-12-23), narrow.** §7 has it: a loop is left only when
+its family is made from outside once. The first attempt (2026-12-21, §2–§4) was dropped before
+commit because it broke Discord module 5745 (ts-pattern). This file records the problem, both
+attempts and the evidence.
 
 ## 1. The problem
 
@@ -155,3 +155,59 @@ both. What `handleUpload` has beyond these is still unknown: its `try`, the stal
 and CoachRX's `handleUpload` stays the reference.
 Plan B's B3 lowers the count of 7 on purpose, with one helper for the family: update the test
 then.
+
+## 7. The second attempt (2026-12-23)
+
+**What it does.** `ClosureContext::break_parent_cycles` (`analysis/closure/context/mod.rs`)
+runs once every parent edge is in: after the context build's `analyze_function` loop
+(`pipeline/ir_gen.rs`) and after `reanalyze_all`'s first pass, before its deferred stores
+(`context/merge.rs`). `add_child` and walk.rs's slot-store path now record each
+(creator, scope) they were given (`creators_seen`, not serialized). For each loop in
+`parent_function`, the creators of its members are split into inside (a member, or a scope
+whose walk up meets the loop) and outside. The loop is left only when there is exactly one
+outside (member, creator, scope) and that member has no graph answer (`scope_parents`,
+`shared_parents`): the member takes that scope as its parent. Anything else keeps the loop.
+
+This is option 1 narrowed twice:
+- **Several outside creators keep the loop** (ts-pattern's `optional`): §3's regression.
+- **One outside creator making several members keeps it too.** The first build of option 1
+  moved both `ok` and `fail` of the round-trip snippet `mutual_recursive_inlined` (SC3: `wire`
+  inlined into both callbacks, each made by the other on a new block) to `main`, and the
+  printed copy then read the other depth's block (`fail_of(closure_0$2)`): v98 and v99 failed.
+  CoachRX's `dropUndefinedKeys` (`f31855` / `f31856`, each made by the other and by the
+  function) was the same shape and read `items2` before it was set. Those families are each
+  made on several scopes, and the per-creator factories place them.
+
+Unit test: `creators_of_each_other_with_one_outside_creator_leave_the_loop` (one outside
+creator: left; two outside creators: kept; one creator making both members: kept).
+
+**Measured** (feat/s3 `eb5ca2a` against this):
+
+| | Loops left | Unplaced (`slots=trace`) | Undeclared (per module) |
+|---|---|---|---|
+| CoachRX 2.1.233 | 1 (`handleUpload`'s `f48054`) | 115 -> 114: the one `cycle at` goes | 1,493 -> 1,493 |
+| Expensify 9.5.14-3 | 2 (jQuery's `f109494`, `f67994`) | 209 -> 209: the 8 `cycle at` become `has no parent` | 11,166 -> 11,164 |
+| Discord 350.8 | 3 | | 2,481 -> 2,474 (whole file; against an older feat/s3 output) |
+
+- **Discord:** consts written 0. Module 5745 prints exactly as on feat/s3: `function
+  optional(` 2, `matcherType` 7, `fn2(obj19, arg0)` 0. (§3's 39 and 9 are from before B3a,
+  which gave ts-pattern's family SC2c's factory.)
+- **Expensify module 863** (Google GenAI) now loads its modules through imports
+  (`_mod807.buildMethodPath`), where feat/s3 printed `globalThis.__r(dependencyMap[6])`.
+- **CoachRX `handleUpload`:** `f48054`, the upload's error callback, now reads
+  `startUploadTask`'s own `timeout`, `uploadBytesResumableResult`, `attempt2` and `stalled`.
+  feat/s3 declared `let timeout; let uploadBytesResumableResult;` inside it and read
+  `c0` / `c3`, so the first upload error threw. The retry function `f48357` is printed where
+  feat/s3 left `f48357` undeclared.
+
+**What it leaves, and the next step.** Every member moved so far is also a shared function
+(S3.3, class c of SC0: one outside scope), and its siblings, the other closures both
+creators make (`f48052`, `f48053`, `f48055`, `f48355`), are now named against the copy's
+scope: the stall timer in `startUploadTask` writes `c32` and reads
+`uploadBytesResumableResult2`, the retry copy's names (CoachRX gains `c32` 2,
+`uploadBytesResumableResult2` 2, `obj2` 1). feat/s3 printed that timer as `let c3 = true`, a
+shadow that never set the flag. jQuery's `mightThrow` in Expensify reads the copy's `c02` the
+same way (3). The loop placed the copy's scope, so `shared_body_variants` takes it as the
+scope the family reads (`rep`) and the original creator's variant is not made. The fix
+belongs there: with two creation scopes of one family, name the body against the outside
+creator's scope, not whichever one the family's stamps reach.

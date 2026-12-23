@@ -113,6 +113,10 @@ impl ClosureContext {
                                 if !self.scope_parents.contains_key(id)
                                     && !self.shared_parents.contains_key(id)
                                 {
+                                    self.creators_seen
+                                        .entry(*id)
+                                        .or_default()
+                                        .insert((current_fn, scope));
                                     self.parent_function.insert(*id, scope);
                                 }
                             }
