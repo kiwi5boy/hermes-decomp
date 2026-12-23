@@ -6,6 +6,7 @@ mod ir_gen;
 mod progress;
 pub(crate) mod stage_dump;
 mod stages;
+pub(crate) mod timing;
 
 pub use batch::{
     analyze_module, decompile_all_v2_with_closures, decompile_all_v2_with_closures_cached,

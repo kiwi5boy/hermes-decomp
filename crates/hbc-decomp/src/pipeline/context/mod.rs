@@ -92,6 +92,8 @@ impl PipelineContext {
         crate::configure_thread_pool();
 
         let total_start = std::time::Instant::now();
+        super::timing::begin();
+        use super::timing;
         let options = DecompileOptionsV2 {
             assembly_mode: user_options.assembly_mode,
             include_offsets: user_options.include_offsets || user_options.assembly_mode,
@@ -110,19 +112,25 @@ impl PipelineContext {
         // STAGE W1: Closure Context Build
         let phase = super::progress::Phase::start("closure context");
         let t = std::time::Instant::now();
+        let tt = timing::start("W1 closure context");
         let mut closure_ctx = Some(build_closure_context_from_file(file, format)?);
+        tt.end();
         log::debug!("[pipeline] closure context: {:.2?}", t.elapsed());
         phase.finish();
 
         // STAGE W2: Metro Detection
         let phase = super::progress::Phase::start("Metro module detection");
+        let tt = timing::start("W2 metro detection");
         let mut registry = Self::build_metro_registry(file, format);
+        tt.end();
         let n_modules = registry.modules.len();
         phase.finish_with(format!("{n_modules} modules"));
 
         // STAGE W3-W4: Generate optimized IR (parallel) + closure analysis
         let phase = super::progress::Phase::start(format!("IR generation ({n_funcs} functions)"));
+        let tt = timing::start("W3-W4 IR generation");
         let mut all_ir = Self::generate_all_optimized_ir(file, format, &options, &mut closure_ctx);
+        tt.end();
         phase.finish();
 
         // STAGE W4a: Apply the names a proposal artifact carries, for the ones this
@@ -157,7 +165,9 @@ impl PipelineContext {
         phase.finish();
 
         // Recover original worklet sources from embedded `__initData.code` strings.
+        let tt = timing::start("worklet sources");
         let worklet_sources = transforms::collect_worklet_sources(&all_ir);
+        tt.end();
         log::debug!(
             "[pipeline] recovered {} worklet sources",
             worklet_sources.len()
@@ -197,6 +207,7 @@ impl PipelineContext {
                 };
                 hoist_params.insert(fid, names);
             }
+            let tt = timing::start("W16h import hoisting");
             transforms::hoist_module_loaders_checked(
                 &mut all_ir,
                 &registry,
@@ -204,6 +215,7 @@ impl PipelineContext {
                 &hoist_params,
                 closure_ctx.as_ref(),
             );
+            tt.end();
             log::debug!("[pipeline] import hoisting: {:.2?}", t.elapsed());
             phase.finish();
         }
@@ -211,9 +223,11 @@ impl PipelineContext {
         // A slot named as no identifier prints (`react-native`) takes its
         // printable form in every body at once, before codegen's per-body
         // renamers would give it one form per body (IDENTITY_PLAN.md A3 5a2).
+        let tt = timing::start("sanitize slot names");
         if let Some(ctx) = closure_ctx.as_mut() {
             transforms::sanitize_slot_names(&mut all_ir, ctx, &global_analysis.param_names);
         }
+        tt.end();
 
         crate::analysis::closure::stamps::report("after W16h", &all_ir, closure_ctx.as_ref());
 
@@ -240,16 +254,22 @@ impl PipelineContext {
         // bulk render path and the per-function path read this instead of rebuilding.
         // Copies of an inlined factory in one function get names of their
         // own before anything reads the names (S3.3).
+        let tt = timing::start("separate copy names");
         ctx.separate_copy_names();
+        tt.end();
+        let tt = timing::start("precompute slot names, created, ancestors, descendants");
         ctx.slot_names = ctx.precompute_slot_names();
         ctx.created_functions = ctx.precompute_created_functions();
         ctx.ancestor_env_slots = ctx.precompute_ancestor_env_slot_names();
         ctx.captured_by_descendants = ctx.compute_captured_by_descendants();
         ctx.outer_used_by_descendants = ctx.compute_outer_used_by_descendants();
+        tt.end();
 
         let phase = super::progress::Phase::start("inline body rendering");
         let t = std::time::Instant::now();
+        let tt = timing::start("W17 inline body rendering");
         ctx.build_all_inline_bodies(file);
+        tt.end();
         log::debug!(
             "[pipeline] inline body rendering: {:.2?} ({} of {} functions)",
             t.elapsed(),

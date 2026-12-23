@@ -712,10 +712,15 @@ pub fn make_creation_factories(
     // none does: a member's factory would otherwise create the member whose
     // own factory it is inside, a cycle W16g takes apart. Within the family
     // a site calls the partner's factory by name.
+    use crate::pipeline::timing;
+    let tt = timing::start("SC2c/ plans");
     let mut plans: BTreeMap<u32, Result<Plan, &'static str>> = candidates
         .iter()
         .map(|&f| (f, plan_for(all_ir, ctx, f)))
         .collect();
+    tt.end();
+    log::debug!(target: "timing", "[timing] SC2c: {} candidates", candidates.len());
+    let tt = timing::start("SC2c/ families");
     let mut group_of: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
     for &f in &candidates {
         let mut group = BTreeSet::from([f]);
@@ -751,6 +756,8 @@ pub fn make_creation_factories(
             plans.insert(f, Err(why));
         }
     }
+    tt.end();
+    let tt = timing::start("SC2c/ make factories");
     let mut next = FIRST_FACTORY_ID;
     let mut factory_names: BTreeSet<String> = BTreeSet::new();
     for f in candidates {
@@ -932,5 +939,6 @@ pub fn make_creation_factories(
         unshadow(all_ir, ctx, f, param_names);
         log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
+    tt.end();
     census
 }

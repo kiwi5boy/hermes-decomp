@@ -243,6 +243,7 @@ fn render_bundle(
     filter: Option<&ModuleFilter>,
 ) -> String {
     let phase = super::progress::Phase::start("codegen (render modules)");
+    let timed = super::timing::start("codegen (render modules)");
     let active_filter = filter.filter(|f| !f.is_empty());
     let allowed: Option<HashSet<u32>> = active_filter.map(|f| f.resolve(&pipeline.registry));
 
@@ -354,6 +355,8 @@ fn render_bundle(
     let n_lines = output.lines().count();
     let n_mods = pipeline.registry.modules.len();
     phase.finish_with(format!("{n_lines} lines, {n_mods} modules"));
+    timed.end();
+    super::timing::summary();
     output
 }
 
