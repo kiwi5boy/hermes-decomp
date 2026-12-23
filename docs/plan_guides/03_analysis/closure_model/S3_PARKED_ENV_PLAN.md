@@ -308,6 +308,19 @@ Consequences for the items above (corrected 2026-10-27, after trying the first):
     prints the three stores, then the literal. v96 identical.
   - No string literal or property lost (Expensify's module 602 drops a dead duplicate of a
     literal the `return` repeats); Discord's four unparsable modules unchanged.
+- **A slot the creator filled from its parameter (2026-12-22).** A creator that copies a
+  parameter into the shared body's scope at entry (`item = arg1`) prints the two as one
+  binding: render drops the store as `item = item`, so the creator never names the slot by
+  its stamp, and the copy kept the body's name. Discord's VoiceStateStore inlined
+  `mergeVoiceState(guildId, item10010)` into a `reduce` callback, and the callback's copy of the
+  inner function read `item10010`, undeclared there, instead of the callback's `item`. Such a
+  slot now takes the name the creator prints the parameter under (`param_name`, census "slot:
+  the creator's parameter it was copied from"). Fixture `shared_body_param_slot`. Discord
+  undeclared 2,481 -> 2,461 (`item10010`, `activeRootSpan` 12 and four others gone); the ratchet
+  holds at every ceiling. Left: the
+  parameter's own name comes from a call site's for-of item, `item10010`; treating `itemNNN`
+  as a placeholder there only uncovers a worse guess (`userId`, from `vs.userId` passed on),
+  so it stays until parameter naming stops reading a member's object as the member.
 - **The remainder, counted (S3.3's exit).** Every unresolved closure access by where it sits
   (census `unresolved closure in …`), Expensify / Discord:
 

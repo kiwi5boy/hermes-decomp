@@ -337,6 +337,10 @@ impl PipelineContext {
                     add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
                     continue;
                 }
+                let creator_params: &[String] = prepared
+                    .get(&g)
+                    .map(|(params, _)| params.as_slice())
+                    .unwrap_or(&[]);
                 let creator: &[Statement] = match prepared.get(&g) {
                     Some((_, stmts)) => stmts,
                     None => factory_bodies.entry(g).or_insert_with(|| {
@@ -413,6 +417,23 @@ impl PipelineContext {
                             }
                         }
                         Some(_) => unreadable(old, "slot: the creator names it twice", &mut census),
+                        // The creator filled the slot from a parameter of the
+                        // slot's name at entry, and render printed the two as
+                        // one binding (`item = item` dropped): the slot is that
+                        // parameter. Discord's VoiceStateStore: `mergeVoiceState`
+                        // inlined into a `reduce` callback, whose `(acc, item)`
+                        // the shared body must read, not `mergeVoiceState`'s
+                        // `item10010`.
+                        None if param_name(self.all_ir.get(&g), owner, *slot, creator_params)
+                            .is_some_and(|n| n != old && !taken.contains(n)) =>
+                        {
+                            *census
+                                .entry("slot: the creator's parameter it was copied from")
+                                .or_default() += 1;
+                            param_name(self.all_ir.get(&g), owner, *slot, creator_params)
+                                .unwrap()
+                                .clone()
+                        }
                         // The creator never mentions the slot by its stamp (only
                         // closures write it, nothing does, or a pass dropped the
                         // stamp of its own reference): the body's name stays,
@@ -659,6 +680,32 @@ fn other_names(stmts: &[Statement], owner: u32) -> HashSet<String> {
         .collect();
     out.extend(bound_names(stmts));
     out
+}
+
+// The parameter a creator copies into slot `slot` of `owner` at its top
+// level (`item = arg1`), by the name the creator prints it under.
+fn param_name<'a>(
+    ir: Option<&Vec<Statement>>,
+    owner: u32,
+    slot: u32,
+    params: &'a [String],
+) -> Option<&'a String> {
+    ir?.iter().find_map(|s| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(t)),
+            value: Expression::Value(v),
+        } if t.slot.is_some_and(|r| r.owner == owner && r.slot == slot) => {
+            let index = match v {
+                Value::Parameter(i) => *i,
+                Value::Binding(Binding::Variable(p)) if p.slot.is_none() => {
+                    p.local.and_then(|l| l.param_index())?
+                }
+                _ => return None,
+            };
+            params.get(index as usize)
+        }
+        _ => None,
+    })
 }
 
 // Every slot `stmts` stamps each name with.
