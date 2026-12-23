@@ -1,0 +1,19 @@
+# Modules that recent fixes changed, read side by side whenever a bundle is
+# decompiled (scripts/measure/sample_check.sh, compare_snapshot.sh, gates.sh
+# --sample). Columns: bundle label (output_baseline.tsv), Metro module id, why.
+# Add the module a fix aims at when the fix lands; drop one when nothing has
+# touched it for a while.
+discord-350.8	13976	dispatchSocketMessage: the 186 dispatchOrResetSocket copies (B2), FORUM_UNREADS, pinotReadyAction (GUARDED_COPY_PLAN.md), EMBEDDED_ACTIVITY_UPDATE_V2
+discord-350.8	8728	RELATIONSHIP_ADD: an argument built in a local and stored into after (B2 running arguments)
+discord-350.8	5113	VoiceStateStore: mergeVoiceState, F91450's creator (item10010, S3_PARKED_ENV_PLAN.md S3.3)
+discord-350.8	578	flux/Dispatcher: the reduce callback that inlines mergeVoiceState (item10010)
+discord-350.8	5745	matcherType / optional (B3a, PARENT_CYCLES_PLAN.md)
+coachrx-2.1.233	3033	handleUpload / startUploadTask: the retry and stall-timer closures (PARENT_CYCLES_PLAN.md §7)
+coachrx-2.1.233	289	flushValue: the unread result kept by the original (B2 exit)
+coachrx-2.1.233	1186	dropUndefinedKeys: a creator loop that must stay a loop (PARENT_CYCLES_PLAN.md)
+coachrx-2.1.233	1204	dropUndefinedKeys's other copy
+expensify-9.5.14-3	863	loads through imports once its parent cycle is broken (PARENT_CYCLES_PLAN.md)
+expensify-9.5.14-3	2143	jQuery: mightThrow's c02 (PARENT_CYCLES_PLAN.md §7)
+expensify-9.5.14-3	425	flushValue (B2 exit)
+expensify-9.5.14-3	970	onTTFB (PARENT_CYCLES_PLAN.md)
+expensify-9.5.14-3	989	TTFBThresholds, onTTFB's other module

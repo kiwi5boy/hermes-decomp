@@ -1,7 +1,7 @@
 // Count identifier references that no scope declares, in decompiled output.
 //
 // usage: node undeclared.mjs <decompiled.js> [--dump <names.tsv>] [--show <name>] [--per-module]
-//        [--unparsed <errors.tsv>] [--rows <refs.tsv>]
+//        [--unparsed <errors.tsv>] [--rows <refs.tsv>] [--module-dump <pairs.tsv>]
 //
 // The output is split at the decompiler's `// === Module` / `// === Orphan`
 // markers, and the orphan section again at each top-level function (orphans are
@@ -34,6 +34,13 @@
 // function holding the "Generator functions may not be called" check), in a
 // class body, its function nesting depth, whether the module writes the name
 // anywhere, and whether it is inside a Reanimated worklet (`__workletHash`).
+// --module-dump writes `module<TAB>name<TAB>count` for every undeclared name in
+// every module, sorted (LC_ALL=C order): what the per-name ratchet compares
+// (scripts/build/undeclared_names.sh). The module is the Metro id from the
+// `// === Module N:` marker (the name after it changes between builds); every
+// orphan function counts as module `orphan`, and text before the first marker
+// as `prelude`. Use it with --per-module, or a name some other module declares
+// drops out of the list.
 import fs from 'node:fs';
 import * as acorn from 'acorn';
 import jsx from 'acorn-jsx';
@@ -52,6 +59,8 @@ const dump = opt('--dump');
 const show = opt('--show');
 const unparsedOut = opt('--unparsed');
 const rowsOut = opt('--rows');
+const moduleDump = opt('--module-dump');
+const byModule = new Map();
 const refRows = ['name\tmodule\tline\traw\tcls\tdepth\twritten\tworklet'];
 const unparsedRows = [];
 if (!file) {
@@ -116,11 +125,21 @@ let unparsed = 0;
 let unparsedLines = 0;
 let lowercaseTags = 0;
 const isPlaceholder = (n) => /^closure_(\d|unknown_)/.test(n) || /^c\d+$/.test(n);
+let curModule = 'prelude';
 const count = (n, line) => {
   byName.set(n, (byName.get(n) || 0) + 1);
+  if (moduleDump) {
+    const k = `${curModule}\t${n}`;
+    byModule.set(k, (byModule.get(k) || 0) + 1);
+  }
   if (n === show) console.log('at', line);
 };
+let inOrphanPart = false;
 chunks.forEach((text, i) => {
+  const first = text.split('\n', 1)[0];
+  const mm = /^\/\/ === Module (\d+)/.exec(first);
+  if (mm) { curModule = mm[1]; inOrphanPart = false; }
+  else if (first.startsWith('// === Orphan') || inOrphanPart) { curModule = 'orphan'; inOrphanPart = true; }
   let ast;
   try {
     ast = Parser.parse(text, {
@@ -219,6 +238,12 @@ for (const [n, c] of byName) {
 }
 if (unparsedOut) fs.writeFileSync(unparsedOut, unparsedRows.join('\n') + '\n');
 if (rowsOut) fs.writeFileSync(rowsOut, refRows.join('\n') + '\n');
+if (moduleDump) {
+  // Byte order, as `LC_ALL=C sort` gives, so `join` and `comm` can read it.
+  const rows = [...byModule].map(([k, c]) => `${k}\t${c}`)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  fs.writeFileSync(moduleDump, rows.length ? rows.join('\n') + '\n' : '');
+}
 if (dump) {
   const rows = [...byName].map(([n, c]) => `${n}\t${c}`).sort();
   fs.writeFileSync(dump, rows.join('\n') + '\n');

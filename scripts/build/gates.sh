@@ -17,6 +17,12 @@
 #              nextest does not run)
 #   --only=L1,L2  ratchet only these bundles (labels in output_baseline.tsv); the
 #              run then ends "partial", never "all gates passed"
+#   --sample   after the ratchets, show the sample modules of each bundle they
+#              decompiled (scripts/build/sample_modules.tsv) against the latest
+#              feat-s3 snapshot (scripts/measure/snapshot.sh): which changed, and
+#              their undeclared names. Reads the ratchets' own outputs, so it adds
+#              seconds, not a decompile. Report only; the diffs are kept in
+#              <log dir>/samples/<label>/. SAMPLE_AGAINST names another snapshot.
 #
 # Gates run in two lanes. Cargo holds one lock per profile (target/debug,
 # target/release), so the debug lane and the release lane build side by side:
@@ -46,6 +52,7 @@ BUNDLES=
 SERIAL=0
 NEXTEST=0
 ONLY=
+SAMPLE=0
 for arg in "$@"; do
   case "$arg" in
     --quick) QUICK=1 ;;
@@ -53,6 +60,7 @@ for arg in "$@"; do
     --serial) SERIAL=1 ;;
     --nextest) NEXTEST=1 ;;
     --only=*) ONLY="${arg#--only=}" ;;
+    --sample) SAMPLE=1 ;;
     *) printf 'gates: unknown argument %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
@@ -152,6 +160,26 @@ run_parse_check() {
   return "$status"
 }
 
+# The sample modules of every bundle the ratchets kept, against the latest
+# snapshot's output of the same bundle when there is one.
+run_samples() {
+  local kept="$LOGDIR/kept" snap ref label d
+  snap="$(ROOT="$ROOT"; . "$ROOT/scripts/measure/large_lock.sh"; large_lock_root)"
+  ref=
+  [ -f "$snap/${SAMPLE_AGAINST:-feat-s3}.latest" ] && ref="$snap/$(cat "$snap/${SAMPLE_AGAINST:-feat-s3}.latest")"
+  printf 'against: %s\n' "${ref:-no snapshot (texts not compared)}"
+  for d in "$kept"/*/; do
+    [ -f "$d/out.js" ] || continue
+    label="$(basename "$d")"
+    printf '%s\n' "$label"
+    # shellcheck disable=SC2046
+    bash "$ROOT/scripts/measure/sample_check.sh" "$label" "$d/out.js" \
+      $([ -n "$ref" ] && [ -f "$ref/$label/out.js" ] && echo "$ref/$label/out.js") \
+      --save "$LOGDIR/samples/$label" | sed 's/^/  /'
+    rm -f "$d/out.js"
+  done
+}
+
 debug_lane() {
   gate clippy cargo clippy --workspace --all-targets -- -D warnings
   gate tests run_tests
@@ -180,9 +208,20 @@ release_lane() {
     # A value that is wrong but defined passes the parse check; these count the
     # classes the identity work met (IDENTITY_PLAN.md §3).
     # shellcheck disable=SC2086
-    lane gate output-ratchets bash "$ROOT/scripts/build/output_ratchets.sh" $BUNDLES ${ONLY:+--only "$ONLY"}
+    if [ "$SAMPLE" -eq 1 ]; then
+      lane sh_ratchets_then_samples
+    else
+      lane gate output-ratchets bash "$ROOT/scripts/build/output_ratchets.sh" $BUNDLES ${ONLY:+--only "$ONLY"}
+    fi
   fi
   wait
+}
+
+# --sample: the ratchets keep their outputs, then the samples read them.
+sh_ratchets_then_samples() {
+  # shellcheck disable=SC2086
+  RATCHET_KEEP="$LOGDIR/kept" gate output-ratchets bash "$ROOT/scripts/build/output_ratchets.sh" $BUNDLES ${ONLY:+--only "$ONLY"}
+  gate samples run_samples
 }
 
 # --- run ---------------------------------------------------------------------
@@ -196,6 +235,7 @@ ORDER+=(fmt clippy tests release-build)
 [ -n "${HBC_V99_BUNDLE:-}" ] && ORDER+=(v99-whole-program)
 ORDER+=(round-trip)
 [ "$QUICK" -eq 0 ] && ORDER+=(parse-check output-ratchets)
+[ "$QUICK" -eq 0 ] && [ "$SAMPLE" -eq 1 ] && ORDER+=(samples)
 
 # fmt takes seconds and fails most often; it runs first and alone.
 gate fmt cargo fmt --all -- --check
@@ -221,7 +261,7 @@ done
 
 if [ "$SERIAL" -eq 0 ]; then
   # The two gates whose output is the result, not just a pass/fail.
-  for name in round-trip output-ratchets; do
+  for name in round-trip output-ratchets samples; do
     [ -f "$LOGDIR/$name.log" ] || continue
     printf '\n--- %s ---\n' "$name"
     if [ "$name" = round-trip ]; then tail -n 6 "$LOGDIR/$name.log"; else cat "$LOGDIR/$name.log"; fi
@@ -229,7 +269,7 @@ if [ "$SERIAL" -eq 0 ]; then
   for name in "${ORDER[@]}"; do
     rc="$(cat "$LOGDIR/$name.rc" 2>/dev/null || echo missing)"
     [ "$rc" = 0 ] && continue
-    case "$name" in round-trip|output-ratchets) continue ;; esac
+    case "$name" in round-trip|output-ratchets|samples) continue ;; esac
     printf '\n--- %s (last 40 lines of %s) ---\n' "$name" "$LOGDIR/$name.log"
     tail -n 40 "$LOGDIR/$name.log" 2>/dev/null
   done
