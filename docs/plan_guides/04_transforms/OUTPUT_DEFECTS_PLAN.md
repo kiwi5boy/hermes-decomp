@@ -1,5 +1,9 @@
 # Impl plan — output defects outside the environment model
 
+> **Current state and latest numbers: [STATUS.md](../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 > **Ownership.** *Owns* the output defects that V98_ENV_PLAN's E1 fixtures and E0
 > measurement found but that are not environment-model bugs. These are the `other:` rows of
 > `tests/env_model.rs` KNOWN, the modules that still fail to parse, and the JSX residue.

@@ -1,5 +1,9 @@
 # Impl plan — B, putting hermesc's inlined helpers back
 
+> **Current state and latest numbers: [STATUS.md](../../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 Status: **proposed (2026-10-28); B0 and B1 (B1a-B1c) landed (2026-12-21); B2 landed without
 Discord (2026-12-22); B3a's first two steps (2026-12-22).** Depends on
 IDENTITY_PLAN.md (Plan A) through stage A3 step 5 (shared bodies by identity); starts after it.

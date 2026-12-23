@@ -1,5 +1,9 @@
 # Impl plan — the closure / env-slot model
 
+> **Current state and latest numbers: [STATUS.md](../../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 `../../01_read/unmodeled_regions/PLAN.md` backlogs **P1b** ("put the recovered debug names in the
 decompiler") on a cost/benefit call: the payoff is debug-build cosmetics, and the plumbing to
 get there is large. That call is right. This plan is about the plumbing it named, because

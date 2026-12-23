@@ -1,5 +1,9 @@
 # Impl plan — A, scope and variable identity
 
+> **Current state and latest numbers: [STATUS.md](../../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 Status: **proposed (2026-10-28).** Follows S3_PARKED_ENV_PLAN.md (S3.3, S3.4 and the
 follow-ups recorded there) and K4_PLAN.md, whose open stages it absorbed on 2026-10-30
 (K4.R as A3.0b, K4.5.3/K4.5.4 and K4.6 in A3 step 5a, K4.6b as 5a2, K4.7 and K4.8 as A4d2 and

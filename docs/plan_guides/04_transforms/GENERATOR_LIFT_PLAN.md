@@ -1,5 +1,9 @@
 # Impl plan — lifting v98 generator machines
 
+> **Current state and latest numbers: [STATUS.md](../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 > **Ownership.** *Owns* turning HBC >= 97 generator and async state machines back into
 > `function*` / `async function` bodies when the yields sit under control flow. *Delegates*
 > the naming and declaration of a machine's variables while it stays raw to

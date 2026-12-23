@@ -1,6 +1,10 @@
 # Plan guides — risk registers and mitigation plans, on the pipeline spine
 
 These are the **risk + prescriptive** counterpart to `../arch_guides/` (which is descriptive).
+**What is open right now, and its latest numbers: [`STATUS.md`](STATUS.md).** The plans below
+hold the design and the history; STATUS.md holds the state, with the commit each number was
+measured on, and the process rules for branches and comparisons.
+
 Both folders now share one axis — the pipeline spine — so the mapping is 1:1 by stage number:
 
 | Stage | Describes it (arch) | Risks + plans (here) |
@@ -25,6 +29,7 @@ this file is the index over those blocks, not a second copy.
 
 ```
 plan_guides/
+  STATUS.md                   every open item, its state, its latest numbers; the process rules
   01_read/
     RISKS.md                  read-path robustness — F1,F2,F5,F6,F7,F10,F11,F12,F14
     unmodeled_regions/PLAN.md the regions carried but not modelled (debug info, RegExp, …)
@@ -39,6 +44,10 @@ plan_guides/
     closure_model/S3_PARKED_ENV_PLAN.md  environments parked in slots (closed; rest in IDENTITY_PLAN)
     closure_model/EARLY_STAMPS_PLAN.md  stamps baked before W6; stable block ids (done)
     closure_model/SELF_CREATING_SHARED_PLAN.md  copies of shared functions that create themselves
+    closure_model/INLINED_HELPERS_PLAN.md  plan B: hermesc's inlined helpers put back as calls
+    closure_model/GUARDED_COPY_PLAN.md  plan B's last dispatch copy, created inside an `if` (done)
+    closure_model/PARENT_CYCLES_PLAN.md  functions that create each other, and where they are placed
+    closure_model/BINDING_MODEL.md  design pass: why naming fixes keep moving bugs, and what next
   04_transforms/
     RISKS.md                  register (open defects in OUTPUT_DEFECTS_PLAN; standing hazards)
     OUTPUT_DEFECTS_PLAN.md    unparsed modules, JSX residue, E1 fixture failures outside env

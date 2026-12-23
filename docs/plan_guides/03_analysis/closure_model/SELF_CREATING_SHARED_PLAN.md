@@ -1,5 +1,9 @@
 # Impl plan — shared functions that create themselves
 
+> **Current state and latest numbers: [STATUS.md](../../STATUS.md).** The figures below are history,
+> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
+> when a number changes.
+
 Status: **proposed (2026-10-30); placed 2026-11-03.** Split out of IDENTITY_PLAN.md A2c, whose
 exit names the case (Expensify F71548). A2c1 built every block scope by its creation site; this
 is the half A2c cannot close by itself.
