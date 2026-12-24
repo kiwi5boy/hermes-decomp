@@ -73,7 +73,6 @@
 10786	window	1
 10788	id	1
 1080	closure_0	1
-10802	HermesBuiltin	1
 10809	window	11
 1081	closure_0	1
 1085	location	1
@@ -124,7 +123,6 @@
 11403	tmp5	7
 11403	tmp7	7
 11410	tmp	1
-11423	HermesBuiltin	1
 11450	tmp12	3
 11451	closure_1_3	3
 11456	closure_2_9	1
@@ -184,13 +182,10 @@
 12139	tmp	1
 12152	tmp4	2
 12152	tmp5	2
-12167	HermesBuiltin	1
 1217	closure_0	1
-12340	HermesBuiltin	1
 12348	closure_1_4	1
 12365	tmp6	12
 124	closure_0	1
-12413	HermesBuiltin	1
 12428	tmp23	3
 1245	r10020	8
 12488	closure_1_5	3
@@ -204,7 +199,6 @@
 12621	tmp11	2
 12621	tmp9	15
 12634	window	2
-12637	HermesBuiltin	1
 12706	tmp2	1
 12735	tmp5	5
 12735	tmp6	9
@@ -266,7 +260,6 @@
 13607	tmp8	2
 1364	window	2
 1370	location	2
-13737	HermesBuiltin	1
 1374	self	3
 1374	window	3
 1379	location	4
@@ -393,7 +386,6 @@
 15593	tmp9	4
 156	tmp7	2
 15626	r10012	1
-15636	HermesBuiltin	1
 157	closure_0	1
 1581	document	1
 15871	r10022	1
@@ -651,12 +643,9 @@
 18692	closure_1_2	4
 18718	window	4
 18724	window	3
-18754	HermesBuiltin	1
-18756	HermesBuiltin	1
 1887	requestAnimationFrame	4
 189	closure_0	1
 1904	window	1
-1947	closure_0_2	1
 1947	closure_unknown_0	2
 1947	closure_unknown_1	1
 1987	window	3
@@ -735,7 +724,6 @@
 428	closure_0	1
 429	closure_0	1
 433	VirtualViewRenderState	8
-453	appearance	4
 470	closure_0	1
 4702	c1_52	2
 4706	dependencyMap	1
@@ -846,7 +834,6 @@
 5736	window	1
 5737	dependencyMap	1
 5737	window	2
-5739	HermesBuiltin	1
 5741	document	6
 5741	window	10
 5742	window	1
@@ -1012,7 +999,6 @@
 7034	location	2
 7034	window	1
 7061	document	2
-7097	c0	1
 7101	tmp12	6
 7101	tmp14	3
 7123	window	2
@@ -1105,7 +1091,6 @@
 7789	FileReader	1
 7791	FileReader	1
 7791	document	1
-7820	HermesBuiltin	1
 7821	FileReader	1
 7821	__non_webpack_require__	2
 783	parts	1
@@ -1150,7 +1135,6 @@
 8419	tmp7	7
 8420	window	1
 8422	closure_0	1
-845	HermesBuiltin	1
 845	closure_2_0	1
 845	closure_2_1	1
 848	HermesBuiltin	1
@@ -1161,7 +1145,6 @@
 849	closure_unknown_2	2
 8492	location	1
 8511	arr6	5
-8513	HermesBuiltin	1
 8518	tmp10	5
 8518	tmp11	2
 8518	tmp14	2
@@ -1215,7 +1198,6 @@
 8883	window	1
 889	items	1
 8975	tmp23	4
-8985	HermesBuiltin	1
 9005	cancelAnimationFrame	2
 9005	requestAnimationFrame	4
 902	cancelAnimationFrame	2
@@ -1223,12 +1205,10 @@
 902	closure_unknown_4	1
 902	requestAnimationFrame	3
 902	snapshotBeforeUpdate	1
-902	tags2	30
 902	tmp5	1
 9037	cancelAnimationFrame	2
 9037	requestAnimationFrame	4
 906	closure_0	1
-9066	HermesBuiltin	1
 9067	window	2
 910	onCLSResult	6
 9111	closure_1_13	1
@@ -1237,7 +1217,6 @@
 912	bindReporterResult	1
 9121	r10019	3
 9122	r10019	2
-913	closure_0$2	1
 9152	location	2
 9152	window	3
 9166	tmp3	2
@@ -1246,7 +1225,6 @@
 92	closure_0	1
 9202	closure_1_4	6
 9225	r10019	1
-9247	closure_2$2	2
 9251	tmp5	2
 9274	location	2
 9288	tmp5	1
@@ -1274,8 +1252,6 @@
 965	cancelAnimationFrame	2
 965	document	6
 965	window	15
-9696	HermesBuiltin	1
-9697	HermesBuiltin	1
 977	closure_1_3	1
 9788	tmp10	3
 9788	tmp14	3

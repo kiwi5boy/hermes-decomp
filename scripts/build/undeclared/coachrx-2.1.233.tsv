@@ -62,7 +62,6 @@
 1365	tmp5	1
 1374	onCLSResult	6
 1376	bindReporterResult	1
-1389	closure_2	1
 139	reportError	2
 139	tmp16	2
 139	tmp3	1
@@ -101,7 +100,6 @@
 150	tmp9	2
 1502	closure_1_1	1
 151	tmp4	2
-1518	fn	1
 1518	tmp7	1
 154	tmp7	2
 154	tmp8	2
@@ -149,7 +147,6 @@
 1807	_cleanup	2
 1807	window	8
 1810	_scopes	2
-1811	HermesBuiltin	2
 1811	_observers	1
 1811	_retryer	1
 1812	_MutationObserver	1
@@ -167,7 +164,6 @@
 1815	_queryDefaults	1
 1815	_unsubscribeFocus	1
 1815	_unsubscribeOnline	1
-1816	HermesBuiltin	2
 1852	closure_2	2
 1897	closure_3_34	1
 1897	closure_3_44	1
@@ -213,7 +209,6 @@
 2366	closure_3	6
 2366	obj22	6
 2366	self	6
-2366	thruResult1_2	4
 244	tmp7	2
 2466	requestAnimationFrame	2
 2476	requestAnimationFrame	1
@@ -330,7 +325,6 @@
 4833	closure_1	3
 4833	closure_1_0	3
 4949	num	1
-4974	range	2
 498	_module	1
 4991	closure_1_5	4
 504	requestAnimationFrame	4
