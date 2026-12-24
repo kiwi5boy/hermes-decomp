@@ -11,7 +11,7 @@ without `done/`).
 |---|---|---|---|
 | [PLAN.md](PLAN.md) | The root plan: one structured slot fact rendered to a string and parsed back; findings C1–C10, phases K1–K4 | K1–K3 shipped, K4 handed to plan A | C10's remainder (`const closure_N$K` refused by the declaration pass); P1b afterwards |
 | [IDENTITY_PLAN.md](IDENTITY_PLAN.md) | Plan A: every access names its scope, every variable has an identity, names chosen once | A0–A2, A3 steps 1–5a2 done; 5b done but one patch | A2c3, A2d (→ A4d), A3 step 5c, A3 exit, A4 |
-| [BINDING_MODEL.md](BINDING_MODEL.md) | Why closure fixes kept making naming bugs; the invariant and option (c) | steps 1–3 done (`93dedbe`, `900055d`, `7fc1f52`) | step 4 (name ranks for parameters and locals), step 5 (A4a shadow allocator); class-method bodies; `closure_N` slot/slot pairs; Discord's 4 style attributes |
+| [BINDING_MODEL.md](BINDING_MODEL.md) | Why closure fixes kept making naming bugs; the invariant and option (c) | steps 1–4 done (`93dedbe`, `900055d`, `7fc1f52`, name ranks) | step 4's follow-up (§9), step 5 (A4a shadow allocator); class-method bodies; `closure_N` slot/slot pairs; Discord's 4 style attributes |
 | [INLINED_HELPERS_PLAN.md](INLINED_HELPERS_PLAN.md) | Plan B: print hermesc's inlined helpers once and call them | B0, B1, B2 landed; B3a steps 1–2 | B2 double delete, B2 guarded named copies; B3a level two (parked, `wip/flat-block-names`, `fn39459_of`); B3b, B3c, B4; d3 `hue` |
 | [SELF_CREATING_SHARED_PLAN.md](SELF_CREATING_SHARED_PLAN.md) | Shared functions that create themselves (jQuery's shape, ts-pattern's `optional`) | SC0, SC2a, SC2c, SC3 landed | SC1 (blocked), SC2b (research) |
 

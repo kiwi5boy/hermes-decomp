@@ -2,8 +2,8 @@
 // === Orphan Functions ===
 
 function global() {
-  function get(url) {
-    const obj = { ok: url.url.length > 3, text: `got ${url.url}` };
+  function get(arg0) {
+    const obj = { ok: arg0.url.length > 3, text: `got ${arg0.url}` };
     return Promise.resolve(obj);
   }
   async function fetchJson(url, arg1) {

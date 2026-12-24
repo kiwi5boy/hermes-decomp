@@ -474,15 +474,31 @@ impl PipelineContext {
                         // inlined into a `reduce` callback, whose `(acc, item)`
                         // the shared body must read, not `mergeVoiceState`'s
                         // `item10010`.
+                        // A local or parameter of the body under that name moves
+                        // aside, as above (`forEach((item) => … map((item) =>
+                        // item.id !== item.id))`, both named for their role).
                         None if param_name(self.all_ir.get(&g), owner, *slot, creator_params)
-                            .is_some_and(|n| n != old && !taken.contains(n)) =>
+                            .is_some_and(|n| {
+                                n != old
+                                    && (!taken.contains(n)
+                                        || movable.contains(n) && !locals.contains_key(n))
+                            }) =>
                         {
                             *census
                                 .entry("slot: the creator's parameter it was copied from")
                                 .or_default() += 1;
-                            param_name(self.all_ir.get(&g), owner, *slot, creator_params)
+                            let new = param_name(self.all_ir.get(&g), owner, *slot, creator_params)
                                 .unwrap()
-                                .clone()
+                                .clone();
+                            if taken.contains(&new) {
+                                let fresh = unreadable(
+                                    &new,
+                                    "slot: the body's local of the creator's name renamed",
+                                    &mut census,
+                                );
+                                locals.insert(new.clone(), fresh);
+                            }
+                            new
                         }
                         // The creator never mentions the slot by its stamp (only
                         // closures write it, nothing does, or a pass dropped the

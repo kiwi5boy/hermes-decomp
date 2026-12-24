@@ -1,12 +1,12 @@
 1016	self	2
 1021	location	4
-1026	arg0	2
 1026	async	2
 1026	body	4
 1026	closure_0	3
 1026	hasItem	3
 1026	headers	5
 1026	react_native	1
+1026	result	2
 1026	status	2
 1026	urlForBundle	2
 1043	window	1
@@ -193,7 +193,6 @@
 1979	tmp5	2
 1987	c1_52	2
 1989	dependencyMap	1
-2044	closure_0	3
 2044	closure_unknown_0	2
 2044	closure_unknown_1	2
 2067	window	1
@@ -384,9 +383,9 @@
 946	tmp5	1
 951	cancelAnimationFrame	1
 951	requestAnimationFrame	2
-952	closure_0	9
+952	closure_1	2
+952	gesture	9
 952	items	7
-952	set2	8
 993	ErrorUtils	4
 orphan	closure_0	24
 orphan	closure_1_2	1

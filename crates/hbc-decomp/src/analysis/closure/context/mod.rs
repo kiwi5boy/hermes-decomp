@@ -555,6 +555,10 @@ impl ClosureContext {
         for &scope in self.function_closures.keys() {
             depth.insert(scope, self.ancestors_of(scope).len());
         }
+        let mut blocks_of: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        for (&block, &function) in &self.block_function {
+            blocks_of.entry(function).or_default().push(block);
+        }
         let mut order: Vec<u32> = depth.keys().copied().collect();
         order.sort_by_key(|s| (depth[s], *s));
 
@@ -595,6 +599,18 @@ impl ClosureContext {
                     }
                 }
             }
+            // A block built on an outer environment is higher in the chain than
+            // the function it prints in, and has its names already: the
+            // function's placeholders avoid them (`closure_0$2` for both,
+            // Discord's language detector read the text as the idle deadline).
+            // Not its other names: numbered, those can meet a local's.
+            let in_blocks: HashSet<String> = blocks_of
+                .get(&scope)
+                .into_iter()
+                .flatten()
+                .filter_map(|block| decided.get(block))
+                .flat_map(|names| names.values().cloned())
+                .collect();
             let info = self.function_closures.get_mut(&scope).unwrap();
             let mut mine = BTreeMap::new();
             let slots: Vec<u32> = info
@@ -606,6 +622,9 @@ impl ClosureContext {
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
+                let placeholder = derived.source == NameSource::Placeholder;
+                let is_taken =
+                    |n: &String| visible.contains(n) || placeholder && in_blocks.contains(n);
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
                 // the body still says `closure_N$K`, and codegen declares the
@@ -616,18 +635,18 @@ impl ClosureContext {
                         p.strip_prefix(base.as_str())
                             .is_some_and(|k| k.starts_with('$'))
                     })
-                    .filter(|p| !visible.contains(*p));
+                    .filter(|p| !is_taken(p));
                 let name = if let Some(p) = kept {
                     p.clone()
-                } else if visible.contains(&base) {
+                } else if is_taken(&base) {
                     let mut k = 2u32;
                     loop {
-                        let candidate = if derived.source == NameSource::Placeholder {
+                        let candidate = if placeholder {
                             format!("{base}${k}")
                         } else {
                             format!("{base}{k}")
                         };
-                        if !visible.contains(&candidate) {
+                        if !is_taken(&candidate) {
                             break candidate;
                         }
                         k += 1;
@@ -979,6 +998,28 @@ mod slot_name_tests {
         assert_eq!(inner.get_slot_name(encode_level_slot(1, 0)), "closure_0$2");
         assert_eq!(inner.get_slot_name(encode_level_slot(1, 1)), "closure_1");
         assert_eq!(ctx.get_closure_info_for(2).get_slot_name(0), "closure_0$2");
+    }
+
+    // A block of `inner` built on `outer`'s environment sits higher in the
+    // chain than `inner` and still prints in its body: each has a slot 0, and
+    // each keeps clear of `outer`'s `closure_0`.
+    #[test]
+    fn a_block_built_on_an_outer_scope_avoids_its_functions_names() {
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(2, 3);
+        ctx.site_levels
+            .insert((3, 40), crate::ir::NESTED_ENV_LEVEL_BASE);
+        ctx.block_parents.insert((3, 40), (1, None));
+        let block = ctx.block_scope_at(3, 40);
+        assert!(ctx.ancestors_of(block).len() < ctx.ancestors_of(3).len());
+        ctx.add_closure_info(1, unknown_slots(1));
+        ctx.add_closure_info(3, unknown_slots(1));
+        ctx.add_closure_info(block, unknown_slots(1));
+        ctx.allocate_slot_names();
+        let name = |ctx: &ClosureContext, s| ctx.get_closure_info_for(s).get_slot_name(0);
+        assert_eq!(name(&ctx, block), "closure_0$2");
+        assert_eq!(name(&ctx, 3), "closure_0$3");
     }
 
     // A decided placeholder is baked into the IR; a later pass renaming the

@@ -3,6 +3,7 @@
 // that links the call graph and gathers parameter naming hints.
 
 use super::graph::CallGraph;
+use super::rank::{HintSite, ParamHint, ParamSource};
 use super::resolution::{get_base_name, FunctionNameIndex};
 use crate::analysis::dataflow::reaching_bindings::{Defs, Reach, ReachingDefinitions};
 use crate::analysis::metro::registry::MetroRegistry;
@@ -21,6 +22,8 @@ pub(super) type DefLookup<'a> = &'a dyn Fn(&str) -> Option<Definition>;
 #[derive(Clone, PartialEq)]
 pub(super) enum Definition {
     Function(u32),
+    // The parameter itself, not a member of it or a call on it: a link made
+    // from this carries a name both ways.
     Parameter(u32),
     Module(u32),
     RequireAlias,
@@ -35,8 +38,8 @@ pub(super) enum Definition {
 
 pub struct CollectContext<'a> {
     pub graph: &'a mut CallGraph,
-    pub call_sites: &'a mut BTreeMap<u32, Vec<Vec<Option<String>>>>,
-    pub self_param_names: &'a mut BTreeMap<u32, Vec<Vec<Option<String>>>>,
+    pub call_sites: &'a mut BTreeMap<u32, Vec<HintSite>>,
+    pub self_param_names: &'a mut BTreeMap<u32, Vec<HintSite>>,
     pub param_links: &'a mut Vec<super::structs::ParamLink>,
     pub metro_registry: &'a MetroRegistry,
     pub func_name_index: &'a FunctionNameIndex,
@@ -307,19 +310,7 @@ pub(super) fn summarise_value(
                 found = Some(Definition::GlobalMember(prop.to_string()));
             }
         }
-        // `x = arg0.value` still comes from arg0.
-        if let Expression::Value(Value::Parameter(idx)) = object.as_ref() {
-            found = Some(Definition::Parameter(*idx));
-        }
         return found;
-    }
-
-    if let Expression::Call { arguments, .. } = value {
-        if arguments.len() == 1 {
-            if let Expression::Value(Value::Parameter(idx)) = &arguments[0] {
-                return Some(Definition::Parameter(*idx));
-            }
-        }
     }
 
     None
@@ -396,26 +387,21 @@ fn callee_trace_name(callee: &Expression) -> String {
 
 // Synthetic parameter name hints for callbacks passed to well-known array/promise
 // and DOM methods. Conventional, so treated as hints that voting can override.
-fn callback_param_hints(method: &str) -> Option<Vec<Option<String>>> {
+fn callback_param_hints(method: &str) -> Option<HintSite> {
+    let role = |name: &str| Some(ParamHint::new(name, ParamSource::CallbackRole));
     match method {
         "map" | "filter" | "find" | "some" | "every" | "forEach" | "findIndex" | "flatMap" => {
-            Some(vec![Some("item".to_string()), Some("index".to_string())])
+            Some(vec![role("item"), role("index")])
         }
-        "reduce" | "reduceRight" => Some(vec![
-            Some("acc".to_string()),
-            Some("item".to_string()),
-            Some("index".to_string()),
-        ]),
-        "sort" => Some(vec![Some("a".to_string()), Some("b".to_string())]),
-        "then" => Some(vec![Some("result".to_string())]),
-        "catch" => Some(vec![Some("error".to_string())]),
+        "reduce" | "reduceRight" => Some(vec![role("acc"), role("item"), role("index")]),
+        "sort" => Some(vec![role("a"), role("b")]),
+        "then" => Some(vec![role("result")]),
+        "catch" => Some(vec![role("error")]),
         // Only DOM/RN `addEventListener` reliably passes an event. `.on`/`.addListener`
         // on a custom emitter usually pass a payload/value, so naming that param
         // `event` would be a wrong guess.
-        "addEventListener" => Some(vec![Some("event".to_string())]),
-        "replace" | "replaceAll" => {
-            Some(vec![Some("match_".to_string()), Some("offset".to_string())])
-        }
+        "addEventListener" => Some(vec![role("event")]),
+        "replace" | "replaceAll" => Some(vec![role("match_"), role("offset")]),
         _ => None,
     }
 }

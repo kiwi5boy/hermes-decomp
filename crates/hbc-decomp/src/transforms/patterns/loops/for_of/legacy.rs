@@ -57,7 +57,7 @@ pub fn detect_legacy_for_of(stmts: Vec<Statement>) -> Vec<Statement> {
 
     // Rebuild the statement list: drop protocol-defining statements and the
     // ensureObject side-effects, and replace the `while` with the `for-of`.
-    let var_name = format!("item{}", m.value_reg);
+    let var_name = crate::ir::placeholder::loop_var("item", m.value_reg);
     let mut rename = BTreeMap::new();
     rename.insert(m.value_reg, var_name.clone());
     let loop_body = rename_registers(detect_legacy_for_of(m.loop_body), &rename);

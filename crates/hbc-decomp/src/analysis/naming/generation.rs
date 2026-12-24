@@ -2,6 +2,18 @@ use super::registers::{RegisterInfo, RegisterRole};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) fn infer_type_from_properties(props: &HashSet<String>) -> Option<&'static str> {
+    signature_of(props).map(|(_, name)| name)
+}
+
+// The same, only where the signature accounts for every property read: a
+// component's props with a `width` and a `height` among ten others are no `size`.
+pub(crate) fn infer_type_from_all_properties(props: &HashSet<String>) -> Option<&'static str> {
+    signature_of(props)
+        .filter(|(known, _)| props.iter().all(|p| known.contains(&p.as_str())))
+        .map(|(_, name)| name)
+}
+
+fn signature_of(props: &HashSet<String>) -> Option<(&'static [&'static str], &'static str)> {
     // Property signatures ranked by specificity (most specific first).
     // Each entry: (candidate_props, min_matches, inferred_name)
     const SIGNATURES: &[(&[&str], usize, &str)] = &[
@@ -36,7 +48,7 @@ pub(crate) fn infer_type_from_properties(props: &HashSet<String>) -> Option<&'st
     for (candidates, min, name) in SIGNATURES {
         let matches = candidates.iter().filter(|p| props.contains(**p)).count();
         if matches >= *min {
-            return Some(name);
+            return Some((candidates, name));
         }
     }
     None

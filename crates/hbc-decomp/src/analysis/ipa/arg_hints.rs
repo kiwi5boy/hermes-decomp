@@ -13,7 +13,8 @@ use std::collections::HashMap;
 use crate::ir::{Constant, Expression, PropertyKey, Value};
 
 use super::inference::is_generic_name;
-use super::resolution::{extract_name_from_callee, extract_object_name_from_method_call};
+use super::rank::{ParamHint, ParamSource};
+use super::resolution::extract_name_from_callee;
 
 // Bounds the def-chasing so a cyclic definition (`r5 = r6; r6 = r5`) terminates.
 const MAX_RESOLVE_DEPTH: u8 = 4;
@@ -21,7 +22,7 @@ const MAX_RESOLVE_DEPTH: u8 = 4;
 pub(super) fn hint_from_arg(
     arg: &Expression,
     value_defs: &HashMap<String, Expression>,
-) -> Option<String> {
+) -> Option<ParamHint> {
     hint_inner(arg, value_defs, MAX_RESOLVE_DEPTH)
 }
 
@@ -29,11 +30,14 @@ fn hint_inner(
     arg: &Expression,
     value_defs: &HashMap<String, Expression>,
     depth: u8,
-) -> Option<String> {
+) -> Option<ParamHint> {
     match arg {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
+            if is_environment_object(name) {
+                return None;
+            }
             if !is_generic_name(name) {
-                return Some(name.name.clone());
+                return Some(ParamHint::new(name.name.clone(), ParamSource::CallArg));
             }
             resolve(name, value_defs, depth)
         }
@@ -42,7 +46,7 @@ fn hint_inner(
         }
         Expression::Value(Value::Constant(Constant::String(s))) => {
             if !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                Some(s.clone())
+                Some(ParamHint::new(s.clone(), ParamSource::CallConstant))
             } else {
                 None
             }
@@ -52,25 +56,43 @@ fn hint_inner(
         } => {
             // `obj.prop` passed directly names the parameter after the property.
             if let PropertyKey::String(p) | PropertyKey::Ident(p) = property {
+                if is_environment_object(p) {
+                    return None;
+                }
                 if !is_generic_name(p) {
-                    return Some(p.clone());
+                    return Some(ParamHint::new(p.clone(), ParamSource::CallArg));
                 }
             }
-            object_hint(object, value_defs, depth)
+            // A module's `default` is the module's value; any other member with a
+            // generic name (`match[1]`) is not its object.
+            match property {
+                PropertyKey::String(p) | PropertyKey::Ident(p) if p == "default" => {
+                    object_hint(object, value_defs, depth)
+                }
+                _ => None,
+            }
         }
-        // A call argument: a resolvable callee noun (`getEmail()` -> email) or the
-        // receiver of a NON transforming method (`user.getName()` -> user). The
-        // receiver of a transforming method (`x.join("")`, `x.map(...)`) is
-        // deliberately NOT used: the argument is the transformed value, not `x`, so
-        // naming the parameter after `x` would be a guess.
-        Expression::Call { callee, .. } => extract_name_from_callee(callee)
-            .or_else(|| extract_object_name_from_method_call(callee)),
+        // A call argument: the noun of a resolvable callee (`getEmail()` -> email).
+        // A method's receiver is not used: `x.join("")` or `user.getName()` is what
+        // the method returns, not `x` or `user`.
+        Expression::Call { callee, .. } => {
+            extract_name_from_callee(callee).map(|n| ParamHint::new(n, ParamSource::CallResult))
+        }
         _ => None,
     }
 }
 
+// The object the program runs in, passed as a value: `f(window)` says nothing of
+// what other callers pass (`startProfileForSpan(window)` is given a span).
+fn is_environment_object(name: &str) -> bool {
+    matches!(
+        name,
+        "window" | "document" | "navigator" | "process" | "global" | "globalThis"
+    )
+}
+
 // Resolve a register/variable name to its local definition and re-derive the hint.
-fn resolve(key: &str, value_defs: &HashMap<String, Expression>, depth: u8) -> Option<String> {
+fn resolve(key: &str, value_defs: &HashMap<String, Expression>, depth: u8) -> Option<ParamHint> {
     if depth == 0 {
         return None;
     }
@@ -84,12 +106,12 @@ fn object_hint(
     object: &Expression,
     value_defs: &HashMap<String, Expression>,
     depth: u8,
-) -> Option<String> {
+) -> Option<ParamHint> {
     match object {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name)))
             if !is_generic_name(name) =>
         {
-            Some(name.name.clone())
+            Some(ParamHint::new(name.name.clone(), ParamSource::CallArg))
         }
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
             resolve(name, value_defs, depth)
@@ -108,6 +130,19 @@ mod tests {
 
     fn var(n: &str) -> Expression {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(n.into())))
+    }
+
+    #[test]
+    fn the_environment_passed_as_an_argument_names_nothing() {
+        let defs = HashMap::new();
+        assert_eq!(hint_from_arg(&var("window"), &defs), None);
+        let member = Expression::Member {
+            object: Box::new(var("globalThis")),
+            property: PropertyKey::Ident("window".to_string()),
+            optional: false,
+        };
+        assert_eq!(hint_from_arg(&member, &defs), None);
+        assert!(hint_from_arg(&var("span"), &defs).is_some());
     }
 
     fn method_call(obj: Expression, method: &str) -> Expression {
@@ -153,7 +188,10 @@ mod tests {
             },
         );
         let arg = var("tmp");
-        assert_eq!(hint_from_arg(&arg, &defs), Some("email".to_string()));
+        assert_eq!(
+            hint_from_arg(&arg, &defs),
+            Some(ParamHint::new("email", ParamSource::CallArg))
+        );
     }
 
     #[test]

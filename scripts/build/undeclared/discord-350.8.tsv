@@ -211,8 +211,6 @@
 12747	r10007	1
 12924	closure_1_4	5
 12935	closure_1_4	5
-1295	retry_after2	4
-1295	retry_after3	4
 1295	window	3
 1296	self	6
 1296	window	3
@@ -236,7 +234,6 @@
 13283	closure_0	1
 13291	tmp2	1
 13345	tmp3	2
-13348	_standard2	54
 13373	location	2
 13373	window	3
 13381	window	1
@@ -244,7 +241,7 @@
 1340	window	3
 13402	tmp17	10
 13463	closure_1_10	1
-1351	message	1
+1351	closure_0	1
 13531	window	1
 1360	window	3
 13604	arr9	10
@@ -461,10 +458,10 @@
 1691	closure_0	1
 1692	requestAnimationFrame	1
 1694	requestAnimationFrame	4
+1696	closure_2$2	3
 1696	closure_3	3
 1696	closure_4$3	3
 1696	closure_5	6
-1696	current22	3
 16963	arr	7
 1697	window	4
 16971	tmp8	6
@@ -1201,6 +1198,7 @@
 9005	cancelAnimationFrame	2
 9005	requestAnimationFrame	4
 902	cancelAnimationFrame	2
+902	closure_0_2	10
 902	closure_unknown_0	3
 902	closure_unknown_4	1
 902	requestAnimationFrame	3
