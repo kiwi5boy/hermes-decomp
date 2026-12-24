@@ -284,7 +284,10 @@ impl PipelineContext {
         let mut others_of: HashMap<(u32, u32), HashSet<String>> = HashMap::new();
         let mut stamps_of: HashMap<u32, HashMap<String, BTreeSet<SlotRef>>> = HashMap::new();
         let mut next = FIRST_VARIANT_ID;
-        for (&f, creators) in &ctx.shared_creations {
+        // How many creation sites each creator's body was pointed at a copy.
+        let mut pointed: BTreeMap<u32, usize> = BTreeMap::new();
+        for f in shared_order(ctx, prepared, &self.registry.function_to_module) {
+            let creators = &ctx.shared_creations[&f];
             if !prepared.contains_key(&f) {
                 log::trace!(target: "slots", "shared body F{f}: no body");
                 *census.entry("no body").or_default() += 1;
@@ -578,6 +581,10 @@ impl PipelineContext {
                 add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
                 let holder = out.by_holder.entry(g).or_default();
                 for (id, of, body) in made {
+                    // A copy of a copy (a member pointed at its own copy
+                    // for this body, see `shared_order`) is the function the
+                    // first one copies.
+                    let of = out.origin.get(&of).copied().unwrap_or(of);
                     out.origin.insert(id, of);
                     prepared.insert(id, body);
                     // A member the creator also creates itself, on this
@@ -591,16 +598,21 @@ impl PipelineContext {
                 holder.insert((f, owner), v);
                 *census.entry("creator: body copied").or_default() += 1;
             }
-        }
-        // Each creation site in `prepared` creates its scope's copy.
-        for (g, map) in &out.by_holder {
-            if let Some((_, stmts)) = prepared.get_mut(g) {
-                let n = point_at_copies(ctx, *g, stmts, map);
-                if n == 0 {
-                    *census
-                        .entry("creator: no creation site in its body")
-                        .or_default() += 1;
+            // Each creation site in `prepared` creates its scope's copy, now:
+            // a shared body that creates this one copies the body pointed at
+            // its own copy, not the one named for another creator.
+            for &(g, _) in &owners {
+                if let (Some(map), Some((_, stmts))) = (out.by_holder.get(&g), prepared.get_mut(&g))
+                {
+                    *pointed.entry(g).or_default() += point_at_copies(ctx, g, stmts, map);
                 }
+            }
+        }
+        for g in out.by_holder.keys() {
+            if prepared.contains_key(g) && pointed.get(g).copied().unwrap_or(0) == 0 {
+                *census
+                    .entry("creator: no creation site in its body")
+                    .or_default() += 1;
             }
         }
         log::debug!(target: "slots", "shared bodies: {census:?}");
@@ -642,6 +654,50 @@ fn add_writes(
 
 // `f` and every function reachable from its body by `Function { id }`, never
 // a module factory (rendered as its module, not inline).
+// The shared bodies, each after the shared bodies it creates (and that do not
+// create it back): a copy of the outer body for one of its creators then copies
+// the inner body as the outer one's copy reads it. Discord's ImageLoaderUtils:
+// `onload` is shared by `loadImage` and the retry, and creates the `forEach`
+// callback, itself shared by `onload` and `handleImageLoad`; the retry's copy
+// of `onload` must copy the callback named for `onload` (reading `size`), not
+// the one named for `handleImageLoad`. Otherwise in id order.
+fn shared_order(
+    ctx: &ClosureContext,
+    prepared: &BTreeMap<u32, Body>,
+    factories: &BTreeMap<u32, u32>,
+) -> Vec<u32> {
+    let family: BTreeMap<u32, BTreeSet<u32>> = ctx
+        .shared_creations
+        .keys()
+        .filter(|f| prepared.contains_key(f))
+        .map(|&f| (f, descendants(f, prepared, factories)))
+        .collect();
+    fn visit(
+        f: u32,
+        family: &BTreeMap<u32, BTreeSet<u32>>,
+        done: &mut BTreeSet<u32>,
+        out: &mut Vec<u32>,
+    ) {
+        if !done.insert(f) {
+            return;
+        }
+        if let Some(members) = family.get(&f) {
+            for &g in members {
+                if g != f && family.get(&g).is_some_and(|m| !m.contains(&f)) {
+                    visit(g, family, done, out);
+                }
+            }
+        }
+        out.push(f);
+    }
+    let mut done = BTreeSet::new();
+    let mut out = Vec::new();
+    for &f in ctx.shared_creations.keys() {
+        visit(f, &family, &mut done, &mut out);
+    }
+    out
+}
+
 fn descendants(
     f: u32,
     prepared: &BTreeMap<u32, Body>,
