@@ -2,7 +2,7 @@ use crate::ir::{
     map_nested_bodies_mut, AssignTarget, Binding, Expression, ObjectProperty, PropertyKey,
     Statement, Value,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 // Fold a straight-line run of `obj.prop = value` into the object `obj` holds,
 // so `jsx(Tag, obj)` sees a literal. A later write of a `jsx(...)` call onto a
@@ -23,33 +23,46 @@ use std::collections::BTreeMap;
 // in a `forEach`, then sets `n.default`: folded, `default` came first in
 // `Object.keys(n)`.
 pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
-    // An object literal in progress, with what ran since it was written.
+    // An object literal in progress: the index in `out` of the statement that
+    // holds it, and the step that wrote it. What ran since is read off `seen`.
     struct Open {
-        literal: Expression,
-        written: std::collections::HashSet<String>,
-        effects: bool,
-        escaped: bool,
+        at: usize,
+        step: usize,
+    }
+    // What each statement that ran did, by step (1, 2, ...): the last step that
+    // wrote, or read, each variable, and the last step with an effect or that
+    // created a function. An object sees the steps after its own.
+    #[derive(Default)]
+    struct Seen {
+        written: HashMap<String, usize>,
+        read: HashMap<String, usize>,
+        effect: usize,
+        function: usize,
     }
     let mut objects: BTreeMap<String, Open> = BTreeMap::new();
-    let open = |literal: Expression| Open {
-        literal,
-        written: std::collections::HashSet::new(),
-        effects: false,
-        escaped: false,
-    };
-    let mut out = Vec::with_capacity(stmts.len());
+    let mut seen = Seen::default();
+    let mut step = 0usize;
+    let mut out: Vec<Statement> = Vec::with_capacity(stmts.len());
     for stmt in stmts {
         // Whether `stmt` folded into a literal (it then runs nowhere else).
         let mut folded = false;
         if let Statement::Assign { target, value } = &stmt {
             if let (Some(obj_name), Some(key)) = (member_var_target(target), ident_key(target)) {
                 if let Some(o) = objects.get(&obj_name) {
+                    let since = o.step;
                     let reads = variables_read(value);
-                    let blocked = reads.iter().any(|r| o.written.contains(r))
-                        || (o.effects && (value.has_side_effects() || o.escaped));
+                    let effects = seen.effect > since;
+                    let escaped = seen.function > since
+                        || seen.read.get(&obj_name).is_some_and(|&s| s > since);
+                    let blocked = reads
+                        .iter()
+                        .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
+                        || (effects && (value.has_side_effects() || escaped));
                     if blocked {
                         objects.remove(&obj_name);
-                    } else if let Expression::Object { mut properties } = o.literal.clone() {
+                    } else if let Some(Expression::Object { properties }) =
+                        binding_value_mut(&mut out[o.at])
+                    {
                         let later_is_jsx = matches!(value, Expression::Call { callee, .. } if super::is_jsx_call(callee));
                         let already = properties.iter().any(|p| prop_key_eq(&p.key, &key));
                         if !(already && later_is_jsx) {
@@ -63,11 +76,6 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                                     value: value.clone(),
                                 });
                             }
-                            let obj = Expression::Object { properties };
-                            if let Some(o) = objects.get_mut(&obj_name) {
-                                o.literal = obj.clone();
-                            }
-                            update_binding_value(&mut out, &obj_name, obj);
                         }
                         folded = true;
                     }
@@ -77,19 +85,30 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         if folded {
             continue;
         }
-        // What this statement does to every literal still open.
-        let writes = variables_written(&stmt);
-        let effects = crate::ir::stmt_has_side_effects(&stmt);
-        let (seen, makes_function) = statement_reads(&stmt);
-        for (name, o) in objects.iter_mut() {
-            o.written.extend(writes.iter().cloned());
-            o.effects |= effects;
-            o.escaped |= makes_function || seen.contains(name);
+        step += 1;
+        // What this statement does, for every literal still open. A literal
+        // opened later only looks at later steps, so with none open there is
+        // nothing to record.
+        if !objects.is_empty() {
+            for w in variables_written(&stmt) {
+                seen.written.insert(w, step);
+            }
+            if crate::ir::stmt_has_side_effects(&stmt) {
+                seen.effect = step;
+            }
+            let (reads, makes_function) = statement_reads(&stmt);
+            if makes_function {
+                seen.function = step;
+            }
+            for r in reads {
+                seen.read.insert(r, step);
+            }
         }
+        let open = |at: usize| Open { at, step };
         match stmt {
             Statement::Let { name, value, kind } => {
                 if matches!(value, Expression::Object { .. }) {
-                    objects.insert(name.name.clone(), open(value.clone()));
+                    objects.insert(name.name.clone(), open(out.len()));
                 } else {
                     objects.remove(name.as_str());
                 }
@@ -98,7 +117,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             Statement::Assign { target, value } => {
                 if let AssignTarget::Binding(Binding::Variable(name)) = &target {
                     if matches!(value, Expression::Object { .. }) {
-                        objects.insert(name.name.clone(), open(value.clone()));
+                        objects.insert(name.name.clone(), open(out.len()));
                     } else {
                         objects.remove(name.as_str());
                     }
@@ -201,23 +220,14 @@ fn prop_key_eq(a: &PropertyKey, b: &PropertyKey) -> bool {
     }
 }
 
-fn update_binding_value(stmts: &mut [Statement], name: &str, value: Expression) {
-    for stmt in stmts.iter_mut().rev() {
-        match stmt {
-            Statement::Let {
-                name: n, value: v, ..
-            } if n == name => {
-                *v = value;
-                return;
-            }
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(n)),
-                value: v,
-            } if n == name => {
-                *v = value;
-                return;
-            }
-            _ => {}
-        }
+// The value a `let name = v` or `name = v` statement holds.
+fn binding_value_mut(stmt: &mut Statement) -> Option<&mut Expression> {
+    match stmt {
+        Statement::Let { value, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(_)),
+            value,
+        } => Some(value),
+        _ => None,
     }
 }
