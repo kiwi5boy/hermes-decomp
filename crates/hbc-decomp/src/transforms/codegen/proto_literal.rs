@@ -12,7 +12,9 @@
 // reads the object itself outside a function would see it unbound in the literal,
 // so it ends the run.
 
-use crate::ir::{AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor,
+};
 
 // The object `Object.create(parent)` binds, and the parent, from `const x = …` or
 // `x = …`.
@@ -137,7 +139,7 @@ pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Sta
         Statement::Let { name, kind, .. } => Statement::Let {
             name: name.clone(),
             value: literal,
-            kind: kind.clone(),
+            kind: *kind,
         },
         Statement::Assign { target, .. } => Statement::Assign {
             target: target.clone(),

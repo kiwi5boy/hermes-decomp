@@ -42,9 +42,10 @@ fn private_install<'a>(
         return None;
     };
     let (object, name) = match target {
-        AssignTarget::Index { object, key } => {
-            (object, crate::ir::expr::display::private_field_name(key)?.to_string())
-        }
+        AssignTarget::Index { object, key } => (
+            object,
+            crate::ir::expr::display::private_field_name(key)?.to_string(),
+        ),
         AssignTarget::Member { object, property } if property.starts_with('#') => {
             (object, property.clone())
         }
@@ -146,7 +147,9 @@ pub(crate) fn collect(
         }
         if statics.names.insert(private.clone()) {
             if is_undefined(value) {
-                statics.members.push(format!("{member_indent}static {private};\n"));
+                statics
+                    .members
+                    .push(format!("{member_indent}static {private};\n"));
             } else {
                 let v = cg.generate_expr(value);
                 statics

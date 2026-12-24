@@ -1053,7 +1053,10 @@ impl Unifier {
             return number(self.bound.get(&i)?);
         }
         let b = single(t, "Binary")?;
-        let (l, r) = (self.fold_number(b.get("left")?)?, self.fold_number(b.get("right")?)?);
+        let (l, r) = (
+            self.fold_number(b.get("left")?)?,
+            self.fold_number(b.get("right")?)?,
+        );
         let v = match b.get("op")?.as_str()? {
             "Add" => l + r,
             "Sub" => l - r,
