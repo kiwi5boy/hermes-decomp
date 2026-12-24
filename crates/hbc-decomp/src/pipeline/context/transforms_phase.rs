@@ -1158,12 +1158,35 @@ impl PipelineContext {
         // fills it as each value is computed, often inside a branch. Move each
         // literal down to the fills that complete it and fold them, in every
         // nested body, now that no generator machine is left to hide.
-        for stmts in all_ir.values_mut() {
+        let mut steps = [std::time::Duration::ZERO; 4];
+        for (&fid, stmts) in all_ir.iter_mut() {
             let old = std::mem::take(stmts);
-            let mut s = transforms::sink_literals_to_fills(old);
-            transforms::fold_slot_index_fills_nested(&mut s);
-            let s = transforms::fold_object_literals(s);
-            *stmts = transforms::fold_array_literals(s);
+            *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
+                let at = std::time::Instant::now();
+                let mut s = transforms::sink_literals_to_fills(old);
+                steps[0] += at.elapsed();
+                let at = std::time::Instant::now();
+                transforms::fold_slot_index_fills_nested(&mut s);
+                steps[1] += at.elapsed();
+                let at = std::time::Instant::now();
+                let s = transforms::fold_object_literals(s);
+                steps[2] += at.elapsed();
+                let at = std::time::Instant::now();
+                let s = transforms::fold_array_literals(s);
+                steps[3] += at.elapsed();
+                s
+            });
+        }
+        for (name, took) in [
+            "W16i/ sink to fills",
+            "W16i/ slot fills",
+            "W16i/ object folds",
+            "W16i/ array folds",
+        ]
+        .into_iter()
+        .zip(steps)
+        {
+            crate::pipeline::timing::record(name, took);
         }
 
         tt.end();
