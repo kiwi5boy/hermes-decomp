@@ -131,6 +131,7 @@ struct PipelineSnapshot {
     closure_ctx: Option<ClosureContext>,
     global_analysis: GlobalAnalysis,
     inline_bodies: BTreeMap<u32, String>,
+    unnamed_functions: std::collections::BTreeSet<u32>,
     worklet_sources: BTreeMap<String, String>,
     variant_origin: BTreeMap<u32, u32>,
     holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
@@ -147,6 +148,7 @@ struct PipelineSnapshotRef<'a> {
     closure_ctx: &'a Option<ClosureContext>,
     global_analysis: &'a GlobalAnalysis,
     inline_bodies: &'a BTreeMap<u32, String>,
+    unnamed_functions: &'a std::collections::BTreeSet<u32>,
     worklet_sources: &'a BTreeMap<String, String>,
     variant_origin: &'a BTreeMap<u32, u32>,
     holder_variants: &'a BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
@@ -239,6 +241,7 @@ impl PipelineContext {
             closure_ctx: snap.closure_ctx,
             global_analysis: snap.global_analysis,
             inline_bodies: Arc::new(snap.inline_bodies),
+            unnamed_functions: Arc::new(snap.unnamed_functions),
             child_functions,
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),
@@ -252,6 +255,7 @@ impl PipelineContext {
             variant_origin: snap.variant_origin,
             holder_variants: snap.holder_variants,
             copy_writes: snap.copy_writes,
+            printed_bodies: None,
         };
         // Also derived from closure_ctx; recompute rather than serialize.
         ctx.slot_names = ctx.precompute_slot_names();
@@ -269,6 +273,7 @@ impl PipelineContext {
             closure_ctx: &self.closure_ctx,
             global_analysis: &self.global_analysis,
             inline_bodies: &self.inline_bodies,
+            unnamed_functions: &self.unnamed_functions,
             worklet_sources: &self.worklet_sources,
             variant_origin: &self.variant_origin,
             holder_variants: &self.holder_variants,
@@ -388,6 +393,7 @@ mod tests {
             closure_ctx: None,
             global_analysis: GlobalAnalysis::new(),
             inline_bodies: Arc::new(BTreeMap::from([(42u32, "body".to_string())])),
+            unnamed_functions: Arc::new(std::collections::BTreeSet::from([42u32])),
             child_functions: BTreeMap::new(),
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),
@@ -401,6 +407,7 @@ mod tests {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            printed_bodies: None,
         };
 
         // Serialize the snapshot and read it back.
@@ -418,6 +425,7 @@ mod tests {
             restored.inline_bodies.get(&42).map(String::as_str),
             Some("body")
         );
+        assert!(restored.unnamed_functions.contains(&42));
     }
 
     #[test]

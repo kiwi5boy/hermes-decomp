@@ -40,6 +40,9 @@ pub struct PipelineContext {
     // Pre-rendered inline function bodies (function_id → complete function expression string).
     // Built once after all IR is generated, supports multi-level nesting.
     pub(super) inline_bodies: Arc<BTreeMap<u32, String>>,
+    // Functions whose expression prints without its name: a use of that
+    // spelling inside them means another variable (rendering/self_names.rs).
+    pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
     // parent function id → its direct child function ids, inverted once from the
     // closure context's child → parent map. `extra_writes_for_function` walks this
     // per function, so building it per call was quadratic over the whole bundle.
@@ -76,6 +79,9 @@ pub struct PipelineContext {
     pub(super) holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     // creator -> what the shared bodies it renders write (shared_bodies.rs).
     pub(super) copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    // The nested bodies as they rendered, kept for the wrong-variable check
+    // (analysis/closure/bindings.rs) and only when it is on.
+    pub(super) printed_bodies: Option<crate::analysis::closure::bindings::Bodies>,
 }
 
 impl PipelineContext {
@@ -238,6 +244,7 @@ impl PipelineContext {
             closure_ctx,
             global_analysis,
             inline_bodies: Arc::new(BTreeMap::new()),
+            unnamed_functions: Arc::default(),
             child_functions,
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),
@@ -249,6 +256,7 @@ impl PipelineContext {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            printed_bodies: None,
         };
         // Precompute the ancestor env-slot names once (top-down, O(n)); both the
         // bulk render path and the per-function path read this instead of rebuilding.

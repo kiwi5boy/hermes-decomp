@@ -113,14 +113,14 @@ impl Codegen {
                             }
                             return EsmClassification::Export(format!(
                                 "export default {};",
-                                self.generate_expr(value)
+                                self.generate_function_with_name(value)
                             ));
                         } else if property == "exports" {
                             // exports.exports = X is the CJS module.exports = X pattern
                             // via the exports parameter alias, treat as default export
                             return EsmClassification::Export(format!(
                                 "export default {};",
-                                self.generate_expr(value)
+                                self.generate_function_with_name(value)
                             ));
                         } else if property == "__esModule" {
                             return EsmClassification::Skip;
@@ -144,7 +144,15 @@ impl Codegen {
                                     return EsmClassification::Export(line);
                                 }
                             }
-                            let val_str = self.generate_expr(value);
+                            // Under its own name it is a declaration, which
+                            // hides nothing (a clash with the module's own
+                            // binding is `dedupe_exported_function_collisions`').
+                            let val_str = match value {
+                                Expression::Function { name: Some(n), .. } if n == property => {
+                                    self.generate_function_with_name(value)
+                                }
+                                _ => self.generate_expr(value),
+                            };
                             // Avoid `export const X = X;`, use `export { X }` instead
                             if val_str == *property {
                                 return EsmClassification::Export(format!(
@@ -229,7 +237,7 @@ impl Codegen {
                         }
                         return EsmClassification::Export(format!(
                             "export default {};",
-                            self.generate_expr(value)
+                            self.generate_function_with_name(value)
                         ));
                     }
                     // module.exports.__esModule = true (nested member target)

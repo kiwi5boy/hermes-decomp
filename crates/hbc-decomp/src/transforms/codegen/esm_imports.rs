@@ -296,6 +296,9 @@ fn apply_rewrites(rewrites: &[(String, String)], body: &mut [String], exports: &
     if rewrites.is_empty() {
         return;
     }
+    for (old, new_name) in rewrites {
+        super::text_edits::one_import(old, new_name);
+    }
     for part in body.iter_mut().chain(exports.iter_mut()) {
         for (old, new_name) in rewrites {
             *part = super::replace_whole_word(part, old, new_name);
@@ -510,6 +513,7 @@ pub(super) fn make_default_imports_distinct(
     }
     // The renamed binding is read in the body, so it has to follow.
     for (from, to) in &renames {
+        super::text_edits::second_import(from, to);
         for chunk in body.iter_mut().chain(exports.iter_mut()) {
             *chunk = replace_word(chunk, from, to);
         }

@@ -1,3 +1,4 @@
+use crate::analysis::closure::bindings::{Findings, Report};
 use crate::analysis::{ClosureContext, MetroRegistry};
 use crate::error::Result;
 use crate::file::BytecodeFile;
@@ -311,12 +312,13 @@ fn render_bundle(
     t_group.end();
 
     // `timing=trace`: each function's render time, for `timing::top`.
-    let render_one = |func_id: u32| -> String {
+    let program = pipeline.binding_program();
+    let render_one = |func_id: u32| -> (String, Option<Findings>) {
         if !super::timing::per_function() {
-            return pipeline.generate_function_code(file, func_id);
+            return pipeline.generate_checked(file, func_id, program.as_ref());
         }
         let at = std::time::Instant::now();
-        let code = pipeline.generate_function_code(file, func_id);
+        let code = pipeline.generate_checked(file, func_id, program.as_ref());
         let n = pipeline.all_ir.get(&func_id).map_or(0, |s| s.len());
         super::timing::note("codegen", func_id, n, at.elapsed());
         code
@@ -340,13 +342,15 @@ fn render_bundle(
     if with_orphans {
         order.extend_from_slice(&orphans);
     }
-    let rendered: HashMap<u32, String> = {
+    let mut rendered: HashMap<u32, (String, Option<Findings>)> = {
         use rayon::prelude::*;
         order
             .par_iter()
             .map(|&func_id| (func_id, render_one(func_id)))
             .collect()
     };
+
+    let mut wrong_variables = Report::default();
 
     // Print Modules
     for mod_id in sorted_modules {
@@ -363,7 +367,10 @@ fn render_bundle(
                 if !output.is_empty() {
                     output.push('\n');
                 }
-                output.push_str(&rendered[func_id]);
+                output.push_str(&rendered[func_id].0);
+                if let Some(f) = rendered.get_mut(func_id).and_then(|r| r.1.take()) {
+                    wrong_variables.add(&shown_id.to_string(), f);
+                }
             }
         }
     }
@@ -377,13 +384,19 @@ fn render_bundle(
             if !output.is_empty() {
                 output.push('\n');
             }
-            output.push_str(&rendered[func_id]);
+            output.push_str(&rendered[func_id].0);
+            if let Some(f) = rendered.get_mut(func_id).and_then(|r| r.1.take()) {
+                wrong_variables.add("orphan", f);
+            }
         }
     }
     t_orphans.end();
 
     let t_reports = super::timing::start("codegen/ reports");
 
+    if program.is_some() {
+        wrong_variables.log();
+    }
     crate::analysis::closure::stamps::report_render();
     match pipeline.closure_ctx.as_ref() {
         Some(ctx) => crate::ir::drop_census::report(&|id| ctx.scope_function(id)),

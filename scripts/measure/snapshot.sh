@@ -17,6 +17,7 @@
 #   <commit12>/meta.txt              commit, branch, date, bundles, binary
 #   <commit12>/<label>/out.js        the output
 #   <commit12>/<label>/pairs.tsv     undeclared names per module (module, name, count)
+#   <commit12>/<label>/wrong.tsv     names that print as another variable (module, name, kind, count)
 #   <commit12>/<label>/census.tsv    B2 copies called: the total, then per original
 #   <commit12>/<label>/planb.log     the planb debug log it came from
 #   <commit12>/<label>/ratchet.txt   the ratchet line(s)
