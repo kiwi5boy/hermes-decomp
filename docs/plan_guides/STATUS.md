@@ -12,19 +12,17 @@ Closure naming is one subsystem, so its items run one after another. Speed fixes
 output byte-identical may run beside them, but not while a naming branch needs the large-bundle
 lock: queueing for the lock now costs more than any remaining pass (decided 2026-12-24).
 
-1. **In flight:**
-   - B2 leaves one statement of a replaced copy in front of the call to the original
-     (`map.delete(e.url); handle2(false, e)`, so the side effect runs twice). Predates
-     `parent-cycles2`. On `wip/b2-double-delete`. Found in
-     [PARENT_CYCLES_PLAN.md](03_analysis/closure_model/done/PARENT_CYCLES_PLAN.md) §8.1.
-   - Speed, byte-identical: W16e JSX (`wip/speed-jsx`), codegen (`wip/speed-codegen`). The
-     last speed branches for now; W1 closure context (~30 s on Discord) and W16 post-IPA wait
-     until step 4 is merged.
+1. **Done:** B2's double effects, the last speed branches (W16e JSX, codegen) and the class
+   fixtures (all below). Further speed work (W1 closure context, ~30 s on Discord; W16 post-IPA)
+   waits until step 4 is merged. In flight beside the naming work, each on its own branch:
+   `wip/lang-iterators`, `wip/discord-raw-machines`, `wip/fn-expr-self-name` (a function
+   expression whose own name hides the variable it calls, Expensify's Checkbox `onPress`), and
+   `wip/binding-check` (a gate for names that resolve to the wrong variable).
 2. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 step 4:** ranks for
    parameter and local names (placeholders such as `item10010` stop spreading). First because
    it is bounded, and B3b names through identities on top of it, so B3b is built once.
    Acceptance: `mergeVoiceState` gets neither `item10010` nor `userId` unless the evidence
-   supports it.
+   supports it. **Merges only once `wip/binding-check` passes on it** (decided 2026-12-24).
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)):
    B3c and the parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the two
    env fixtures still on `KNOWN`), then B3b naming through identities, not a new naming pass.
@@ -93,7 +91,7 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| B2 leaves one statement of a replaced copy before the call (double side effect) | PARENT_CYCLES_PLAN.md §8.1 | in progress, `wip/b2-double-delete` | seen in a fixture variant; bundle count pending |
+| A store into an outer scope printed before the call it follows (Discord's Preact `Dialog`: `useMemo(…); currentHook = 1; useReducer(…)` prints the store first, so `useReducer` reads 7) | INLINED_HELPERS_PLAN.md B4b | open, predates B2's fix, which only made it visible (the store was dropped before) | seen once, F21771; not counted |
 | Name ranks for parameters and locals: placeholders (`itemNNNNN`, `keyNNNNN`) and member-based guesses (`guildId`, `userId`) passed along as real names | BINDING_MODEL.md §5 step 4; S3.3 note in [done/S3_PARKED_ENV_PLAN.md](03_analysis/closure_model/done/S3_PARKED_ENV_PLAN.md) | open (after B3, B4) | across-only-read placeholders 1–3 a bundle (BINDING_MODEL.md §6) |
 | `closure_N` slot/slot pairs merged at render; renaming the slot side leaks into copies that take slot names by spelling | BINDING_MODEL.md §7, §8 | open | codegen slot/slot pairs: Equinox 1, CoachRX 6, Expensify 15, Discord 19 (§6) |
 | Class method bodies still drop same-spelled stores by spelling (built at IR generation, no visitor reaches them) | BINDING_MODEL.md §7 | open | all of Equinox's 51 codegen slot/local pairs, most of CoachRX's 82 |
@@ -131,7 +129,6 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| `env_model.rs` KNOWN `other:` rows: `lang_class_private` 98/99 (static brand), `lang_object_literals` 98/99 (`super`), `class_super` 98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 6 rows |
 | An object rest inside a larger expression still gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §11 | open, wrong output | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | An object rest written as a pattern reads the omitted keys once more than the bytecode (seen only through a getter or proxy) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §11 | open | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | 1 / 1 / 0 / 1 / 0 |
@@ -169,6 +166,13 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
   `lang_destructuring` and `lang_async_iteration` off KNOWN on every version. A dropped default
   or nested element keeps its protocol; a rest no longer gains the omitted keys; a method called
   after an `await` keeps its receiver. OUTPUT_DEFECTS_PLAN.md §11.
+- **B2 double effects** (`wip/b2-double-delete`): a replaced copy's effects go with it instead of
+  running again before the call; undeclared names unchanged on every bundle; copies called
+  CoachRX 233 36 of 146, Expensify 100 of 401, Discord 350 of 757 (`addEventListener`, a wrong
+  call, is gone). PARENT_CYCLES_PLAN.md §8.1.
+- **Classes and object literals** (`c93a032`, `wip/lang-classes`): static privates, `super` in
+  literals, inlined `new` with folded arguments; OUTPUT_DEFECTS_PLAN.md §10.
+- **JSX folding and codegen speed** (`dd4cb7e`, `f35e2eb`): byte-identical.
 - **W17 speed** (`f7a701d`): declarations, import map and missing bodies without per-function
   whole-bundle work; Discord W17 115 → 9.7 s; byte-identical.
 - **Parent cycles, B2 named calls, retry naming** (`89eb505`, `wip/parent-cycles2`):

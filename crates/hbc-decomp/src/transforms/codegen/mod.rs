@@ -1,3 +1,4 @@
+mod class_statics;
 mod control_flow;
 mod esm_boilerplate;
 mod esm_classify;
@@ -7,6 +8,7 @@ mod esm_imports;
 mod esm_patterns;
 mod expr_gen;
 mod format;
+mod proto_literal;
 mod stmt_gen;
 
 #[cfg(test)]
@@ -295,6 +297,12 @@ pub struct Codegen {
     // (closure model K4.4b). Each one the module's top level does not bind is
     // declared there, whatever the rendered bodies declare for themselves.
     pub(super) module_slot_names: std::collections::BTreeSet<String>,
+    // The static private members of the class statement being rendered, taken
+    // from the writes right after it (`class_statics`).
+    pub(super) class_statics: Option<class_statics::ClassStatics>,
+    // The variable the object literal being printed is bound to: the home object
+    // of its methods that read `super` (`proto_literal`).
+    pub(super) super_home: Option<String>,
 }
 
 impl Codegen {
@@ -310,6 +318,8 @@ impl Codegen {
             inline_bodies: Arc::new(BTreeMap::new()),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
+            class_statics: None,
+            super_home: None,
         }
     }
 
@@ -374,7 +384,28 @@ impl Codegen {
         // from it by hoisted declarations. A label with no loop after it is
         // dropped: a label before a `const` is a syntax error.
         let mut pending_label: Option<String> = None;
-        for stmt in statements {
+        // Statements a class above took into its body (`class_statics`).
+        let mut taken: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        for (i, stmt) in statements.iter().enumerate() {
+            if taken.contains(&i) {
+                continue;
+            }
+            // A private name parked in an environment slot is bookkeeping: it is
+            // no value a program can hold, and the slot reads as the name.
+            if is_private_name_store(stmt, &statements[i + 1..]) {
+                continue;
+            }
+            if let Some((literal, took)) = proto_literal::fold(self, &statements[i..]) {
+                taken.extend((1..=took).map(|r| i + r));
+                output.push_str(&self.generate_with_home(&literal));
+                continue;
+            }
+            if matches!(stmt, Statement::Class { .. }) {
+                if let Some((statics, rel)) = class_statics::collect(self, &statements[i..]) {
+                    taken.extend(rel.into_iter().map(|r| i + r));
+                    self.class_statics = Some(statics);
+                }
+            }
             if let Statement::Comment(text) = stmt {
                 if let Some(label) = loop_label(text) {
                     pending_label = Some(label.to_string());
@@ -399,12 +430,59 @@ impl Codegen {
                     pending_label = Some(label);
                 }
             }
-            output.push_str(&self.generate_stmt(stmt));
+            output.push_str(&self.generate_with_home(stmt));
         }
         output
+    }
+
+    // `stmt`, with the variable it binds an object literal to as the home object
+    // of that literal's methods.
+    fn generate_with_home(&mut self, stmt: &Statement) -> String {
+        let outer = std::mem::replace(&mut self.super_home, proto_literal::literal_home(stmt));
+        let text = self.generate_stmt(stmt);
+        self.super_home = outer;
+        text
     }
 
     pub(super) fn current_indent(&self) -> String {
         self.options.indent.repeat(self.indent_level)
     }
+}
+
+// `slot = #name`: a private name parked in an environment slot, which every
+// reader names after it; or a local declared with one that nothing after it reads
+// (what `new C()` restored from an inlined constructor left behind). A local
+// still read (`const tmp = #x; this[tmp] = v`) stays.
+fn is_private_name_store(stmt: &Statement, rest: &[Statement]) -> bool {
+    let (var, value) = match stmt {
+        Statement::Let { name, value, .. } => (name, value),
+        Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(v)),
+            value,
+        } => (v, value),
+        _ => return false,
+    };
+    if crate::ir::expr::display::private_field_name(value).is_none() {
+        return false;
+    }
+    var.slot.is_some()
+        || (matches!(stmt, Statement::Let { .. }) && !reads_variable(rest, &var.name))
+}
+
+fn reads_variable(stmts: &[Statement], name: &str) -> bool {
+    use crate::ir::{Binding, Expression, Value, Visitor};
+    struct R<'n>(&'n str, bool);
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.1 |= v.name == self.0;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = R(name, false);
+    for s in stmts {
+        r.visit_statement(s);
+    }
+    r.1
 }

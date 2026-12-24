@@ -22,8 +22,8 @@
 
 use super::inlined_slices::{
     binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
-    is_loop, key, reads_of, region, region_on, scopes_per_creator, whole_slice_on, writes_of,
-    Creations, Part, Slice,
+    is_loop, key, reads_of, region, region_on, scopes_per_creator, scopes_written, whole_slice_on,
+    with_stepped_effects, writes_of, Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -557,6 +557,11 @@ struct Original {
     // The variables of other scopes its body writes: a copy must write the
     // same ones (the renaming makes every written variable a local).
     outer_writes: BTreeSet<String>,
+    // Its slice took in effects `find_slice_on` stepped over
+    // (`with_stepped_effects`): a copy is compared with them taken in too.
+    // Holds the scopes that outlive a call and that its body writes: the
+    // same scopes in a copy, whose own fresh scopes are its caller's.
+    stepped_effects: Option<BTreeSet<u32>>,
 }
 
 // Every function created, with how often and the creation expression.
@@ -646,6 +651,21 @@ fn original_for(
         whole_slice_on(body, owner, &Creations::any(fns), None)?
     } else {
         find_slice_on(body, owner, &Creations::any(fns))?
+    };
+    let escapes = |scope: u32| ctx.scope_function(scope) != o;
+    let (slice, stepped_effects) = match with_stepped_effects(&slice, owner, &escapes) {
+        Some(s) => {
+            if log::log_enabled!(target: "planb", log::Level::Trace) {
+                for (i, st) in s.stmts.iter().enumerate() {
+                    if s.roles[i] != slice.roles[i] {
+                        log::trace!(target: "planb", "B2 original F{o}: takes in {}", crate::pipeline::stage_dump::render(std::slice::from_ref(st)));
+                    }
+                }
+            }
+            let outer = scopes_written(body).into_iter().filter(|&w| escapes(w));
+            (s, Some(outer.collect()))
+        }
+        None => (slice, None),
     };
     // Its result is its last statement's whole value, which its `return`
     // returns; or it returns nothing of the slice's.
@@ -774,6 +794,7 @@ fn original_for(
         literal,
         named,
         outer_writes,
+        stepped_effects,
     })
 }
 
@@ -1305,6 +1326,14 @@ fn plan_copy_in(
     let slice = match named {
         Some((guard, _)) => whole_slice_on(list, owner, on, Some(guard))?,
         None => find_slice_on(list, owner, on)?,
+    };
+    // The original runs the effects its slice stepped over; its copy must
+    // have them, and they go with it.
+    let slice = match &orig.stepped_effects {
+        Some(outer) => {
+            with_stepped_effects(&slice, owner, &|w| outer.contains(&w)).unwrap_or(slice)
+        }
+        None => slice,
     };
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),

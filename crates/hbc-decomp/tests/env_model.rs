@@ -27,10 +27,6 @@ use hbc_decomp::{BytecodeFile, BytecodeFormat, DecompileOptionsV2};
 // `env:` marks a cause in the environment model (V98_ENV_PLAN.md), `other:` one
 // outside it that the fixture happens to reach first.
 const KNOWN: &[(&str, u32, &str)] = &[
-    ("lang_class_private", 98, "other: a static private member's brand is checked outside the class (`#Counter` must be declared in an enclosing class)"),
-    ("lang_class_private", 99, "other: a static private member's brand is checked outside the class (`#Counter` must be declared in an enclosing class)"),
-    ("lang_object_literals", 98, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
-    ("lang_object_literals", 99, "other: `super.greet()` of an object literal method is printed in a plain function expression, a syntax error"),
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
@@ -38,8 +34,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
-    ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
-    ("class_super", 99, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
 ];
 
 fn fixture_dir() -> PathBuf {
