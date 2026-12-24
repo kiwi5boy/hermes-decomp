@@ -366,3 +366,72 @@ object-key naming" and "hoisted N repeated closures" lines. That stretch is SC2c
 (overlapping the gate): capture sync 104 s, transforms 689 s. Logs: the scratchpad's `bc/`
 folder (`discord-350.8.log`, `v4/expensify-9.5.14-3.log`).
 
+
+## 7. Step 2 result (2026-12-23)
+
+**[code]** `wip/binding-step2`, two commits on `93dedbe`: `40bc560` (codegen) and `c2ed774`
+(cleanup). New module `transforms/inline/same_spelling.rs`; census sites in `ir/drop_census.rs`.
+
+**The rule.** A store `x = x` between two identities of one spelling is dropped only when
+printing the two as one variable reads the same as the bytecode (`merge_is_safe`, by statement
+order, a loop making each event follow the other):
+- the target is not read before the first store;
+- after a write of the target other than the store, the value is not read again (a slot value,
+  read by closures out of view, takes no such write at all);
+- the value is not written after the first store, or in a loop around one, unless the target
+  is a local not read after that write (a slot target must see the value stay put).
+
+Otherwise the store is kept and render names the function's own local apart
+(`split_same_spelled_locals`, fresh names `value2`, `arr2_2`, avoiding every name the body or
+an enclosing scope uses). The local side is renamed, never the slot: renaming a slot leaked the
+new name into shared-body and inlined copies, which take slot names by spelling (CoachRX
+`obj2_2`, `obj2_3` became undeclared). Slot/slot pairs go through
+`separate_same_spelled_slot_stores`, which renames a slot only when every reader is under the
+storing body and no shared body uses the name; on all four bundles every such slot (the
+`closure_N` pairs) is left, logged as `slot left`.
+
+**Codegen (`40bc560`).** Render runs the split after the W17 stages and at the end of
+`codegen_statements`, so the store is in the tree when `stmt_gen.rs` reaches it, and the drop
+there no longer applies. CoachRX 233: 70 pairs proved equivalent and kept merged, 4 locals
+named apart (`obj2` in `Deferred`, `uri3`, `first2` in `bimap`, `obj2` in `NetworkRequest`).
+Equinox: byte-identical. What is still dropped at codegen is **class-method bodies**
+(`Statement::Class` methods, built at IR-gen by `class_patterns`): neither visitor walks them
+and they skip the render cleanup, so their `slot = local` stores reach `stmt_gen.rs` and go by
+spelling. The census counts them apart (`in class method`: CoachRX 94 + 4 across, Equinox 76 +
+1 slot/slot across). Equinox's 51 codegen pairs are all of this kind.
+
+**Cleanup (`c2ed774`).** `cleanup_noise` keeps a local/local or param/local `x = x` that
+`merge_is_safe` rejects (`unsafe_local_merges`, per body), and render names it apart. Fixture
+`env/two_locals_one_spelling` (v98, v99): Sentry's `addBreadcrumb(crumb, maxBreadcrumbs)`
+default printed `num = 100` over its argument, `c:100:100` for `c:5:5`.
+
+| Census (drops / distinct pairs) | CoachRX 233 before | after | Equinox before | after |
+|---|---|---|---|---|
+| cleanup param/local | 115 / 114 | 93 / 92 | 115 / 111 | 72 / 71 |
+| cleanup local/local | 12 / 12 | 9 / 9 | 11 / 11 | 9 / 9 |
+| codegen slot/local | – / 89 | 211 / 82 | – / 51 | 125 / 51 |
+| codegen slot/slot | – / 6 | 14 / 6 | – / 1 | 2 / 1 |
+| locals named apart | – | 27 | – | 42 |
+| kept merged (proved equivalent) | – | 70 | – | 0 |
+
+"Before" is §6's census for codegen and the commit-1 run for cleanup (commit 1 left cleanup
+alone). The codegen rows keep the equivalent merges and the class-method stores; their pair count is by
+function, and a function rendered twice counts twice.
+
+**Output.** Changed lines against snapshot `52e0d88239ba`: CoachRX 233 317, Equinox 367,
+CoachRX 230 257, Expensify 1,435, Discord 465. Every hunk sampled is a kept store with its
+two names apart: `_close(num, str)`'s defaults (`let num2 = 1000; if (typeof num ===
+"number") num2 = num;`, where `num = 1000` overwrote the argument), React's
+`findCurrentFiberUsingSlowPath` (`alternate3`), get-intrinsic's `getBaseIntrinsic` (`text2`),
+the events module's `listener2`, `binaryToBase64`'s `uint8Array2`, Headers' `append(str)`.
+Discord's React Native style attributes (F27, the §6 local/local `javaScriptFlagGetter`) were
+all printed as one variable, so every attribute took the last default; the first eight
+(`colorAttribute` to `backgroundRepeatAttribute`) now print as eight. The last four
+(`transform`, `transformOrigin`, `fontVariant`, `aspectRatio`) still share the flag's own name
+and come out wrong: no `x = x` store joins them, so the merge is not one of this step's.
+Per-name undeclared on all five bundles: 0 new, 0 more, 0 fewer, 0 gone. Copies-called census
+and output ratchets unchanged.
+
+**Left for later.** Class-method bodies (above): the same check would apply once something
+walks them. The `closure_N` slot/slot pairs: step 3 (the copy's names from its creator) or 5c.
+The placeholders, as §6 says: step 4.

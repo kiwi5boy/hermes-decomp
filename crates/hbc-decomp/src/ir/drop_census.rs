@@ -27,6 +27,9 @@ pub const CLEANUP_RESTAMPED: &str = "cleanup restamped";
 pub const CLEANUP_LET: &str = "cleanup let x = x";
 pub const CODEGEN_LET: &str = "codegen let x = x";
 pub const CODEGEN_ASSIGN: &str = "codegen x = x";
+// A store of one spelling in a class method's copy of its body, which codegen
+// then drops (counted again there): not a drop of its own.
+pub const CLASS_METHOD: &str = "in class method";
 
 const SAMPLES: usize = 12;
 
@@ -172,6 +175,42 @@ pub fn record(site: &'static str, target: &Var, value: &Var) {
     e.0 += 1;
 }
 
+// Stores named apart instead of dropped (BINDING_MODEL.md §5 step 2), by what
+// was split: count and a capped sample.
+static SPLITS: Mutex<BTreeMap<&'static str, (u64, Vec<String>)>> = Mutex::new(BTreeMap::new());
+
+pub const SPLIT_SLOT: &str = "slot named apart";
+pub const SPLIT_LOCAL: &str = "local named apart";
+// A store of one spelling kept merged: printing the two as one reads the same.
+pub const MERGE_SAFE: &str = "kept merged (equivalent)";
+// A slot read from a body outside the one storing into it: left merged.
+pub const SPLIT_SLOT_LEFT: &str = "slot left (read outside the storing body)";
+
+// One variable named apart from another of its spelling; `sample` describes it.
+pub fn split(what: &'static str, sample: impl FnOnce() -> String) {
+    if !enabled() {
+        return;
+    }
+    let Ok(mut m) = SPLITS.lock() else { return };
+    let e = m.entry(what).or_default();
+    e.0 += 1;
+    if e.1.len() < SAMPLES {
+        e.1.push(sample());
+    }
+}
+
+fn report_splits() {
+    let Some(m) = SPLITS.lock().ok().map(|mut m| std::mem::take(&mut *m)) else {
+        return;
+    };
+    for (what, (n, s)) in &m {
+        log::debug!(target: TARGET, "x = x {what}: {n}");
+        for line in s {
+            log::debug!(target: TARGET, "    {line}");
+        }
+    }
+}
+
 fn show(id: Option<Identity>) -> String {
     match id {
         Some(Identity::Slot(s)) => format!("slot {}:{}", s.owner, s.slot),
@@ -191,6 +230,7 @@ pub fn report(scope_function: &dyn Fn(u32) -> u32) {
     if !enabled() {
         return;
     }
+    report_splits();
     let Some(st) = STATE.lock().ok().and_then(|mut s| s.take()) else {
         log::debug!(target: TARGET, "x = x drops: none");
         return;

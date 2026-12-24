@@ -39,8 +39,9 @@ rest of B3.
 1. **Done:** the gate tooling (merged 2026-12-23). `wip/parent-cycles` is parked (`66baf57`, WIP): rebase what is left of it onto step 3
    below and re-measure.
 2. **BINDING_MODEL.md §5 steps 1–3:**
-   - the log-only census of `x = x` drops between different identities;
-   - keep those stores, and split the names, one drop site per commit;
+   - the log-only census of `x = x` drops between different identities (done, §6);
+   - keep those stores, and split the names, one drop site per commit (done on
+     `wip/binding-step2`, §7; class-method bodies still drop by spelling);
    - each shared-body copy names its slots from its own creator's references (A3 step 5b;
      acceptance is the stall-timer case from `ad3dd74`).
 3. **The rest of B3** (INLINED_HELPERS_PLAN.md):
@@ -91,7 +92,7 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Functions creating each other: placing the one outside creator, then naming the shared body against that creator's scope | [PARENT_CYCLES_PLAN.md](03_analysis/closure_model/PARENT_CYCLES_PLAN.md) §7 | parked, `wip/parent-cycles` (`66baf57`, WIP, not for merge): waits on BINDING_MODEL.md §5 step 3 (A3 step 5b) | as of `66baf57` against `f653baf`: CoachRX undeclared 1,477 → 1,472 (no new names), Expensify 11,100 → 11,095 with `commandName` ×2 new (from the W16g change); Discord not measured. `inlined_retry_stall` on KNOWN: the retry copy's stall timer keeps `start`'s name (5b), and the retry rereads attempt 1 (B2's call-the-original would fix it). |
-| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | adopted 2026-12-23: option (c); step 1 done (BINDING_MODEL.md §6, `wip/binding-census`): about 200–250 silent merges a bundle are worth stopping, against 30k–70k merges on purpose; step 2 starts at codegen | at `52e0d88239ba`: codegen drops between two identities Equinox 52 / CoachRX 96 / Expensify 143 / Discord 192 distinct pairs |
+| The design pass on name binding | [BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) | adopted 2026-12-23: option (c); step 1 done (BINDING_MODEL.md §6, `wip/binding-census`): about 200–250 silent merges a bundle are worth stopping, against 30k–70k merges on purpose; step 2 done (§7, `wip/binding-step2`): a same-spelled store is kept, and the local named apart, unless the merge provably reads the same; fixture `two_locals_one_spelling`; step 3 next | at `52e0d88239ba`: codegen drops between two identities Equinox 52 / CoachRX 96 / Expensify 143 / Discord 192 distinct pairs |
 | Shared bodies by identity: the rest of 5b (`separate_copy_names`, the rename half of `shared_body_variants`) | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A3 step 5b | open | I1 at codegen, as of 2026-12-20: Equinox 45, CoachRX 233 39, Expensify 53 |
 | Unplaced captures after W6 | IDENTITY_PLAN.md A3 step 5c, second round | open | as of 2026-12-21: Equinox 397 / CoachRX 129 / Expensify 242 |
 | … `closure_unknown_N` (environments in a parent's slots 0 and 1) | IDENTITY_PLAN.md 5c; INLINED_HELPERS_PLAN.md B3 | open | CoachRX 114, as of 2026-12-21 |

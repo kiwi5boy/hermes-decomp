@@ -1051,6 +1051,7 @@ impl PipelineContext {
                         else {
                             continue;
                         };
+                        transforms::note_class_method_stores(id.0, body);
                         self.0.insert_body_declarations(id.0, body, &m.params);
                         self.visit_statement_list(body);
                     }
@@ -1325,6 +1326,15 @@ impl PipelineContext {
                 // later `kind.voiceState` reads stay on the object.
                 stage("W17 switch");
                 body_stmts = transforms::repair_switch_clobbers(body_stmts);
+                // A local stored to or from another variable of its spelling
+                // is named apart, so the store renders (BINDING_MODEL.md §5
+                // step 2).
+                stage("W17 same spelling");
+                {
+                    let mut outer: HashSet<String> = keep.clone();
+                    outer.extend(params.iter().cloned());
+                    transforms::split_same_spelled_locals(&mut body_stmts, &outer);
+                }
                 crate::analysis::closure::stamps::record_identity_mix(&body_stmts);
                 stage("W17 declare");
                 self.insert_body_declarations(func_id, &mut body_stmts, &params);

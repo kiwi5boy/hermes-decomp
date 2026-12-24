@@ -155,7 +155,7 @@ fn chain_of(ctx: &ClosureContext, slot: SlotRef, readers: &BTreeSet<u32>) -> BTr
 }
 
 // The functions enclosing `body`, block scopes mapped to theirs, `body` included.
-fn enclosing(ctx: &ClosureContext, body: u32) -> HashSet<u32> {
+pub(crate) fn enclosing(ctx: &ClosureContext, body: u32) -> HashSet<u32> {
     let mut out: HashSet<u32> = ctx
         .ancestors_of(body)
         .into_iter()

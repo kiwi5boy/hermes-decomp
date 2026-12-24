@@ -14,8 +14,9 @@ fn is_self_assign_value(var: &crate::ir::Var, value: &Expression) -> bool {
         // `num = 0; if (c) num = <outer num>` lost its `if`.
         //
         // Two registers' locals of one spelling are two variables too, and
-        // `x = x` between them is a copy; but it prints as `x = x` until names
-        // come from identities (IDENTITY_PLAN.md A3 step 5). Dropped as before.
+        // `x = x` between them is a copy. Dropped where printing the two as one
+        // reads the same; the others are kept (`kept_apart`) and render names
+        // the local apart (BINDING_MODEL.md §5 step 2).
         Expression::Value(Value::Binding(Binding::Variable(val))) => {
             name == val.name
                 && !matches!((var.slot, val.slot), (Some(a), Some(b)) if a != b)
@@ -70,6 +71,9 @@ struct Merge {
     // body wrote it (moment.js's `addRegexToken`, inlined once per token, each
     // copy its own block scope holding the shared `match1to4`). They stay.
     split: std::collections::HashSet<String>,
+    // Stores between two locals of one spelling that do not merge faithfully
+    // (BINDING_MODEL.md §5 step 2): kept, and named apart at render.
+    keep: std::collections::HashSet<(crate::ir::Identity, crate::ir::Identity)>,
 }
 
 thread_local! {
@@ -82,6 +86,7 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
         if m.depth == 0 {
             m.local_writes = unstamped_writes(&stmts);
             m.split = stored_into_several_slots(&stmts);
+            m.keep = super::same_spelling::unsafe_local_merges(&stmts);
             m.tail = true;
         }
         m.depth += 1;
@@ -93,6 +98,7 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
         if m.depth == 0 {
             m.local_writes.clear();
             m.split.clear();
+            m.keep.clear();
             std::mem::take(&mut m.dropped)
         } else {
             Vec::new()
@@ -245,8 +251,8 @@ pub fn separate_slots_from_reused_locals(
     param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
     ctx: Option<&mut crate::analysis::ClosureContext>,
 ) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
-    use crate::ir::{MutVisitor, SlotRef, Visitor};
-    use std::collections::{BTreeMap, HashMap, HashSet};
+    use crate::ir::{SlotRef, Visitor};
+    use std::collections::{BTreeMap, HashMap};
     // The last unstamped write per name, by statement order, and the
     // same-spelling slot stores with their position.
     struct Scan<'a> {
@@ -308,6 +314,21 @@ pub fn separate_slots_from_reused_locals(
             }
         }
     }
+    rename_slots_apart(all_ir, param_names, ctx, split)
+}
+
+// Give each slot of `split` a fresh name `{base}_{k}` (the value is the base),
+// free in every body that uses the slot; with the closure context, through
+// `rename_slots`, a refused name trying the next number. Returns the names
+// given.
+pub(super) fn rename_slots_apart(
+    all_ir: &mut std::collections::BTreeMap<u32, Vec<Statement>>,
+    param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
+    ctx: Option<&mut crate::analysis::ClosureContext>,
+    split: std::collections::BTreeMap<crate::ir::SlotRef, String>,
+) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
+    use crate::ir::{MutVisitor, SlotRef};
+    use std::collections::{BTreeMap, HashSet};
     if split.is_empty() {
         return BTreeMap::new();
     }
@@ -549,6 +570,17 @@ fn stamp_merged(
     }
 }
 
+// A store between two locals of one spelling this body keeps (`Merge::keep`).
+fn kept_apart(var: &crate::ir::Var, value: &Expression) -> bool {
+    let Expression::Value(Value::Binding(Binding::Variable(v))) = value else {
+        return false;
+    };
+    match (var.identity(), v.identity()) {
+        (Some(a), Some(b)) if a != b => MERGE.with(|m| m.borrow().keep.contains(&(a, b))),
+        _ => false,
+    }
+}
+
 fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut result = Vec::new();
     let tail = MERGE.with(|m| m.borrow().tail);
@@ -562,7 +594,7 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             } => {
                 let split = name.slot.is_some()
                     && MERGE.with(|m| m.borrow().split.contains(name.name.as_str()));
-                if is_self_assign_value(name, value) && !split {
+                if is_self_assign_value(name, value) && !split && !kept_apart(name, value) {
                     let mut restamped = false;
                     if let (Some(slot), Expression::Value(Value::Binding(Binding::Variable(v)))) =
                         (name.slot, value)
@@ -599,7 +631,7 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             }
             // Remove self-assignments in let declarations: `let Error = Error;` (Babel global captures)
             Statement::Let { name, value, .. } => {
-                if is_self_assign_value(name, value) {
+                if is_self_assign_value(name, value) && !kept_apart(name, value) {
                     if let Expression::Value(Value::Binding(Binding::Variable(v))) = value {
                         crate::ir::drop_census::record(
                             crate::ir::drop_census::CLEANUP_LET,
