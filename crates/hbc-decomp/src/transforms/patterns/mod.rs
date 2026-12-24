@@ -10,7 +10,7 @@ pub use expressions::{
     detect_logical_patterns, detect_nullish_coalescing, detect_optional_chaining,
     detect_string_concat,
 };
-pub use jsx::reconstruct_jsx;
+pub use jsx::{reconstruct_jsx, reconstruct_jsx_timed};
 pub use logic_short_circuit::detect_short_circuit_logic;
 pub use loops::{
     convert_while_true_loops, detect_for_in_loops, detect_for_loops, detect_for_of_loops,
