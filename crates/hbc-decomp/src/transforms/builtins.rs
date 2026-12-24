@@ -694,11 +694,13 @@ fn is_object_create(callee: &Expression) -> bool {
         }
 }
 
-// A name for the variable an object rest's excluded key goes to: `_key` for a
-// key that is a name, `_omitted` otherwise, numbered past the function's names.
+// A name for the variable an object rest's excluded key goes to: `_omitted_key`
+// for a key that is a name, `_omitted` otherwise, numbered past the function's
+// names. Not `_key`: Babel's own `_ref` and `_id` live in outer functions, and
+// one declared here would hide them from the closures this function creates.
 fn fresh_name(key: &str, names: &mut HashSet<String>) -> String {
     let base = if is_identifier(key) {
-        format!("_{key}")
+        format!("_omitted_{key}")
     } else {
         "_omitted".to_string()
     };
@@ -810,7 +812,7 @@ mod tests {
         lower_hermes_builtins(&mut stmts);
         assert_eq!(
             render(&stmts),
-            "({ a: _a, \"b-c\": _omitted, ...rest } = o);"
+            "({ a: _omitted_a, \"b-c\": _omitted, ...rest } = o);"
         );
     }
 
@@ -836,7 +838,7 @@ mod tests {
             ),
         ];
         lower_hermes_builtins(&mut stmts);
-        assert_eq!(render(&stmts), "({ a: _a, ...rest } = o);");
+        assert_eq!(render(&stmts), "({ a: _omitted_a, ...rest } = o);");
     }
 
     #[test]
