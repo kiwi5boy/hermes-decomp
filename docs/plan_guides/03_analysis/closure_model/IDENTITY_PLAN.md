@@ -1225,7 +1225,7 @@ identity come from the W16c cleanup chain (`rename_variables_in_stmt`'s `Let` re
   **Done in part (2026-12-20); open (2026-12-23):** `separate_copy_names` and the rename half of
   `shared_body_variants` are still there, so each copy is still named against one creator and
   renamed for the others (the source of `item10010`, and of `c32`/`c02` on `wip/parent-cycles`);
-  SC2b and SC3 are open. BINDING_MODEL.md §5 step 3 closes it. What was left above the end of naming after 5a2 was in
+  SC2b and SC3 are open. BINDING_MODEL.md §5 step 3 closes it. **(2026-12-24, BINDING_MODEL.md §8):** the representative is gone: each creator renames every stamp on another creation scope to its own name, a family read on several scopes is copied (not refused) unless it creates itself, and the creator's fill is kept and declared where the copy reads it. CoachRX 233 undeclared 1,477 → 1,326, Expensify 11,100 → 10,848, Discord 5,726 → 5,462, no new names. `separate_copy_names` stays (copies in one creator); SC2b (self-creating families read on several scopes) stays open; SC3 landed 2026-12-21 (SELF_CREATING_SHARED_PLAN.md). What was left above the end of naming after 5a2 was in
   copies whose slot the body's own variable already spelled: blur's copy reads the creator's
   slot `rounded`, and the body (named against the other creator) has a parameter `rounded`,
   so the copy read an undeclared `rounded1_2`. A copy now moves a family member's parameter

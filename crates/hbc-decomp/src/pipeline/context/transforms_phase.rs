@@ -60,14 +60,7 @@ impl PipelineContext {
         // does with it.
         let t = std::time::Instant::now();
         let tp = timing::start("W13 names used by descendants");
-        let empty_parents = BTreeMap::new();
-        let captured = transforms::names_used_by_descendants(
-            all_ir,
-            closure_ctx
-                .as_ref()
-                .map(|c| &c.parent_function)
-                .unwrap_or(&empty_parents),
-        );
+        let captured = transforms::names_used_by_descendants_in(all_ir, closure_ctx.as_ref());
         tp.end();
         let tp = timing::start("W13 variable inlining");
         {
@@ -893,7 +886,7 @@ impl PipelineContext {
         // Names each function's nested functions still read: never dropped as
         // dead by the cleanups below.
         let tt = crate::pipeline::timing::start("W16b/ descendant names");
-        let captured = transforms::names_used_by_descendants(all_ir, &closure_ctx.parent_function);
+        let captured = transforms::names_used_by_descendants_in(all_ir, Some(closure_ctx));
         // A wrapper is any function whose body merely returns a generator object
         // created via CreateGenerator (`return (function*(){...})()` or bare
         // `return function*(){...}`, after env-slot init). The wrapper itself is

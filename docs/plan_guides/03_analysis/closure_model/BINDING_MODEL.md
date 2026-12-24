@@ -435,3 +435,67 @@ and output ratchets unchanged.
 **Left for later.** Class-method bodies (above): the same check would apply once something
 walks them. The `closure_N` slot/slot pairs: step 3 (the copy's names from its creator) or 5c.
 The placeholders, as §6 says: step 4.
+
+## 8. Step 3: the copy's names from its creator (2026-12-24)
+
+**[code]** `pipeline/context/shared_bodies.rs`, `transforms/inline/captured.rs`,
+`pipeline/context/rendering.rs`. Against snapshot `900055d8996c` (step 2's merge).
+
+**What changed.**
+- **No representative scope.** `shared_body_variants` read the family against one creation
+  scope (`rep`, the one the stamps reached) and refused a family stamped with several ("reads
+  several creation scopes"). Every creation scope of one compiled function has its layout, so
+  a stamp on any of them is that function's slot. The read is now kept per slot index and per
+  stamp, and each creator renames every stamp that is not its own scope to its own name for
+  the slot (the same chain as before: the creator's one name, its parameter, the decided
+  name, or unreadable); a stamp on the creator's own scope keeps the body's name, and the
+  slot's other stamps take it. A family read on several scopes is restamped onto the creator's
+  scope even where the names agree, since declarations go by stamp.
+- **A copy's `let` of a creator's slot becomes the write.** A member stamped with another
+  creator's scope was declared where it first wrote the slot, because nothing visible declared
+  that scope (`let c3 = true` in the stall timer). In a copy, where the creator names the slot,
+  the `let` becomes the assignment (a bare `let x;` goes). Not in the member that owns the
+  stamped scope, nor in a family that creates itself (its members build the scope again for
+  their own run: regenerator's `invoke`, an inlined recursive `prepareMenu`).
+- **A member the creator also creates directly** reads the same copy (`start` creates the
+  stall timer itself and through its progress callback); the timer is not a shared function of
+  its own, since one of its creations is unplaced.
+- **The creator's fill is kept** (`names_used_by_descendants_in`, W13, W16b and W17): a
+  creator whose scope no member's stamp names saw its store as unread and dropped it (`obj2 =
+  obj` in `startUploadTask`), so the copy read an undeclared name. Each creator keeps its names
+  for the slot indices the family reads in any creation scope.
+- **And declares it where the copy sees it** (`shared_family_reads`): the slot looked unread
+  below, so it was declared at its first write, inside one branch (lodash `reject`'s
+  `iterateeResult`). A block scope's slot written in a loop stays where it is declared.
+- **Self-creating families read on several scopes keep the old refusal**: renaming them per
+  stamp traded names in Discord (`notifyEventProcessors`'s `closure_2_2`, module 849).
+
+**Acceptance.** `inlined_retry_stall` (from `wip/parent-cycles`, without its placement code):
+`start`'s own stall timers write its `stalled` and cancel its own task, where feat/s3 printed
+`let c3 = true` and an undeclared `obj2`; the error callback reads `start`'s `attempt` (it
+declared its own). The run still fails, on the parent cycle: the retry arrow, created by the
+callback that it creates, is hoisted by W16g to a declaration nothing renders, and the
+callback's `delay` block is unplaced (KNOWN). In CoachRX 233 module 3033 the same:
+`startUploadTask`'s timers write `c3` (`let c3 = true` before), and the error callback no
+longer declares its own `timeout` and `uploadBytesResumableResult`.
+
+| Against `900055d8996c` | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| undeclared references | 1,453 → 1,453 | 1,477 → 1,326 | 988 → 988 | 11,100 → 10,848 | 5,726 → 5,462 |
+| per-name: new / more | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| copies called | – | 33 of 123 → 35 of 127 | – | 98 of 384 → 100 of 381 | 344 of 752 → 350 of 757 |
+| changed lines | 0 | 1,448 | 0 | 2,737 | 2,935 |
+
+Samples of what went: d3's `continuous` reads its `domain`/`range` (was `closure_0` ×29,
+`closure_1` ×10, CoachRX 4614); Discord 11423's control envelope is built where it was thrown
+away (`user` ×18); Firebase's `UploadTask` (`obj5` ×18). Expensify's two "copies gone" (F42477,
+F81097) are originals no longer counted; called rose.
+
+**What is left.** `separate_copy_names` stays: one creator holding several copies still needs
+their names apart, and that is not a representative choice. The rename chain stays as the way a
+creator's name is found; what went is the representative. `param_name` and `plan_guarded`'s
+fill are untouched (the census still drops their stores at the restamped merge). Self-creating
+families read on several scopes: SC2b. The `closure_N` slot/slot pairs (§7) were not touched:
+`separate_same_spelled_slot_stores` still leaves them, and renaming the slot side still leaks
+into copies that take slot names by spelling where a creator never names the slot.
+

@@ -126,6 +126,111 @@ fn keep_shared_creation_slots(
     }
 }
 
+// `names_used_by_descendants` over the context's tree, plus the slots a shared
+// function's family reads in each of its creators (`keep_shared_family_slots`).
+pub fn names_used_by_descendants_in(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: Option<&crate::analysis::ClosureContext>,
+) -> BTreeMap<u32, HashSet<String>> {
+    let empty = BTreeMap::new();
+    let mut out =
+        names_used_by_descendants(all_ir, ctx.map(|c| &c.parent_function).unwrap_or(&empty));
+    if let Some(ctx) = ctx {
+        keep_shared_family_slots(all_ir, ctx, &mut out);
+    }
+    out
+}
+
+// One compiled function created by several creators, each on its own scope
+// (S3.3): the family (the function and what it creates) reads a slot index
+// of "its creation scope", stamped with whichever creation scope the naming
+// reached from that member. A creator whose scope no member's stamp names
+// still fills the slot for its copy (`shared_bodies`), so its store looked
+// unread and was dropped: the stall timer's `obj2 = obj` in `start` (the
+// timer stamped with the retry arrow's copy of `start`), and the copy then
+// cancelled an undeclared `obj2`. Each creator keeps its names for the slot
+// indices the family reads in any creation scope.
+fn keep_shared_family_slots(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &crate::analysis::ClosureContext,
+    out: &mut BTreeMap<u32, HashSet<String>>,
+) {
+    use crate::ir::SlotRef;
+    use std::collections::BTreeSet;
+    for (&f, creators) in &ctx.shared_creations {
+        let by_creator: Vec<(u32, BTreeSet<u32>)> = creators
+            .iter()
+            .map(|(&g, refs)| {
+                let owners = refs.iter().filter_map(|r| ctx.known_scope_id(*r)).collect();
+                (g, owners)
+            })
+            .collect();
+        let scopes: BTreeSet<u32> = by_creator
+            .iter()
+            .flat_map(|(_, o)| o.iter().copied())
+            .collect();
+        if scopes.is_empty() {
+            continue;
+        }
+        let mut read: BTreeSet<u32> = BTreeSet::new();
+        let mut stack = vec![f];
+        let mut seen: HashSet<u32> = HashSet::new();
+        while let Some(m) = stack.pop() {
+            if !seen.insert(m) {
+                continue;
+            }
+            let Some(body) = all_ir.get(&m) else {
+                continue;
+            };
+            for (_, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                if let Some(SlotRef { owner, slot }) = slot {
+                    if scopes.contains(&owner) {
+                        read.insert(slot);
+                    }
+                }
+            }
+            struct Ids<'m>(&'m mut Vec<u32>);
+            impl<'a> Visitor<'a> for Ids<'_> {
+                fn visit_expression(&mut self, e: &'a Expression) {
+                    if let Expression::Function { id, .. } = e {
+                        self.0.push(id.0);
+                    }
+                    self.walk_expression(e);
+                }
+            }
+            let mut ids = Ids(&mut stack);
+            for s in body {
+                ids.visit_statement(s);
+            }
+        }
+        if read.is_empty() {
+            continue;
+        }
+        for (g, owners) in by_creator {
+            // A creator in the family (a function that creates itself) reads
+            // its own scope's slots in its own body: no evidence that a copy
+            // needs them.
+            if seen.contains(&g) {
+                continue;
+            }
+            let Some(body) = all_ir.get(&g) else {
+                continue;
+            };
+            let keep: Vec<String> = crate::analysis::closure::stamps::var_refs(body)
+                .into_iter()
+                .filter_map(|(name, slot)| {
+                    let s = slot?;
+                    (owners.contains(&s.owner) && read.contains(&s.slot)).then(|| name.to_string())
+                })
+                .collect();
+            if !keep.is_empty() {
+                log::trace!(target: "slots", "shared F{f}: F{g} keeps {keep:?} (slots {read:?})");
+                out.entry(g).or_default().extend(keep);
+            }
+        }
+    }
+}
+
 // The names each function's nested functions use for a variable of an
 // enclosing scope, the subset of `names_used_by_descendants` a declaration
 // must not shadow: a name stamped with a slot owned above the function, or an
