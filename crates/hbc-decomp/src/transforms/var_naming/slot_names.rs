@@ -146,8 +146,17 @@ pub fn sync_slot_names(
         }
     }
     let tt = timing::start("W11c/ rename slots");
+    crate::analysis::closure::rename::take_times();
     let mut done = rename_slots(all_ir, ctx, &renames, params);
     tt.end();
+    let [build, taken, walk, other, declared, shadow] =
+        crate::analysis::closure::rename::take_times();
+    timing::record("W11c/ rename slots: index", build);
+    timing::record("W11c/ rename slots: taken_at", taken);
+    timing::record("W11c/ rename slots: body walks", walk);
+    timing::record("W11c/ rename slots: taken_at other/param", other);
+    timing::record("W11c/ rename slots: taken_at declared", declared);
+    timing::record("W11c/ rename slots: taken_at shadow", shadow);
     let tt = timing::start("W11c/ move the reader's own variables");
     let mut fresh_walks = 0usize;
     // Refused where the reader's own variable holds the name, and that name is

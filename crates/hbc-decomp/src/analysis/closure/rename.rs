@@ -27,6 +27,25 @@ use crate::ir::{
 };
 use crate::ir::{Var, Visitor};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+// Time spent in `rename_slots`, by step (index build, the `taken_at` checks,
+// the body walks), for the timing log; `take_times` reads and clears it.
+static TIMES: Mutex<[Duration; 6]> = Mutex::new([Duration::ZERO; 6]);
+
+fn add_time(i: usize, at: Instant) {
+    if let Ok(mut t) = TIMES.lock() {
+        t[i] += at.elapsed();
+    }
+}
+
+pub(crate) fn take_times() -> [Duration; 6] {
+    TIMES
+        .lock()
+        .map(|mut t| std::mem::take(&mut *t))
+        .unwrap_or_default()
+}
 
 // What renaming did: the slots renamed, the references changed, and the slots
 // refused with the body where the name was taken.
@@ -320,6 +339,7 @@ fn taken_at(
             Some(Identity::Local(l)) => b == home && copies_local(all_ir, home, readers, slot, *l),
             _ => false,
         };
+        let at = Instant::now();
         let other = index
             .names
             .get(&b)
@@ -333,16 +353,20 @@ fn taken_at(
                             && !copies_param(all_ir, home, readers, slot, i as u32))
             })
         });
+        add_time(3, at);
+        let at = Instant::now();
         let function = declared
             .entry(b)
             .or_insert_with(|| ctx.declared_function_names(b))
             .contains(name);
+        add_time(4, at);
         if other || param || function {
             return Some(b);
         }
     }
     // A body under the slot's owner reading an enclosing function's slot of
     // this name: the slot's binding would shadow it there.
+    let at = Instant::now();
     let above = enclosing(ctx, home);
     for &(b, id) in index.by_name.get(name).into_iter().flatten() {
         let Some(Identity::Slot(t)) = id else {
@@ -354,9 +378,11 @@ fn taken_at(
             && above.contains(&t_home)
             && enclosing(ctx, b).contains(&home)
         {
+            add_time(5, at);
             return Some(b);
         }
     }
+    add_time(5, at);
     None
 }
 
@@ -371,7 +397,9 @@ pub fn rename_slots(
     if renames.is_empty() {
         return Renamed::default();
     }
+    let at = Instant::now();
     let mut index = Index::build(all_ir);
+    add_time(0, at);
     rename_slots_indexed(all_ir, ctx, &mut index, renames, params)
 }
 
@@ -389,7 +417,10 @@ fn rename_slots_indexed(
     let mut out = Renamed::default();
     let mut declared: HashMap<u32, HashSet<String>> = HashMap::new();
     for (slot, name) in renames {
-        if let Some(b) = taken_at(all_ir, ctx, index, *slot, name, params, &mut declared) {
+        let at = Instant::now();
+        let taken = taken_at(all_ir, ctx, index, *slot, name, params, &mut declared);
+        add_time(1, at);
+        if let Some(b) = taken {
             log::trace!(target: "slots", "rename refused: F{}:{} `{name}` taken at F{b}", slot.owner, slot.slot);
             out.refused.push((*slot, b));
             continue;
@@ -399,6 +430,7 @@ fn rename_slots_indexed(
             .get(slot)
             .map(|b| b.iter().copied().collect())
             .unwrap_or_default();
+        let at = Instant::now();
         for b in bodies {
             let Some(stmts) = all_ir.get_mut(&b) else {
                 continue;
@@ -410,6 +442,7 @@ fn rename_slots_indexed(
                 index.moved(b, Some(Identity::Slot(*slot)), &old, name, count);
             }
         }
+        add_time(2, at);
         ctx.update_slot_variable(slot.owner, slot.slot, name.clone());
         out.slots.push(*slot);
     }

@@ -805,6 +805,14 @@ pub fn make_creation_factories(
     }
     tt.end();
     let tt = timing::start("SC2c/ make factories");
+    crate::analysis::closure::rename::take_times();
+    // Per step: naming the parameters, the sites, the reads, the placement,
+    // unshadowing.
+    let mut steps = [std::time::Duration::ZERO; 5];
+    let mut lap = |i: usize, at: &mut std::time::Instant| {
+        steps[i] += at.elapsed();
+        *at = std::time::Instant::now();
+    };
     let mut next = FIRST_FACTORY_ID;
     let mut factory_names: BTreeSet<String> = BTreeSet::new();
     for f in candidates {
@@ -818,6 +826,7 @@ pub fn make_creation_factories(
                 continue;
             }
         };
+        let mut at = std::time::Instant::now();
         let fac = next;
         next += 1;
         // Distinct from every other factory: a family member calls a
@@ -923,6 +932,7 @@ pub fn make_creation_factories(
                 .map(|v| Expression::Value(Value::Binding(Binding::Variable(v.clone()))))
                 .collect(),
         };
+        lap(0, &mut at);
         // Each site calls the factory: outside, as the function expression
         // itself (W16g declares it once where the sites meet); inside the
         // function, by its name, in scope there.
@@ -949,6 +959,7 @@ pub fn make_creation_factories(
                 r.visit_statement_list(stmts);
             }
         }
+        lap(1, &mut at);
         if let Some(stmts) = all_ir.get_mut(&f) {
             let mut r = ReadParams {
                 owner: plan.read_owner,
@@ -957,6 +968,7 @@ pub fn make_creation_factories(
             };
             r.visit_statement_list(stmts);
         }
+        lap(2, &mut at);
         // The tree: the factory sits where the function did; the function
         // in the factory, created there only.
         // W16g declares the factory where its outside sites meet: the
@@ -983,9 +995,25 @@ pub fn make_creation_factories(
         ctx.shared_creations.remove(&f);
         census.made += 1;
         census.outcome.insert(f, "factory");
+        lap(3, &mut at);
         unshadow(all_ir, ctx, f, param_names);
+        lap(4, &mut at);
         log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
     tt.end();
+    for (i, step) in ["parameters", "sites", "reads", "placement", "unshadow"]
+        .iter()
+        .enumerate()
+    {
+        timing::record(&format!("SC2c/ make factories: {step}"), steps[i]);
+    }
+    let [build, taken, walk, other, declared, shadow] =
+        crate::analysis::closure::rename::take_times();
+    timing::record("SC2c/ make factories: unshadow index", build);
+    timing::record("SC2c/ make factories: unshadow taken_at", taken);
+    timing::record("SC2c/ make factories: unshadow walks", walk);
+    timing::record("SC2c/ make factories: unshadow taken_at other/param", other);
+    timing::record("SC2c/ make factories: unshadow taken_at declared", declared);
+    timing::record("SC2c/ make factories: unshadow taken_at shadow", shadow);
     census
 }
