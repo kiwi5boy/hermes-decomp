@@ -343,6 +343,7 @@ impl Codegen {
                 methods,
                 ..
             } => {
+                let statics = self.class_statics.take().unwrap_or_default();
                 let mut out = format!("{indent}class {name}");
                 if let Some(sc) = super_class {
                     out.push_str(&format!(" extends {}", self.generate_expr(sc)));
@@ -450,9 +451,15 @@ impl Codegen {
                             names.remove(&method.key);
                         }
                     }
+                    for private in &statics.names {
+                        names.remove(private);
+                    }
                     let field_indent = self.current_indent();
                     for private in names {
                         out.push_str(&format!("{field_indent}{private};\n"));
+                    }
+                    for member in &statics.members {
+                        out.push_str(member);
                     }
                 }
                 out.push_str(&methods_out);
@@ -469,7 +476,7 @@ impl Codegen {
 // becomes `*key()`, `(a) => {…}` becomes `key(a) {…}` and a concise arrow
 // `(a) => expr` becomes `key(a) { return expr; }`. `None` when the text has
 // no shape this understands, so the caller falls back to the IR body.
-fn method_from_function_text(text: &str, key: &str) -> Option<String> {
+pub(super) fn method_from_function_text(text: &str, key: &str) -> Option<String> {
     let (is_async, rest) = match text.strip_prefix("async ") {
         Some(r) => (true, r),
         None => (false, text),
