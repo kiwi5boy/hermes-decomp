@@ -398,8 +398,15 @@ pub fn handle_call_builtin(inst: &Instruction, frame_size: u32, version: u32) ->
     }
 
     // Clean JS equivalents for some private helpers.
+    // `copyDataProperties(target, source, excluded)` copies the source's own
+    // enumerable properties except the keys of `excluded`: an object rest
+    // (`const { a, ...rest } = o` passes `{ a: 0, __proto__: null }`). As
+    // `Object.assign` it copied the excluded object's keys in as well (rest
+    // gained `a: 0`), so with an exclusion set the builtin stays, for W16
+    // (`transforms::builtins`) to write as the pattern it stands for.
     let name: String = match suffix {
         "silentSetPrototypeOf" => "Object.setPrototypeOf".to_string(),
+        "copyDataProperties" if real.len() >= 3 => "HermesBuiltin.copyDataProperties".to_string(),
         "copyDataProperties" | "exportAll" => "Object.assign".to_string(),
         _ => match raw {
             Some(n) => n.to_string(),
