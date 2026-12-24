@@ -91,7 +91,9 @@ fn is_get_method(callee: &Expression) -> bool {
                 object,
                 property: PropertyKey::Ident(h),
                 ..
-            } => h == "HermesBuiltin" && matches!(object.as_ref(), Expression::Value(Value::Global)),
+            } => {
+                h == "HermesBuiltin" && matches!(object.as_ref(), Expression::Value(Value::Global))
+            }
             _ => false,
         }
 }
@@ -241,7 +243,10 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
                 Expression::Value(Value::Binding(c)) => Some(c.clone()),
                 _ => None,
             };
-            let e = self.0.entry(b.clone()).or_insert((0, object, copy, value.clone()));
+            let e = self
+                .0
+                .entry(b.clone())
+                .or_insert((0, object, copy, value.clone()));
             e.0 += 1;
             // Assigned the same read every time: it holds what that read
             // does (`out = globalThis.out` in two arms of a generator's step).

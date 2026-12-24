@@ -401,6 +401,14 @@ fn lower(e: &Expression) -> Option<Expression> {
                 call(Expression::member(all, "slice"), vec![from.clone()])
             })
         }
+        // An object rest `object_rest` could not write as its pattern (one
+        // inside a larger expression, or with keys it cannot spell): the
+        // printing it had before, `Object.assign`, which copies the excluded
+        // keys in too. Inexact, but no new name: the builtin is not a global.
+        ("copyDataProperties", [into, source, excluded]) => Some(call(
+            Expression::member(global("Object"), "assign"),
+            vec![into.clone(), source.clone(), excluded.clone()],
+        )),
         ("arraySpread", [target, source, _next]) => Some(call(
             Expression::member(target.clone(), "push"),
             vec![spread(source.clone())],
@@ -611,8 +619,12 @@ fn object_rest(
                         target: AssignTarget::Index { object, key },
                         value: Expression::Value(Value::Constant(_)),
                     } if is_e(object) => match key {
-                        Expression::Value(Value::Constant(Constant::String(s))) => keys.push(s.clone()),
-                        Expression::Value(Value::Constant(Constant::Integer(i))) => keys.push(i.to_string()),
+                        Expression::Value(Value::Constant(Constant::String(s))) => {
+                            keys.push(s.clone())
+                        }
+                        Expression::Value(Value::Constant(Constant::Integer(i))) => {
+                            keys.push(i.to_string())
+                        }
                         _ => return None,
                     },
                     Statement::Assign {
@@ -642,7 +654,11 @@ fn object_rest(
         .into_iter()
         .map(|key| {
             let name = fresh_name(&key, names);
-            (key, AssignTarget::Binding(Binding::Variable(name.as_str().into())), None)
+            (
+                key,
+                AssignTarget::Binding(Binding::Variable(name.as_str().into())),
+                None,
+            )
         })
         .collect();
     Some((
@@ -792,7 +808,10 @@ mod tests {
             hb("copyDataProperties", vec![object(&[]), var("o"), excluded]),
         )];
         lower_hermes_builtins(&mut stmts);
-        assert_eq!(render(&stmts), "({ a: _a, \"b-c\": _omitted, ...rest } = o);");
+        assert_eq!(
+            render(&stmts),
+            "({ a: _a, \"b-c\": _omitted, ...rest } = o);"
+        );
     }
 
     // HBC < 97 builds the excluded object in statements, which go with it.
