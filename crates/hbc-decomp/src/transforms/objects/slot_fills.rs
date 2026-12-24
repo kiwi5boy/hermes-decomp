@@ -24,17 +24,39 @@ pub fn fold_slot_index_fills(statements: &mut Vec<Statement>) {
 // The same fold in every nested body too. Only for after generator
 // reconstruction (W16i): before it, a machine's result object folded inside a
 // branch hid the machine from its matcher (see above).
+//
+// The renaming of the fills left over (`rewrite_slot_index_names`) recurses on
+// its own, so it runs once, over the whole tree, after every level has folded.
+// Run per level it walked each body again from every enclosing level, which on
+// a deeply nested body was quadratic in the depth. Once is the same: a level's
+// fold reads only its own list (a nested statement stops its scan), and the
+// outermost renaming sees every shape an inner one would, with the same keys.
 pub fn fold_slot_index_fills_nested(statements: &mut Vec<Statement>) {
+    fold_slot_index_fills_nested_unnamed(statements);
+    rewrite_slot_index_names(statements);
+}
+
+fn fold_slot_index_fills_nested_unnamed(statements: &mut Vec<Statement>) {
     for stmt in statements.iter_mut() {
         crate::ir::map_nested_bodies_mut(stmt, |mut body| {
-            fold_slot_index_fills_nested(&mut body);
+            fold_slot_index_fills_nested_unnamed(&mut body);
             body
         });
     }
-    fold_slot_index_fills_here(statements);
+    fold_slot_index_fills_unnamed(statements);
 }
 
 pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
+    fold_slot_index_fills_unnamed(statements);
+    // Fills we could not hoist (forward-ref values, or an `if` between slots)
+    // still use a slot index. Rewrite `obj[N] = val` to `obj.key = val` from
+    // the literal's Nth property name so the output matches the shape instead
+    // of a numeric index. Evaluation order is unchanged.
+    rewrite_slot_index_names(statements);
+}
+
+// The folds of `fold_slot_index_fills_here`, without the renaming.
+fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
     // Mark consumed fills and drop them all in one pass. Removing each fill inside
     // the loop shifts the tail on every fill, which is O(n^2) on a large function.
     let mut consumed = vec![false; statements.len()];
@@ -151,11 +173,6 @@ pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
         });
     }
     fold_named_placeholder_fills_here(statements);
-    // Fills we could not hoist (forward-ref values, or an `if` between slots)
-    // still use a slot index. Rewrite `obj[N] = val` to `obj.key = val` from
-    // the literal's Nth property name so the output matches the shape instead
-    // of a numeric index. Evaluation order is unchanged.
-    rewrite_slot_index_names(statements);
 }
 
 // `obj = { url: null, body: null }; obj.body = val` after slot-index fills have
