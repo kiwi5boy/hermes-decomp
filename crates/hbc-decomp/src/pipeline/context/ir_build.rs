@@ -45,6 +45,7 @@ impl PipelineContext {
         file: &BytecodeFile,
         format: &BytecodeFormat,
         options: &DecompileOptionsV2,
+        registry: &crate::analysis::MetroRegistry,
         closure_ctx: &mut Option<crate::analysis::ClosureContext>,
     ) -> BTreeMap<u32, Vec<Statement>> {
         use rayon::prelude::*;
@@ -65,30 +66,32 @@ impl PipelineContext {
         };
 
         let t = std::time::Instant::now();
-        let named_irs: Vec<Option<(u32, Vec<Statement>)>> = {
+        let build = |i: u32, ctx_ref: Option<&crate::analysis::ClosureContext>| {
+            let begun = Instant::now();
+            let mut at = begun;
+            timing::stage_begin(i);
+            let stmts = generate_ir(file, format, i, options, ctx_ref, false)
+                .map_err(|e| log::debug!("[pipeline] IR gen failed for func {i}: {e}"));
+            timing::stage_end();
+            let stmts = stmts.ok()?;
+            lap(&mut at, 0);
+            let named = apply_register_naming(stmts, file, i);
+            lap(&mut at, 1);
+            let semantic = transforms::infer_variable_names(named);
+            lap(&mut at, 2);
+            let mut final_stmts = semantic;
+            crate::transforms::simplify_statements(&mut final_stmts);
+            lap(&mut at, 3);
+            timing::note("W3-W4 IR generation", i, final_stmts.len(), begun.elapsed());
+            Some((i, final_stmts))
+        };
+        let mut all_ir: BTreeMap<u32, Vec<Statement>> = {
             let ctx_ref = closure_ctx.as_ref();
-            (0..file.header.function_count)
+            let built: Vec<_> = (0..file.header.function_count)
                 .into_par_iter()
-                .map(|i| {
-                    let begun = Instant::now();
-                    let mut at = begun;
-                    timing::stage_begin(i);
-                    let stmts = generate_ir(file, format, i, options, ctx_ref, false)
-                        .map_err(|e| log::debug!("[pipeline] IR gen failed for func {i}: {e}"));
-                    timing::stage_end();
-                    let stmts = stmts.ok()?;
-                    lap(&mut at, 0);
-                    let named = apply_register_naming(stmts, file, i);
-                    lap(&mut at, 1);
-                    let semantic = transforms::infer_variable_names(named);
-                    lap(&mut at, 2);
-                    let mut final_stmts = semantic;
-                    crate::transforms::simplify_statements(&mut final_stmts);
-                    lap(&mut at, 3);
-                    timing::note("W3-W4 IR generation", i, final_stmts.len(), begun.elapsed());
-                    Some((i, final_stmts))
-                })
-                .collect()
+                .map(|i| build(i, ctx_ref))
+                .collect();
+            built.into_iter().flatten().collect()
         };
         log::debug!(
             "[pipeline] optimized IR generation (parallel): {:.2?}",
@@ -111,14 +114,34 @@ impl PipelineContext {
             }
         }
 
+        // A machine left raw because of what a `.return` would run, in an async
+        // function, which nothing calls `.return` on: read again, knowing it.
         let t = std::time::Instant::now();
-        let mut all_ir = BTreeMap::new();
-        for item in named_irs.into_iter().flatten() {
-            let (i, final_stmts) = item;
-            if let Some(ctx) = closure_ctx.as_mut() {
-                ctx.analyze_function(i, &final_stmts);
+        if let Some(ctx) = closure_ctx.as_mut() {
+            let raw: Vec<u32> = all_ir
+                .par_iter()
+                .filter(|(_, body)| transforms::is_generator_state_machine_v98(body))
+                .map(|(&i, _)| i)
+                .collect();
+            if !raw.is_empty() {
+                ctx.awaited_machines =
+                    super::awaited::awaited_machines(&raw, &all_ir, registry, ctx);
+                let ctx_ref = Some(&*ctx);
+                let again: Vec<_> = ctx
+                    .awaited_machines
+                    .par_iter()
+                    .map(|&i| build(i, ctx_ref))
+                    .collect();
+                all_ir.extend(again.into_iter().flatten());
             }
-            all_ir.insert(i, final_stmts);
+        }
+        timing::record("W3-W4/ awaited machines", t.elapsed());
+
+        let t = std::time::Instant::now();
+        if let Some(ctx) = closure_ctx.as_mut() {
+            for (&i, final_stmts) in &all_ir {
+                ctx.analyze_function(i, final_stmts);
+            }
         }
         if let Some(ctx) = closure_ctx.as_mut() {
             ctx.propagate_async_to_generators();
