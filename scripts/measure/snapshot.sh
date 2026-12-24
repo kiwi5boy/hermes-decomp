@@ -8,7 +8,7 @@
 #              each merge to that branch; compare_snapshot.sh compares against it.
 #   --only     just these bundles (labels in scripts/build/output_baseline.tsv);
 #              the snapshot then holds only those. Default: all of them, the
-#              large ones included (about 1h30 in all, Discord ~50 min).
+#              large ones included (about 15 min in all, Discord ~6 min).
 #   --allow-dirty  snapshot a tree with uncommitted changes (the directory is
 #              then <commit>-dirty, and never what <name> points to).
 #

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # How a bundle reaches its environments: the opcode shapes the closure model
-# has to understand (docs/plan_guides/03_analysis/closure_model/V98_ENV_PLAN.md §2).
+# has to understand (docs/plan_guides/03_analysis/closure_model/done/V98_ENV_PLAN.md §2).
 #
 # usage: bash scripts/measure/env_census.sh <bundle> [hermes-decomp.exe]
 #

@@ -37,17 +37,18 @@ plan_guides/
     RISKS.md                  F9 — unbounded render recursion
   03_analysis/
     RISKS.md                  register (points to the closure model)
+    closure_model/README.md   index: each doc's purpose, status and open items
     closure_model/PLAN.md     the decompiler's closure / env-slot model
-    closure_model/K4_PLAN.md  K4 staged: captures keep their identity to codegen (closed; open stages now in IDENTITY_PLAN)
     closure_model/IDENTITY_PLAN.md  plan A: every access names its scope, every variable an identity
-    closure_model/V98_ENV_PLAN.md  the v98 environment model, scope graph (closed; rest in IDENTITY_PLAN)
-    closure_model/S3_PARKED_ENV_PLAN.md  environments parked in slots (closed; rest in IDENTITY_PLAN)
-    closure_model/EARLY_STAMPS_PLAN.md  stamps baked before W6; stable block ids (done)
-    closure_model/SELF_CREATING_SHARED_PLAN.md  copies of shared functions that create themselves
+    closure_model/BINDING_MODEL.md  design pass: why naming fixes kept moving bugs, and what next
     closure_model/INLINED_HELPERS_PLAN.md  plan B: hermesc's inlined helpers put back as calls
-    closure_model/GUARDED_COPY_PLAN.md  plan B's last dispatch copy, created inside an `if` (done)
-    closure_model/PARENT_CYCLES_PLAN.md  functions that create each other, and where they are placed
-    closure_model/BINDING_MODEL.md  design pass: why naming fixes keep moving bugs, and what next
+    closure_model/SELF_CREATING_SHARED_PLAN.md  copies of shared functions that create themselves
+    closure_model/done/K4_PLAN.md  K4 staged: captures keep their identity to codegen (closed; open stages now in IDENTITY_PLAN)
+    closure_model/done/V98_ENV_PLAN.md  the v98 environment model, scope graph (closed; rest in IDENTITY_PLAN)
+    closure_model/done/S3_PARKED_ENV_PLAN.md  environments parked in slots (closed; rest in IDENTITY_PLAN)
+    closure_model/done/EARLY_STAMPS_PLAN.md  stamps baked before W6; stable block ids (done)
+    closure_model/done/GUARDED_COPY_PLAN.md  plan B's last dispatch copy, created inside an `if` (done)
+    closure_model/done/PARENT_CYCLES_PLAN.md  functions that create each other, and where they are placed (done)
   04_transforms/
     RISKS.md                  register (open defects in OUTPUT_DEFECTS_PLAN; standing hazards)
     OUTPUT_DEFECTS_PLAN.md    unparsed modules, JSX residue, E1 fixture failures outside env
