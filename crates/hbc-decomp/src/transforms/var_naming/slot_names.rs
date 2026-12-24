@@ -279,6 +279,9 @@ pub fn sanitize_slot_names(
     let mut done = 0;
     let tt = timing::start("sanitize/ rename slots");
     crate::analysis::closure::rename::take_times();
+    // One index across the rounds, kept up to date by the renames themselves,
+    // where `rename_slots` would build it afresh for each round.
+    let mut renamer = crate::analysis::closure::rename::SlotRenamer::default();
     for _ in 0..8 {
         if pending.is_empty() {
             break;
@@ -304,7 +307,7 @@ pub fn sanitize_slot_names(
                 }
             })
             .collect();
-        let out = rename_slots(all_ir, ctx, &renames, params);
+        let out = renamer.rename_slots(all_ir, ctx, &renames, params);
         done += out.slots.len();
         let refused: BTreeSet<SlotRef> = out.refused.iter().map(|(s, _)| *s).collect();
         pending.retain(|(s, ..)| refused.contains(s));
