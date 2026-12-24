@@ -275,7 +275,7 @@ pub struct Codegen {
     // term; past the cap the innermost part is elided rather than the process
     // overflowing its stack.
     pub(super) expr_depth: std::cell::Cell<usize>,
-    pub(super) import_map: Option<BTreeMap<u32, String>>,
+    pub(super) import_map: Option<Arc<BTreeMap<u32, String>>>,
     // When true, generate ESM-style output for module factories.
     pub(super) esm_mode: bool,
     // Module dependency index -> name map (used in ESM mode to resolve require IDs).
@@ -314,6 +314,12 @@ impl Codegen {
     }
 
     pub fn with_imports(mut self, imports: BTreeMap<u32, String>) -> Self {
+        self.import_map = Some(Arc::new(imports));
+        self
+    }
+
+    // `with_imports`, sharing a map many codegens read.
+    pub fn with_shared_imports(mut self, imports: Arc<BTreeMap<u32, String>>) -> Self {
         self.import_map = Some(imports);
         self
     }

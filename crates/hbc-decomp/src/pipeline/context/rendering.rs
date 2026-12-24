@@ -24,6 +24,7 @@ use std::sync::Arc;
 
 use super::super::get_function_params;
 use super::PipelineContext;
+use crate::analysis::closure::stamps::ScopeIndex;
 
 // `stmts` with every stamped reference to a name in `names` respelled, so a
 // scan by name sees only the unstamped ones.
@@ -74,14 +75,29 @@ fn without_stamped(
 // output already. Only where the name's first unstamped occurrence is a write
 // and it is never written by stamp: a store to the capture carries the
 // slot's stamp.
+// What W17's declarations look up for every body, built once before them:
+// each function's own scopes, and each body's writes as its ancestors count
+// them (`extra_writes_for_function`). The context and `all_ir` stay as they
+// are while the bodies are prepared.
+pub(super) struct PrepIndex {
+    scopes: Option<ScopeIndex>,
+    nested: HashMap<u32, transforms::NestedWrites>,
+}
+
 fn split_capture_and_local(
     ctx: &crate::analysis::closure::ClosureContext,
     func_id: u32,
     stmts: &mut [Statement],
+    scopes: Option<&ScopeIndex>,
 ) {
-    use crate::analysis::closure::stamps::{captured_slot_names, var_refs};
+    use crate::analysis::closure::stamps::{
+        captured_slot_names, captured_slot_names_with, var_refs,
+    };
     use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Visitor};
-    let caps = captured_slot_names(ctx, func_id, stmts);
+    let caps = match scopes {
+        Some(ix) => captured_slot_names_with(ctx, func_id, stmts, ix.own_scopes(func_id)),
+        None => captured_slot_names(ctx, func_id, stmts),
+    };
     if caps.is_empty() {
         return;
     }
@@ -359,16 +375,25 @@ impl PipelineContext {
     // names the slots had then, and a later pass can name a slot's references
     // anew (`closure_5`), which nothing else declares, since a body below only
     // captures it. A name the body declares already, or a parameter, is left.
-    fn bind_parked_slots(&self, func_id: u32, stmts: &mut Vec<Statement>, params: &[String]) {
+    fn bind_parked_slots(
+        &self,
+        func_id: u32,
+        stmts: &mut Vec<Statement>,
+        params: &[String],
+        scopes: Option<&ScopeIndex>,
+    ) {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return;
         };
-        let owned: Vec<u32> = ctx
-            .parked_scopes
-            .iter()
-            .copied()
-            .filter(|&s| ctx.scope_function(s) == func_id)
-            .collect();
+        let owned: Vec<u32> = match scopes {
+            Some(ix) => ix.parked_of(func_id).to_vec(),
+            None => ctx
+                .parked_scopes
+                .iter()
+                .copied()
+                .filter(|&s| ctx.scope_function(s) == func_id)
+                .collect(),
+        };
         if owned.is_empty() {
             return;
         }
@@ -744,13 +769,17 @@ impl PipelineContext {
 
     pub(super) fn build_all_inline_bodies(&mut self, file: &BytecodeFile) {
         // Precompute IPA-renamed + cleaned statements once to avoid cloning per rendering pass
+        let tt = crate::pipeline::timing::start("W17/ prepare");
         let mut prepared = self.prepare_render_bodies(file);
+        tt.end();
+        prep_timers::report();
         crate::analysis::closure::stamps::report_identity_mix("at W17 declare");
         log::debug!(
             target: "slots",
             "at W17 declare  locals split from a nested capture: {}",
             NESTED_SPLITS.swap(0, std::sync::atomic::Ordering::Relaxed)
         );
+        let tt = crate::pipeline::timing::start("W17/ shared body variants");
         self.log_shared_shapes(&prepared);
         let variants = self.shared_body_variants(&mut prepared);
         self.variant_origin = variants.origin;
@@ -766,6 +795,7 @@ impl PipelineContext {
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }
+        tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
         // id (`Expression::Function { id }`). A parent's rendered string only
@@ -786,8 +816,23 @@ impl PipelineContext {
 
         // Pass 1: render every function against an empty inline map. Everything
         // produced counts as changed relative to that empty starting point.
-        let mut current =
-            self.render_prepared_bodies(file, &prepared, &Arc::new(BTreeMap::new()), None);
+        let tt = crate::pipeline::timing::start("W17/ render pass 1");
+        // Every module's import map is the same; built once for all the
+        // renders below.
+        let imports = Arc::new(self.all_import_names());
+        let mut current = self.render_prepared_bodies(
+            file,
+            &prepared,
+            &Arc::new(BTreeMap::new()),
+            None,
+            &imports,
+        );
+        tt.end();
+        let mut t_render = std::time::Duration::ZERO;
+        let mut t_merge = std::time::Duration::ZERO;
+        let mut t_count = std::time::Duration::ZERO;
+        let mut n_passes = 0usize;
+        let mut n_rendered = 0usize;
         let mut changed: Vec<u32> = current.keys().copied().collect();
         let mut holes = count_body_holes(&current);
         log::debug!(
@@ -809,9 +854,15 @@ impl PipelineContext {
                 break;
             }
 
+            let at = std::time::Instant::now();
+            n_passes += 1;
+            n_rendered += dirty.len();
             let shared = Arc::new(std::mem::take(&mut current));
-            let updated = self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty));
+            let updated =
+                self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
             current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
+            t_render += at.elapsed();
+            let at = std::time::Instant::now();
 
             changed.clear();
             let mut capped = 0usize;
@@ -837,9 +888,11 @@ impl PipelineContext {
                     "[pipeline] inline bodies: {capped} bodies over the size cap this pass"
                 );
             }
+            t_merge += at.elapsed();
             if changed.is_empty() {
                 break;
             }
+            let at = std::time::Instant::now();
             // Every function referenced by id is embedded as text in its
             // parent, so the size of the map grows with each level of nesting
             // and, where one function is referenced from many sites, with the
@@ -850,10 +903,20 @@ impl PipelineContext {
                 log::debug!(
                     "[pipeline] inline bodies: {bytes} bytes after pass, over budget, stopping"
                 );
+                t_count += at.elapsed();
                 break;
             }
             holes = count_body_holes(&current);
+            t_count += at.elapsed();
         }
+        crate::pipeline::timing::record("W17/ later passes render", t_render);
+        crate::pipeline::timing::record("W17/ later passes compare", t_merge);
+        crate::pipeline::timing::record("W17/ later passes size and holes", t_count);
+        log::debug!(
+            target: "timing",
+            "[timing] W17 later passes: {n_passes} passes, {n_rendered} bodies rendered"
+        );
+        let tt = crate::pipeline::timing::start("W17/ missing bodies");
         log::debug!("[pipeline] inline bodies: {holes} holes after passes");
 
         // Ids referenced from a rendered body but absent from the map (IR gen
@@ -873,7 +936,7 @@ impl PipelineContext {
             missing.len()
         );
         if !missing.is_empty() {
-            let filled = self.render_missing_from_bytecode(file, &missing, &current);
+            let filled = self.render_missing_from_bytecode(file, &missing, &mut current, &imports);
             let mut dirty: BTreeSet<u32> = BTreeSet::new();
             for id in filled.keys() {
                 if let Some(parents) = referenced_by.get(id) {
@@ -885,7 +948,8 @@ impl PipelineContext {
             }
             if !dirty.is_empty() {
                 let shared = Arc::new(std::mem::take(&mut current));
-                let updated = self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty));
+                let updated =
+                    self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
                 current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
                 for (id, body) in updated {
                     // Only keep a re-render that removes holes. A pass that
@@ -901,6 +965,7 @@ impl PipelineContext {
             }
         }
 
+        tt.end();
         self.inline_bodies = Arc::new(current);
     }
 
@@ -959,12 +1024,25 @@ impl PipelineContext {
         stmts: &mut Vec<Statement>,
         params: &[String],
     ) {
+        self.insert_body_declarations_in(func_id, stmts, params, None);
+    }
+
+    // `insert_body_declarations`, looking up what `prep` holds when the caller
+    // built it once for every body.
+    fn insert_body_declarations_in(
+        &self,
+        func_id: u32,
+        stmts: &mut Vec<Statement>,
+        params: &[String],
+        prep: Option<&PrepIndex>,
+    ) {
+        let scopes = prep.and_then(|p| p.scopes.as_ref());
         if let Some(ctx) = self.closure_ctx.as_ref() {
-            split_capture_and_local(ctx, func_id, stmts);
+            split_capture_and_local(ctx, func_id, stmts, scopes);
         }
         self.drop_slot_lets_of_params(func_id, stmts, params);
-        self.bind_parked_slots(func_id, stmts, params);
-        let extra = self.extra_writes_for_function(func_id);
+        self.bind_parked_slots(func_id, stmts, params, scopes);
+        let extra = self.extra_writes_for_function_in(func_id, prep.map(|p| &p.nested));
         // The names this body stores into an ancestor's slot under, by stamp,
         // where the owner binds them; and the ancestors' slot names (as the
         // context has them) that a function nested here uses, so a local
@@ -975,14 +1053,22 @@ impl PipelineContext {
         let ancestors = self.ancestor_env_slots.get(&func_id);
         let outer: HashSet<String> = match self.closure_ctx.as_ref() {
             Some(ctx) => {
-                let mut outer: HashSet<String> =
-                    crate::analysis::closure::stamps::captured_slot_names(ctx, func_id, stmts)
-                        .into_iter()
-                        .filter(|(name, slots)| {
-                            slots.iter().all(|s| self.owner_binds(ctx, *s, name))
-                        })
-                        .map(|(name, _)| name)
-                        .collect();
+                let captured = match scopes {
+                    Some(ix) => crate::analysis::closure::stamps::captured_slot_names_with(
+                        ctx,
+                        func_id,
+                        stmts,
+                        ix.own_scopes(func_id),
+                    ),
+                    None => {
+                        crate::analysis::closure::stamps::captured_slot_names(ctx, func_id, stmts)
+                    }
+                };
+                let mut outer: HashSet<String> = captured
+                    .into_iter()
+                    .filter(|(name, slots)| slots.iter().all(|s| self.owner_binds(ctx, *s, name)))
+                    .map(|(name, _)| name)
+                    .collect();
                 if let (Some(ancestors), Some(below)) =
                     (ancestors, self.outer_used_by_descendants.get(&func_id))
                 {
@@ -1041,8 +1127,12 @@ impl PipelineContext {
     // only by codegen's module-level `let`, which vanishes as soon as any
     // other function in the module declares the same name for itself.
     pub(super) fn declare_class_methods(&self, stmts: &mut Vec<Statement>) {
+        self.declare_class_methods_in(stmts, None);
+    }
+
+    fn declare_class_methods_in(&self, stmts: &mut Vec<Statement>, prep: Option<&PrepIndex>) {
         use crate::ir::{Expression, MutVisitor};
-        struct Methods<'c>(&'c PipelineContext);
+        struct Methods<'c>(&'c PipelineContext, Option<&'c PrepIndex>);
         impl MutVisitor for Methods<'_> {
             fn visit_statement(&mut self, s: &mut Statement) {
                 if let Statement::Class { methods, .. } = s {
@@ -1052,14 +1142,15 @@ impl PipelineContext {
                             continue;
                         };
                         transforms::note_class_method_stores(id.0, body);
-                        self.0.insert_body_declarations(id.0, body, &m.params);
+                        self.0
+                            .insert_body_declarations_in(id.0, body, &m.params, self.1);
                         self.visit_statement_list(body);
                     }
                 }
                 self.walk_statement(s);
             }
         }
-        Methods(self).visit_statement_list(stmts);
+        Methods(self, prep).visit_statement_list(stmts);
     }
 
     // Whether the scope that owns `slot` binds it as `name`. A function owner
@@ -1295,7 +1386,13 @@ impl PipelineContext {
         if names.is_empty() {
             return out;
         }
-        for id in closures_created(stmts) {
+        let created = closures_created(stmts);
+        if created.is_empty() {
+            return out;
+        }
+        // Once for the body, not once per closure it creates.
+        let shared = self.shared_family_reads(func_id, stmts);
+        for id in created {
             let mut read = HashSet::new();
             let mut stack = vec![id];
             let mut seen = HashSet::new();
@@ -1321,8 +1418,8 @@ impl PipelineContext {
                     stack.extend(children.iter().copied());
                 }
             }
-            if let Some(names_here) = self.shared_family_reads(func_id, stmts).remove(&id) {
-                read.extend(names_here.into_iter().filter(|n| names.contains(n)));
+            if let Some(names_here) = shared.get(&id) {
+                read.extend(names_here.iter().filter(|n| names.contains(*n)).cloned());
             }
             if !read.is_empty() {
                 out.insert(id, read);
@@ -1360,6 +1457,16 @@ impl PipelineContext {
         // Env-slot names only (not every ancestor local), precomputed once on the
         // context so each function is O(slots), not O(ancestor-body-size).
         let captured = &self.captured_by_descendants;
+        // What the declarations look up for every body, once.
+        let prep = PrepIndex {
+            scopes: self.closure_ctx.as_ref().map(ScopeIndex::new),
+            nested: self
+                .all_ir
+                .par_iter()
+                .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
+                .collect(),
+        };
+        let prep = Some(&prep);
         self.all_ir
             .par_iter()
             .filter(|(func_id, _)| !self.registry.function_to_module.contains_key(func_id))
@@ -1371,6 +1478,8 @@ impl PipelineContext {
                 // Each prep pass labelled for the identity guard (A3 step 2.0).
                 use crate::ir::identity_guard::stage;
                 let _run = crate::ir::identity_guard::function_run();
+                let mut _mark = prep_timers::Mark::new();
+                _mark.step(0);
                 stage("W17 params");
                 if let Some(param_names) = self.global_analysis.param_names.get(&func_id) {
                     transforms::exports::rename_param_registers_of(
@@ -1380,33 +1489,40 @@ impl PipelineContext {
                     );
                 }
                 self.separate_params_from_captures(func_id, &mut params, &mut body_stmts);
+                _mark.step(1);
                 stage("W17 cleanup");
                 body_stmts = transforms::cleanup_noise(body_stmts);
                 // Drop dead stores of a reused slot (`nativePerformanceNowResult =
                 // __d(...)` repeated for every Metro module): keep the side-effecting
                 // call, discard the useless assignment target. Runs here, on the
                 // final named form, where these stores are consecutive.
+                _mark.step(2);
                 stage("W17 dead stores");
                 body_stmts = transforms::eliminate_dead_stores(body_stmts);
                 // Drop dead argument-setup copies and other unread pure temps,
                 // never a name a nested function still reads.
                 let none = HashSet::new();
                 let keep = captured.get(&func_id).unwrap_or(&none);
+                _mark.step(3);
                 stage("W17 dead temps");
                 body_stmts = transforms::remove_dead_temp_bindings_keeping(body_stmts, keep);
+                _mark.step(4);
                 stage("W17 reserved");
                 transforms::rename_reserved_words(&mut body_stmts);
+                _mark.step(5);
                 stage("W17 sanitized");
                 transforms::make_sanitized_names_distinct(&mut body_stmts);
                 // After the parameter rename, a copy named for the property
                 // `kind` lands on the parameter: `kind = kind.kind`. Split it
                 // before declarations so the fresh name is declared and the
                 // later `kind.voiceState` reads stay on the object.
+                _mark.step(6);
                 stage("W17 switch");
                 body_stmts = transforms::repair_switch_clobbers(body_stmts);
                 // A local stored to or from another variable of its spelling
                 // is named apart, so the store renders (BINDING_MODEL.md §5
                 // step 2).
+                _mark.step(7);
                 stage("W17 same spelling");
                 {
                     let mut outer: HashSet<String> = keep.clone();
@@ -1414,9 +1530,11 @@ impl PipelineContext {
                     transforms::split_same_spelled_locals(&mut body_stmts, &outer);
                 }
                 crate::analysis::closure::stamps::record_identity_mix(&body_stmts);
+                _mark.step(8);
                 stage("W17 declare");
-                self.insert_body_declarations(func_id, &mut body_stmts, &params);
-                self.declare_class_methods(&mut body_stmts);
+                self.insert_body_declarations_in(func_id, &mut body_stmts, &params, prep);
+                self.declare_class_methods_in(&mut body_stmts, prep);
+                _mark.done();
 
                 (func_id, (params, body_stmts))
             })
@@ -1433,6 +1551,7 @@ impl PipelineContext {
         prepared: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
         existing_inline: &Arc<BTreeMap<u32, String>>,
         only: Option<&BTreeSet<u32>>,
+        imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, String> {
         // Each function body renders independently from the shared `existing_inline`
         // map (read only) into its own entry, so a pass over the functions is
@@ -1444,7 +1563,14 @@ impl PipelineContext {
             .map(|(&func_id, (params, body_stmts))| {
                 (
                     func_id,
-                    self.render_one_body(file, func_id, params, body_stmts, existing_inline),
+                    self.render_one_body(
+                        file,
+                        func_id,
+                        params,
+                        body_stmts,
+                        existing_inline,
+                        Some(imports),
+                    ),
                 )
             })
             .collect()
@@ -1459,6 +1585,7 @@ impl PipelineContext {
         params: &[String],
         body_stmts: &[Statement],
         existing_inline: &Arc<BTreeMap<u32, String>>,
+        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> String {
         // A creator's copy of a shared body (S3.3) is that function otherwise.
         let func_id = self
@@ -1476,7 +1603,7 @@ impl PipelineContext {
             // Render the body with existing inline bodies for nested functions
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline));
-            inner_codegen = self.with_module_esm(inner_codegen, func_id);
+            inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }
             let body_trimmed: String = body
@@ -1804,6 +1931,71 @@ fn fill_ancestor_env_slots(
 // Collect the ids of every function referenced by id (`Expression::Function { id }`)
 // anywhere in `stmts`. These are the direct inline-body dependencies of the owning
 // function: it re-renders when one of their rendered bodies changes.
+// W17's preparation steps, timed per step and summed over every body (and
+// thread), for `--log timing=debug`.
+mod prep_timers {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Instant;
+
+    const NAMES: [&str; 9] = [
+        "params",
+        "cleanup",
+        "dead stores",
+        "dead temps",
+        "reserved",
+        "sanitized",
+        "switch",
+        "same spelling",
+        "declare",
+    ];
+    static NANOS: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9];
+
+    pub(super) struct Mark {
+        on: bool,
+        step: Option<usize>,
+        at: Instant,
+    }
+
+    impl Mark {
+        pub(super) fn new() -> Self {
+            Mark {
+                on: crate::pipeline::timing::enabled(),
+                step: None,
+                at: Instant::now(),
+            }
+        }
+
+        pub(super) fn step(&mut self, i: usize) {
+            if !self.on {
+                return;
+            }
+            self.done();
+            self.step = Some(i);
+            self.at = Instant::now();
+        }
+
+        pub(super) fn done(&mut self) {
+            if let Some(prev) = self.step.take() {
+                let ns = self.at.elapsed().as_nanos() as u64;
+                NANOS[prev].fetch_add(ns, Ordering::Relaxed);
+            }
+        }
+    }
+
+    pub(super) fn report() {
+        if !crate::pipeline::timing::enabled() {
+            return;
+        }
+        for (i, name) in NAMES.iter().enumerate() {
+            let ns = NANOS[i].swap(0, Ordering::Relaxed);
+            crate::pipeline::timing::record(
+                &format!("W17/ prepare {name} (summed over threads)"),
+                std::time::Duration::from_nanos(ns),
+            );
+        }
+    }
+}
+
 fn count_body_holes(bodies: &BTreeMap<u32, String>) -> usize {
     bodies
         .values()

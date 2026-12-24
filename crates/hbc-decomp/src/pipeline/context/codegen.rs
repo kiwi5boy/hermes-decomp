@@ -4,7 +4,7 @@ use super::PipelineContext;
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
 use crate::transforms::{self, Codegen, CodegenOptions};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 impl PipelineContext {
@@ -38,15 +38,22 @@ impl PipelineContext {
     // ESM maps for a function's enclosing Metro module, so nested/inlined
     // bodies resolve `require(id)` the same way the factory does. Without this,
     // inner generators render `v6OrEarlierAPIError(709)` instead of the module.
-    pub(super) fn with_module_esm(
+    // `imports`, when given, is what `build_import_map` returns for every
+    // module (`all_import_names`), built once by a caller that renders many
+    // functions.
+    pub(super) fn with_module_esm_in(
         &self,
         mut codegen: crate::transforms::Codegen,
         function_id: u32,
+        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> crate::transforms::Codegen {
         let Some(module) = self.resolve_module_for_function(function_id) else {
             return codegen;
         };
-        codegen = codegen.with_imports(self.build_import_map(module));
+        codegen = match imports {
+            Some(imports) => codegen.with_shared_imports(Arc::clone(imports)),
+            None => codegen.with_imports(self.build_import_map(module)),
+        };
         let mut dep_names = BTreeMap::new();
         let mut dep_ids = BTreeMap::new();
         for (idx, &dep_id) in module.dependencies.iter().enumerate() {
@@ -94,6 +101,20 @@ impl PipelineContext {
         imports
     }
 
+    // What `build_import_map` returns, which is the same for every module: a
+    // dependency's specifier is its registry name, and every module of the
+    // registry with a usable name is added after them.
+    pub(super) fn all_import_names(&self) -> BTreeMap<u32, String> {
+        self.registry
+            .modules
+            .iter()
+            .filter_map(|(&id, m)| {
+                let name = m.name.as_ref()?;
+                crate::analysis::metro::is_usable_module_specifier(name).then(|| (id, name.clone()))
+            })
+            .collect()
+    }
+
     fn named_specifier(&self, id: u32) -> Option<String> {
         let name = self.registry.modules.get(&id)?.name.as_ref()?;
         if crate::analysis::metro::is_usable_module_specifier(name) {
@@ -106,6 +127,16 @@ impl PipelineContext {
     // Write counts for free variables mutated in descendant closures of `function_id`.
     // Used so parent scopes emit `let` instead of `const` when children reassign.
     pub(super) fn extra_writes_for_function(&self, function_id: u32) -> BTreeMap<String, usize> {
+        self.extra_writes_for_function_in(function_id, None)
+    }
+
+    // `extra_writes_for_function`, reading each descendant from `nested`
+    // (every body's `NestedWrites`, built once) when the caller has it.
+    pub(super) fn extra_writes_for_function_in(
+        &self,
+        function_id: u32,
+        nested: Option<&HashMap<u32, transforms::NestedWrites>>,
+    ) -> BTreeMap<String, usize> {
         if self.closure_ctx.is_none() {
             return BTreeMap::new();
         }
@@ -124,10 +155,7 @@ impl PipelineContext {
                 stack.extend(kids.iter().copied());
             }
         }
-        let bodies: Vec<&[Statement]> = nested_ids
-            .iter()
-            .filter_map(|id| self.all_ir.get(id).map(|s| s.as_slice()))
-            .collect();
+
         // Slot names any descendant's declaration pass treats as captures:
         // the parent's, and those of every function between it and them.
         let mut slots = self.parent_slot_names(function_id);
@@ -136,8 +164,20 @@ impl PipelineContext {
                 slots.extend(above.iter().cloned());
             }
         }
-        let mut extra =
-            transforms::extra_writes_from_nested_bodies_of(function_id, &slots, &bodies);
+        let mut extra = match nested {
+            Some(nested) => {
+                let bodies: Vec<&transforms::NestedWrites> =
+                    nested_ids.iter().filter_map(|id| nested.get(id)).collect();
+                transforms::extra_writes_from_nested_writes_of(function_id, &slots, &bodies)
+            }
+            None => {
+                let bodies: Vec<&[Statement]> = nested_ids
+                    .iter()
+                    .filter_map(|id| self.all_ir.get(id).map(|s| s.as_slice()))
+                    .collect();
+                transforms::extra_writes_from_nested_bodies_of(function_id, &slots, &bodies)
+            }
+        };
         // The shared bodies this function creates, as it renders them (a
         // module factory; `build_all_inline_bodies` relaxes the others).
         for (name, n) in self.copy_writes.get(&function_id).into_iter().flatten() {

@@ -8,6 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use rayon::prelude::*;
+
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
 use crate::opcode::BytecodeFormat;
@@ -47,11 +49,15 @@ pub(super) fn ids_referenced_but_missing(
 }
 
 impl PipelineContext {
+    // `have` is the map of rendered bodies; each body recovered here is also
+    // inserted into it, so the next pass renders against it. The bodies
+    // recovered are returned too.
     pub(super) fn render_missing_from_bytecode(
         &self,
         file: &BytecodeFile,
         missing: &[u32],
-        have: &BTreeMap<u32, String>,
+        have: &mut BTreeMap<u32, String>,
+        imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, String> {
         let Ok(format) = BytecodeFormat::for_version(file.header.version) else {
             return BTreeMap::new();
@@ -59,49 +65,49 @@ impl PipelineContext {
         // The pipeline's own options. `default()` turns structure recovery off,
         // so a body filled in here printed as `goto B1` and bare labels.
         let options = DecompileOptionsV2::optimized();
-        let mut inline = have.clone();
         let mut out = BTreeMap::new();
         // Inner functions are missing too. Each pass renders against what the
         // previous pass just recovered, so a method body exists before the
-        // object that stores it. The map is snapshotted once per pass.
+        // object that stores it. Within a pass every body renders against the
+        // same map, so the ids are rebuilt in parallel; `missing` holds each id
+        // once, and the results keep its order.
         for _ in 0..4 {
-            let map = Arc::new(inline.clone());
-            let mut gained = Vec::new();
-            for &id in missing {
-                // Factories are referenced too. A real module body is far past
-                // the size cap below and is left as a hole. A small function
-                // that was registered as a module still has a body worth inlining.
-                if gained.iter().any(|(i, _)| *i == id) {
-                    continue;
-                }
-                let Ok(stmts) = generate_ir(
-                    file,
-                    &format,
-                    id,
-                    &options,
-                    self.closure_ctx.as_ref(),
-                    false,
-                ) else {
-                    continue;
-                };
-                let params = get_function_params(file, id, &stmts);
-                let rendered = self.render_one_body(file, id, &params, &stmts, &map);
-                if rendered.len() > MAX_FILLED_BODY_CHARS || hole_only(&rendered) {
-                    continue;
-                }
-                let prev = map
-                    .get(&id)
-                    .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
-                    .unwrap_or(usize::MAX);
-                if rendered.matches(crate::transforms::BODY_HOLE).count() < prev {
-                    gained.push((id, rendered));
-                }
-            }
+            let map = Arc::new(std::mem::take(have));
+            let gained: Vec<(u32, String)> = missing
+                .par_iter()
+                .filter_map(|&id| {
+                    // Factories are referenced too. A real module body is far past
+                    // the size cap below and is left as a hole. A small function
+                    // that was registered as a module still has a body worth inlining.
+                    let stmts = generate_ir(
+                        file,
+                        &format,
+                        id,
+                        &options,
+                        self.closure_ctx.as_ref(),
+                        false,
+                    )
+                    .ok()?;
+                    let params = get_function_params(file, id, &stmts);
+                    let rendered =
+                        self.render_one_body(file, id, &params, &stmts, &map, Some(imports));
+                    if rendered.len() > MAX_FILLED_BODY_CHARS || hole_only(&rendered) {
+                        return None;
+                    }
+                    let prev = map
+                        .get(&id)
+                        .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
+                        .unwrap_or(usize::MAX);
+                    (rendered.matches(crate::transforms::BODY_HOLE).count() < prev)
+                        .then_some((id, rendered))
+                })
+                .collect();
+            *have = Arc::try_unwrap(map).unwrap_or_else(|a| (*a).clone());
             if gained.is_empty() {
                 break;
             }
             for (id, rendered) in gained {
-                inline.insert(id, rendered.clone());
+                have.insert(id, rendered.clone());
                 out.insert(id, rendered);
             }
         }
