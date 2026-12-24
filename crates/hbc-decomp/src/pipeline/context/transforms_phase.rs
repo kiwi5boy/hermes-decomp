@@ -383,6 +383,21 @@ impl PipelineContext {
         }
         t.end();
         crate::analysis::closure::stamps::report("after W16j", all_ir, closure_ctx.as_ref());
+
+        // BINDING_MODEL.md §5 step 2: a slot stored from another variable of
+        // its spelling that cleanup keeps (another slot, or a local stored into
+        // several slots) is named apart, so the store renders.
+        let t = timing::start("slots apart from same-spelled stores");
+        let apart = transforms::separate_same_spelled_slot_stores(
+            all_ir,
+            &global_analysis.param_names,
+            closure_ctx.as_mut(),
+        );
+        log::debug!(
+            "[pipeline] slots apart from same-spelled stores: {}",
+            apart.len()
+        );
+        t.end();
         let t = timing::start("censuses (log only)");
         // SC2a: the census for rebuilding a helper a self-creating function's
         // creators inlined. Log only.

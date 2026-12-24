@@ -7,6 +7,7 @@ mod esm_cleanup;
 mod folding;
 mod inline_named;
 mod reserved_words;
+mod same_spelling;
 mod strip_this;
 
 pub use arguments::simplify_arguments_copy;
@@ -23,6 +24,9 @@ pub use inline_named::{
 };
 pub use reserved_words::renamed_reserved;
 pub use reserved_words::{make_sanitized_names_distinct, rename_reserved_words};
+pub use same_spelling::{
+    note_class_method_stores, separate_same_spelled_slot_stores, split_same_spelled_locals,
+};
 pub use strip_this::{name_private_method_callees, strip_hermes_this};
 
 use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Visitor};

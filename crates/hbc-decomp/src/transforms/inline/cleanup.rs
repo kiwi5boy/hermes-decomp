@@ -245,8 +245,8 @@ pub fn separate_slots_from_reused_locals(
     param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
     ctx: Option<&mut crate::analysis::ClosureContext>,
 ) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
-    use crate::ir::{MutVisitor, SlotRef, Visitor};
-    use std::collections::{BTreeMap, HashMap, HashSet};
+    use crate::ir::{SlotRef, Visitor};
+    use std::collections::{BTreeMap, HashMap};
     // The last unstamped write per name, by statement order, and the
     // same-spelling slot stores with their position.
     struct Scan<'a> {
@@ -308,6 +308,21 @@ pub fn separate_slots_from_reused_locals(
             }
         }
     }
+    rename_slots_apart(all_ir, param_names, ctx, split)
+}
+
+// Give each slot of `split` a fresh name `{base}_{k}` (the value is the base),
+// free in every body that uses the slot; with the closure context, through
+// `rename_slots`, a refused name trying the next number. Returns the names
+// given.
+pub(super) fn rename_slots_apart(
+    all_ir: &mut std::collections::BTreeMap<u32, Vec<Statement>>,
+    param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
+    ctx: Option<&mut crate::analysis::ClosureContext>,
+    split: std::collections::BTreeMap<crate::ir::SlotRef, String>,
+) -> std::collections::BTreeMap<crate::ir::SlotRef, String> {
+    use crate::ir::{MutVisitor, SlotRef};
+    use std::collections::{BTreeMap, HashSet};
     if split.is_empty() {
         return BTreeMap::new();
     }
