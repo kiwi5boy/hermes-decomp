@@ -310,20 +310,81 @@ fn rewrite_slot_index_names_in(
             }
             continue;
         }
-        if let Some((obj, _)) = shapes.iter().find(|(o, _)| obj_reassigned(stmt, o)) {
-            let obj = match obj {
-                ObjRef::Register(r) => ObjRef::Register(*r),
-                ObjRef::Name(n) => ObjRef::Name(n.clone()),
-            };
+        if let Some(obj) = reassigned_here(stmt) {
             shapes.retain(|(o, _)| !obj_ref_eq(o, &obj));
         }
 
-        let mut inner = clone_shapes(shapes);
+        // The nested bodies share one copy of the shapes, taken when the first
+        // of them is reached (a statement without one copies nothing).
+        let mut inner: Option<Vec<(ObjRef, Vec<String>)>> = None;
         crate::ir::map_nested_bodies_mut(stmt, |mut body| {
-            rewrite_slot_index_names_in(&mut body, &mut inner);
+            let inner = inner.get_or_insert_with(|| clone_shapes(shapes));
+            rewrite_slot_index_names_in(&mut body, inner);
             body
         });
-        shapes.retain(|(o, _)| !reassigns_deep(stmt, o));
+        let deep = Reassigned::of(stmt);
+        if !deep.is_empty() {
+            shapes.retain(|(o, _)| !deep.contains(o));
+        }
+    }
+}
+
+// The object `obj_reassigned(stmt, _)` is true for, if any: at most one.
+fn reassigned_here(stmt: &Statement) -> Option<ObjRef> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } => Some(ObjRef::Register(*r)),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => Some(ObjRef::Name(v.name.clone())),
+        Statement::Let { name, .. } => Some(ObjRef::Name(name.name.clone())),
+        _ => None,
+    }
+}
+
+// Every object reassigned anywhere inside a statement, at any depth (the
+// statement itself included), collected in one walk.
+#[derive(Default)]
+struct Reassigned {
+    regs: std::collections::HashSet<u32>,
+    names: std::collections::HashSet<String>,
+}
+
+impl Reassigned {
+    fn of(stmt: &Statement) -> Reassigned {
+        use crate::ir::Visitor;
+        let mut r = Reassigned::default();
+        r.visit_statement(stmt);
+        r
+    }
+
+    fn is_empty(&self) -> bool {
+        self.regs.is_empty() && self.names.is_empty()
+    }
+
+    fn contains(&self, obj: &ObjRef) -> bool {
+        match obj {
+            ObjRef::Register(r) => self.regs.contains(r),
+            ObjRef::Name(n) => self.names.contains(n),
+        }
+    }
+}
+
+impl<'b> crate::ir::Visitor<'b> for Reassigned {
+    fn visit_statement(&mut self, s: &'b Statement) {
+        match reassigned_here(s) {
+            Some(ObjRef::Register(r)) => {
+                self.regs.insert(r);
+            }
+            Some(ObjRef::Name(n)) => {
+                self.names.insert(n);
+            }
+            None => {}
+        }
+        self.walk_statement(s);
     }
 }
 
@@ -338,26 +399,6 @@ fn clone_shapes(shapes: &[(ObjRef, Vec<String>)]) -> Vec<(ObjRef, Vec<String>)> 
             (o, k.clone())
         })
         .collect()
-}
-
-// Whether `obj` is reassigned anywhere inside `stmt`, at any depth.
-fn reassigns_deep(stmt: &Statement, obj: &ObjRef) -> bool {
-    use crate::ir::Visitor;
-    struct V<'a> {
-        obj: &'a ObjRef,
-        found: bool,
-    }
-    impl<'a, 'b> Visitor<'b> for V<'a> {
-        fn visit_statement(&mut self, s: &'b Statement) {
-            if obj_reassigned(s, self.obj) {
-                self.found = true;
-            }
-            self.walk_statement(s);
-        }
-    }
-    let mut v = V { obj, found: false };
-    v.visit_statement(stmt);
-    v.found
 }
 
 fn object_ident_keys(stmt: &Statement) -> Option<(ObjRef, Vec<String>)> {
