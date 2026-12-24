@@ -131,7 +131,7 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| `env_model.rs` KNOWN `other:` rows: `lang_async_iteration` 98/99, `lang_class_private` 98/99 (static brand), `lang_destructuring` 96/98/99, `lang_object_literals` 98/99 (`super`), `class_super` 98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 11 rows at `f7a701d` |
+| `env_model.rs` KNOWN `other:` rows: `lang_async_iteration` 98/99, `lang_destructuring` 96/98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 5 rows at `4cc8587` (`lang_class_private`, `lang_object_literals` and `class_super` off, plan §10) |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | 1 / 1 / 0 / 1 / 0 |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md "No plan needed here" | skipped unless those versions matter | 4 rows not checked |
 
