@@ -153,8 +153,12 @@ pub fn is_generic_name(name: &str) -> bool {
         return true;
     }
 
-    // A runtime global: as a parameter it would hide the global from the body.
-    if crate::ir::expr::display::is_builtin_global(name) {
+    // A builtin of the language: as a parameter it would hide the builtin from the
+    // body (`valueUnpacker(Object)`). The lowercase ones (`location`, `self`) are
+    // host names that variables take too.
+    if name.starts_with(|c: char| c.is_ascii_uppercase())
+        && crate::ir::expr::display::is_builtin_global(name)
+    {
         return true;
     }
 
