@@ -10,7 +10,8 @@
 > `../03_analysis/closure_model/IDENTITY_PLAN.md` A2e, and the catch-loop dominator change
 > (A2e3, A2e4) is ordered against this plan's G2 below.
 
-Status: planned 2026-10-29. **G0 landed (2026-10-30).** **G1 landed (2026-11-01).** **G2 landed (2026-11-01).** **G3a, G3c and G3d landed (2026-11-01), with harder short-circuit shapes still wrong;** G3b is open in part.
+Status: planned 2026-10-29. **G0 landed (2026-10-30).** **G1 landed (2026-11-01).** **G2 landed (2026-11-01).** **G3a, G3c and G3d landed (2026-11-01), with harder short-circuit shapes still wrong;** G3b landed
+(2026-12-24) but for async generators whose `finally` suspends ("G3's open items, grouped", 1).
 
 ## 1. Where things stand
 
@@ -459,12 +460,34 @@ one place, each with where it is planned.
 - A `try` with both `catch` and `finally`: `fold_finally`'s `.return` sides do not match (`gen_try_catch_finally`, known
   failure on v98). Planned: LATER_FIXES_PLAN.md L5.
 - `yield*` inside a machine (`gen_delegate`): done, LATER_FIXES_PLAN.md L5.
-- A `finally` with a branch or a `yield` of its own, and a `return` through a `finally` whose exit can throw (a call in
-  it, "several ways out"). Not planned yet; the rest of G3b.
-- The CFG lift's other refusals, as last counted (Expensify, Discord): "a register from the dispatch" 13, 37 (the dispatch
-  register is untraced), "no suspend" 6, 10 (2026-11-01), "protocol: unexpected branch" 8, 14 (after `finally`). Not
-  planned yet; the rest of G3b. Re-count from the `genlift` trace before planning: these predate the loop and
-  short-circuit work. Raw machines today: Equinox 0, Expensify 303, Discord 579 (`output_baseline.tsv`).
+- *Done (2026-12-24, `wip/discord-raw-machines`).* The machines the CFG lift still refused, by cause (Discord 22, Expensify
+  10, CoachRX 2.1.233 2, at `f7a701d`):
+
+  | Cause | Discord | Expensify | Fix |
+  |---|---|---|---|
+  | code in front of the resume protocol (loads and tests hoisted above it, on every path) | 7 | 7 | the front is kept per label and put back where it is needed (`Machine.fronts`); `machine_fronts` |
+  | a `try` with several ways out | 7 | 2 | the exits are joined after the `try` (`Shape.joined`), or a `try` sits in a catch only (`Shape.in_catch`); `machine_exits` |
+  | a `.return` side runs something the `finally` does not | 3 | 0 | mostly async functions, see awaited |
+  | the body reads the action, no suspend, a dead end, an odd test | 4 | 1 | `cut_dead_ends`; `machine_dead_ends` |
+  | async with a default parameter, `for await` (F152055) | 1 | 0 | awaited, below; `machine_kicked` |
+
+  *Awaited machines* (`pipeline/context/awaited.rs`). Nothing calls `.return` on an async function's machine, so its
+  `.return` sides are dead and need not match the `finally`. A machine counts where every creator hands its wrapper to
+  `spawnAsync` or to Babel's `asyncToGenerator`, found through the module graph and by what the helper does.
+  `machine_awaited`.
+
+  *Several readings.* Shapes are tried in order, and a later one is taken only if every path of the lifted body prints
+  (`probe_losses`), so a machine is left raw rather than lifted with a path missing.
+
+  *A `try` in a `finally`* was nested in the `try` it follows where its catch restores state 0, and a throw out of it
+  ran the `finally` twice. A catch's restored state is always the `try` around it (`recover_tries`); `machine_kicked`.
+  This was wrong for machines that lifted before too (Sentry's `_loadAndRenderDialog` in CoachRX 2.1.233).
+- **Still raw: three async generators each on Discord and Expensify**, the same three functions of one library
+  (`instrumentStream`, `instrumentAsyncIterableStream` and one unnamed: Discord F136923, F136931, F136935; Expensify
+  F98148, F98160, F98164). A `for await` inside a `try`/`finally`, driven by `wrapAsyncGenerator`, which does call
+  `.return`: the `.return` side runs a `finally` that suspends, so it goes on across further labels, and
+  `finally_side` only matches one that ends in its own case. Needs the `.return` side read as a path through several
+  labels and matched against the normal copy. Left raw on purpose: ignoring that side would print a wrong generator.
 
 **2. Wrong on v96, a different path from the lift.**
 - `finally` stays a catch and rethrow, so `.return()` skips it (`gen_try_finally`, `gen_finally_cases`,
