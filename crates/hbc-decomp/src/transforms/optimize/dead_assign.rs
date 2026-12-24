@@ -164,6 +164,9 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
                 let seen = !held && (captured || thrown.reads(&key));
                 if overwritten_before_read(&stmts[..=end], i + 1, &key, seen) {
                     dead[i] = true;
+                    if crate::analysis::closure::bindings::enabled() {
+                        note_same_store(stmt, &stmts[end]);
+                    }
                 }
             }
         }
@@ -278,6 +281,35 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
     }
 
     result
+}
+
+// For the wrong-variable check: `x = this; x = this` between two variables of
+// one spelling. The first store goes as dead by name, which is the store of
+// one into the other: both hold that value.
+fn note_same_store(dead: &Statement, live: &Statement) {
+    let parts = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Value(value),
+        }
+        | Statement::Let {
+            name: v,
+            value: Expression::Value(value),
+            ..
+        } => Some((v.clone(), value.clone())),
+        _ => None,
+    };
+    if let (Some((a, x)), Some((b, y))) = (parts(dead), parts(live)) {
+        let same = match (&x, &y) {
+            (Value::Binding(Binding::Variable(x)), Value::Binding(Binding::Variable(y))) => {
+                x.identity().is_some() && x.identity() == y.identity()
+            }
+            (x, y) => x == y,
+        };
+        if same {
+            crate::ir::merges::dropped(&b, &a);
+        }
+    }
 }
 
 // A value that carries no data worth preserving: a copy of another binding or a

@@ -10,6 +10,7 @@ mod expr_gen;
 mod format;
 mod proto_literal;
 mod stmt_gen;
+pub(crate) mod text_edits;
 
 #[cfg(test)]
 mod tests;

@@ -10,9 +10,13 @@
 # scripts/build/undeclared/<label>.tsv (undeclared_names.sh), so a new broken
 # reference fails even when the total falls. Each run's pairs are kept in
 # target/ratchets/<label>.undeclared.tsv, which `undeclared_names.sh lower` reads.
+# And the wrong-variable ratchet: each (module, name, kind) that resolves to
+# another variable than the bytecode's, against scripts/build/wrong_variables/
+# <label>.tsv (wrong_variables.sh), from the decompiler's own check of the same run
+# (`bindcheck`); its rows are kept in target/ratchets/<label>.wrong.tsv.
 #
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
-# (out.js), its pairs (pairs.tsv), the B2 copy census (census.tsv, from the
+# (out.js), its pairs (pairs.tsv), its wrong variables (wrong.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
 # compare_snapshot.sh read these. Large rows take the large-run lock
 # (scripts/measure/large_lock.sh) for their decompile.
@@ -74,13 +78,18 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" size="$9"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost parse consts raw enum status names keep=
+  local lost parse consts raw enum status names wrong covered keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
-  RUST_LOG=structure=trace,planb=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
+  # A native path: the decompiler opens it.
+  wrong="$ROOT/target/ratchets/$label.wrong.tsv"
+  rm -f "$wrong"
+  HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   [ "$size" = large ] && large_lock_release
   lost=$(grep -ac 'lost block' "$trace")
+  covered=$(sed -n 's/.*bindcheck\] wrong variables: //p' "$trace" | head -1)
   if [ -n "$keep" ]; then
+    [ -f "$wrong" ] && cp "$wrong" "$keep/wrong.tsv"
     grep -a 'planb' "$trace" > "$keep/planb.log"
     census "$keep/planb.log" > "$keep/census.tsv"
   fi
@@ -96,13 +105,16 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
   [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
   rm -f "$pairs"
-  if [ -z "$parse" ] || [ -z "$consts" ]; then
+  if [ -z "$parse" ] || [ -z "$consts" ] || [ ! -f "$wrong" ]; then
     printf 'FAIL %s: could not measure\n' "$label" > "$res"
     : > "$WORK/$n.fail"
     return
   fi
   status=OK
   names="$(bash "$ROOT/scripts/build/undeclared_names.sh" check "$label" "$ROOT/target/ratchets/$label.undeclared.tsv")" || status=FAIL
+  names="$names
+$(bash "$ROOT/scripts/build/wrong_variables.sh" check "$label" "$wrong")
+     $covered" || status=FAIL
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ]; then
     status=FAIL
   fi

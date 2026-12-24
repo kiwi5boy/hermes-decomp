@@ -243,6 +243,9 @@ fn hoist_one_module(
             let var = had.flatten().unwrap_or_else(|| {
                 crate::ir::Var::with_local(name.clone(), crate::ir::LocalRef::made(factory_id))
             });
+            if crate::analysis::closure::bindings::enabled() {
+                crate::ir::merges::names_module(&var, key.1.name(), key.0);
+            }
             (*key, var)
         })
         .collect();

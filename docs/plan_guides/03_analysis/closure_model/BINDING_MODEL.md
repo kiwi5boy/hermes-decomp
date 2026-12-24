@@ -91,7 +91,11 @@ first (done 2026-12-23, docs/GATES.md).
    timer named against `startUploadTask`'s own scope. **Done, §8** (`separate_copy_names` stays).
 4. **Name ranks for parameters and locals.** Placeholders stop spreading: `item10010` becomes a
    parameter named from evidence or left generic. Acceptance: `mergeVoiceState` gets neither
-   `item10010` nor `userId` unless the evidence supports it. **Open.** Files:
+   `item10010` nor `userId` unless the evidence supports it. **Merge condition:** no new or
+   raised row in the wrong-variable ratchet on any of the five bundles
+   (`scripts/build/wrong_variables.sh`, docs/GATES.md). This step renames parameters and locals
+   everywhere, and a name that lands on another variable in scope is one the undeclared-name
+   ratchet cannot see. **Open.** Files:
    `analysis/ipa/inference.rs` (`is_generic_name`, `is_callback_role_name` and `vote_on_names`
    already form a two-level rank to extend) and the for-of matchers' `item{reg}`.
 5. **A4a shadow allocator.** Read its difference counts by class before deciding whether

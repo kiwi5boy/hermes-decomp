@@ -972,6 +972,9 @@ impl PipelineContext {
 
         tt.end();
         self.inline_bodies = Arc::new(current);
+        if crate::analysis::closure::bindings::enabled() {
+            self.printed_bodies = Some(prepared);
+        }
     }
 
     // The recovered worklet source for `func_id`, looked up by the function's

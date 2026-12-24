@@ -1,6 +1,7 @@
 use super::esm_imports::{
     consolidate_imports, fold_redundant_imports, make_default_imports_distinct,
 };
+use super::text_edits;
 use super::{replace_whole_word, sanitize_import_name, Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
@@ -20,6 +21,7 @@ impl Codegen {
         // Pre-pass 0: Detect re-export modules (Object.keys(source).forEach pattern)
         // These modules just re-export everything from another module.
         if let Some(reexport) = self.detect_reexport_module(statements) {
+            text_edits::nothing_printed();
             let mut output = String::new();
             if let Some(name) = module_name {
                 output.push_str(&format!("// Module {module_id} ({name})\n"));
@@ -43,6 +45,9 @@ impl Codegen {
         } else {
             let mut s = statements.to_vec();
             crate::analysis::naming::rename_variables_in_stmts(&mut s, &import_renames);
+            for (old, new_name) in &import_renames {
+                text_edits::factory(old, new_name);
+            }
             renamed_owned = s;
             &renamed_owned
         };
@@ -278,10 +283,11 @@ impl Codegen {
         let mut declared_aliases: HashSet<String> = HashSet::new();
         let mut exports = Vec::new();
 
-        let mut skipped_helpers: Vec<(String, String)> = Vec::new();
+        let mut skipped_helpers: Vec<(usize, String, String)> = Vec::new();
         for (i, stmt) in statements.iter().enumerate() {
             // Skip statements consumed by re-export pattern
             if reexport_skip_stmts.contains(&i) {
+                text_edits::skipped(i);
                 // If this index has a re-export line, emit it
                 for (idx, line) in &reexport_exports {
                     if *idx == i {
@@ -301,6 +307,7 @@ impl Codegen {
                 _ => false,
             };
             if skip_descriptor {
+                text_edits::skipped(i);
                 continue;
             }
 
@@ -339,8 +346,9 @@ impl Codegen {
                     body_stmts.push(alias_line_once(line, &mut declared_aliases));
                 }
                 EsmClassification::Skip => {
+                    text_edits::skipped(i);
                     if let Some(name) = interop_helper_name(stmt) {
-                        skipped_helpers.push((name, self.generate_stmt(stmt)));
+                        skipped_helpers.push((i, name, self.generate_stmt(stmt)));
                     }
                 }
                 EsmClassification::Body => body_stmts.push(self.generate_stmt(stmt)),
@@ -351,10 +359,11 @@ impl Codegen {
         // (`devAssert = _interopRequireDefault(devAssert2)`, the import already
         // taken apart) still needs it. It reads nothing of the module's, so it
         // goes first.
-        for (name, line) in skipped_helpers.into_iter().rev() {
+        for (i, name, line) in skipped_helpers.into_iter().rev() {
             if super::esm_imports::contains_whole_word_in(&body_stmts, &name)
                 || super::esm_imports::contains_whole_word_in(&exports, &name)
             {
+                text_edits::printed(i);
                 body_stmts.insert(0, line);
             }
         }
@@ -424,6 +433,9 @@ impl Codegen {
         if !closure_renames.is_empty() {
             let mut sorted_renames: Vec<_> = closure_renames.iter().collect();
             sorted_renames.sort_by_key(|(a, _)| *a);
+            for (old, new_name) in &sorted_renames {
+                text_edits::all(old, new_name);
+            }
             for imp in imports.iter_mut() {
                 for (old, new_name) in &sorted_renames {
                     *imp = replace_whole_word(imp, old, new_name);
@@ -1420,7 +1432,7 @@ fn undeclared_assignments(imports: &[String], body: &[String], exports: &[String
 // The names the module's top level binds: an import, or a declaration that
 // starts a line at column zero (`let a, b;`, `const x = …`, `function f`,
 // `class C`, any of them exported).
-fn top_level_bound_names<'a>(
+pub(super) fn top_level_bound_names<'a>(
     imports: &'a [String],
     body: &'a [String],
     exports: &'a [String],
