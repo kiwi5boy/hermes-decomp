@@ -436,6 +436,7 @@ pub(crate) fn propagate_module_names_to_closures(
         })
         .collect();
 
+    let mut declared_took = std::time::Duration::ZERO;
     let mut closure_func_ids: Vec<_> = functions.keys().copied().collect();
     closure_func_ids.sort();
     // Every store into each slot, by stamp, from any function: a closure's
@@ -574,9 +575,11 @@ pub(crate) fn propagate_module_names_to_closures(
                     continue;
                 };
                 if let Some(ctx) = closure_ctx {
+                    let at = std::time::Instant::now();
                     let taken = declared_names
                         .entry(owner)
                         .or_insert_with(|| ctx.declared_function_names(owner));
+                    declared_took += at.elapsed();
                     if taken.contains(&name) {
                         continue;
                     }
@@ -585,6 +588,7 @@ pub(crate) fn propagate_module_names_to_closures(
             }
         }
     }
+    crate::pipeline::timing::record("module names to closures . declared names", declared_took);
 }
 
 // The `(owner, slot)` a store into a still unnamed env slot writes, `owner`

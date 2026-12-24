@@ -80,6 +80,7 @@ pub fn propagate_module_names(
     // function name identify them, their exports do. First, because a name
     // taken from one export key (`Activity` for React) would otherwise sit on
     // the module until the final pass drops it, blocking every better one.
+    let tt = crate::pipeline::timing::start("W5 . recognise libraries");
     let mut recognised = 0usize;
     for module in registry.modules.values_mut() {
         if module.name.is_some() {
@@ -102,9 +103,13 @@ pub fn propagate_module_names(
 
     // PHASE 0: Reverse require naming, scan all factories for `varName = require(depId)`
     // where varName is meaningful, and use it to name the referenced module.
+    tt.end();
+    let tt = crate::pipeline::timing::start("W5 . reverse require naming");
     reverse_require_naming(functions, registry);
+    tt.end();
 
     // PHASE 0b: Infer names for anonymous modules based on exports/body analysis
+    let tt = crate::pipeline::timing::start("W5 . infer module names");
     let mut inferred_names = BTreeMap::new();
     let mut mod_ids: Vec<_> = registry.modules.keys().copied().collect();
     mod_ids.sort();
@@ -146,7 +151,11 @@ pub fn propagate_module_names(
 
     // PHASE 0c: Re-export propagation, modules that simply re-export a dependency
     // inherit the name from their dependency (e.g., module 66 re-exports module 67 → named "getIteratorFn")
+    tt.end();
+    let tt = crate::pipeline::timing::start("W5 . re-export names");
     let reexport_count = propagate_reexport_names(functions, registry);
+    tt.end();
+    let tt = crate::pipeline::timing::start("W5 . dependency chains, flags");
 
     // PHASE 0d: Dependency-chain naming, thin unnamed wrappers inherit their sole dependency's name
     // This handles CJS interop wrappers and single-dep re-export modules
@@ -264,8 +273,12 @@ pub fn propagate_module_names(
         }
     }
 
+    tt.end();
     // PHASE 1: Detect closure_N = require(id) and propagate module names to closure slots
+    let tt = crate::pipeline::timing::start("W5 . module names to closures");
     propagate_module_names_to_closures(functions, registry, closure_ctx);
+    tt.end();
+    let tt = crate::pipeline::timing::start("W5 . require calls");
 
     // NOTE: dependencyMap[N] → absolute module ID rewrite is intentionally NOT
     // here. Nested factories capture `dependencyMap` as a ClosureVar; rewriting
@@ -508,6 +521,7 @@ pub fn propagate_module_names(
             crate::analysis::naming::rename_variables_in_stmts(stmts, &renames);
         }
     }
+    tt.end();
 }
 
 // Name the env slot a store writes, wherever it lives (`slot_write_target`).
