@@ -8,7 +8,8 @@
 > measurement found but that are not environment-model bugs. These are the `other:` rows of
 > `tests/env_model.rs` KNOWN, the modules that still fail to parse, and the JSX residue.
 > *Delegates* environment and slot identity to
-> `../03_analysis/closure_model/V98_ENV_PLAN.md` and `K4_PLAN.md`.
+> `../03_analysis/closure_model/done/V98_ENV_PLAN.md` and `done/K4_PLAN.md` (both closed; open
+> stages now in `IDENTITY_PLAN.md`).
 
 Status: **D0, D1, D2, D3 and D3.1 landed (2026-10-25).** Every root cause below comes
 from an investigation run on 2026-10-23 against main at 330e329 (outputs `k4e3`). Each was
@@ -524,7 +525,7 @@ reads (most of I2), and undefined `tmp` stores in raw machines.
   scope graph already resolves those accesses (V98_ENV_PLAN E3/E4; the identity log's 36,693
   "slot-held env accesses" counts the shape, not failures). What is left is that the parking
   itself prints: `closure_0$2 = tmp`, about 3,500 lines on Discord. Staged plan:
-  `03_analysis/closure_model/S3_PARKED_ENV_PLAN.md`.
+  `03_analysis/closure_model/done/S3_PARKED_ENV_PLAN.md`.
 - Still on Discord: `HermesBuiltin.createGenerator` 1,711 (raw machines), `arraySpread` 992
   (shapes neither fold reads yet), lodash's `arr` (1,214), and 3 modules where a raw machine's
   wrapper declares one of its own slots under its parameter's name.
