@@ -125,8 +125,12 @@ pub fn hoist_repeated_closures_checked(
                 }
             }
             let mut own = BTreeSet::new();
-            for (&g, body) in all_ir.iter() {
-                if g == fid || parent_of.get(&g) == Some(&fid) {
+            // The function and its direct children: `children` holds exactly the
+            // `parent_of` entries whose both ends have IR, as the scan over every
+            // function did, and `own` is a set, so the order is immaterial.
+            let kids = children.get(&fid).map(Vec::as_slice).unwrap_or(&[]);
+            for g in std::iter::once(&fid).chain(kids) {
+                if let Some(body) = all_ir.get(g) {
                     let mut o = Own(fid, &mut own);
                     for st in body {
                         o.visit_statement(st);
