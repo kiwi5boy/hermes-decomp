@@ -42,15 +42,16 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 - **Snapshot:** `a9572dbc8d33`. It lacks two merges that change output, `8522dae` and `713420d`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
-  the lists in `scripts/build/undeclared/` at `713420d`; copies called (B2) are from the snapshot.
+  the lists in `scripts/build/undeclared/`. Raw machines, lost blocks and undeclared are as of `ed046e3`
+  (`wip/discord-raw-machines` with `713420d` merged); lost blocks are counted more strictly since then; copies called (B2) are from the snapshot.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 4,759 | 1 | 1,453 (361) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 2 | 1,812 | 0 | 1,301 (404) | 36 of 146 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 1,553 | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 10 | 7,483 | 1 | 10,812 (6,355) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 23 | 5,462 | 4 | 5,412 (1,422) | 350 of 757 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 3,105 | 1 | 1,453 (361) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 1,173 | 0 | 1,289 (398) | 36 of 146 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 505 | 1 | 988 (294) | 0 of 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,729 | 1 | 10,735 (6,340) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 3,853 | 4 | 5,355 (1,398) | 350 of 757 |
 
 ## Process rules
 
@@ -119,8 +120,8 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Raw machines | [LATER_FIXES_PLAN.md](04_transforms/LATER_FIXES_PLAN.md) L5 | in progress | table above |
-| The rest of G3b: a `finally` with a branch or a `yield`, CFG-lift refusals | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open, re-count first | as of 2026-11-01 |
+| Raw machines: three async generators (`instrumentStream` and two like it, on Discord and Expensify) whose `.return` runs a `finally` that suspends | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open | table above |
+| `for...of` over an array in a lifted machine calls `iter.return()` unguarded, which an array iterator lacks | GENERATOR_LIFT_PLAN.md G3 | open | seen in Discord's `CloudUploader`; not counted |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`, the same in a loop) | GENERATOR_LIFT_PLAN.md G3 open 3 | open, needs snippets | – |
 | Lost blocks | GENERATOR_LIFT_PLAN.md G3 open 4 | ratchet, a trend | table above |
 | A raw `for...of` over an array tests the iterator for `undefined` | LATER_FIXES_PLAN.md L5 | open | pinned in `machinery/raw_machines.js` |
@@ -191,7 +192,7 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
   and two (2026-12-21).
 - **SELF_CREATING_SHARED_PLAN:** SC0, SC2a, SC2c, SC3.
 - **LATER_FIXES_PLAN:** item 1, L1–L4, L5's `gen_delegate` and `gen_try_catch_finally`.
-- **GENERATOR_LIFT_PLAN:** G0, G1, G2, G3a, G3c, G3d (most of it).
+- **GENERATOR_LIFT_PLAN:** G0, G1, G2, G3a, G3b (but the row above), G3c, G3d (most of it).
 
 ## Closed plans
 
