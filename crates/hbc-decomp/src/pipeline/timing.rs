@@ -61,6 +61,18 @@ impl Pass {
     }
 }
 
+// A time measured in pieces (say one pass's step, summed over every body),
+// logged and listed like a pass that `end` closed.
+pub(crate) fn record(name: &str, took: Duration) {
+    if !enabled() {
+        return;
+    }
+    log::debug!(target: TARGET, "[timing] {}: {:.3}s", name, took.as_secs_f64());
+    if let Ok(mut passes) = PASSES.lock() {
+        passes.push((name.to_string(), took));
+    }
+}
+
 // Run `f` on one function's body, recording its time under `pass` when
 // `timing=trace` is on.
 pub(crate) fn each<T>(

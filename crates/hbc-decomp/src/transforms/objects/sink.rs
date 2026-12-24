@@ -29,31 +29,47 @@
 // Runs per statement list and recurses into nested bodies; it is called after
 // generator reconstruction (W16i), where a reordered machine body can no longer
 // hide a state machine from its matcher.
+//
+// Cost: a move only reorders statements, it never changes one, so what each
+// statement reads, writes and stores into is worked out once per list (`Info`,
+// on first need) and travels with the statement. A module body of thousands of
+// statements is then linear per literal, not a walk of every statement's whole
+// tree per literal and per fill.
 
 use crate::ir::{
     map_nested_bodies, AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value,
     Visitor,
 };
+use std::collections::HashSet;
 
 pub fn sink_literals_to_fills(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut stmts: Vec<Statement> = stmts
         .into_iter()
         .map(|s| map_nested_bodies(s, sink_literals_to_fills))
         .collect();
+    let mut infos: Vec<Option<Info>> = Vec::new();
     // After a move the statements that were between come up to `i`; look at
     // `i` again, or a literal among them is never considered. Literals only
     // move down, so this ends.
     let mut i = 0;
     while i < stmts.len() {
-        if let Some(new_order) = plan(&stmts, i) {
-            let tail = stmts.split_off(i);
-            let mut segment: Vec<Option<Statement>> = tail.into_iter().map(Some).collect();
-            let mut rebuilt: Vec<Statement> = new_order
-                .iter()
-                .map(|&k| segment[k - i].take().expect("each index once"))
+        if infos.is_empty() && literal_def(&stmts[i]).is_some() {
+            infos.resize_with(stmts.len(), || None);
+        }
+        if let Some(new_order) = plan(&stmts, &mut infos, i) {
+            // `new_order` is a permutation of `i..=t`: reorder that stretch in
+            // place, leaving the tail after it where it is.
+            let t = i + new_order.len() - 1;
+            let mut segment: Vec<Option<Statement>> = stmts[i..=t]
+                .iter_mut()
+                .map(|s| Some(std::mem::replace(s, Statement::Comment(String::new()))))
                 .collect();
-            rebuilt.extend(segment.into_iter().flatten());
-            stmts.extend(rebuilt);
+            let mut info_segment: Vec<Option<Info>> =
+                infos[i..=t].iter_mut().map(Option::take).collect();
+            for (slot, &k) in new_order.iter().enumerate() {
+                stmts[i + slot] = segment[k - i].take().expect("each index once");
+                infos[i + slot] = info_segment[k - i].take();
+            }
             continue;
         }
         i += 1;
@@ -75,51 +91,65 @@ enum Kind {
 
 // The new order of `stmts[i..=t]` when the literal at `i` should move, as
 // absolute indices; `None` to leave it.
-fn plan(stmts: &[Statement], i: usize) -> Option<Vec<usize>> {
+fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec<usize>> {
     let (obj, kind) = literal_def(&stmts[i])?;
+    let key = obj_key(&obj);
     // Scan the run of statements that leave the object alone, noting its fills.
     let mut fills: Vec<usize> = Vec::new();
     let mut end = i + 1;
     while end < stmts.len() {
         let s = &stmts[end];
+        let info = infos[end].get_or_insert_with(|| Info::of(s));
         if fill_value(s, &obj, kind).is_some() {
             fills.push(end);
-        } else if mentions(s, &obj) {
+        } else if info.mentions.contains(&key) {
             break;
         }
         end += 1;
     }
+    let info = |k: usize| infos[k].as_ref().expect("scanned");
     // Candidate targets, latest first: a fill with something other than a fill
     // between it and the literal. For an object, only a fill the slot fold
     // cannot take as it stands (its value reads a binding written in between),
     // so objects it already folds are left exactly as they are.
-    let candidates: Vec<usize> = fills
-        .iter()
-        .copied()
-        .filter(|&t| (i + 1..t).any(|k| !fills.contains(&k)))
-        .filter(|&t| {
-            kind == Kind::Array || {
-                let written = writes_of(&stmts[i + 1..t]);
-                let v = fill_value(&stmts[t], &obj, kind).expect("a fill");
-                reads_any(v, &written)
+    let mut candidates: Vec<usize> = Vec::new();
+    let mut written: HashSet<&Key> = HashSet::new();
+    let mut next_fill = 0;
+    // Past the last fill there is no candidate; an array never asks `written`.
+    let last = fills.last().map_or(i, |&f| f + 1);
+    for (k, stmt) in stmts.iter().enumerate().take(last).skip(i + 1) {
+        if next_fill < fills.len() && fills[next_fill] == k {
+            // `next_fill` fills lie in `i + 1..k`; anything else there is not one.
+            let other_between = k - (i + 1) > next_fill;
+            if other_between
+                && (kind == Kind::Array || {
+                    let v = fill_value(stmt, &obj, kind).expect("a fill");
+                    reads_any(v, &written)
+                })
+            {
+                candidates.push(k);
             }
-        })
-        .rev()
-        .collect();
-    for t in candidates {
-        let between: Vec<usize> = (i + 1..t).filter(|k| !fills.contains(k)).collect();
+            next_fill += 1;
+        }
+        if kind == Kind::Object {
+            written.extend(info(k).writes.iter());
+        }
+    }
+    let is_fill: HashSet<usize> = fills.iter().copied().collect();
+    for &t in candidates.iter().rev() {
+        let between: Vec<usize> = (i + 1..t).filter(|k| !is_fill.contains(k)).collect();
         let movers: Vec<usize> = std::iter::once(i)
             .chain(fills.iter().copied().filter(|&f| f < t))
             .collect();
-        if obj_is_capturable(&obj) && between.iter().any(|&k| creates_function(&stmts[k])) {
+        if obj_is_capturable(&obj) && between.iter().any(|&k| info(k).functions) {
             continue;
         }
         let ok = movers.iter().all(|&m| {
-            let crossed: Vec<&Statement> = between
+            let crossed: Vec<&Info> = between
                 .iter()
                 .copied()
                 .filter(|&k| k > m)
-                .map(|k| &stmts[k])
+                .map(info)
                 .collect();
             movable(&stmts[m], &crossed)
         });
@@ -194,7 +224,7 @@ fn fill_value<'a>(stmt: &'a Statement, obj: &Obj, kind: Kind) -> Option<&'a Expr
 }
 
 // A binding as this pass compares them: register, variable name, or env slot.
-#[derive(PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 enum Key {
     Reg(u32),
     Name(String),
@@ -244,16 +274,131 @@ impl<'a> Visitor<'a> for Refs {
     }
 }
 
-fn refs(stmt: &Statement) -> Refs {
-    let mut r = Refs::default();
-    r.visit_statement(stmt);
-    r
+// What the planner asks of one statement, worked out once.
+struct Info {
+    // Every binding it reads or writes, at any depth.
+    mentions: HashSet<Key>,
+    // Every binding it writes, at any depth.
+    writes: HashSet<Key>,
+    // Whether it creates a function.
+    functions: bool,
+    // `reads_heap`: true whatever is fresh (a call, `new`, or a property read
+    // off something other than a binding) ...
+    heap_always: bool,
+    // ... otherwise true when one of these property-read objects is not fresh.
+    heap_objects: Vec<Key>,
+    // `is_barrier`, against the literals made in between.
+    barrier: Barrier,
+    // The binding it sets to a new literal, if it does (`fresh_literals`).
+    fresh: Option<Key>,
 }
 
-fn mentions(stmt: &Statement, obj: &Obj) -> bool {
-    let r = refs(stmt);
-    let k = obj_key(obj);
-    r.reads.contains(&k) || r.writes.contains(&k)
+enum Barrier {
+    Never,
+    Always,
+    // A store into this object (when it is a binding): a barrier unless the
+    // object is fresh and the value has no effect.
+    Store { object: Option<Key>, effects: bool },
+}
+
+impl Info {
+    fn of(stmt: &Statement) -> Info {
+        let mut r = Refs::default();
+        r.visit_statement(stmt);
+        let mut h = Heap::default();
+        h.visit_statement(stmt);
+        let writes: HashSet<Key> = r.writes.into_iter().collect();
+        let mut mentions: HashSet<Key> = r.reads.into_iter().collect();
+        mentions.extend(writes.iter().cloned());
+        Info {
+            mentions,
+            writes,
+            functions: r.functions,
+            heap_always: h.always,
+            heap_objects: h.objects,
+            barrier: barrier_of(stmt),
+            fresh: fresh_of(stmt),
+        }
+    }
+
+    fn reads_heap(&self, fresh: &HashSet<&Key>) -> bool {
+        self.heap_always || self.heap_objects.iter().any(|k| !fresh.contains(k))
+    }
+
+    fn is_barrier(&self, fresh: &HashSet<&Key>) -> bool {
+        match &self.barrier {
+            Barrier::Never => false,
+            Barrier::Always => true,
+            Barrier::Store { object, effects } => {
+                let into_fresh = object.as_ref().is_some_and(|k| fresh.contains(k));
+                !into_fresh || *effects
+            }
+        }
+    }
+}
+
+// Whether a statement reads anything a call could change: a property of an
+// object other than a literal made in between. Collected without the fresh
+// set, which differs per move: `Info::reads_heap` applies it.
+#[derive(Default)]
+struct Heap {
+    always: bool,
+    objects: Vec<Key>,
+}
+
+impl<'a> Visitor<'a> for Heap {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        match e {
+            Expression::Member { object, .. } => match object.as_ref() {
+                Expression::Value(Value::Binding(b)) => self.objects.push(key_of(b)),
+                _ => self.always = true,
+            },
+            Expression::Call { .. } | Expression::New { .. } => self.always = true,
+            _ => {}
+        }
+        self.walk_expression(e);
+    }
+}
+
+fn barrier_of(stmt: &Statement) -> Barrier {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+            value,
+        } => Barrier::Store {
+            object: match object {
+                Expression::Value(Value::Binding(b)) => Some(key_of(b)),
+                _ => None,
+            },
+            effects: value.has_side_effects(),
+        },
+        Statement::Assign { value, .. } | Statement::Let { value, .. } => {
+            if value.has_side_effects() {
+                Barrier::Always
+            } else {
+                Barrier::Never
+            }
+        }
+        Statement::Comment(_) => Barrier::Never,
+        _ => Barrier::Always,
+    }
+}
+
+// The register or name a statement binds to a new literal: a store into one
+// of those changes nothing another read could see.
+fn fresh_of(stmt: &Statement) -> Option<Key> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(b),
+            value: Expression::Object { .. } | Expression::Array { .. },
+        } => Some(key_of(b)),
+        Statement::Let {
+            name,
+            value: Expression::Object { .. } | Expression::Array { .. },
+            ..
+        } => Some(Key::Name(name.name.clone())),
+        _ => None,
+    }
 }
 
 fn mentions_expr(e: &Expression, obj: &Obj) -> bool {
@@ -262,18 +407,10 @@ fn mentions_expr(e: &Expression, obj: &Obj) -> bool {
     r.reads.contains(&obj_key(obj))
 }
 
-fn writes_of(stmts: &[Statement]) -> Vec<Key> {
-    stmts.iter().flat_map(|s| refs(s).writes).collect()
-}
-
-fn reads_any(e: &Expression, keys: &[Key]) -> bool {
+fn reads_any(e: &Expression, keys: &HashSet<&Key>) -> bool {
     let mut r = Refs::default();
     r.visit_expression(e);
     r.reads.iter().any(|k| keys.contains(k))
-}
-
-fn creates_function(stmt: &Statement) -> bool {
-    refs(stmt).functions
 }
 
 // A register cannot be captured by a closure; a name might be.
@@ -297,50 +434,26 @@ fn evaluated(stmt: &Statement) -> Vec<&Expression> {
 }
 
 // Whether the statement `m` can be evaluated after `crossed` instead of before.
-fn movable(m: &Statement, crossed: &[&Statement]) -> bool {
-    let crossed_refs: Vec<Refs> = crossed.iter().map(|s| refs(s)).collect();
-    let written: Vec<&Key> = crossed_refs.iter().flat_map(|r| r.writes.iter()).collect();
-    let fresh = fresh_literals(crossed);
+fn movable(m: &Statement, crossed: &[&Info]) -> bool {
+    let written: HashSet<&Key> = crossed.iter().flat_map(|c| c.writes.iter()).collect();
+    let fresh: HashSet<&Key> = crossed.iter().filter_map(|c| c.fresh.as_ref()).collect();
     for e in evaluated(m) {
         let mut r = Refs::default();
         r.visit_expression(e);
-        if r.reads.iter().any(|k| written.contains(&k)) {
+        if r.reads.iter().any(|k| written.contains(k)) {
             return false;
         }
-        if !is_plain(e) && crossed.iter().any(|s| is_barrier(s, &fresh)) {
+        if !is_plain(e) && crossed.iter().any(|c| c.is_barrier(&fresh)) {
             return false;
         }
         // A value with effects (a call) can change what a property read in
         // between sees: `items[0] = em.addListener(..); em2 = this._eventEmitter`
         // must not become the read first.
-        if e.has_side_effects() && crossed.iter().any(|s| reads_heap(s, &fresh)) {
+        if e.has_side_effects() && crossed.iter().any(|c| c.reads_heap(&fresh)) {
             return false;
         }
     }
     true
-}
-
-// Whether a statement reads anything a call could change: a property of an
-// object other than a literal made in between.
-fn reads_heap(stmt: &Statement, fresh: &[Key]) -> bool {
-    struct H<'f>(&'f [Key], bool);
-    impl<'a> Visitor<'a> for H<'_> {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            match e {
-                Expression::Member { object, .. } => {
-                    let own = matches!(object.as_ref(),
-                        Expression::Value(Value::Binding(b)) if self.0.contains(&key_of(b)));
-                    self.1 |= !own;
-                }
-                Expression::Call { .. } | Expression::New { .. } => self.1 = true,
-                _ => {}
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut h = H(fresh, false);
-    h.visit_statement(stmt);
-    h.1
 }
 
 // Reads of bindings and constants, and literals and closures built from them:
@@ -356,44 +469,6 @@ fn is_plain(e: &Expression) -> bool {
             .all(|p| is_plain(&p.value) && !matches!(p.key, PropertyKey::Computed(_))),
         Expression::Function { .. } => true,
         _ => false,
-    }
-}
-
-// Registers and names that statements in between bind to a new literal: a store
-// into one of those changes nothing another read could see.
-fn fresh_literals(stmts: &[&Statement]) -> Vec<Key> {
-    stmts
-        .iter()
-        .filter_map(|s| match s {
-            Statement::Assign {
-                target: AssignTarget::Binding(b),
-                value: Expression::Object { .. } | Expression::Array { .. },
-            } => Some(key_of(b)),
-            Statement::Let {
-                name,
-                value: Expression::Object { .. } | Expression::Array { .. },
-                ..
-            } => Some(Key::Name(name.name.clone())),
-            _ => None,
-        })
-        .collect()
-}
-
-fn is_barrier(stmt: &Statement, fresh: &[Key]) -> bool {
-    match stmt {
-        Statement::Assign {
-            target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
-            value,
-        } => {
-            let into_fresh = matches!(
-                object,
-                Expression::Value(Value::Binding(b)) if fresh.contains(&key_of(b))
-            );
-            !into_fresh || value.has_side_effects()
-        }
-        Statement::Assign { value, .. } | Statement::Let { value, .. } => value.has_side_effects(),
-        Statement::Comment(_) => false,
-        _ => true,
     }
 }
 

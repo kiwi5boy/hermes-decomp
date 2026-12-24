@@ -24,17 +24,39 @@ pub fn fold_slot_index_fills(statements: &mut Vec<Statement>) {
 // The same fold in every nested body too. Only for after generator
 // reconstruction (W16i): before it, a machine's result object folded inside a
 // branch hid the machine from its matcher (see above).
+//
+// The renaming of the fills left over (`rewrite_slot_index_names`) recurses on
+// its own, so it runs once, over the whole tree, after every level has folded.
+// Run per level it walked each body again from every enclosing level, which on
+// a deeply nested body was quadratic in the depth. Once is the same: a level's
+// fold reads only its own list (a nested statement stops its scan), and the
+// outermost renaming sees every shape an inner one would, with the same keys.
 pub fn fold_slot_index_fills_nested(statements: &mut Vec<Statement>) {
+    fold_slot_index_fills_nested_unnamed(statements);
+    rewrite_slot_index_names(statements);
+}
+
+fn fold_slot_index_fills_nested_unnamed(statements: &mut Vec<Statement>) {
     for stmt in statements.iter_mut() {
         crate::ir::map_nested_bodies_mut(stmt, |mut body| {
-            fold_slot_index_fills_nested(&mut body);
+            fold_slot_index_fills_nested_unnamed(&mut body);
             body
         });
     }
-    fold_slot_index_fills_here(statements);
+    fold_slot_index_fills_unnamed(statements);
 }
 
 pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
+    fold_slot_index_fills_unnamed(statements);
+    // Fills we could not hoist (forward-ref values, or an `if` between slots)
+    // still use a slot index. Rewrite `obj[N] = val` to `obj.key = val` from
+    // the literal's Nth property name so the output matches the shape instead
+    // of a numeric index. Evaluation order is unchanged.
+    rewrite_slot_index_names(statements);
+}
+
+// The folds of `fold_slot_index_fills_here`, without the renaming.
+fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
     // Mark consumed fills and drop them all in one pass. Removing each fill inside
     // the loop shifts the tail on every fill, which is O(n^2) on a large function.
     let mut consumed = vec![false; statements.len()];
@@ -151,11 +173,6 @@ pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
         });
     }
     fold_named_placeholder_fills_here(statements);
-    // Fills we could not hoist (forward-ref values, or an `if` between slots)
-    // still use a slot index. Rewrite `obj[N] = val` to `obj.key = val` from
-    // the literal's Nth property name so the output matches the shape instead
-    // of a numeric index. Evaluation order is unchanged.
-    rewrite_slot_index_names(statements);
 }
 
 // `obj = { url: null, body: null }; obj.body = val` after slot-index fills have
@@ -310,20 +327,81 @@ fn rewrite_slot_index_names_in(
             }
             continue;
         }
-        if let Some((obj, _)) = shapes.iter().find(|(o, _)| obj_reassigned(stmt, o)) {
-            let obj = match obj {
-                ObjRef::Register(r) => ObjRef::Register(*r),
-                ObjRef::Name(n) => ObjRef::Name(n.clone()),
-            };
+        if let Some(obj) = reassigned_here(stmt) {
             shapes.retain(|(o, _)| !obj_ref_eq(o, &obj));
         }
 
-        let mut inner = clone_shapes(shapes);
+        // The nested bodies share one copy of the shapes, taken when the first
+        // of them is reached (a statement without one copies nothing).
+        let mut inner: Option<Vec<(ObjRef, Vec<String>)>> = None;
         crate::ir::map_nested_bodies_mut(stmt, |mut body| {
-            rewrite_slot_index_names_in(&mut body, &mut inner);
+            let inner = inner.get_or_insert_with(|| clone_shapes(shapes));
+            rewrite_slot_index_names_in(&mut body, inner);
             body
         });
-        shapes.retain(|(o, _)| !reassigns_deep(stmt, o));
+        let deep = Reassigned::of(stmt);
+        if !deep.is_empty() {
+            shapes.retain(|(o, _)| !deep.contains(o));
+        }
+    }
+}
+
+// The object `obj_reassigned(stmt, _)` is true for, if any: at most one.
+fn reassigned_here(stmt: &Statement) -> Option<ObjRef> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } => Some(ObjRef::Register(*r)),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => Some(ObjRef::Name(v.name.clone())),
+        Statement::Let { name, .. } => Some(ObjRef::Name(name.name.clone())),
+        _ => None,
+    }
+}
+
+// Every object reassigned anywhere inside a statement, at any depth (the
+// statement itself included), collected in one walk.
+#[derive(Default)]
+struct Reassigned {
+    regs: std::collections::HashSet<u32>,
+    names: std::collections::HashSet<String>,
+}
+
+impl Reassigned {
+    fn of(stmt: &Statement) -> Reassigned {
+        use crate::ir::Visitor;
+        let mut r = Reassigned::default();
+        r.visit_statement(stmt);
+        r
+    }
+
+    fn is_empty(&self) -> bool {
+        self.regs.is_empty() && self.names.is_empty()
+    }
+
+    fn contains(&self, obj: &ObjRef) -> bool {
+        match obj {
+            ObjRef::Register(r) => self.regs.contains(r),
+            ObjRef::Name(n) => self.names.contains(n),
+        }
+    }
+}
+
+impl<'b> crate::ir::Visitor<'b> for Reassigned {
+    fn visit_statement(&mut self, s: &'b Statement) {
+        match reassigned_here(s) {
+            Some(ObjRef::Register(r)) => {
+                self.regs.insert(r);
+            }
+            Some(ObjRef::Name(n)) => {
+                self.names.insert(n);
+            }
+            None => {}
+        }
+        self.walk_statement(s);
     }
 }
 
@@ -338,26 +416,6 @@ fn clone_shapes(shapes: &[(ObjRef, Vec<String>)]) -> Vec<(ObjRef, Vec<String>)> 
             (o, k.clone())
         })
         .collect()
-}
-
-// Whether `obj` is reassigned anywhere inside `stmt`, at any depth.
-fn reassigns_deep(stmt: &Statement, obj: &ObjRef) -> bool {
-    use crate::ir::Visitor;
-    struct V<'a> {
-        obj: &'a ObjRef,
-        found: bool,
-    }
-    impl<'a, 'b> Visitor<'b> for V<'a> {
-        fn visit_statement(&mut self, s: &'b Statement) {
-            if obj_reassigned(s, self.obj) {
-                self.found = true;
-            }
-            self.walk_statement(s);
-        }
-    }
-    let mut v = V { obj, found: false };
-    v.visit_statement(stmt);
-    v.found
 }
 
 fn object_ident_keys(stmt: &Statement) -> Option<(ObjRef, Vec<String>)> {
