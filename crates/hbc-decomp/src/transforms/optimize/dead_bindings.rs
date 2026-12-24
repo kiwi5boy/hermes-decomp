@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Visitor};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, Visitor};
 
 pub fn remove_dead_temp_bindings(stmts: Vec<Statement>) -> Vec<Statement> {
     remove_dead_temp_bindings_keeping(stmts, &std::collections::HashSet::new())
@@ -25,33 +25,46 @@ pub fn remove_dead_temp_bindings_keeping(
     keep: &std::collections::HashSet<String>,
 ) -> Vec<Statement> {
     let mut reads: HashMap<String, u32> = HashMap::new();
-    for name in keep {
-        reads.insert(name.clone(), 1);
-    }
     {
         let mut counter = ReadCounter { reads: &mut reads };
         for s in &stmts {
             counter.visit_statement(s);
         }
     }
-    let mut out = strip(stmts, &reads);
+    let out = strip(stmts, &Reads { here: &reads, keep });
     // A removed copy can make a name that fed it unread too, but re-counting once
     // is enough for the shallow copy chains Hermes emits; deeper chains are rare.
     let mut reads2: HashMap<String, u32> = HashMap::new();
-    for name in keep {
-        reads2.insert(name.clone(), 1);
-    }
     {
         let mut counter = ReadCounter { reads: &mut reads2 };
         for s in &out {
             counter.visit_statement(s);
         }
     }
-    out = strip(out, &reads2);
-    out
+    strip(
+        out,
+        &Reads {
+            here: &reads2,
+            keep,
+        },
+    )
 }
 
-fn strip(stmts: Vec<Statement>, reads: &HashMap<String, u32>) -> Vec<Statement> {
+struct Reads<'a> {
+    here: &'a HashMap<String, u32>,
+    keep: &'a std::collections::HashSet<String>,
+}
+
+impl Reads<'_> {
+    // A nested function that uses the name of a register reads a variable of
+    // its own, or a slot.
+    fn read(&self, name: &Var) -> bool {
+        self.here.get(&name.name).copied().unwrap_or(0) > 0
+            || (self.keep.contains(&name.name) && !name.is_register_only())
+    }
+}
+
+fn strip(stmts: Vec<Statement>, reads: &Reads<'_>) -> Vec<Statement> {
     let mut out = Vec::with_capacity(stmts.len());
     for stmt in stmts {
         // Recurse into nested blocks first.
@@ -71,9 +84,9 @@ fn strip(stmts: Vec<Statement>, reads: &HashMap<String, u32>) -> Vec<Statement> 
     out
 }
 
-fn is_dead_binding(name: &str, value: &Expression, reads: &HashMap<String, u32>) -> bool {
+fn is_dead_binding(name: &Var, value: &Expression, reads: &Reads<'_>) -> bool {
     is_generic_temp(name)
-        && reads.get(name).copied().unwrap_or(0) == 0
+        && !reads.read(name)
         && !value.has_side_effects()
         // Only a trivial copy (`let tmp19 = tmp12`) is dropped. A data-carrying value
         // (an object or array literal, a string) is kept even when unread, so no
@@ -99,7 +112,7 @@ fn is_trivial_value(e: &Expression) -> bool {
     }
 }
 
-fn recurse(stmt: Statement, reads: &HashMap<String, u32>) -> Statement {
+fn recurse(stmt: Statement, reads: &Reads<'_>) -> Statement {
     match stmt {
         Statement::If {
             condition,

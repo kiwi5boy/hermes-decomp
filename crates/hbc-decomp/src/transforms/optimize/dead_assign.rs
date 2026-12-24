@@ -20,17 +20,6 @@ pub(super) fn remove_dead_assignments(
     drop_dead(stmts, &cx, &Thrown::Nowhere)
 }
 
-// A store to a register no slot was merged with: `cleanup_noise` stamps a local
-// the body writes as the slot when it drops `slot = local`. No closure reads a
-// register, so one that uses the name reads another variable of that spelling.
-fn register_only(target: &AssignTarget) -> bool {
-    matches!(
-        target,
-        AssignTarget::Binding(Binding::Variable(v))
-            if v.slot.is_none() && v.local.is_some_and(|l| !l.is_made())
-    )
-}
-
 struct Reads<'a> {
     captured: &'a HashSet<String>,
     // Names whose first store is their only one of `undefined`, outside any
@@ -170,7 +159,7 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
         if let Statement::Assign { target, value } = stmt {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
                 let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n))
-                    && !register_only(target);
+                    && !matches!(target, AssignTarget::Binding(Binding::Variable(v)) if v.is_register_only());
                 let held =
                     is_undefined(value) && matches!(&key, Key::Var(n) if cx.unset.contains(n));
                 let seen = !held && (captured || thrown.reads(&key));
