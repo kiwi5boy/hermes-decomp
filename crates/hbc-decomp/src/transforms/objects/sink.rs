@@ -53,25 +53,23 @@ pub fn sink_literals_to_fills(stmts: Vec<Statement>) -> Vec<Statement> {
     // move down, so this ends.
     let mut i = 0;
     while i < stmts.len() {
-        if literal_def(&stmts[i]).is_some() && infos.is_empty() {
+        if infos.is_empty() && literal_def(&stmts[i]).is_some() {
             infos.resize_with(stmts.len(), || None);
         }
         if let Some(new_order) = plan(&stmts, &mut infos, i) {
-            let tail = stmts.split_off(i);
-            let info_tail = infos.split_off(i);
-            let mut segment: Vec<Option<Statement>> = tail.into_iter().map(Some).collect();
-            let mut info_segment: Vec<Option<Option<Info>>> =
-                info_tail.into_iter().map(Some).collect();
-            let mut rebuilt: Vec<Statement> = Vec::with_capacity(segment.len());
-            let mut info_rebuilt: Vec<Option<Info>> = Vec::with_capacity(segment.len());
-            for &k in &new_order {
-                rebuilt.push(segment[k - i].take().expect("each index once"));
-                info_rebuilt.push(info_segment[k - i].take().expect("each index once"));
+            // `new_order` is a permutation of `i..=t`: reorder that stretch in
+            // place, leaving the tail after it where it is.
+            let t = i + new_order.len() - 1;
+            let mut segment: Vec<Option<Statement>> = stmts[i..=t]
+                .iter_mut()
+                .map(|s| Some(std::mem::replace(s, Statement::Comment(String::new()))))
+                .collect();
+            let mut info_segment: Vec<Option<Info>> =
+                infos[i..=t].iter_mut().map(Option::take).collect();
+            for (slot, &k) in new_order.iter().enumerate() {
+                stmts[i + slot] = segment[k - i].take().expect("each index once");
+                infos[i + slot] = info_segment[k - i].take();
             }
-            rebuilt.extend(segment.into_iter().flatten());
-            info_rebuilt.extend(info_segment.into_iter().flatten());
-            stmts.extend(rebuilt);
-            infos.extend(info_rebuilt);
             continue;
         }
         i += 1;
@@ -117,7 +115,9 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
     let mut candidates: Vec<usize> = Vec::new();
     let mut written: HashSet<&Key> = HashSet::new();
     let mut next_fill = 0;
-    for k in i + 1..end {
+    // Past the last fill there is no candidate; an array never asks `written`.
+    let last = fills.last().map_or(i, |&f| f + 1);
+    for k in i + 1..last {
         if next_fill < fills.len() && fills[next_fill] == k {
             // `next_fill` fills lie in `i + 1..k`; anything else there is not one.
             let other_between = k - (i + 1) > next_fill;
@@ -131,7 +131,9 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
             }
             next_fill += 1;
         }
-        written.extend(info(k).writes.iter());
+        if kind == Kind::Object {
+            written.extend(info(k).writes.iter());
+        }
     }
     let is_fill: HashSet<usize> = fills.iter().copied().collect();
     for &t in candidates.iter().rev() {
