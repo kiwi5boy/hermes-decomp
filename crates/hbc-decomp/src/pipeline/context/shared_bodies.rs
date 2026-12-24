@@ -59,7 +59,16 @@ fn owner_of(ctx: &ClosureContext, r: (u32, Option<u32>)) -> Option<u32> {
 // The scope a creation site in `g` creates `f` on: its only one there, or the
 // one its environment tag names.
 fn site_owner(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
-    let scopes = ctx.shared_creations.get(&f)?.get(&g)?;
+    let Some(scopes) = ctx.shared_creations.get(&f).and_then(|c| c.get(&g)) else {
+        // A family member `g` also creates directly (not a shared function
+        // of its own: one of its creations is unplaced): the scope its
+        // environment tag names.
+        return match env? {
+            0 => Some(g),
+            l if l >= crate::ir::NESTED_ENV_LEVEL_BASE => ctx.block_index.get(&(g, l)).copied(),
+            _ => None,
+        };
+    };
     let owners: BTreeSet<u32> = scopes.iter().filter_map(|r| owner_of(ctx, *r)).collect();
     if owners.len() == 1 {
         return owners.into_iter().next();
@@ -277,6 +286,7 @@ impl PipelineContext {
         let mut next = FIRST_VARIANT_ID;
         for (&f, creators) in &ctx.shared_creations {
             if !prepared.contains_key(&f) {
+                log::trace!(target: "slots", "shared body F{f}: no body");
                 *census.entry("no body").or_default() += 1;
                 continue;
             }
@@ -287,50 +297,56 @@ impl PipelineContext {
                 .filter_map(|(g, r)| Some((g, owner_of(ctx, r)?)))
                 .collect();
             if owners.len() != wanted_count {
+                log::trace!(target: "slots", "shared body F{f}: a creation scope is gone ({creators:?})");
                 *census.entry("a creation scope is gone").or_default() += 1;
                 continue;
             }
             let scopes: HashSet<u32> = owners.iter().map(|(_, o)| *o).collect();
             let family = descendants(f, prepared, &self.registry.function_to_module);
-            // The slots of a creation scope the family reads, and whose.
+            // The slots of the creation scopes the family reads: by slot
+            // index, each stamp (whichever creation scope the naming reached
+            // from that member) and the name the body gives it. Every
+            // creation scope of one compiled function has its layout, so a
+            // stamp on any of them is that function's slot; the body is not
+            // named against one representative scope (BINDING_MODEL.md §5
+            // step 3): a family member stamped with another creator's scope
+            // is renamed for each creator like the rest.
             let mut read: BTreeMap<u32, BTreeMap<u32, String>> = BTreeMap::new();
             for id in &family {
                 for (name, slot) in slot_refs(&prepared[id].1) {
                     if let Some(s) = slot.filter(|s| scopes.contains(&s.owner)) {
-                        read.entry(s.owner)
+                        read.entry(s.slot)
                             .or_default()
-                            .insert(s.slot, name.to_string());
+                            .insert(s.owner, name.to_string());
                     }
                 }
             }
-            let rep = match read.len() {
-                0 => {
-                    *census.entry("reads no creation scope").or_default() += 1;
-                    continue;
-                }
-                1 => *read.keys().next().unwrap(),
-                _ => {
-                    *census.entry("reads several creation scopes").or_default() += 1;
-                    continue;
-                }
-            };
-            let wanted = &read[&rep];
-            // Every name the family binds or reads other than the shared
+            log::trace!(target: "slots", "shared body F{f}: family {family:?}, creators {owners:?}, reads {read:?}");
+            if read.is_empty() {
+                *census.entry("reads no creation scope").or_default() += 1;
+                continue;
+            }
+            let stamped: BTreeSet<u32> = read.values().flat_map(|m| m.keys().copied()).collect();
+            if stamped.len() > 1 {
+                *census.entry("reads several creation scopes").or_default() += 1;
+            }
+            // Every name the family binds or reads other than a creation
             // scope's: a rename onto one of them would capture it.
             let mut taken: HashSet<String> = HashSet::new();
             for id in &family {
                 let (params, stmts) = &prepared[id];
                 taken.extend(params.iter().cloned());
                 for (name, slot) in slot_refs(stmts) {
-                    if slot.is_none_or(|s| s.owner != rep) {
+                    if slot.is_none_or(|s| !scopes.contains(&s.owner)) {
                         taken.insert(name.to_string());
                     }
                 }
                 taken.extend(bound_names(stmts));
             }
             let movable = movable_locals(&family, prepared);
+            let self_creating = owners.iter().any(|(g, _)| family.contains(g));
             for &(g, owner) in &owners {
-                if owner == rep {
+                if stamped.len() == 1 && stamped.contains(&owner) {
                     // Reads the body as named; it need not be its parent.
                     let bodies: Vec<&[Statement]> =
                         family.iter().map(|id| prepared[id].1.as_slice()).collect();
@@ -359,7 +375,6 @@ impl PipelineContext {
                 // gets a name nothing has: undeclared, which fails loudly,
                 // where the shared body's name would silently read another
                 // scope's binding (or another variable of the creator).
-                let mut rename: BTreeMap<u32, String> = BTreeMap::new();
                 let mut locals: BTreeMap<String, String> = BTreeMap::new();
                 let mut avoid: Option<HashSet<String>> = None;
                 let mut unreadable =
@@ -390,7 +405,32 @@ impl PipelineContext {
                         })
                         .cloned()
                 };
-                for (slot, old) in wanted {
+                let mut rename: BTreeMap<SlotRef, String> = BTreeMap::new();
+                for (slot, by_stamp) in &read {
+                    // Stamped with this creator's own scope: the body already
+                    // reads the slot under the name the context gave it for
+                    // that scope, and every other stamp of the slot takes it.
+                    if let Some(own) = by_stamp.get(&owner) {
+                        for &s in by_stamp.keys() {
+                            if s != owner {
+                                rename.insert(
+                                    SlotRef {
+                                        owner: s,
+                                        slot: *slot,
+                                    },
+                                    own.clone(),
+                                );
+                            }
+                        }
+                        continue;
+                    }
+                    let old = by_stamp.values().next().unwrap();
+                    // The body's name is another scope's binding in this
+                    // creator: it stamps the name as another slot, or it
+                    // holds the creation scope the name was stamped with.
+                    let held_elsewhere = by_stamp
+                        .keys()
+                        .any(|s| *s != owner && owners.contains(&(g, *s)));
                     let new = match names.get(slot) {
                         Some(set) if set.len() == 1 => {
                             let new = set.iter().next().unwrap();
@@ -443,14 +483,14 @@ impl PipelineContext {
                         // `const fn = ...` whose stamp went with a rewrite).
                         None if stamps.get(old.as_str()).is_some_and(|set| {
                             set.iter().any(|s| !(s.owner == owner && s.slot == *slot))
-                        }) || owners.contains(&(g, rep)) =>
+                        }) || held_elsewhere =>
                         {
                             if let Some(n) = decided(*slot).filter(|n| n != old) {
                                 *census
                                     .entry("slot: never named by the creator, its decided name")
                                     .or_default() += 1;
                                 n
-                            } else if !owners.contains(&(g, rep)) {
+                            } else if !held_elsewhere {
                                 unreadable(
                                 old,
                                 "slot: never named by the creator, which stamps the body's name as another slot",
@@ -470,9 +510,27 @@ impl PipelineContext {
                         }
                         None => old.clone(),
                     };
-                    rename.insert(*slot, new);
+                    for &s in by_stamp.keys() {
+                        rename.insert(
+                            SlotRef {
+                                owner: s,
+                                slot: *slot,
+                            },
+                            new.clone(),
+                        );
+                    }
                 }
-                if rename.iter().all(|(slot, new)| &wanted[slot] == new) {
+                // A family that reads several creation scopes is restamped
+                // onto this creator's even where the names agree: the
+                // declarations are by stamp, and a member stamped with
+                // another creator's scope declares the slot itself
+                // (`let stalled = true` in the stall timer).
+                let restamp = stamped.len() > 1 && rename.keys().any(|s| s.owner != owner);
+                if !restamp
+                    && rename
+                        .iter()
+                        .all(|(s, new)| read[&s.slot].get(&s.owner) == Some(new))
+                {
                     debug_assert!(locals.is_empty());
                     let bodies: Vec<&[Statement]> =
                         family.iter().map(|id| prepared[id].1.as_slice()).collect();
@@ -485,16 +543,24 @@ impl PipelineContext {
                 let renames = Renames {
                     slots: rename,
                     locals,
+                    restamp,
+                    // Not in a family that creates itself: its members build
+                    // the creation scope again for their own run (an
+                    // inlined recursive `prepareMenu`), and the `let` in a
+                    // member declares that run's slot.
+                    declared: if self_creating {
+                        BTreeSet::new()
+                    } else {
+                        names
+                            .iter()
+                            .filter(|(_, n)| n.len() == 1)
+                            .map(|(k, _)| *k)
+                            .collect()
+                    },
+                    scope_function: scopes.iter().map(|&o| (o, ctx.scope_function(o))).collect(),
                 };
                 let v = copy_renamed(
-                    f,
-                    (rep, owner),
-                    &renames,
-                    prepared,
-                    &family,
-                    &mut memo,
-                    &mut next,
-                    &mut made,
+                    f, owner, &renames, prepared, &family, &mut memo, &mut next, &mut made,
                 );
                 let Some(v) = v else {
                     *census.entry("creator: nothing to rename").or_default() += 1;
@@ -503,11 +569,19 @@ impl PipelineContext {
                 let bodies: Vec<&[Statement]> =
                     made.iter().map(|(_, _, b)| b.1.as_slice()).collect();
                 add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
+                let holder = out.by_holder.entry(g).or_default();
                 for (id, of, body) in made {
                     out.origin.insert(id, of);
                     prepared.insert(id, body);
+                    // A member the creator also creates itself, on this
+                    // scope, reads the same copy (the stall timer `start`
+                    // creates beside its progress callback's): unless it is
+                    // shared in its own right, with copies of its own.
+                    if of != f && !ctx.shared_creations.contains_key(&of) {
+                        holder.entry((of, owner)).or_insert(id);
+                    }
                 }
-                out.by_holder.entry(g).or_default().insert((f, owner), v);
+                holder.insert((f, owner), v);
                 *census.entry("creator: body copied").or_default() += 1;
             }
         }
@@ -730,12 +804,12 @@ fn owner_names(stmts: &[Statement], owner: u32) -> BTreeMap<u32, BTreeSet<String
     out
 }
 
-// A copy of `id`'s body with `rep`'s slots renamed, and of every family
+// A copy of `id`'s body with the creation scopes' slots renamed, and of every family
 // member it creates that needs one. None when nothing in it changed.
 #[allow(clippy::too_many_arguments)]
 fn copy_renamed(
     id: u32,
-    (rep, owner): (u32, u32),
+    owner: u32,
     rename: &Renames,
     prepared: &BTreeMap<u32, Body>,
     family: &BTreeSet<u32>,
@@ -759,10 +833,13 @@ fn copy_renamed(
         }
     }
     let mut r = RenameSlots {
-        rep,
         owner,
         rename: &rename.slots,
         locals: &rename.locals,
+        restamp: rename.restamp,
+        declared: &rename.declared,
+        scope_function: &rename.scope_function,
+        member: id,
         changed: false,
     };
     r.visit_statement_list(&mut stmts);
@@ -770,9 +847,7 @@ fn copy_renamed(
     let mut children: BTreeMap<u32, u32> = BTreeMap::new();
     for c in created(&stmts) {
         if family.contains(&c) && !children.contains_key(&c) {
-            if let Some(v) =
-                copy_renamed(c, (rep, owner), rename, prepared, family, memo, next, made)
-            {
+            if let Some(v) = copy_renamed(c, owner, rename, prepared, family, memo, next, made) {
                 children.insert(c, v);
             }
         }
@@ -791,31 +866,45 @@ fn copy_renamed(
     Some(v)
 }
 
-// What a copy renames: `rep`'s slots, by index, and the family's own locals
-// moved out of the way of a creator's name for a slot.
+// What a copy renames: the creation scopes' slots, by the stamp the body
+// reads them with, and the family's own locals moved out of the way of a
+// creator's name for a slot.
 #[derive(Default)]
 struct Renames {
-    slots: BTreeMap<u32, String>,
+    slots: BTreeMap<SlotRef, String>,
     locals: BTreeMap<String, String>,
+    restamp: bool,
+    declared: BTreeSet<u32>,
+    scope_function: BTreeMap<u32, u32>,
 }
 
-// Renames `rep`'s slots and stamps them as `owner`'s: the copy reads the
-// creation scope it is created on, not the one the body was named against.
-// An unstamped local named in `locals` takes its new name.
+// Renames the stamped creation-scope slots and stamps them as `owner`'s: the
+// copy reads the creation scope it is created on, not the one a member was
+// named against. An unstamped local named in `locals` takes its new name.
 struct RenameSlots<'a> {
-    rep: u32,
     owner: u32,
-    rename: &'a BTreeMap<u32, String>,
+    rename: &'a BTreeMap<SlotRef, String>,
     locals: &'a BTreeMap<String, String>,
+    // A changed stamp alone makes a copy (a family reading several creation
+    // scopes).
+    restamp: bool,
+    // The slots the creator names (and so declares).
+    declared: &'a BTreeSet<u32>,
+    // The function each creation scope belongs to, and the member renamed.
+    scope_function: &'a BTreeMap<u32, u32>,
+    member: u32,
     changed: bool,
 }
 
 impl RenameSlots<'_> {
     fn var(&mut self, v: &mut crate::ir::Var) {
-        if let Some(s) = v.slot.filter(|s| s.owner == self.rep) {
-            if let Some(new) = self.rename.get(&s.slot) {
+        if let Some(s) = v.slot {
+            if let Some(new) = self.rename.get(&s) {
                 if v.name != *new {
                     v.name = new.clone();
+                    self.changed = true;
+                }
+                if s.owner != self.owner && self.restamp {
                     self.changed = true;
                 }
                 v.slot = Some(SlotRef {
@@ -833,7 +922,50 @@ impl RenameSlots<'_> {
 }
 
 impl MutVisitor for RenameSlots<'_> {
+    fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
+        self.walk_statement_list(stmts);
+        {
+            stmts.retain(|s| !matches!(s, Statement::Block(b) if b.is_empty()));
+        }
+    }
     fn visit_statement(&mut self, s: &mut Statement) {
+        // A member stamped with another creator's scope was declared where
+        // it first wrote the slot (nothing visible declared that scope): in
+        // the copy the slot is this creator's, which names it and so
+        // declares it, so the `let` becomes the write it stands for
+        // (`stalled = true`), and a bare `let x;` goes. Not in the member
+        // that owns the stamped scope: a self-creating family's member
+        // builds that scope itself (regenerator's `invoke` inlined into its
+        // own callbacks) and declares its slot for its own run.
+        {
+            if let Statement::Let { name, value, .. } = s {
+                if name.slot.is_some_and(|r| {
+                    r.owner != self.owner
+                        && self.rename.contains_key(&r)
+                        && self.declared.contains(&r.slot)
+                        && self.scope_function.get(&r.owner) != Some(&self.member)
+                }) {
+                    let mut v = name.clone();
+                    self.var(&mut v);
+                    let mut value = std::mem::replace(
+                        value,
+                        Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
+                    );
+                    self.visit_expression(&mut value);
+                    *s = match value {
+                        Expression::Value(Value::Constant(crate::ir::Constant::Undefined)) => {
+                            Statement::Block(Vec::new())
+                        }
+                        value => Statement::Assign {
+                            target: AssignTarget::Binding(Binding::Variable(v)),
+                            value,
+                        },
+                    };
+                    self.changed = true;
+                    return;
+                }
+            }
+        }
         if let Statement::Let { name, value, .. } = s {
             // Not walked: the walk would hand the (renamed) name to
             // `visit_binding_def` as well.
@@ -1009,21 +1141,14 @@ mod tests {
         let family = descendants(3, &prepared, &BTreeMap::new());
         assert_eq!(family, BTreeSet::from([3, 4, 5]));
         let rename = Renames {
-            slots: BTreeMap::from([(1, "closure_1".to_string())]),
+            slots: BTreeMap::from([(SlotRef { owner: 2, slot: 1 }, "closure_1".to_string())]),
             ..Default::default()
         };
         let mut memo = HashMap::new();
         let mut next = FIRST_VARIANT_ID;
         let mut made = Vec::new();
         let v = copy_renamed(
-            3,
-            (2, 7),
-            &rename,
-            &prepared,
-            &family,
-            &mut memo,
-            &mut next,
-            &mut made,
+            3, 7, &rename, &prepared, &family, &mut memo, &mut next, &mut made,
         );
         assert!(v.is_some());
         let copied: BTreeMap<u32, u32> = made.iter().map(|(id, of, _)| (*of, *id)).collect();
@@ -1100,22 +1225,18 @@ mod tests {
         assert!(movable.contains("params2"));
         assert!(movable.contains("command"), "a parameter moves too");
         let rename = Renames {
-            slots: BTreeMap::from([(1, "params2".to_string())]),
+            slots: BTreeMap::from([(SlotRef { owner: 2, slot: 1 }, "params2".to_string())]),
             locals: BTreeMap::from([
                 ("params2".to_string(), "params2_2".to_string()),
                 ("command".to_string(), "command2".to_string()),
             ]),
+            restamp: false,
+            declared: BTreeSet::new(),
+            scope_function: BTreeMap::new(),
         };
         let (mut memo, mut next, mut made) = (HashMap::new(), FIRST_VARIANT_ID, Vec::new());
         copy_renamed(
-            3,
-            (2, 7),
-            &rename,
-            &prepared,
-            &family,
-            &mut memo,
-            &mut next,
-            &mut made,
+            3, 7, &rename, &prepared, &family, &mut memo, &mut next, &mut made,
         )
         .expect("a copy");
         let names: Vec<(String, Option<SlotRef>)> = slot_refs(&made[0].2 .1)
@@ -1142,19 +1263,12 @@ mod tests {
         );
         let family = descendants(3, &prepared, &BTreeMap::new());
         let rename = Renames {
-            slots: BTreeMap::from([(1, "sum".to_string())]),
+            slots: BTreeMap::from([(SlotRef { owner: 2, slot: 1 }, "sum".to_string())]),
             ..Default::default()
         };
         let (mut memo, mut next, mut made) = (HashMap::new(), FIRST_VARIANT_ID, Vec::new());
         let v = copy_renamed(
-            3,
-            (2, 7),
-            &rename,
-            &prepared,
-            &family,
-            &mut memo,
-            &mut next,
-            &mut made,
+            3, 7, &rename, &prepared, &family, &mut memo, &mut next, &mut made,
         );
         assert_eq!(v, None);
         assert!(made.is_empty());
