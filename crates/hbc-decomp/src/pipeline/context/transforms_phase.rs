@@ -896,7 +896,7 @@ impl PipelineContext {
         // Names each function's nested functions still read: never dropped as
         // dead by the cleanups below.
         let tt = crate::pipeline::timing::start("W16b/ descendant names");
-        let captured = transforms::names_used_by_descendants_in(all_ir, Some(closure_ctx));
+        let mut captured = transforms::names_used_by_descendants_in(all_ir, Some(closure_ctx));
         // A wrapper is any function whose body merely returns a generator object
         // created via CreateGenerator (`return (function*(){...})()` or bare
         // `return function*(){...}`, after env-slot init). The wrapper itself is
@@ -1016,6 +1016,13 @@ impl PipelineContext {
         tt.end();
         let tt = crate::pipeline::timing::start("W16b/ adopt collapsed");
         adopt_collapsed_machines(all_ir, &collapsed, closure_ctx);
+        // What the closures of a collapsed body read stays bound in the wrapper
+        // that holds the body now.
+        for (inner, &wrapper) in &collapsed {
+            if let Some(names) = captured.get(inner).cloned() {
+                captured.entry(wrapper).or_default().extend(names);
+            }
+        }
         crate::analysis::closure::stamps::report("after W16b-col", all_ir, Some(closure_ctx));
         // The wrapper collapse above just marked new generators, and W14 marked the
         // wrappers async. Propagate now so a generator whose parent is async is

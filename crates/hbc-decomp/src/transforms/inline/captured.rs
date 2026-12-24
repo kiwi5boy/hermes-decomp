@@ -136,6 +136,22 @@ pub fn names_used_by_descendants_in(
     let mut out =
         names_used_by_descendants(all_ir, ctx.map(|c| &c.parent_function).unwrap_or(&empty));
     if let Some(ctx) = ctx {
+        // A block environment can hang off a scope above the function that
+        // builds it (a generator body's own scope, made on the scope its
+        // wrapper was created in), and the walk up the parents then passes
+        // that function by. It writes those slots all the same: a slot of the
+        // block another body reads stays bound in its builder.
+        for (&fid, body) in all_ir {
+            for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                let Some(owner) = slot.map(|s| s.owner) else {
+                    continue;
+                };
+                let builder = ctx.scope_function(owner);
+                if builder != owner && builder != fid {
+                    out.entry(builder).or_default().insert(name.to_string());
+                }
+            }
+        }
         keep_shared_family_slots(all_ir, ctx, &mut out);
     }
     out

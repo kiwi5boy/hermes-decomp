@@ -1114,7 +1114,31 @@ impl PipelineContext {
                     .cloned(),
             );
         }
-        let read_by = self.own_slots_read_below(func_id, stmts, &own_used);
+        // The same for a block environment it builds on a scope above its own
+        // (it has none, or a generator body's wrapper holds it): no other
+        // function's scope binds those slots.
+        let mut own = self.blocks_above(func_id, scopes);
+        if !own.is_empty() {
+            let here: HashSet<&str> = crate::analysis::closure::stamps::var_refs(stmts)
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect();
+            // Two blocks with a slot of one name have a binding each.
+            let mut times: HashMap<String, usize> = HashMap::new();
+            for &block in &own {
+                for n in self.slot_names_of(block) {
+                    *times.entry(n).or_default() += 1;
+                }
+            }
+            own_used.extend(
+                times
+                    .into_iter()
+                    .filter(|(n, k)| *k == 1 && here.contains(n.as_str()) && !outer.contains(n))
+                    .map(|(n, _)| n),
+            );
+        }
+        own.insert(func_id);
+        let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &own);
         transforms::insert_declarations_with_slots(
             stmts, params, &extra, &outer, &own_slots, &own_used, &read_by,
         );
@@ -1374,13 +1398,39 @@ impl PipelineContext {
         names.extend(shared);
     }
 
-    // For each closure `stmts` create, the slots of `func_id` among `names`
-    // that it or a function below it reads, by stamp.
+    // The block scopes `func_id` builds whose parent is a scope of another
+    // function: the walk up from what reads them passes `func_id` by.
+    fn blocks_above(
+        &self,
+        func_id: u32,
+        scopes: Option<&crate::analysis::closure::stamps::ScopeIndex>,
+    ) -> HashSet<u32> {
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return HashSet::new();
+        };
+        let mut blocks = match scopes {
+            Some(ix) => ix.own_scopes(func_id),
+            None => crate::analysis::closure::stamps::own_scopes(ctx, func_id),
+        };
+        blocks.retain(|b| {
+            *b != func_id
+                && ctx.is_block_scope(*b)
+                && ctx
+                    .parent_function
+                    .get(b)
+                    .is_some_and(|&p| ctx.scope_function(p) != func_id)
+        });
+        blocks
+    }
+
+    // For each closure `stmts` create, the slots of the scopes `own` among
+    // `names` that it or a function below it reads, by stamp.
     fn own_slots_read_below(
         &self,
         func_id: u32,
         stmts: &[Statement],
         names: &HashSet<String>,
+        own: &HashSet<u32>,
     ) -> HashMap<u32, HashSet<String>> {
         let mut out = HashMap::new();
         if names.is_empty() {
@@ -1402,7 +1452,7 @@ impl PipelineContext {
                 }
                 if let Some(body) = self.all_ir.get(&f) {
                     for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
-                        if slot.is_some_and(|s| s.owner == func_id) && names.contains(name) {
+                        if slot.is_some_and(|s| own.contains(&s.owner)) && names.contains(name) {
                             read.insert(name.to_string());
                         }
                     }
