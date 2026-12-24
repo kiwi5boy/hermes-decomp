@@ -43,11 +43,11 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
-    // handleUpload's stall timer (PARENT_CYCLES_PLAN.md §7, BINDING_MODEL.md §8): `start`'s own
-    // timers now write its `stalled` and cancel its own task (step 3; before, `let c3 = true`
-    // and an undeclared `obj2`), and the error callback reads `start`'s `attempt`. What fails is
-    // the parent cycle: the error callback and the retry arrow create each other, W16g hoists
-    // the arrow to a declaration nothing renders, and the callback's block (`delay`) is unplaced.
+    // A retry closure in a parent cycle, printed at its site since the cycle is broken
+    // (PARENT_CYCLES_PLAN.md §8). `inlined_retry_stall`, the same shape with the retry calling a
+    // function hermesc inlined behind its call guard, passes: B2 calls it by name.
+    ("inlined_retry_load", 98, "env: the retry the error generator queues is printed at its site (W16g, a parent-cycle member), and declares its own image as `obj`, the name of the cache entry it reads from `loadImage`, so it reads its own undefined image (PARENT_CYCLES_PLAN.md §8)"),
+    ("inlined_retry_load", 99, "env: the retry the error generator queues is printed at its site (W16g, a parent-cycle member), and declares its own image as `obj`, the name of the cache entry it reads from `loadImage`, so it reads its own undefined image (PARENT_CYCLES_PLAN.md §8)"),
     ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
     ("class_super", 99, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
 ];
