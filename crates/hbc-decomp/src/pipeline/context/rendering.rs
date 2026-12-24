@@ -532,9 +532,13 @@ impl PipelineContext {
                 stack.extend(kids.iter().copied());
             }
         }
-        let mut locals = params_held_by_locals(func_id, params, stmts);
         let own = |scope| ctx.scope_function(scope) == func_id;
-        locals.extend(params_held_by_slots(func_id, own, params, stmts));
+        let (held, copied) = params_held_by_slots(func_id, own, params, stmts);
+        let mut locals = params_held_by_locals(func_id, params, stmts);
+        // The parameter's copy keeps the name, so moving the parameter would
+        // leave the local and the copy as they are and declare the name twice.
+        locals.retain(|i| !copied.contains(i));
+        locals.extend(held);
         let clashing: Vec<usize> = (0..params.len())
             .filter(|&i| captures.contains(&params[i]) || locals.contains(&i))
             .collect();
@@ -2265,7 +2269,8 @@ mod retain_read_slots_tests {
 }
 
 // The parameters whose name a slot of this function holds that is another
-// variable: the body writes it before, or without, storing the parameter in it
+// variable, then those a slot of the name is a copy of. Another variable: the body
+// writes it before, or without, storing the parameter in it
 // at the top level (css-tree's `walk(root, options)`: `let enter = noop; if
 // (typeof options === "function") enter = options`, both named `fn`). A slot
 // whose first write is the parameter is its copy; one the body never writes was
@@ -2277,7 +2282,7 @@ fn params_held_by_slots(
     own: impl Fn(u32) -> bool,
     params: &[String],
     body: &[Statement],
-) -> HashSet<usize> {
+) -> (HashSet<usize>, HashSet<usize>) {
     use crate::ir::{AssignTarget, Binding, Expression, LocalRef, Value, Var, Visitor};
     struct Writes<'a>(Vec<&'a Var>);
     impl<'a> Visitor<'a> for Writes<'a> {
@@ -2300,6 +2305,7 @@ fn params_held_by_slots(
         }
     }
     let mut held = HashSet::new();
+    let mut copied = HashSet::new();
     let mut seen = HashSet::new();
     for s in body {
         let (target, value) = match s {
@@ -2325,12 +2331,14 @@ fn params_held_by_slots(
             let fill = target.is_some_and(|t| t.slot == Some(slot))
                 && matches!(value, Some(Expression::Value(Value::Binding(Binding::Variable(from))))
                     if from.slot.is_none() && from.local == Some(LocalRef::param(func_id, i as u32)));
-            if !fill {
+            if fill {
+                copied.insert(i);
+            } else {
                 held.insert(i);
             }
         }
     }
-    held
+    (held, copied)
 }
 
 // The parameters whose name another local of `body` holds, unless the local is
@@ -2447,7 +2455,7 @@ mod params_held_by_slots_tests {
 
     fn held(body: &[Statement]) -> HashSet<usize> {
         let own = |scope| scope == F || scope == BLOCK;
-        params_held_by_slots(F, own, &["root".to_string(), "fn".to_string()], body)
+        params_held_by_slots(F, own, &["root".to_string(), "fn".to_string()], body).0
     }
 
     fn other() -> Expression {
@@ -2478,6 +2486,9 @@ mod params_held_by_slots_tests {
     fn a_slot_filled_from_the_parameter_first_is_its_copy() {
         let body = [store("fn", param("fn")), store("fn", other())];
         assert!(held(&body).is_empty());
+        let names = ["root".to_string(), "fn".to_string()];
+        let copied = params_held_by_slots(F, |s| s == F, &names, &body).1;
+        assert_eq!(copied, HashSet::from([1]));
         assert!(held(&[]).is_empty());
     }
 }
