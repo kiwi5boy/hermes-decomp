@@ -651,7 +651,16 @@ fn original_for(
         find_slice_on(body, owner, &Creations::any(fns))?
     };
     let (slice, stepped_effects) = match with_stepped_effects(&slice, owner) {
-        Some(s) => (s, true),
+        Some(s) => {
+            if log::log_enabled!(target: "planb", log::Level::Trace) {
+                for (i, st) in s.stmts.iter().enumerate() {
+                    if s.roles[i] != slice.roles[i] {
+                        log::trace!(target: "planb", "B2 original F{o}: takes in {}", crate::pipeline::stage_dump::render(std::slice::from_ref(st)));
+                    }
+                }
+            }
+            (s, true)
+        }
         None => (slice, false),
     };
     // Its result is its last statement's whole value, which its `return`

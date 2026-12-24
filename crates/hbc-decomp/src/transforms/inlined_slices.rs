@@ -1129,20 +1129,47 @@ pub(crate) fn find_slice_on<'a>(
     })
 }
 
-// The slice with every stepped-over statement that has an effect taken in,
-// with what feeds it, or None when it steps over no such statement. A
-// function's stretch is all its own: an effect `find_slice_on` stepped over
-// there (`map.delete(e.url)` between the slot fills and the forEach in
-// Discord's image loader `handle`) still runs when the function is called,
-// so its copies must have it too and lose it with the call. The roles are
-// worked out again, so an input or a caller-frame read the effect brings in
-// counts.
+// Whether running a statement a second time repeats an effect: a call or
+// `new` whose result is dropped, a store through a member or into another
+// scope's variable, `delete`, a `throw` (hermesc's call guard). A statement
+// that only computes a local (`parts = arg0.split(" ")`, `obj =
+// importDefault(584)`) is taken not to: a getter or a call there could still
+// have one, but nothing tells such a call from a pure one, and refusing them
+// all loses calls whose copies only recompute a value.
+fn repeats_effect(s: &Statement) -> bool {
+    match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        }
+        | Statement::Let { name: v, .. }
+            if v.slot.is_none() =>
+        {
+            false
+        }
+        Statement::If {
+            then_body,
+            else_body,
+            ..
+        } => then_body.iter().chain(else_body).any(repeats_effect),
+        _ => has_effect(s),
+    }
+}
+
+// The slice with every stepped-over statement whose effect would repeat
+// (`repeats_effect`) taken in, with what feeds it, or None when it steps over
+// no such statement. A function's stretch is all its own: an effect
+// `find_slice_on` stepped over there (`map.delete(e.url)` between the slot
+// fills and the forEach in Discord's image loader `handle`) still runs when
+// the function is called, so its copies must have it too and lose it with the
+// call. The roles are worked out again, so an input or a caller-frame read
+// the effect brings in counts.
 pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<Slice<'a>> {
     let stretch = slice.stmts;
     if !stretch
         .iter()
         .zip(&slice.roles)
-        .any(|(s, r)| *r == Part::SteppedOver && has_effect(s))
+        .any(|(s, r)| *r == Part::SteppedOver && repeats_effect(s))
     {
         return None;
     }
@@ -1150,7 +1177,7 @@ pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<
     let mut needed: HashSet<String> = HashSet::new();
     for i in (0..stretch.len()).rev() {
         if roles[i] == Part::SteppedOver {
-            if has_effect(&stretch[i]) {
+            if repeats_effect(&stretch[i]) {
                 roles[i] = Part::Direct;
             } else if writes_of(&stretch[i]).iter().any(|n| needed.contains(n)) {
                 roles[i] = Part::Feeding;
