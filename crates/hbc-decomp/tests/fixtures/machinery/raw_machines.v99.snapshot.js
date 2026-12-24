@@ -168,7 +168,7 @@ function global() {
             } else {
               closure_3$2 = value;
               const tmp3 = closure_1$2;
-              closure_1$2 = tmp3 + ((value) => value + 1)(closure_3$2);
+              closure_1$2 = tmp3 + ((arg0) => arg0 + 1)(closure_3$2);
               c7 = 1;
             }
             const nextResult = closure_2.next();
