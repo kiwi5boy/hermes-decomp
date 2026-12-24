@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, HashSet};
 thread_local! {
     static TRACED_FUNCTION: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     static PROBING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    // Paths a counted probe found no form for (`probe_losses`).
+    static LOSSES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     // The blocks reported lost while the function now structured was, for the
     // check at its end (`structure_loss` trace) of which are printed nowhere.
     static LOST: std::cell::RefCell<Vec<(BlockId, String)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -75,6 +77,24 @@ pub(crate) fn probing() -> bool {
     PROBING.with(|p| p.get())
 }
 
+// A probe that also counts the paths it could not print: a jump to code already
+// printed elsewhere, dropped where it stood. With any, the tree does something
+// else than the CFG.
+pub fn probe_losses<T>(f: impl FnOnce() -> T) -> (T, usize) {
+    let was = LOSSES.with(|l| l.replace(Some(0)));
+    let out = probe(f);
+    let lost = LOSSES.with(|l| l.replace(was));
+    (out, lost.unwrap_or(0))
+}
+
+pub(crate) fn counting_losses() -> bool {
+    LOSSES.with(|l| l.get().is_some())
+}
+
+pub(crate) fn count_loss() {
+    LOSSES.with(|l| l.set(l.get().map(|n| n + 1)));
+}
+
 // The function the `structure` trace's lines are about, while the guard lives.
 // Functions are generated in parallel, so a marker line before a function's
 // trace says nothing about the lines that follow it; each line names its own.
@@ -114,6 +134,9 @@ pub(crate) struct RecoveryCtx<'a> {
     pub falls_to: Vec<Option<BlockId>>,
     // The block after each open `try`: an arm reaching it leaves the `try`.
     pub fences: Vec<BlockId>,
+    // The block after each open `try`, with the `try`'s place in `falls_to`,
+    // while its body and its catch are recovered (`lost_way`).
+    pub try_exits: Vec<(usize, BlockId)>,
     // The next register free for a copied block, once one has been copied.
     pub next_reg: std::cell::Cell<Option<u32>>,
     // try start -> the handlers whose range starts there, outermost first.

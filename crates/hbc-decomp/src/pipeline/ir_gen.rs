@@ -104,45 +104,107 @@ pub fn generate_ir(
         // L4: a machine's `yield*` loops, each one `yield*` statement first.
         let delegating = crate::ir::yield_star::lift_machine(&cfg, function_id);
         let cfg = delegating.as_ref().unwrap_or(&cfg);
-        let reading = machine_cfg::read(cfg);
+        let ended = machine_cfg::cut_dead_ends(cfg);
+        let cfg = ended.as_ref().unwrap_or(cfg);
+        let reading = machine_cfg::read(cfg, false);
         if let (Some(_), Err(why)) = (&delegating, &reading) {
             log::trace!(target: "yield_star", "F{function_id}: yield* lifted, machine unread: {why}");
         }
         if census {
-            let raw = statements_from_cfg(cfg, &inputs, &[])?;
+            let raw = statements_from_cfg(cfg, &inputs, Finally::Copies(&[]))?;
             if transforms::is_generator_state_machine_v98(&raw) {
                 machine_cfg::record(function_id, &reading, &raw);
             }
         }
-        if let Ok(machine) = reading {
+        let print = |f: u32| body_print(file, f);
+        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape, whole: bool| {
             let mut lifted = cfg.clone();
-            match machine_cfg::rewrite(&mut lifted, &machine).and_then(|skipped| {
-                let mut copies = machine.finally_copies.clone();
-                copies.extend(skipped);
+            let mut copies = machine.finally_copies.clone();
+            copies.extend(machine_cfg::rewrite(&mut lifted, machine, shape)?);
+            if whole || !copies.is_empty() {
+                let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
+                    StructureAnalysis::analyze(&lifted).root
+                });
+                let mut printed = std::collections::HashSet::new();
+                tree.blocks(&mut printed);
+                // A block of register loads alone may have gone into a
+                // condition (`a && b`); one that does something is a statement.
+                let does = |s: &Statement| {
+                    !matches!(
+                        s,
+                        Statement::Comment(_)
+                            | Statement::Assign {
+                                target: crate::ir::AssignTarget::Binding(
+                                    crate::ir::Binding::Register(_)
+                                ),
+                                ..
+                            }
+                    )
+                };
+                lost += lifted
+                    .blocks_with_ids()
+                    .filter(|(id, b)| !printed.contains(id) && b.statements.iter().any(does))
+                    .count();
+                let tree = crate::analysis::structure::probe(|| tree.to_statements(&lifted));
+                if whole && lost > 0 {
+                    return Err("a way through the lifted body has no structured form");
+                }
                 // Checked before the passes run: a refusal keeps the raw machine.
-                if !copies.is_empty() {
-                    let tree = crate::analysis::structure::probe(|| {
-                        StructureAnalysis::analyze(&lifted)
-                            .root
-                            .to_statements(&lifted)
-                    });
-                    machine_cfg::fold_finally(tree, &copies, &|f| body_print(file, f))?;
+                machine_cfg::fold_finally(tree, &copies, &print)?;
+            }
+            Ok::<_, &'static str>((lifted, copies))
+        };
+        // An async function's machine: its `.return` sides never run, so what
+        // they hold need not be understood.
+        let awaited = closure_ctx.is_some_and(|c| c.awaited_machines.contains(&function_id));
+        let dead_returns = awaited.then(|| machine_cfg::read(cfg, true));
+        // The first reading is the one most of the source's own `return`s come
+        // back from. Each later one is tried only where those before it fail,
+        // and must print every path (`probe_losses`): raw is better than wrong.
+        let shape = |in_catch, joined| machine_cfg::Shape { in_catch, joined };
+        let mut lifted = Err("");
+        for shape in [
+            shape(false, false),
+            shape(true, false),
+            shape(false, true),
+            shape(true, true),
+        ] {
+            for (awaited, reading) in [(false, Some(&reading)), (true, dead_returns.as_ref())] {
+                let Some(reading) = reading.filter(|_| lifted.is_err()) else {
+                    continue;
+                };
+                let whole = awaited || shape.in_catch || shape.joined;
+                let tried = reading.as_ref().map_err(|why| *why).and_then(|m| {
+                    let (cfg, copies) = lift(m, shape, whole)?;
+                    Ok((cfg, copies, awaited))
+                });
+                if let (Ok(_), Err(why)) = (reading, &tried) {
+                    log::trace!(target: "genlift", "F{function_id}: awaited {awaited} {shape:?}: {why}");
                 }
-                Ok(copies)
-            }) {
-                Ok(copies) => {
-                    let statements = statements_from_cfg(&lifted, &inputs, &copies)?;
-                    checkpoint(function_id, "after F4", &statements);
-                    return Ok(statements);
+                // The first reason is the one to report.
+                if tried.is_ok() || lifted.as_ref().is_err_and(|why| why.is_empty()) {
+                    lifted = tried;
                 }
-                Err(why) => {
-                    log::trace!(target: "genlift", "F{function_id}: no CFG lift: {why}");
-                }
+            }
+        }
+        match lifted {
+            Ok((lifted, copies, awaited)) => {
+                let finally = if awaited && copies.is_empty() {
+                    Finally::Awaited
+                } else {
+                    Finally::Copies(&copies)
+                };
+                let statements = statements_from_cfg(&lifted, &inputs, finally)?;
+                checkpoint(function_id, "after F4", &statements);
+                return Ok(statements);
+            }
+            Err(why) => {
+                log::trace!(target: "genlift", "F{function_id}: no CFG lift: {why}");
             }
         }
     }
     // A v96 generator's `.return` sides: the `finally` copies (L3).
-    let statements = statements_from_cfg(&cfg, &inputs, &cfg.finally_copies)?;
+    let statements = statements_from_cfg(&cfg, &inputs, Finally::Copies(&cfg.finally_copies))?;
     checkpoint(function_id, "after F4", &statements);
     Ok(statements)
 }
@@ -171,11 +233,20 @@ struct CfgInputs<'a> {
     perform_resolve: bool,
 }
 
+// How `statements_from_cfg` folds a lowered `finally` back.
+#[derive(Clone, Copy)]
+enum Finally<'a> {
+    // Against what the `.return` sides run.
+    Copies(&'a [Vec<Statement>]),
+    // An awaited machine's (`machine_cfg::fold_awaited`).
+    Awaited,
+}
+
 // Structure recovery and everything after it.
 fn statements_from_cfg(
     cfg: &crate::ir::CFG,
     inputs: &CfgInputs<'_>,
-    finally_copies: &[Vec<Statement>],
+    finally: Finally<'_>,
 ) -> Result<Vec<Statement>> {
     let CfgInputs {
         file,
@@ -196,11 +267,14 @@ fn statements_from_cfg(
         let tree = analysis.root.to_statements(cfg);
         crate::pipeline::timing::stage_mark("F5/ folds");
         // `generate_ir` has checked this one already.
-        let tree =
-            transforms::generator::machine_cfg::fold_finally(tree.clone(), finally_copies, &|f| {
-                body_print(inputs.file, f)
-            })
-            .unwrap_or(tree);
+        let print = |f: u32| body_print(file, f);
+        let tree = match finally {
+            Finally::Copies(copies) => {
+                transforms::generator::machine_cfg::fold_finally(tree.clone(), copies, &print)
+                    .unwrap_or(tree)
+            }
+            Finally::Awaited => transforms::generator::machine_cfg::fold_awaited(tree, &print),
+        };
         let tree = transforms::fold_builtin_guards(tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests
         // the rest of the function under every inlined call; make it a guard clause.

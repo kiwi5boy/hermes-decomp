@@ -12,8 +12,8 @@
 // a register read is resolved through its single definition.
 
 use crate::ir::{
-    AssignTarget, BinaryOp, Binding, BlockId, Constant, Expression, MutVisitor, PropertyKey,
-    Statement, Terminator, Value, Visitor, CFG,
+    AssignTarget, BinaryOp, Binding, BlockId, Constant, Expression, MutVisitor, ObjectProperty,
+    PropertyKey, Statement, Terminator, Value, Visitor, CFG,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
@@ -73,6 +73,11 @@ pub struct Machine {
     // f()`) is assigned after the `yield`; dropped with the protocol, the
     // awaited value was lost.
     pub resume_copies: BTreeMap<BlockId, Vec<u32>>,
+    // Label -> what runs between its dispatch and its own code, in order: code
+    // hermesc hoisted above the `.return` test because both ways run it
+    // (`slot = sent`), and constants it put in the dispatch. A suspend's
+    // statements run after its `yield`.
+    pub fronts: BTreeMap<i32, Vec<Statement>>,
 }
 
 // Registers with one definition, a constant other than an integer (those are
@@ -193,19 +198,108 @@ type CatchChain = (Slot, Vec<(i32, i32)>, i32);
 struct Reader<'a> {
     cfg: &'a CFG,
     alias: HashMap<u32, Src>,
+    // What the rewrite puts in place of a register itself (`hoisted_constants`).
+    constants: HashMap<u32, Constant>,
     // The slot holding which `try` the machine is in, 0 for none (G3).
     try_slot: Option<Slot>,
     // What each `.return` side runs before it returns: a `finally`'s copy.
     finally_copies: std::cell::RefCell<Vec<Vec<Statement>>>,
     resume_copies: std::cell::RefCell<BTreeMap<BlockId, Vec<u32>>>,
+    // Constants registers with several definitions hold on the way from the
+    // entry to the label being read, and past it to the end of its protocol.
+    held: std::cell::RefCell<HashMap<u32, Src>>,
+    // Only `next` and `throw` ever step the machine (`Machine::read`).
+    awaited: bool,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
+    fn new(cfg: &'a CFG, awaited: bool) -> Self {
+        Reader {
+            cfg,
+            alias: aliases(cfg),
+            constants: hoisted_constants(cfg),
+            try_slot: None,
+            finally_copies: Default::default(),
+            resume_copies: Default::default(),
+            held: Default::default(),
+            awaited,
+        }
+    }
+
     fn src(&self, e: &Expression) -> Option<Src> {
         if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
-            return self.alias.get(r).copied();
+            return self
+                .alias
+                .get(r)
+                .copied()
+                .or_else(|| self.held.borrow().get(r).copied());
         }
         direct(e)
+    }
+
+    // A statement in front of the `.return` test that both ways run: a store
+    // of a plain value into a register or a slot that is not the machine's.
+    fn hoisted(&self, s: &Statement, status: Slot, label: Slot) -> bool {
+        let own = |b: &Binding| match b {
+            Binding::ClosureVar { level, slot, .. } => {
+                let sl = Slot {
+                    level: *level,
+                    slot: *slot,
+                };
+                sl == status || sl == label || Some(sl) == self.try_slot
+            }
+            _ => false,
+        };
+        let Statement::Assign {
+            target: AssignTarget::Binding(to),
+            value: Expression::Value(v),
+        } = s
+        else {
+            return false;
+        };
+        if own(to) {
+            return false;
+        }
+        match v {
+            Value::Constant(_) => true,
+            Value::Parameter(n) => *n == RESUME,
+            Value::Binding(b @ Binding::Register(r)) => {
+                !own(b) && matches!(self.alias.get(r), Some(Src::Int(_) | Src::Param(RESUME)))
+            }
+            Value::Binding(b) => !own(b),
+            _ => false,
+        }
+    }
+
+    // What `stmts`, on the way to a label's code, leave in registers with
+    // several definitions: those the rewrite does not read through, so a
+    // definition dropped with the dispatch is lost.
+    fn note_held(&self, stmts: &[&Statement], front: &mut Vec<Statement>) {
+        for s in stmts {
+            let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } = s
+            else {
+                continue;
+            };
+            if self.alias.contains_key(r) || self.constants.contains_key(r) {
+                continue;
+            }
+            let src = self.src(value);
+            let mut held = self.held.borrow_mut();
+            match src {
+                Some(src @ Src::Int(_)) => {
+                    held.insert(*r, src);
+                }
+                _ => {
+                    held.remove(r);
+                }
+            }
+            if matches!(value, Expression::Value(Value::Constant(_))) {
+                front.push((*s).clone());
+            }
+        }
     }
 
     // `src ===/!== k`: the source, k, and the targets when equal and when not.
@@ -548,7 +642,13 @@ impl Reader<'_> {
     }
 
     // The block a label's resume protocol runs on to.
-    fn protocol(&self, entry: BlockId, status: Slot) -> Result<BlockId, &'static str> {
+    fn protocol(
+        &self,
+        entry: BlockId,
+        status: Slot,
+        label: Slot,
+        front: &mut Vec<Statement>,
+    ) -> Result<BlockId, &'static str> {
         let mut copies = Vec::new();
         let mut note = |from: BlockId, to: BlockId| {
             let mut at = from;
@@ -576,16 +676,35 @@ impl Reader<'_> {
         };
         let mut n = self.skip_to_protocol(entry, status);
         note(entry, n);
+        self.note_held(&between(self.cfg, entry, n), front);
         let (mut threw, mut returned) = (false, false);
         while !(threw && returned) {
             let b = self.cfg.get(n).ok_or("protocol: no block")?;
-            if self.stores_try(n) || !b.statements.iter().all(|s| self.trivial(s, status)) {
+            // Past the `.throw` test, code both the `.return` side and the
+            // label's own run (`Reader::hoisted`) is the front of each.
+            let in_front = |s: &Statement| threw && self.hoisted(s, status, label);
+            if self.stores_try(n)
+                || !b
+                    .statements
+                    .iter()
+                    .all(|s| self.trivial(s, status) || in_front(s))
+            {
                 if log::log_enabled!(target: "genlift_front", log::Level::Trace) {
-                    let first = b.statements.iter().find(|s| !self.trivial(s, status));
+                    let first = b
+                        .statements
+                        .iter()
+                        .find(|s| !self.trivial(s, status) && !in_front(s));
                     log::trace!(target: "genlift_front", "try {} first {}", self.stores_try(n),
                         first.map(|s| crate::pipeline::stage_dump::render(std::slice::from_ref(s))).unwrap_or_default().trim());
                 }
                 return Err("protocol: code in front");
+            }
+            for s in &b.statements {
+                if self.trivial(s, status) {
+                    self.note_held(&[s], front);
+                } else {
+                    front.push(s.clone());
+                }
             }
             let Some((Src::Param(ACTION), k, on, off)) = self.test(n) else {
                 return Err("protocol: not a test of the action");
@@ -593,6 +712,8 @@ impl Reader<'_> {
             match k {
                 1 if !threw && self.throw_side(on, status) => threw = true,
                 2 if !returned && self.return_side(on, status) => returned = true,
+                // Nothing calls `.return`, so the side never runs.
+                2 if !returned && self.awaited => returned = true,
                 2 if !returned => {
                     let copy = self
                         .finally_side(on, status)
@@ -609,6 +730,7 @@ impl Reader<'_> {
             } else {
                 let next = self.skip_to_protocol(off, status);
                 note(off, next);
+                self.note_held(&between(self.cfg, off, next), front);
                 next
             };
         }
@@ -756,6 +878,151 @@ impl Reader<'_> {
     }
 }
 
+// The statements of the blocks from `from` up to `to`, which only jump.
+fn between(cfg: &CFG, from: BlockId, to: BlockId) -> Vec<&Statement> {
+    let mut out = Vec::new();
+    let mut at = from;
+    for _ in 0..16 {
+        if at == to {
+            break;
+        }
+        let Some(b) = cfg.get(at) else { break };
+        out.extend(&b.statements);
+        match &b.terminator {
+            Terminator::Jump(t) => at = *t,
+            _ => break,
+        }
+    }
+    out
+}
+
+// Registers read from `from` on before anything on the way writes them.
+fn live_at(cfg: &CFG, from: BlockId) -> BTreeSet<u32> {
+    let mut region = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![from];
+    while let Some(id) = stack.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(b) = cfg.get(id) {
+            region.push(id);
+            stack.extend(b.successors());
+        }
+    }
+    let mut live: BTreeMap<BlockId, BTreeSet<u32>> = BTreeMap::new();
+    loop {
+        let mut changed = false;
+        for &id in region.iter().rev() {
+            let Some(b) = cfg.get(id) else { continue };
+            let mut now: BTreeSet<u32> = b
+                .successors()
+                .iter()
+                .filter_map(|t| live.get(t))
+                .flatten()
+                .copied()
+                .collect();
+            let mut end = Regs::default();
+            for e in terminator_expressions(&mut b.terminator.clone()) {
+                end.visit_expression(e);
+            }
+            now.extend(end.read);
+            for s in b.statements.iter().rev() {
+                let mut one = Regs::default();
+                one.visit_statement(s);
+                now.retain(|r| !one.defined.contains(r));
+                now.extend(one.read);
+            }
+            if live.get(&id) != Some(&now) {
+                live.insert(id, now);
+                changed = true;
+            }
+        }
+        if !changed {
+            return live.remove(&from).unwrap_or_default();
+        }
+    }
+}
+
+// `front` without the registers the code at `to` never reads.
+fn live_front(cfg: &CFG, to: BlockId, front: Vec<Statement>) -> Vec<Statement> {
+    if front.is_empty() {
+        return front;
+    }
+    let mut live = live_at(cfg, to);
+    let mut out = Vec::new();
+    for s in front.into_iter().rev() {
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } = &s
+        {
+            if !live.remove(r) {
+                continue;
+            }
+        }
+        let mut one = Regs::default();
+        one.visit_statement(&s);
+        live.extend(one.read);
+        out.push(s);
+    }
+    out.reverse();
+    out
+}
+
+// A copy of the machine whose dead ends are ends: a label's code never runs
+// into another label's protocol, which only the dispatch reaches, so where a
+// call is all that stands in front of one, hermesc found the call never comes
+// back (a function that always throws) and left its block to run on into
+// whatever was laid out next. None if there is no such block.
+pub fn cut_dead_ends(cfg: &CFG) -> Option<CFG> {
+    let r = Reader::new(cfg, false);
+    let calls = |s: &Statement| {
+        matches!(
+            s,
+            Statement::Expr(Expression::Call { .. })
+                | Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(_)),
+                    value: Expression::Call { .. },
+                }
+        )
+    };
+    let ends: Vec<BlockId> = cfg
+        .blocks_with_ids()
+        .filter(|(_, b)| {
+            matches!(b.terminator, Terminator::Jump(t)
+                if matches!(r.test(t), Some((Src::Param(ACTION), ..))))
+                && b.statements
+                    .iter()
+                    .rfind(|s| !matches!(s, Statement::Comment(_)))
+                    .is_some_and(calls)
+        })
+        .map(|(id, _)| id)
+        .collect();
+    if ends.is_empty() {
+        return None;
+    }
+    let done = Expression::Object {
+        properties: vec![
+            ObjectProperty {
+                key: PropertyKey::Ident("value".into()),
+                value: Expression::constant(Constant::Undefined),
+            },
+            ObjectProperty {
+                key: PropertyKey::Ident("done".into()),
+                value: Expression::constant(Constant::Bool(true)),
+            },
+        ],
+    };
+    let mut cut = cfg.clone();
+    for id in ends {
+        if let Some(b) = cut.get_mut(id) {
+            b.terminator = Terminator::Return(Some(done.clone()));
+        }
+    }
+    Some(cut)
+}
+
 // Reads of the action or of the machine's own slots, and stores into the slots.
 struct Scan<'r> {
     reader: &'r Reader<'r>,
@@ -857,14 +1124,14 @@ impl<'a> Visitor<'a> for Scan<'_> {
     }
 }
 
-pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
-    let mut r = Reader {
-        cfg,
-        alias: aliases(cfg),
-        try_slot: None,
-        finally_copies: Default::default(),
-        resume_copies: Default::default(),
-    };
+// `awaited`: the machine is an async function's, which only `next` and `throw`
+// ever step (`asyncToGenerator`, `spawnAsync`). What its `.return` sides run is
+// then dead, and whatever they hold is no reason to leave it raw.
+pub fn read(cfg: &CFG, awaited: bool) -> Result<Machine, &'static str> {
+    let mut r = Reader::new(cfg, awaited);
+    // Every statement on the way to a label's test, the entry's first.
+    let mut way: Vec<&Statement> = Vec::new();
+    let all_of = |id: BlockId| cfg.get(id).into_iter().flat_map(|b| &b.statements);
     // The status guard.
     let mut n = cfg.entry;
     let mut status = None;
@@ -873,6 +1140,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             break;
         }
         status = Some(s);
+        way.extend(all_of(n));
         n = off;
     }
     let status = status.ok_or("not a machine: no status guard")?;
@@ -912,7 +1180,9 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         return Err("no running store after the guard");
     }
     let dispatch = n;
+    way.extend(between(cfg, guard_off, dispatch));
     let mut entries: BTreeMap<i32, BlockId> = BTreeMap::new();
+    let mut ways: BTreeMap<i32, usize> = BTreeMap::new();
     let mut label = None;
     while let Some((Src::Slot(s), k, on, off)) = r.test(n) {
         if s == status || label.is_some_and(|l| l != s) {
@@ -920,7 +1190,10 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         }
         label = Some(s);
         entries.insert(k, on);
+        way.extend(all_of(n));
+        ways.insert(k, way.len());
         n = r.skip(off, status);
+        way.extend(between(cfg, off, n));
     }
     // Many labels: one jump table on the label slot, the chain's default its
     // default (`UIntSwitchImm`).
@@ -942,7 +1215,10 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
                         }
                     }
                     label = Some(s);
+                    way.extend(all_of(n));
+                    ways.extend(entries.keys().map(|&k| (k, way.len())));
                     n = r.skip(*default, status);
+                    way.extend(between(cfg, *default, n));
                 }
             }
         }
@@ -975,12 +1251,31 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
     }
     let catch_labels: BTreeSet<i32> = arms.iter().map(|&(_, k)| k).chain(default_arm).collect();
     let mut resumes = BTreeMap::new();
+    let mut fronts: BTreeMap<i32, Vec<Statement>> = BTreeMap::new();
+    // The constants the way to a label leaves in registers.
+    let from_dispatch = |r: &Reader, way: &[&Statement]| {
+        let mut front = Vec::new();
+        r.held.borrow_mut().clear();
+        r.note_held(way, &mut front);
+        front
+    };
     for (&k, &e) in &entries {
+        let mut front = from_dispatch(&r, &way[..ways[&k]]);
         if catch_labels.contains(&k) {
             resumes.insert(k, e);
+            fronts.insert(k, live_front(cfg, e, front));
             continue;
         }
-        match r.protocol(e, status) {
+        let bare = front.clone();
+        let entered = r.protocol(e, status, label, &mut front);
+        fronts.insert(
+            k,
+            match entered {
+                Ok(b) => live_front(cfg, b, front),
+                Err(_) => live_front(cfg, e, bare),
+            },
+        );
+        match entered {
             Ok(b) => {
                 resumes.insert(k, b);
             }
@@ -1011,8 +1306,10 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             }
             default_used = true;
             resumes.insert(k, n);
+            fronts.insert(k, live_front(cfg, n, from_dispatch(&r, &way)));
         }
     }
+    let mut default_front = from_dispatch(&r, &way);
     // The body, from the resume entries.
     let default_resume = if default_used {
         Err("the default label is a catch's")
@@ -1021,8 +1318,12 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         // protocol (see label 0 above).
         Ok(n)
     } else {
-        r.protocol(n, status)
+        r.protocol(n, status, label, &mut default_front)
     };
+    if let Ok(d) = default_resume {
+        default_front = live_front(cfg, d, default_front);
+    }
+    r.held.borrow_mut().clear();
     let mut body = BTreeSet::new();
     let mut stack: Vec<BlockId> = resumes.values().copied().collect();
     stack.extend(default_resume.iter().copied());
@@ -1087,6 +1388,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         (None, _, _) => {}
         (Some(&k), 1, Ok(d)) => {
             resumes.insert(k, d);
+            fronts.insert(k, default_front.clone());
         }
         (Some(_), 1, Err(why)) => return Err(why),
         _ => return Err("several labels the chain does not test"),
@@ -1096,6 +1398,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             return Err("no label test");
         }
         resumes.insert(0, default_resume?);
+        fronts.insert(0, default_front);
     }
     if !resumes.contains_key(&0) {
         return Err("no entry label");
@@ -1124,6 +1427,44 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
             catches.push((k, d));
         }
     }
+    // A label no reachable code stores is never entered, nor a catch whose
+    // state none does: hermesc folds a condition after it has laid the labels
+    // out, and leaves the states past it in the dispatch.
+    let mut entered = BTreeSet::from([0]);
+    let mut reached = BTreeSet::new();
+    let mut work = vec![0];
+    while let Some(k) = work.pop() {
+        let mut stack: Vec<BlockId> = resumes.get(&k).copied().into_iter().collect();
+        while let Some(id) = stack.pop() {
+            if !reached.insert(id) {
+                continue;
+            }
+            let Some(b) = cfg.get(id) else { continue };
+            stack.extend(b.successors());
+            let states = b.statements.iter().filter_map(|s| match r.slot_of(s) {
+                Some((sl, Some(Src::Int(k)))) if Some(sl) == r.try_slot => Some(k),
+                _ => None,
+            });
+            let caught = states.filter_map(|st| {
+                let &(_, l) = catches.iter().find(|&&(s, _)| s == st)?;
+                Some(l)
+            });
+            let resumed = suspends.iter().filter(|s| s.stores == id).map(|s| s.label);
+            for l in caught.chain(resumed) {
+                if entered.insert(l) {
+                    work.push(l);
+                }
+            }
+        }
+    }
+    if resumes.keys().any(|k| !entered.contains(k)) {
+        resumes.retain(|k, _| entered.contains(k));
+        catches.retain(|(_, k)| entered.contains(k));
+        suspends.retain(|s| reached.contains(&s.stores));
+        completes.retain(|b| reached.contains(b));
+        body = reached;
+    }
+    fronts.retain(|k, f| resumes.contains_key(k) && !f.is_empty());
     let mut scan = Scan {
         reader: &r,
         status,
@@ -1176,6 +1517,7 @@ pub fn read(cfg: &CFG) -> Result<Machine, &'static str> {
         completes,
         finally_copies: r.finally_copies.take(),
         resume_copies: r.resume_copies.take(),
+        fronts,
         body,
     })
 }
@@ -1284,6 +1626,18 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
     }
 }
 
+// How `recover_tries` reads the states where the bytecode allows two readings,
+// the same to run.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Shape {
+    // A `try` entered only from the catch of another sits in that catch, not
+    // around both (`try { B } catch (e) { try { C } catch {} D }`).
+    pub in_catch: bool,
+    // Leave every way out of a `try` where it is (`join_exits`), rather than
+    // read one as a `return` through the `finally`.
+    pub joined: bool,
+}
+
 // Turn a machine read by `read` into an ordinary function's CFG: each suspend a
 // `yield` and a jump to the resume entry of the label it stores, each completion
 // a plain return, the dispatch and the protocols gone (`.throw` and `.return` are
@@ -1291,7 +1645,11 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
 // What it gives back: the copies of a `finally` that the `return`s inside
 // its `try` ran on their way out, now `return`s in it again, for
 // `fold_finally` to check against the finally they fold to.
-pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'static str> {
+pub fn rewrite(
+    cfg: &mut CFG,
+    m: &Machine,
+    shape: Shape,
+) -> Result<Vec<Vec<Statement>>, &'static str> {
     // A machine with no suspend at all lifts only as a single state: one with
     // labels and none stored is something else.
     // A `try` adds catch labels, which no suspend stores.
@@ -1329,6 +1687,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
             | Terminator::Switch { value: e, .. } => regs.visit_expression(e),
             _ => {}
         }
+    }
+    for s in m.fronts.values().flatten() {
+        regs.visit_statement(s);
     }
     // The catch block's statements move into each catch's head.
     if let Some(b) = m.catch_block.and_then(|c| cfg.get(c)) {
@@ -1461,14 +1822,49 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
             });
         }
     }
-    let new_blocks = {
-        let reader = Reader {
-            cfg,
-            alias: alias.clone(),
-            try_slot: m.try_slot,
-            finally_copies: Default::default(),
-            resume_copies: Default::default(),
+    let reads_sent = |f: &[Statement]| {
+        let mut one = Regs::default();
+        for s in f {
+            one.visit_statement(s);
+        }
+        one.resume_read
+            || one
+                .read
+                .iter()
+                .any(|r| !defined.contains(r) && alias.get(r) == Some(&Src::Param(RESUME)))
+    };
+    for (k, f) in &m.fronts {
+        if let Some(&to) = m.resumes.get(k).filter(|_| reads_sent(f)) {
+            resume_of.entry(to).or_insert_with(|| {
+                next_reg += 1;
+                next_reg - 1
+            });
+        }
+    }
+    // A label's front, its resume value read from the register of the block
+    // the label runs on to.
+    let front_of = |k: i32| -> Vec<Statement> {
+        let mut front = m.fronts.get(&k).cloned().unwrap_or_default();
+        let to = m.resumes.get(&k);
+        let mut subst = Subst {
+            alias: &alias,
+            defined: &defined,
+            never: &never,
+            zeros: &zeros,
+            constants: &constants,
+            resume: to
+                .and_then(|t| resume_of.get(t))
+                .copied()
+                .unwrap_or(next_reg),
         };
+        for s in &mut front {
+            subst.visit_statement(s);
+        }
+        front
+    };
+    let new_blocks = {
+        let mut reader = Reader::new(cfg, false);
+        reader.try_slot = m.try_slot;
         let is_machine_store = |s: &Statement| matches!(reader.slot_of(s), Some((sl, _)) if sl == m.status || sl == m.label);
         // What a block holds once the machine's stores and, where it returns a
         // result, the result object are gone.
@@ -1536,6 +1932,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
                     });
                 }
             }
+            stmts.extend(front_of(s.label));
             new_blocks.push((s.stores, stmts, Terminator::Jump(to)));
         }
         for &id in &m.body {
@@ -1566,13 +1963,8 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
         .catch_block
         .and_then(|c| cfg.get(c))
         .map(|b| {
-            let reader = Reader {
-                cfg,
-                alias: alias.clone(),
-                try_slot: m.try_slot,
-                finally_copies: Default::default(),
-                resume_copies: Default::default(),
-            };
+            let mut reader = Reader::new(cfg, false);
+            reader.try_slot = m.try_slot;
             b.statements
                 .iter()
                 .filter(|s| {
@@ -1620,6 +2012,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
     }
     let entry = cfg.entry;
     let first_resume = resume_of.get(&entry_to).copied();
+    let first_front = front_of(0);
+    let catch_fronts: BTreeMap<i32, Vec<Statement>> =
+        m.catches.iter().map(|&(_, k)| (k, front_of(k))).collect();
     if let Some(b) = cfg.get_mut(entry) {
         // Before the first suspend the resume value is what `next()` was given,
         // which a generator cannot see.
@@ -1629,13 +2024,23 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine) -> Result<Vec<Vec<Statement>>, &'stat
                 value: Expression::constant(Constant::Undefined),
             })
             .into_iter()
+            .chain(first_front)
             .collect();
         b.terminator = Terminator::Jump(entry_to);
     }
     cfg.exception_handlers.clear();
     let mut skipped = Vec::new();
     if let Some(slot) = m.try_slot {
-        skipped = recover_tries(cfg, m, slot, &alias, entry_to, catch_head)?;
+        skipped = recover_tries(
+            cfg,
+            m,
+            slot,
+            &alias,
+            entry_to,
+            catch_head,
+            &catch_fronts,
+            shape,
+        )?;
     }
     cfg.retain_reachable();
     if log::log_enabled!(target: "genlift_try", log::Level::Trace) {
@@ -1657,6 +2062,8 @@ fn recover_tries(
     alias: &HashMap<u32, Src>,
     entry_to: BlockId,
     catch_head: Vec<Statement>,
+    catch_fronts: &BTreeMap<i32, Vec<Statement>>,
+    shape: Shape,
 ) -> Result<Vec<Vec<Statement>>, &'static str> {
     const NESTING: &str = "a try in the source: regions do not nest";
     let mut skipped = Vec::new();
@@ -1731,26 +2138,58 @@ fn recover_tries(
         let head = cfg.create_block();
         if let Some(b) = cfg.get_mut(head) {
             b.statements = catch_head.clone();
+            b.statements
+                .extend(catch_fronts.get(&label).cloned().unwrap_or_default());
             b.terminator = Terminator::Jump(entry);
         }
         forced.insert(head, restored);
         head_of.insert(state, head);
     }
     // The state of every block, from the entry and the catch heads.
-    let mut state: BTreeMap<BlockId, i32> = BTreeMap::new();
-    let mut stack: Vec<(BlockId, i32)> = vec![(cfg.entry, 0), (entry_to, 0)];
-    stack.extend(head_of.values().map(|h| (*h, forced[h])));
-    while let Some((id, inherited)) = stack.pop() {
-        let st = forced.get(&id).copied().unwrap_or(inherited);
-        if let Some(&was) = state.get(&id) {
-            if was != st {
-                return Err("a try in the source: a block in two states");
+    let states = |cfg: &CFG, forced: &BTreeMap<BlockId, i32>| {
+        let mut state: BTreeMap<BlockId, i32> = BTreeMap::new();
+        let mut stack: Vec<(BlockId, i32)> = vec![(cfg.entry, 0), (entry_to, 0)];
+        stack.extend(head_of.values().map(|h| (*h, forced[h])));
+        while let Some((id, inherited)) = stack.pop() {
+            let st = forced.get(&id).copied().unwrap_or(inherited);
+            if let Some(&was) = state.get(&id) {
+                if was != st {
+                    return Err("a try in the source: a block in two states");
+                }
+                continue;
             }
-            continue;
+            state.insert(id, st);
+            if let Some(b) = cfg.get(id) {
+                stack.extend(b.successors().into_iter().map(|t| (t, st)));
+            }
         }
-        state.insert(id, st);
-        if let Some(b) = cfg.get(id) {
-            stack.extend(b.successors().into_iter().map(|t| (t, st)));
+        Ok(state)
+    };
+    let mut state = states(cfg, &forced)?;
+    // A catch that restores a state nothing else enters starts with that
+    // state's `try`, its own store dropped before the `try`'s: the catch
+    // itself runs where the `try` in it does.
+    if shape.in_catch {
+        let into: BTreeSet<i32> = state
+            .iter()
+            .flat_map(|(&b, &st)| {
+                let next = cfg.get(b).map(|x| x.successors()).unwrap_or_default();
+                let state = &state;
+                next.into_iter()
+                    .filter_map(move |t| state.get(&t).copied().filter(|&to| to != st))
+            })
+            .collect();
+        let moved: Vec<(BlockId, i32)> = head_of
+            .iter()
+            .filter_map(|(&k, h)| {
+                let r = forced[h];
+                let around = forced[head_of.get(&r)?];
+                (r != k && around != k && !into.contains(&r)).then_some((*h, around))
+            })
+            .collect();
+        if !moved.is_empty() {
+            forced.extend(moved);
+            state = states(cfg, &forced)?;
         }
     }
     // A split leaves empty blocks between a store and what follows. Jump past
@@ -1809,35 +2248,41 @@ fn recover_tries(
     let mut entered: BTreeMap<i32, i32> = BTreeMap::new();
     let mut order = vec![0];
     let mut i = 0;
-    while i < order.len() {
-        let from = order[i];
-        i += 1;
-        for (&id, &st) in &state {
-            if st != from {
-                continue;
-            }
-            for t in cfg.get(id).map(|b| b.successors()).unwrap_or_default() {
-                let to = state.get(&t).copied().unwrap_or(st);
-                if to != 0 && !order.contains(&to) {
-                    entered.insert(to, from);
-                    order.push(to);
+    loop {
+        while i < order.len() {
+            let from = order[i];
+            i += 1;
+            for (&id, &st) in &state {
+                if st != from {
+                    continue;
+                }
+                for t in cfg.get(id).map(|b| b.successors()).unwrap_or_default() {
+                    let to = state.get(&t).copied().unwrap_or(st);
+                    if to != 0 && !order.contains(&to) {
+                        entered.insert(to, from);
+                        order.push(to);
+                    }
                 }
             }
         }
-    }
-    // A state no store enters, reached only from the catch of a state inside it:
-    // the outer `try` of a lowered `finally` whose store hermesc dropped, B
-    // starting in the inner state at once. It was entered where that inner
-    // state was.
-    for &k in head_of.keys() {
-        if order.contains(&k) {
-            continue;
-        }
-        let child = parent.iter().find(|(_, &p)| p == k).map(|(&c, _)| c);
-        if let Some(&from) = child.and_then(|c| entered.get(&c)) {
-            entered.insert(k, from);
-            order.push(k);
-        }
+        // A state no store enters, reached only from the catch of a state
+        // inside it: the outer `try` of a lowered `finally` whose store
+        // hermesc dropped, B starting in the inner state at once. It was
+        // entered where that inner state was. More states may follow from it:
+        // the `try`s its own blocks hold.
+        let dropped = head_of.keys().find_map(|&k| {
+            if order.contains(&k) {
+                return None;
+            }
+            parent
+                .iter()
+                .filter(|(_, &p)| p == k)
+                .find_map(|(c, _)| entered.get(c))
+                .map(|&from| (k, from))
+        });
+        let Some((k, from)) = dropped else { break };
+        entered.insert(k, from);
+        order.push(k);
     }
     // A state first entered from inside itself (from the inner state, whose
     // catch says so) was entered, with its store dropped, where that inner
@@ -1885,6 +2330,18 @@ fn recover_tries(
             }
         }
         (s == 0).then_some(d)
+    };
+    let mut fresh = {
+        let mut regs = Regs::default();
+        for b in cfg.blocks() {
+            for s in &b.statements {
+                regs.visit_statement(s);
+            }
+            for e in terminator_expressions(&mut b.terminator.clone()) {
+                regs.visit_expression(e);
+            }
+        }
+        regs.max + 1
     };
     let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
@@ -1947,6 +2404,7 @@ fn recover_tries(
         if exits.len() > 1 {
             let through: BTreeMap<BlockId, (Vec<Statement>, Option<Expression>)> = exits
                 .iter()
+                .filter(|_| !shape.joined)
                 .filter_map(|&t| exit_through_finally(cfg, t, &state).map(|x| (t, x)))
                 .collect();
             let others: Vec<BlockId> = exits
@@ -1957,7 +2415,14 @@ fn recover_tries(
             let keep = match others.as_slice() {
                 [] => *exits.iter().next_back().expect("several"),
                 [one] => *one,
-                _ => return Err("a try in the source: several ways out"),
+                _ => join_exits(
+                    cfg,
+                    &others,
+                    &mut try_blocks,
+                    &mut state,
+                    (k, parent.get(&k).copied().unwrap_or(0)),
+                    &mut fresh,
+                ),
             };
             for (t, (copy, value)) in through {
                 if t == keep {
@@ -2011,6 +2476,86 @@ fn recover_tries(
         });
     }
     Ok(skipped)
+}
+
+// One way out for a `try` with several: each notes which it is in a register,
+// and one block after the `try` reads it. The code past each way out stays
+// outside, where its throws are not caught. `(k, around)`: the state of the
+// `try` and of what is around it.
+fn join_exits(
+    cfg: &mut CFG,
+    exits: &[BlockId],
+    try_blocks: &mut Vec<BlockId>,
+    state: &mut BTreeMap<BlockId, i32>,
+    (k, around): (i32, i32),
+    fresh: &mut u32,
+) -> BlockId {
+    let which = *fresh;
+    *fresh += 1;
+    let inside = try_blocks.clone();
+    // The tests, the last way out being the one left.
+    let mut join = exits[exits.len() - 1];
+    let mut tests = Vec::new();
+    for (i, &t) in exits.iter().enumerate().rev().skip(1) {
+        let test = cfg.create_block();
+        if let Some(b) = cfg.get_mut(test) {
+            b.terminator = Terminator::Branch {
+                condition: Expression::binary(
+                    BinaryOp::StrictEq,
+                    Expression::register(which),
+                    Expression::constant(Constant::Integer(i as i32)),
+                ),
+                true_target: t,
+                false_target: join,
+            };
+        }
+        tests.push(test);
+        join = test;
+    }
+    let mut notes = Vec::new();
+    for (i, &t) in exits.iter().enumerate() {
+        let note = cfg.create_block();
+        if let Some(b) = cfg.get_mut(note) {
+            b.statements = vec![Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(which)),
+                value: Expression::constant(Constant::Integer(i as i32)),
+            }];
+            b.terminator = Terminator::Jump(join);
+        }
+        notes.push(note);
+        let to = |x: &mut BlockId| {
+            if *x == t {
+                *x = note;
+            }
+        };
+        for &b in &inside {
+            match cfg.get_mut(b).map(|b| &mut b.terminator) {
+                Some(Terminator::Jump(x)) => to(x),
+                Some(Terminator::Branch {
+                    true_target,
+                    false_target,
+                    ..
+                }) => {
+                    to(true_target);
+                    to(false_target);
+                }
+                Some(Terminator::Switch { cases, default, .. }) => {
+                    cases.iter_mut().for_each(|(_, x)| to(x));
+                    to(default);
+                }
+                _ => {}
+            }
+        }
+    }
+    for h in &mut cfg.exception_handlers {
+        if h.try_blocks.iter().any(|b| inside.contains(b)) {
+            h.try_blocks.extend(notes.iter().chain(&tests));
+        }
+    }
+    state.extend(notes.iter().map(|&b| (b, k)));
+    state.extend(tests.iter().map(|&b| (b, around)));
+    try_blocks.extend(notes);
+    join
 }
 
 // The way out of a `try` at `t` when it is a `return` run through a copy of
@@ -2098,6 +2643,18 @@ fn leaves(stmts: &[Statement]) -> bool {
     exits.0
 }
 
+// A value whose making cannot throw: one already there, or a literal of such.
+fn quiet_value(e: &Expression) -> bool {
+    match e {
+        Expression::Value(_) => true,
+        Expression::Object { properties } => properties
+            .iter()
+            .all(|p| !matches!(p.key, PropertyKey::Computed(_)) && quiet_value(&p.value)),
+        Expression::Array { elements } => elements.iter().flatten().all(quiet_value),
+        _ => false,
+    }
+}
+
 // The blocks from `from` to a `return`, if nothing on the way can throw.
 fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
     let mut chain = Vec::new();
@@ -2109,8 +2666,8 @@ fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
                 s,
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(_)),
-                    value: Expression::Value(_),
-                }
+                    value,
+                } if quiet_value(value)
             )
         });
         if !plain {
@@ -2118,9 +2675,8 @@ fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
         }
         chain.push(at);
         match &block.terminator {
-            Terminator::Return(None) | Terminator::Return(Some(Expression::Value(_))) => {
-                return Some(chain);
-            }
+            Terminator::Return(None) => return Some(chain),
+            Terminator::Return(Some(e)) if quiet_value(e) => return Some(chain),
             Terminator::Jump(next) => at = *next,
             _ => return None,
         }
@@ -2559,9 +3115,10 @@ fn fold_in(
     folded: &mut Vec<String>,
     kepts: &mut Vec<HashMap<u32, Binding>>,
     body: BodyPrint,
+    checked: bool,
 ) -> Vec<Statement> {
     for s in &mut list {
-        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, kepts, body));
+        crate::ir::map_nested_bodies_mut(s, |b| fold_in(b, folded, kepts, body, checked));
     }
     let mut i = 0;
     while i < list.len() {
@@ -2579,6 +3136,15 @@ fn fold_in(
             .filter(|c| !read_through(c).is_empty())
         {
             let want = canon(&code, body);
+            if !checked {
+                let Statement::TryCatch { try_body, .. } = &list[i] else {
+                    unreachable!("the statement matched above");
+                };
+                if leaves(&code) || skips(try_body, &want, body) {
+                    i += 1;
+                    continue;
+                }
+            }
             let kept = kept_in_slots(&list[..i], &list[i]);
             // The copy on the way out of the `try`, right after it.
             let len = (1..list.len() - i).find(|&n| {
@@ -2713,7 +3279,7 @@ pub fn fold_finally(
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
     let mut kepts = Vec::new();
-    let mut out = fold_in(stmts, &mut folded, &mut kepts, body);
+    let mut out = fold_in(stmts, &mut folded, &mut kepts, body, true);
     for copy in copies {
         let copy = essential(copy);
         let want = canon(&copy, body);
@@ -2752,6 +3318,34 @@ pub fn fold_finally(
         }
     }
     Ok(out)
+}
+
+// The same for an awaited machine, whose `.return` sides are dead and say
+// nothing: a catch that runs F and rethrows, with F again on the way out, is a
+// `finally` if no way out of the `try` misses F.
+pub fn fold_awaited(stmts: Vec<Statement>, body: BodyPrint) -> Vec<Statement> {
+    fold_in(stmts, &mut Vec::new(), &mut Vec::new(), body, false)
+}
+
+// Whether some way out of a `try` body other than its end runs no copy of the
+// finally first, so a `finally` there would run one the bytecode does not.
+fn skips(try_body: &[Statement], want: &str, body: BodyPrint) -> bool {
+    struct Outs(usize, bool);
+    impl<'b> Visitor<'b> for Outs {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            match s {
+                Statement::Return(_) => self.0 += 1,
+                Statement::Break(_) | Statement::Continue(_) => self.1 = true,
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut outs = Outs(0, false);
+    for s in try_body {
+        outs.visit_statement(s);
+    }
+    outs.1 || outs.0 != strip_returns(&mut try_body.to_vec(), want, body)
 }
 
 // `try { B } catch (e) { C } finally { F }` whose catch cannot throw: hermesc
@@ -2847,10 +3441,12 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
 // A `return` inside a `try` with a `finally` runs it first: hermesc puts a copy of
 // F before each one, which the `finally` now stands for. Cuts each such copy,
 // nested bodies too, where the `return` reads nothing it defines.
-fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) {
+// How many it cut.
+fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> usize {
+    let mut cut = 0;
     for s in list.iter_mut() {
         crate::ir::map_nested_bodies_mut(s, |mut b| {
-            strip_returns(&mut b, want, body);
+            cut += strip_returns(&mut b, want, body);
             b
         });
     }
@@ -2876,8 +3472,10 @@ fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) {
         if defined.defined.is_disjoint(&later.read) {
             list.drain(k..j);
             j = k;
+            cut += 1;
         }
     }
+    cut
 }
 
 // Whether a `return` is anywhere in the list, nested bodies too.
@@ -3206,7 +3804,7 @@ mod tests {
     #[test]
     fn reads_a_machine_with_suspends_under_a_branch() {
         let (c, _) = machine();
-        let m = read(&c).unwrap();
+        let m = read(&c, false).unwrap();
         assert_eq!(m.suspends.len(), 2);
         assert_eq!(m.completes.len(), 1);
         assert_eq!(m.resumes.len(), 3, "the chain's default is label 2");
@@ -3219,14 +3817,14 @@ mod tests {
             .unwrap()
             .statements
             .push(Statement::Expr(param(ACTION)));
-        assert_eq!(read(&c).unwrap_err(), "the body reads the action");
+        assert_eq!(read(&c, false).unwrap_err(), "the body reads the action");
     }
 
     #[test]
     fn a_rewritten_machine_has_yields_and_no_machine_left() {
         let (mut c, _) = machine();
-        let m = read(&c).unwrap();
-        rewrite(&mut c, &m).unwrap();
+        let m = read(&c, false).unwrap();
+        rewrite(&mut c, &m, Shape::default()).unwrap();
         let text = format!("{:?}", c.blocks().collect::<Vec<_>>());
         assert_eq!(text.matches("Yield").count(), 2, "{text}");
         assert!(!text.contains("done"), "{text}");
@@ -3280,10 +3878,10 @@ mod tests {
     fn a_machine_with_one_state_lifts() {
         for with_protocol in [true, false] {
             let mut c = single(with_protocol);
-            let m = read(&c).unwrap_or_else(|e| panic!("protocol {with_protocol}: {e}"));
+            let m = read(&c, false).unwrap_or_else(|e| panic!("protocol {with_protocol}: {e}"));
             assert!(m.suspends.is_empty());
             assert_eq!(m.resumes.len(), 1);
-            rewrite(&mut c, &m).unwrap();
+            rewrite(&mut c, &m, Shape::default()).unwrap();
             let text = format!("{:?}", c.blocks().collect::<Vec<_>>());
             assert!(text.contains("work"), "{text}");
             assert!(!text.contains("Parameter"), "{text}");
@@ -3328,7 +3926,7 @@ mod tests {
         if let Terminator::Branch { true_target, .. } = &mut c.get_mut(run).unwrap().terminator {
             *true_target = start;
         }
-        let m = read(&c).unwrap();
+        let m = read(&c, false).unwrap();
         assert_eq!(m.resumes.get(&0), Some(&start));
         assert_eq!(m.suspends.len(), 2);
     }
@@ -3338,6 +3936,6 @@ mod tests {
         let mut c = CFG::new();
         let entry = c.entry;
         c.get_mut(entry).unwrap().terminator = Terminator::Return(None);
-        assert!(read(&c).is_err());
+        assert!(read(&c, false).is_err());
     }
 }

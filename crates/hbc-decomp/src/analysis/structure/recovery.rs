@@ -508,6 +508,7 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
         emitted: &mut emitted,
         falls_to: Vec::new(),
         fences: Vec::new(),
+        try_exits: Vec::new(),
         next_reg: std::cell::Cell::new(None),
         try_starts: &try_starts,
         open_tries: HashSet::new(),
@@ -896,12 +897,16 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
         .unwrap_or_else(|| {
             // Reached again with no structured form: whatever this block does is lost
             // on this path. A trace, so a count can say how often.
+            if super::counting_losses() && lost_way(ctx, block_id, loop_stack) {
+                super::count_loss();
+                log::trace!(target: "genlift_try", "no form for {block_id} again");
+            }
             if log::log_enabled!(target: "structure", log::Level::Trace) && !super::probing() {
                 let held = falls_into(ctx, block_id, loop_stack) || ctx.fences.contains(&block_id);
                 let empty = ctx.cfg.get(block_id).is_none_or(|b| {
                     b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_))
                 });
-                if !held && !empty {
+                if !held && !empty && lost_way(ctx, block_id, loop_stack) {
                     let depth = ctx.falls_to.iter().rev().position(|f| *f == Some(block_id));
                     let in_loop = innermost_loop(loop_stack);
                     let why = format!(
@@ -930,6 +935,38 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
             }
             Structure::Block(block_id, vec![])
         })
+}
+
+// Whether a jump to `b`, printed as nothing here, goes somewhere the code after
+// this place does not: falling off the end reaches the merge of the innermost
+// `if` or the block after the innermost `try`, whichever is closer, and that is
+// the only way out nothing can stand for.
+fn lost_way(ctx: &RecoveryCtx<'_>, b: BlockId, loop_stack: &[&LoopInfo]) -> bool {
+    // Through the blocks that do nothing.
+    let past = |mut at: BlockId| {
+        for _ in 0..16 {
+            match ctx.cfg.get(at) {
+                Some(x) if x.statements.is_empty() => match x.terminator {
+                    Terminator::Jump(t) => at = t,
+                    _ => break,
+                },
+                _ => break,
+            }
+        }
+        at
+    };
+    let next = ctx.falls_to.iter().enumerate().rev().find_map(|(i, f)| {
+        f.or_else(|| {
+            ctx.try_exits
+                .iter()
+                .find(|(at, _)| *at == i)
+                .map(|&(_, exit)| exit)
+        })
+    });
+    let Some(next) = next else {
+        return true;
+    };
+    past(next) != past(b) || innermost_loop(loop_stack).is_some_and(|l| !l.body.contains(&next))
 }
 
 // The loop's exit is empty jumps to `b`: a way to `b` from inside is a `break`.
@@ -1022,6 +1059,9 @@ pub(super) fn recover_structure(
         ctx.open_tries.insert(catch_block_id);
         ctx.falls_to.push(None);
         ctx.fences.extend(exit);
+        let open_exits = ctx.try_exits.len();
+        ctx.try_exits
+            .extend(exit.map(|e| (ctx.falls_to.len() - 1, e)));
         let try_body = recover_structure(ctx, block_id, loop_stack);
         if exit.is_some() {
             ctx.fences.pop();
@@ -1034,6 +1074,7 @@ pub(super) fn recover_structure(
         }
         let (catch_param, catch_body) = recover_catch_body(ctx, catch_block_id, loop_stack);
         ctx.falls_to.pop();
+        ctx.try_exits.truncate(open_exits);
 
         let try_catch = Structure::TryCatch {
             try_body: Box::new(try_body),
