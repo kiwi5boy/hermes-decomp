@@ -5,7 +5,7 @@
 // `const obj = Object.create(base); obj.name = "obj"; obj.greet = () => { … super.greet() … };`.
 // `super` is only legal in method syntax, so that last line does not parse: the
 // method's home object is the literal, and only the literal can give it one. When
-// such a run holds a function that reads `super`, it goes back into one literal,
+// such a run holds a method of the object that reads `super` (`is_method_of`), it goes back into one literal,
 // up to and including the last such function (what follows stays as it was):
 // `const obj = { __proto__: base, name: "obj", greet() { … } };`. The defines run
 // in order on the new object, which is what the literal does too; a value that
@@ -85,17 +85,46 @@ fn reads(e: &Expression, name: &str) -> bool {
     r.1
 }
 
-// Whether `e` is a function whose rendered text reads `super`.
-pub(super) fn reads_super(cg: &super::Codegen, e: &Expression) -> bool {
+// Whether `e` is a method of the object `home` names: a function whose rendered
+// text reads `super` through that object. hermesc looks a `super` property up
+// from the method's home object, which the body names as
+// `Object.getPrototypeOf(home)`. That read is what tells a method of the literal
+// from an arrow in it, whose `super` is the enclosing method's
+// (`{ a: () => super.x }`) and must stay an arrow.
+pub(super) fn is_method_of(cg: &super::Codegen, e: &Expression, home: &str) -> bool {
     let Expression::Function { id, .. } = e else {
         return false;
     };
     cg.inline_bodies
         .get(&id.0)
-        .is_some_and(|text| text_reads_super(text))
+        .is_some_and(|text| text_is_method_of(text, home))
 }
 
-pub(super) fn text_reads_super(text: &str) -> bool {
+fn text_is_method_of(text: &str, home: &str) -> bool {
+    text_reads_super(text)
+        && text.contains(&format!(
+            "Object.getPrototypeOf({})",
+            crate::util::sanitize_identifier(home)
+        ))
+}
+
+// The variable a statement binds an object literal to.
+pub(super) fn literal_home(stmt: &Statement) -> Option<String> {
+    match stmt {
+        Statement::Let {
+            name,
+            value: Expression::Object { .. },
+            ..
+        } => Some(name.name.clone()),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Object { .. },
+        } => Some(v.name.clone()),
+        _ => None,
+    }
+}
+
+fn text_reads_super(text: &str) -> bool {
     let bytes = text.as_bytes();
     text.match_indices("super").any(|(at, _)| {
         let before = at.checked_sub(1).map(|i| bytes[i]);
@@ -128,7 +157,7 @@ pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Sta
             key,
             value: value.clone(),
         });
-        if reads_super(cg, value) {
+        if is_method_of(cg, value, &object) {
             last_super = Some(i);
         }
     }
@@ -152,12 +181,22 @@ pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Sta
 
 #[cfg(test)]
 mod tests {
-    use super::text_reads_super;
+    use super::{text_is_method_of, text_reads_super};
 
     #[test]
     fn super_reads_are_found_in_text() {
         assert!(text_reads_super("() => {\n  return super.greet();\n}"));
         assert!(text_reads_super("() => super[k]"));
         assert!(!text_reads_super("() => supers.x + a.super.y + \"super\""));
+    }
+
+    // An arrow's `super` belongs to the method around the literal.
+    #[test]
+    fn only_a_read_through_the_home_object_makes_a_method() {
+        let method =
+            "() => {\n  const p = Object.getPrototypeOf(obj3);\n  return super.greet();\n}";
+        assert!(text_is_method_of(method, "obj3"));
+        assert!(!text_is_method_of(method, "obj"));
+        assert!(!text_is_method_of("() => super.greet()", "obj3"));
     }
 }

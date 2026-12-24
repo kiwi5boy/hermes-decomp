@@ -300,6 +300,9 @@ pub struct Codegen {
     // The static private members of the class statement being rendered, taken
     // from the writes right after it (`class_statics`).
     pub(super) class_statics: Option<class_statics::ClassStatics>,
+    // The variable the object literal being printed is bound to: the home object
+    // of its methods that read `super` (`proto_literal`).
+    pub(super) super_home: Option<String>,
 }
 
 impl Codegen {
@@ -316,6 +319,7 @@ impl Codegen {
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
             class_statics: None,
+            super_home: None,
         }
     }
 
@@ -393,7 +397,7 @@ impl Codegen {
             }
             if let Some((literal, took)) = proto_literal::fold(self, &statements[i..]) {
                 taken.extend((1..=took).map(|r| i + r));
-                output.push_str(&self.generate_stmt(&literal));
+                output.push_str(&self.generate_with_home(&literal));
                 continue;
             }
             if matches!(stmt, Statement::Class { .. }) {
@@ -426,9 +430,18 @@ impl Codegen {
                     pending_label = Some(label);
                 }
             }
-            output.push_str(&self.generate_stmt(stmt));
+            output.push_str(&self.generate_with_home(stmt));
         }
         output
+    }
+
+    // `stmt`, with the variable it binds an object literal to as the home object
+    // of that literal's methods.
+    fn generate_with_home(&mut self, stmt: &Statement) -> String {
+        let outer = std::mem::replace(&mut self.super_home, proto_literal::literal_home(stmt));
+        let text = self.generate_stmt(stmt);
+        self.super_home = outer;
+        text
     }
 
     pub(super) fn current_indent(&self) -> String {
