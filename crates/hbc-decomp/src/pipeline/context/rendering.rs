@@ -1176,10 +1176,91 @@ impl PipelineContext {
     // read under a name the owner never binds (I1) has this declaration as
     // its only binding, dead as it may be. Dropping it would turn an
     // `undefined` into a ReferenceError. K4.6 names it.
+    // A shared function created here on this function's scope (S3.3): its
+    // family stamps "its creation scope" with whichever creator's scope the
+    // naming reached, so a read of this function's slot can carry another
+    // creator's stamp and name. Its copy here reads this function's names
+    // for the same slot indices (lodash `reject`'s negate copy reading
+    // `iterateeResult`, filled in both branches of an `if`). By closure
+    // created, the names this body stamps on its own scope for those slots.
+    fn shared_family_reads(
+        &self,
+        func_id: u32,
+        stmts: &[Statement],
+    ) -> HashMap<u32, HashSet<String>> {
+        let mut out: HashMap<u32, HashSet<String>> = HashMap::new();
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return out;
+        };
+        for id in closures_created(stmts) {
+            let Some(creators) = ctx.shared_creations.get(&id) else {
+                continue;
+            };
+            // This function's scopes it is created on: its own, or a block
+            // it builds (an inlined factory's environment).
+            let here: HashSet<u32> = creators
+                .get(&func_id)
+                .into_iter()
+                .flatten()
+                .filter_map(|r| ctx.known_scope_id(*r))
+                .filter(|o| ctx.scope_function(*o) == func_id)
+                .collect();
+            if here.is_empty() || out.contains_key(&id) {
+                continue;
+            }
+            let scopes: HashSet<u32> = creators
+                .values()
+                .flatten()
+                .filter_map(|r| ctx.known_scope_id(*r))
+                .collect();
+            let mut slots: HashSet<u32> = HashSet::new();
+            let mut stack = vec![id];
+            let mut seen = HashSet::new();
+            while let Some(f) = stack.pop() {
+                if !seen.insert(f) {
+                    continue;
+                }
+                if let Some(body) = self.all_ir.get(&f) {
+                    for (_, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                        if let Some(s) = slot.filter(|s| scopes.contains(&s.owner)) {
+                            slots.insert(s.slot);
+                        }
+                    }
+                    stack.extend(closures_created(body));
+                }
+            }
+            // A block scope built in a loop is one binding per iteration: its
+            // slots stay where the body declares them (a hoisted `let` would
+            // be one binding the closures of every iteration share).
+            let looped = written_in_loops(stmts);
+            let names: HashSet<String> = crate::analysis::closure::stamps::var_refs(stmts)
+                .into_iter()
+                .filter(|(n, slot)| {
+                    slot.is_some_and(|s| {
+                        here.contains(&s.owner)
+                            && slots.contains(&s.slot)
+                            && (s.owner == func_id || !looped.contains(*n))
+                    })
+                })
+                .map(|(n, _)| n.to_string())
+                .collect();
+            if !names.is_empty() {
+                out.insert(id, names);
+            }
+        }
+        out
+    }
+
     fn retain_read_slots(&self, func_id: u32, stmts: &[Statement], names: &mut HashSet<String>) {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return;
         };
+        let shared: Vec<String> = self
+            .shared_family_reads(func_id, stmts)
+            .into_values()
+            .flatten()
+            .filter(|n| names.contains(n))
+            .collect();
         let ancestors: HashSet<u32> = ctx.ancestors_of(func_id).into_iter().collect();
         retain_read_slots(
             func_id,
@@ -1199,6 +1280,7 @@ impl PipelineContext {
                 }
             },
         );
+        names.extend(shared);
     }
 
     // For each closure `stmts` create, the slots of `func_id` among `names`
@@ -1238,6 +1320,9 @@ impl PipelineContext {
                 if let Some(children) = self.child_functions.get(&f) {
                     stack.extend(children.iter().copied());
                 }
+            }
+            if let Some(names_here) = self.shared_family_reads(func_id, stmts).remove(&id) {
+                read.extend(names_here.into_iter().filter(|n| names.contains(n)));
             }
             if !read.is_empty() {
                 out.insert(id, read);
@@ -2021,4 +2106,50 @@ mod nested_capture_split_tests {
             0
         );
     }
+}
+
+// Every variable assigned or declared inside a loop of `stmts` (not in the
+// functions it creates).
+fn written_in_loops(stmts: &[Statement]) -> HashSet<String> {
+    use crate::ir::{AssignTarget, Binding, Visitor};
+    struct W {
+        depth: usize,
+        out: HashSet<String>,
+    }
+    impl<'a> Visitor<'a> for W {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            let looped = matches!(
+                s,
+                Statement::While { .. }
+                    | Statement::DoWhile { .. }
+                    | Statement::For { .. }
+                    | Statement::ForOf { .. }
+                    | Statement::ForIn { .. }
+            );
+            if self.depth > 0 {
+                if let Statement::Let { name, .. } = s {
+                    self.out.insert(name.name.clone());
+                }
+            }
+            self.depth += usize::from(looped);
+            self.walk_statement(s);
+            self.depth -= usize::from(looped);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if self.depth > 0 {
+                if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                    self.out.insert(v.name.clone());
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W {
+        depth: 0,
+        out: HashSet::new(),
+    };
+    for s in stmts {
+        w.visit_statement(s);
+    }
+    w.out
 }
