@@ -1,8 +1,8 @@
 # Design pass: how names bind
 
 Status: **adopted (2026-12-23): option (c), staged as in §5. Steps 1–3 done (merged at `93dedbe`,
-`900055d`, `7fc1f52`); step 4 next in the order of work, before the rest of B3 (moved 2026-12-24;
-[STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
+`900055d`, `7fc1f52`); step 4 built on `wip/name-ranks`, not merged: §9 has the rows to decide
+([STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
 producing new naming bugs, and what to do next. The stages themselves are IDENTITY_PLAN.md's
 (A3 step 5b, A4).
 
@@ -95,9 +95,7 @@ first (done 2026-12-23, docs/GATES.md).
    raised row in the wrong-variable ratchet on any of the five bundles
    (`scripts/build/wrong_variables.sh`, docs/GATES.md). This step renames parameters and locals
    everywhere, and a name that lands on another variable in scope is one the undeclared-name
-   ratchet cannot see. **Open.** Files:
-   `analysis/ipa/inference.rs` (`is_generic_name`, `is_callback_role_name` and `vote_on_names`
-   already form a two-level rank to extend) and the for-of matchers' `item{reg}`.
+   ratchet cannot see. **Built on `wip/name-ranks`, not merged: §9.**
 5. **A4a shadow allocator.** Read its difference counts by class before deciding whether
    A4b–A4e go ahead as written or are re-planned. **Open.**
 
@@ -193,3 +191,78 @@ done/PARENT_CYCLES_PLAN.md §8. **Left:** `separate_copy_names` (one creator hol
 copies needs their names apart; not a representative choice); the rename chain stays as the way
 a creator's name is found; `param_name` and `plan_guarded`'s fill are untouched; the `closure_N`
 slot/slot pairs.
+
+## 9. Step 4: ranks for parameter names (2026-12-24, `wip/name-ranks`, not merged)
+
+`analysis/ipa/rank.rs` holds the order; `inference.rs` votes, `mod.rs` spreads over the links.
+
+**The ranks**, weakest first: callback role, constant argument, body type, vague key (`current`,
+`value`, or two different keys), error text, shape, call result, call argument, key. The strongest
+source wins; among equals, the most frequent name.
+
+- **Key is above call argument**, the reverse of the order first proposed. Of about 90 sampled
+  parameters where the two differ, the key read better in about 28, the call site's name in
+  about 5, the rest were even (`product_type` / `productType`, `items10` / `activeOffsetYStart`).
+- **Not evidence, because it names another value:** a member read off the parameter
+  (`p.userId`), a key holding something made of it (`{ id: p.id }`), the object of a passed
+  member (`f(match[1])`).
+- **No names at all:** loop placeholders (`item10010`, `ir/placeholder.rs` `is_loop_var`), the
+  language's builtins, and a global object passed as an argument (`f(window)`).
+- **Spreading.** Callback roles, constants and vague keys stay where they are. A call site's name
+  goes down to the functions the parameter is passed to; it goes back up to other callers only
+  where at least two call sites agree and none differs. One caller's word had reached all the
+  others (`printFilteredSchema(queryType)`, `startProfileForSpan(ImageFilter)`).
+- **One name, one variable.** Two parameters of a function never get one name
+  (`number_repeated_names`). At render a parameter takes `arg<i>`, by identity, when a capture has
+  its name (also one read only by a function inlined there), when a slot of the name is not its
+  copy, or when a variable of the name is written before the parameter is last read
+  (`separate_params_from_captures`, `params_held_by_locals`, `params_held_by_slots`). A shared
+  body moves its own parameter aside for the creator's parameter it reads (Discord 6057), and a
+  function's placeholder slots avoid those of its blocks built on an outer environment
+  (`allocate_slot_names`, Discord 6139). Fixtures `param_names_apart`, `param_reassigned_captured`.
+
+`mergeVoiceState(guildId, item10010)` prints as `mergeVoiceState(guildId, arg1)`: its callers pass
+a for-of variable nothing named, and `userId` is only read off it.
+
+Names are counted against `a9572db`, before `feat/s3` was merged in; the rest at `338cdca`
+against the lists of `a13ddb8`.
+
+| | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| parameters named | 32,101 → 21,871 | 20,567 → 14,246 | 25,391 → 15,593 | 62,413 → 43,637 | 74,486 → 46,920 |
+| named after a placeholder | 71 → 0 | 82 → 0 | 87 → 0 | 262 → 0 | 245 → 0 |
+| same name / another / now generic | 17,685 / 4,157 / 10,259 | 11,900 / 2,291 / 6,376 | 13,405 / 2,143 / 9,843 | 32,047 / 11,503 / 18,863 | 38,434 / 8,407 / 27,645 |
+| of the generic: named after another value | 8,931 | 4,919 | 8,526 | 16,854 | 25,647 |
+| undeclared references | 1,453 → 1,452 | 1,301 → 1,292 | 988 → 988 | 10,812 → 10,777 | 5,412 → 5,330 |
+| wrong variables, rows | 463 → 353 | 952 → 891 | 281 → 211 | 938 → 750 | 1,238 → 1,109 |
+| wrong variables, references | 1,593 → 1,164 | 4,476 → 4,290 | 934 → 738 | 7,740 → 7,016 | 4,847 → 4,316 |
+| references with no identity | 0, same | 1,181, same | 0, same | 730, same | 2,687, same |
+| copies called | – | 36 of 146, same | – | 100 of 401, same | 350 of 757, same |
+
+**Rows the ratchets report.** Paired by function and variable where the row has them.
+
+| Bundle, module | Before | After | What it is |
+|---|---|---|---|
+| Equinox 7960 | undeclared `_constructor_name_` 30 | undeclared `arg1` 30 | not a fault: the function's own parameter, renamed. The function holds a direct `eval()`, where eslint-scope resolves nothing |
+| CoachRX 233 1026, 230 958; Expensify 2706 | undeclared `arg0` 2 | undeclared `result` 2 | the same |
+| Expensify 309 | – | undeclared `arg0` 2 | the same; the old name was not on the list |
+| CoachRX 233 952 | undeclared `closure_0` 9, `set2` 8; wrong `set` 2 | undeclared `gesture` 9, `closure_1` 2; wrong `set` 8 | the same 19 reads of three captures, in an arrow lifted out of its function |
+| Discord 902 | undeclared `tags2` 30; wrong `tags` 10 | wrong `closure_1` 30; undeclared `closure_0_2` 10 | the same 40 reads, in copies of `mergeOptions` whose captures are not placed |
+| Expensify 1032 | undeclared `tags2` 30 | wrong `closure_1` 30 | the same |
+| Discord 1351, 1696 | undeclared `message` 1, `current22` 3 | undeclared `closure_0` 1, `closure_2$2` 3 | the same reads |
+| Expensify 248 | wrong `window` 14 (`param<-global`) | undeclared `window` 72 → 86 | repaired: two parameters called `window` hid the global, which the list counts as undeclared |
+| Expensify 3388 | wrong `name` 1 (`param<-capture`) | undeclared `name` 1 | the same read; a parameter of the name had caught it |
+| Expensify 8476 | wrong `enter` 7 (`param<-slot`) | wrong `enter` 1 (`local<-local`) | repaired: `typeof enter` tested the default, not the caller's option. The one left is a register checked just before it is stored |
+| Equinox 5240, Expensify 8570 | – | wrong `sum` 32, 30 (`local<-local`) | the text of the body is the same line for line; the parameter was `sum` too, now `let sum; sum = arg2`. The check did not report the merge under a parameter |
+
+No row is a read that was right before. The merge condition still counts them, and none was accepted.
+In 1032 and 902 reads leave the undeclared list for the other one, so 60 of the undeclared drop is
+not a fix.
+
+**Left:**
+- Correct names lost with the wrong ones when one caller's word stopped going up:
+  `useQuery(…, queryClient)`, lodash's `predicate`, semver's `options`.
+- A captured parameter's slot keeps its own guess from a member read, which now shows
+  (`const channelId = arg1; channelId.channelId`): Equinox 100 → 155 copies, CoachRX 233
+  125 → 192, CoachRX 230 75 → 147, Expensify 193 → 265, Discord 459 → 639 (at `7f8c120`). Slot
+  names have their own ranks (`NameSource`), which this step did not touch.

@@ -11,7 +11,7 @@ Last updated 2026-12-24, `feat/s3` at `713420d`. Open work first; done work at t
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/name-ranks` | Order of work, step 1: ranks for parameter and local names | five-bundle comparison; no new or raised row in the wrong-variable ratchet |
+| `wip/name-ranks` | Order of work, step 1: ranks for parameter and local names | built and measured; a decision on the rows in BINDING_MODEL.md §9 |
 | `wip/discord-raw-machines` | Lifts raw generator machines; a `try` after another no longer prints inside it | five-bundle ratchets on the merged build, final gate, review |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
@@ -26,7 +26,8 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
    so placeholders such as `item10010` stop spreading. First because it is bounded, and B3b
    names through identities on top of it. Acceptance: `mergeVoiceState` gets neither `item10010`
    nor `userId` unless the evidence supports it. **Merges only with no new or raised row in
-   the wrong-variable ratchet** (docs/GATES.md).
+   the wrong-variable ratchet** (docs/GATES.md). Built on `wip/name-ranks`; the acceptance
+   holds, the merge condition does not: BINDING_MODEL.md §9 lists each row.
 2. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): B3c and the
    parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures
    left on `env_model.rs`'s `KNOWN`), then B3b, naming through identities, not a new naming
@@ -98,7 +99,10 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Name ranks for parameters and locals | BINDING_MODEL.md §5 step 4; [done/S3_PARKED_ENV_PLAN.md](03_analysis/closure_model/done/S3_PARKED_ENV_PLAN.md) §3 | in progress | across-only-read placeholders 1–3 a bundle (BINDING_MODEL.md §6) |
+| Name ranks for parameters and locals | BINDING_MODEL.md §9; [done/S3_PARKED_ENV_PLAN.md](03_analysis/closure_model/done/S3_PARKED_ENV_PLAN.md) §3 | in progress, built on `wip/name-ranks` | parameters named after a placeholder: 0 on every bundle |
+| A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies on `wip/name-ranks` at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
+| The undeclared check resolves nothing inside a function with a direct `eval()`, so it lists declared parameters | BINDING_MODEL.md §9 | open | Equinox about 150 references, CoachRX 233 44 |
+| A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
 | B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked | level-2 reads unknown: CoachRX 12, Expensify 15, as of 2026-12-22 |
 | B3b naming, B3c self-creating families, B4 placement and order | INLINED_HELPERS_PLAN.md | open | – |
 | `closure_N` slot/slot pairs merged at render; renaming the slot side leaks into copies that take slot names by spelling | BINDING_MODEL.md §7, §8 | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 (§6) |
