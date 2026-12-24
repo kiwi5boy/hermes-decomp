@@ -2,7 +2,7 @@ use crate::analysis::{ClosureContext, MetroRegistry};
 use crate::error::Result;
 use crate::file::BytecodeFile;
 use crate::opcode::BytecodeFormat;
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use super::{build_function_name_index, generate_ir, DecompileOptionsV2, PipelineContext};
 
@@ -322,8 +322,33 @@ fn render_bundle(
         code
     };
 
-    // Print Modules
+    // Render every function first, in parallel: each body renders on its own
+    // (per-function state is thread-local and restored, the shared census is
+    // behind locks), so only the joining below keeps the order.
     let t_modules = super::timing::start("codegen/ render module functions");
+    for funcs in module_functions.values_mut() {
+        funcs.sort();
+    }
+    orphans.sort();
+    let with_orphans = !orphans.is_empty() && allowed.is_none();
+    let mut order: Vec<u32> = Vec::new();
+    for mod_id in &sorted_modules {
+        if let Some(funcs) = module_functions.get(mod_id) {
+            order.extend_from_slice(funcs);
+        }
+    }
+    if with_orphans {
+        order.extend_from_slice(&orphans);
+    }
+    let rendered: HashMap<u32, String> = {
+        use rayon::prelude::*;
+        order
+            .par_iter()
+            .map(|&func_id| (func_id, render_one(func_id)))
+            .collect()
+    };
+
+    // Print Modules
     for mod_id in sorted_modules {
         let name = pipeline
             .registry
@@ -333,13 +358,12 @@ fn render_bundle(
         let shown_id = pipeline.registry.display_id(mod_id);
         output.push_str(&format!("// === Module {shown_id}: {name} ===\n"));
 
-        if let Some(funcs) = module_functions.get_mut(&mod_id) {
-            funcs.sort();
-            for &func_id in funcs.iter() {
+        if let Some(funcs) = module_functions.get(&mod_id) {
+            for func_id in funcs {
                 if !output.is_empty() {
                     output.push('\n');
                 }
-                output.push_str(&render_one(func_id));
+                output.push_str(&rendered[func_id]);
             }
         }
     }
@@ -347,14 +371,13 @@ fn render_bundle(
 
     // Orphans aren't Metro modules; omit them when a module filter is active.
     let t_orphans = super::timing::start("codegen/ render orphans");
-    if !orphans.is_empty() && allowed.is_none() {
+    if with_orphans {
         output.push_str("\n// === Orphan Functions ===\n");
-        orphans.sort();
-        for func_id in orphans {
+        for func_id in &orphans {
             if !output.is_empty() {
                 output.push('\n');
             }
-            output.push_str(&render_one(func_id));
+            output.push_str(&rendered[func_id]);
         }
     }
     t_orphans.end();
