@@ -550,6 +550,10 @@ impl ClosureContext {
         for &scope in self.function_closures.keys() {
             depth.insert(scope, self.ancestors_of(scope).len());
         }
+        let mut blocks_of: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        for (&block, &function) in &self.block_function {
+            blocks_of.entry(function).or_default().push(block);
+        }
         let mut order: Vec<u32> = depth.keys().copied().collect();
         order.sort_by_key(|s| (depth[s], *s));
 
@@ -588,6 +592,15 @@ impl ClosureContext {
                             visible.extend(names.values().cloned());
                         }
                     }
+                }
+            }
+            // A block built on an outer environment is higher in the chain than
+            // the function it prints in, and has its names already: the
+            // function avoids them (`closure_0$2` for both, Discord's language
+            // detector read the text as the idle deadline).
+            for block in blocks_of.get(&scope).into_iter().flatten() {
+                if let Some(names) = decided.get(block) {
+                    visible.extend(names.values().cloned());
                 }
             }
             let info = self.function_closures.get_mut(&scope).unwrap();
@@ -974,6 +987,28 @@ mod slot_name_tests {
         assert_eq!(inner.get_slot_name(encode_level_slot(1, 0)), "closure_0$2");
         assert_eq!(inner.get_slot_name(encode_level_slot(1, 1)), "closure_1");
         assert_eq!(ctx.get_closure_info_for(2).get_slot_name(0), "closure_0$2");
+    }
+
+    // A block of `inner` built on `outer`'s environment sits higher in the
+    // chain than `inner` and still prints in its body: each has a slot 0, and
+    // each keeps clear of `outer`'s `closure_0`.
+    #[test]
+    fn a_block_built_on_an_outer_scope_avoids_its_functions_names() {
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(2, 3);
+        ctx.site_levels
+            .insert((3, 40), crate::ir::NESTED_ENV_LEVEL_BASE);
+        ctx.block_parents.insert((3, 40), (1, None));
+        let block = ctx.block_scope_at(3, 40);
+        assert!(ctx.ancestors_of(block).len() < ctx.ancestors_of(3).len());
+        ctx.add_closure_info(1, unknown_slots(1));
+        ctx.add_closure_info(3, unknown_slots(1));
+        ctx.add_closure_info(block, unknown_slots(1));
+        ctx.allocate_slot_names();
+        let name = |ctx: &ClosureContext, s| ctx.get_closure_info_for(s).get_slot_name(0);
+        assert_eq!(name(&ctx, block), "closure_0$2");
+        assert_eq!(name(&ctx, 3), "closure_0$3");
     }
 
     // A decided placeholder is baked into the IR; a later pass renaming the
