@@ -902,7 +902,7 @@ impl PipelineContext {
             missing.len()
         );
         if !missing.is_empty() {
-            let filled = self.render_missing_from_bytecode(file, &missing, &current);
+            let filled = self.render_missing_from_bytecode(file, &missing, &mut current);
             let mut dirty: BTreeSet<u32> = BTreeSet::new();
             for id in filled.keys() {
                 if let Some(parents) = referenced_by.get(id) {
