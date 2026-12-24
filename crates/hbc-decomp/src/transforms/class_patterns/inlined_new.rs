@@ -1004,6 +1004,13 @@ impl Unifier {
                 return self.binding_keys(tk, ck);
             }
         }
+        // hermesc folds arithmetic on an argument it knows at the inlined `new`:
+        // `this.#scale = a * 10` with `a = 4` lands as `40`.
+        if t.get("Binary").is_some() {
+            if let (Some(tn), Some(cn)) = (self.fold_number(t), number(c)) {
+                return tn == cn;
+            }
+        }
         if let (Some(tk), Some(ck)) = (binding_key(t), binding_key(c)) {
             if self.this_aliases.contains(&tk) || self.param_index(&tk).is_some() {
                 return false;
@@ -1030,6 +1037,34 @@ impl Unifier {
             }
             _ => t == c,
         }
+    }
+
+    // The number a template expression comes to with the parameters bound so
+    // far: constants, bound parameters and `+ - * /` on them.
+    fn fold_number(&self, t: &Json) -> Option<f64> {
+        if let Some(n) = number(t) {
+            return Some(n);
+        }
+        if let Some(tv) = single(t, "Value") {
+            let i = match tv.get("Parameter").and_then(Json::as_u64) {
+                Some(i) => i as usize,
+                None => self.param_index(&binding_key(tv.get("Binding")?)?)?,
+            };
+            return number(self.bound.get(&i)?);
+        }
+        let b = single(t, "Binary")?;
+        let (l, r) = (
+            self.fold_number(b.get("left")?)?,
+            self.fold_number(b.get("right")?)?,
+        );
+        let v = match b.get("op")?.as_str()? {
+            "Add" => l + r,
+            "Sub" => l - r,
+            "Mul" => l * r,
+            "Div" => l / r,
+            _ => return None,
+        };
+        v.is_finite().then_some(v)
     }
 
     // A parameter stands for one plain value of the caller's, the same at
@@ -1120,6 +1155,14 @@ fn count_reads(stmts: &[Statement], k: &str) -> usize {
         n.visit_statement(s);
     }
     n.1
+}
+
+// A numeric constant: `{"Value":{"Constant":{"Integer":4}}}` or `{"Number":4.5}`.
+fn number(j: &Json) -> Option<f64> {
+    let c = single(single(j, "Value")?, "Constant")?;
+    single(c, "Integer")
+        .or_else(|| single(c, "Number"))
+        .and_then(Json::as_f64)
 }
 
 fn single<'j>(j: &'j Json, k: &str) -> Option<&'j Json> {
