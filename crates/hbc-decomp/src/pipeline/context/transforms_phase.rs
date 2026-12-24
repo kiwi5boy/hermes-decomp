@@ -391,6 +391,16 @@ impl PipelineContext {
             apart.len()
         );
         t.end();
+        // PARENT_CYCLES_PLAN.md §8: an own slot spelled like a slot the body
+        // captures is named apart, so the capture is not shadowed.
+        let t = timing::start("own slots apart from captures");
+        let apart = transforms::separate_own_slots_from_captures(
+            all_ir,
+            &global_analysis.param_names,
+            closure_ctx.as_mut(),
+        );
+        log::debug!(target: "slots", "own slots apart from captures: {}", apart.len());
+        t.end();
         let t = timing::start("censuses (log only)");
         // SC2a: the census for rebuilding a helper a self-creating function's
         // creators inlined. Log only.

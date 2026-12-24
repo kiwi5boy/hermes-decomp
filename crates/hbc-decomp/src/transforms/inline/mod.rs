@@ -27,7 +27,8 @@ pub use inline_named::{
 pub use reserved_words::renamed_reserved;
 pub use reserved_words::{make_sanitized_names_distinct, rename_reserved_words};
 pub use same_spelling::{
-    note_class_method_stores, separate_same_spelled_slot_stores, split_same_spelled_locals,
+    note_class_method_stores, separate_own_slots_from_captures, separate_same_spelled_slot_stores,
+    split_same_spelled_locals,
 };
 pub use strip_this::{name_private_method_callees, strip_hermes_this};
 

@@ -65,7 +65,8 @@ pub use inline::{
     renamed_reserved,
 };
 pub use inline::{
-    note_class_method_stores, separate_same_spelled_slot_stores, split_same_spelled_locals,
+    note_class_method_stores, separate_own_slots_from_captures, separate_same_spelled_slot_stores,
+    split_same_spelled_locals,
 };
 pub use logic_simplify::simplify_logic_advanced;
 pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked};

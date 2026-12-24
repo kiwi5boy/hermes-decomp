@@ -217,6 +217,55 @@ pub fn separate_same_spelled_slot_stores(
     done
 }
 
+// A body that reads an enclosing function's slot and one of its own scopes'
+// slots under one spelling (identity I2 `TwoSlots`) prints one variable for
+// both: the own declaration shadows the capture, and every read of the capture
+// after it reads the own slot. hermesc's copy of an inlined helper made
+// inside a closure gives the closure a block slot for each local of the copy,
+// which naming spells after the original's locals while the closure still
+// reads the original's slots by the same spelling (PARENT_CYCLES_PLAN.md §8,
+// Discord's `loadImage` retry). The own slot takes a fresh name `{name}_{k}`;
+// the captured one keeps its name, which its owner and its other readers
+// share. Returns the names given.
+pub fn separate_own_slots_from_captures(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    param_names: &BTreeMap<u32, Vec<Option<String>>>,
+    ctx: Option<&mut crate::analysis::ClosureContext>,
+) -> BTreeMap<SlotRef, String> {
+    use crate::analysis::closure::stamps::{own_scopes, var_refs};
+    let Some(ctx) = ctx else {
+        return BTreeMap::new();
+    };
+    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
+    for (&fid, stmts) in all_ir.iter() {
+        let mut by_name: BTreeMap<&str, BTreeSet<SlotRef>> = BTreeMap::new();
+        for (name, slot) in var_refs(stmts) {
+            if let Some(slot) = slot {
+                by_name.entry(name).or_default().insert(slot);
+            }
+        }
+        if by_name.values().all(|s| s.len() < 2) {
+            continue;
+        }
+        let own = own_scopes(ctx, fid);
+        for (name, slots) in by_name {
+            if slots.len() < 2 || slots.iter().all(|s| own.contains(&s.owner)) {
+                continue;
+            }
+            for s in slots.iter().filter(|s| own.contains(&s.owner)) {
+                log::trace!(
+                    target: "binding",
+                    "F{fid}: own slot {}:{} `{name}` apart from a capture",
+                    s.owner,
+                    s.slot
+                );
+                split.entry(*s).or_insert_with(|| name.to_string());
+            }
+        }
+    }
+    rename_slots_apart(all_ir, param_names, Some(ctx), split)
+}
+
 // Whether, in `stmts`, every reference to `slot` and every creation of a
 // function in `created` comes after a store to the slot in its own statement
 // list (or a list enclosing it); `tail` says the list is already past one.
