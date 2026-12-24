@@ -28,81 +28,13 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT="$ROOT/scripts/build/undeclared_names.sh"
 DIR="$ROOT/scripts/build/undeclared"
-
-cmd="${1:-}"
-label="${2:-}"
-[ -n "$cmd" ] && [ -n "$label" ] || { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
-base="$DIR/$label.tsv"
-last="$ROOT/target/ratchets/$label.undeclared.tsv"
-
-csort() { LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$@"; }
-
-case "$cmd" in
-  check)
-    run="${3:?pairs.tsv}"
-    if [ ! -f "$base" ]; then
-      printf '     names: no list for %s yet; start one with: bash scripts/build/undeclared_names.sh init %s %s\n' "$label" "$label" "$run"
-      exit 0
-    fi
-    # NEW / MORE fail; GONE / FEWER are reported so the list can be lowered.
-    awk -F'\t' -v OFS='\t' '
-      NR == FNR { b[$1 "\t" $2] = $3; next }
-      { k = $1 "\t" $2
-        if (!(k in b)) { new++; nl[new] = $1 " " $2 " (" $3 ")" }
-        else {
-          if ($3 > b[k]) { more++; ml[more] = $1 " " $2 " (" b[k] " -> " $3 ")" }
-          else if ($3 < b[k]) fewer++
-          delete b[k]
-        }
-      }
-      END {
-        for (k in b) gone++
-        printf "     names: %d new, %d more, %d fewer, %d gone\n", new, more, fewer, gone
-        for (i = 1; i <= new; i++) print "     NEW  " nl[i]
-        for (i = 1; i <= more; i++) print "     MORE " ml[i]
-        if (fewer + gone > 0) print "     lower the list: bash scripts/build/undeclared_names.sh lower " LABEL
-        if (new + more > 0) { print "     each is a reference nothing declares; if deliberate: bash scripts/build/undeclared_names.sh accept " LABEL " <module> <name>"; exit 1 }
-      }' LABEL="$label" "$base" "$run"
-    ;;
-  lower)
-    run="${3:-$last}"
-    [ -f "$base" ] || { echo "no list $base" >&2; exit 1; }
-    [ -f "$run" ] || { echo "no run $run (run the ratchet first)" >&2; exit 1; }
-    tmp="$(mktemp)"
-    awk -F'\t' -v OFS='\t' 'NR == FNR { r[$1 "\t" $2] = $3; next }
-      ($1 "\t" $2) in r { c = r[$1 "\t" $2]; print $1, $2, (c < $3 ? c : $3) }' "$run" "$base" | csort > "$tmp"
-    printf 'lowered %s: %d -> %d pairs\n' "$label" "$(wc -l < "$base")" "$(wc -l < "$tmp")"
-    mv "$tmp" "$base"
-    ;;
-  accept)
-    shift 2
-    [ $# -ge 2 ] && [ $(( $# % 2 )) -eq 0 ] || { echo "accept wants <module> <name> pairs" >&2; exit 2; }
-    [ -f "$last" ] || { echo "no run $last (run the ratchet first)" >&2; exit 1; }
-    touch "$base"
-    tmp="$(mktemp)"
-    cp "$base" "$tmp"
-    while [ $# -ge 2 ]; do
-      m="$1"; n="$2"; shift 2
-      c="$(awk -F'\t' -v m="$m" -v n="$n" '$1 == m && $2 == n { print $3 }' "$last")"
-      [ -n "$c" ] || { echo "the last run of $label has no $m $n" >&2; rm -f "$tmp"; exit 1; }
-      awk -F'\t' -v OFS='\t' -v m="$m" -v n="$n" '!($1 == m && $2 == n)' "$tmp" > "$tmp.2"
-      printf '%s\t%s\t%s\n' "$m" "$n" "$c" >> "$tmp.2"
-      mv "$tmp.2" "$tmp"
-      printf 'accepted %s: module %s, %s x%s\n' "$label" "$m" "$n" "$c"
-    done
-    csort "$tmp" > "$base"
-    rm -f "$tmp"
-    ;;
-  init)
-    run="${3:-$last}"
-    [ -f "$run" ] || { echo "no run $run" >&2; exit 1; }
-    mkdir -p "$DIR"
-    csort "$run" > "$base"
-    printf 'wrote %s: %d pairs, %d references\n' "$base" "$(wc -l < "$base")" "$(awk -F'\t' '{ s += $3 } END { print s + 0 }' "$base")"
-    ;;
-  *)
-    echo "unknown command $cmd (check, lower, accept, init)" >&2
-    exit 2
-    ;;
-esac
+RUN=undeclared
+KEYS=2
+KEYDOC='<module> <name>'
+TITLE=names
+ROWS=pairs
+MEANS='a reference nothing declares'
+# shellcheck source=row_ratchet.sh
+. "$ROOT/scripts/build/row_ratchet.sh"

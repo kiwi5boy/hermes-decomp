@@ -34,6 +34,52 @@ Each ratchet run keeps its pairs in `target/ratchets/<label>.undeclared.tsv`, wh
 `lower` and `accept` read. A module is its Metro id; all orphan functions are
 module `orphan`.
 
+## The wrong-variable ratchet
+
+The per-name ratchet cannot see a name that is declared and means another variable:
+`onPress={function onPress() { onPress(); }}` calls itself, where the bytecode calls the
+captured `onPress`. The decompiler checks for that itself (`analysis/closure/bindings.rs`,
+on under `RUST_LOG=bindcheck=debug`; output does not change). It walks the bodies as they
+printed, resolves every reference to the declaration JavaScript scoping picks (parameters,
+`let`/`const`, blocks, loop heads, catch parameters, classes, a function expression's own name,
+module-level names and imports) and compares the variable each one carries (`Var.slot`,
+`Var.local`) with the declaration's.
+
+`output_ratchets.sh` fails on any `(module, name, kind)` that
+`scripts/build/wrong_variables/<label>.tsv` does not list, and on any count that rose. The kind
+is `<declaration><-<variable>`: `self<-capture` is the case above, `param<-param` a second
+parameter printed as the first, `local<-global` a local that hides `Promise`.
+
+```bash
+bash scripts/build/wrong_variables.sh lower  <label>                          # rows went away: shrink the list
+bash scripts/build/wrong_variables.sh accept <label> <module> <name> '<kind>' # deliberate (say why in the commit)
+bash scripts/build/wrong_variables.sh init   <label> [rows.tsv]               # rebuild a list wholesale (say why)
+```
+
+To see which function and which two variables a row is, run the bundle with
+`HD_BINDCHECK_DUMP=rows.tsv RUST_LOG=bindcheck=trace ... --no-cache` and read `rows.tsv.detail`
+(module, name, kind, declaring function, whose value is there, reading function, whose value it
+wants, count).
+
+Two variables may share a name and a declaration where that reads the same: one's last read
+comes before the other's first write (`bindings/flow.rs`), or a rule in `ir/merges.rs` shows
+they hold one value (a parameter and the slot it is stored into, two copies of `this`). Each
+rule says why it is sound; a merge none of them covers is reported. A body several functions
+create is stamped with one creator's slots; at each site they are read as the slots of the
+creator printing it (`CreationSites`).
+
+What it cannot see:
+
+- a reference or a declaration with no identity. The ratchet prints the coverage: references
+  compared, of those that resolve, then references with no identity and references to a
+  declaration that has none;
+- a statement that runs twice or in the wrong order, or a read that now comes before its write;
+- a wrong identity: it trusts the stamps, so a pass that puts another variable's on a reference
+  misleads it;
+- which copy a shared body reads where one function creates it on several scopes: any of them
+  is accepted;
+- functions printed from recovered worklet source ("functions unread").
+
 ## Snapshots
 
 After each merge to `feat/s3` that changes decompiler code (not docs or scripts), run
@@ -41,7 +87,7 @@ After each merge to `feat/s3` that changes decompiler code (not docs or scripts)
 (843 s at `2604dd7`, lock waits included), so when several branches merge together, take one
 snapshot after the last of them. On a branch,
 use the env fixtures and the normal gate with `--sample` (about 5 minutes), and run the large
-bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the undeclared pairs, the B2 copy
+bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the undeclared pairs, the wrong-variable rows, the B2 copy
 census (copies called in all and per original) and the ratchet line, under
 `$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
 `C:/src/hd-snapshots` here), and points `feat-s3.latest` at it.

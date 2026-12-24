@@ -75,7 +75,9 @@ lock: queueing for the lock now costs more than any remaining pass (decided 2026
   and adds others is a trade; the per-name gate fails on it. Fix the trade or stop and report;
   don't `accept` it to get a merge through.
 - **Tooling** ([docs/GATES.md](../GATES.md)): the per-name check runs in every ratchet
-  (`scripts/build/undeclared_names.sh check|lower|accept|init`); `snapshot.sh` takes a
+  (`scripts/build/undeclared_names.sh check|lower|accept|init`), and beside it the
+  wrong-variable check (`scripts/build/wrong_variables.sh`, same commands): a printed name that
+  resolves to another variable than the one the bytecode reads; `snapshot.sh` takes a
   `feat/s3` baseline once per batch of merges that change output; `compare_snapshot.sh` diffs a
   branch against it; `gates.sh --sample` checks the modules in `scripts/build/sample_modules.tsv`.
   Large runs go through `scripts/measure/large_lock.sh`. Speed fixes are checked byte for byte

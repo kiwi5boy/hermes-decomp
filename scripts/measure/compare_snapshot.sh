@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compare this checkout's build against the latest snapshot of a branch: per
-# bundle, the ratchet numbers, every undeclared name added or removed per module,
+# bundle, the ratchet numbers, every undeclared name and every name that prints as
+# another variable (wrong_variables.sh) added or removed per module,
 # the B2 copies called (in all and per original), and the sample modules' text.
 #
 # Usage:
@@ -52,23 +53,35 @@ if [ -z "$base_dir" ]; then
   RATCHET_KEEP="$new_dir" bash "$ROOT/scripts/build/output_ratchets.sh" --jobs 1 --only "$ONLY" > "$new_dir/ratchets.txt"
 fi
 
+# Rows added, raised, lowered and gone between two row files.
+compare_rows() { # <key columns> <what the total counts> <row prefix> <base rows> <new rows>
+  [ -f "$4" ] && [ -f "$5" ] || return 0
+  awk -F'\t' '
+    function key(  i, k) { k = $2; for (i = 3; i <= K; i++) k = k " " $i; return P "module " $1 ": " k }
+    FILENAME == BASE { b[key()] = $(K + 1) + 0; tb += $(K + 1); next }
+    { k = key(); n = $(K + 1) + 0; tn += n
+      if (!(k in b)) print "  NEW   " k " x" n
+      else { if (n > b[k]) print "  MORE  " k " " b[k] " -> " n
+             else if (n < b[k]) print "  fewer " k " " b[k] " -> " n
+             delete b[k] } }
+    END { for (k in b) print "  gone  " k " x" b[k]
+          printf "  %s: %d -> %d\n", T, tb, tn }' K="$1" T="$2" P="$3" BASE="$4" "$4" "$5" \
+    | LC_ALL=C sort -k1,1 -s
+}
+
 for nd in "$new_dir"/*/; do
   label="$(basename "$nd")"
   bd="$base_dir/$label"
   printf '\n=== %s\n' "$label"
   [ -d "$bd" ] || { echo "  (not in the base)"; continue; }
-  # Undeclared names, per module.
-  if [ -f "$bd/pairs.tsv" ] && [ -f "$nd/pairs.tsv" ]; then
-    awk -F'\t' '
-      NR == FNR { b[$1 "\t" $2] = $3; tb += $3; next }
-      { k = $1 "\t" $2; tn += $3
-        if (!(k in b)) print "  NEW   module " $1 ": " $2 " x" $3
-        else { if ($3 > b[k]) print "  MORE  module " $1 ": " $2 " " b[k] " -> " $3
-               else if ($3 < b[k]) print "  fewer module " $1 ": " $2 " " b[k] " -> " $3
-               delete b[k] } }
-      END { for (k in b) { split(k, p, "\t"); print "  gone  module " p[1] ": " p[2] " x" b[k] }
-            printf "  undeclared references: %d -> %d\n", tb, tn }' "$bd/pairs.tsv" "$nd/pairs.tsv" \
-      | LC_ALL=C sort -k1,1 -s
+  # Undeclared names, and names that print as another variable, per module.
+  compare_rows 2 'undeclared references' '' "$bd/pairs.tsv" "$nd/pairs.tsv"
+  if [ -f "$bd/wrong.tsv" ]; then
+    compare_rows 3 'wrong variables' 'wrong ' "$bd/wrong.tsv" "$nd/wrong.tsv"
+  elif [ -f "$nd/wrong.tsv" ]; then
+    # A snapshot older than the check: the committed list stands in.
+    compare_rows 3 'wrong variables (against the committed list)' 'wrong ' \
+      "$ROOT/scripts/build/wrong_variables/$label.tsv" "$nd/wrong.tsv"
   fi
   # B2 copies called.
   if [ -f "$bd/census.tsv" ] && [ -f "$nd/census.tsv" ]; then
