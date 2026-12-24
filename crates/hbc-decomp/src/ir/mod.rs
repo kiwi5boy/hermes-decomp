@@ -1,6 +1,7 @@
 mod builder;
 mod cfg;
 pub mod depth;
+pub mod drop_census;
 pub mod expr;
 pub mod identity_guard;
 pub mod placeholder;

@@ -270,3 +270,99 @@ Staged:
 
 Steps 1–4 are each one branch in the closure-naming subsystem, so one at a time (STATUS.md,
 Process rules).
+
+## 6. Step 1 census (2026-12-23)
+
+**[code]** `ir/drop_census.rs`, hooked at the four drop points: `cleanup_noise_here`'s
+`x = x` and `let x = x` (`transforms/inline/cleanup.rs`), and codegen's `let x = x` and `x = x`
+(`transforms/codegen/stmt_gen.rs`). It counts a dropped store by site and kind (target <- value:
+`slot`, `reg`, `param`, `made`, `none`), with ` across` when the two sides belong to different
+functions. A block scope's slot belongs to the function that built it, and a lifted
+generator's body to its wrapper (`ClosureContext::scope_function`). Cleanup's `slot = local`
+drops are split again: `restamped`, where `stamp_merged` made the local's other references the
+slot's (a merge on purpose), and plain, where the local is only read. Log only:
+`RUST_LOG=binding=debug`, with `--no-cache`. All four outputs are byte-identical to snapshot
+`52e0d88239ba` (same decompiler code as `f653baf`), and the gate shows 0 new, 0 more, 0 fewer
+and 0 gone names.
+
+Distinct pairs (site, both identities, function, spelling); drops are within a few percent,
+except at codegen, where a function rendered twice counts twice.
+
+| Site | Group | Equinox | CoachRX 233 | Expensify | Discord* |
+|---|---|---|---|---|---|
+| cleanup, restamped | slot/local | 18,003 | 9,643 | 32,638 | 40,311 (all slot/local) |
+| cleanup, restamped | slot/local across | 2,014 | 291 | 3,330 | 1,200 (all across) |
+| cleanup | param/slot | 9,545 | 2,327 | 17,493 | 30,795 |
+| cleanup | slot/local, only read | 800 | 688 | 962 | in the 40,311 |
+| cleanup | slot/local across, only read | 1 | 1 | 3 | in the 1,200 |
+| cleanup | param/local | 111 | 114 | 305 | 280 |
+| cleanup | local/local | 11 | 12 | 11 | 36 |
+| cleanup | no identity | 0 | 117 | 0 | 3 |
+| codegen | slot/local | 51 | 89 | 126 | 172 |
+| codegen | slot/local across | 0 | 1 | 2 | 1 |
+| codegen | slot/slot (incl. across) | 1 | 6 | 15 | 19 |
+
+\* Discord ran on the build before the restamped split (one 69-minute run). Its cleanup
+slot/local rows hold both kinds; the other bundles say about 95% of them are restamped.
+
+What each kind is, from the samples:
+- **Restamped slot/local, and param/slot** (about 30k to 70k a bundle): a function's own local
+  or parameter stored into its own environment, `require = arg1` in a module factory,
+  `setupSetImmediate = <closure>` and so on. That is how hermesc captures a variable, and
+  printing the two as one variable is right. The across ones are the same with a child function
+  writing an enclosing slot through its own local: Babel's lazy redefinition
+  (`_isNativeReflectConstruct`, which writes its parent's slot 249:3 on Discord), Discord's
+  `sessionId` and `channelId`. `stamp_merged` turns the local into the slot, so the write goes
+  where the original wrote. **Not a loss; step 2 must not split these**, or every capture
+  prints `x = x`'s two halves as two variables.
+- **Slot/local, only read** (700 to 1,000): mostly a class's inner binding filled from the class
+  register (`Blob`, `DOMRect`, `LRUMap`, `AbortController`). One value, one name: benign.
+- **Across, only read** (1 to 3 a bundle): **placeholder names**: `item10007` (Equinox),
+  `key10003` (CoachRX), and `key10013`, `key10003`, `key10008` (Expensify). These are the
+  `item10010` shape (§2.1): an inlined scope filled from another function's for-in or for-of
+  placeholder, the store dropped, and nothing restamped.
+- **Param/local** (100 to 300): `let num = arg0` folded into the parameter (`value`, `arr`,
+  `client`, `nativeEvent`). That is right while the parameter isn't read after the local is
+  written.
+- **Local/local** (11 to 36): two registers of one spelling, mostly module bindings
+  (`module_59` copied register to register in CoachRX F3655; `javaScriptFlagGetter` five times
+  in Discord F27). These are the copies §2.1 says are dropped "as before".
+- **Codegen slot/local** (50 to 170): what cleanup kept, because its identity check said keep,
+  or what was made after it, then dropped by spelling at render. Mostly a block scope's slot
+  filled from its function's local once per entry: `self` in per-iteration scopes (CoachRX
+  F40477, eight scopes), `abort`, `close`, `start` and `write` in `WritableStream` (F40472),
+  `headers` (Expensify F18252). The printed program then has one variable where the
+  bytecode has two. That is equivalent when the local isn't written after the store; in a loop
+  it can't be shown equivalent without looking.
+- **Codegen slot/slot** (1 to 19): two environments' slots both named `closure_N` (unresolved),
+  a block scope filled from its parent's slot of the same index: `closure_1`, `closure_2$2`
+  (Expensify), `closure_3` (Discord). The store between two environments is lost at render.
+  These are the `closure_unknown` leftovers (IDENTITY_PLAN.md 5c) in another form.
+- **Codegen reg/slot across** (1 each): `uri` (CoachRX F47186), `promise` (Expensify F65058);
+  `errorHandler` (Discord F84304 and Expensify F68753) the other way round.
+
+**What it means for step 2.** Small. The silent merges worth stopping come to about 200 to
+250 distinct pairs a bundle (codegen 50 to 190, param/local 100 to 300, local/local 10 to 40,
+the placeholders 1 to 3), against 30k to 70k merges on purpose, which stay. Order:
+1. **Codegen first.** It is the only site with no identity check at all, and the only one where
+   two slots are merged (`closure_N`). It should keep a store whose sides carry two identities
+   and print the two names apart: per-function renaming already has the identity. The `self`
+   and `headers` block-scope cases will grow the output by a store each, as the bytecode has.
+2. **Cleanup's local/local and param/local**, in one commit, with the env fixture §5 asks for
+   (two locals of one spelling copied into each other).
+3. **The across-only-read placeholders** need no rule of their own. Step 4 (name ranks) stops
+   `itemNNNNN` and `keyNNNNN` becoming names, and the `param_name` special case can then be
+   tested for removal.
+Leave the restamped and param/slot drops alone; they are the merges the model means.
+`plan_guarded`'s synthetic fill (the guarded copy) is a restamped-style merge, so step 2
+doesn't remove it. Step 3 (the copy's names from its creator) is where it can go.
+
+**Timing (Discord, same run, `hbc_decomp::pipeline=debug`).** Total 4,148 s (69 minutes; two
+3-minute small runs overlapped its start). IR generation took 148 s and render 123 s. Naming
+took 1,958 s, of which **capture sync is 1,752 s (42% of the run)** for 87,021 renamed
+references. Transforms took 1,869 s, of which about 1,750 s fall between the "post-reconstruct
+object-key naming" and "hoisted N repeated closures" lines. That stretch is SC2c, B2
+(`call_surviving_originals`) and W16g, with no timer between them. Expensify, 1,108 s
+(overlapping the gate): capture sync 104 s, transforms 689 s. Logs: the scratchpad's `bc/`
+folder (`discord-350.8.log`, `v4/expensify-9.5.14-3.log`).
+
