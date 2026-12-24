@@ -476,8 +476,21 @@ one place, each with where it is planned.
   `spawnAsync` or to Babel's `asyncToGenerator`, found through the module graph and by what the helper does.
   `machine_awaited`.
 
-  *Several readings.* Shapes are tried in order, and a later one is taken only if every path of the lifted body prints
-  (`probe_losses`), so a machine is left raw rather than lifted with a path missing.
+  *Several readings.* Shapes are tried in order and every reading, the first included, is structured to count the paths
+  it has no form for (`probe_losses`). A reading without any wins. One with some is kept only where the lift already
+  took it before 2026-12-24 (the first shape, not awaited, no front or dead end inferred), and is traced as
+  `lifted with N losses`; anything else stays raw. The older lossy lifts are STATUS.md's row.
+
+  *A merge in a `try` in a loop.* The first version of this work lifted Expensify F104881 with a wrong path: the code
+  after `if (x == null)` printed only inside the `if`. The structurer asked whether a merge lies past the end of the
+  `try` by reachability, and the way round the loop reached everything, so no merge inside the `try` counted. It now
+  stops at the headers of the loops around it (`past_fence`, `structure/recovery.rs`). Plain functions had the same
+  fault. `machine_null_default`.
+
+  *`for...of` in a machine.* A register copy in the loop header kept the step out of the loop, and the iterator close in
+  an environment slot printed as an unguarded `it.return()`, which an array iterator lacks. `machine_for_of`.
+
+  *`--function`* does not see who creates a machine, so an awaited one (CoachRX 2.1.233 F46701) stays raw in that mode.
 
   *A `try` in a `finally`* was nested in the `try` it follows where its catch restores state 0, and a throw out of it
   ran the `finally` twice. A catch's restored state is always the `try` around it (`recover_tries`); `machine_kicked`.
