@@ -117,13 +117,13 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
     let mut next_fill = 0;
     // Past the last fill there is no candidate; an array never asks `written`.
     let last = fills.last().map_or(i, |&f| f + 1);
-    for k in i + 1..last {
+    for (k, stmt) in stmts.iter().enumerate().take(last).skip(i + 1) {
         if next_fill < fills.len() && fills[next_fill] == k {
             // `next_fill` fills lie in `i + 1..k`; anything else there is not one.
             let other_between = k - (i + 1) > next_fill;
             if other_between
                 && (kind == Kind::Array || {
-                    let v = fill_value(&stmts[k], &obj, kind).expect("a fill");
+                    let v = fill_value(stmt, &obj, kind).expect("a fill");
                     reads_any(v, &written)
                 })
             {
