@@ -16,8 +16,8 @@ function global() {
     closure_0.push(`${closure_0$3}->${closure_1$2.body.echoed}`);
     return closure_1$2;
   }
-  function post(body) {
-    const obj = { body: { echoed: body.body.action_type } };
+  function post(arg0) {
+    const obj = { body: { echoed: arg0.body.action_type } };
     return Promise.resolve(obj);
   }
   let closure_0 = [];

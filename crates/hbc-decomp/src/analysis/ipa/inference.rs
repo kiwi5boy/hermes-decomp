@@ -2,68 +2,62 @@ use crate::ir::{Expression, PropertyKey, Value};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
-// Votes on the best parameter name for each argument index.
-//
-// Context:
-// A function might be called from multiple places (call sites).
-// Each call site might provide different hints for naming parameters:
-// - Site A: `login(email, pass)` -> hints: ["email", "pass"]
-// - Site B: `login(user.email, p)` -> hints: ["email", "p"]
-//
-// We collect all these hints and "vote" to find the most common name for each position.
-// We ignore generic names (like "p", "arg0") if better names are available.
-// Consistently used names (e.g., "email" appearing in 90% of calls) will win.
-// A generic callback role name injected from the method name (`.map` -> item,
-// `.then` -> result, `.reduce` -> acc, `.sort` -> a/b, `.replace` -> match_/offset).
-// These are guesses from the call, not from what the parameter actually is, so a
-// name derived from the parameter's own usage must win over them.
-pub(crate) fn is_callback_role_name(name: &str) -> bool {
-    matches!(
-        name,
-        "item" | "index" | "acc" | "a" | "b" | "result" | "match_" | "offset"
-    )
-}
+use super::rank::{HintSite, ParamHint, ParamSource};
 
-pub fn vote_on_names(sites: Vec<Vec<Option<String>>>) -> Vec<Option<String>> {
+// The name of each parameter, from the hints of every call site and of the body.
+//
+// The strongest source wins (`ParamSource`); among names of one source the most
+// frequent, then the first in spelling order. Placeholders and generic names
+// (`p`, `arg0`, `item10010`) are not candidates.
+pub fn vote_on_names(sites: &[HintSite]) -> HintSite {
     let max_args = sites.iter().map(|s| s.len()).max().unwrap_or(0);
-    let mut param_names_map: HashMap<usize, HashMap<String, usize>> = HashMap::new();
-
-    for arg_idx in 0..max_args {
-        for site in &sites {
-            if let Some(Some(name)) = site.get(arg_idx) {
-                if !is_generic_name(name) {
-                    *param_names_map
-                        .entry(arg_idx)
-                        .or_default()
-                        .entry(name.clone())
-                        .or_insert(0) += 1;
-                }
-            }
-        }
-    }
-
+    let mut used_names: HashMap<String, usize> = HashMap::new();
     let mut final_names = vec![None; max_args];
-    let mut used_names = HashMap::new();
 
     for (arg_idx, final_name) in final_names.iter_mut().enumerate() {
-        if let Some(name_counts) = param_names_map.get(&arg_idx) {
-            // Prefer a name derived from real signals over a callback role guess:
-            // pick the best non-role name first, and only fall back to a role name
-            // (item, result, ...) when nothing else was proposed for this slot.
-            let best = |role: bool| {
-                name_counts
-                    .iter()
-                    .filter(|(n, _)| is_callback_role_name(n) == role)
-                    .max_by(|(n1, c1), (n2, c2)| c1.cmp(c2).then_with(|| n2.cmp(n1)))
-            };
-            if let Some((name, _)) = best(false).or_else(|| best(true)) {
-                let mut chosen = name.clone();
-                if let Some(count) = used_names.get(name) {
-                    chosen = format!("{}{}", name, count + 1);
-                }
-                *final_name = Some(chosen);
-                *used_names.entry(name.clone()).or_insert(0) += 1;
+        let mut votes: BTreeMap<(ParamSource, &str), usize> = BTreeMap::new();
+        for hint in sites.iter().filter_map(|s| s.get(arg_idx)?.as_ref()) {
+            if !is_generic_name(&hint.name) {
+                *votes.entry((hint.weight(), &hint.name)).or_insert(0) += 1;
             }
+        }
+        // Stored under two keys, the parameter is named by neither.
+        let is_key = |(source, _): &(ParamSource, &str)| *source == ParamSource::Key;
+        if votes.keys().filter(|k| is_key(k)).count() > 1 {
+            votes = votes
+                .into_iter()
+                .map(|(k, n)| match is_key(&k) {
+                    true => ((ParamSource::VagueKey, k.1), n),
+                    false => (k, n),
+                })
+                .collect();
+        }
+        let best = votes
+            .iter()
+            .max_by(|((s1, n1), c1), ((s2, n2), c2)| s1.cmp(s2).then(c1.cmp(c2)).then(n2.cmp(n1)));
+        if let Some((&(source, name), _)) = best {
+            let seen = used_names.entry(name.to_string()).or_insert(0);
+            *seen += 1;
+            let chosen = match *seen {
+                1 => name.to_string(),
+                n => format!("{name}{n}"),
+            };
+            // Callers that agree say what the parameter is; one, or one among
+            // others that differ, says what it passes.
+            let mut callers = sites
+                .iter()
+                .filter_map(|s| s.get(arg_idx)?.as_ref())
+                .filter(|h| h.source.is_callers() && !is_generic_name(&h.name))
+                .map(|h| h.name.as_str());
+            let own = sites
+                .iter()
+                .filter_map(|s| s.get(arg_idx)?.as_ref())
+                .any(|h| h.name == name && !h.source.is_callers());
+            let agreed = callers.clone().count() > 1 && callers.all(|n| n == name);
+            *final_name = Some(ParamHint {
+                from_one_caller: !own && !agreed,
+                ..ParamHint::new(chosen, source)
+            });
         }
     }
     final_names
@@ -71,14 +65,13 @@ pub fn vote_on_names(sites: Vec<Vec<Option<String>>>) -> Vec<Option<String>> {
 
 // Recursively walks an expression to find parameter name hints.
 //
-// Helps handling:
 // - Object literals: `{ email: arg0 }` -> arg0 should be named "email"
-// - Array elements: `[arg0]` -> weak hint, maybe "element"
-// - Binary ops: `arg0 + 10` -> no strong hint
+// - Anything the parameter goes through on the way to the key gives no hint:
+//   `{ id: arg0.id }`, `{ children: [arg0] }`, `{ off: !arg0 }`
 pub fn collect_param_names_from_expr(
     expr: &Expression,
     owner_id: u32,
-    self_param_names: &mut BTreeMap<u32, Vec<Vec<Option<String>>>>,
+    self_param_names: &mut BTreeMap<u32, Vec<HintSite>>,
 ) {
     let mut site_results = Vec::new();
     walk_expr_for_params(expr, None, &mut site_results);
@@ -100,19 +93,19 @@ pub fn collect_param_names_from_expr(
 
 fn walk_expr_for_params(
     expr: &Expression,
-    current_suggestion: Option<&str>,
-    results: &mut Vec<(u32, String)>,
+    current_suggestion: Option<(&str, ParamSource)>,
+    results: &mut Vec<(u32, ParamHint)>,
 ) {
     match expr {
         Expression::Value(Value::Parameter(idx)) => {
-            if let Some(suggestion) = current_suggestion {
-                results.push((*idx, suggestion.to_string()));
+            if let Some((name, source)) = current_suggestion {
+                results.push((*idx, ParamHint::new(name, source)));
             }
         }
         Expression::Object { properties } => {
             for prop in properties {
                 if let PropertyKey::Ident(name) = &prop.key {
-                    walk_expr_for_params(&prop.value, Some(name), results);
+                    walk_expr_for_params(&prop.value, Some((name, ParamSource::Key)), results);
                 } else {
                     walk_expr_for_params(&prop.value, None, results);
                 }
@@ -120,7 +113,7 @@ fn walk_expr_for_params(
         }
         Expression::Array { elements } => {
             for e in elements.iter().flatten() {
-                walk_expr_for_params(e, current_suggestion, results);
+                walk_expr_for_params(e, None, results);
             }
         }
         Expression::Binary { left, right, .. } => {
@@ -128,10 +121,10 @@ fn walk_expr_for_params(
             walk_expr_for_params(right, None, results);
         }
         Expression::Unary { operand, .. } => {
-            walk_expr_for_params(operand, current_suggestion, results);
+            walk_expr_for_params(operand, None, results);
         }
         Expression::Member { object, .. } => {
-            walk_expr_for_params(object, current_suggestion, results);
+            walk_expr_for_params(object, None, results);
         }
         Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
             walk_expr_for_params(callee, None, results);
@@ -152,7 +145,7 @@ fn walk_expr_for_params(
             walk_expr_for_params(else_expr, current_suggestion, results);
         }
         Expression::Spread(inner) => {
-            walk_expr_for_params(inner, current_suggestion, results);
+            walk_expr_for_params(inner, None, results);
         }
         _ => {}
     }
@@ -167,6 +160,20 @@ pub fn is_generic_name(name: &str) -> bool {
     // A constant slot's placeholder (`_setReadyState(c7)`): once the slot is
     // named (`DONE`), a parameter left `c7` names nothing.
     if crate::ir::placeholder::is_counter_slot(name) {
+        return true;
+    }
+
+    // A loop variable nothing named (`item10010`).
+    if crate::ir::placeholder::is_loop_var(name) {
+        return true;
+    }
+
+    // A builtin of the language: as a parameter it would hide the builtin from the
+    // body (`valueUnpacker(Object)`). The lowercase ones (`location`, `self`) are
+    // host names that variables take too.
+    if name.starts_with(|c: char| c.is_ascii_uppercase())
+        && crate::ir::expr::display::is_builtin_global(name)
+    {
         return true;
     }
 
@@ -269,30 +276,38 @@ pub fn is_generic_name(name: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn hint(name: &str) -> Option<ParamHint> {
+        Some(ParamHint::new(name, ParamSource::CallArg))
+    }
+
     #[test]
     fn test_vote_on_names_basic() {
         let sites = vec![
-            vec![Some("email".into()), Some("password".into())],
-            vec![Some("email".into()), Some("pass".into())],
+            vec![hint("email"), hint("password")],
+            vec![hint("email"), hint("pass")],
         ];
-        let result = vote_on_names(sites);
+        let result = vote_on_names(&sites);
         assert_eq!(result.len(), 2);
-        assert_eq!(result[0], Some("email".to_string()));
+        assert_eq!(result[0], hint("email"));
         // "password" and "pass" each appear once, either is acceptable
         assert!(result[1].is_some());
     }
 
     #[test]
     fn test_vote_on_names_ignores_generic() {
-        let sites = vec![vec![Some("arg0".into())], vec![Some("email".into())]];
-        let result = vote_on_names(sites);
-        assert_eq!(result[0], Some("email".to_string()));
+        let sites = vec![vec![hint("arg0")], vec![hint("email")]];
+        let result = vote_on_names(&sites);
+        // One caller's word: it goes down, not back up.
+        assert_eq!(
+            result[0],
+            Some(ParamHint::new("email", ParamSource::CallArg).passed_down())
+        );
     }
 
     #[test]
     fn test_vote_on_names_empty() {
-        let sites: Vec<Vec<Option<String>>> = vec![];
-        let result = vote_on_names(sites);
+        let sites: Vec<HintSite> = vec![];
+        let result = vote_on_names(&sites);
         assert!(result.is_empty());
     }
 

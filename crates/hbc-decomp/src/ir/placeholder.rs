@@ -81,6 +81,21 @@ pub fn is_counter_slot(name: &str) -> bool {
     name.strip_prefix('c').and_then(digits).is_some()
 }
 
+// The variable of a recovered `for...of` (`item`) or `for...in` (`key`) whose
+// value nothing named: the word and the register that held it.
+pub fn loop_var(word: &str, reg: u32) -> String {
+    format!("{word}{reg}")
+}
+
+// A name `loop_var` made, also with a copy's suffix. Registers are numbered
+// from 10000 by SSA (`transforms/ssa.rs`), so `item2` or `key1` is not one.
+pub fn is_loop_var(name: &str) -> bool {
+    ["item", "key"]
+        .iter()
+        .filter_map(|word| name.strip_prefix(word))
+        .any(|reg| reg.len() >= 5 && digits(reg).is_some())
+}
+
 // A placeholder that names a slot: `closure_*` in any well-formed spelling, or
 // `c{slot}`.
 pub fn is_slot_placeholder(name: &str) -> bool {
@@ -116,6 +131,8 @@ mod tests {
             assert_eq!(parse(bad), None, "{bad}");
         }
         assert!(is_counter_slot("c12") && !is_counter_slot("c") && !is_counter_slot("cx1"));
+        assert!(is_loop_var("item10010") && is_loop_var("key10003"));
+        assert!(!is_loop_var("item") && !is_loop_var("item2") && !is_loop_var("key1"));
         assert!(is_slot_placeholder("closure_3$2") && is_slot_placeholder("c0"));
     }
 }

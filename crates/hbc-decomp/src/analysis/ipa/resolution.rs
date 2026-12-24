@@ -168,58 +168,6 @@ pub(super) fn extract_name_from_callee(callee: &Expression) -> Option<String> {
     None
 }
 
-// Extract the object name from a method call like `user.getName()` -> "user"
-// We skip this heuristic for array/string transformation methods where the object name
-// doesn't represent what the result actually is.
-pub(super) fn extract_object_name_from_method_call(callee: &Expression) -> Option<String> {
-    if let Expression::Member {
-        object, property, ..
-    } = callee
-    {
-        // Skip transformation methods - the object name doesn't describe the result
-        let method_name = match property {
-            PropertyKey::String(s) | PropertyKey::Ident(s) => Some(s.as_str()),
-            _ => None,
-        };
-
-        if let Some(method) = method_name {
-            if crate::constants::is_transformation_method(method) {
-                return None;
-            }
-        }
-
-        if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) =
-            object.as_ref()
-        {
-            // Filter out generic names
-            if !super::inference::is_generic_name(name) {
-                return Some(name.name.clone());
-            }
-        }
-    }
-    None
-}
-
-// Like `extract_object_name_from_method_call`, but for naming a PARAMETER from a
-// call-site argument rather than a result. When an argument is `X.method(...)`
-//, including transformation methods such as `tokens.join("")`, the parameter
-// it feeds is reasonably named after `X`, the real source variable. Unlike the
-// result case, the transformation method is NOT skipped (the argument value
-// genuinely derives from `X`); generic object names are still rejected so we
-// only ever propagate a meaningful, source-derived identifier.
-pub(super) fn extract_method_object_name(callee: &Expression) -> Option<String> {
-    if let Expression::Member { object, .. } = callee {
-        if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) =
-            object.as_ref()
-        {
-            if !super::inference::is_generic_name(name) {
-                return Some(name.name.clone());
-            }
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

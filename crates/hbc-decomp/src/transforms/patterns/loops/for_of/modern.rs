@@ -194,7 +194,7 @@ fn try_match_for_of(stmts: &[Statement]) -> Option<(usize, Vec<Statement>)> {
     // exit called `.return()` on an undeclared `iter`.
     strip_iterator_closes(&mut loop_body, &iter_aliases);
     // Rename the value register to a named loop variable.
-    let var_name = format!("item{val_reg}");
+    let var_name = crate::ir::placeholder::loop_var("item", val_reg);
     let mut map = BTreeMap::new();
     map.insert(val_reg, var_name.clone());
     loop_body = rename_registers(loop_body, &map);

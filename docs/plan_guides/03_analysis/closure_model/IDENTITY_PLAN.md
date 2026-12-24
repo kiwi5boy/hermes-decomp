@@ -240,6 +240,10 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   must not rise on any bundle.
 - **A4c — locals named by the allocator.** Needs every local reference at codegen to carry an
   identity (5c's exit), else the allocator falls back to the spelling. Measure first in A4a.
+  **Parameters are included:** step 4 of BINDING_MODEL.md prints `arg<i>` where a parameter's name
+  clashes with another variable; the allocator takes the next candidate or renames the other.
+  Names dropped for weak evidence (§9 there) stay candidates at the lowest rank, used only when
+  nothing better exists.
 - **A4d — declarations by identity** (also retires `shared_parents`, A2d's representative parent,
   and the self-creating exception). Writes counted per identity decide `let`/`const` and where;
   `copy_writes` / `relax_written_consts`, `extra_writes_from_nested_bodies`,
