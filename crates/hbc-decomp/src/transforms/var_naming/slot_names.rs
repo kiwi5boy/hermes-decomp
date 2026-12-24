@@ -243,8 +243,10 @@ pub fn sanitize_slot_names(
     params: &BTreeMap<u32, Vec<Option<String>>>,
 ) -> usize {
     use crate::analysis::closure::rename::names_in_bodies;
+    use crate::pipeline::timing;
     use crate::util::sanitize_identifier;
     use std::collections::{BTreeSet, HashSet};
+    let tt = timing::start("sanitize/ wanted");
     let mut wanted: BTreeMap<SlotRef, (String, BTreeSet<u32>)> = BTreeMap::new();
     for (&fid, stmts) in all_ir.iter() {
         for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
@@ -258,6 +260,8 @@ pub fn sanitize_slot_names(
             }
         }
     }
+    tt.end();
+    let tt = timing::start("sanitize/ taken");
     // Each slot's candidates, in order: the printable form, then numbered.
     let mut pending: Vec<(SlotRef, String, HashSet<String>, u32)> = wanted
         .into_iter()
@@ -270,7 +274,11 @@ pub fn sanitize_slot_names(
             (slot, sanitize_identifier(&name), taken, 1)
         })
         .collect();
+    tt.end();
+    log::debug!(target: "timing", "sanitize: {} slots wanted", pending.len());
     let mut done = 0;
+    let tt = timing::start("sanitize/ rename slots");
+    crate::analysis::closure::rename::take_times();
     for _ in 0..8 {
         if pending.is_empty() {
             break;
@@ -301,6 +309,15 @@ pub fn sanitize_slot_names(
         let refused: BTreeSet<SlotRef> = out.refused.iter().map(|(s, _)| *s).collect();
         pending.retain(|(s, ..)| refused.contains(s));
     }
+    tt.end();
+    let [build, taken, walk, other, declared, shadow] =
+        crate::analysis::closure::rename::take_times();
+    timing::record("sanitize/ rename slots: index", build);
+    timing::record("sanitize/ rename slots: taken_at", taken);
+    timing::record("sanitize/ rename slots: body walks", walk);
+    timing::record("sanitize/ rename slots: taken_at other/param", other);
+    timing::record("sanitize/ rename slots: taken_at declared", declared);
+    timing::record("sanitize/ rename slots: taken_at shadow", shadow);
     log::debug!(
         target: "slots",
         "slot names made printable: {done}, left {}",
