@@ -2037,8 +2037,10 @@ pub fn rewrite(
             slot,
             &alias,
             entry_to,
-            catch_head,
-            &catch_fronts,
+            &CatchStart {
+                head: catch_head,
+                fronts: catch_fronts,
+            },
             shape,
         )?;
     }
@@ -2051,6 +2053,13 @@ pub fn rewrite(
     Ok(skipped)
 }
 
+// What a `catch` runs before its own code: `head` in all of them, and what the
+// machine hoisted in front of the block at each label.
+struct CatchStart {
+    head: Vec<Statement>,
+    fronts: BTreeMap<i32, Vec<Statement>>,
+}
+
 // Hand the structurer the source's `try`s as ordinary handlers (G3). The try state
 // says which `try` each statement is in, so a block is split at each store of it,
 // the store goes, and each state's blocks are that `try`'s protected range, with
@@ -2061,8 +2070,7 @@ fn recover_tries(
     slot: Slot,
     alias: &HashMap<u32, Src>,
     entry_to: BlockId,
-    catch_head: Vec<Statement>,
-    catch_fronts: &BTreeMap<i32, Vec<Statement>>,
+    catch_start: &CatchStart,
     shape: Shape,
 ) -> Result<Vec<Vec<Statement>>, &'static str> {
     const NESTING: &str = "a try in the source: regions do not nest";
@@ -2137,9 +2145,9 @@ fn recover_tries(
         let restored = restored.ok_or("a try in the source: a catch keeps its state")?;
         let head = cfg.create_block();
         if let Some(b) = cfg.get_mut(head) {
-            b.statements = catch_head.clone();
+            b.statements = catch_start.head.clone();
             b.statements
-                .extend(catch_fronts.get(&label).cloned().unwrap_or_default());
+                .extend(catch_start.fronts.get(&label).cloned().unwrap_or_default());
             b.terminator = Terminator::Jump(entry);
         }
         forced.insert(head, restored);

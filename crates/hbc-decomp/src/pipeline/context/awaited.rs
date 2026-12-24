@@ -35,7 +35,7 @@ pub(super) fn awaited_machines(
         };
         if generator_wrapper_target(body) == Some(machine) {
             wrappers.insert(wrapper, machine);
-        } else if handed_over(body, machine).is_some_and(|d| d.iter().all(|c| spawns(c))) {
+        } else if handed_over(body, machine).is_some_and(|d| d.iter().all(spawns)) {
             awaited.insert(machine);
         }
     }
