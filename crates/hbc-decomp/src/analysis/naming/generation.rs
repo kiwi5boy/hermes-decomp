@@ -1,5 +1,5 @@
 use super::registers::{RegisterInfo, RegisterRole};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub(crate) fn infer_type_from_properties(props: &HashSet<String>) -> Option<&'static str> {
     // Property signatures ranked by specificity (most specific first).
@@ -98,6 +98,18 @@ fn semantic_ident(prop: &str) -> Option<String> {
 const MIN_USES_FOR_METHOD_NAME: usize = 2;
 
 pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> String {
+    generate_name_from(info, used_names, &mut HashMap::new())
+}
+
+// `generate_name` for a caller naming many registers against one growing
+// `used_names`: `next` remembers, per base, the suffix the last search ended
+// on. Every lower suffix was taken then and `used_names` only grows, so the
+// search can start there and still find the smallest free one.
+pub fn generate_name_from(
+    info: &RegisterInfo,
+    used_names: &mut HashSet<String>,
+    next: &mut HashMap<String, u32>,
+) -> String {
     // Priority: destructuring key name (e.g., { email: r10001 } → "email")
     if let Some(key) = &info.destructuring_key {
         if !key.is_empty() && crate::util::is_valid_identifier(key) {
@@ -108,7 +120,7 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
             } else {
                 key.clone()
             };
-            return make_unique(base, used_names);
+            return make_unique(base, used_names, next);
         }
     }
 
@@ -116,11 +128,11 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
         RegisterRole::Array => "arr",
         RegisterRole::Object => {
             if let Some(type_name) = infer_type_from_properties(&info.accessed_props) {
-                return make_unique(type_name.to_string(), used_names);
+                return make_unique(type_name.to_string(), used_names, next);
             }
             if info.use_count >= MIN_USES_FOR_METHOD_NAME {
                 if let Some(type_name) = infer_name_from_methods(&info.called_methods) {
-                    return make_unique(type_name.to_string(), used_names);
+                    return make_unique(type_name.to_string(), used_names, next);
                 }
             }
             "obj"
@@ -129,7 +141,7 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
             // A named function value (Babel/Metro helper like `_typeof`) keeps its
             // own name instead of the generic "fn".
             if let Some(fname) = &info.function_name {
-                return make_unique(fname.clone(), used_names);
+                return make_unique(fname.clone(), used_names, next);
             }
             "fn"
         }
@@ -144,7 +156,7 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
         RegisterRole::Unknown => {
             if let Some(prop) = &info.from_property {
                 if let Some(base) = semantic_ident(prop) {
-                    return make_unique(base, used_names);
+                    return make_unique(base, used_names, next);
                 }
             }
             let method_name = if info.use_count >= MIN_USES_FOR_METHOD_NAME {
@@ -155,9 +167,9 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
             if info.accessed_props.contains("length") && info.called_methods.contains("push") {
                 "arr"
             } else if let Some(type_name) = infer_type_from_properties(&info.accessed_props) {
-                return make_unique(type_name.to_string(), used_names);
+                return make_unique(type_name.to_string(), used_names, next);
             } else if let Some(type_name) = method_name {
-                return make_unique(type_name.to_string(), used_names);
+                return make_unique(type_name.to_string(), used_names, next);
             } else if !info.called_methods.is_empty() {
                 "obj"
             } else {
@@ -166,10 +178,14 @@ pub fn generate_name(info: &RegisterInfo, used_names: &mut HashSet<String>) -> S
         }
     };
 
-    make_unique(base.to_string(), used_names)
+    make_unique(base.to_string(), used_names, next)
 }
 
-fn make_unique(base: String, used: &mut HashSet<String>) -> String {
+fn make_unique(
+    base: String,
+    used: &mut HashSet<String>,
+    next: &mut HashMap<String, u32>,
+) -> String {
     if !used.contains(&base) {
         used.insert(base.clone());
         return base;
@@ -180,11 +196,12 @@ fn make_unique(base: String, used: &mut HashSet<String>) -> String {
     // than a fixed handful of suffixes. A previous `2..100` cap fell back to the
     // bare `base` once exhausted, so distinct live arrays collapsed to one name and
     // produced self-referential garbage like `items[3] = items`.
-    let mut i = 2u32;
+    let mut i = next.get(&base).copied().unwrap_or(2);
     loop {
         let name = format!("{base}{i}");
         if !used.contains(&name) {
             used.insert(name.clone());
+            next.insert(base, i + 1);
             return name;
         }
         i += 1;
