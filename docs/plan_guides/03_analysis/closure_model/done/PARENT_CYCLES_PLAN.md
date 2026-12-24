@@ -3,8 +3,8 @@
 Status: **done, merged at `89eb505` (2026-12-24, `wip/parent-cycles2`).** §8 and §8.1: the
 cycle break on BINDING_MODEL.md step 3, B2 calling a guarded whole-body copy by name, and the
 retry printed at its site naming its own slots apart from its captures. `inlined_retry_stall`
-and `inlined_retry_load` pass; no bundle gains an undeclared name. One older bug found here is
-open (end of §8.1).
+and `inlined_retry_load` pass; no bundle gains an undeclared name. One older bug found here
+was fixed after it (end of §8.1).
 
 > Compacted 2026-12-24. The full text (the first attempt's evidence, five-form `handleUpload`
 > experiments, per-module name lists) is in git at `f7a701d`:
@@ -115,7 +115,15 @@ New copies called: `handleEntries` in each bundle (a named call) and CoachRX's
 `shopify_PlayerTs3`; totals also grow by guarded copies B2 still refuses (`callbackWrapper`,
 0/18 and 0/21). Per-name lists lowered in `a76a86e`.
 
-**Open (found here, predates the branch):** when B2 calls an original whose copy hermesc began
-before the guard, a statement of the copy can stay before the call
-(`map.delete(e.url); handle2(false, e)`, the delete runs twice). On `wip/b2-double-delete`
-(STATUS.md).
+**Effects run twice (found here, predates the branch; fixed on `wip/b2-double-delete`).**
+`find_slice_on` steps over a statement that touches no slot of the scope and feeds nothing, in
+the original as in its copy. The two matched, the call ran the statement again, and the copy's
+stayed in front of it (`map.delete(e.url); handle2(false, e)`). `with_stepped_effects` now brings
+the original's stepped-over statements into its slice, with their feeders, when running them again
+repeats an effect; a copy is compared with its own brought in, so they go with the call, or differ
+and the copy stays. What repeats (`repeats_effect`): a dropped call or `new`, a store through a
+member, a store into a scope that outlives the call (`n = n + 1`), `delete`, `throw`. What does
+not: a statement that only computes a local, or fills a scope the function builds afresh on each
+call (Discord's `defaultCommandBucketing`, module 11746, whose copy read an undeclared
+`closure_0_2` while such stores counted). A getter or an effectful call behind a kept result is
+still not seen. Fixtures `inlined_effect_between`, `inlined_store_between`; sample Discord 11746.

@@ -14,7 +14,8 @@
 Status: **D0, D1, D2, D3 and D3.1 landed (2026-10-25).** Every root cause below comes
 from an investigation run on 2026-10-23 against main at 330e329 (outputs `k4e3`). Each was
 reproduced on a fixture or a bundle output. File:line references are as of that commit; check
-them again when implementing. Results are in §5 (D0, D1), §6 (D2), §7 (D3), §8 (D3.1) and §9 (D3.1, slot naming).
+them again when implementing. Results are in §5 (D0, D1), §6 (D2), §7 (D3), §8 (D3.1), §9 (D3.1, slot naming) and
+§10 (static privates, `super` in literals, folded constructors; 2026-12-24).
 
 ---
 
@@ -531,7 +532,34 @@ reads (most of I2), and undefined `tmp` stores in raw machines.
   wrapper declares one of its own slots under its parameter's name.
 - Ceilings: Equinox I1 875, I2 409, I3 7; CoachRx 704, 271, 7.
 
-## 10. A function expression's own name hiding a variable
+## 10. Static privates, `super` in literals, folded constructors
+
+**[measured]** 2026-12-24, `4cc8587`, against the `f7a701d` snapshot. Three `other:` fixtures
+come off KNOWN on v98 and v99: `lang_class_private`, `lang_object_literals`, `class_super`.
+
+- **Static private members go back into the class** (`codegen/class_statics.rs`). Hermes writes
+  them on the class right after it, where `C.#made = 0` is a syntax error. In the run right after
+  a class, the first write of a name is its declaration (`static #made = 0;`, or `static #C;` for
+  the static brand) and a later one a static block. A value whose meaning would change inside the
+  class (`this`, `super`, `await`, a function, ...) ends the run.
+- **A stored private name does not print.** `_C2 = _C` in an environment slot, or a local nothing
+  reads, is bookkeeping. A local still read stays: dropping those too gave CoachRX 233 43 new
+  undeclared names.
+- **`Object.create(P)` plus defines folds to `{ __proto__: P, ... }`**
+  (`codegen/proto_literal.rs`) when one of them is a method reading `super`, up to the last such
+  method. A method of `X` reads `Object.getPrototypeOf(X)`. That read is required, because an arrow
+  in a literal (`{ ask: () => super.who() }`) has the enclosing method's `super` and must stay an
+  arrow. Fixture `lang_super_home` (new) has both.
+- **The inlined-constructor matcher folds arithmetic** (`inlined_new.rs`). hermesc turns
+  `this.#scale = a * 10` into `40` at `new Own(4)`. The matcher evaluates `+ - * /` over constants
+  and parameters already bound, so `a` has to be bound elsewhere first (here by `super(a, 1)`). A
+  base class whose argument is only seen folded still does not match.
+- **Bundles.** CoachRX 230, Expensify and Equinox are byte-identical. CoachRX 233 and Discord lose
+  one line each, a dead local holding a private name (`const tmp = _QueriesObserver;`,
+  `let tmp3 = _r;`). None of the five bundles gains a `static #` member, a `__proto__` literal or
+  a restored `new`, so those three rest on the fixtures alone.
+
+## 11. A function expression's own name hiding a variable
 
 `function keys(o) { return keys(o); }`: inside a named function expression the name binds to the
 function itself. The name is the bytecode's; the variable the body reads was named by the
