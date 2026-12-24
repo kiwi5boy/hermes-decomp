@@ -22,7 +22,7 @@
 
 use super::inlined_slices::{
     binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
-    is_loop, key, reads_of, region, region_on, scopes_per_creator, whole_slice_on,
+    is_loop, key, reads_of, region, region_on, scopes_per_creator, scopes_written, whole_slice_on,
     with_stepped_effects, writes_of, Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
@@ -559,7 +559,9 @@ struct Original {
     outer_writes: BTreeSet<String>,
     // Its slice took in effects `find_slice_on` stepped over
     // (`with_stepped_effects`): a copy is compared with them taken in too.
-    stepped_effects: bool,
+    // Holds the scopes that outlive a call and that its body writes: the
+    // same scopes in a copy, whose own fresh scopes are its caller's.
+    stepped_effects: Option<BTreeSet<u32>>,
 }
 
 // Every function created, with how often and the creation expression.
@@ -650,7 +652,8 @@ fn original_for(
     } else {
         find_slice_on(body, owner, &Creations::any(fns))?
     };
-    let (slice, stepped_effects) = match with_stepped_effects(&slice, owner) {
+    let escapes = |scope: u32| ctx.scope_function(scope) != o;
+    let (slice, stepped_effects) = match with_stepped_effects(&slice, owner, &escapes) {
         Some(s) => {
             if log::log_enabled!(target: "planb", log::Level::Trace) {
                 for (i, st) in s.stmts.iter().enumerate() {
@@ -659,9 +662,10 @@ fn original_for(
                     }
                 }
             }
-            (s, true)
+            let outer = scopes_written(body).into_iter().filter(|&w| escapes(w));
+            (s, Some(outer.collect()))
         }
-        None => (slice, false),
+        None => (slice, None),
     };
     // Its result is its last statement's whole value, which its `return`
     // returns; or it returns nothing of the slice's.
@@ -1325,9 +1329,11 @@ fn plan_copy_in(
     };
     // The original runs the effects its slice stepped over; its copy must
     // have them, and they go with it.
-    let slice = match orig.stepped_effects {
-        true => with_stepped_effects(&slice, owner).unwrap_or(slice),
-        false => slice,
+    let slice = match &orig.stepped_effects {
+        Some(outer) => {
+            with_stepped_effects(&slice, owner, &|w| outer.contains(&w)).unwrap_or(slice)
+        }
+        None => slice,
     };
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),

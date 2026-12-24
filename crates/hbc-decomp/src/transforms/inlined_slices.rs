@@ -1130,28 +1130,29 @@ pub(crate) fn find_slice_on<'a>(
 }
 
 // Whether running a statement a second time repeats an effect: a call or
-// `new` whose result is dropped, a store through a member or into another
-// scope's variable, `delete`, a `throw` (hermesc's call guard). A statement
-// that only computes a local (`parts = arg0.split(" ")`, `obj =
-// importDefault(584)`) is taken not to: a getter or a call there could still
-// have one, but nothing tells such a call from a pure one, and refusing them
-// all loses calls whose copies only recompute a value.
-fn repeats_effect(s: &Statement) -> bool {
+// `new` whose result is dropped, a store through a member, a store into a
+// scope that outlives the call (`escapes`, by scope id), `delete`, a `throw`
+// (hermesc's call guard). A statement that only computes a local (`parts =
+// arg0.split(" ")`, `obj = importDefault(584)`), or fills a scope the
+// function builds afresh on each call (`closure_1 = substr.join(" ")` in
+// Discord's `defaultCommandBucketing`), is taken not to: a getter or a call
+// there could still have one, but nothing tells such a call from a pure one,
+// and refusing them all loses calls whose copies only recompute a value.
+fn repeats_effect(s: &Statement, escapes: &dyn Fn(u32) -> bool) -> bool {
     match s {
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(v)),
             ..
         }
-        | Statement::Let { name: v, .. }
-            if v.slot.is_none() =>
-        {
-            false
-        }
+        | Statement::Let { name: v, .. } => v.slot.is_some_and(|r| escapes(r.owner)),
         Statement::If {
             then_body,
             else_body,
             ..
-        } => then_body.iter().chain(else_body).any(repeats_effect),
+        } => then_body
+            .iter()
+            .chain(else_body)
+            .any(|s| repeats_effect(s, escapes)),
         _ => has_effect(s),
     }
 }
@@ -1164,12 +1165,16 @@ fn repeats_effect(s: &Statement) -> bool {
 // the function is called, so its copies must have it too and lose it with the
 // call. The roles are worked out again, so an input or a caller-frame read
 // the effect brings in counts.
-pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<Slice<'a>> {
+pub(crate) fn with_stepped_effects<'a>(
+    slice: &Slice<'a>,
+    owner: u32,
+    escapes: &dyn Fn(u32) -> bool,
+) -> Option<Slice<'a>> {
     let stretch = slice.stmts;
     if !stretch
         .iter()
         .zip(&slice.roles)
-        .any(|(s, r)| *r == Part::SteppedOver && repeats_effect(s))
+        .any(|(s, r)| *r == Part::SteppedOver && repeats_effect(s, escapes))
     {
         return None;
     }
@@ -1177,7 +1182,7 @@ pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<
     let mut needed: HashSet<String> = HashSet::new();
     for i in (0..stretch.len()).rev() {
         if roles[i] == Part::SteppedOver {
-            if repeats_effect(&stretch[i]) {
+            if repeats_effect(&stretch[i], escapes) {
                 roles[i] = Part::Direct;
             } else if writes_of(&stretch[i]).iter().any(|n| needed.contains(n)) {
                 roles[i] = Part::Feeding;
@@ -1203,6 +1208,24 @@ pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<
         caller_frame: slice.caller_frame || r.caller_frame,
         whole: slice.whole,
     })
+}
+
+// The scopes the statements assign a slot of, closures' bodies apart.
+pub(crate) fn scopes_written(stmts: &[Statement]) -> BTreeSet<u32> {
+    struct W(BTreeSet<u32>);
+    impl<'a> Visitor<'a> for W {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.extend(v.slot.map(|r| r.owner));
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(BTreeSet::new());
+    for s in stmts {
+        w.visit_statement(s);
+    }
+    w.0
 }
 
 // The slice of a copy of a function's whole body (B2's named calls,
