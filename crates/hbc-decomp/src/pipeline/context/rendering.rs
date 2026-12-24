@@ -480,7 +480,7 @@ impl PipelineContext {
     // to a slot this function does not own is the capture; the parameter's
     // own references carry its parameter identity. A local of the body named
     // since is the same clash (`pendingLanes = root.pendingLanes` beside the
-    // parameter `pendingLanes`): `params_held_by_locals`. Only a slot of an
+    // parameter `pendingLanes`): `params_held_by_locals`, `params_held_by_slots`. Only a slot of an
     // enclosing function counts: a nested function's own slot under the name
     // is bound there and hides nothing. The parameter takes
     // `arg<i>` then, its references renamed by that identity. A slot of the
@@ -531,7 +531,8 @@ impl PipelineContext {
                 stack.extend(kids.iter().copied());
             }
         }
-        let locals = params_held_by_locals(func_id, params, stmts);
+        let mut locals = params_held_by_locals(func_id, params, stmts);
+        locals.extend(params_held_by_slots(func_id, params, stmts));
         let clashing: Vec<usize> = (0..params.len())
             .filter(|&i| captures.contains(&params[i]) || locals.contains(&i))
             .collect();
@@ -2248,11 +2249,72 @@ mod retain_read_slots_tests {
     }
 }
 
+// The parameters whose name a slot of this function holds that is another
+// variable: the body writes it before, or without, storing the parameter in it
+// at the top level (css-tree's `walk(root, options)`: `let enter = noop; if
+// (typeof options === "function") enter = options`, both named `fn`). A slot
+// whose first write is the parameter is its copy; one the body never writes was
+// filled by a store that is gone, and is left.
+fn params_held_by_slots(func_id: u32, params: &[String], body: &[Statement]) -> HashSet<usize> {
+    use crate::ir::{AssignTarget, Binding, Expression, LocalRef, Value, Var, Visitor};
+    struct Writes<'a>(Vec<&'a Var>);
+    impl<'a> Visitor<'a> for Writes<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, value, .. } = s {
+                if !matches!(
+                    value,
+                    Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+                ) {
+                    self.0.push(name);
+                }
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.push(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut held = HashSet::new();
+    let mut seen = HashSet::new();
+    for s in body {
+        let (target, value) = match s {
+            Statement::Let { name, value, .. } => (Some(name), Some(value)),
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            } => (Some(v), Some(value)),
+            _ => (None, None),
+        };
+        let mut w = Writes(Vec::new());
+        w.visit_statement(s);
+        for v in w.0 {
+            let Some(slot) = v.slot.filter(|r| r.owner == func_id) else {
+                continue;
+            };
+            let Some(i) = params.iter().position(|p| *p == v.name) else {
+                continue;
+            };
+            if !seen.insert((slot, i)) {
+                continue;
+            }
+            let fill = target.is_some_and(|t| t.slot == Some(slot))
+                && matches!(value, Some(Expression::Value(Value::Binding(Binding::Variable(from))))
+                    if from.slot.is_none() && from.local == Some(LocalRef::param(func_id, i as u32)));
+            if !fill {
+                held.insert(i);
+            }
+        }
+    }
+    held
+}
+
 // The parameters whose name another local of `body` holds, unless the local is
 // stored straight from the parameter, which makes it its copy. W11f asks the
 // same before the transforms name the last locals; here every name is final and
-// each parameter read carries its identity. A slot under the name is not asked
-// about: the store that filled it from the parameter may be gone already.
+// each parameter read carries its identity. Slots of the function are `params_held_by_slots`.
 fn params_held_by_locals(func_id: u32, params: &[String], body: &[Statement]) -> HashSet<usize> {
     use crate::ir::{AssignTarget, Binding, Expression, Identity, LocalRef, Value, Var, Visitor};
     struct Held<'p> {
@@ -2329,6 +2391,60 @@ fn params_held_by_locals(func_id: u32, params: &[String], body: &[Statement]) ->
         .difference(&held.copies)
         .map(|&(i, _)| i)
         .collect()
+}
+
+#[cfg(test)]
+mod params_held_by_slots_tests {
+    use super::params_held_by_slots;
+    use crate::ir::{
+        AssignTarget, Binding, Constant, Expression, LocalRef, SlotRef, Statement, Value, Var,
+    };
+    use std::collections::HashSet;
+
+    const F: u32 = 7;
+
+    fn param(name: &str) -> Expression {
+        let mut v = Var::from(name);
+        v.local = Some(LocalRef::param(F, 1));
+        Expression::Value(Value::Binding(Binding::Variable(v)))
+    }
+
+    fn store(name: &str, value: Expression) -> Statement {
+        let mut v = Var::from(name);
+        v.slot = Some(SlotRef { owner: F, slot: 2 });
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        }
+    }
+
+    fn held(body: &[Statement]) -> HashSet<usize> {
+        params_held_by_slots(F, &["root".to_string(), "fn".to_string()], body)
+    }
+
+    fn other() -> Expression {
+        Expression::Value(Value::Constant(Constant::Null))
+    }
+
+    #[test]
+    fn a_slot_written_before_the_parameter_reaches_it_is_another_variable() {
+        // `enter = noop; if (…) enter = options`
+        let fill = Statement::If {
+            condition: other(),
+            then_body: vec![store("fn", param("fn"))],
+            else_body: vec![],
+        };
+        assert_eq!(held(&[store("fn", other()), fill]), HashSet::from([1]));
+        // `ref = useRef(null)`, never the parameter.
+        assert_eq!(held(&[store("fn", other())]), HashSet::from([1]));
+    }
+
+    #[test]
+    fn a_slot_filled_from_the_parameter_first_is_its_copy() {
+        let body = [store("fn", param("fn")), store("fn", other())];
+        assert!(held(&body).is_empty());
+        assert!(held(&[]).is_empty());
+    }
 }
 
 #[cfg(test)]

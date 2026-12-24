@@ -18,3 +18,5 @@ expensify-9.5.14-3	425	flushValue (B2 exit)
 expensify-9.5.14-3	970	onTTFB (PARENT_CYCLES_PLAN.md)
 expensify-9.5.14-3	989	TTFBThresholds, onTTFB's other module
 discord-350.8	11746	defaultCommandBucketing: a fresh scope stepped over is no effect (PARENT_CYCLES_PLAN.md §8.1)
+discord-350.8	6057	GuildScheduledEventStore: a map callback's item inside a forEach callback's item, one shared body (BINDING_MODEL.md §9)
+expensify-9.5.14-3	8450	css-tree walk: enter is not the parameter options (BINDING_MODEL.md §9)
