@@ -161,6 +161,7 @@ pub static OTHER_IDENTITY_FILLS: std::sync::atomic::AtomicUsize =
 
 // The per-function stage now running on this thread.
 pub fn stage(name: &'static str) {
+    crate::pipeline::timing::stage_mark(name);
     if on() {
         STAGE.with(|s| s.set(Some(name)));
     }

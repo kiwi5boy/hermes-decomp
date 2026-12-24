@@ -94,6 +94,109 @@ pub(crate) fn each<T>(
     out
 }
 
+// Record one function's time under `pass`, measured by the caller, when
+// `timing=trace` is on (for passes whose per-function work isn't one closure).
+pub(crate) fn note(pass: &'static str, id: u32, statements: usize, took: Duration) {
+    if !per_function() {
+        return;
+    }
+    if let Ok(mut fns) = FUNCTIONS.lock() {
+        fns.push((pass, id, statements, took));
+    }
+}
+
+// Per-stage time inside `generate_ir`, for `timing=trace`: each stage label
+// (`identity_guard::stage`) charges the time since the previous label to that
+// label, per function. `stage_end` closes the last one.
+thread_local! {
+    static IR_STAGE: std::cell::Cell<Option<(u32, &'static str, Instant)>> =
+        const { std::cell::Cell::new(None) };
+}
+static IR_STAGES: Mutex<Vec<(u32, &'static str, Duration)>> = Mutex::new(Vec::new());
+
+fn charge(now: Instant) {
+    if let Some((id, name, at)) = IR_STAGE.with(std::cell::Cell::take) {
+        let took = now - at;
+        if let Ok(mut stages) = IR_STAGES.lock() {
+            stages.push((id, name, took));
+        }
+    }
+}
+
+pub(crate) fn stage_begin(id: u32) {
+    if !per_function() {
+        return;
+    }
+    let now = Instant::now();
+    charge(now);
+    IR_STAGE.with(|s| s.set(Some((id, "F0 setup", now))));
+}
+
+pub(crate) fn stage_mark(name: &'static str) {
+    if !per_function() {
+        return;
+    }
+    let now = Instant::now();
+    let id = IR_STAGE.with(|s| s.get().map(|(id, ..)| id));
+    let Some(id) = id else {
+        return;
+    };
+    charge(now);
+    IR_STAGE.with(|s| s.set(Some((id, name, now))));
+}
+
+pub(crate) fn stage_end() {
+    if !per_function() {
+        return;
+    }
+    charge(Instant::now());
+}
+
+// The stage sums over every function, and the stages of the slowest functions.
+pub(crate) fn stage_report(file: &BytecodeFile) {
+    if !per_function() {
+        return;
+    }
+    let Ok(mut stages) = IR_STAGES.lock() else {
+        return;
+    };
+    let mut sums: std::collections::BTreeMap<&'static str, Duration> = Default::default();
+    let mut per_fn: std::collections::HashMap<u32, Duration> = Default::default();
+    for (id, name, d) in stages.iter() {
+        *sums.entry(name).or_default() += *d;
+        *per_fn.entry(*id).or_default() += *d;
+    }
+    let mut sorted: Vec<_> = sums.into_iter().collect();
+    sorted.sort_by_key(|a| std::cmp::Reverse(a.1));
+    log::trace!(target: TARGET, "[timing] IR generation stages, summed over functions:");
+    for (name, d) in &sorted {
+        log::trace!(target: TARGET, "[timing]   {:>9.3}s  {name}", d.as_secs_f64());
+    }
+    let mut fns: Vec<_> = per_fn.into_iter().collect();
+    fns.sort_by_key(|a| std::cmp::Reverse(a.1));
+    for (id, total) in fns.iter().take(8) {
+        let mut of: std::collections::BTreeMap<&'static str, Duration> = Default::default();
+        for (_, name, d) in stages.iter().filter(|(i, ..)| i == id) {
+            *of.entry(name).or_default() += *d;
+        }
+        let mut of: Vec<_> = of.into_iter().collect();
+        of.sort_by_key(|a| std::cmp::Reverse(a.1));
+        let parts: Vec<String> = of
+            .iter()
+            .take(6)
+            .map(|(n, d)| format!("{n} {:.0}ms", d.as_secs_f64() * 1000.0))
+            .collect();
+        log::trace!(
+            target: TARGET,
+            "[timing]   F{id:<7} {:<28} {:>9.1}ms: {}",
+            super::get_function_name(file, *id),
+            total.as_secs_f64() * 1000.0,
+            parts.join(", ")
+        );
+    }
+    stages.clear();
+}
+
 // The 20 slowest functions of each pass `each` recorded, then forget them.
 pub(crate) fn top(file: &BytecodeFile) {
     if !per_function() {

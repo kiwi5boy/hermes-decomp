@@ -30,9 +30,12 @@ pub fn eliminate_dead_stores(stmts: Vec<Statement>) -> Vec<Statement> {
 }
 
 pub fn optimize_statements(stmts: Vec<Statement>) -> Vec<Statement> {
+    crate::pipeline::timing::stage_mark("F6/ invert");
     let stmts = invert_empty_ifs(stmts);
+    crate::pipeline::timing::stage_mark("F6/ ternaries");
     let stmts = detect_ternaries(stmts);
+    crate::pipeline::timing::stage_mark("F6/ dead assignments");
     let stmts = remove_dead_assignments(stmts);
-
+    crate::pipeline::timing::stage_mark("F6/ merge returns");
     merge_sequential_returns(stmts)
 }

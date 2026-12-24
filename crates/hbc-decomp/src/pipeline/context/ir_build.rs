@@ -49,19 +49,43 @@ impl PipelineContext {
     ) -> BTreeMap<u32, Vec<Statement>> {
         use rayon::prelude::*;
 
+        use crate::pipeline::timing;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::time::{Duration, Instant};
+
+        // Summed over threads, per step, when `timing=debug` is on.
+        let timed = timing::enabled();
+        let steps: [AtomicU64; 4] = Default::default();
+        let lap = |at: &mut Instant, step: usize| {
+            if timed {
+                let now = Instant::now();
+                steps[step].fetch_add((now - *at).as_nanos() as u64, Ordering::Relaxed);
+                *at = now;
+            }
+        };
+
         let t = std::time::Instant::now();
         let named_irs: Vec<Option<(u32, Vec<Statement>)>> = {
             let ctx_ref = closure_ctx.as_ref();
             (0..file.header.function_count)
                 .into_par_iter()
                 .map(|i| {
+                    let begun = Instant::now();
+                    let mut at = begun;
+                    timing::stage_begin(i);
                     let stmts = generate_ir(file, format, i, options, ctx_ref, false)
-                        .map_err(|e| log::debug!("[pipeline] IR gen failed for func {i}: {e}"))
-                        .ok()?;
+                        .map_err(|e| log::debug!("[pipeline] IR gen failed for func {i}: {e}"));
+                    timing::stage_end();
+                    let stmts = stmts.ok()?;
+                    lap(&mut at, 0);
                     let named = apply_register_naming(stmts, file, i);
+                    lap(&mut at, 1);
                     let semantic = transforms::infer_variable_names(named);
+                    lap(&mut at, 2);
                     let mut final_stmts = semantic;
                     crate::transforms::simplify_statements(&mut final_stmts);
+                    lap(&mut at, 3);
+                    timing::note("W3-W4 IR generation", i, final_stmts.len(), begun.elapsed());
                     Some((i, final_stmts))
                 })
                 .collect()
@@ -70,6 +94,22 @@ impl PipelineContext {
             "[pipeline] optimized IR generation (parallel): {:.2?}",
             t.elapsed()
         );
+        if timed {
+            for (step, name) in [
+                "W3-W4/ generate_ir (summed)",
+                "W3-W4/ register naming (summed)",
+                "W3-W4/ infer variable names (summed)",
+                "W3-W4/ simplify (summed)",
+            ]
+            .iter()
+            .enumerate()
+            {
+                timing::record(
+                    name,
+                    Duration::from_nanos(steps[step].load(Ordering::Relaxed)),
+                );
+            }
+        }
 
         let t = std::time::Instant::now();
         let mut all_ir = BTreeMap::new();
@@ -84,6 +124,9 @@ impl PipelineContext {
             ctx.propagate_async_to_generators();
         }
         log::debug!("[pipeline] closure analyze + insert: {:.2?}", t.elapsed());
+        timing::record("W3-W4/ closure analyze + insert", t.elapsed());
+        timing::top(file);
+        timing::stage_report(file);
         all_ir
     }
 }
