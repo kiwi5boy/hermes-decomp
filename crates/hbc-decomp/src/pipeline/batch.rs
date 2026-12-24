@@ -341,6 +341,10 @@ fn render_bundle(
     }
 
     crate::analysis::closure::stamps::report_render();
+    match pipeline.closure_ctx.as_ref() {
+        Some(ctx) => crate::ir::drop_census::report(&|id| ctx.scope_function(id)),
+        None => crate::ir::drop_census::report(&|id| id),
+    }
     crate::transforms::generator::machine_cfg::report();
     if crate::analysis::closure::stamps::enabled() {
         if let (Some(v), Some(ctx)) = (

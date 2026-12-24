@@ -563,6 +563,7 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
                 let split = name.slot.is_some()
                     && MERGE.with(|m| m.borrow().split.contains(name.name.as_str()));
                 if is_self_assign_value(name, value) && !split {
+                    let mut restamped = false;
                     if let (Some(slot), Expression::Value(Value::Binding(Binding::Variable(v)))) =
                         (name.slot, value)
                     {
@@ -576,9 +577,21 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
                                 let mut m = m.borrow_mut();
                                 if m.local_writes.contains(&v.name) {
                                     m.dropped.push((name.name.clone(), slot, v.local));
+                                    restamped = true;
                                 }
                             });
                         }
+                    }
+                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = value {
+                        crate::ir::drop_census::record(
+                            if restamped {
+                                crate::ir::drop_census::CLEANUP_RESTAMPED
+                            } else {
+                                crate::ir::drop_census::CLEANUP_ASSIGN
+                            },
+                            name,
+                            v,
+                        );
                     }
                     continue;
                 }
@@ -587,6 +600,13 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             // Remove self-assignments in let declarations: `let Error = Error;` (Babel global captures)
             Statement::Let { name, value, .. } => {
                 if is_self_assign_value(name, value) {
+                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = value {
+                        crate::ir::drop_census::record(
+                            crate::ir::drop_census::CLEANUP_LET,
+                            name,
+                            v,
+                        );
+                    }
                     continue;
                 }
                 result.push(stmt.clone());

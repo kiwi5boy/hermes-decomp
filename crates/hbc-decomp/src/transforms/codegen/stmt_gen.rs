@@ -46,6 +46,7 @@ impl Codegen {
                 }
             }
             Statement::Let { name, value, kind } => {
+                let orig_name = name;
                 let name = crate::util::sanitize_identifier(name);
                 // Skip invalid JS identifiers (numbers, string literals)
                 let first_char = name.chars().next().unwrap_or('_');
@@ -62,6 +63,11 @@ impl Codegen {
                 ))) = value
                 {
                     if crate::util::sanitize_identifier(v) == name {
+                        crate::ir::drop_census::record(
+                            crate::ir::drop_census::CODEGEN_LET,
+                            orig_name,
+                            v,
+                        );
                         return String::new();
                     }
                 }
@@ -142,6 +148,11 @@ impl Codegen {
                     )) = value
                     {
                         if v == name {
+                            crate::ir::drop_census::record(
+                                crate::ir::drop_census::CODEGEN_ASSIGN,
+                                name,
+                                v,
+                            );
                             return String::new();
                         }
                     }
