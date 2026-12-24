@@ -94,6 +94,17 @@ pub(crate) fn each<T>(
     out
 }
 
+// One function's time in `pass`, measured by the caller (a pass that does not
+// hand `each` a body), for `top`.
+pub(crate) fn note(pass: &'static str, id: u32, statements: usize, took: Duration) {
+    if !per_function() {
+        return;
+    }
+    if let Ok(mut fns) = FUNCTIONS.lock() {
+        fns.push((pass, id, statements, took));
+    }
+}
+
 // The 20 slowest functions of each pass `each` recorded, then forget them.
 pub(crate) fn top(file: &BytecodeFile) {
     if !per_function() {

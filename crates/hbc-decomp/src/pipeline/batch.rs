@@ -244,6 +244,7 @@ fn render_bundle(
 ) -> String {
     let phase = super::progress::Phase::start("codegen (render modules)");
     let timed = super::timing::start("codegen (render modules)");
+    let t_group = super::timing::start("codegen/ group functions by module");
     let active_filter = filter.filter(|f| !f.is_empty());
     let allowed: Option<HashSet<u32>> = active_filter.map(|f| f.resolve(&pipeline.registry));
 
@@ -307,8 +308,22 @@ fn render_bundle(
     // everything a module uses is already defined above it. Falls back to id order
     // among independent modules, and is cycle safe for Metro's circular graphs.
     let sorted_modules = topological_module_order(&module_ids, &pipeline.registry);
+    t_group.end();
+
+    // `timing=trace`: each function's render time, for `timing::top`.
+    let render_one = |func_id: u32| -> String {
+        if !super::timing::per_function() {
+            return pipeline.generate_function_code(file, func_id);
+        }
+        let at = std::time::Instant::now();
+        let code = pipeline.generate_function_code(file, func_id);
+        let n = pipeline.all_ir.get(&func_id).map_or(0, |s| s.len());
+        super::timing::note("codegen", func_id, n, at.elapsed());
+        code
+    };
 
     // Print Modules
+    let t_modules = super::timing::start("codegen/ render module functions");
     for mod_id in sorted_modules {
         let name = pipeline
             .registry
@@ -324,12 +339,14 @@ fn render_bundle(
                 if !output.is_empty() {
                     output.push('\n');
                 }
-                output.push_str(&pipeline.generate_function_code(file, func_id));
+                output.push_str(&render_one(func_id));
             }
         }
     }
+    t_modules.end();
 
     // Orphans aren't Metro modules; omit them when a module filter is active.
+    let t_orphans = super::timing::start("codegen/ render orphans");
     if !orphans.is_empty() && allowed.is_none() {
         output.push_str("\n// === Orphan Functions ===\n");
         orphans.sort();
@@ -337,9 +354,12 @@ fn render_bundle(
             if !output.is_empty() {
                 output.push('\n');
             }
-            output.push_str(&pipeline.generate_function_code(file, func_id));
+            output.push_str(&render_one(func_id));
         }
     }
+    t_orphans.end();
+
+    let t_reports = super::timing::start("codegen/ reports");
 
     crate::analysis::closure::stamps::report_render();
     match pipeline.closure_ctx.as_ref() {
@@ -355,6 +375,9 @@ fn render_bundle(
             crate::analysis::closure::identity::log_violations("at codegen", &v, ctx);
         }
     }
+
+    t_reports.end();
+    super::timing::top(file);
 
     let n_lines = output.lines().count();
     let n_mods = pipeline.registry.modules.len();
