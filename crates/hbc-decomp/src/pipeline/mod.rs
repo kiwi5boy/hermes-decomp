@@ -158,9 +158,10 @@ pub(crate) fn apply_register_naming(
     file: &BytecodeFile,
     function_id: u32,
 ) -> Vec<crate::ir::Statement> {
-    use crate::analysis::{analyze_registers, generate_name};
+    use crate::analysis::{analyze_registers, generate_name_from};
     use std::collections::{BTreeMap, HashSet};
 
+    crate::pipeline::timing::stage_mark("F23/ analyze");
     let reg_info = analyze_registers(&statements);
 
     let debug_names: BTreeMap<u32, String> = if let Some(debug_info) = &file.debug_info {
@@ -178,19 +179,26 @@ pub(crate) fn apply_register_naming(
     // targets/keys, earlier-named variables, params). Generated register names
     // must not collide with them, otherwise two distinct bindings end up sharing
     // a name (`let {x, y}` clashing with a register also named `x`).
+    crate::pipeline::timing::stage_mark("F23/ existing names");
     collect_existing_var_names(&statements, &mut used_names);
 
+    crate::pipeline::timing::stage_mark("F23/ generate names");
+    let mut next_suffix = std::collections::HashMap::new();
     let names: BTreeMap<u32, String> = reg_info
         .iter()
         .map(|(&r, info)| {
             if let Some(name) = debug_names.get(&r) {
                 (r, name.clone())
             } else {
-                (r, generate_name(info, &mut used_names))
+                (
+                    r,
+                    generate_name_from(info, &mut used_names, &mut next_suffix),
+                )
             }
         })
         .collect();
 
+    crate::pipeline::timing::stage_mark("F23/ rename");
     crate::analysis::rename_registers_of(statements, &names, function_id)
 }
 

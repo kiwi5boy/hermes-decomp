@@ -9,10 +9,30 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     // dead store of a side-effecting call keeps the call and drops the target.
     let n = stmts.len();
     let mut dead: Vec<bool> = vec![false; n];
-    for (i, stmt) in stmts.iter().enumerate() {
+    // The next statement in the same straight-line run that overwrites each
+    // store's key: only up to there can a read make the store live, and with no
+    // such statement the store is live. Found in one backward pass, so a long
+    // flat run (the Metro bootstrap's) isn't rescanned from every store.
+    let mut next_overwrite: Vec<Option<usize>> = vec![None; n];
+    let mut ahead: std::collections::HashMap<OwnedKey, usize> = std::collections::HashMap::new();
+    for (i, stmt) in stmts.iter().enumerate().rev() {
+        if !is_straight_line(stmt) {
+            ahead.clear();
+            continue;
+        }
         if let Statement::Assign { target, .. } = stmt {
             if let Some(key) = target_key(target) {
-                if overwritten_before_read(&stmts, i + 1, &key) {
+                next_overwrite[i] = ahead.get(&OwnedKey::of(&key)).copied();
+            }
+        }
+        if let Some(key) = overwritten_key(stmt) {
+            ahead.insert(key, i);
+        }
+    }
+    for (i, stmt) in stmts.iter().enumerate() {
+        if let Statement::Assign { target, .. } = stmt {
+            if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
+                if overwritten_before_read(&stmts[..=end], i + 1, &key) {
                     dead[i] = true;
                 }
             }
@@ -194,6 +214,38 @@ fn is_straight_line(stmt: &Statement) -> bool {
 enum Key {
     Reg(u32),
     Var(String),
+}
+
+// A `Key` to look up: what `overwrites` matches, by register or by name.
+#[derive(PartialEq, Eq, Hash)]
+enum OwnedKey {
+    Reg(u32),
+    Var(String),
+}
+
+impl OwnedKey {
+    fn of(key: &Key) -> Self {
+        match key {
+            Key::Reg(r) => OwnedKey::Reg(*r),
+            Key::Var(name) => OwnedKey::Var(name.clone()),
+        }
+    }
+}
+
+// The key `stmt` overwrites, as `overwrites` sees it.
+fn overwritten_key(stmt: &Statement) -> Option<OwnedKey> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } => Some(OwnedKey::Reg(*r)),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(n)),
+            ..
+        } => Some(OwnedKey::Var(n.name.clone())),
+        Statement::Let { name, .. } => Some(OwnedKey::Var(name.name.clone())),
+        _ => None,
+    }
 }
 
 fn target_key(target: &AssignTarget) -> Option<Key> {

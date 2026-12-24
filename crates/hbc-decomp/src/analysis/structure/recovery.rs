@@ -24,6 +24,11 @@ use std::collections::{BTreeMap, HashSet};
 // the loop opens and the `try` opens inside it. Not for `try { for (...) { } }`, whose
 // back edges are inside the `try`: that loop belongs inside as it stands.
 fn split_try_headers(cfg: &CFG) -> Option<CFG> {
+    // Only a loop header some handler's range starts at is split: with no
+    // handler there is none, and the loops needn't be found.
+    if cfg.exception_handlers.is_empty() {
+        return None;
+    }
     let loops = detect_loops(cfg);
     let headers: std::collections::BTreeSet<BlockId> = loops
         .iter()
@@ -77,8 +82,10 @@ fn split_try_headers(cfg: &CFG) -> Option<CFG> {
 }
 
 pub fn analyze(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
+    crate::pipeline::timing::stage_mark("F5/ analyze: collapse tests");
     let collapsed = collapse_tests(cfg);
     let cfg = collapsed.as_ref().unwrap_or(cfg);
+    crate::pipeline::timing::stage_mark("F5/ analyze: split try headers");
     match split_try_headers(cfg) {
         Some(split) => analyze_split(&split),
         None => analyze_split(cfg),
@@ -444,7 +451,9 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
 }
 
 fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
+    crate::pipeline::timing::stage_mark("F5/ analyze: loops");
     let loops = detect_loops(cfg);
+    crate::pipeline::timing::stage_mark("F5/ analyze: recover");
     let mut visited = HashSet::new();
     let loop_stack = Vec::new();
 

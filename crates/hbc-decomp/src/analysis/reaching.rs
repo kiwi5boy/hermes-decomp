@@ -21,13 +21,37 @@ pub struct ReachingDefs {
 
 impl ReachingDefs {
     pub fn analyze(cfg: &CFG) -> Self {
+        Self::analyze_registers(cfg, None)
+    }
+
+    // The same analysis, for the definitions of `only`'s registers alone. Each
+    // register's definitions flow and are killed independently of the others',
+    // so the sets are `analyze`'s, less every other register's definitions.
+    pub fn analyze_only(cfg: &CFG, only: &HashSet<u32>) -> Self {
+        Self::analyze_registers(cfg, Some(only))
+    }
+
+    fn analyze_registers(cfg: &CFG, only: Option<&HashSet<u32>>) -> Self {
         let mut reaching_in: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
         let mut reaching_out: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
 
+        // GEN and the registers each block defines don't change between
+        // iterations: work them out once.
+        let mut gens: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
+        let mut defined: BTreeMap<BlockId, HashSet<u32>> = BTreeMap::new();
         for id in cfg.block_ids() {
+            let mut gen = compute_gen(cfg, id);
+            let mut regs = defined_registers(cfg, id);
+            if let Some(only) = only {
+                gen.retain(|d| only.contains(&d.register));
+                regs.retain(|r| only.contains(r));
+            }
             reaching_in.insert(id, HashSet::new());
-            reaching_out.insert(id, compute_gen(cfg, id));
+            reaching_out.insert(id, gen.clone());
+            gens.insert(id, gen);
+            defined.insert(id, regs);
         }
+        let no_defs = HashSet::new();
 
         // Fixed-point iteration using Reverse Postorder (RPO).
         // IN[B] = U(OUT[P]) for P in predecessors(B)
@@ -60,13 +84,17 @@ impl ReachingDefs {
                 }
 
                 // reaching_out = gen(block) ∪ (reaching_in - kill(block))
-                let gen = compute_gen(cfg, block_id);
-                let kill = compute_kill(cfg, block_id, &new_in);
+                let gen = gens.get(&block_id).unwrap_or(&no_defs);
+                let kill = compute_kill(
+                    block_id,
+                    defined.get(&block_id).unwrap_or(&HashSet::new()),
+                    &new_in,
+                );
                 let mut new_out = new_in.clone();
                 for k in &kill {
                     new_out.remove(k);
                 }
-                new_out.extend(&gen);
+                new_out.extend(gen);
 
                 if new_in != *reaching_in.get(&block_id).unwrap_or(&HashSet::new()) {
                     changed = true;
@@ -94,7 +122,8 @@ impl ReachingDefs {
 }
 
 fn compute_gen(cfg: &CFG, block_id: BlockId) -> HashSet<DefSite> {
-    let mut gen = HashSet::new();
+    // The last definition of each register in the block.
+    let mut last: std::collections::HashMap<u32, DefSite> = std::collections::HashMap::new();
     if let Some(block) = cfg.get(block_id) {
         for (i, stmt) in block.statements.iter().enumerate() {
             if let Statement::Assign {
@@ -102,21 +131,23 @@ fn compute_gen(cfg: &CFG, block_id: BlockId) -> HashSet<DefSite> {
                 ..
             } = stmt
             {
-                // Remove any earlier def of same register in this block
-                gen.retain(|d: &DefSite| d.register != *r);
-                gen.insert(DefSite {
-                    block: block_id,
-                    stmt_index: i,
-                    register: *r,
-                });
+                last.insert(
+                    *r,
+                    DefSite {
+                        block: block_id,
+                        stmt_index: i,
+                        register: *r,
+                    },
+                );
             }
         }
     }
-    gen
+    last.into_values().collect()
 }
 
-fn compute_kill(cfg: &CFG, block_id: BlockId, reaching: &HashSet<DefSite>) -> HashSet<DefSite> {
-    let mut kill = HashSet::new();
+// The registers the block assigns.
+fn defined_registers(cfg: &CFG, block_id: BlockId) -> HashSet<u32> {
+    let mut regs = HashSet::new();
     if let Some(block) = cfg.get(block_id) {
         for stmt in &block.statements {
             if let Statement::Assign {
@@ -124,16 +155,24 @@ fn compute_kill(cfg: &CFG, block_id: BlockId, reaching: &HashSet<DefSite>) -> Ha
                 ..
             } = stmt
             {
-                // Kill all reaching defs of this register from other blocks
-                for def in reaching {
-                    if def.register == *r && def.block != block_id {
-                        kill.insert(*def);
-                    }
-                }
+                regs.insert(*r);
             }
         }
     }
-    kill
+    regs
+}
+
+// The reaching definitions from other blocks of a register the block assigns.
+fn compute_kill(
+    block_id: BlockId,
+    defined: &HashSet<u32>,
+    reaching: &HashSet<DefSite>,
+) -> HashSet<DefSite> {
+    reaching
+        .iter()
+        .filter(|def| def.block != block_id && defined.contains(&def.register))
+        .copied()
+        .collect()
 }
 
 #[cfg(test)]

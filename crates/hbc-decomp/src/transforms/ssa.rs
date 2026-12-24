@@ -49,6 +49,7 @@ pub fn transform_to_ssa(cfg: &mut CFG) {
 fn split_live_ranges(cfg: &mut CFG) {
     let rd = ReachingDefs::analyze(cfg);
 
+    crate::pipeline::timing::stage_mark("F2/ ssa: defs");
     // Enumerate every register definition site, in CFG order (deterministic).
     let mut def_list: Vec<DefSite> = Vec::new();
     let mut def_id: HashMap<DefSite, usize> = HashMap::new();
@@ -74,6 +75,7 @@ fn split_live_ranges(cfg: &mut CFG) {
     }
     let mut uf = UnionFind::new(def_list.len());
 
+    crate::pipeline::timing::stage_mark("F2/ ssa: pass 1");
     // Pass 1, union the reaching definitions of every use.
     for block in cfg.blocks() {
         let mut cur = block_entry_reaching(&rd, block.id);
@@ -120,6 +122,7 @@ fn split_live_ranges(cfg: &mut CFG) {
         })
     };
 
+    crate::pipeline::timing::stage_mark("F2/ ssa: pass 2");
     // Pass 2, rewrite uses and definitions to their class's register number.
     for block_id in cfg.block_ids().collect::<Vec<_>>() {
         let mut cur = block_entry_reaching(&rd, block_id);
@@ -128,17 +131,17 @@ fn split_live_ranges(cfg: &mut CFG) {
             None => continue,
         };
         let mut new_stmts = Vec::with_capacity(stmts.len());
+        // A read of register r resolves to the version of the class its
+        // current reaching defs belong to (they were all unioned in pass 1).
+        // Built once per block, then kept up to date at each definition.
+        let mut read_map: BTreeMap<u32, u32> = cur
+            .iter()
+            .filter_map(|(r, defs)| {
+                let first = defs.first()?;
+                version_of(&mut uf, first).map(|v| (*r, v))
+            })
+            .collect();
         for (i, mut stmt) in stmts.into_iter().enumerate() {
-            // A read of register r resolves to the version of the class its
-            // current reaching defs belong to (they were all unioned in pass 1).
-            let read_map: BTreeMap<u32, u32> = cur
-                .iter()
-                .filter_map(|(r, defs)| {
-                    let first = defs.first()?;
-                    version_of(&mut uf, first).map(|v| (*r, v))
-                })
-                .collect();
-
             let def_orig = match &stmt {
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(r)),
@@ -155,7 +158,8 @@ fn split_live_ranges(cfg: &mut CFG) {
                     stmt_index: i,
                     register: r,
                 };
-                if let Some(v) = version_of(&mut uf, &site) {
+                let version = version_of(&mut uf, &site);
+                if let Some(v) = version {
                     if let Statement::Assign {
                         target: AssignTarget::Binding(Binding::Register(t)),
                         ..
@@ -163,19 +167,15 @@ fn split_live_ranges(cfg: &mut CFG) {
                     {
                         *t = v;
                     }
+                    read_map.insert(r, v);
+                } else {
+                    read_map.remove(&r);
                 }
                 cur.insert(r, vec![site]);
             }
             new_stmts.push(stmt);
         }
 
-        let read_map: BTreeMap<u32, u32> = cur
-            .iter()
-            .filter_map(|(r, defs)| {
-                let first = defs.first()?;
-                version_of(&mut uf, first).map(|v| (*r, v))
-            })
-            .collect();
         if let Some(block) = cfg.get_mut(block_id) {
             block.statements = new_stmts;
             rewrite_reads_in_terminator(&mut block.terminator, &read_map);

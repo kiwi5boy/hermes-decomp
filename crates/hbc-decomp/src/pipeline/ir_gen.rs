@@ -57,6 +57,7 @@ pub fn generate_ir(
     // values, and an un-resolved read would force the SSA merge-freeze to
     // collapse the two live ranges under one name.
     transforms::resolve_global_reads(&mut cfg);
+    crate::pipeline::timing::stage_mark("F2/ ssa");
     transforms::transform_to_ssa(&mut cfg);
 
     crate::ir::identity_guard::stage("F3");
@@ -66,7 +67,9 @@ pub fn generate_ir(
         // copies whose source and use straddle a basic-block boundary (e.g. a
         // loop latch `Mov r0, i; ...; Inc i, r0`), which the intra-block pass
         // below cannot reach.
+        crate::pipeline::timing::stage_mark("F3/ copies");
         transforms::propagate_copies(&mut cfg);
+        crate::pipeline::timing::stage_mark("F3/ propagate");
         propagate(&mut cfg, &PropagationConfig::default());
     }
 
@@ -185,10 +188,13 @@ fn statements_from_cfg(
     crate::ir::identity_guard::stage("F5");
     // STAGE F5: Structure Recovery (CFG -> if/while/for/switch/try)
     let statements = if options.recover_structures {
+        crate::pipeline::timing::stage_mark("F5/ analyze");
         let analysis = StructureAnalysis::analyze(cfg);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are
         // still plain if/else here; fold them before anything reshapes them.
+        crate::pipeline::timing::stage_mark("F5/ to statements");
         let tree = analysis.root.to_statements(cfg);
+        crate::pipeline::timing::stage_mark("F5/ folds");
         // `generate_ir` has checked this one already.
         let tree =
             transforms::generator::machine_cfg::fold_finally(tree.clone(), finally_copies, &|f| {

@@ -165,7 +165,7 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
 
     // Block-local copies only; the globally-invariant ones were already
     // substituted whole-function in `propagate`.
-    let mut copies: BTreeMap<u32, Expression> = BTreeMap::new();
+    let mut copies = BlockCopies::default();
     let mut changed = false;
 
     // Take ownership instead of cloning
@@ -174,7 +174,7 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
 
     for stmt in statements {
         // Substitute uses
-        let substituted = substitute_stmt(&stmt, &copies);
+        let substituted = substitute_stmt(&stmt, &copies.map);
         if substituted != stmt {
             changed = true;
         }
@@ -191,15 +191,11 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
         } = &substituted
         {
             if !matches!(b, Binding::Register(_)) {
-                copies.retain(
-                    |_, v| !matches!(v, Expression::Value(Value::Binding(c)) if same_binding(b, c)),
-                );
+                copies.forget_reads_of(b);
             }
         }
         if crate::ir::stmt_has_side_effects(&substituted) {
-            copies.retain(|_, v| {
-                !matches!(v, Expression::Value(Value::Binding(c)) if written.iter().any(|w| same_binding(w, c)))
-            });
+            copies.forget_written();
         }
 
         // Track definitions
@@ -213,16 +209,17 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
             // value of `r` (e.g. `tmp = sum; sum = undefined; print(tmp)` would
             // become `print(undefined)`), since copies store a register reference
             // rather than a snapshot of the value.
-            copies.retain(|_, v| !crate::ir::expr_uses_register(v, *r));
+            copies.forget_users_of(*r);
             if is_propagatable(value) {
-                copies.insert(*r, value.clone());
+                copies.insert(*r, value.clone(), written);
             } else {
-                copies.remove(r);
+                copies.remove(*r);
             }
         }
 
         new_statements.push(substituted);
     }
+    let copies = copies.map;
 
     // Substitute copies into the terminator too. Branch/Switch conditions and
     // Return/Throw values live in the terminator, not in `statements`, so
@@ -245,6 +242,84 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
     }
 
     changed
+}
+
+// A block's live copies (`r` -> its propagatable value), with the indexes that
+// let a store or a call drop the copies it ends without testing every copy.
+// A propagatable value reads at most one register, or one other binding.
+#[derive(Default)]
+struct BlockCopies {
+    map: BTreeMap<u32, Expression>,
+    // The copies whose value is the register: `x` -> the `r`s with `r = x`.
+    users: std::collections::HashMap<u32, std::collections::BTreeSet<u32>>,
+    // The copies whose value is a variable or slot.
+    bound: std::collections::BTreeSet<u32>,
+    // Those of them the function writes somewhere, which a call ends.
+    written: std::collections::BTreeSet<u32>,
+}
+
+impl BlockCopies {
+    fn insert(&mut self, r: u32, value: Expression, written: &[Binding]) {
+        self.remove(r);
+        match &value {
+            Expression::Value(Value::Binding(Binding::Register(x))) => {
+                self.users.entry(*x).or_default().insert(r);
+            }
+            Expression::Value(Value::Binding(c)) => {
+                self.bound.insert(r);
+                if written.iter().any(|w| same_binding(w, c)) {
+                    self.written.insert(r);
+                }
+            }
+            _ => {}
+        }
+        self.map.insert(r, value);
+    }
+
+    fn remove(&mut self, r: u32) {
+        let Some(old) = self.map.remove(&r) else {
+            return;
+        };
+        if let Expression::Value(Value::Binding(Binding::Register(x))) = old {
+            if let Some(users) = self.users.get_mut(&x) {
+                users.remove(&r);
+            }
+        }
+        self.bound.remove(&r);
+        self.written.remove(&r);
+    }
+
+    // A redefinition of `x`: the copies whose value reads `x`.
+    fn forget_users_of(&mut self, x: u32) {
+        if let Some(users) = self.users.remove(&x) {
+            for r in users {
+                self.remove(r);
+            }
+        }
+    }
+
+    // A store to `b`: the copies whose value is `b`.
+    fn forget_reads_of(&mut self, b: &Binding) {
+        let gone: Vec<u32> = self
+            .bound
+            .iter()
+            .copied()
+            .filter(|r| {
+                matches!(self.map.get(r), Some(Expression::Value(Value::Binding(c))) if same_binding(b, c))
+            })
+            .collect();
+        for r in gone {
+            self.remove(r);
+        }
+    }
+
+    // A side effect: the copies of a binding the function writes.
+    fn forget_written(&mut self) {
+        let gone: Vec<u32> = self.written.iter().copied().collect();
+        for r in gone {
+            self.remove(r);
+        }
+    }
 }
 
 fn is_propagatable(expr: &Expression) -> bool {
