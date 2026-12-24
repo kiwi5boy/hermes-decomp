@@ -327,8 +327,16 @@ impl PipelineContext {
                 continue;
             }
             let stamped: BTreeSet<u32> = read.values().flat_map(|m| m.keys().copied()).collect();
+            // A family that creates itself builds the creation scope again in
+            // its own members (SC2b, SC3): which stamp is which run is not
+            // the creation scope's alone, so such a family read on several
+            // scopes is left as it was, with the shared body.
+            let self_creating = owners.iter().any(|(g, _)| family.contains(g));
             if stamped.len() > 1 {
                 *census.entry("reads several creation scopes").or_default() += 1;
+                if self_creating {
+                    continue;
+                }
             }
             // Every name the family binds or reads other than a creation
             // scope's: a rename onto one of them would capture it.
@@ -344,7 +352,6 @@ impl PipelineContext {
                 taken.extend(bound_names(stmts));
             }
             let movable = movable_locals(&family, prepared);
-            let self_creating = owners.iter().any(|(g, _)| family.contains(g));
             for &(g, owner) in &owners {
                 if stamped.len() == 1 && stamped.contains(&owner) {
                     // Reads the body as named; it need not be its parent.
@@ -577,7 +584,7 @@ impl PipelineContext {
                     // scope, reads the same copy (the stall timer `start`
                     // creates beside its progress callback's): unless it is
                     // shared in its own right, with copies of its own.
-                    if of != f && !ctx.shared_creations.contains_key(&of) {
+                    if of != f && !self_creating && !ctx.shared_creations.contains_key(&of) {
                         holder.entry((of, owner)).or_insert(id);
                     }
                 }
