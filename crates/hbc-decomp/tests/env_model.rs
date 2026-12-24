@@ -48,8 +48,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     // and an undeclared `obj2`), and the error callback reads `start`'s `attempt`. What fails is
     // the parent cycle: the error callback and the retry arrow create each other, W16g hoists
     // the arrow to a declaration nothing renders, and the callback's block (`delay`) is unplaced.
-    ("inlined_retry_stall", 98, "env: the retry arrow's inlined copy of `start` passes the error callback `start` declared (`f11`), not a callback of its own (which would embed the arrow again), so each retry reads attempt 1 again until the budget runs out. B2 would call `start` there (behind hermesc's `typeof start` guard), but refuses an original created on a block and a whole body with effects between its creations (PARENT_CYCLES_PLAN.md)"),
-    ("inlined_retry_stall", 99, "env: the retry arrow's inlined copy of `start` passes the error callback `start` declared (`f11`), not a callback of its own (which would embed the arrow again), so each retry reads attempt 1 again until the budget runs out. B2 would call `start` there (behind hermesc's `typeof start` guard), but refuses an original created on a block and a whole body with effects between its creations (PARENT_CYCLES_PLAN.md)"),
     ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
     ("class_super", 99, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
 ];
