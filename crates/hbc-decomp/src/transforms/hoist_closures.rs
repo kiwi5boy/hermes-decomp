@@ -310,6 +310,43 @@ pub fn hoist_repeated_closures_checked(
         );
         plan.insert(fid, (scopes, name));
     }
+    // A cycle member made at one site only, inside a member that is declared
+    // outside the cycle, stays at that site: the declared member ends the
+    // embedding (its sites in the cycle read its name), and the member at its
+    // site keeps reading its creator's locals. Hoisted beside its creator it
+    // reads them from where they are not declared (jQuery's `mightThrow`
+    // reading `resolve`'s `that` / `args`, CoachRX's upload retry reading the
+    // error callback's details: PARENT_CYCLES_PLAN.md §7).
+    let declared_outside = |f: u32| -> bool {
+        let own = scc.component.get(&f);
+        sites.get(&f).is_some_and(|found| {
+            found
+                .iter()
+                .any(|s| s.holder != f && scc.component.get(&s.holder) != own)
+        }) && plan.get(&f).is_some_and(|(scopes, _)| {
+            !scopes.is_empty() && scopes.iter().all(|sc| scc.component.get(sc) != own)
+        })
+    };
+    let at_site: Vec<u32> = plan
+        .keys()
+        .copied()
+        .filter(|&fid| {
+            let own = scc.component.get(&fid);
+            match sites.get(&fid).map(Vec::as_slice) {
+                Some([only]) => {
+                    only.holder != fid
+                        && scc.cyclic.contains(&scc.component[&fid])
+                        && scc.component.get(&only.holder) == own
+                        && declared_outside(only.holder)
+                }
+                _ => false,
+            }
+        })
+        .collect();
+    for fid in at_site {
+        log::trace!(target: "slots", "W16g leaves F{fid} at its one site: its creator in the cycle is declared outside it");
+        plan.remove(&fid);
+    }
     tt.end();
     if ctx.is_some() {
         log::debug!(target: "slots", "W16g relocation check: {refused_by_stamp} hoists refused by stamp");

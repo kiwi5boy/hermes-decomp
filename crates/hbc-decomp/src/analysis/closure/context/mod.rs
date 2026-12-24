@@ -502,9 +502,33 @@ impl ClosureContext {
                 log::trace!(target: "slots", "parent cycle {cycle:?} kept: outside {outside:?}");
                 continue;
             }
-            for &(m, _, scope) in &outside {
-                log::trace!(target: "slots", "parent cycle {cycle:?}: F{m} -> {scope}");
-                self.parent_function.insert(m, scope);
+            let (m, creator, scope) = outside[0];
+            // Its siblings: functions the outside creator makes on that scope
+            // too, and that a creator inside the loop made last. They are
+            // shared with the loop's copy of the creator (hermesc inlined the
+            // creator there), and leave with the member: named against the
+            // outside creator's scope, as the member is, and the loop's copy
+            // reads a renamed copy (`shared_body_variants`). Left inside, the
+            // creator's own copy reads the loop copy's names (CoachRX's stall
+            // timer in `startUploadTask`).
+            let siblings: Vec<u32> = self
+                .creators_seen
+                .iter()
+                .filter(|(c, seen)| {
+                    !members.contains(c)
+                        && seen.contains(&(creator, scope))
+                        && !self.scope_parents.contains_key(c)
+                        && !self.shared_parents.contains_key(c)
+                        && self
+                            .parent_function
+                            .get(c)
+                            .is_some_and(|&p| p != scope && inside(self, p))
+                })
+                .map(|(&c, _)| c)
+                .collect();
+            log::trace!(target: "slots", "parent cycle {cycle:?}: F{m} -> {scope}, siblings {siblings:?}");
+            for c in std::iter::once(m).chain(siblings) {
+                self.parent_function.insert(c, scope);
                 changed += 1;
             }
         }
@@ -756,6 +780,20 @@ mod block_scope_tests {
         assert_eq!(ctx.ancestors_of(3), vec![2]);
         assert_eq!(ctx.break_parent_cycles(), 1);
         assert_eq!(ctx.ancestors_of(3), vec![2, 1]);
+        // A sibling the outside creator makes, and the loop's copy of it
+        // made last (CoachRX's stall timer), leaves with the member; one only
+        // the loop makes stays.
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(1, 5);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 2);
+        ctx.add_child(3, 5);
+        ctx.add_child(3, 6);
+        assert_eq!(ctx.ancestors_of(5), vec![3, 2]);
+        assert_eq!(ctx.break_parent_cycles(), 2);
+        assert_eq!(ctx.ancestors_of(5), vec![1]);
+        assert_eq!(ctx.ancestors_of(6), vec![3, 2, 1]);
         // Two outside creators (ts-pattern's `optional`): the loop stays.
         let mut ctx = ClosureContext::new();
         ctx.add_child(1, 2);
