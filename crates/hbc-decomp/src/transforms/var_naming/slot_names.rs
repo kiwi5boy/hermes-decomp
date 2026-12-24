@@ -160,6 +160,7 @@ pub fn sync_slot_names(
     let mut moved = 0;
     let mut retry: Vec<(SlotRef, String)> = Vec::new();
     let mut kept = 0;
+    let mut renamer: Option<crate::analysis::closure::rename::Renamer> = None;
     for (slot, body) in std::mem::take(&mut done.refused) {
         let Some(name) = wanted.get(&slot) else {
             continue;
@@ -180,15 +181,17 @@ pub fn sync_slot_names(
         }
         let mut taken = crate::analysis::closure::rename::names_in_bodies(all_ir, [&body]);
         let fresh = super::closure_definitions::make_unique_name(name, &mut taken);
+        let r = renamer.get_or_insert_with(|| {
+            fresh_walks += 1;
+            crate::analysis::closure::rename::Renamer::new(all_ir)
+        });
         for other in others.into_iter().flatten() {
             match other {
                 Identity::Local(l) => {
-                    fresh_walks += 1;
-                    moved += crate::analysis::closure::rename::rename_local(all_ir, l, &fresh);
+                    moved += r.rename_local(all_ir, l, &fresh);
                 }
                 Identity::Slot(t) => {
-                    fresh_walks += 1;
-                    moved += rename_slots(all_ir, ctx, &[(t, fresh.clone())], params).refs;
+                    moved += r.rename_slots(all_ir, ctx, &[(t, fresh.clone())], params).refs;
                 }
             }
         }

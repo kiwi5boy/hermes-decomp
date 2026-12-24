@@ -368,14 +368,28 @@ pub fn rename_slots(
     renames: &[(SlotRef, String)],
     params: &BTreeMap<u32, Vec<Option<String>>>,
 ) -> Renamed {
-    let mut out = Renamed::default();
     if renames.is_empty() {
-        return out;
+        return Renamed::default();
     }
     let mut index = Index::build(all_ir);
+    rename_slots_indexed(all_ir, ctx, &mut index, renames, params)
+}
+
+// `rename_slots` over an index already built and kept up to date: the
+// incremental form of a fresh `Index::build`, which a caller renaming one slot
+// at a time (W11c's moves) would otherwise rebuild over the whole program for
+// each.
+fn rename_slots_indexed(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    index: &mut Index,
+    renames: &[(SlotRef, String)],
+    params: &BTreeMap<u32, Vec<Option<String>>>,
+) -> Renamed {
+    let mut out = Renamed::default();
     let mut declared: HashMap<u32, HashSet<String>> = HashMap::new();
     for (slot, name) in renames {
-        if let Some(b) = taken_at(all_ir, ctx, &index, *slot, name, params, &mut declared) {
+        if let Some(b) = taken_at(all_ir, ctx, index, *slot, name, params, &mut declared) {
             log::trace!(target: "slots", "rename refused: F{}:{} `{name}` taken at F{b}", slot.owner, slot.slot);
             out.refused.push((*slot, b));
             continue;
@@ -836,5 +850,114 @@ mod tests {
             &BTreeMap::new(),
         );
         assert_eq!(done.refused, vec![(s, 3)]);
+    }
+}
+
+// Renames one variable at a time against one index of the whole program, kept
+// up to date as it goes, where `rename_slots` and `rename_local` would each
+// walk or index every body again. The same renames in the same order give the
+// same bodies: the index holds the counts a fresh build would.
+pub struct Renamer {
+    index: Index,
+    locals: HashMap<crate::ir::LocalRef, BTreeSet<u32>>,
+}
+
+impl Renamer {
+    pub fn new(all_ir: &BTreeMap<u32, Vec<Statement>>) -> Self {
+        let index = Index::build(all_ir);
+        let mut locals: HashMap<crate::ir::LocalRef, BTreeSet<u32>> = HashMap::new();
+        for (&fid, stmts) in all_ir {
+            for_each_var(stmts, &mut |v| {
+                if let (None, Some(l)) = (v.slot, v.local) {
+                    locals.entry(l).or_default().insert(fid);
+                }
+            });
+        }
+        Renamer { index, locals }
+    }
+
+    pub fn rename_slots(
+        &mut self,
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        ctx: &mut ClosureContext,
+        renames: &[(SlotRef, String)],
+        params: &BTreeMap<u32, Vec<Option<String>>>,
+    ) -> Renamed {
+        rename_slots_indexed(all_ir, ctx, &mut self.index, renames, params)
+    }
+
+    // `rename_local`, in the bodies that reference the local only.
+    pub fn rename_local(
+        &mut self,
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        local: crate::ir::LocalRef,
+        name: &str,
+    ) -> usize {
+        let bodies: Vec<u32> = self
+            .locals
+            .get(&local)
+            .map(|b| b.iter().copied().collect())
+            .unwrap_or_default();
+        let mut total = 0usize;
+        for b in bodies {
+            let Some(stmts) = all_ir.get_mut(&b) else {
+                continue;
+            };
+            let mut olds: BTreeMap<String, u32> = BTreeMap::new();
+            rename_local_in(stmts, local, name, &mut olds);
+            for (old, count) in olds {
+                total += count as usize;
+                self.index
+                    .moved(b, Some(Identity::Local(local)), &old, name, count);
+            }
+        }
+        total
+    }
+}
+
+// Give every unslotted reference to `local` in these statements `name`,
+// counting the names it had.
+fn rename_local_in(
+    stmts: &mut [Statement],
+    local: crate::ir::LocalRef,
+    name: &str,
+    olds: &mut BTreeMap<String, u32>,
+) {
+    struct R<'a> {
+        local: crate::ir::LocalRef,
+        name: &'a str,
+        olds: &'a mut BTreeMap<String, u32>,
+    }
+    impl R<'_> {
+        fn var(&mut self, v: &mut Var) {
+            if v.slot.is_none() && v.local == Some(self.local) && v.name != self.name {
+                *self.olds.entry(std::mem::take(&mut v.name)).or_default() += 1;
+                v.name = self.name.to_string();
+            }
+        }
+    }
+    impl MutVisitor for R<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut r = R { local, name, olds };
+    for s in stmts.iter_mut() {
+        r.visit_statement(s);
     }
 }
