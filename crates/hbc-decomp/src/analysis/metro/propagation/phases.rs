@@ -423,7 +423,10 @@ pub(crate) fn propagate_module_names_to_closures(
     // Only the functions declared in the slot owner's own body count; the same
     // name declared in another module is no conflict, and the import must keep
     // its name there.
-    let mut declared_names: BTreeMap<u32, std::collections::HashSet<String>> = BTreeMap::new();
+    // Built on the first name, for every function at once: asking per owner
+    // went over the whole function tree for each. Naming slots here doesn't
+    // change which functions are declared where, so one build serves the pass.
+    let mut declared_names: Option<HashMap<u32, std::collections::HashSet<String>>> = None;
     let module_names: BTreeMap<u32, String> = registry
         .modules
         .iter()
@@ -577,10 +580,13 @@ pub(crate) fn propagate_module_names_to_closures(
                 if let Some(ctx) = closure_ctx {
                     let at = std::time::Instant::now();
                     let taken = declared_names
-                        .entry(owner)
-                        .or_insert_with(|| ctx.declared_function_names(owner));
+                        .get_or_insert_with(|| {
+                            crate::analysis::closure::rename::declared_by_owner(ctx)
+                        })
+                        .get(&ctx.scope_function(owner))
+                        .is_some_and(|names| names.contains(&name));
                     declared_took += at.elapsed();
-                    if taken.contains(&name) {
+                    if taken {
                         continue;
                     }
                     ctx.update_slot_variable(owner, slot, name);

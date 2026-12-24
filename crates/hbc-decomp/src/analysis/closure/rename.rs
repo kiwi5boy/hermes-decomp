@@ -348,7 +348,7 @@ fn copies(
 // `ClosureContext::declared_function_names` for every function at once, keyed
 // by the function (a block scope's names are its function's): one pass over
 // the tree, where asking per body went over all of it for each.
-fn declared_by_owner(ctx: &ClosureContext) -> HashMap<u32, HashSet<String>> {
+pub(crate) fn declared_by_owner(ctx: &ClosureContext) -> HashMap<u32, HashSet<String>> {
     let mut out: HashMap<u32, HashSet<String>> = HashMap::new();
     for (child, parent) in &ctx.parent_function {
         if ctx.is_block_scope(*child) {
