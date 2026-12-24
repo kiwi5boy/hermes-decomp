@@ -300,8 +300,9 @@ impl PipelineContext {
 
         // Use pre-built inline bodies for nested function rendering
         let codegen_options = CodegenOptions::default();
-        let mut codegen =
-            Codegen::new(codegen_options).with_inline_bodies(Arc::clone(&self.inline_bodies));
+        let mut codegen = Codegen::new(codegen_options)
+            .with_inline_bodies(Arc::clone(&self.inline_bodies))
+            .with_unnamed_functions(Arc::clone(&self.unnamed_functions));
         if let Some(imports) = import_map {
             codegen = codegen.with_imports(imports);
         }

@@ -22,6 +22,39 @@ impl Codegen {
         out
     }
 
+    // A function whose name binds nothing inside its body where it stands: the
+    // caller prints a method or a declaration (`export default function f`).
+    pub(super) fn generate_function_with_name(&self, expr: &crate::ir::Expression) -> String {
+        if let crate::ir::Expression::Function { id, .. } = expr {
+            if let Some(rendered) = self.inline_bodies.get(&id.0) {
+                return self.inline_function_text(rendered);
+            }
+        }
+        self.generate_expr(expr)
+    }
+
+    // A rendered body at the current indent: the first line stays, the rest
+    // take it.
+    fn inline_function_text(&self, rendered: &str) -> String {
+        if self.indent_level == 0 {
+            return rendered.to_string();
+        }
+        let indent = self.current_indent();
+        let mut lines = rendered.lines();
+        let mut result = String::new();
+        if let Some(first) = lines.next() {
+            result.push_str(first);
+        }
+        for line in lines {
+            result.push('\n');
+            if !line.is_empty() {
+                result.push_str(&indent);
+            }
+            result.push_str(line);
+        }
+        result
+    }
+
     fn generate_expr_at_depth(&self, expr: &crate::ir::Expression) -> String {
         use crate::ir::{Constant, Expression, Value};
 
@@ -482,24 +515,11 @@ impl Codegen {
                 ..
             } => {
                 if let Some(rendered) = self.inline_bodies.get(&id.0) {
-                    // Re-indent based on current context: first line stays, rest get current indent
-                    if self.indent_level > 0 {
-                        let indent = self.current_indent();
-                        let mut lines = rendered.lines();
-                        let mut result = String::new();
-                        if let Some(first) = lines.next() {
-                            result.push_str(first);
-                        }
-                        for line in lines {
-                            result.push('\n');
-                            if !line.is_empty() {
-                                result.push_str(&indent);
-                            }
-                            result.push_str(line);
-                        }
-                        result
+                    let text = self.inline_function_text(rendered);
+                    if self.unnamed_functions.contains(&id.0) {
+                        without_function_name(text)
                     } else {
-                        rendered.clone()
+                        text
                     }
                 } else {
                     let async_prefix = if *is_async { "async " } else { "" };
@@ -684,6 +704,21 @@ impl Codegen {
     }
 }
 
+// `async function* name(a) {` as `async function*(a) {`. Text of another shape
+// (an arrow, a recovered worklet) has no name to drop.
+fn without_function_name(mut text: String) -> String {
+    let head = text.strip_prefix("async ").unwrap_or(&text);
+    let Some(rest) = head.strip_prefix("function") else {
+        return text;
+    };
+    let rest = rest.strip_prefix('*').unwrap_or(rest);
+    if let (true, Some(paren)) = (rest.starts_with(' '), rest.find('(')) {
+        let start = text.len() - rest.len();
+        text.replace_range(start..start + paren, "");
+    }
+    text
+}
+
 // Escape a template-literal quasi so embedded `` ` `` / `${` / `\` don't break
 // the surrounding backticks.
 fn escape_template_quasi(s: &str) -> String {
@@ -749,4 +784,22 @@ fn jsx_plain_attribute(val: &crate::ir::Expression) -> Option<&str> {
         .chars()
         .any(|c| matches!(c, '"' | '\\' | '&') || c.is_control());
     plain.then_some(s.as_str())
+}
+
+#[cfg(test)]
+mod function_name_tests {
+    use super::without_function_name;
+
+    #[test]
+    fn only_a_function_expression_loses_its_name() {
+        for (text, want) in [
+            ("function keys(o) {\n}", "function(o) {\n}"),
+            ("async function f() {\n}", "async function() {\n}"),
+            ("async function* f(a) {\n}", "async function*(a) {\n}"),
+            ("function(a) {\n  f(a);\n}", "function(a) {\n  f(a);\n}"),
+            ("(a) => f(a)", "(a) => f(a)"),
+        ] {
+            assert_eq!(without_function_name(text.to_string()), want);
+        }
+    }
 }

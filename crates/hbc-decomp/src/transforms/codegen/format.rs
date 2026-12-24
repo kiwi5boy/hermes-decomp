@@ -60,7 +60,7 @@ impl Codegen {
                 // `parse scheme start() {}` is not a method; a key that is not
                 // an identifier keeps the `key: function` form, quoted below.
                 if key_name == fn_name && crate::util::is_valid_identifier(key_name) {
-                    let rendered = self.generate_expr(&prop.value);
+                    let rendered = self.generate_function_with_name(&prop.value);
                     // Strip "function name" or "async function name" prefix to get method shorthand
                     // e.g. "function get(arg0) { ... }" → "get(arg0) { ... }"
                     // e.g. "async function foo() { ... }" → "async foo() { ... }"
@@ -85,8 +85,9 @@ impl Codegen {
                         // else that is not a declaration: no method shorthand,
                         // and the key must not be lost.
                         return format!(
-                            "{}: {rendered}",
-                            crate::ir::expr::display::format_key(&prop.key)
+                            "{}: {}",
+                            crate::ir::expr::display::format_key(&prop.key),
+                            self.generate_expr(&prop.value)
                         );
                     };
                     return stripped;
