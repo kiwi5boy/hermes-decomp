@@ -643,7 +643,7 @@ fn original_for(
         None
     };
     let slice = if whole {
-        whole_slice_on(body, owner, &Creations::any(fns), &|_| false)?
+        whole_slice_on(body, owner, &Creations::any(fns), None)?
     } else {
         find_slice_on(body, owner, &Creations::any(fns))?
     };
@@ -851,6 +851,8 @@ fn call_guard_var(s: &Statement) -> Option<&Var> {
     find(condition)
 }
 
+const NO_GUARD: &str = "no call guard on the original's variable";
+
 // A copy of a named original's whole body: behind the guard on the variable
 // the original is stored into, at most a few statements before the copy's
 // stretch or inside it.
@@ -869,7 +871,7 @@ fn plan_named(
         .iter()
         .chain(stretch)
         .find(|s| call_guard_var(s).is_some_and(|v| key(v) == binding))
-        .ok_or("no call guard on the original's variable")?;
+        .ok_or(NO_GUARD)?;
     let var = call_guard_var(guard).unwrap().clone();
     plan_copy_in(
         body,
@@ -1301,7 +1303,7 @@ fn plan_copy_in(
     named: Option<(&Statement, &Var)>,
 ) -> Result<Edit, &'static str> {
     let slice = match named {
-        Some((guard, _)) => whole_slice_on(list, owner, on, &|s| std::ptr::eq(s, guard))?,
+        Some((guard, _)) => whole_slice_on(list, owner, on, Some(guard))?,
         None => find_slice_on(list, owner, on)?,
     };
     let want = match &orig.form.result_shape {
@@ -1772,6 +1774,9 @@ pub fn call_surviving_originals(
         };
         out.helpers += 1;
         let mut replaced = 0;
+        // A named original's copies are those behind its guard; the rest
+        // are no copies of it (they are not counted).
+        let mut unguarded = 0;
         let mut gone: BTreeSet<u32> = BTreeSet::new();
         for &(g, owner) in sites {
             if g == orig.id {
@@ -1821,6 +1826,10 @@ pub fn call_surviving_originals(
                     out.replaced += 1;
                     replaced += 1;
                 }
+                Err(NO_GUARD) if orig.named.is_some() => {
+                    out.copies -= 1;
+                    unguarded += 1;
+                }
                 Err(why) => {
                     log::trace!(target: "planb", "B2 {} in F{g}: {why}", name(ctx, orig.id));
                     *out.left.entry(why).or_default() += 1;
@@ -1836,12 +1845,17 @@ pub fn call_surviving_originals(
                 ctx.shared_parents.insert(f, place);
             }
         }
+        // A named original with no copy behind its guard is no helper.
+        if orig.named.is_some() && sites.len() - 1 == unguarded {
+            out.helpers -= 1;
+            continue;
+        }
         log::debug!(
             target: "planb",
             "B2   [{}]: original {}, {replaced} of {} copies called",
             fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
             name(ctx, orig.id),
-            sites.len() - 1
+            sites.len() - 1 - unguarded
         );
     }
     out

@@ -540,6 +540,33 @@ pub(crate) fn region_on<'a>(
     Some((&list[..first], &list[first..=last]))
 }
 
+// `region_on`'s stretch, begun at `guard` when that sits at most three
+// statements before it in the same list (a named call's guard, which goes
+// with the copy).
+fn region_from<'a>(
+    list: &'a [Statement],
+    owner: u32,
+    on: &Creations,
+    guard: Option<&Statement>,
+) -> Option<&'a [Statement]> {
+    let hits: Vec<usize> = (0..list.len())
+        .filter(|&i| hit_on(&list[i], owner, on))
+        .collect();
+    let (&first, &last) = (hits.first()?, hits.last()?);
+    if first == last {
+        if let Some(inner) = nested_lists(&list[first])
+            .into_iter()
+            .find_map(|l| region_from(l, owner, on, guard))
+        {
+            return Some(inner);
+        }
+    }
+    let start = (first.saturating_sub(3)..first)
+        .find(|&i| guard.is_some_and(|g| std::ptr::eq(&list[i], g)))
+        .unwrap_or(first);
+    Some(&list[start..=last])
+}
+
 // Per statement of the stretch: Some(true) touching the scope or creating
 // the closures, Some(false) feeding a later statement of the slice
 // (transitively), None foreign.
@@ -1113,9 +1140,10 @@ pub(crate) fn whole_slice_on<'a>(
     body: &'a [Statement],
     owner: u32,
     on: &Creations,
-    skip: &dyn Fn(&Statement) -> bool,
+    guard: Option<&Statement>,
 ) -> Result<Slice<'a>, &'static str> {
-    let (_, stretch) = region_on(body, owner, on).ok_or("no statement touches the scope")?;
+    let stretch = region_from(body, owner, on, guard).ok_or("no statement touches the scope")?;
+    let skip = |s: &Statement| guard.is_some_and(|g| std::ptr::eq(s, g));
     if !stretch.iter().any(|s| creates_on(s, on)) {
         return Err("no creation of the closures in the stretch");
     }
