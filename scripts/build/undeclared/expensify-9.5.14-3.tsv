@@ -351,10 +351,8 @@
 10388	weakMap1	1
 10389	weakMap	1
 10389	weakMap1	1
-1039	category	12
 1039	closure_0	3
 1039	document	72
-1039	obj52	1
 1039	window	93
 10390	weakMap	1
 10390	weakMap1	1
@@ -392,7 +390,6 @@
 10424	weakMap1	1
 10426	weakMap	1
 10426	weakMap1	1
-1043	promise	1
 10430	weakMap	1
 10430	weakMap1	1
 10431	weakMap	1
@@ -1573,8 +1570,6 @@
 1250	closure_0	1
 1252	fn	1
 1252	tmp7	1
-1258	closure_0_2	2
-1258	closure_1_2	8
 1259	closure_1_3	1
 1260	FileReader	1
 1265	__DEV__	1
@@ -1629,7 +1624,6 @@
 1367	weakMap	1
 1367	weakMap1	1
 1373	c14	2
-1373	closure_0	1
 1373	closure_1_14_2	4
 1373	map1	1
 1373	self	7
@@ -1702,7 +1696,6 @@
 1687	closure_7$2	2
 1687	options	1
 169	closure_0	1
-1690	closure_0$2	30
 1690	closure_1_0	5
 1690	closure_1_1	6
 1690	closure_1_10	1
@@ -1729,7 +1722,6 @@
 1707	weakMap	1
 1707	weakMap1	1
 1715	closure_unknown_1	2
-1718	closure_0	1
 1718	closure_1_14_2	4
 1720	window	4
 1722	closure_4$2	3
@@ -1830,15 +1822,12 @@
 2031	r10007	1
 2031	r10008	1
 2032	__DEV__	1
-2046	_default3	3
-2046	afterTransition2	12
 2046	requestAnimationFrame	3
-2046	runImmediately	4
 2046	weakMap	1
 2046	weakMap1	1
 2061	weakMap	1
 2061	weakMap1	1
-2063	closure_1_0	6
+2063	closure_1_0	5
 2063	window	2
 2073	self	6
 208	FileReader	3
@@ -1852,8 +1841,6 @@
 2134	window	2
 2136	document	24
 2138	FileReader	7
-2138	fn22	28
-2138	obj22	6
 2138	scheduleDrain_2	1
 2138	self	9
 2138	window	9
@@ -1955,7 +1942,6 @@
 2471	closure_0$2	27
 2471	closure_unknown_0	1221
 2471	newListener3	2
-2471	on2	1
 2471	self	2
 2471	window	1
 2472	HermesBuiltin	1
@@ -1971,11 +1957,9 @@
 248	closure_unknown_7	2
 248	document	8
 248	findHostInstanceForInternalID	2
-248	obj4	18
 248	reportError	2
 248	requestAnimationFrame	2
 248	self	1
-248	set2	2
 248	str3	2
 248	window	72
 2481	window	3
@@ -2054,9 +2038,7 @@
 2737	weakMap	1
 2737	weakMap1	1
 274	closure_0$5	2
-274	closure_1_2	8
-274	iter2	16
-274	obj22	2
+274	iter2	4
 2745	all	1
 2751	closure_1_2	2
 2755	requestAnimationFrame	4
@@ -2118,7 +2100,6 @@
 290	window	10
 2900	closure_unknown_0	3
 2903	__DEV__	1
-2903	eventCallback4	2
 2903	weakMap	1
 2903	weakMap1	1
 2903	window	3
@@ -2146,8 +2127,6 @@
 3030	closure_1_8	10
 3030	weakMap	1
 3030	weakMap1	1
-3037	closure_0	1
-3043	bank	1
 3043	closure_1_4	19
 305	weakMap	1
 305	weakMap1	1
@@ -2262,7 +2241,6 @@
 325	weakMap1	1
 326	__DEV__	2
 3268	closure_1_3	8
-3271	c12	1
 328	closure_0	1
 3287	closure_1_3	2
 329	__DEV__	1
@@ -2273,7 +2251,6 @@
 330	weakMap	1
 330	weakMap1	1
 3306	closure_1_4	4
-3306	set15	1
 3306	weakMap	1
 3306	weakMap1	1
 331	weakMap	1
@@ -2319,13 +2296,12 @@
 3370	weakMap	1
 3370	weakMap1	1
 3374	__forInKeys	1
-3374	applyResult	3
 3374	closure_0	1
 3374	closure_unknown_0	13
 3374	closure_unknown_1	7
 3374	closure_unknown_2	10
 3374	closure_unknown_5	7
-3374	keys	4
+3374	keys	2
 3374	str1	1
 3383	closure_0	1
 3384	closure_0	1
@@ -2340,7 +2316,6 @@
 3419	weakMap1	1
 3420	weakMap	1
 3420	weakMap1	1
-3421	obj2	2
 3421	weakMap	1
 3421	weakMap1	1
 343	weakMap	1
@@ -2556,7 +2531,6 @@
 406	weakMap	1
 406	weakMap1	1
 407	closure_1$2	6
-407	obj8	2
 407	useNativeDriver2	2
 408	closure_0	1
 408	requestAnimationFrame	4
@@ -2574,7 +2548,6 @@
 415	weakMap1	1
 416	__DEV__	1
 416	closure_0	1
-416	fn2	2
 416	weakMap	1
 416	weakMap1	1
 4162	weakMap	1
@@ -2614,7 +2587,6 @@
 4196	weakMap1	1
 420	__DEV__	2
 420	closure_0	1
-420	fn2	2
 420	weakMap	1
 420	weakMap1	1
 421	__DEV__	1
@@ -2982,7 +2954,6 @@
 5034	weakMap1	1
 5035	weakMap	1
 5035	weakMap1	1
-5036	set	2
 5036	tmp28	2
 5036	tmp29	2
 5036	tmp30	2
@@ -3134,7 +3105,6 @@
 526	weakMap1	1
 5268	weakMap	1
 5268	weakMap1	1
-5269	closure_0	1
 5269	closure_2$2	3
 5269	closure_3$2	2
 527	weakMap	1
@@ -3257,7 +3227,6 @@
 563	weakMap	1
 563	weakMap1	1
 5637	closure_0	2
-5637	obj192	1
 5637	reportError	2
 5637	str3	10
 5637	str5	6
@@ -3291,7 +3260,6 @@
 571	weakMap1	1
 5723	FileReader	2
 5723	document	5
-5723	includeBase642	1
 5726	weakMap	1
 5726	weakMap1	1
 5731	weakMap	1
@@ -3498,7 +3466,6 @@
 6105	weakMap1	1
 6108	weakMap	1
 6108	weakMap1	1
-6111	closure_0	4
 6112	weakMap	1
 6112	weakMap1	1
 6113	closure_0	1
@@ -3593,11 +3560,8 @@
 6306	weakMap1	1
 631	weakMap	1
 631	weakMap1	1
-6335	scale	3
 6335	weakMap	1
 6335	weakMap1	1
-6336	closure_0	29
-6336	closure_1	10
 6336	closure_1_5	4
 6339	weakMap	1
 6339	weakMap1	1
@@ -3802,7 +3766,6 @@
 6681	weakMap	1
 6681	weakMap1	1
 6683	__DEV__	2
-6683	_default	12
 6683	closure_1_13	1
 6702	window	2
 6703	__DEV__	2
@@ -4012,7 +3975,6 @@
 708	_storedError	1
 708	_storedError2	1
 708	closure_0	22
-708	closure_0_2	2
 708	closure_3_104	4
 708	closure_3_74	4
 708	self	3
@@ -4052,9 +4014,6 @@
 7109	weakMap1	1
 7114	weakMap	1
 7114	weakMap1	1
-7116	c2	2
-7116	closure_0$2	2
-7116	closure_1	2
 712	requestIdleCallback	1
 7120	weakMap	1
 7120	weakMap1	1
@@ -4686,7 +4645,6 @@
 8047	weakMap1	1
 8048	weakMap	1
 8048	weakMap1	1
-8051	AND	1
 8053	tmp30	2
 8053	tmp31	2
 8053	weakMap	1
@@ -4944,7 +4902,6 @@
 8356	weakMap1	1
 8367	closure_2$2	1
 8367	tmp25	2
-837	obj2	1
 8373	weakMap	1
 8373	weakMap1	1
 8378	weakMap	1
@@ -5115,13 +5072,11 @@
 8694	_margins2	14
 8694	_ref2	20
 8694	c4	10
-8694	closure_0	3
 8694	data	2
 8694	decrypt_agile	1
 8694	decrypt_std76	1
 8694	document	8
 8694	length	4
-8694	obj32	1
 8694	r10042	1
 8694	sum4	4
 8694	tmp	6
@@ -5478,7 +5433,6 @@
 9096	weakMap1	1
 9099	weakMap	1
 9099	weakMap1	1
-9100	set	1
 9100	tmp26	8
 9100	weakMap	1
 9100	weakMap1	1
@@ -6140,8 +6094,6 @@
 9671	weakMap	1
 9671	weakMap1	1
 9681	closure_1_2	4
-969	bindResult2	1
-969	c12	1
 9693	closure_1_0	1
 9693	weakMap	1
 9693	weakMap1	1
