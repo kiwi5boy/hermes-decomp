@@ -6,14 +6,15 @@ the one before it produced; none of them decompiles a bundle twice.
 | Tier | Command | Time | What it says |
 |---|---|---|---|
 | unit + env fixtures | `cargo nextest run -p hbc-decomp` | minutes | the shape you fixed, in a 30-line program run on the real VM |
-| gate | `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest` | ~20 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
+| gate | `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
 | gate + samples | add `--sample` | +seconds | the sample modules of those bundles, against the latest snapshot |
-| large ratchets | add `--bundles` | +~75 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
-| compare | `bash scripts/measure/compare_snapshot.sh` | ~75 min | every bundle against the branch's latest snapshot, name by name |
-| snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~80 min | the new baseline, after a merge |
+| large ratchets | add `--bundles` | +~12 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
+| compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
+| snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~15 min | the new baseline, after a merge |
 
 The large bundles cannot be sampled faster than a whole run: the analysis is
-whole-program (Discord spends 50 of its 58 minutes in naming and transforms), and
+whole-program (most of Discord's run, about 6 minutes at `f35e2eb`, was 58 minutes
+before the 2026-12-24 speed fixes), and
 `--function N` skips it, so its output is not what the bundle run prints.
 
 ## The per-name ratchet
@@ -36,9 +37,10 @@ module `orphan`.
 ## Snapshots
 
 After each merge to `feat/s3` that changes decompiler code (not docs or scripts), run
-`bash scripts/measure/snapshot.sh feat-s3` on the merged tree. It takes about 80 minutes, so
-when several branches merge together, take one snapshot after the last of them. On a branch,
-use the env fixtures and the normal gate with `--sample` (about 20 minutes), and run the large
+`bash scripts/measure/snapshot.sh feat-s3` on the merged tree. It takes about 15 minutes
+(843 s at `2604dd7`, lock waits included), so when several branches merge together, take one
+snapshot after the last of them. On a branch,
+use the env fixtures and the normal gate with `--sample` (about 5 minutes), and run the large
 bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the undeclared pairs, the B2 copy
 census (copies called in all and per original) and the ratchet line, under
 `$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
@@ -79,7 +81,7 @@ added the timers.
 
 ## The large-run lock
 
-Discord takes ~50 minutes and up to 12 GB; two large runs at once starve each other.
+Discord takes ~6 minutes and up to 12 GB; two large runs at once starve each other.
 Every script that decompiles a large bundle takes `large.lock` in the snapshot root
 first (`scripts/measure/large_lock.sh`; `HD_LARGE_LOCK` moves it). Its `owner` file
 says who holds it. A hand-run that holds the lock by some other means sets
