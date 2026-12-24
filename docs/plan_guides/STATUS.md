@@ -130,7 +130,7 @@ These print code that parses and does something else.
 | Lost blocks | GENERATOR_LIFT_PLAN.md G3 open 4 | ratchet, a trend | table above |
 | A raw `for...of` over an array tests the iterator for `undefined` | LATER_FIXES_PLAN.md L5 | open | pinned in `machinery/raw_machines.js` |
 
-### Speed (paused until step 1 is merged)
+### Speed (was paused for the name ranks; may resume)
 
 | Item | Where | Latest numbers |
 |---|---|---|
