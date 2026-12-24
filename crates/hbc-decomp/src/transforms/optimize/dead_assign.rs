@@ -20,6 +20,17 @@ pub(super) fn remove_dead_assignments(
     drop_dead(stmts, &cx, &Thrown::Nowhere)
 }
 
+// A store to a register no slot was merged with: `cleanup_noise` stamps a local
+// the body writes as the slot when it drops `slot = local`. No closure reads a
+// register, so one that uses the name reads another variable of that spelling.
+fn register_only(target: &AssignTarget) -> bool {
+    matches!(
+        target,
+        AssignTarget::Binding(Binding::Variable(v))
+            if v.slot.is_none() && v.local.is_some_and(|l| !l.is_made())
+    )
+}
+
 struct Reads<'a> {
     captured: &'a HashSet<String>,
     // Names whose first store is their only one of `undefined`, outside any
@@ -158,7 +169,8 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
     for (i, stmt) in stmts.iter().enumerate() {
         if let Statement::Assign { target, value } = stmt {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
-                let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n));
+                let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n))
+                    && !register_only(target);
                 let held =
                     is_undefined(value) && matches!(&key, Key::Var(n) if cx.unset.contains(n));
                 let seen = !held && (captured || thrown.reads(&key));
@@ -618,6 +630,26 @@ mod tests {
         let captured = HashSet::from(["done".to_string()]);
         assert_eq!(remove_dead_assignments(stmts(), &captured).len(), 3);
         assert_eq!(remove_dead_assignments(stmts(), &HashSet::new()).len(), 2);
+    }
+
+    // The same name on a register: `show` reads the slot, another variable.
+    #[test]
+    fn a_register_named_like_a_captured_slot_is_not_captured() {
+        let mut first = crate::ir::Var::from("done");
+        first.local = Some(crate::ir::LocalRef {
+            function: 1,
+            reg: 5,
+        });
+        let stmts = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(first)),
+                value: flag(true),
+            },
+            Statement::Expr(call("show")),
+            set("done", flag(false)),
+        ];
+        let captured = HashSet::from(["done".to_string()]);
+        assert_eq!(remove_dead_assignments(stmts, &captured).len(), 2);
     }
 
     // `try { n = 1; n = f(); } catch { use(n) }`: `f` can throw.
