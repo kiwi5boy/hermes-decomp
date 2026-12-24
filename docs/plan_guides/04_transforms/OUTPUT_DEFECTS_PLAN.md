@@ -530,3 +530,45 @@ reads (most of I2), and undefined `tmp` stores in raw machines.
   (shapes neither fold reads yet), lodash's `arr` (1,214), and 3 modules where a raw machine's
   wrapper declares one of its own slots under its parameter's name.
 - Ceilings: Equinox I1 875, I2 409, I3 7; CoachRx 704, 271, 7.
+
+## 11. Array defaults, object rests, detached receivers
+
+Branch `wip/lang-iterators`. Takes `lang_destructuring` (v96, v98, v99) and
+`lang_async_iteration` (v98, v99) off `env_model.rs`'s `KNOWN`. The old notes there ("the
+protocol is mis-structured", "`makeAsyncIterator` is free", "`setFunctionName` is unfolded") no
+longer described the failures; these did:
+
+- **An array element's default was dropped** (`transforms/destructuring/iterator.rs`).
+  hermesc folds the `b === undefined` test of `[a, b = "y"] = src` into the iterator protocol's
+  branches, so the default is a store into the element's register inside the protocol. The
+  detector took it for a dead overwrite and printed `[a, b] = src`. A value other than
+  `undefined` stored in a register read after the pattern now keeps the protocol unfolded:
+  long, but exact.
+  The same rule keeps a pattern nested in an element, `[{ error }, folder] = pair`, whose inner
+  reads sit between the protocol's steps and were dropped with it.
+- **An object rest got the keys it leaves out** (`transforms/builtins.rs`, `object_rest`).
+  `copyDataProperties(target, source, excluded)` was printed as `Object.assign` with all three
+  arguments: `{ a: 0, ...rest }`. As a statement it is now the pattern,
+  `({ a: _omitted_a, ...rest } = src)`; HBC < 97's excluded object, built in statements, goes
+  with it. The omitted variables are declared and never read. They are not called `_a`, since
+  a `let _ref` here could hide Babel's outer `_ref` from a closure.
+- **A method kept across an `await` lost its receiver** (`transforms/inline/strip_this.rs`).
+  `out.push(await x)` stores `out` and `push` in slots and calls in a later step. The rule that
+  keeps a receiver needed `out` to be assigned once; assigned the same read at every place is
+  now enough. Such a receiver is printed as the variable, not read again after the `await`.
+  A method from `HermesBuiltin.getMethod(iter, "return")` keeps its receiver too.
+
+`makeAsyncIterator` was never a naming problem: the output reads it from `HermesBuiltin`, as it
+does a raw machine's other builtins, and the test's shims lacked it. The shim follows Hermes'
+`lib/InternalJavaScript/04-AsyncIterator.js`.
+
+Open:
+
+- **A rest inside a larger expression is still wrong**: `Object.assign(obj, Object.assign({},
+  props, { ref: 0, __proto__: null }))` adds `ref: 0`. It is inlined before W16, and moving it
+  out again needs the order of evaluation checked. Keeping such a call from being inlined in the
+  first place is likely the simpler fix.
+- **The pattern reads the omitted keys again.** The builtin skips them unread, so a getter or
+  proxy on the source runs once more than in the bytecode. Folding the pattern's own earlier
+  reads (`a = src.a`) into it would remove the second read and the `_omitted_` variables.
+- **A kept protocol is not folded back** to `[a, b = "y"] = src`.

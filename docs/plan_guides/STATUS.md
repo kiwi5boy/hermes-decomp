@@ -131,7 +131,9 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| `env_model.rs` KNOWN `other:` rows: `lang_async_iteration` 98/99, `lang_class_private` 98/99 (static brand), `lang_destructuring` 96/98/99, `lang_object_literals` 98/99 (`super`), `class_super` 98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 11 rows at `f7a701d` |
+| `env_model.rs` KNOWN `other:` rows: `lang_class_private` 98/99 (static brand), `lang_object_literals` 98/99 (`super`), `class_super` 98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 6 rows |
+| An object rest inside a larger expression still gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §11 | open, wrong output | lines: CoachRX 233 80, Expensify 42, Discord 40 |
+| An object rest written as a pattern reads the omitted keys once more than the bytecode (seen only through a getter or proxy) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §11 | open | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | 1 / 1 / 0 / 1 / 0 |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md "No plan needed here" | skipped unless those versions matter | 4 rows not checked |
 
@@ -163,6 +165,10 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 
 One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
+- **Array defaults, object rests, detached receivers** (`wip/lang-iterators`):
+  `lang_destructuring` and `lang_async_iteration` off KNOWN on every version. A dropped default
+  or nested element keeps its protocol; a rest no longer gains the omitted keys; a method called
+  after an `await` keeps its receiver. OUTPUT_DEFECTS_PLAN.md §11.
 - **W17 speed** (`f7a701d`): declarations, import map and missing bodies without per-function
   whole-bundle work; Discord W17 115 → 9.7 s; byte-identical.
 - **Parent cycles, B2 named calls, retry naming** (`89eb505`, `wip/parent-cycles2`):
