@@ -48,6 +48,16 @@ impl Codegen {
             }
         }
 
+        // A function reading `super` must be a method of the literal, its home
+        // object: `{ greet() { return super.greet(); } }`.
+        if super::proto_literal::reads_super(self, &prop.value) {
+            let key = crate::ir::expr::display::format_key(&prop.key);
+            let rendered = self.generate_expr(&prop.value);
+            if let Some(method) = super::stmt_gen::method_from_function_text(&rendered, &key) {
+                return method;
+            }
+        }
+
         // Method shorthand: { foo() { ... } } instead of { foo: function foo() { ... } }
         if let PropertyKey::Ident(key_name) = &prop.key {
             if let Expression::Function {
