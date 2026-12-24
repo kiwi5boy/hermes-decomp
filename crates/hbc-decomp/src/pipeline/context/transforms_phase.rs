@@ -877,6 +877,7 @@ impl PipelineContext {
     ) {
         // Names each function's nested functions still read: never dropped as
         // dead by the cleanups below.
+        let tt = crate::pipeline::timing::start("W16b/ descendant names");
         let captured = transforms::names_used_by_descendants(all_ir, &closure_ctx.parent_function);
         // A wrapper is any function whose body merely returns a generator object
         // created via CreateGenerator (`return (function*(){...})()` or bare
@@ -885,6 +886,8 @@ impl PipelineContext {
         // shape, not by the is_generator flag on the wrapper, is required.
         // `generator_wrapper_target` only matches Function{is_generator:true}, so
         // the inner is a generator even if analysis missed marking it earlier.
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ scan wrappers");
         let mut replacements: Vec<(u32, u32, Vec<Statement>)> = Vec::new();
         // Machines lifted and left raw, by kind and reason (GENERATOR_LIFT_PLAN.md G0).
         let mut genlift: std::collections::BTreeMap<String, u32> = Default::default();
@@ -940,10 +943,14 @@ impl PipelineContext {
         let wrappers: std::collections::HashSet<u32> =
             replacements.iter().map(|(fid, _, _)| *fid).collect();
         replacements.retain(|(_, inner, _)| !wrappers.contains(inner));
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ keep raw machines");
         Self::keep_raw_machines(all_ir, closure_ctx, param_names, async_originals, &raw);
         crate::analysis::closure::stamps::report("after W16b-raw", all_ir, Some(closure_ctx));
         // Parameter captures held back from each collapsed wrapper, re-attached
         // once the state machine has been lifted.
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ collapse");
         let mut wrapper_captures: BTreeMap<u32, Vec<Statement>> = BTreeMap::new();
         let mut collapsed: BTreeMap<u32, u32> = BTreeMap::new();
         for (fid, inner, captures) in replacements {
@@ -988,6 +995,8 @@ impl PipelineContext {
                 collapsed.insert(inner, fid);
             }
         }
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ adopt collapsed");
         adopt_collapsed_machines(all_ir, &collapsed, closure_ctx);
         crate::analysis::closure::stamps::report("after W16b-col", all_ir, Some(closure_ctx));
         // The wrapper collapse above just marked new generators, and W14 marked the
@@ -1000,6 +1009,8 @@ impl PipelineContext {
         // `yield` bodies. v97 removed the generator opcodes; `function*` is now a
         // desugared switch over status/label env slots. The recognizer is
         // conservative, it returns the body unchanged on any shape mismatch.
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ W16c reconstruct");
         let gen_ids: Vec<u32> = all_ir
             .keys()
             .copied()
@@ -1081,6 +1092,8 @@ impl PipelineContext {
         // W14 ran before reconstruct, so v98 machines had no `yield` yet and
         // detect may have missed `asyncGeneratorStep(undefined, function*(){})`.
         // Re-scan and convert now that bodies are flat.
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ async rescans");
         let async_ids = async_detection::detect_async_generator_wrappers(all_ir);
         for func_id in &async_ids {
             closure_ctx.mark_async(*func_id);
@@ -1120,6 +1133,8 @@ impl PipelineContext {
         // iterator protocol (after the cleanup-handler skip un-nests it). The
         // matcher is conservative, it only rewrites a recognized `iter =
         // src[Symbol.iterator](); ...advances/binds...; iter.return()` block.
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ W16d destructuring, short circuits");
         let fids: Vec<u32> = all_ir.keys().copied().collect();
         for fid in &fids {
             if let Some(body) = all_ir.remove(fid) {
@@ -1137,6 +1152,8 @@ impl PipelineContext {
             }
         }
 
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ W16i literals");
         // STAGE W16i: HBC >= 97 builds a literal whole, with placeholders, and
         // fills it as each value is computed, often inside a branch. Move each
         // literal down to the fills that complete it and fold them, in every
@@ -1149,6 +1166,8 @@ impl PipelineContext {
             *stmts = transforms::fold_array_literals(s);
         }
 
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ W16e jsx");
         // STAGE W16e: JSX reconstruction on the fully-assembled, named IR. The
         // in-pipeline pass (F10) runs before object-literal reconstruction, so it
         // misses calls whose props object is materialized later; rerun here where
@@ -1160,6 +1179,8 @@ impl PipelineContext {
         }
         crate::analysis::closure::stamps::report("after W16e", all_ir, Some(closure_ctx));
 
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ inlining");
         // Single-use `tmp = fn()` / `tmp = x.prop` created by the passes above
         // are still inlinable. Same rule as the earlier pass: one definition,
         // one use. No name is invented.
@@ -1181,6 +1202,8 @@ impl PipelineContext {
             }
         }
 
+        tt.end();
+        let tt = crate::pipeline::timing::start("W16b/ switch clobbers");
         // After inlining, a discriminant copy can land on the scrutinee
         // (`kind = kind.kind`) and the later `kind.voiceState` reads the string.
         for (&fid, stmts) in all_ir.iter_mut() {
@@ -1188,6 +1211,7 @@ impl PipelineContext {
             let old = std::mem::take(stmts);
             *stmts = transforms::repair_switch_clobbers(old);
         }
+        tt.end();
     }
 
     pub(super) fn apply_post_ipa_transforms(all_ir: &mut BTreeMap<u32, Vec<Statement>>) {
