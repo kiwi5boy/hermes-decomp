@@ -117,52 +117,56 @@ pub fn generate_ir(
             }
         }
         let print = |f: u32| body_print(file, f);
-        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape, whole: bool| {
+        // The lifted CFG, the `finally` copies, and how many ways through it the
+        // structurer prints as nothing.
+        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape| {
             let mut lifted = cfg.clone();
             let mut copies = machine.finally_copies.clone();
-            copies.extend(machine_cfg::rewrite(&mut lifted, machine, shape)?);
-            if whole || !copies.is_empty() {
-                let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
-                    StructureAnalysis::analyze(&lifted).root
-                });
-                let mut printed = std::collections::HashSet::new();
-                tree.blocks(&mut printed);
-                // A block of register loads alone may have gone into a
-                // condition (`a && b`); one that does something is a statement.
-                let does = |s: &Statement| {
-                    !matches!(
-                        s,
-                        Statement::Comment(_)
-                            | Statement::Assign {
-                                target: crate::ir::AssignTarget::Binding(
-                                    crate::ir::Binding::Register(_)
-                                ),
-                                ..
-                            }
-                    )
-                };
-                lost += lifted
-                    .blocks_with_ids()
-                    .filter(|(id, b)| !printed.contains(id) && b.statements.iter().any(does))
-                    .count();
-                let tree = crate::analysis::structure::probe(|| tree.to_statements(&lifted));
-                if whole && lost > 0 {
-                    return Err("a way through the lifted body has no structured form");
-                }
+            let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
+            copies.extend(rewritten.copies);
+            let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
+                StructureAnalysis::analyze(&lifted).root
+            });
+            let mut printed = std::collections::HashSet::new();
+            tree.blocks(&mut printed);
+            // A block of register loads alone may have gone into a
+            // condition (`a && b`); one that does something is a statement.
+            let does = |s: &Statement| {
+                !matches!(
+                    s,
+                    Statement::Comment(_)
+                        | Statement::Assign {
+                            target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Register(
+                                _
+                            )),
+                            ..
+                        }
+                )
+            };
+            lost += lifted
+                .blocks_with_ids()
+                .filter(|(id, b)| !printed.contains(id) && b.statements.iter().any(does))
+                .count();
+            if !copies.is_empty() {
                 // Checked before the passes run: a refusal keeps the raw machine.
+                let tree = crate::analysis::structure::probe(|| tree.to_statements(&lifted));
                 machine_cfg::fold_finally(tree, &copies, &print)?;
             }
-            Ok::<_, &'static str>((lifted, copies))
+            let inferred = machine.inferred || rewritten.joined || ended.is_some();
+            Ok::<_, &'static str>((lifted, copies, lost, inferred))
         };
         // An async function's machine: its `.return` sides never run, so what
         // they hold need not be understood.
         let awaited = closure_ctx.is_some_and(|c| c.awaited_machines.contains(&function_id));
         let dead_returns = awaited.then(|| machine_cfg::read(cfg, true));
         // The first reading is the one most of the source's own `return`s come
-        // back from. Each later one is tried only where those before it fail,
-        // and must print every path (`probe_losses`): raw is better than wrong.
+        // back from. A reading must print every path: raw is better than wrong.
+        // Those tried later or `inferred` hold to that strictly. The plain one is
+        // still taken with losses where no other does better, as it was before
+        // they were counted (STATUS.md counts these).
         let shape = |in_catch, joined| machine_cfg::Shape { in_catch, joined };
         let mut lifted = Err("");
+        let mut lossy = None;
         for shape in [
             shape(false, false),
             shape(true, false),
@@ -173,9 +177,14 @@ pub fn generate_ir(
                 let Some(reading) = reading.filter(|_| lifted.is_err()) else {
                     continue;
                 };
-                let whole = awaited || shape.in_catch || shape.joined;
                 let tried = reading.as_ref().map_err(|why| *why).and_then(|m| {
-                    let (cfg, copies) = lift(m, shape, whole)?;
+                    let (cfg, copies, lost, inferred) = lift(m, shape)?;
+                    if lost > 0 {
+                        if !(awaited || shape.in_catch || shape.joined || inferred) {
+                            lossy = Some((lost, (cfg, copies, awaited)));
+                        }
+                        return Err("a way through the lifted body has no structured form");
+                    }
                     Ok((cfg, copies, awaited))
                 });
                 if let (Ok(_), Err(why)) = (reading, &tried) {
@@ -186,6 +195,10 @@ pub fn generate_ir(
                     lifted = tried;
                 }
             }
+        }
+        if let (Err(_), Some((lost, plain))) = (&lifted, lossy) {
+            log::trace!(target: "genlift", "F{function_id}: lifted with {lost} losses");
+            lifted = Ok(plain);
         }
         match lifted {
             Ok((lifted, copies, awaited)) => {

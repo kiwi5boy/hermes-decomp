@@ -78,6 +78,10 @@ pub struct Machine {
     // (`slot = sent`), and constants it put in the dispatch. A suspend's
     // statements run after its `yield`.
     pub fronts: BTreeMap<i32, Vec<Statement>>,
+    // Read past something that is not the plain protocol: code hoisted in
+    // front of a test, a constant only the way here gives a register, a label
+    // nothing enters. Such a body is taken only whole (`generate_ir`).
+    pub inferred: bool,
 }
 
 // Registers with one definition, a constant other than an integer (those are
@@ -208,6 +212,8 @@ struct Reader<'a> {
     // Constants registers with several definitions hold on the way from the
     // entry to the label being read, and past it to the end of its protocol.
     held: std::cell::RefCell<HashMap<u32, Src>>,
+    // `Machine::inferred`.
+    inferred: std::cell::Cell<bool>,
     // Only `next` and `throw` ever step the machine (`Machine::read`).
     awaited: bool,
 }
@@ -222,17 +228,20 @@ impl<'a> Reader<'a> {
             finally_copies: Default::default(),
             resume_copies: Default::default(),
             held: Default::default(),
+            inferred: Default::default(),
             awaited,
         }
     }
 
     fn src(&self, e: &Expression) -> Option<Src> {
         if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
-            return self
-                .alias
-                .get(r)
-                .copied()
-                .or_else(|| self.held.borrow().get(r).copied());
+            return self.alias.get(r).copied().or_else(|| {
+                let held = self.held.borrow().get(r).copied();
+                if held.is_some() {
+                    self.inferred.set(true);
+                }
+                held
+            });
         }
         direct(e)
     }
@@ -703,6 +712,7 @@ impl<'a> Reader<'a> {
                 if self.trivial(s, status) {
                     self.note_held(&[s], front);
                 } else {
+                    self.inferred.set(true);
                     front.push(s.clone());
                 }
             }
@@ -1458,6 +1468,7 @@ pub fn read(cfg: &CFG, awaited: bool) -> Result<Machine, &'static str> {
         }
     }
     if resumes.keys().any(|k| !entered.contains(k)) {
+        r.inferred.set(true);
         resumes.retain(|k, _| entered.contains(k));
         catches.retain(|(_, k)| entered.contains(k));
         suspends.retain(|s| reached.contains(&s.stores));
@@ -1519,6 +1530,7 @@ pub fn read(cfg: &CFG, awaited: bool) -> Result<Machine, &'static str> {
         resume_copies: r.resume_copies.take(),
         fronts,
         body,
+        inferred: r.inferred.get(),
     })
 }
 
@@ -1638,18 +1650,21 @@ pub struct Shape {
     pub joined: bool,
 }
 
+#[derive(Default)]
+pub struct Rewritten {
+    // The copies of a `finally` that the `return`s inside its `try` ran on
+    // their way out, now `return`s in it again, for `fold_finally` to check
+    // against the finally they fold to.
+    pub copies: Vec<Vec<Statement>>,
+    // Some `try` had several ways out (`join_exits`).
+    pub joined: bool,
+}
+
 // Turn a machine read by `read` into an ordinary function's CFG: each suspend a
 // `yield` and a jump to the resume entry of the label it stores, each completion
 // a plain return, the dispatch and the protocols gone (`.throw` and `.return` are
 // what `yield` itself does). The structurer then runs on it as on any function.
-// What it gives back: the copies of a `finally` that the `return`s inside
-// its `try` ran on their way out, now `return`s in it again, for
-// `fold_finally` to check against the finally they fold to.
-pub fn rewrite(
-    cfg: &mut CFG,
-    m: &Machine,
-    shape: Shape,
-) -> Result<Vec<Vec<Statement>>, &'static str> {
+pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'static str> {
     // A machine with no suspend at all lifts only as a single state: one with
     // labels and none stored is something else.
     // A `try` adds catch labels, which no suspend stores.
@@ -2029,9 +2044,9 @@ pub fn rewrite(
         b.terminator = Terminator::Jump(entry_to);
     }
     cfg.exception_handlers.clear();
-    let mut skipped = Vec::new();
+    let mut out = Rewritten::default();
     if let Some(slot) = m.try_slot {
-        skipped = recover_tries(
+        out = recover_tries(
             cfg,
             m,
             slot,
@@ -2050,7 +2065,7 @@ pub fn rewrite(
             log::trace!(target: "genlift_try", "B{} -> {:?}\n{}", b.id.0, b.successors().iter().map(|s| s.0).collect::<Vec<_>>(), crate::pipeline::stage_dump::render(&b.statements));
         }
     }
-    Ok(skipped)
+    Ok(out)
 }
 
 // What a `catch` runs before its own code: `head` in all of them, and what the
@@ -2072,9 +2087,9 @@ fn recover_tries(
     entry_to: BlockId,
     catch_start: &CatchStart,
     shape: Shape,
-) -> Result<Vec<Vec<Statement>>, &'static str> {
+) -> Result<Rewritten, &'static str> {
     const NESTING: &str = "a try in the source: regions do not nest";
-    let mut skipped = Vec::new();
+    let mut out = Rewritten::default();
     let state_of = |s: &Statement| -> Option<i32> {
         let Statement::Assign {
             target: AssignTarget::Binding(Binding::ClosureVar { level, slot: n, .. }),
@@ -2426,14 +2441,17 @@ fn recover_tries(
             let keep = match others.as_slice() {
                 [] => *exits.iter().next_back().expect("several"),
                 [one] => *one,
-                _ => join_exits(
-                    cfg,
-                    &others,
-                    &mut try_blocks,
-                    &mut state,
-                    (k, parent.get(&k).copied().unwrap_or(0)),
-                    &mut fresh,
-                ),
+                _ => {
+                    out.joined = true;
+                    join_exits(
+                        cfg,
+                        &others,
+                        &mut try_blocks,
+                        &mut state,
+                        (k, parent.get(&k).copied().unwrap_or(0)),
+                        &mut fresh,
+                    )
+                }
             };
             for (t, (copy, value)) in through {
                 if t == keep {
@@ -2473,7 +2491,7 @@ fn recover_tries(
                 }
                 try_blocks.push(ret);
                 if !essential(&copy).is_empty() {
-                    skipped.push(copy);
+                    out.copies.push(copy);
                 }
             }
             exits.retain(|&t| t == keep);
@@ -2486,7 +2504,7 @@ fn recover_tries(
             exact_range: true,
         });
     }
-    Ok(skipped)
+    Ok(out)
 }
 
 // One way out for a `try` with several: each notes which it is in a register,
