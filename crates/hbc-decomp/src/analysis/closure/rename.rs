@@ -319,6 +319,24 @@ fn copies(
     true
 }
 
+// `ClosureContext::declared_function_names` for every function at once, keyed
+// by the function (a block scope's names are its function's): one pass over
+// the tree, where asking per body went over all of it for each.
+fn declared_by_owner(ctx: &ClosureContext) -> HashMap<u32, HashSet<String>> {
+    let mut out: HashMap<u32, HashSet<String>> = HashMap::new();
+    for (child, parent) in &ctx.parent_function {
+        if ctx.is_block_scope(*child) {
+            continue;
+        }
+        if let Some(name) = ctx.function_names.get(child) {
+            out.entry(ctx.scope_function(*parent))
+                .or_default()
+                .insert(name.clone());
+        }
+    }
+    out
+}
+
 // Where `name` already means another variable for `slot`'s bodies, if it does.
 fn taken_at(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
@@ -327,7 +345,7 @@ fn taken_at(
     slot: SlotRef,
     name: &str,
     params: &BTreeMap<u32, Vec<Option<String>>>,
-    declared: &mut HashMap<u32, HashSet<String>>,
+    declared: &mut Option<HashMap<u32, HashSet<String>>>,
 ) -> Option<u32> {
     let none = BTreeSet::new();
     let readers = index.bodies.get(&slot).unwrap_or(&none);
@@ -356,9 +374,9 @@ fn taken_at(
         add_time(3, at);
         let at = Instant::now();
         let function = declared
-            .entry(b)
-            .or_insert_with(|| ctx.declared_function_names(b))
-            .contains(name);
+            .get_or_insert_with(|| declared_by_owner(ctx))
+            .get(&ctx.scope_function(b))
+            .is_some_and(|names| names.contains(name));
         add_time(4, at);
         if other || param || function {
             return Some(b);
@@ -415,7 +433,7 @@ fn rename_slots_indexed(
     params: &BTreeMap<u32, Vec<Option<String>>>,
 ) -> Renamed {
     let mut out = Renamed::default();
-    let mut declared: HashMap<u32, HashSet<String>> = HashMap::new();
+    let mut declared: Option<HashMap<u32, HashSet<String>>> = None;
     for (slot, name) in renames {
         let at = Instant::now();
         let taken = taken_at(all_ir, ctx, index, *slot, name, params, &mut declared);
