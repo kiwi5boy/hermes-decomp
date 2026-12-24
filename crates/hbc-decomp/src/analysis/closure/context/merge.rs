@@ -206,6 +206,8 @@ impl ClosureContext {
             };
             self.analyze_function_collecting(fid, stmts, &mut deferred);
         }
+        let broken = self.break_parent_cycles();
+        log::debug!(target: "slots", "parent cycles: {broken} parents moved out of a loop");
         // A block only the recorded accesses name (one its builder reads and
         // nothing stores into or creates on) is a scope all the same.
         let recorded: Vec<ScopeRef> = self

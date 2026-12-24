@@ -4,7 +4,6 @@
 10005	closure_0	1
 10006	closure_0	1
 10007	closure_0	1
-10019	IMAGE_EDITOR	2
 10051	tmp40	7
 1011	feedbackAsyncIntegration2	2
 1014	closure_0	1
@@ -72,7 +71,7 @@
 1073	closure_0	1
 1076	closure_0	1
 10786	window	1
-10788	id	2
+10788	id	1
 1080	closure_0	1
 10802	HermesBuiltin	1
 10809	window	11
@@ -114,8 +113,6 @@
 11251	closure_2_1	1
 11255	document	4
 11255	window	4
-11261	closure_2	2
-11261	f143637	1
 11267	closure_0	1
 11269	closure_0	1
 11277	tmp	2
@@ -168,13 +165,11 @@
 11908	requestAnimationFrame	4
 11917	FileReader	1
 11976	tmp15	1
-1199	f137521	1
 12	closure_1_19	10
 12	closure_2$2	1
 12	closure_3	6
 12	obj22	6
 12	self	6
-12	sum	2
 12001	closure_2_4	2
 1203	closure_1_12	3
 1203	closure_1_13	9
@@ -313,7 +308,6 @@
 14400	tmp7	2
 14459	obj	1
 1450	bindResult	2
-1450	f157107	1
 14552	window	9
 14556	self	4
 14556	window	4
@@ -672,8 +666,6 @@
 1947	closure_0_2	1
 1947	closure_unknown_0	2
 1947	closure_unknown_1	1
-197	closure_0$5	2
-197	iter2	4
 1987	window	3
 199	closure_0	1
 1990	document	1
@@ -820,8 +812,6 @@
 4951	tmp20	5
 4951	tmp4	7
 4951	window	3
-4990	f139110	1
-4990	then	1
 4990	window	2
 5009	window	12
 5016	tmp	1
@@ -838,8 +828,6 @@
 5110	dependencyMap	1
 5119	tmp	1
 5120	closure_1_4	6
-5122	closure_0$4	2
-5122	iter2	4
 5142	document	2
 5142	window	4
 5143	window	4
@@ -1048,7 +1036,7 @@
 7254	window	8
 7269	window	2
 7271	DEFAULT	6
-7271	closure_0	3
+7271	closure_0	2
 7273	tmp	1
 728	closure_0$2	1
 7336	writes	1
@@ -1180,11 +1168,9 @@
 848	HermesBuiltin	1
 8488	location	2
 8488	window	7
-849	closure_1	5
 849	closure_unknown_0	8
 849	closure_unknown_1	6
 849	closure_unknown_2	2
-849	instrumentedAndProxiedCreate	1
 8492	location	1
 8511	arr6	5
 8513	HermesBuiltin	1

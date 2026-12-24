@@ -610,6 +610,7 @@ pub fn build_closure_context_from_file(
         crate::ir::shift_env_levels(&mut statements, ctx.env_offset(item.id));
         ctx.analyze_function(item.id, &statements);
     }
+    ctx.break_parent_cycles();
     verify_env_plans(&ctx, &expected, &mut census);
     record_access_scopes(&mut ctx, &scopes, &mut census);
     ctx.scope_graph_stats = census;

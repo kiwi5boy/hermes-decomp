@@ -22,8 +22,8 @@
 
 use super::inlined_slices::{
     binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
-    is_loop, key, reads_of, region, region_on, scopes_per_creator, writes_of, Creations, Part,
-    Slice,
+    is_loop, key, reads_of, region, region_on, scopes_per_creator, whole_slice_on, writes_of,
+    Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -421,6 +421,29 @@ fn form(
         }
         out.push(st);
     }
+    // A whole body's unread result, kept by one copy's registers and not the
+    // other's (`arr = list.push(x)` beside `list.push(x)`), is the effect.
+    if slice.whole && out.len() > 1 {
+        let n = out.len() - 1;
+        let read: HashSet<String> = out.iter().flat_map(reads_of).collect();
+        for st in &mut out[..n] {
+            let unread_value = match &*st {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                }
+                | Statement::Let { name: v, value, .. }
+                    if v.slot.is_none() && !v.name.starts_with('@') && !read.contains(&key(v)) =>
+                {
+                    Some(value.clone())
+                }
+                _ => None,
+            };
+            if let Some(value) = unread_value {
+                *st = Statement::Expr(value);
+            }
+        }
+    }
     canon(&mut out, &mut fill_at);
     let written: HashSet<String> = out
         .iter()
@@ -525,6 +548,15 @@ struct Original {
     // Slots the original fills with a value of its own, not a parameter:
     // compared as part of the body.
     literal: BTreeSet<u32>,
+    // A named original (PARENT_CYCLES_PLAN.md): the copies are of its whole
+    // body, effects between its creations included, and each is called
+    // through the variable hermesc's call guard reads, which is the one the
+    // original is stored into (its key here). Only a copy behind that guard
+    // is called.
+    named: Option<String>,
+    // The variables of other scopes its body writes: a copy must write the
+    // same ones (the renaming makes every written variable a local).
+    outer_writes: BTreeSet<String>,
 }
 
 // Every function created, with how often and the creation expression.
@@ -575,6 +607,7 @@ fn original_for(
     o: u32,
     owner: u32,
     fns: &BTreeSet<u32>,
+    whole: bool,
 ) -> Result<Original, &'static str> {
     let body = all_ir.get(&o).ok_or("no body")?;
     let stretch = region(body, owner, fns).ok_or("no stretch")?;
@@ -585,7 +618,10 @@ fn original_for(
     if *count != 1 {
         return Err("created more than once, or in a loop");
     }
-    if ctx.block_created.contains(&o) || ctx.shared_creations.contains_key(&o) {
+    // Created on a block, it cannot be declared once where its creations
+    // meet; a named call reads the variable it is stored into instead, where
+    // hermesc's guard read it.
+    if (!whole && ctx.block_created.contains(&o)) || ctx.shared_creations.contains_key(&o) {
         return Err("created on a block, or shared");
     }
     if let Expression::Function {
@@ -598,8 +634,19 @@ fn original_for(
             return Err("async or a generator");
         }
     }
-    let _ = holder;
-    let slice = find_slice_on(body, owner, &Creations::any(fns))?;
+    let named = if whole {
+        Some(
+            bound_to(all_ir.get(holder).map_or(&[][..], Vec::as_slice), o)
+                .ok_or("not stored into a variable")?,
+        )
+    } else {
+        None
+    };
+    let slice = if whole {
+        whole_slice_on(body, owner, &Creations::any(fns), None)?
+    } else {
+        find_slice_on(body, owner, &Creations::any(fns))?
+    };
     // Its result is its last statement's whole value, which its `return`
     // returns; or it returns nothing of the slice's.
     let lastst = slice.stmts.last().ok_or("empty slice")?;
@@ -621,7 +668,23 @@ fn original_for(
     } else {
         Want::Effect
     };
-    let first = form(&slice, owner, want, &BTreeSet::new(), true, false)?;
+    // A whole body may write a slot more than once (`timeout = null`, then
+    // the timer): only a slot written once can be an argument.
+    let twice: BTreeSet<u32> = if whole {
+        let mut seen: BTreeMap<u32, usize> = BTreeMap::new();
+        for st in slice.stmts {
+            if let Some(k) = slot_of(st, owner) {
+                *seen.entry(k).or_default() += 1;
+            }
+        }
+        seen.into_iter()
+            .filter(|&(_, n)| n > 1)
+            .map(|(k, _)| k)
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+    let first = form(&slice, owner, want, &twice, true, false)?;
     // The parameter copies before the stretch: local -> parameter.
     let mut param_local: HashMap<String, u32> = HashMap::new();
     for s in body {
@@ -679,8 +742,19 @@ fn original_for(
         .iter()
         .filter(|(_, v)| param_of(v).is_none())
         .map(|(k, _)| *k)
+        .chain(twice.iter().copied())
         .collect();
     let f = form(&slice, owner, want, &literal, true, false)?;
+    if whole
+        && slice
+            .stmts
+            .iter()
+            .flat_map(writes_of)
+            .any(|k| param_local.contains_key(&k))
+    {
+        return Err("writes a parameter");
+    }
+    let outer_writes = outer_writes(&slice, owner);
     let mut params: BTreeMap<u32, Vec<Feed>> = BTreeMap::new();
     for (&slot, value) in &f.fills {
         let i = param_of(value).ok_or("fills a slot with a value of its own")?;
@@ -698,7 +772,116 @@ fn original_for(
         form: f,
         params,
         literal,
+        named,
+        outer_writes,
     })
+}
+
+// The variable `o` is created into in `body` (a declaration's binding), by
+// key.
+fn bound_to(body: &[Statement], o: u32) -> Option<String> {
+    struct B(u32, Option<String>);
+    impl<'a> Visitor<'a> for B {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let {
+                    name,
+                    value: Expression::Function { id, .. },
+                    ..
+                }
+                | Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(name)),
+                    value: Expression::Function { id, .. },
+                } if id.0 == self.0 => {
+                    self.1.get_or_insert_with(|| key(name));
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut b = B(o, None);
+    for s in body {
+        b.visit_statement(s);
+    }
+    b.1
+}
+
+// The variables of another function's scope a slice writes, by key.
+fn outer_writes(slice: &Slice<'_>, owner: u32) -> BTreeSet<String> {
+    let own = format!("#{owner}:");
+    slice
+        .stmts
+        .iter()
+        .zip(&slice.roles)
+        .filter(|(_, r)| **r != Part::SteppedOver)
+        .flat_map(|(s, _)| writes_of(s))
+        .filter(|k| k.contains('#') && !k.contains(&own))
+        .collect()
+}
+
+// hermesc's guard before an inlined call, `if (typeof f !== "function")
+// throw new TypeError(…)`: the variable it reads.
+fn call_guard_var(s: &Statement) -> Option<&Var> {
+    let Statement::If {
+        condition,
+        then_body,
+        else_body,
+    } = s
+    else {
+        return None;
+    };
+    if !else_body.is_empty() || !matches!(then_body.as_slice(), [Statement::Throw(_)]) {
+        return None;
+    }
+    fn find(e: &Expression) -> Option<&Var> {
+        match e {
+            Expression::Unary {
+                op: UnaryOp::TypeOf,
+                operand,
+            } => match operand.as_ref() {
+                Expression::Value(Value::Binding(Binding::Variable(v))) => Some(v),
+                _ => None,
+            },
+            Expression::Unary { operand, .. } => find(operand),
+            Expression::Binary { left, right, .. } => find(left).or_else(|| find(right)),
+            _ => None,
+        }
+    }
+    find(condition)
+}
+
+const NO_GUARD: &str = "no call guard on the original's variable";
+
+// A copy of a named original's whole body: behind the guard on the variable
+// the original is stored into, at most a few statements before the copy's
+// stretch or inside it.
+fn plan_named(
+    body: &[Statement],
+    on: &Creations<'_>,
+    owner: u32,
+    orig: &Original,
+    slot_writes: &mut dyn FnMut(&str) -> usize,
+) -> Result<Edit, &'static str> {
+    let binding = orig.named.as_deref().ok_or("not named")?;
+    // `before` and `stretch` are of the list the copy sits in, which may be
+    // nested in `body`.
+    let (before, stretch) = region_on(body, owner, on).ok_or("no statement touches the scope")?;
+    let guard = before[before.len().saturating_sub(3)..]
+        .iter()
+        .chain(stretch)
+        .find(|s| call_guard_var(s).is_some_and(|v| key(v) == binding))
+        .ok_or(NO_GUARD)?;
+    let var = call_guard_var(guard).unwrap().clone();
+    plan_copy_in(
+        body,
+        body,
+        on,
+        owner,
+        orig,
+        slot_writes,
+        Some((guard, &var)),
+    )
 }
 
 // Whether an argument can be evaluated at the call instead of where the copy
@@ -818,7 +1001,16 @@ fn running_args_hold(
         };
         for j in 0..slice.stmts.len() {
             let between = j > at && j < f.last;
-            if between && !removed.contains(&j) {
+            // A whole body's copy (a named call): the caller's own
+            // statements before the call may stay ahead of the argument when
+            // they have no effect and write nothing it reads (the guard,
+            // `tmp = details`).
+            let harmless = slice.whole
+                && !has_effect(&slice.stmts[j])
+                && writes_of(&slice.stmts[j])
+                    .iter()
+                    .all(|w| !reads_of(&slice.stmts[at]).contains(w));
+            if between && !removed.contains(&j) && !harmless {
                 log::trace!(target: "planb", "B2 running argument computed at {at} would move past {j}: {}", slice.stmts[j]);
                 return Err("an argument that runs code would move past a statement");
             }
@@ -889,6 +1081,7 @@ fn built_after(
             roles,
             inputs: slice.inputs.clone(),
             caller_frame: slice.caller_frame,
+            whole: slice.whole,
         };
         for drop_result in [false, unread] {
             if let Ok(g) = form(&trial, owner, want, &orig.literal, true, drop_result) {
@@ -950,7 +1143,10 @@ fn plan_copy(
     orig: &Original,
     slot_writes: &mut dyn FnMut(&str) -> usize,
 ) -> Result<Edit, &'static str> {
-    match plan_copy_in(body, body, on, owner, orig, slot_writes) {
+    if orig.named.is_some() {
+        return plan_named(body, on, owner, orig, slot_writes);
+    }
+    match plan_copy_in(body, body, on, owner, orig, slot_writes, None) {
         Err(why) => match plan_guarded(body, on, owner, orig, slot_writes) {
             Some(Ok(e)) => Ok(e),
             Some(Err(guarded)) => {
@@ -1049,7 +1245,7 @@ fn plan_guarded(
         })
         .collect();
     list.extend(then_body.iter().cloned());
-    let inner = match plan_copy_in(body, &list, on, owner, orig, slot_writes) {
+    let inner = match plan_copy_in(body, &list, on, owner, orig, slot_writes, None) {
         Ok(e) => e,
         Err(why) => return Some(Err(why)),
     };
@@ -1104,8 +1300,12 @@ fn plan_copy_in(
     owner: u32,
     orig: &Original,
     slot_writes: &mut dyn FnMut(&str) -> usize,
+    named: Option<(&Statement, &Var)>,
 ) -> Result<Edit, &'static str> {
-    let slice = find_slice_on(list, owner, on)?;
+    let slice = match named {
+        Some((guard, _)) => whole_slice_on(list, owner, on, Some(guard))?,
+        None => find_slice_on(list, owner, on)?,
+    };
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),
         None => Want::Effect,
@@ -1114,6 +1314,18 @@ fn plan_copy_in(
     // original does not keep it too (`const item = set.forEach(…)` in both
     // is the same shape as it stands).
     let unread = unread_result(body, &slice);
+    // A named call takes the guard's place too: the call itself throws the
+    // TypeError, after its arguments, as the guard did.
+    let guard_at = match named {
+        Some((guard, _)) => Some(
+            slice
+                .stmts
+                .iter()
+                .position(|s| std::ptr::eq(s, guard))
+                .ok_or("the call guard is outside the copy")?,
+        ),
+        None => None,
+    };
     let mut f = form(&slice, owner, want, &orig.literal, true, false)?;
     if unread && f.shape != orig.form.shape {
         if let Ok(g) = form(&slice, owner, want, &orig.literal, true, true) {
@@ -1152,6 +1364,9 @@ fn plan_copy_in(
                 return Err("differs from the original");
             }
         }
+    }
+    if named.is_some() && outer_writes(&slice, owner) != orig.outer_writes {
+        return Err("writes other variables than the original does");
     }
     // The inputs that are not parameters are the same variable in both.
     let param_inputs: BTreeSet<usize> = orig
@@ -1221,6 +1436,13 @@ fn plan_copy_in(
         computed.push((at, !is_quiet(&arg)));
         args.push(arg);
     }
+    if let Some(g) = guard_at {
+        if g > f.last {
+            return Err("the call guard is after the copy's result");
+        }
+        f.removed.push(g);
+        f.removed.sort_unstable();
+    }
     running_args_hold(&slice, &f, &computed)?;
     // Moving the fills to the call: nothing left in between may write what
     // an argument reads, and no effect of the copy may move past one of the
@@ -1258,15 +1480,19 @@ fn plan_copy_in(
         }
     }
     let call = Expression::Call {
-        callee: Box::new(match &orig.shape {
-            Expression::Function {
-                id,
-                name,
-                is_arrow,
-                is_async,
-                is_generator,
-                ..
-            } => Expression::Function {
+        callee: Box::new(match (&orig.shape, named) {
+            (_, Some((_, v))) => Expression::Value(Value::Binding(Binding::Variable(v.clone()))),
+            (
+                Expression::Function {
+                    id,
+                    name,
+                    is_arrow,
+                    is_async,
+                    is_generator,
+                    ..
+                },
+                None,
+            ) => Expression::Function {
                 id: *id,
                 name: name.clone(),
                 is_arrow: *is_arrow,
@@ -1508,7 +1734,7 @@ pub fn call_surviving_originals(
             if !region(body, owner, fns).is_some_and(|st| body_is_stretch(body, st)) {
                 continue;
             }
-            match original_for(all_ir, ctx, &made, g, owner, fns) {
+            match original_for(all_ir, ctx, &made, g, owner, fns, false) {
                 Ok(o) => {
                     orig = Some(o);
                     break;
@@ -1516,6 +1742,27 @@ pub fn call_surviving_originals(
                 Err(why) => {
                     log::trace!(target: "planb", "B2 original F{g}: {why}\n{}", crate::pipeline::stage_dump::render(body));
                     why_not = Some(why)
+                }
+            }
+        }
+        // None qualifies as a slice: a named original, called only where
+        // hermesc's guard reads it (PARENT_CYCLES_PLAN.md).
+        if orig.is_none() {
+            for &(g, owner) in sites {
+                if scopes_in[&(g, fns.clone())] != 1 {
+                    continue;
+                }
+                let Some(body) = all_ir.get(&g) else { continue };
+                if !region(body, owner, fns).is_some_and(|st| body_is_stretch(body, st)) {
+                    continue;
+                }
+                match original_for(all_ir, ctx, &made, g, owner, fns, true) {
+                    Ok(o) => {
+                        log::trace!(target: "planb", "B2 named original F{g}");
+                        orig = Some(o);
+                        break;
+                    }
+                    Err(why) => log::trace!(target: "planb", "B2 named original F{g}: {why}"),
                 }
             }
         }
@@ -1527,6 +1774,9 @@ pub fn call_surviving_originals(
         };
         out.helpers += 1;
         let mut replaced = 0;
+        // A named original's copies are those behind its guard; the rest
+        // are no copies of it (they are not counted).
+        let mut unguarded = 0;
         let mut gone: BTreeSet<u32> = BTreeSet::new();
         for &(g, owner) in sites {
             if g == orig.id {
@@ -1576,6 +1826,10 @@ pub fn call_surviving_originals(
                     out.replaced += 1;
                     replaced += 1;
                 }
+                Err(NO_GUARD) if orig.named.is_some() => {
+                    out.copies -= 1;
+                    unguarded += 1;
+                }
                 Err(why) => {
                     log::trace!(target: "planb", "B2 {} in F{g}: {why}", name(ctx, orig.id));
                     *out.left.entry(why).or_default() += 1;
@@ -1591,12 +1845,17 @@ pub fn call_surviving_originals(
                 ctx.shared_parents.insert(f, place);
             }
         }
+        // A named original with no copy behind its guard is no helper.
+        if orig.named.is_some() && sites.len() - 1 == unguarded {
+            out.helpers -= 1;
+            continue;
+        }
         log::debug!(
             target: "planb",
             "B2   [{}]: original {}, {replaced} of {} copies called",
             fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
             name(ctx, orig.id),
-            sites.len() - 1
+            sites.len() - 1 - unguarded
         );
     }
     out
@@ -1813,7 +2072,7 @@ mod tests {
         let ctx = ClosureContext::default();
         let fns = BTreeSet::from([9]);
         let made = creations(all_ir);
-        let orig = original_for(all_ir, &ctx, &made, 1, 1, &fns)?;
+        let orig = original_for(all_ir, &ctx, &made, 1, 1, &fns, false)?;
         plan_copy(&all_ir[&2], &Creations::any(&fns), 50, &orig, &mut |_| 0)
     }
 
@@ -2149,7 +2408,7 @@ mod tests {
         let ctx = ClosureContext::default();
         let fns = BTreeSet::from([9]);
         let made = creations(&all_ir);
-        let orig = original_for(&all_ir, &ctx, &made, 1, 1, &fns).unwrap();
+        let orig = original_for(&all_ir, &ctx, &made, 1, 1, &fns, false).unwrap();
         assert_eq!(
             plan_copy(&all_ir[&2], &Creations::any(&fns), 50, &orig, &mut |_| 2).err(),
             Some("reads another variable than the original does")
@@ -2297,7 +2556,7 @@ mod tests {
         let ctx = ClosureContext::default();
         let made = creations(&all_ir);
         assert_eq!(
-            original_for(&all_ir, &ctx, &made, 1, 1, &BTreeSet::from([9])).err(),
+            original_for(&all_ir, &ctx, &made, 1, 1, &BTreeSet::from([9]), false).err(),
             Some("created more than once, or in a loop")
         );
     }

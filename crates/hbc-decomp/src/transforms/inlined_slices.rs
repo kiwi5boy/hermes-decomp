@@ -375,6 +375,8 @@ pub(crate) struct Slice<'a> {
     // slot), in order of first read.
     pub inputs: Vec<String>,
     pub caller_frame: bool,
+    // A copy of a function's whole body (`whole_slice_on`).
+    pub whole: bool,
 }
 
 // The variables a statement writes, and those it reads, by `key` (a stamped
@@ -536,6 +538,33 @@ pub(crate) fn region_on<'a>(
         }
     }
     Some((&list[..first], &list[first..=last]))
+}
+
+// `region_on`'s stretch, begun at `guard` when that sits at most three
+// statements before it in the same list (a named call's guard, which goes
+// with the copy).
+fn region_from<'a>(
+    list: &'a [Statement],
+    owner: u32,
+    on: &Creations,
+    guard: Option<&Statement>,
+) -> Option<&'a [Statement]> {
+    let hits: Vec<usize> = (0..list.len())
+        .filter(|&i| hit_on(&list[i], owner, on))
+        .collect();
+    let (&first, &last) = (hits.first()?, hits.last()?);
+    if first == last {
+        if let Some(inner) = nested_lists(&list[first])
+            .into_iter()
+            .find_map(|l| region_from(l, owner, on, guard))
+        {
+            return Some(inner);
+        }
+    }
+    let start = (first.saturating_sub(3)..first)
+        .find(|&i| guard.is_some_and(|g| std::ptr::eq(&list[i], g)))
+        .unwrap_or(first);
+    Some(&list[start..=last])
 }
 
 // Per statement of the stretch: Some(true) touching the scope or creating
@@ -1096,6 +1125,63 @@ pub(crate) fn find_slice_on<'a>(
             .collect(),
         inputs: roles.inputs,
         caller_frame: roles.caller_frame,
+        whole: false,
+    })
+}
+
+// The slice of a copy of a function's whole body (B2's named calls,
+// PARENT_CYCLES_PLAN.md): every statement of the stretch is the copy's, as
+// the function's own body is, but those `skip` says belong to the caller
+// (hermesc's call guard), which are stepped over. Feeders still feed, so the
+// caller's argument computations stay the caller's. No step-over test: the
+// statements between are the body's own effects, in the body's order. An
+// input written inside is allowed; the caller compares what both write.
+pub(crate) fn whole_slice_on<'a>(
+    body: &'a [Statement],
+    owner: u32,
+    on: &Creations,
+    guard: Option<&Statement>,
+) -> Result<Slice<'a>, &'static str> {
+    let stretch = region_from(body, owner, on, guard).ok_or("no statement touches the scope")?;
+    let skip = |s: &Statement| guard.is_some_and(|g| std::ptr::eq(s, g));
+    if !stretch.iter().any(|s| creates_on(s, on)) {
+        return Err("no creation of the closures in the stretch");
+    }
+    let part: Vec<Option<bool>> = membership(stretch, owner, on)
+        .into_iter()
+        .zip(stretch)
+        .map(|(p, s)| match p {
+            None if skip(s) => None,
+            None => Some(true),
+            p => p,
+        })
+        .collect();
+    let mut roles = Roles {
+        owner,
+        ..Roles::default()
+    };
+    for (s, p) in stretch.iter().zip(&part) {
+        if p.is_some() {
+            roles.visit_statement(s);
+        }
+    }
+    if let Some(n) = extra_output(body, stretch, &part, owner) {
+        log::trace!(target: "planb", "B2 named: output `{n}` read outside the copy");
+        return Err("the copy has an output besides its result");
+    }
+    Ok(Slice {
+        stmts: stretch,
+        roles: part
+            .into_iter()
+            .map(|p| match p {
+                Some(true) => Part::Direct,
+                Some(false) => Part::Feeding,
+                None => Part::SteppedOver,
+            })
+            .collect(),
+        inputs: roles.inputs,
+        caller_frame: roles.caller_frame,
+        whole: true,
     })
 }
 

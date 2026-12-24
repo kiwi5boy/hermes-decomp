@@ -124,6 +124,11 @@ pub struct ClosureContext {
     // identity (A4d).
     #[serde(default)]
     pub shared_parents: BTreeMap<u32, (u32, Option<u32>)>,
+    // Every (creator, scope) `add_child` was given for a function, while the
+    // context is built: the creators `break_parent_cycles` sorts into a
+    // family's own and its outside ones (PARENT_CYCLES_PLAN.md).
+    #[serde(skip)]
+    pub creators_seen: BTreeMap<u32, BTreeSet<(u32, u32)>>,
     // Functions with a block another function reaches through a closure's
     // environment, off its chain (A2c3): their blocks share one namespace.
     #[serde(default)]
@@ -402,19 +407,132 @@ impl ClosureContext {
         }
         // Created with a block environment of `parent`: the block scope is the
         // parent, its slots are what the child reads at level 1.
+        let mut scope = parent;
         if let Some(&(creator, level, site)) = self.creation_scopes.get(&child) {
             if creator == parent {
-                let scope = match site {
+                scope = match site {
                     Some(site) if self.site_levels.contains_key(&(parent, site)) => {
                         self.block_scope_at(parent, site)
                     }
                     _ => self.block_at_level(parent, level),
                 };
-                self.parent_function.insert(child, scope);
-                return;
             }
         }
-        self.parent_function.insert(child, parent);
+        self.creators_seen
+            .entry(child)
+            .or_default()
+            .insert((parent, scope));
+        self.parent_function.insert(child, scope);
+    }
+
+    // Functions that create each other each record the other as their parent
+    // (hermesc inlined a helper that creates its caller), and every walk up
+    // the tree goes round the pair without reaching an outer scope: what is
+    // read through it is left unplaced. When the family is made from outside
+    // once, one member by one creator on one scope, that member takes the
+    // scope as its parent, which leaves the loop. A family made from outside
+    // more than once keeps the loop (ts-pattern's `optional`, about 40 creators):
+    // one parent would move every creator's copy to one scope, and the
+    // shared-body machinery prints it per creator as it stands
+    // (PARENT_CYCLES_PLAN.md §3). Members the scope graph placed keep their
+    // place. Returns how many parents changed.
+    pub fn break_parent_cycles(&mut self) -> usize {
+        let mut changed = 0;
+        let mut done: HashSet<u32> = HashSet::new();
+        let starts: Vec<u32> = self.parent_function.keys().copied().collect();
+        for start in starts {
+            if done.contains(&start) {
+                continue;
+            }
+            // Walk up until a repeat: a repeat on this walk is a loop.
+            let mut path: Vec<u32> = vec![start];
+            let mut cur = start;
+            let cycle: Vec<u32> = loop {
+                let Some(&p) = self.parent_function.get(&cur) else {
+                    break Vec::new();
+                };
+                if done.contains(&p) {
+                    break Vec::new();
+                }
+                if let Some(at) = path.iter().position(|&x| x == p) {
+                    break path[at..].to_vec();
+                }
+                path.push(p);
+                cur = p;
+            };
+            done.extend(path.iter().copied());
+            if cycle.is_empty() {
+                continue;
+            }
+            let members: HashSet<u32> = cycle.iter().copied().collect();
+            // Inside: a member, or a scope whose walk up meets the loop.
+            let inside = |ctx: &Self, c: u32| -> bool {
+                let mut seen = HashSet::new();
+                let mut cur = c;
+                loop {
+                    if members.contains(&cur) {
+                        return true;
+                    }
+                    if !seen.insert(cur) {
+                        return false;
+                    }
+                    match ctx.parent_function.get(&cur) {
+                        Some(&p) => cur = p,
+                        None => return false,
+                    }
+                }
+            };
+            let mut outside: Vec<(u32, u32, u32)> = Vec::new();
+            for &m in &cycle {
+                for &(creator, scope) in self.creators_seen.get(&m).into_iter().flatten() {
+                    if !inside(self, creator) && !inside(self, scope) {
+                        outside.push((m, creator, scope));
+                    }
+                }
+            }
+            // One way in: a single member made from outside, on a single
+            // scope. When the outside creator makes several members (SC3's
+            // `ok` / `fail` pair, each made by the other too), each is made on
+            // several scopes and the per-creator factories place them; one
+            // parent each would read one creator's block from all of them.
+            let placed = outside.iter().any(|(m, _, _)| {
+                self.scope_parents.contains_key(m) || self.shared_parents.contains_key(m)
+            });
+            if outside.len() != 1 || placed {
+                log::trace!(target: "slots", "parent cycle {cycle:?} kept: outside {outside:?}");
+                continue;
+            }
+            let (m, creator, scope) = outside[0];
+            // Its siblings: functions the outside creator makes on that scope
+            // too, and that a creator inside the loop made last. They are
+            // shared with the loop's copy of the creator (hermesc inlined the
+            // creator there), and leave with the member: named against the
+            // outside creator's scope, as the member is, and the loop's copy
+            // reads a renamed copy (`shared_body_variants`). Left inside, the
+            // creator's own copy reads the loop copy's names (CoachRX's stall
+            // timer in `startUploadTask`).
+            let siblings: Vec<u32> = self
+                .creators_seen
+                .iter()
+                .filter(|(c, seen)| {
+                    !members.contains(c)
+                        && seen.contains(&(creator, scope))
+                        && !self.scope_parents.contains_key(c)
+                        && !self.shared_parents.contains_key(c)
+                        && self
+                            .parent_function
+                            .get(c)
+                            .is_some_and(|&p| p != scope && inside(self, p))
+                })
+                .map(|(&c, _)| c)
+                .collect();
+            log::trace!(target: "slots", "parent cycle {cycle:?}: F{m} -> {scope}, siblings {siblings:?}");
+            for c in std::iter::once(m).chain(siblings) {
+                self.parent_function.insert(c, scope);
+                changed += 1;
+            }
+        }
+        changed
     }
 
     // Decide slot names so that no function sees two variables under one name.
@@ -650,6 +768,48 @@ mod block_scope_tests {
     use crate::ir::{
         AssignTarget, Binding, Expression, FunctionId, Statement, Value, NESTED_ENV_LEVEL_BASE,
     };
+
+    // PARENT_CYCLES_PLAN.md: 2 and 3 create each other, and 1 creates 2. The
+    // loop's one outside creator gives 2 its parent; 3 stays under 2.
+    #[test]
+    fn creators_of_each_other_with_one_outside_creator_leave_the_loop() {
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 2);
+        assert_eq!(ctx.ancestors_of(3), vec![2]);
+        assert_eq!(ctx.break_parent_cycles(), 1);
+        assert_eq!(ctx.ancestors_of(3), vec![2, 1]);
+        // A sibling the outside creator makes, and the loop's copy of it
+        // made last (CoachRX's stall timer), leaves with the member; one only
+        // the loop makes stays.
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(1, 5);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 2);
+        ctx.add_child(3, 5);
+        ctx.add_child(3, 6);
+        assert_eq!(ctx.ancestors_of(5), vec![3, 2]);
+        assert_eq!(ctx.break_parent_cycles(), 2);
+        assert_eq!(ctx.ancestors_of(5), vec![1]);
+        assert_eq!(ctx.ancestors_of(6), vec![3, 2, 1]);
+        // Two outside creators (ts-pattern's `optional`): the loop stays.
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(4, 2);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 2);
+        assert_eq!(ctx.break_parent_cycles(), 0);
+        assert_eq!(ctx.ancestors_of(3), vec![2]);
+        // One outside creator making both (SC3's `ok` / `fail`): the loop stays.
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(1, 3);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 2);
+        assert_eq!(ctx.break_parent_cycles(), 0);
+    }
 
     #[test]
     fn a_closure_stored_in_a_block_scope_reads_that_scope_at_level_one() {
