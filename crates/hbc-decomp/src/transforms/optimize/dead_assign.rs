@@ -1,6 +1,132 @@
+use std::collections::HashSet;
+
 use crate::ir::{stmt_uses_register, AssignTarget, Binding, Expression, Statement, Value};
 
-pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
+// `captured`: the names a nested function uses. A call between two stores of
+// one can run a closure that reads the first (`done = true; await show(); done =
+// false`), and inside a `try` it can throw into code that reads the name.
+pub(super) fn remove_dead_assignments(
+    stmts: Vec<Statement>,
+    captured: &HashSet<String>,
+) -> Vec<Statement> {
+    let mut first = FirstStores::default();
+    for s in &stmts {
+        crate::ir::Visitor::visit_statement(&mut first, s);
+    }
+    let cx = Reads {
+        captured,
+        unset: &first.unset,
+    };
+    drop_dead(stmts, &cx, &Thrown::Nowhere)
+}
+
+struct Reads<'a> {
+    captured: &'a HashSet<String>,
+    // Names whose first store is their only one of `undefined`, outside any
+    // loop: what they hold before it too, so it is dead whatever reads them.
+    unset: &'a HashSet<String>,
+}
+
+// What reads a name when a statement throws.
+enum Thrown {
+    Nowhere,
+    // The handlers around it, which leave the function.
+    Handlers(HashSet<OwnedKey>),
+    // A handler that runs on into the code after it.
+    Anywhere,
+}
+
+impl Thrown {
+    fn reads(&self, key: &Key) -> bool {
+        match self {
+            Thrown::Nowhere => false,
+            Thrown::Handlers(keys) => keys.contains(&OwnedKey::of(key)),
+            Thrown::Anywhere => true,
+        }
+    }
+
+    // For the body of a `try` with this `catch` and `finally`.
+    fn inside(&self, catch_body: &[Statement], finally_body: &[Statement]) -> Thrown {
+        let leaves =
+            |b: &[Statement]| matches!(b.last(), Some(Statement::Throw(_) | Statement::Return(_)));
+        let mut keys = match self {
+            Thrown::Anywhere => return Thrown::Anywhere,
+            Thrown::Handlers(keys) => keys.clone(),
+            Thrown::Nowhere => HashSet::new(),
+        };
+        // No handler body: the `catch` is empty and runs on, or there is only a
+        // `finally`, which rethrows.
+        if !leaves(catch_body) && !(catch_body.is_empty() && !finally_body.is_empty()) {
+            return Thrown::Anywhere;
+        }
+        struct Keys<'k>(&'k mut HashSet<OwnedKey>);
+        impl<'a> crate::ir::Visitor<'a> for Keys<'_> {
+            fn visit_expression(&mut self, e: &'a Expression) {
+                match e {
+                    Expression::Value(Value::Binding(Binding::Variable(n))) => {
+                        self.0.insert(OwnedKey::Var(n.name.clone()));
+                    }
+                    Expression::Value(Value::Binding(Binding::Register(r))) => {
+                        self.0.insert(OwnedKey::Reg(*r));
+                    }
+                    _ => {}
+                }
+                self.walk_expression(e);
+            }
+        }
+        let mut reads = Keys(&mut keys);
+        for s in catch_body.iter().chain(finally_body) {
+            crate::ir::Visitor::visit_statement(&mut reads, s);
+        }
+        Thrown::Handlers(keys)
+    }
+}
+
+#[derive(Default)]
+struct FirstStores {
+    seen: HashSet<String>,
+    unset: HashSet<String>,
+    in_loop: bool,
+}
+
+impl<'a> crate::ir::Visitor<'a> for FirstStores {
+    fn visit_statement(&mut self, s: &'a Statement) {
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(n)),
+            value,
+        } = s
+        {
+            let first = self.seen.insert(n.name.clone());
+            if is_undefined(value) {
+                if first && !self.in_loop {
+                    self.unset.insert(n.name.clone());
+                } else {
+                    self.unset.remove(&n.name);
+                }
+            }
+        }
+        let was = self.in_loop;
+        self.in_loop |= matches!(
+            s,
+            Statement::While { .. }
+                | Statement::DoWhile { .. }
+                | Statement::For { .. }
+                | Statement::ForIn { .. }
+                | Statement::ForOf { .. }
+        );
+        self.walk_statement(s);
+        self.in_loop = was;
+    }
+}
+
+fn is_undefined(e: &Expression) -> bool {
+    matches!(
+        e,
+        Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+    )
+}
+
+fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Statement> {
     // A store `X = value` is dead when, scanning forward in this flat sequence, a
     // later statement overwrites X before anything reads it. The scan stops at the
     // first control-flow statement (if/loop/return/...), which could read X in a
@@ -30,9 +156,13 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         }
     }
     for (i, stmt) in stmts.iter().enumerate() {
-        if let Statement::Assign { target, .. } = stmt {
+        if let Statement::Assign { target, value } = stmt {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
-                if overwritten_before_read(&stmts[..=end], i + 1, &key) {
+                let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n));
+                let held =
+                    is_undefined(value) && matches!(&key, Key::Var(n) if cx.unset.contains(n));
+                let seen = !held && (captured || thrown.reads(&key));
+                if overwritten_before_read(&stmts[..=end], i + 1, &key, seen) {
                     dead[i] = true;
                 }
             }
@@ -75,15 +205,15 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                 else_body,
             } => Statement::If {
                 condition,
-                then_body: remove_dead_assignments(then_body),
-                else_body: remove_dead_assignments(else_body),
+                then_body: drop_dead(then_body, cx, thrown),
+                else_body: drop_dead(else_body, cx, thrown),
             },
             Statement::While { condition, body } => Statement::While {
                 condition,
-                body: remove_dead_assignments(body),
+                body: drop_dead(body, cx, thrown),
             },
             Statement::DoWhile { body, condition } => Statement::DoWhile {
-                body: remove_dead_assignments(body),
+                body: drop_dead(body, cx, thrown),
                 condition,
             },
             Statement::For {
@@ -95,7 +225,7 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                 init,
                 condition,
                 update,
-                body: remove_dead_assignments(body),
+                body: drop_dead(body, cx, thrown),
             },
             Statement::ForIn {
                 variable,
@@ -104,7 +234,7 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             } => Statement::ForIn {
                 variable,
                 object,
-                body: remove_dead_assignments(body),
+                body: drop_dead(body, cx, thrown),
             },
             Statement::ForOf {
                 variable,
@@ -113,7 +243,7 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             } => Statement::ForOf {
                 variable,
                 iterable,
-                body: remove_dead_assignments(body),
+                body: drop_dead(body, cx, thrown),
             },
             Statement::TryCatch {
                 try_body,
@@ -121,9 +251,12 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                 finally_body,
                 catch_param,
             } => Statement::TryCatch {
-                try_body: remove_dead_assignments(try_body),
-                catch_body: remove_dead_assignments(catch_body),
-                finally_body: remove_dead_assignments(finally_body),
+                try_body: {
+                    let inner = thrown.inside(&catch_body, &finally_body);
+                    drop_dead(try_body, cx, &inner)
+                },
+                catch_body: drop_dead(catch_body, cx, thrown),
+                finally_body: drop_dead(finally_body, cx, thrown),
                 catch_param,
             },
             Statement::Switch {
@@ -134,11 +267,11 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                 discriminant,
                 cases: cases
                     .into_iter()
-                    .map(|(c, body)| (c, remove_dead_assignments(body)))
+                    .map(|(c, body)| (c, drop_dead(body, cx, thrown)))
                     .collect(),
-                default: default.map(remove_dead_assignments),
+                default: default.map(|d| drop_dead(d, cx, thrown)),
             },
-            Statement::Block(inner) => Statement::Block(remove_dead_assignments(inner)),
+            Statement::Block(inner) => Statement::Block(drop_dead(inner, cx, thrown)),
             _ => stmt,
         };
         result.push(optimized);
@@ -182,13 +315,13 @@ fn is_literal_data(e: &Expression) -> bool {
 // Scan forward from `start` in a flat statement run: return true if `key` is
 // overwritten by a full store before any statement reads it. Stops (returning
 // false, i.e. treat as live) at the first control-flow statement, since a branch
-// could read the value.
-fn overwritten_before_read(stmts: &[Statement], start: usize, key: &Key) -> bool {
+// could read the value. `seen`: code run on the way can read it too.
+fn overwritten_before_read(stmts: &[Statement], start: usize, key: &Key, seen: bool) -> bool {
     for stmt in &stmts[start..] {
         if !is_straight_line(stmt) {
             return false;
         }
-        if uses_key(stmt, key) {
+        if uses_key(stmt, key) || (seen && runs_code(stmt)) {
             return false;
         }
         if overwrites(stmt, key) {
@@ -196,6 +329,49 @@ fn overwritten_before_read(stmts: &[Statement], start: usize, key: &Key) -> bool
         }
     }
     false
+}
+
+// Whether a straight-line statement can run other code, or throw.
+fn runs_code(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::Assign { target, value } => {
+            !matches!(target, AssignTarget::Binding(_)) || calls(value)
+        }
+        Statement::Let { value, .. } | Statement::Expr(value) => calls(value),
+        _ => true,
+    }
+}
+
+fn is_math(e: &Expression) -> bool {
+    use crate::ir::PropertyKey;
+    match e {
+        Expression::Value(Value::Binding(Binding::Variable(n))) => n.name == "Math",
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } => p == "Math" && matches!(object.as_ref(), Expression::Value(Value::Global)),
+        _ => false,
+    }
+}
+
+// Side effects other than loading a module or a `Math` function, which run
+// none of this module's closures.
+fn calls(value: &Expression) -> bool {
+    match value {
+        Expression::Call { callee, arguments } if matches!(callee.as_ref(), Expression::Member { object, .. } if is_math(object)) => {
+            arguments.iter().any(calls)
+        }
+        Expression::Call { callee, .. }
+            if matches!(
+                callee.as_ref(),
+                Expression::Value(Value::Binding(Binding::Variable(n))) if n.name == "require"
+            ) =>
+        {
+            false
+        }
+        _ => value.has_side_effects(),
+    }
 }
 
 // A statement with no control flow of its own: a plain assignment or a bare
@@ -217,7 +393,7 @@ enum Key {
 }
 
 // A `Key` to look up: what `overwrites` matches, by register or by name.
-#[derive(PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum OwnedKey {
     Reg(u32),
     Var(String),
@@ -334,7 +510,7 @@ mod tests {
                 value: call("__r"),
             },
         ];
-        let out = remove_dead_assignments(stmts);
+        let out = remove_dead_assignments(stmts, &HashSet::new());
         // First becomes a bare Expr(call), second stays (last store, not overwritten).
         assert!(matches!(&out[0], Statement::Expr(Expression::Call { .. })));
         assert!(matches!(&out[1], Statement::Assign { .. }));
@@ -357,7 +533,7 @@ mod tests {
                 )))],
             }),
         ];
-        let out = remove_dead_assignments(stmts);
+        let out = remove_dead_assignments(stmts, &HashSet::new());
         assert!(matches!(&out[0], Statement::Assign { .. }));
     }
 
@@ -381,8 +557,52 @@ mod tests {
                 value: call("g"),
             },
         ];
-        let out = remove_dead_assignments(stmts);
+        let out = remove_dead_assignments(stmts, &HashSet::new());
         assert!(matches!(&out[0], Statement::Assign { .. }));
         let _ = PropertyKey::Ident("k".into());
+    }
+
+    fn set(name: &str, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name.into())),
+            value,
+        }
+    }
+
+    fn flag(b: bool) -> Expression {
+        Expression::Value(Value::Constant(Constant::Bool(b)))
+    }
+
+    // `done = true; show(); done = false`: `show` reads `done`.
+    #[test]
+    fn a_captured_store_before_a_call_is_kept() {
+        let stmts = || {
+            vec![
+                set("done", flag(true)),
+                Statement::Expr(call("show")),
+                set("done", flag(false)),
+            ]
+        };
+        let captured = HashSet::from(["done".to_string()]);
+        assert_eq!(remove_dead_assignments(stmts(), &captured).len(), 3);
+        assert_eq!(remove_dead_assignments(stmts(), &HashSet::new()).len(), 2);
+    }
+
+    // `try { n = 1; n = f(); } catch { use(n) }`: `f` can throw.
+    #[test]
+    fn a_store_before_a_call_in_a_try_is_kept() {
+        let out = remove_dead_assignments(
+            vec![Statement::TryCatch {
+                try_body: vec![set("n", flag(true)), set("n", call("f"))],
+                catch_param: None,
+                catch_body: Vec::new(),
+                finally_body: Vec::new(),
+            }],
+            &HashSet::new(),
+        );
+        let Statement::TryCatch { try_body, .. } = &out[0] else {
+            panic!("{out:?}");
+        };
+        assert_eq!(try_body.len(), 2);
     }
 }

@@ -1498,11 +1498,11 @@ impl PipelineContext {
                 // final named form, where these stores are consecutive.
                 _mark.step(2);
                 stage("W17 dead stores");
-                body_stmts = transforms::eliminate_dead_stores(body_stmts);
-                // Drop dead argument-setup copies and other unread pure temps,
-                // never a name a nested function still reads.
                 let none = HashSet::new();
                 let keep = captured.get(&func_id).unwrap_or(&none);
+                body_stmts = transforms::eliminate_dead_stores(body_stmts, keep);
+                // Drop dead argument-setup copies and other unread pure temps,
+                // never a name a nested function still reads.
                 _mark.step(3);
                 stage("W17 dead temps");
                 body_stmts = transforms::remove_dead_temp_bindings_keeping(body_stmts, keep);

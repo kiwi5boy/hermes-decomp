@@ -62,6 +62,7 @@ function global() {
             c8 = 3;
             throw value;
           } else if (arg0 === 2) {
+            c7 = 1;
             closure_2.return();
             c7 = 0;
             const out2 = globalThis.out;

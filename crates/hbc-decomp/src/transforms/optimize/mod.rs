@@ -25,8 +25,12 @@ pub(crate) use call_guard::non_function_guard;
 pub use dead_bindings::{remove_dead_temp_bindings, remove_dead_temp_bindings_keeping};
 pub use switch_clobber::repair_switch_clobbers;
 
-pub fn eliminate_dead_stores(stmts: Vec<Statement>) -> Vec<Statement> {
-    remove_dead_assignments(stmts)
+// `captured` holds the names a nested function uses.
+pub fn eliminate_dead_stores(
+    stmts: Vec<Statement>,
+    captured: &std::collections::HashSet<String>,
+) -> Vec<Statement> {
+    remove_dead_assignments(stmts, captured)
 }
 
 pub fn optimize_statements(stmts: Vec<Statement>) -> Vec<Statement> {
@@ -35,7 +39,7 @@ pub fn optimize_statements(stmts: Vec<Statement>) -> Vec<Statement> {
     crate::pipeline::timing::stage_mark("F6/ ternaries");
     let stmts = detect_ternaries(stmts);
     crate::pipeline::timing::stage_mark("F6/ dead assignments");
-    let stmts = remove_dead_assignments(stmts);
+    let stmts = remove_dead_assignments(stmts, &std::collections::HashSet::new());
     crate::pipeline::timing::stage_mark("F6/ merge returns");
     merge_sequential_returns(stmts)
 }

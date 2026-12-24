@@ -206,7 +206,11 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
                 _ => None,
             };
             let e = self.0.entry(b).or_insert((0, object, copy, value.clone()));
-            e.0 += 1;
+            // The same read stored again (two registers merged into one name)
+            // leaves it holding what it did.
+            if e.0 == 0 || !is_read(value) || &e.3 != value {
+                e.0 += 1;
+            }
         }
     }
     let mut defs = Defs(HashMap::new());
