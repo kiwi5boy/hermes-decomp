@@ -2245,11 +2245,14 @@ fn recover_tries(
     // `finally` lowered, restores the outer state for C. That holds even where
     // hermesc dropped the store entering the outer `try` because the inner
     // one's follows at once, and B's end then enters the outer state from the
-    // inner. Elsewhere a state's parent is the state it is first entered from.
+    // inner. A catch that restores 0 has no `try` around, whatever state its own
+    // was entered from: a `try` in a `finally` follows the one it closes, and
+    // nested in that one its throw would run the `finally` again.
+    // Elsewhere a state's parent is the state it is first entered from.
     let mut parent: BTreeMap<i32, i32> = BTreeMap::new();
     for (&k, h) in &head_of {
         let r = forced[h];
-        if r != 0 && r != k {
+        if r != k {
             parent.insert(k, r);
         }
     }
