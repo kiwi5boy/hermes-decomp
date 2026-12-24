@@ -596,13 +596,16 @@ impl ClosureContext {
             }
             // A block built on an outer environment is higher in the chain than
             // the function it prints in, and has its names already: the
-            // function avoids them (`closure_0$2` for both, Discord's language
-            // detector read the text as the idle deadline).
-            for block in blocks_of.get(&scope).into_iter().flatten() {
-                if let Some(names) = decided.get(block) {
-                    visible.extend(names.values().cloned());
-                }
-            }
+            // function's placeholders avoid them (`closure_0$2` for both,
+            // Discord's language detector read the text as the idle deadline).
+            // Not its other names: numbered, those can meet a local's.
+            let in_blocks: HashSet<String> = blocks_of
+                .get(&scope)
+                .into_iter()
+                .flatten()
+                .filter_map(|block| decided.get(block))
+                .flat_map(|names| names.values().cloned())
+                .collect();
             let info = self.function_closures.get_mut(&scope).unwrap();
             let mut mine = BTreeMap::new();
             let slots: Vec<u32> = info
@@ -614,6 +617,9 @@ impl ClosureContext {
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
+                let placeholder = derived.source == NameSource::Placeholder;
+                let is_taken =
+                    |n: &String| visible.contains(n) || placeholder && in_blocks.contains(n);
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
                 // the body still says `closure_N$K`, and codegen declares the
@@ -624,18 +630,18 @@ impl ClosureContext {
                         p.strip_prefix(base.as_str())
                             .is_some_and(|k| k.starts_with('$'))
                     })
-                    .filter(|p| !visible.contains(*p));
+                    .filter(|p| !is_taken(p));
                 let name = if let Some(p) = kept {
                     p.clone()
-                } else if visible.contains(&base) {
+                } else if is_taken(&base) {
                     let mut k = 2u32;
                     loop {
-                        let candidate = if derived.source == NameSource::Placeholder {
+                        let candidate = if placeholder {
                             format!("{base}${k}")
                         } else {
                             format!("{base}{k}")
                         };
-                        if !visible.contains(&candidate) {
+                        if !is_taken(&candidate) {
                             break candidate;
                         }
                         k += 1;
