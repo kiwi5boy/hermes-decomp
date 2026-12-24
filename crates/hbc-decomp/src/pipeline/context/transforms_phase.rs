@@ -1203,10 +1203,27 @@ impl PipelineContext {
         // in-pipeline pass (F10) runs before object-literal reconstruction, so it
         // misses calls whose props object is materialized later; rerun here where
         // `jsx(Tag, {props, children})` is complete.
+        let mut steps = [std::time::Duration::ZERO; 3];
+        let mut slowest: Vec<(std::time::Duration, u32, usize)> = Vec::new();
         for fid in &fids {
             if let Some(body) = all_ir.remove(fid) {
-                all_ir.insert(*fid, transforms::reconstruct_jsx(body));
+                let n = body.len();
+                let at = std::time::Instant::now();
+                all_ir.insert(*fid, transforms::reconstruct_jsx_timed(body, &mut steps));
+                if crate::pipeline::timing::per_function() {
+                    slowest.push((at.elapsed(), *fid, n));
+                }
             }
+        }
+        for (name, took) in ["W16e/ fold props", "W16e/ props vars", "W16e/ lower"]
+            .into_iter()
+            .zip(steps)
+        {
+            crate::pipeline::timing::record(name, took);
+        }
+        slowest.sort_by_key(|s| std::cmp::Reverse(s.0));
+        for (took, fid, n) in slowest.iter().take(20) {
+            log::trace!(target: "timing", "[timing]   W16e F{fid:<7} {n:>6} stmts {:>10.1}ms", took.as_secs_f64() * 1000.0);
         }
         crate::analysis::closure::stamps::report("after W16e", all_ir, Some(closure_ctx));
 

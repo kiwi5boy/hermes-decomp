@@ -18,6 +18,24 @@ pub fn reconstruct_jsx(mut stmts: Vec<Statement>) -> Vec<Statement> {
     stmts
 }
 
+// `reconstruct_jsx`, adding each step's time to `steps` (fold, props, lower):
+// the `timing` log's W16e sub-timers.
+pub fn reconstruct_jsx_timed(
+    mut stmts: Vec<Statement>,
+    steps: &mut [std::time::Duration; 3],
+) -> Vec<Statement> {
+    let at = std::time::Instant::now();
+    stmts = fold::fold_prop_assignments(stmts);
+    steps[0] += at.elapsed();
+    let at = std::time::Instant::now();
+    stmts = props::resolve_prop_object_vars(stmts);
+    steps[1] += at.elapsed();
+    let at = std::time::Instant::now();
+    JSXReconstructor::new().visit_statement_list(&mut stmts);
+    steps[2] += at.elapsed();
+    stmts
+}
+
 // ---------------------------------------------------------------------------
 // Phase 2, factory match → JSXElement
 // ---------------------------------------------------------------------------
