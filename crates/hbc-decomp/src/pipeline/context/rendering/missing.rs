@@ -57,6 +57,7 @@ impl PipelineContext {
         file: &BytecodeFile,
         missing: &[u32],
         have: &mut BTreeMap<u32, String>,
+        imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, String> {
         let Ok(format) = BytecodeFormat::for_version(file.header.version) else {
             return BTreeMap::new();
@@ -88,7 +89,8 @@ impl PipelineContext {
                     )
                     .ok()?;
                     let params = get_function_params(file, id, &stmts);
-                    let rendered = self.render_one_body(file, id, &params, &stmts, &map);
+                    let rendered =
+                        self.render_one_body(file, id, &params, &stmts, &map, Some(imports));
                     if rendered.len() > MAX_FILLED_BODY_CHARS || hole_only(&rendered) {
                         return None;
                     }

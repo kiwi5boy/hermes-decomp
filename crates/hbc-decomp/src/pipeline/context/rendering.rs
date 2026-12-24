@@ -817,8 +817,16 @@ impl PipelineContext {
         // Pass 1: render every function against an empty inline map. Everything
         // produced counts as changed relative to that empty starting point.
         let tt = crate::pipeline::timing::start("W17/ render pass 1");
-        let mut current =
-            self.render_prepared_bodies(file, &prepared, &Arc::new(BTreeMap::new()), None);
+        // Every module's import map is the same; built once for all the
+        // renders below.
+        let imports = Arc::new(self.all_import_names());
+        let mut current = self.render_prepared_bodies(
+            file,
+            &prepared,
+            &Arc::new(BTreeMap::new()),
+            None,
+            &imports,
+        );
         tt.end();
         let mut t_render = std::time::Duration::ZERO;
         let mut t_merge = std::time::Duration::ZERO;
@@ -850,7 +858,8 @@ impl PipelineContext {
             n_passes += 1;
             n_rendered += dirty.len();
             let shared = Arc::new(std::mem::take(&mut current));
-            let updated = self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty));
+            let updated =
+                self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
             current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
             t_render += at.elapsed();
             let at = std::time::Instant::now();
@@ -927,7 +936,7 @@ impl PipelineContext {
             missing.len()
         );
         if !missing.is_empty() {
-            let filled = self.render_missing_from_bytecode(file, &missing, &mut current);
+            let filled = self.render_missing_from_bytecode(file, &missing, &mut current, &imports);
             let mut dirty: BTreeSet<u32> = BTreeSet::new();
             for id in filled.keys() {
                 if let Some(parents) = referenced_by.get(id) {
@@ -939,7 +948,8 @@ impl PipelineContext {
             }
             if !dirty.is_empty() {
                 let shared = Arc::new(std::mem::take(&mut current));
-                let updated = self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty));
+                let updated =
+                    self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
                 current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
                 for (id, body) in updated {
                     // Only keep a re-render that removes holes. A pass that
@@ -1541,6 +1551,7 @@ impl PipelineContext {
         prepared: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
         existing_inline: &Arc<BTreeMap<u32, String>>,
         only: Option<&BTreeSet<u32>>,
+        imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, String> {
         // Each function body renders independently from the shared `existing_inline`
         // map (read only) into its own entry, so a pass over the functions is
@@ -1552,7 +1563,14 @@ impl PipelineContext {
             .map(|(&func_id, (params, body_stmts))| {
                 (
                     func_id,
-                    self.render_one_body(file, func_id, params, body_stmts, existing_inline),
+                    self.render_one_body(
+                        file,
+                        func_id,
+                        params,
+                        body_stmts,
+                        existing_inline,
+                        Some(imports),
+                    ),
                 )
             })
             .collect()
@@ -1567,6 +1585,7 @@ impl PipelineContext {
         params: &[String],
         body_stmts: &[Statement],
         existing_inline: &Arc<BTreeMap<u32, String>>,
+        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> String {
         // A creator's copy of a shared body (S3.3) is that function otherwise.
         let func_id = self
@@ -1584,7 +1603,7 @@ impl PipelineContext {
             // Render the body with existing inline bodies for nested functions
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline));
-            inner_codegen = self.with_module_esm(inner_codegen, func_id);
+            inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }
             let body_trimmed: String = body

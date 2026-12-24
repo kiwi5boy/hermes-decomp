@@ -38,15 +38,22 @@ impl PipelineContext {
     // ESM maps for a function's enclosing Metro module, so nested/inlined
     // bodies resolve `require(id)` the same way the factory does. Without this,
     // inner generators render `v6OrEarlierAPIError(709)` instead of the module.
-    pub(super) fn with_module_esm(
+    // `imports`, when given, is what `build_import_map` returns for every
+    // module (`all_import_names`), built once by a caller that renders many
+    // functions.
+    pub(super) fn with_module_esm_in(
         &self,
         mut codegen: crate::transforms::Codegen,
         function_id: u32,
+        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> crate::transforms::Codegen {
         let Some(module) = self.resolve_module_for_function(function_id) else {
             return codegen;
         };
-        codegen = codegen.with_imports(self.build_import_map(module));
+        codegen = match imports {
+            Some(imports) => codegen.with_shared_imports(Arc::clone(imports)),
+            None => codegen.with_imports(self.build_import_map(module)),
+        };
         let mut dep_names = BTreeMap::new();
         let mut dep_ids = BTreeMap::new();
         for (idx, &dep_id) in module.dependencies.iter().enumerate() {
@@ -92,6 +99,20 @@ impl PipelineContext {
             }
         }
         imports
+    }
+
+    // What `build_import_map` returns, which is the same for every module: a
+    // dependency's specifier is its registry name, and every module of the
+    // registry with a usable name is added after them.
+    pub(super) fn all_import_names(&self) -> BTreeMap<u32, String> {
+        self.registry
+            .modules
+            .iter()
+            .filter_map(|(&id, m)| {
+                let name = m.name.as_ref()?;
+                crate::analysis::metro::is_usable_module_specifier(name).then(|| (id, name.clone()))
+            })
+            .collect()
     }
 
     fn named_specifier(&self, id: u32) -> Option<String> {
