@@ -43,6 +43,13 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
+    // handleUpload's stall timer (PARENT_CYCLES_PLAN.md §7, BINDING_MODEL.md §8): `start`'s own
+    // timers now write its `stalled` and cancel its own task (step 3; before, `let c3 = true`
+    // and an undeclared `obj2`), and the error callback reads `start`'s `attempt`. What fails is
+    // the parent cycle: the error callback and the retry arrow create each other, W16g hoists
+    // the arrow to a declaration nothing renders, and the callback's block (`delay`) is unplaced.
+    ("inlined_retry_stall", 98, "env: the retry arrow, in a creation cycle with the error callback, is hoisted to a declaration nothing renders (`f14` undefined); the callback's `delay` block is unplaced and named over the module's `closure_1` (PARENT_CYCLES_PLAN.md)"),
+    ("inlined_retry_stall", 99, "env: the retry arrow, in a creation cycle with the error callback, is hoisted to a declaration nothing renders (`f14` undefined); the callback's `delay` block is unplaced and named over the module's `closure_1` (PARENT_CYCLES_PLAN.md)"),
     ("class_super", 98, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
     ("class_super", 99, "other: hermesc inlines the constructor at `new Own(4)`, so its private-field installs print outside the class, a syntax error; never seen in the four bundles (privateTwice 0). class_super_call covers the explicit `super(a, 1)` itself"),
 ];
