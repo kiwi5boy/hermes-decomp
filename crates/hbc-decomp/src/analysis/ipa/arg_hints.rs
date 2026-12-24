@@ -14,7 +14,7 @@ use crate::ir::{Constant, Expression, PropertyKey, Value};
 
 use super::inference::is_generic_name;
 use super::rank::{ParamHint, ParamSource};
-use super::resolution::{extract_name_from_callee, extract_object_name_from_method_call};
+use super::resolution::extract_name_from_callee;
 
 // Bounds the def-chasing so a cyclic definition (`r5 = r6; r6 = r5`) terminates.
 const MAX_RESOLVE_DEPTH: u8 = 4;
@@ -57,16 +57,21 @@ fn hint_inner(
                     return Some(ParamHint::new(p.clone(), ParamSource::CallArg));
                 }
             }
-            object_hint(object, value_defs, depth)
+            // A module's `default` is the module's value; any other member with a
+            // generic name (`match[1]`) is not its object.
+            match property {
+                PropertyKey::String(p) | PropertyKey::Ident(p) if p == "default" => {
+                    object_hint(object, value_defs, depth)
+                }
+                _ => None,
+            }
         }
-        // A call argument: a resolvable callee noun (`getEmail()` -> email) or the
-        // receiver of a NON transforming method (`user.getName()` -> user). The
-        // receiver of a transforming method (`x.join("")`, `x.map(...)`) is
-        // deliberately NOT used: the argument is the transformed value, not `x`, so
-        // naming the parameter after `x` would be a guess.
-        Expression::Call { callee, .. } => extract_name_from_callee(callee)
-            .or_else(|| extract_object_name_from_method_call(callee))
-            .map(|n| ParamHint::new(n, ParamSource::CallResult)),
+        // A call argument: the noun of a resolvable callee (`getEmail()` -> email).
+        // A method's receiver is not used: `x.join("")` or `user.getName()` is what
+        // the method returns, not `x` or `user`.
+        Expression::Call { callee, .. } => {
+            extract_name_from_callee(callee).map(|n| ParamHint::new(n, ParamSource::CallResult))
+        }
         _ => None,
     }
 }
@@ -91,7 +96,7 @@ fn object_hint(
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name)))
             if !is_generic_name(name) =>
         {
-            Some(ParamHint::new(name.name.clone(), ParamSource::CallObject))
+            Some(ParamHint::new(name.name.clone(), ParamSource::CallArg))
         }
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
             resolve(name, value_defs, depth)

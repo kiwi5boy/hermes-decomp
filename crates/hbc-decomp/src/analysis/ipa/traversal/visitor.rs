@@ -6,10 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::super::inference::collect_param_names_from_expr;
 use super::super::rank::{HintSite, ParamHint, ParamSource};
-use super::super::resolution::{
-    extract_method_object_name, extract_name_from_callee, extract_object_name_from_method_call,
-    resolve_callee, FunctionNameIndex,
-};
+use super::super::resolution::{extract_name_from_callee, resolve_callee, FunctionNameIndex};
 use super::super::structs::ParamLink;
 use super::{CollectContext, DefLookup, Definition};
 use crate::analysis::ipa::graph::CallGraph;
@@ -303,11 +300,6 @@ impl IpaVisitor<'_> {
                     ..
                 } => {
                     if let Some(name) = extract_name_from_callee(inner_callee) {
-                        arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
-                    } else if let Some(name) = extract_object_name_from_method_call(inner_callee) {
-                        arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
-                    } else if let Some(name) = extract_method_object_name(inner_callee) {
-                        // `foo(tokens.join(""))` names the param after `tokens`
                         arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
                     } else {
                         arg_names.push(None);

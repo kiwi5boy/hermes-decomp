@@ -12,7 +12,7 @@ pub(crate) mod traversal;
 
 use crate::ir::Statement;
 use graph::CallGraph;
-use inference::{is_generic_name, vote_on_names};
+use inference::vote_on_names;
 use rank::{HintSite, ParamHint, ParamSource};
 use std::collections::BTreeMap;
 use std::collections::HashSet;
@@ -78,23 +78,20 @@ pub fn run_ipa(
 
     // Pass 1b: Infer parameter names from body usage patterns
     for (&func_id, stmts) in functions {
-        let body_hints = body_hints::infer_param_names_from_body(stmts);
-        if !body_hints.is_empty() {
-            let max_idx = (body_hints.iter().map(|(idx, _)| *idx).max().unwrap_or(0) as usize)
-                .min(MAX_PARAM_SLOTS);
-            let mut site = vec![None; max_idx + 1];
-            for (idx, name) in body_hints {
-                if (idx as usize) <= MAX_PARAM_SLOTS && is_type_fallback_name(&name.name) {
-                    type_fallback
-                        .entry(func_id)
-                        .or_default()
-                        .entry(idx as usize)
-                        .or_insert_with(|| name.name.clone());
-                }
-                if site.get(idx as usize).is_none_or(|s| s.is_none()) && idx < site.len() as u32 {
-                    site[idx as usize] = Some(name);
-                }
+        for (idx, hint) in body_hints::infer_param_names_from_body(stmts) {
+            let idx = idx as usize;
+            if idx > MAX_PARAM_SLOTS {
+                continue;
             }
+            if is_type_fallback_name(&hint.name) {
+                type_fallback
+                    .entry(func_id)
+                    .or_default()
+                    .entry(idx)
+                    .or_insert_with(|| hint.name.clone());
+            }
+            let mut site = vec![None; idx + 1];
+            site[idx] = Some(hint);
             self_param_names.entry(func_id).or_default().push(site);
         }
         // Pass 1c: Error-string hints (`throw new Error("… email …")` + param)
@@ -115,30 +112,18 @@ pub fn run_ipa(
         }
     }
 
-    // Initial vote based on bodies and call names
-    for (&func_id, sites) in &call_sites {
-        names.insert(func_id, vote_on_names(sites.clone()));
+    // One vote per function over its call sites and its body. A parameter no call
+    // site passes is not named from the body.
+    for (func_id, mut sites) in call_sites {
+        let passed = sites.iter().map(Vec::len).max().unwrap_or(0);
+        for mut site in self_param_names.remove(&func_id).unwrap_or_default() {
+            site.truncate(passed);
+            sites.push(site);
+        }
+        names.insert(func_id, vote_on_names(&sites));
     }
     for (func_id, sites) in self_param_names {
-        let structural = vote_on_names(sites);
-        let existing = names
-            .entry(func_id)
-            .or_insert_with(|| vec![None; structural.len()]);
-        for (i, name) in structural.into_iter().enumerate() {
-            if i >= existing.len() {
-                continue;
-            }
-            // A body-derived name fills an empty slot, and also overrides a callback
-            // role guess (item, result, ...) from the call sites when the body found
-            // a real name: the parameter's own usage is a better source than the
-            // method that received it.
-            let override_role = matches!(&name, Some(n) if !inference::is_callback_role_name(&n.name))
-                && matches!(&existing[i], Some(e) if inference::is_callback_role_name(&e.name));
-            let existing_placeholder = matches!(&existing[i], Some(e) if is_generic_name(&e.name));
-            if existing[i].is_none() || override_role || existing_placeholder {
-                existing[i] = name;
-            }
-        }
+        names.insert(func_id, vote_on_names(&sites));
     }
 
     // Index links by src and dst for faster lookup
@@ -157,114 +142,17 @@ pub fn run_ipa(
     // Names that came over a link, for the census below.
     let mut linked: HashSet<(u32, usize)> = HashSet::new();
 
-    // Pass 2: Propagate names across links using Topological Order
-    // Iteration 1: Top-Down (Caller -> Callee)
-    for &func_id in &top_order {
-        let src_names = names.get(&func_id).cloned().unwrap_or_default();
-
-        if let Some(links) = links_by_src.get(&func_id) {
-            for link in links {
-                if link.dst_param as usize >= MAX_PARAM_SLOTS {
-                    continue;
-                }
-                if let Some(Some(name)) = src_names.get(link.src_param as usize) {
-                    let entry = names.entry(link.dst_func).or_default();
-                    if entry.len() <= link.dst_param as usize {
-                        entry.resize(link.dst_param as usize + 1, None);
-                    }
-
-                    if entry[link.dst_param as usize].is_none() && !is_generic_name(&name.name) {
-                        entry[link.dst_param as usize] = Some(name.clone());
-                        linked.insert((link.dst_func, link.dst_param as usize));
-                    }
-                }
-            }
-        }
-    }
-
-    // Iteration 2: Bottom-Up (Callee -> Caller)
-    for &func_id in &post_order {
-        let dst_names = names.get(&func_id).cloned().unwrap_or_default();
-
-        if let Some(links) = links_by_dst.get(&func_id) {
-            for link in links {
-                if link.src_param as usize >= MAX_PARAM_SLOTS {
-                    continue;
-                }
-                if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
-                    let entry = names.entry(link.src_func).or_default();
-                    if entry.len() <= link.src_param as usize {
-                        entry.resize(link.src_param as usize + 1, None);
-                    }
-
-                    if entry[link.src_param as usize].is_none() && !is_generic_name(&name.name) {
-                        entry[link.src_param as usize] = Some(name.clone());
-                        linked.insert((link.src_func, link.src_param as usize));
-                    }
-                }
-            }
-        }
-    }
-
-    // Iteration 3: Final Sweep (Fixed-point propagation via param_links)
-    // Propagates names across function boundaries via param_links until no changes occur.
-    for _ in 0..MAX_PARAM_LINK_ITERATIONS {
-        let mut changes = false;
-        let mut updates = Vec::new();
-
-        for link in &analysis.param_links {
-            if let Some(src_names) = names.get(&link.src_func) {
-                if let Some(Some(name)) = src_names.get(link.src_param as usize) {
-                    if !is_generic_name(&name.name) {
-                        updates.push((link.dst_func, link.dst_param as usize, name.clone()));
-                    }
-                }
-            }
-
-            if let Some(dst_names) = names.get(&link.dst_func) {
-                if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
-                    if !is_generic_name(&name.name) {
-                        updates.push((link.src_func, link.src_param as usize, name.clone()));
-                    }
-                }
-            }
-        }
-
-        // One anchored name copied into every empty linked slot is how a single
-        // identifier ended up on unrelated functions. A real forward touches a
-        // handful of callees. A name queued for more destinations than this in
-        // one sweep is a broadcast, and it is not applied.
-        const MAX_LINK_FANOUT: usize = 8;
-        let mut fanout: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-        for (id, idx, name) in &updates {
-            let empty = match names.get(id) {
-                None => true,
-                Some(entry) => entry.get(*idx).and_then(|s| s.as_ref()).is_none(),
-            };
-            if empty {
-                *fanout.entry(name.name.clone()).or_default() += 1;
-            }
-        }
-        for (id, idx, name) in updates {
-            if fanout.get(&name.name).copied().unwrap_or(0) > MAX_LINK_FANOUT {
-                continue;
-            }
-            let entry = names.entry(id).or_default();
-            if entry.len() <= idx {
-                entry.resize(idx + 1, None);
-            }
-
-            let current_is_none = entry[idx].is_none();
-            if current_is_none {
-                entry[idx] = Some(name);
-                linked.insert((id, idx));
-                changes = true;
-            }
-        }
-
-        if !changes {
-            break;
-        }
+    // Pass 2: Propagate names across links, the strongest sources first: of two
+    // links into one unnamed parameter, the better evidence names it.
+    for weakest in ParamSource::spreading() {
+        spread_over_links(
+            &mut names,
+            &analysis.param_links,
+            [&links_by_src, &links_by_dst],
+            [&top_order, &post_order],
+            weakest,
+            &mut linked,
+        );
     }
 
     // Pass 4: type-name fallback for params no name ever reached. Dedupe within
@@ -383,6 +271,128 @@ pub fn run_ipa(
     analysis
 }
 
+// Name the unnamed parameters linked to one whose name is `weakest` or better.
+// A link joins two parameters that hold one value, so a name goes both ways.
+fn spread_over_links(
+    names: &mut BTreeMap<u32, HintSite>,
+    param_links: &[structs::ParamLink],
+    [links_by_src, links_by_dst]: [&BTreeMap<u32, Vec<structs::ParamLink>>; 2],
+    [top_order, post_order]: [&[u32]; 2],
+    weakest: ParamSource,
+    linked: &mut HashSet<(u32, usize)>,
+) {
+    let goes_on = |h: &ParamHint| h.source >= weakest && h.source.spreads();
+
+    // Iteration 1: Top-Down (Caller -> Callee)
+    for &func_id in top_order {
+        let src_names = names.get(&func_id).cloned().unwrap_or_default();
+
+        if let Some(links) = links_by_src.get(&func_id) {
+            for link in links {
+                if link.dst_param as usize >= MAX_PARAM_SLOTS {
+                    continue;
+                }
+                if let Some(Some(name)) = src_names.get(link.src_param as usize) {
+                    let entry = names.entry(link.dst_func).or_default();
+                    if entry.len() <= link.dst_param as usize {
+                        entry.resize(link.dst_param as usize + 1, None);
+                    }
+
+                    if entry[link.dst_param as usize].is_none() && goes_on(name) {
+                        entry[link.dst_param as usize] = Some(name.clone());
+                        linked.insert((link.dst_func, link.dst_param as usize));
+                    }
+                }
+            }
+        }
+    }
+
+    // Iteration 2: Bottom-Up (Callee -> Caller)
+    for &func_id in post_order {
+        let dst_names = names.get(&func_id).cloned().unwrap_or_default();
+
+        if let Some(links) = links_by_dst.get(&func_id) {
+            for link in links {
+                if link.src_param as usize >= MAX_PARAM_SLOTS {
+                    continue;
+                }
+                if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
+                    let entry = names.entry(link.src_func).or_default();
+                    if entry.len() <= link.src_param as usize {
+                        entry.resize(link.src_param as usize + 1, None);
+                    }
+
+                    if entry[link.src_param as usize].is_none() && goes_on(name) {
+                        entry[link.src_param as usize] = Some(name.clone());
+                        linked.insert((link.src_func, link.src_param as usize));
+                    }
+                }
+            }
+        }
+    }
+
+    // Iteration 3: Final Sweep (Fixed-point propagation via param_links)
+    // Propagates names across function boundaries via param_links until no changes occur.
+    for _ in 0..MAX_PARAM_LINK_ITERATIONS {
+        let mut changes = false;
+        let mut updates = Vec::new();
+
+        for link in param_links {
+            if let Some(src_names) = names.get(&link.src_func) {
+                if let Some(Some(name)) = src_names.get(link.src_param as usize) {
+                    if goes_on(name) {
+                        updates.push((link.dst_func, link.dst_param as usize, name.clone()));
+                    }
+                }
+            }
+
+            if let Some(dst_names) = names.get(&link.dst_func) {
+                if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
+                    if goes_on(name) {
+                        updates.push((link.src_func, link.src_param as usize, name.clone()));
+                    }
+                }
+            }
+        }
+
+        // One anchored name copied into every empty linked slot is how a single
+        // identifier ended up on unrelated functions. A real forward touches a
+        // handful of callees. A name queued for more destinations than this in
+        // one sweep is a broadcast, and it is not applied.
+        const MAX_LINK_FANOUT: usize = 8;
+        let mut fanout: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for (id, idx, name) in &updates {
+            let empty = match names.get(id) {
+                None => true,
+                Some(entry) => entry.get(*idx).and_then(|s| s.as_ref()).is_none(),
+            };
+            if empty {
+                *fanout.entry(name.name.clone()).or_default() += 1;
+            }
+        }
+        for (id, idx, name) in updates {
+            if fanout.get(&name.name).copied().unwrap_or(0) > MAX_LINK_FANOUT {
+                continue;
+            }
+            let entry = names.entry(id).or_default();
+            if entry.len() <= idx {
+                entry.resize(idx + 1, None);
+            }
+
+            let current_is_none = entry[idx].is_none();
+            if current_is_none {
+                entry[idx] = Some(name);
+                linked.insert((id, idx));
+                changes = true;
+            }
+        }
+
+        if !changes {
+            break;
+        }
+    }
+}
+
 // Whether parameter `idx` is referenced anywhere in a function body. Used only by
 // the `--log ipa=trace` diagnostics to tell a broken naming chain (the parameter
 // is used, so a name should have reached it) from an exhausted one (never used).
@@ -426,3 +436,6 @@ fn top_level_declarations(body: &[Statement]) -> HashSet<String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

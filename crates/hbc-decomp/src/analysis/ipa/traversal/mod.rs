@@ -22,6 +22,8 @@ pub(super) type DefLookup<'a> = &'a dyn Fn(&str) -> Option<Definition>;
 #[derive(Clone, PartialEq)]
 pub(super) enum Definition {
     Function(u32),
+    // The parameter itself, not a member of it or a call on it: a link made
+    // from this carries a name both ways.
     Parameter(u32),
     Module(u32),
     RequireAlias,
@@ -308,19 +310,7 @@ pub(super) fn summarise_value(
                 found = Some(Definition::GlobalMember(prop.to_string()));
             }
         }
-        // `x = arg0.value` still comes from arg0.
-        if let Expression::Value(Value::Parameter(idx)) = object.as_ref() {
-            found = Some(Definition::Parameter(*idx));
-        }
         return found;
-    }
-
-    if let Expression::Call { arguments, .. } = value {
-        if arguments.len() == 1 {
-            if let Expression::Value(Value::Parameter(idx)) = &arguments[0] {
-                return Some(Definition::Parameter(*idx));
-            }
-        }
     }
 
     None

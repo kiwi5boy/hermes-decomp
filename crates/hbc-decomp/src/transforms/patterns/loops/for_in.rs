@@ -178,7 +178,7 @@ fn first_key_only(stmts: &mut Vec<Statement>) {
         for s in stmts[i + 1..].iter_mut() {
             rw.visit_statement(s);
         }
-        let var = format!("key{keys}");
+        let var = crate::ir::placeholder::loop_var("key", keys);
         let reg = |v: Expression| Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(keys)),
             value: v,
@@ -426,7 +426,7 @@ fn try_match_for_in(
 
     // Strip the enumeration back-edge fetch (`cur = keys[idx]`) and the trailing
     // `// continue`, then bind the loop variable.
-    let var_name = format!("key{cur_reg}");
+    let var_name = crate::ir::placeholder::loop_var("key", cur_reg);
     let cleaned: Vec<Statement> = body
         .iter()
         .filter(|s| !matches!(s, Statement::Comment(c) if c == "continue"))

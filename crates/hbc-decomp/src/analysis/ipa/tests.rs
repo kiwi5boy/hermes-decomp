@@ -1,0 +1,153 @@
+// Which name wins for a parameter, through the whole of `run_ipa`.
+
+use super::*;
+use crate::ir::{
+    AssignTarget, Binding, Constant, Expression, ObjectProperty, PropertyKey, Statement, Value,
+};
+
+fn var(name: &str) -> Expression {
+    Expression::Value(Value::Binding(Binding::Variable(name.into())))
+}
+
+fn param(i: u32) -> Expression {
+    Expression::Value(Value::Parameter(i))
+}
+
+fn member(object: Expression, name: &str) -> Expression {
+    Expression::Member {
+        object: Box::new(object),
+        property: PropertyKey::Ident(name.into()),
+        optional: false,
+    }
+}
+
+// `callee(undefined, ...args)`: IPA runs before the `this` slot is stripped.
+fn call(callee: &str, args: Vec<Expression>) -> Statement {
+    let mut arguments = vec![Expression::Value(Value::Constant(Constant::Undefined))];
+    arguments.extend(args);
+    Statement::Expr(Expression::Call {
+        callee: Box::new(var(callee)),
+        arguments,
+    })
+}
+
+fn set(name: &str, value: Expression) -> Statement {
+    Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name.into())),
+        value,
+    }
+}
+
+fn keyed(key: &str, value: Expression) -> Statement {
+    Statement::Return(Some(Expression::Object {
+        properties: vec![ObjectProperty {
+            key: PropertyKey::Ident(key.into()),
+            value,
+        }],
+    }))
+}
+
+// Bodies by function name; ids follow the order given.
+fn names_of(functions: Vec<(&str, Vec<Statement>)>) -> Vec<Vec<Option<String>>> {
+    let mut index = FunctionNameIndex::new();
+    let mut bodies = BTreeMap::new();
+    let count = functions.len() as u32;
+    for (id, (name, body)) in functions.into_iter().enumerate() {
+        index.insert(name.to_string(), vec![id as u32]);
+        bodies.insert(id as u32, body);
+    }
+    let analysis = run_ipa(&bodies, &MetroRegistry::new(), &index);
+    (0..count)
+        .map(|id| analysis.param_names.get(&id).cloned().unwrap_or_default())
+        .collect()
+}
+
+fn first(names: &[Option<String>]) -> Option<&str> {
+    names.first().and_then(|n| n.as_deref())
+}
+
+// Discord's `mergeVoiceState`: called with a for-of variable nothing named, and
+// reading `.userId` off it. Neither is the parameter's name.
+#[test]
+fn neither_a_loop_placeholder_nor_a_member_names_the_parameter() {
+    let names = names_of(vec![
+        ("caller", vec![call("merge", vec![var("item10010")])]),
+        (
+            "merge",
+            vec![
+                call("update", vec![member(param(0), "userId")]),
+                Statement::Return(Some(member(param(0), "channelId"))),
+            ],
+        ),
+        ("update", vec![]),
+    ]);
+    assert_eq!(first(&names[1]), None);
+    // The member itself is what `update` gets.
+    assert_eq!(first(&names[2]), Some("userId"));
+}
+
+#[test]
+fn a_member_read_loses_to_the_name_passed() {
+    let names = names_of(vec![
+        ("caller", vec![call("f", vec![var("voiceState")])]),
+        (
+            "f",
+            vec![Statement::Return(Some(member(param(0), "userId")))],
+        ),
+    ]);
+    assert_eq!(first(&names[1]), Some("voiceState"));
+}
+
+// `t = p.userId; g(t)`: `g` takes the member, not `p`, so `g`'s name does not
+// come back to `p`.
+#[test]
+fn a_member_passed_on_does_not_name_its_object() {
+    let names = names_of(vec![
+        (
+            "f",
+            vec![
+                set("t", member(param(0), "userId")),
+                call("g", vec![var("t")]),
+            ],
+        ),
+        ("g", vec![keyed("userId", param(0))]),
+    ]);
+    assert_eq!(first(&names[0]), None);
+    assert_eq!(first(&names[1]), Some("userId"));
+}
+
+// The parameter itself passed on: both ends hold one value.
+#[test]
+fn a_key_name_reaches_the_parameter_forwarded_to_it() {
+    let names = names_of(vec![
+        ("f", vec![call("g", vec![param(0)])]),
+        ("g", vec![keyed("guildId", param(0))]),
+    ]);
+    assert_eq!(first(&names[0]), Some("guildId"));
+}
+
+#[test]
+fn a_callback_role_survives_a_member_read() {
+    let f = Expression::Function {
+        id: crate::ir::FunctionId(1),
+        name: None,
+        is_async: false,
+        is_generator: false,
+        is_arrow: true,
+        env: None,
+    };
+    let names = names_of(vec![
+        (
+            "caller",
+            vec![Statement::Expr(Expression::Call {
+                callee: Box::new(member(var("users"), "map")),
+                arguments: vec![var("users"), f],
+            })],
+        ),
+        (
+            "",
+            vec![Statement::Return(Some(member(param(0), "guildId")))],
+        ),
+    ]);
+    assert_eq!(first(&names[1]), Some("item"));
+}
