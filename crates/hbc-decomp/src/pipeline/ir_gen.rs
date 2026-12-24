@@ -188,10 +188,13 @@ fn statements_from_cfg(
     crate::ir::identity_guard::stage("F5");
     // STAGE F5: Structure Recovery (CFG -> if/while/for/switch/try)
     let statements = if options.recover_structures {
+        crate::pipeline::timing::stage_mark("F5/ analyze");
         let analysis = StructureAnalysis::analyze(cfg);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are
         // still plain if/else here; fold them before anything reshapes them.
+        crate::pipeline::timing::stage_mark("F5/ to statements");
         let tree = analysis.root.to_statements(cfg);
+        crate::pipeline::timing::stage_mark("F5/ folds");
         // `generate_ir` has checked this one already.
         let tree =
             transforms::generator::machine_cfg::fold_finally(tree.clone(), finally_copies, &|f| {
