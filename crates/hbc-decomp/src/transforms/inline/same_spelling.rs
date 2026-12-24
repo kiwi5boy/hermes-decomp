@@ -248,8 +248,17 @@ pub fn separate_own_slots_from_captures(
             continue;
         }
         let own = own_scopes(ctx, fid);
+        // Only a slot of a function enclosing this one is a capture the own
+        // slot can shadow: one of any other function is unreachable here
+        // under any name (Expensify's SequentialQueue `flush`, reading the
+        // `resolve` an inlined `resolveIsReadyPromise` captured).
+        let above = crate::analysis::closure::rename::enclosing(ctx, fid);
         for (name, slots) in by_name {
-            if slots.len() < 2 || slots.iter().all(|s| own.contains(&s.owner)) {
+            if slots.len() < 2
+                || !slots.iter().any(|s| {
+                    !own.contains(&s.owner) && above.contains(&ctx.scope_function(s.owner))
+                })
+            {
                 continue;
             }
             for s in slots.iter().filter(|s| own.contains(&s.owner)) {
