@@ -178,7 +178,10 @@ pub fn propagate_copies(cfg: &mut CFG) {
         return;
     }
 
-    let rd = ReachingDefs::analyze(cfg);
+    crate::pipeline::timing::stage_mark("F3/ copies: reaching");
+    // Only the copies' source registers' reaching sets are read below.
+    let sources: HashSet<u32> = copies.values().copied().collect();
+    let rd = ReachingDefs::analyze_only(cfg, &sources);
 
     // Reaching-definition set of every register on entry to `block`.
     let per_reg_reaching = |block: BlockId| -> HashMap<u32, HashSet<DefSite>> {
@@ -191,18 +194,25 @@ pub fn propagate_copies(cfg: &mut CFG) {
         cur
     };
 
+    // The copies made at each statement, so a statement looks up its own
+    // instead of every copy in the function.
+    let mut copies_at: HashMap<(BlockId, usize), Vec<u32>> = HashMap::new();
+    for (a, site) in &copy_sites {
+        copies_at
+            .entry((site.block, site.stmt_index))
+            .or_default()
+            .push(*a);
+    }
+
+    crate::pipeline::timing::stage_mark("F3/ copies: pass 1");
     // Pass 1, record each copy's source-register reaching set at the copy point.
     let mut signatures: HashMap<u32, HashSet<DefSite>> = HashMap::new();
     for block in cfg.blocks() {
         let mut cur = per_reg_reaching(block.id);
         for (i, stmt) in block.statements.iter().enumerate() {
-            for (a, b) in &copies {
-                if copy_sites
-                    .get(a)
-                    .is_some_and(|s| s.block == block.id && s.stmt_index == i)
-                {
-                    signatures.insert(*a, cur.get(b).cloned().unwrap_or_default());
-                }
+            for a in copies_at.get(&(block.id, i)).into_iter().flatten() {
+                let b = &copies[a];
+                signatures.insert(*a, cur.get(b).cloned().unwrap_or_default());
             }
             if let Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(r)),
@@ -220,34 +230,38 @@ pub fn propagate_copies(cfg: &mut CFG) {
         }
     }
 
-    // The active substitution map (`a` -> `b`) at the current program point:
-    // a copy applies only where its source's reaching set still matches the
+    // Whether copy `a` (of `b`) applies at a program point whose reaching sets
+    // are `cur`: only where its source's reaching set still matches the
     // signature recorded at the copy.
-    let active_map = |cur: &HashMap<u32, HashSet<DefSite>>| -> BTreeMap<u32, Expression> {
-        copies
-            .iter()
-            .filter_map(|(a, b)| {
-                let sig = signatures.get(a)?;
-                let now = cur.get(b).cloned().unwrap_or_default();
-                if &now == sig {
-                    Some((*a, Expression::Value(Value::Binding(Binding::Register(*b)))))
-                } else {
-                    None
-                }
-            })
-            .collect()
+    let applies = |a: u32, b: u32, cur: &HashMap<u32, HashSet<DefSite>>| -> bool {
+        signatures
+            .get(&a)
+            .is_some_and(|sig| cur.get(&b).map_or(sig.is_empty(), |now| now == sig))
     };
+    let substitution = |b: u32| Expression::Value(Value::Binding(Binding::Register(b)));
+    // The copies of each source register: a definition of `b` changes whether
+    // those copies apply, and no other.
+    let mut copies_of: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (a, b) in &copies {
+        copies_of.entry(*b).or_default().push(*a);
+    }
 
-    // Pass 2, substitute uses.
+    crate::pipeline::timing::stage_mark("F3/ copies: pass 2");
+    // Pass 2, substitute uses. The active map (`a` -> `b`) is built once per
+    // block, then kept up to date at each register definition.
     for block_id in cfg.block_ids().collect::<Vec<_>>() {
         let mut cur = per_reg_reaching(block_id);
         let stmts = match cfg.get_mut(block_id) {
             Some(b) => std::mem::take(&mut b.statements),
             None => continue,
         };
+        let mut active: BTreeMap<u32, Expression> = copies
+            .iter()
+            .filter(|(a, b)| applies(**a, **b, &cur))
+            .map(|(a, b)| (*a, substitution(*b)))
+            .collect();
         let mut new_stmts = Vec::with_capacity(stmts.len());
         for (i, stmt) in stmts.into_iter().enumerate() {
-            let active = active_map(&cur);
             let new_stmt = if active.is_empty() {
                 stmt
             } else {
@@ -265,10 +279,16 @@ pub fn propagate_copies(cfg: &mut CFG) {
                     register: *r,
                 });
                 cur.insert(*r, set);
+                for a in copies_of.get(r).into_iter().flatten() {
+                    if applies(*a, *r, &cur) {
+                        active.insert(*a, substitution(*r));
+                    } else {
+                        active.remove(a);
+                    }
+                }
             }
             new_stmts.push(new_stmt);
         }
-        let active = active_map(&cur);
         if let Some(block) = cfg.get_mut(block_id) {
             block.statements = new_stmts;
             if !active.is_empty() {
