@@ -478,7 +478,9 @@ impl PipelineContext {
     // the capture (`module_2904.mapDeprecatedOptions(obj)` called on the
     // options object). Judged by identity: a reference under the name stamped
     // to a slot this function does not own is the capture; the parameter's
-    // own references carry its parameter identity. Only a slot of an
+    // own references carry its parameter identity. A local of the body named
+    // since is the same clash (`pendingLanes = root.pendingLanes` beside the
+    // parameter `pendingLanes`): `params_held_by_locals`. Only a slot of an
     // enclosing function counts: a nested function's own slot under the name
     // is bound there and hides nothing. The parameter takes
     // `arg<i>` then, its references renamed by that identity. A slot of the
@@ -529,8 +531,9 @@ impl PipelineContext {
                 stack.extend(kids.iter().copied());
             }
         }
+        let locals = params_held_by_locals(func_id, params, stmts);
         let clashing: Vec<usize> = (0..params.len())
-            .filter(|&i| captures.contains(&params[i]))
+            .filter(|&i| captures.contains(&params[i]) || locals.contains(&i))
             .collect();
         if clashing.is_empty() {
             return;
@@ -2243,6 +2246,89 @@ mod retain_read_slots_tests {
         retain_read_slots(1, &[], &mut ns, &all_ir, &children, |_, _| false);
         assert!(ns.is_empty());
     }
+}
+
+// The parameters whose name another local of `body` holds, unless the local is
+// stored straight from the parameter, which makes it its copy. W11f asks the
+// same before the transforms name the last locals; here every name is final and
+// each parameter read carries its identity. A slot under the name is not asked
+// about: the store that filled it from the parameter may be gone already.
+fn params_held_by_locals(func_id: u32, params: &[String], body: &[Statement]) -> HashSet<usize> {
+    use crate::ir::{AssignTarget, Binding, Expression, Identity, LocalRef, Value, Var, Visitor};
+    struct Held<'p> {
+        func_id: u32,
+        index: HashMap<&'p str, usize>,
+        others: HashSet<(usize, LocalRef)>,
+        copies: HashSet<(usize, LocalRef)>,
+    }
+    impl Held<'_> {
+        fn see(&mut self, v: &Var) {
+            let Some(&i) = self.index.get(v.name.as_str()) else {
+                return;
+            };
+            if let Some(Identity::Local(l)) = v.identity() {
+                if l.param_index().is_none() {
+                    self.others.insert((i, l));
+                }
+            }
+        }
+        fn store(&mut self, target: &Var, value: &Expression) {
+            let Expression::Value(Value::Binding(Binding::Variable(from))) = value else {
+                return;
+            };
+            let Some(&i) = self.index.get(target.name.as_str()) else {
+                return;
+            };
+            if from.identity() == Some(Identity::Local(LocalRef::param(self.func_id, i as u32))) {
+                self.copies.extend(target.local.map(|l| (i, l)));
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Held<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name, value, .. } => {
+                    self.see(name);
+                    self.store(name, value);
+                }
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } => self.store(v, value),
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.see(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.see(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut held = Held {
+        func_id,
+        index: params
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.as_str(), i))
+            .collect(),
+        others: HashSet::new(),
+        copies: HashSet::new(),
+    };
+    for s in body {
+        held.visit_statement(s);
+    }
+    held.others
+        .difference(&held.copies)
+        .map(|&(i, _)| i)
+        .collect()
 }
 
 #[cfg(test)]

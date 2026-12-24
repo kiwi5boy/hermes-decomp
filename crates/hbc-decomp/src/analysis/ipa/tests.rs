@@ -151,3 +151,29 @@ fn a_callback_role_survives_a_member_read() {
     ]);
     assert_eq!(first(&names[1]), Some("item"));
 }
+
+// Both parameters forwarded to one: each gets its name over its own link.
+#[test]
+fn two_parameters_never_share_a_name() {
+    let names = names_of(vec![
+        (
+            "matches",
+            vec![call("split", vec![param(0)]), call("split", vec![param(1)])],
+        ),
+        ("split", vec![keyed("path", param(0))]),
+    ]);
+    assert_eq!(
+        names[0],
+        vec![Some("path".to_string()), Some("path2".to_string())]
+    );
+}
+
+// `f(Object)` says nothing of the parameter, and the name would hide the global.
+#[test]
+fn a_global_never_names_a_parameter() {
+    let names = names_of(vec![
+        ("caller", vec![call("f", vec![var("Object")])]),
+        ("f", vec![]),
+    ]);
+    assert_eq!(first(&names[1]), None);
+}

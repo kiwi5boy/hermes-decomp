@@ -266,6 +266,7 @@ pub fn run_ipa(
                 *name = None;
             }
         }
+        number_repeated_names(names);
     }
 
     analysis
@@ -390,6 +391,27 @@ fn spread_over_links(
         if !changes {
             break;
         }
+    }
+}
+
+// Give the second of two parameters of one name a number. Links name each
+// parameter on its own, and the body is renamed from this list, so
+// `matchesPattern(pathname, pathname)` read one parameter for both: numbering
+// the signature alone (`make_params_distinct`) left the body wrong.
+pub(crate) fn number_repeated_names(names: &mut [Option<String>]) {
+    let mut taken: HashSet<String> = names.iter().flatten().cloned().collect();
+    let mut seen: HashSet<String> = HashSet::new();
+    for name in names.iter_mut().flatten() {
+        if seen.insert(name.clone()) {
+            continue;
+        }
+        let fresh = (2..)
+            .map(|n| format!("{name}{n}"))
+            .find(|n| !taken.contains(n))
+            .expect("an unused number");
+        taken.insert(fresh.clone());
+        seen.insert(fresh.clone());
+        *name = fresh;
     }
 }
 

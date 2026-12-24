@@ -153,6 +153,11 @@ pub fn is_generic_name(name: &str) -> bool {
         return true;
     }
 
+    // A runtime global: as a parameter it would hide the global from the body.
+    if crate::ir::expr::display::is_builtin_global(name) {
+        return true;
+    }
+
     // Check for generic prefixes like r0, arg1, var2, etc.
     let prefixes = ["r", "t", "arg", "var", "val", "tmp", "obj", "str", "num"];
     for &prefix in &prefixes {
