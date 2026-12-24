@@ -6,25 +6,31 @@ item changes state or gets a new number, update its row here, not the plan doc.
 
 Last updated 2026-12-24, `feat/s3` at `f7a701d`. Open work first; done work at the bottom.
 
-## Order of work (decided 2026-12-23)
+## Order of work (decided 2026-12-23; step 4 moved first 2026-12-24)
 
 Closure naming is one subsystem, so its items run one after another. Speed fixes that keep
-output byte-identical may run beside them.
+output byte-identical may run beside them, but not while a naming branch needs the large-bundle
+lock: queueing for the lock now costs more than any remaining pass (decided 2026-12-24).
 
 1. **In flight:**
    - B2 leaves one statement of a replaced copy in front of the call to the original
      (`map.delete(e.url); handle2(false, e)`, so the side effect runs twice). Predates
      `parent-cycles2`. On `wip/b2-double-delete`. Found in
      [PARENT_CYCLES_PLAN.md](03_analysis/closure_model/done/PARENT_CYCLES_PLAN.md) §8.1.
-   - Speed, byte-identical: W16e JSX (`wip/speed-jsx`), codegen (`wip/speed-codegen`).
-2. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)):
+   - Speed, byte-identical: W16e JSX (`wip/speed-jsx`), codegen (`wip/speed-codegen`). The
+     last speed branches for now; W1 closure context (~30 s on Discord) and W16 post-IPA wait
+     until step 4 is merged.
+2. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 step 4:** ranks for
+   parameter and local names (placeholders such as `item10010` stop spreading). First because
+   it is bounded, and B3b names through identities on top of it, so B3b is built once.
+   Acceptance: `mergeVoiceState` gets neither `item10010` nor `userId` unless the evidence
+   supports it.
+3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)):
    B3c and the parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the two
    env fixtures still on `KNOWN`), then B3b naming through identities, not a new naming pass.
    Exit: ts-pattern's matchers call one `chainable`.
-3. **B4:** placement, evaluation order, TDZ.
-4. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 steps 4–5:** ranks for
-   parameter and local names (placeholders such as `item10010` stop spreading), then A4a's
-   shadow allocator, before deciding on A4b–A4e.
+4. **B4:** placement, evaluation order, TDZ.
+5. **BINDING_MODEL.md §5 step 5:** A4a's shadow allocator, before deciding on A4b–A4e.
 
 ## Gate state at `f7a701d`
 
