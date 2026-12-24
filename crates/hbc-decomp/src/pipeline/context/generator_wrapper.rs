@@ -174,7 +174,12 @@ fn is_iterator_next(stmt: &Statement, name: &str) -> bool {
                 &arguments[0],
                 Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
                     | Expression::Value(Value::Constant(crate::ir::Constant::Integer(0)))
-            ));
+            ))
+        // This early the call still leads with its `this`.
+        || matches!(
+            arguments.as_slice(),
+            [Expression::Value(Value::Binding(crate::ir::Binding::Variable(v)))] if v == name
+        );
     if !empty_or_undef {
         return false;
     }
