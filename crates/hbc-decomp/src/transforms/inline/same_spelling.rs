@@ -521,6 +521,29 @@ pub(super) fn unsafe_local_merges(stmts: &[Statement]) -> HashSet<(Identity, Ide
         .collect()
 }
 
+// For the wrong-variable check: a verdict on each store between two variables
+// of one spelling, while the stores are still there.
+pub(super) fn note_merges(stmts: &[Statement]) {
+    struct Scan(HashMap<(Identity, Identity), String>);
+    impl<'a> Visitor<'a> for Scan {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some((t, v)) = same_spelled_store(s) {
+                if let (Some(a), Some(b)) = (t.identity(), v.identity()) {
+                    self.0.insert((a, b), t.name.clone());
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut scan = Scan(HashMap::new());
+    for s in stmts {
+        scan.visit_statement(s);
+    }
+    for ((a, b), name) in scan.0 {
+        crate::ir::merges::judged((a, b), merge_is_safe(stmts, a, b, &name));
+    }
+}
+
 // `name` made distinct from everything in `in_use` (the render's spelling for
 // a split local: `self2`, `module_59_2`).
 fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
@@ -543,6 +566,9 @@ fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
 // in `outer` (what nested functions read from above, the parameters) are not
 // given. Returns how many locals were renamed.
 pub fn split_same_spelled_locals(stmts: &mut [Statement], outer: &HashSet<String>) -> usize {
+    if crate::analysis::closure::bindings::enabled() {
+        note_merges(stmts);
+    }
     // Each pair of identities stored one into the other, with the local to
     // rename and the spelling.
     struct Scan(Vec<(Identity, Identity, LocalRef, String)>);

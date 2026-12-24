@@ -87,6 +87,9 @@ pub fn cleanup_noise(stmts: Vec<Statement>) -> Vec<Statement> {
             m.local_writes = unstamped_writes(&stmts);
             m.split = stored_into_several_slots(&stmts);
             m.keep = super::same_spelling::unsafe_local_merges(&stmts);
+            if crate::analysis::closure::bindings::enabled() {
+                super::same_spelling::note_merges(&stmts);
+            }
             m.tail = true;
         }
         m.depth += 1;

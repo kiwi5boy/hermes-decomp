@@ -264,7 +264,7 @@ impl Codegen {
     }
 
     // Check if a Let/Assign defines a global alias (e.g. `const Object = globalThis.Object`).
-    pub(super) fn is_global_alias_def(name: &str, value: &crate::ir::Expression) -> bool {
+    pub(crate) fn is_global_alias_def(name: &str, value: &crate::ir::Expression) -> bool {
         use crate::ir::{Expression, PropertyKey, Value};
 
         // Pattern 1: const X = globalThis.X (member access on globalThis/Global)

@@ -8,6 +8,14 @@ pub(super) enum LoaderKind {
 }
 
 impl LoaderKind {
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Require => "require",
+            Self::ImportDefault => "importDefault",
+            Self::ImportAll => "importAll",
+        }
+    }
+
     pub(super) fn from_seed(name: &str) -> Option<Self> {
         match name {
             "require" => Some(Self::Require),

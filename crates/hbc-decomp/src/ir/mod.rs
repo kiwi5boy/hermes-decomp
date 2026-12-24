@@ -4,6 +4,7 @@ pub mod depth;
 pub mod drop_census;
 pub mod expr;
 pub mod identity_guard;
+pub mod merges;
 pub mod placeholder;
 mod stmt;
 mod types;

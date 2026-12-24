@@ -147,6 +147,9 @@ fn function_of(target: &Var, value: &Var) -> u32 {
 // A store `target = value` (or `let target = value`) is being dropped at `site`
 // because the two are spelled alike.
 pub fn record(site: &'static str, target: &Var, value: &Var) {
+    if site != CLASS_METHOD && crate::analysis::closure::bindings::enabled() {
+        super::merges::dropped(target, value);
+    }
     if !enabled() {
         return;
     }
