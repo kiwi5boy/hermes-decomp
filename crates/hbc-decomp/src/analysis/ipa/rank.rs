@@ -43,6 +43,11 @@ pub enum ParamSource {
 }
 
 impl ParamSource {
+    /// Whether a call site gave the name, not the function's own body.
+    pub fn is_callers(self) -> bool {
+        matches!(self, Self::CallConstant | Self::CallResult | Self::CallArg)
+    }
+
     /// Whether the name goes on to a parameter that holds the same value.
     pub fn spreads(self) -> bool {
         !matches!(
@@ -70,6 +75,10 @@ impl ParamSource {
 pub struct ParamHint {
     pub name: String,
     pub source: ParamSource,
+    /// One caller's word for what it passes. It goes on to the functions the
+    /// parameter is passed to, never back to the function's other callers: they
+    /// pass values of their own.
+    pub from_one_caller: bool,
 }
 
 impl ParamHint {
@@ -77,6 +86,15 @@ impl ParamHint {
         Self {
             name: name.into(),
             source,
+            from_one_caller: false,
+        }
+    }
+
+    /// The hint as a function called with this parameter gets it.
+    pub fn passed_down(&self) -> Self {
+        Self {
+            from_one_caller: true,
+            ..self.clone()
         }
     }
 

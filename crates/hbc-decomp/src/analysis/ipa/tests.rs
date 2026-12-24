@@ -177,3 +177,26 @@ fn a_global_never_names_a_parameter() {
     ]);
     assert_eq!(first(&names[1]), None);
 }
+
+// `start(p)` and `f(ImageFilter)` call one helper: what the second passes says
+// nothing of `p` (Sentry's `startProfileForSpan`). Callers that agree do.
+#[test]
+fn one_callers_word_does_not_reach_another_caller() {
+    let helper = |passed: Vec<&str>| {
+        let mut functions = vec![
+            ("start", vec![call("helper", vec![param(0)])]),
+            ("helper", vec![call("inner", vec![param(0)])]),
+            ("inner", vec![]),
+        ];
+        for name in passed {
+            functions.push(("f", vec![call("helper", vec![var(name)])]));
+        }
+        names_of(functions)
+    };
+    let one = helper(vec!["ImageFilter"]);
+    assert_eq!(first(&one[0]), None);
+    assert_eq!(first(&one[1]), Some("ImageFilter"));
+    assert_eq!(first(&one[2]), Some("ImageFilter"));
+    assert_eq!(first(&helper(vec!["span", "filter", "span"])[0]), None);
+    assert_eq!(first(&helper(vec!["span", "span"])[0]), Some("span"));
+}

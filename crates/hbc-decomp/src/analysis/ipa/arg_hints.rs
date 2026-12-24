@@ -33,6 +33,9 @@ fn hint_inner(
 ) -> Option<ParamHint> {
     match arg {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
+            if is_environment_object(name) {
+                return None;
+            }
             if !is_generic_name(name) {
                 return Some(ParamHint::new(name.name.clone(), ParamSource::CallArg));
             }
@@ -53,6 +56,9 @@ fn hint_inner(
         } => {
             // `obj.prop` passed directly names the parameter after the property.
             if let PropertyKey::String(p) | PropertyKey::Ident(p) = property {
+                if is_environment_object(p) {
+                    return None;
+                }
                 if !is_generic_name(p) {
                     return Some(ParamHint::new(p.clone(), ParamSource::CallArg));
                 }
@@ -74,6 +80,15 @@ fn hint_inner(
         }
         _ => None,
     }
+}
+
+// The object the program runs in, passed as a value: `f(window)` says nothing of
+// what other callers pass (`startProfileForSpan(window)` is given a span).
+fn is_environment_object(name: &str) -> bool {
+    matches!(
+        name,
+        "window" | "document" | "navigator" | "process" | "global" | "globalThis"
+    )
 }
 
 // Resolve a register/variable name to its local definition and re-derive the hint.
@@ -115,6 +130,19 @@ mod tests {
 
     fn var(n: &str) -> Expression {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(n.into())))
+    }
+
+    #[test]
+    fn the_environment_passed_as_an_argument_names_nothing() {
+        let defs = HashMap::new();
+        assert_eq!(hint_from_arg(&var("window"), &defs), None);
+        let member = Expression::Member {
+            object: Box::new(var("globalThis")),
+            property: PropertyKey::Ident("window".to_string()),
+            optional: false,
+        };
+        assert_eq!(hint_from_arg(&member, &defs), None);
+        assert!(hint_from_arg(&var("span"), &defs).is_some());
     }
 
     fn method_call(obj: Expression, method: &str) -> Expression {

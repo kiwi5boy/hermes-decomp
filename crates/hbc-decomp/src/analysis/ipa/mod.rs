@@ -273,7 +273,8 @@ pub fn run_ipa(
 }
 
 // Name the unnamed parameters linked to one whose name is `weakest` or better.
-// A link joins two parameters that hold one value, so a name goes both ways.
+// A link joins a caller's parameter to the one it is passed as. A name goes down
+// it always, and up it unless it is one caller's word (`from_one_caller`).
 fn spread_over_links(
     names: &mut BTreeMap<u32, HintSite>,
     param_links: &[structs::ParamLink],
@@ -282,7 +283,8 @@ fn spread_over_links(
     weakest: ParamSource,
     linked: &mut HashSet<(u32, usize)>,
 ) {
-    let goes_on = |h: &ParamHint| h.source >= weakest && h.source.spreads();
+    let goes_down = |h: &ParamHint| h.source >= weakest && h.source.spreads();
+    let goes_up = |h: &ParamHint| goes_down(h) && !h.from_one_caller;
 
     // Iteration 1: Top-Down (Caller -> Callee)
     for &func_id in top_order {
@@ -299,8 +301,8 @@ fn spread_over_links(
                         entry.resize(link.dst_param as usize + 1, None);
                     }
 
-                    if entry[link.dst_param as usize].is_none() && goes_on(name) {
-                        entry[link.dst_param as usize] = Some(name.clone());
+                    if entry[link.dst_param as usize].is_none() && goes_down(name) {
+                        entry[link.dst_param as usize] = Some(name.passed_down());
                         linked.insert((link.dst_func, link.dst_param as usize));
                     }
                 }
@@ -323,7 +325,7 @@ fn spread_over_links(
                         entry.resize(link.src_param as usize + 1, None);
                     }
 
-                    if entry[link.src_param as usize].is_none() && goes_on(name) {
+                    if entry[link.src_param as usize].is_none() && goes_up(name) {
                         entry[link.src_param as usize] = Some(name.clone());
                         linked.insert((link.src_func, link.src_param as usize));
                     }
@@ -341,15 +343,15 @@ fn spread_over_links(
         for link in param_links {
             if let Some(src_names) = names.get(&link.src_func) {
                 if let Some(Some(name)) = src_names.get(link.src_param as usize) {
-                    if goes_on(name) {
-                        updates.push((link.dst_func, link.dst_param as usize, name.clone()));
+                    if goes_down(name) {
+                        updates.push((link.dst_func, link.dst_param as usize, name.passed_down()));
                     }
                 }
             }
 
             if let Some(dst_names) = names.get(&link.dst_func) {
                 if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
-                    if goes_on(name) {
+                    if goes_up(name) {
                         updates.push((link.src_func, link.src_param as usize, name.clone()));
                     }
                 }

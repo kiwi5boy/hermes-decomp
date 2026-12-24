@@ -42,7 +42,22 @@ pub fn vote_on_names(sites: &[HintSite]) -> HintSite {
                 1 => name.to_string(),
                 n => format!("{name}{n}"),
             };
-            *final_name = Some(ParamHint::new(chosen, source));
+            // Callers that agree say what the parameter is; one, or one among
+            // others that differ, says what it passes.
+            let mut callers = sites
+                .iter()
+                .filter_map(|s| s.get(arg_idx)?.as_ref())
+                .filter(|h| h.source.is_callers() && !is_generic_name(&h.name))
+                .map(|h| h.name.as_str());
+            let own = sites
+                .iter()
+                .filter_map(|s| s.get(arg_idx)?.as_ref())
+                .any(|h| h.name == name && !h.source.is_callers());
+            let agreed = callers.clone().count() > 1 && callers.all(|n| n == name);
+            *final_name = Some(ParamHint {
+                from_one_caller: !own && !agreed,
+                ..ParamHint::new(chosen, source)
+            });
         }
     }
     final_names
@@ -282,7 +297,11 @@ mod tests {
     fn test_vote_on_names_ignores_generic() {
         let sites = vec![vec![hint("arg0")], vec![hint("email")]];
         let result = vote_on_names(&sites);
-        assert_eq!(result[0], hint("email"));
+        // One caller's word: it goes down, not back up.
+        assert_eq!(
+            result[0],
+            Some(ParamHint::new("email", ParamSource::CallArg).passed_down())
+        );
     }
 
     #[test]
