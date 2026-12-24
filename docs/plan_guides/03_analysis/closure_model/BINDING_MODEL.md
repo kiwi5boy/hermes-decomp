@@ -1,8 +1,8 @@
 # Design pass: how names bind
 
 Status: **adopted (2026-12-23): option (c), staged as in §5. Steps 1–3 done (merged at `93dedbe`,
-`900055d`, `7fc1f52`); step 4 next in the order of work, after the rest of B3 and B4
-([STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
+`900055d`, `7fc1f52`); step 4 next in the order of work, before the rest of B3 (moved 2026-12-24;
+[STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
 producing new naming bugs, and what to do next. The stages themselves are IDENTITY_PLAN.md's
 (A3 step 5b, A4).
 
