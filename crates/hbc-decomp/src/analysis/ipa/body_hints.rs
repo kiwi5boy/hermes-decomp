@@ -3,11 +3,12 @@ use std::collections::BTreeMap;
 
 use super::hints_tables::{is_generic_property, param_name_from_method, type_string_to_param_name};
 use super::property_accesses::collect_param_property_accesses;
+use super::rank::{ParamHint, ParamSource};
 
 // Infer parameter names from how parameters are used in the function body.
 // Returns a list of (param_index, suggested_name) pairs.
-pub fn infer_param_names_from_body(stmts: &[crate::ir::Statement]) -> Vec<(u32, String)> {
-    let mut hints: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+pub fn infer_param_names_from_body(stmts: &[crate::ir::Statement]) -> Vec<(u32, ParamHint)> {
+    let mut hints: BTreeMap<u32, Vec<ParamHint>> = BTreeMap::new();
     for stmt in stmts {
         collect_body_param_hints_stmt(stmt, &mut hints);
     }
@@ -25,7 +26,10 @@ pub fn infer_param_names_from_body(stmts: &[crate::ir::Statement]) -> Vec<(u32, 
             let name = crate::analysis::naming::infer_type_from_properties(props)
                 .map(str::to_string)
                 .unwrap_or_else(|| "self".to_string());
-            hints.entry(*idx).or_default().push(name);
+            hints
+                .entry(*idx)
+                .or_default()
+                .push(ParamHint::new(name, ParamSource::Shape));
         }
     }
 
@@ -38,7 +42,7 @@ pub fn infer_param_names_from_body(stmts: &[crate::ir::Statement]) -> Vec<(u32, 
             // order they appear in the body.
             let chosen = names
                 .iter()
-                .find(|n| !super::is_type_fallback_name(n.as_str()))
+                .find(|n| !super::is_type_fallback_name(&n.name))
                 .or_else(|| names.first())
                 .cloned();
             chosen.map(|n| (idx, n))
@@ -48,7 +52,7 @@ pub fn infer_param_names_from_body(stmts: &[crate::ir::Statement]) -> Vec<(u32, 
 
 fn collect_body_param_hints_stmt(
     stmt: &crate::ir::Statement,
-    hints: &mut BTreeMap<u32, Vec<String>>,
+    hints: &mut BTreeMap<u32, Vec<ParamHint>>,
 ) {
     use crate::ir::{AssignTarget, Statement};
     match stmt {
@@ -57,7 +61,10 @@ fn collect_body_param_hints_stmt(
             if let AssignTarget::Member { property, .. } = target {
                 if let Expression::Value(Value::Parameter(idx)) = value {
                     if !is_generic_property(property) {
-                        hints.entry(*idx).or_default().push(property.clone());
+                        hints
+                            .entry(*idx)
+                            .or_default()
+                            .push(ParamHint::new(property.clone(), ParamSource::Key));
                     }
                 }
             }
@@ -106,7 +113,10 @@ fn collect_body_param_hints_stmt(
         }
         Statement::ForIn { object, body, .. } => {
             if let Expression::Value(Value::Parameter(idx)) = object {
-                hints.entry(*idx).or_default().push("obj".to_string());
+                hints
+                    .entry(*idx)
+                    .or_default()
+                    .push(ParamHint::new("obj", ParamSource::BodyType));
             }
             collect_body_param_hints_expr(object, hints);
             for s in body {
@@ -115,7 +125,10 @@ fn collect_body_param_hints_stmt(
         }
         Statement::ForOf { iterable, body, .. } => {
             if let Expression::Value(Value::Parameter(idx)) = iterable {
-                hints.entry(*idx).or_default().push("items".to_string());
+                hints
+                    .entry(*idx)
+                    .or_default()
+                    .push(ParamHint::new("items", ParamSource::BodyType));
             }
             collect_body_param_hints_expr(iterable, hints);
             for s in body {
@@ -167,7 +180,7 @@ fn collect_body_param_hints_stmt(
 
 fn collect_body_param_hints_target(
     target: &crate::ir::AssignTarget,
-    hints: &mut BTreeMap<u32, Vec<String>>,
+    hints: &mut BTreeMap<u32, Vec<ParamHint>>,
 ) {
     use crate::ir::AssignTarget;
     match target {
@@ -180,13 +193,16 @@ fn collect_body_param_hints_target(
     }
 }
 
-fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Vec<String>>) {
+fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Vec<ParamHint>>) {
     match expr {
         Expression::Call { callee, arguments } => {
             // A parameter invoked directly (`arg0(...)`) is unambiguously a function,
             // so fall back to the "fn" type name when nothing better is inferred.
             if let Expression::Value(Value::Parameter(idx)) = &**callee {
-                hints.entry(*idx).or_default().push("fn".to_string());
+                hints
+                    .entry(*idx)
+                    .or_default()
+                    .push(ParamHint::new("fn", ParamSource::BodyType));
             }
             if let Expression::Member {
                 object,
@@ -196,7 +212,10 @@ fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Ve
             {
                 if let Expression::Value(Value::Parameter(idx)) = &**object {
                     if let Some(type_name) = param_name_from_method(method) {
-                        hints.entry(*idx).or_default().push(type_name.to_string());
+                        hints
+                            .entry(*idx)
+                            .or_default()
+                            .push(ParamHint::new(type_name, ParamSource::BodyType));
                     }
                 }
                 // Check for Array.isArray(arg)
@@ -208,7 +227,10 @@ fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Ve
                             if let Some(Expression::Value(Value::Parameter(idx))) =
                                 arguments.first()
                             {
-                                hints.entry(*idx).or_default().push("arr".to_string());
+                                hints
+                                    .entry(*idx)
+                                    .or_default()
+                                    .push(ParamHint::new("arr", ParamSource::BodyType));
                             }
                         }
                     }
@@ -226,7 +248,10 @@ fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Ve
         } => {
             if let Expression::Value(Value::Parameter(idx)) = &**object {
                 if !is_generic_property(prop) && param_name_from_method(prop).is_none() {
-                    hints.entry(*idx).or_default().push(prop.clone());
+                    hints
+                        .entry(*idx)
+                        .or_default()
+                        .push(ParamHint::new(prop.clone(), ParamSource::MemberRead));
                 }
             }
             collect_body_param_hints_expr(object, hints);
@@ -242,7 +267,10 @@ fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Ve
                         &**right
                     {
                         if let Some(name) = type_string_to_param_name(s) {
-                            hints.entry(*idx).or_default().push(name.to_string());
+                            hints
+                                .entry(*idx)
+                                .or_default()
+                                .push(ParamHint::new(name, ParamSource::BodyType));
                         }
                     }
                 }
@@ -277,7 +305,10 @@ fn collect_body_param_hints_expr(expr: &Expression, hints: &mut BTreeMap<u32, Ve
                 if let PropertyKey::Ident(key) | PropertyKey::String(key) = &p.key {
                     if !is_generic_property(key) {
                         if let Expression::Value(Value::Parameter(idx)) = &p.value {
-                            hints.entry(*idx).or_default().push(key.clone());
+                            hints
+                                .entry(*idx)
+                                .or_default()
+                                .push(ParamHint::new(key.clone(), ParamSource::Key));
                         }
                     }
                 }
@@ -324,7 +355,10 @@ mod tests {
             Statement::Return(Some(member(0, "type"))),
         ];
         let hints = infer_param_names_from_body(&stmts);
-        assert_eq!(hints, vec![(0, "type".to_string())]);
+        assert_eq!(
+            hints,
+            vec![(0, ParamHint::new("type", ParamSource::MemberRead))]
+        );
     }
 
     // A parameter invoked directly is named with the "fn" type fallback when no
@@ -336,7 +370,7 @@ mod tests {
             arguments: vec![Expression::Value(Value::Parameter(1))],
         })];
         let hints = infer_param_names_from_body(&stmts);
-        assert!(hints.contains(&(0, "fn".to_string())));
+        assert!(hints.contains(&(0, ParamHint::new("fn", ParamSource::BodyType))));
     }
 
     #[test]
@@ -349,6 +383,6 @@ mod tests {
             }],
         }))];
         let hints = infer_param_names_from_body(&stmts);
-        assert_eq!(hints, vec![(0, "login".to_string())]);
+        assert_eq!(hints, vec![(0, ParamHint::new("login", ParamSource::Key))]);
     }
 }

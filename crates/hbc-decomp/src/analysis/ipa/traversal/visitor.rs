@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::super::inference::collect_param_names_from_expr;
+use super::super::rank::{HintSite, ParamHint, ParamSource};
 use super::super::resolution::{
     extract_method_object_name, extract_name_from_callee, extract_object_name_from_method_call,
     resolve_callee, FunctionNameIndex,
@@ -98,8 +99,8 @@ struct IpaVisitor<'a> {
     caller_id: u32,
     defs: DefLookup<'a>,
     graph: &'a mut CallGraph,
-    call_sites: &'a mut BTreeMap<u32, Vec<Vec<Option<String>>>>,
-    self_param_names: &'a mut BTreeMap<u32, Vec<Vec<Option<String>>>>,
+    call_sites: &'a mut BTreeMap<u32, Vec<HintSite>>,
+    self_param_names: &'a mut BTreeMap<u32, Vec<HintSite>>,
     param_links: &'a mut Vec<ParamLink>,
     metro_registry: &'a MetroRegistry,
     func_name_index: &'a FunctionNameIndex,
@@ -264,14 +265,17 @@ impl IpaVisitor<'_> {
                     if let Some(Definition::Parameter(idx)) = (self.defs)(name) {
                         resolved_param = Some(idx);
                     }
-                    arg_names.push(Some(name.name.clone()));
+                    arg_names.push(Some(ParamHint::new(
+                        name.name.clone(),
+                        ParamSource::CallArg,
+                    )));
                 }
                 Expression::Value(Value::Binding(crate::ir::Binding::Register(r))) => {
                     let r_name = format!("r{r}");
                     if let Some(Definition::Parameter(idx)) = (self.defs)(&r_name) {
                         resolved_param = Some(idx);
                     }
-                    arg_names.push(Some(r_name));
+                    arg_names.push(Some(ParamHint::new(r_name, ParamSource::CallArg)));
                 }
                 Expression::Value(Value::Parameter(src_idx)) => {
                     resolved_param = Some(*src_idx);
@@ -279,7 +283,7 @@ impl IpaVisitor<'_> {
                 }
                 Expression::Value(Value::Constant(crate::ir::Constant::String(s))) => {
                     if s.chars().all(|c| c.is_alphanumeric() || c == '_') && !s.is_empty() {
-                        arg_names.push(Some(s.clone()));
+                        arg_names.push(Some(ParamHint::new(s.clone(), ParamSource::CallConstant)));
                     } else {
                         arg_names.push(None);
                     }
@@ -292,19 +296,19 @@ impl IpaVisitor<'_> {
                     property: PropertyKey::Ident(prop),
                     ..
                 } => {
-                    arg_names.push(Some(prop.clone()));
+                    arg_names.push(Some(ParamHint::new(prop.clone(), ParamSource::CallArg)));
                 }
                 Expression::Call {
                     callee: inner_callee,
                     ..
                 } => {
                     if let Some(name) = extract_name_from_callee(inner_callee) {
-                        arg_names.push(Some(name));
+                        arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
                     } else if let Some(name) = extract_object_name_from_method_call(inner_callee) {
-                        arg_names.push(Some(name));
+                        arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
                     } else if let Some(name) = extract_method_object_name(inner_callee) {
                         // `foo(tokens.join(""))` names the param after `tokens`
-                        arg_names.push(Some(name));
+                        arg_names.push(Some(ParamHint::new(name, ParamSource::CallResult)));
                     } else {
                         arg_names.push(None);
                     }

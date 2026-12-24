@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use crate::ir::{Constant, Expression, PropertyKey, Value};
 
 use super::inference::is_generic_name;
+use super::rank::{ParamHint, ParamSource};
 use super::resolution::{extract_name_from_callee, extract_object_name_from_method_call};
 
 // Bounds the def-chasing so a cyclic definition (`r5 = r6; r6 = r5`) terminates.
@@ -21,7 +22,7 @@ const MAX_RESOLVE_DEPTH: u8 = 4;
 pub(super) fn hint_from_arg(
     arg: &Expression,
     value_defs: &HashMap<String, Expression>,
-) -> Option<String> {
+) -> Option<ParamHint> {
     hint_inner(arg, value_defs, MAX_RESOLVE_DEPTH)
 }
 
@@ -29,11 +30,11 @@ fn hint_inner(
     arg: &Expression,
     value_defs: &HashMap<String, Expression>,
     depth: u8,
-) -> Option<String> {
+) -> Option<ParamHint> {
     match arg {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
             if !is_generic_name(name) {
-                return Some(name.name.clone());
+                return Some(ParamHint::new(name.name.clone(), ParamSource::CallArg));
             }
             resolve(name, value_defs, depth)
         }
@@ -42,7 +43,7 @@ fn hint_inner(
         }
         Expression::Value(Value::Constant(Constant::String(s))) => {
             if !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                Some(s.clone())
+                Some(ParamHint::new(s.clone(), ParamSource::CallConstant))
             } else {
                 None
             }
@@ -53,7 +54,7 @@ fn hint_inner(
             // `obj.prop` passed directly names the parameter after the property.
             if let PropertyKey::String(p) | PropertyKey::Ident(p) = property {
                 if !is_generic_name(p) {
-                    return Some(p.clone());
+                    return Some(ParamHint::new(p.clone(), ParamSource::CallArg));
                 }
             }
             object_hint(object, value_defs, depth)
@@ -64,13 +65,14 @@ fn hint_inner(
         // deliberately NOT used: the argument is the transformed value, not `x`, so
         // naming the parameter after `x` would be a guess.
         Expression::Call { callee, .. } => extract_name_from_callee(callee)
-            .or_else(|| extract_object_name_from_method_call(callee)),
+            .or_else(|| extract_object_name_from_method_call(callee))
+            .map(|n| ParamHint::new(n, ParamSource::CallResult)),
         _ => None,
     }
 }
 
 // Resolve a register/variable name to its local definition and re-derive the hint.
-fn resolve(key: &str, value_defs: &HashMap<String, Expression>, depth: u8) -> Option<String> {
+fn resolve(key: &str, value_defs: &HashMap<String, Expression>, depth: u8) -> Option<ParamHint> {
     if depth == 0 {
         return None;
     }
@@ -84,12 +86,12 @@ fn object_hint(
     object: &Expression,
     value_defs: &HashMap<String, Expression>,
     depth: u8,
-) -> Option<String> {
+) -> Option<ParamHint> {
     match object {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name)))
             if !is_generic_name(name) =>
         {
-            Some(name.name.clone())
+            Some(ParamHint::new(name.name.clone(), ParamSource::CallObject))
         }
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
             resolve(name, value_defs, depth)
@@ -153,7 +155,10 @@ mod tests {
             },
         );
         let arg = var("tmp");
-        assert_eq!(hint_from_arg(&arg, &defs), Some("email".to_string()));
+        assert_eq!(
+            hint_from_arg(&arg, &defs),
+            Some(ParamHint::new("email", ParamSource::CallArg))
+        );
     }
 
     #[test]

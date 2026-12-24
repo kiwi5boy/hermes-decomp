@@ -5,6 +5,7 @@ mod graph;
 mod hints_tables;
 pub(crate) mod inference;
 mod property_accesses;
+mod rank;
 pub(crate) mod resolution;
 mod structs;
 pub(crate) mod traversal;
@@ -12,6 +13,7 @@ pub(crate) mod traversal;
 use crate::ir::Statement;
 use graph::CallGraph;
 use inference::{is_generic_name, vote_on_names};
+use rank::{HintSite, ParamHint, ParamSource};
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
@@ -50,8 +52,9 @@ pub fn run_ipa(
         graph: CallGraph::new(),
         dead_code: HashSet::new(),
     };
-    let mut call_sites: BTreeMap<u32, Vec<Vec<Option<String>>>> = BTreeMap::new();
-    let mut self_param_names: BTreeMap<u32, Vec<Vec<Option<String>>>> = BTreeMap::new();
+    let mut names: BTreeMap<u32, HintSite> = BTreeMap::new();
+    let mut call_sites: BTreeMap<u32, Vec<HintSite>> = BTreeMap::new();
+    let mut self_param_names: BTreeMap<u32, Vec<HintSite>> = BTreeMap::new();
 
     // Pass 1: Collect initial structural names and links
     let mut collect_ctx = traversal::CollectContext {
@@ -81,12 +84,12 @@ pub fn run_ipa(
                 .min(MAX_PARAM_SLOTS);
             let mut site = vec![None; max_idx + 1];
             for (idx, name) in body_hints {
-                if (idx as usize) <= MAX_PARAM_SLOTS && is_type_fallback_name(&name) {
+                if (idx as usize) <= MAX_PARAM_SLOTS && is_type_fallback_name(&name.name) {
                     type_fallback
                         .entry(func_id)
                         .or_default()
                         .entry(idx as usize)
-                        .or_insert_with(|| name.clone());
+                        .or_insert_with(|| name.name.clone());
                 }
                 if site.get(idx as usize).is_none_or(|s| s.is_none()) && idx < site.len() as u32 {
                     site[idx as usize] = Some(name);
@@ -103,7 +106,7 @@ pub fn run_ipa(
                 for (idx, names) in err_hints {
                     if let Some(name) = names.into_iter().next() {
                         if (idx as usize) < site.len() {
-                            site[idx as usize] = Some(name);
+                            site[idx as usize] = Some(ParamHint::new(name, ParamSource::ErrorText));
                         }
                     }
                 }
@@ -114,14 +117,11 @@ pub fn run_ipa(
 
     // Initial vote based on bodies and call names
     for (&func_id, sites) in &call_sites {
-        analysis
-            .param_names
-            .insert(func_id, vote_on_names(sites.clone()));
+        names.insert(func_id, vote_on_names(sites.clone()));
     }
     for (func_id, sites) in self_param_names {
         let structural = vote_on_names(sites);
-        let existing = analysis
-            .param_names
+        let existing = names
             .entry(func_id)
             .or_insert_with(|| vec![None; structural.len()]);
         for (i, name) in structural.into_iter().enumerate() {
@@ -132,9 +132,9 @@ pub fn run_ipa(
             // role guess (item, result, ...) from the call sites when the body found
             // a real name: the parameter's own usage is a better source than the
             // method that received it.
-            let override_role = matches!(&name, Some(n) if !inference::is_callback_role_name(n))
-                && matches!(&existing[i], Some(e) if inference::is_callback_role_name(e));
-            let existing_placeholder = matches!(&existing[i], Some(e) if is_generic_name(e));
+            let override_role = matches!(&name, Some(n) if !inference::is_callback_role_name(&n.name))
+                && matches!(&existing[i], Some(e) if inference::is_callback_role_name(&e.name));
+            let existing_placeholder = matches!(&existing[i], Some(e) if is_generic_name(&e.name));
             if existing[i].is_none() || override_role || existing_placeholder {
                 existing[i] = name;
             }
@@ -154,14 +154,13 @@ pub fn run_ipa(
     let mut top_order = post_order.clone();
     top_order.reverse();
 
+    // Names that came over a link, for the census below.
+    let mut linked: HashSet<(u32, usize)> = HashSet::new();
+
     // Pass 2: Propagate names across links using Topological Order
     // Iteration 1: Top-Down (Caller -> Callee)
     for &func_id in &top_order {
-        let src_names = analysis
-            .param_names
-            .get(&func_id)
-            .cloned()
-            .unwrap_or_default();
+        let src_names = names.get(&func_id).cloned().unwrap_or_default();
 
         if let Some(links) = links_by_src.get(&func_id) {
             for link in links {
@@ -169,13 +168,14 @@ pub fn run_ipa(
                     continue;
                 }
                 if let Some(Some(name)) = src_names.get(link.src_param as usize) {
-                    let entry = analysis.param_names.entry(link.dst_func).or_default();
+                    let entry = names.entry(link.dst_func).or_default();
                     if entry.len() <= link.dst_param as usize {
                         entry.resize(link.dst_param as usize + 1, None);
                     }
 
-                    if entry[link.dst_param as usize].is_none() && !is_generic_name(name) {
+                    if entry[link.dst_param as usize].is_none() && !is_generic_name(&name.name) {
                         entry[link.dst_param as usize] = Some(name.clone());
+                        linked.insert((link.dst_func, link.dst_param as usize));
                     }
                 }
             }
@@ -184,11 +184,7 @@ pub fn run_ipa(
 
     // Iteration 2: Bottom-Up (Callee -> Caller)
     for &func_id in &post_order {
-        let dst_names = analysis
-            .param_names
-            .get(&func_id)
-            .cloned()
-            .unwrap_or_default();
+        let dst_names = names.get(&func_id).cloned().unwrap_or_default();
 
         if let Some(links) = links_by_dst.get(&func_id) {
             for link in links {
@@ -196,13 +192,14 @@ pub fn run_ipa(
                     continue;
                 }
                 if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
-                    let entry = analysis.param_names.entry(link.src_func).or_default();
+                    let entry = names.entry(link.src_func).or_default();
                     if entry.len() <= link.src_param as usize {
                         entry.resize(link.src_param as usize + 1, None);
                     }
 
-                    if entry[link.src_param as usize].is_none() && !is_generic_name(name) {
+                    if entry[link.src_param as usize].is_none() && !is_generic_name(&name.name) {
                         entry[link.src_param as usize] = Some(name.clone());
+                        linked.insert((link.src_func, link.src_param as usize));
                     }
                 }
             }
@@ -216,17 +213,17 @@ pub fn run_ipa(
         let mut updates = Vec::new();
 
         for link in &analysis.param_links {
-            if let Some(src_names) = analysis.param_names.get(&link.src_func) {
+            if let Some(src_names) = names.get(&link.src_func) {
                 if let Some(Some(name)) = src_names.get(link.src_param as usize) {
-                    if !is_generic_name(name) {
+                    if !is_generic_name(&name.name) {
                         updates.push((link.dst_func, link.dst_param as usize, name.clone()));
                     }
                 }
             }
 
-            if let Some(dst_names) = analysis.param_names.get(&link.dst_func) {
+            if let Some(dst_names) = names.get(&link.dst_func) {
                 if let Some(Some(name)) = dst_names.get(link.dst_param as usize) {
-                    if !is_generic_name(name) {
+                    if !is_generic_name(&name.name) {
                         updates.push((link.src_func, link.src_param as usize, name.clone()));
                     }
                 }
@@ -240,19 +237,19 @@ pub fn run_ipa(
         const MAX_LINK_FANOUT: usize = 8;
         let mut fanout: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for (id, idx, name) in &updates {
-            let empty = match analysis.param_names.get(id) {
+            let empty = match names.get(id) {
                 None => true,
                 Some(entry) => entry.get(*idx).and_then(|s| s.as_ref()).is_none(),
             };
             if empty {
-                *fanout.entry(name.clone()).or_default() += 1;
+                *fanout.entry(name.name.clone()).or_default() += 1;
             }
         }
         for (id, idx, name) in updates {
-            if fanout.get(&name).copied().unwrap_or(0) > MAX_LINK_FANOUT {
+            if fanout.get(&name.name).copied().unwrap_or(0) > MAX_LINK_FANOUT {
                 continue;
             }
-            let entry = analysis.param_names.entry(id).or_default();
+            let entry = names.entry(id).or_default();
             if entry.len() <= idx {
                 entry.resize(idx + 1, None);
             }
@@ -260,6 +257,7 @@ pub fn run_ipa(
             let current_is_none = entry[idx].is_none();
             if current_is_none {
                 entry[idx] = Some(name);
+                linked.insert((id, idx));
                 changes = true;
             }
         }
@@ -273,8 +271,8 @@ pub fn run_ipa(
     // each function (two `str` params would be `function(str, str)`, a syntax
     // error), and never collide with a name already chosen for another param.
     for (func_id, idx_names) in type_fallback {
-        let entry = analysis.param_names.entry(func_id).or_default();
-        let mut used: HashSet<String> = entry.iter().flatten().cloned().collect();
+        let entry = names.entry(func_id).or_default();
+        let mut used: HashSet<String> = entry.iter().flatten().map(|h| h.name.clone()).collect();
         let mut sorted: Vec<(usize, String)> = idx_names.into_iter().collect();
         sorted.sort_by_key(|(idx, _)| *idx);
         for (idx, base) in sorted {
@@ -291,7 +289,7 @@ pub fn run_ipa(
                 n += 1;
             }
             used.insert(name.clone());
-            entry[idx] = Some(name);
+            entry[idx] = Some(ParamHint::new(name, ParamSource::BodyType));
         }
     }
 
@@ -308,6 +306,17 @@ pub fn run_ipa(
     let all_funcs: HashSet<u32> = functions.keys().cloned().collect();
     analysis.dead_code = all_funcs.difference(&reachable).cloned().collect();
 
+    if log::log_enabled!(target: "ipa", log::Level::Trace) {
+        for (fid, hints) in &names {
+            for (i, hint) in hints.iter().enumerate() {
+                if let Some(h) = hint {
+                    log::trace!(target: "ipa", "param {i} of fn{fid}: {} from {:?}{}", h.name, h.source,
+                        if linked.contains(&(*fid, i)) { " linked" } else { "" });
+                }
+            }
+        }
+    }
+
     // Diagnostics: report unresolved parameter slots so `--log ipa=trace` shows
     // where naming stopped. An unresolved slot is NOT automatically a bug: Hermes
     // stores parameter names only in `-g3` debug scope descriptors, which stripped
@@ -320,7 +329,7 @@ pub fn run_ipa(
     // two needs the debug info / a full chain-walk, not available here.
     if log::log_enabled!(target: "ipa", log::Level::Trace) {
         let (mut resolved, mut used_unresolved, mut unreferenced) = (0usize, 0usize, 0usize);
-        for (fid, names) in &analysis.param_names {
+        for (fid, names) in &names {
             let body = functions.get(fid);
             for (i, n) in names.iter().enumerate() {
                 if n.is_some() {
@@ -342,6 +351,11 @@ pub fn run_ipa(
             "param naming summary: {resolved} named, {used_unresolved} used but unresolved (no recovered name source), {unreferenced} unreferenced"
         );
     }
+
+    analysis.param_names = names
+        .into_iter()
+        .map(|(fid, hints)| (fid, hints.into_iter().map(|h| h.map(|h| h.name)).collect()))
+        .collect();
 
     // A call site that passes `arguments` along proposes it as the callee's
     // parameter name, but a module is strict and cannot bind `arguments` or
