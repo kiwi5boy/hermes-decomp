@@ -56,14 +56,19 @@ function global() {
             throw closure_6;
           } else if (2 === c5) {
             c7 = 1;
-            closure_2.return();
-            throw closure_6;
+            const tmp10 = closure_6;
+            if (closure_2?.return != null) {
+              closure_2.return();
+            }
+            throw tmp10;
           } else if (arg0 === 1) {
             c8 = 3;
             throw value;
           } else if (arg0 === 2) {
             c7 = 1;
-            closure_2.return();
+            if (closure_2?.return != null) {
+              closure_2.return();
+            }
             c7 = 0;
             const out2 = globalThis.out;
             globalThis.out.push("done:" + closure_0$2);
@@ -132,7 +137,9 @@ function global() {
         } catch (tmp18) {
           closure_6 = tmp18;
           let tmp4 = closure_6;
-          closure_2.return();
+          if (closure_2?.return != null) {
+            closure_2.return();
+          }
           throw tmp4;
         }
       }

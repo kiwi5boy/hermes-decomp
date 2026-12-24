@@ -43,7 +43,7 @@ pub fn expand_iterator_steps(stmts: Vec<Statement>) -> Vec<Statement> {
         let stmt = crate::ir::map_nested_bodies(stmt, expand_iterator_steps);
         if let Some(iter) = close(&stmt) {
             let held = Expression::Member {
-                object: Box::new(Expression::Value(Value::Binding(Binding::Register(iter)))),
+                object: Box::new(iter),
                 property: PropertyKey::Ident("return".into()),
                 optional: true,
             };
@@ -115,8 +115,9 @@ fn step(stmt: &Statement) -> Option<(u32, u32)> {
     }
 }
 
-// `iter.return();` with `iter` in a register: `iter`.
-fn close(stmt: &Statement) -> Option<u32> {
+// `iter.return();` with `iter` in a register, or in the slot a generator keeps
+// it in across a `yield`: `iter`.
+fn close(stmt: &Statement) -> Option<Expression> {
     let Statement::Expr(Expression::Call { callee, arguments }) = stmt else {
         return None;
     };
@@ -129,7 +130,9 @@ fn close(stmt: &Statement) -> Option<u32> {
             property: PropertyKey::Ident(p),
             optional: false,
         } if p == "return" => match object.as_ref() {
-            Expression::Value(Value::Binding(Binding::Register(iter))) => Some(*iter),
+            Expression::Value(Value::Binding(
+                Binding::Register(_) | Binding::ClosureVar { .. },
+            )) => Some(object.as_ref().clone()),
             _ => None,
         },
         _ => None,
