@@ -245,7 +245,6 @@
 7960	_Object	1
 7960	_Object2	1
 7960	_arrayWithHoles	1
-7960	_constructor_name_	30
 7960	_defineProperty	1
 7960	_interopRequireDefault	5
 7960	_iterableToArrayLimit	1
@@ -256,6 +255,7 @@
 7960	_objectSpread	2
 7960	_slicedToArray	3
 7960	arg0	1
+7960	arg1	30
 7960	closure_0$2	2
 7960	closure_1	4
 7960	closure_11	3
@@ -305,7 +305,6 @@
 888	obj	2
 894	obj	4
 909	document	64
-909	grey_text_dark2	1
 909	requestAnimationFrame	1
 909	substr	1
 909	tmp4	1

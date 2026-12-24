@@ -11,7 +11,6 @@ Last updated 2026-12-24, `feat/s3` at `713420d`. Open work first; done work at t
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/name-ranks` | Order of work, step 1: ranks for parameter and local names | built and measured; a decision on the rows in BINDING_MODEL.md §9 |
 | `wip/discord-raw-machines` | Lifts raw generator machines; a `try` after another no longer prints inside it | five-bundle ratchets on the merged build, final gate, review |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
@@ -19,15 +18,14 @@ Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
 ## Order of work
 
 Closure naming is one subsystem, so these run one after another. Generators, output defects and
-tooling may run beside them. Speed work waits until step 1 is merged: queueing for the
+tooling may run beside them. Speed work waited for the name ranks (merged): queueing for the
 large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
-1. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 step 4:** ranks for parameter and local names,
-   so placeholders such as `item10010` stop spreading. First because it is bounded, and B3b
-   names through identities on top of it. Acceptance: `mergeVoiceState` gets neither `item10010`
-   nor `userId` unless the evidence supports it. **Merges only with no new or raised row in
-   the wrong-variable ratchet** (docs/GATES.md). Built on `wip/name-ranks`; the acceptance
-   holds, the merge condition does not: BINDING_MODEL.md §9 lists each row.
+1. **Good parameter names step 4 dropped** ([BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §9, "Follow-up"):
+   sample the names the census doesn't show to be another value's (up to ~8,100 over the five
+   bundles), count which rule dropped each, and bring back those with other support. The
+   wrong-variable ratchet must not gain a row; whether a name fits still needs reading samples.
+   May run beside step 2 as long as step 2 isn't in the naming passes.
 2. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): B3c and the
    parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures
    left on `env_model.rs`'s `KNOWN`), then B3b, naming through identities, not a new naming
@@ -39,18 +37,18 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `713420d`:
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `a9572dbc8d33`. It lacks two merges that change output, `8522dae` and `713420d`.
+- **Snapshot:** `a9572dbc8d33`. It lacks three merges that change output: `8522dae`, `713420d` and the name ranks.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
-  the lists in `scripts/build/undeclared/` at `713420d`; copies called (B2) are from the snapshot.
+  the lists in `scripts/build/undeclared/`, measured at `338cdca`; copies called (B2) are from the snapshot.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 4,759 | 1 | 1,453 (361) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 2 | 1,812 | 0 | 1,301 (404) | 36 of 146 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 4,759 | 1 | 1,452 (360) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 2 | 1,812 | 0 | 1,292 (403) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 1,553 | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 10 | 7,483 | 1 | 10,812 (6,355) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 23 | 5,462 | 4 | 5,412 (1,422) | 350 of 757 |
+| Expensify 9.5.14-3 | 0 | 1 | 10 | 7,483 | 1 | 10,777 (6,354) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 23 | 5,462 | 4 | 5,330 (1,419) | 350 of 757 |
 
 ## Process rules
 
@@ -99,8 +97,8 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Name ranks for parameters and locals | BINDING_MODEL.md §9; [done/S3_PARKED_ENV_PLAN.md](03_analysis/closure_model/done/S3_PARKED_ENV_PLAN.md) §3 | in progress, built on `wip/name-ranks` | parameters named after a placeholder: 0 on every bundle |
-| A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies on `wip/name-ranks` at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
+| Parameter names step 4 dropped: for weak evidence (`queryClient`, `predicate`, `options`), or given up in a clash | BINDING_MODEL.md §9 "Follow-up"; the clashes are A4c's ([IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md)) | open, next | not shown wrong: Equinox 1,328, CoachRX 233 1,457, CoachRX 230 1,317, Expensify 2,009, Discord 1,998 |
+| A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
 | The undeclared check resolves nothing inside a function with a direct `eval()`, so it lists declared parameters | BINDING_MODEL.md §9 | open | Equinox about 150 references, CoachRX 233 44 |
 | A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
 | B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked | level-2 reads unknown: CoachRX 12, Expensify 15, as of 2026-12-22 |
@@ -157,6 +155,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Name ranks for parameters** (`wip/name-ranks`, BINDING_MODEL.md step 4): one order of
+  evidence, one name per variable, no loop placeholders. Wrong-variable rows 463 -> 353, 952 ->
+  891, 281 -> 211, 938 -> 750, 1,238 -> 1,109 (Equinox, CoachRX 233 and 230, Expensify, Discord).
+  Merged with 18 rows accepted by the user, listed in §9; 30-40% fewer parameters are named.
 - **Wrong-variable check** (`wip/binding-check`): every printed reference resolved by JavaScript
   scoping and compared by identity with its declaration; a ratchet per bundle beside the
   undeclared names. Output unchanged. docs/GATES.md.

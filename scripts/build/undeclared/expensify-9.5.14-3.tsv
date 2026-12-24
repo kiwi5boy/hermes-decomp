@@ -275,7 +275,6 @@
 1032	closure_unknown_4	1
 1032	requestAnimationFrame	3
 1032	snapshotBeforeUpdate	1
-1032	tags2	30
 1032	tmp5	1
 10320	weakMap	1
 10320	weakMap1	1
@@ -1958,7 +1957,7 @@
 248	requestAnimationFrame	2
 248	self	1
 248	str3	2
-248	window	72
+248	window	86
 2481	window	3
 2485	closure_1_3	3
 25	__DEV__	3
@@ -2011,12 +2010,12 @@
 2703	location	4
 2706	MetroServerError	1
 2706	_mod2707	1
-2706	arg0	2
 2706	async	2
 2706	body	5
 2706	hasItem	3
 2706	headers	5
 2706	jsonParseOptional	1
+2706	result	2
 2706	status	2
 2706	urlForBundle	4
 2707	closure_0	1
@@ -2135,6 +2134,7 @@
 309	__workletsModuleProxy	3
 309	_isNativeReflectConstruct	3
 309	_mod310	1
+309	arg0	2
 309	c5	2
 309	closure_0	1
 309	entry	2
@@ -2300,6 +2300,7 @@
 3374	str1	1
 3383	closure_0	1
 3384	closure_0	1
+3388	name	1
 3389	FileReader	2
 340	weakMap	1
 340	weakMap1	1
@@ -5053,9 +5054,7 @@
 8692	weakMap1	1
 8693	weakMap	1
 8693	weakMap1	1
-8694	_data2	2
 8694	_margins2	14
-8694	_ref2	20
 8694	c4	10
 8694	data	2
 8694	decrypt_agile	1

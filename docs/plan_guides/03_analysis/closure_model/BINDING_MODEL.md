@@ -1,7 +1,7 @@
 # Design pass: how names bind
 
 Status: **adopted (2026-12-23): option (c), staged as in §5. Steps 1–3 done (merged at `93dedbe`,
-`900055d`, `7fc1f52`); step 4 built on `wip/name-ranks`, not merged: §9 has the rows to decide
+`900055d`, `7fc1f52`); step 4 done, with 18 ratchet rows accepted: §9
 ([STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
 producing new naming bugs, and what to do next. The stages themselves are IDENTITY_PLAN.md's
 (A3 step 5b, A4).
@@ -95,7 +95,7 @@ first (done 2026-12-23, docs/GATES.md).
    raised row in the wrong-variable ratchet on any of the five bundles
    (`scripts/build/wrong_variables.sh`, docs/GATES.md). This step renames parameters and locals
    everywhere, and a name that lands on another variable in scope is one the undeclared-name
-   ratchet cannot see. **Built on `wip/name-ranks`, not merged: §9.**
+   ratchet cannot see. **Done, with 18 rows accepted by the user: §9.**
 5. **A4a shadow allocator.** Read its difference counts by class before deciding whether
    A4b–A4e go ahead as written or are re-planned. **Open.**
 
@@ -192,7 +192,7 @@ copies needs their names apart; not a representative choice); the rename chain s
 a creator's name is found; `param_name` and `plan_guarded`'s fill are untouched; the `closure_N`
 slot/slot pairs.
 
-## 9. Step 4: ranks for parameter names (2026-12-24, `wip/name-ranks`, not merged)
+## 9. Step 4: ranks for parameter names (2026-12-24, merged)
 
 `analysis/ipa/rank.rs` holds the order; `inference.rs` votes, `mod.rs` spreads over the links.
 
@@ -255,7 +255,7 @@ against the lists of `a13ddb8`.
 | Expensify 8476 | wrong `enter` 7 (`param<-slot`) | wrong `enter` 1 (`local<-local`) | repaired: `typeof enter` tested the default, not the caller's option. The one left is a register checked just before it is stored |
 | Equinox 5240, Expensify 8570 | – | wrong `sum` 32, 30 (`local<-local`) | the text of the body is the same line for line; the parameter was `sum` too, now `let sum; sum = arg2`. The check did not report the merge under a parameter |
 
-No row is a read that was right before. The merge condition still counts them, and none was accepted.
+No row is a read that was right before. The merge condition counts them; the user accepted these 18 (2026-12-24).
 In 1032 and 902 reads leave the undeclared list for the other one, so 60 of the undeclared drop is
 not a fix.
 
@@ -266,3 +266,13 @@ not a fix.
   (`const channelId = arg1; channelId.channelId`): Equinox 100 → 155 copies, CoachRX 233
   125 → 192, CoachRX 230 75 → 147, Expensify 193 → 265, Discord 459 → 639 (at `7f8c120`). Slot
   names have their own ranks (`NameSource`), which this step did not touch.
+
+**Follow-up: the good names that went.** The census shows most of the lost names stood for another
+value. It does not show that for the rest (Equinox 1,328, CoachRX 233 1,457, CoachRX 230 1,317,
+Expensify 2,009, Discord 1,998). They fall into two groups, not yet counted apart:
+
+- **Weak evidence:** mostly the rule that one caller's word doesn't go back up. Comes next, beside
+  the rest of B3: sample, count by the rule that dropped each, then relax it only where something
+  else supports the name (the parameter's use, or a function with a single caller).
+- **Given up in a clash** with a capture, local or slot. These wait for A4c, whose allocator can take
+  the next candidate or rename the other variable (IDENTITY_PLAN.md A4).
