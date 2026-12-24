@@ -255,6 +255,7 @@ impl PipelineContext {
             variant_origin: snap.variant_origin,
             holder_variants: snap.holder_variants,
             copy_writes: snap.copy_writes,
+            printed_bodies: None,
         };
         // Also derived from closure_ctx; recompute rather than serialize.
         ctx.slot_names = ctx.precompute_slot_names();
@@ -406,6 +407,7 @@ mod tests {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            printed_bodies: None,
         };
 
         // Serialize the snapshot and read it back.

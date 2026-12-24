@@ -1,9 +1,10 @@
 // Per-function codegen from the precomputed pipeline context.
 use super::super::{get_function_name, get_function_params};
 use super::PipelineContext;
+use crate::analysis::closure::bindings;
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
-use crate::transforms::{self, Codegen, CodegenOptions};
+use crate::transforms::{self, text_edits, Codegen, CodegenOptions};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -273,6 +274,105 @@ impl PipelineContext {
     }
 
     pub fn generate_function_code(&self, file: &BytecodeFile, function_id: u32) -> String {
+        self.generate_checked(file, function_id, None).0
+    }
+
+    // What the wrong-variable check reads of the program, when it is on.
+    // `None` for a context read from the cache, which does not keep the bodies.
+    pub(in crate::pipeline) fn binding_program(&self) -> Option<bindings::Program<'_>> {
+        if !bindings::enabled() {
+            return None;
+        }
+        let (Some(ctx), Some(bodies)) = (self.closure_ctx.as_ref(), self.printed_bodies.as_ref())
+        else {
+            log::warn!(target: bindings::TARGET, "no bodies to check (cached context): run with --no-cache");
+            return None;
+        };
+        // The functions printed on their own: module factories and orphans.
+        let roots = (self.all_ir.iter())
+            .filter(|(f, _)| !bodies.contains_key(f))
+            .map(|(&f, s)| (f, s.as_slice()));
+        let stores = bindings::Stores::of(
+            bodies
+                .iter()
+                .map(|(&f, (_, s))| (f, s.as_slice()))
+                .chain(roots),
+            &self.variant_origin,
+        );
+        let mut module_slots: HashMap<u32, Vec<(String, crate::ir::SlotRef)>> = HashMap::new();
+        for (slot, names) in &self.slot_names {
+            let owner = ctx.scope_function(slot.owner);
+            if slot.slot != u32::MAX && self.registry.function_to_module.contains_key(&owner) {
+                let of = module_slots.entry(owner).or_default();
+                of.extend(names.all.iter().map(|n| (n.clone(), *slot)));
+            }
+        }
+        Some(bindings::Program {
+            ctx,
+            bodies,
+            texts: &self.inline_bodies,
+            unnamed: &self.unnamed_functions,
+            origin: &self.variant_origin,
+            stores,
+            module_slots,
+        })
+    }
+
+    // `generate_function_code`, and with a `program` the wrong-variable check
+    // over what it printed.
+    pub(in crate::pipeline) fn generate_checked(
+        &self,
+        file: &BytecodeFile,
+        function_id: u32,
+        program: Option<&bindings::Program>,
+    ) -> (String, Option<bindings::Findings>) {
+        if program.is_some() {
+            text_edits::start();
+            crate::ir::merges::start_here();
+        }
+        let mut printed = None;
+        let text = self.generate_code(file, function_id, program.map(|_| &mut printed));
+        let found = program.map(|p| {
+            let edits = text_edits::take();
+            let merged = crate::ir::merges::take_here();
+            let Some((params, stmts)) = &printed else {
+                return bindings::Findings::default();
+            };
+            let module = self
+                .registry
+                .function_to_module
+                .contains_key(&function_id)
+                .then(|| bindings::Module {
+                    binds: text_edits::top_level_names(&text),
+                    slots: p
+                        .module_slots
+                        .get(&function_id)
+                        .cloned()
+                        .unwrap_or_default(),
+                    edits,
+                });
+            bindings::check_root(
+                p,
+                &bindings::Root {
+                    func: function_id,
+                    params,
+                    stmts,
+                    text: &text,
+                    module,
+                    merged,
+                },
+            )
+        });
+        (text, found)
+    }
+
+    // `printed` receives the parameters and statements the text came from.
+    fn generate_code(
+        &self,
+        file: &BytecodeFile,
+        function_id: u32,
+        printed: Option<&mut Option<(Vec<String>, Vec<Statement>)>>,
+    ) -> String {
         // Reanimated worklet: emit its recovered original source.
         if let Some(src) = self.worklet_source_for(file, function_id) {
             return format!("{src}\n");
@@ -347,11 +447,15 @@ impl PipelineContext {
                 &statements,
             );
             codegen = codegen.with_nested_writes(extra);
-            codegen.generate_esm_module(
+            let text = codegen.generate_esm_module(
                 &statements,
                 self.registry.display_id(module.module_id),
                 module.name.as_deref(),
-            )
+            );
+            if let Some(p) = printed {
+                *p = Some((params, statements));
+            }
+            text
         } else {
             // Insert const/let declarations into the IR before codegen.
             // Nested functions must not redeclare ancestor env slots.
@@ -385,6 +489,9 @@ impl PipelineContext {
                 output.push('\n');
             }
             output.push_str("}\n");
+            if let Some(p) = printed {
+                *p = Some((params, statements));
+            }
             output
         }
     }

@@ -34,6 +34,9 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
                 if overwritten_before_read(&stmts[..=end], i + 1, &key) {
                     dead[i] = true;
+                    if crate::analysis::closure::bindings::enabled() {
+                        note_same_store(stmt, &stmts[end]);
+                    }
                 }
             }
         }
@@ -145,6 +148,35 @@ pub(super) fn remove_dead_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     }
 
     result
+}
+
+// For the wrong-variable check: `x = this; x = this` between two variables of
+// one spelling. The first store goes as dead by name, which is the store of
+// one into the other: both hold that value.
+fn note_same_store(dead: &Statement, live: &Statement) {
+    let parts = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Value(value),
+        }
+        | Statement::Let {
+            name: v,
+            value: Expression::Value(value),
+            ..
+        } => Some((v.clone(), value.clone())),
+        _ => None,
+    };
+    if let (Some((a, x)), Some((b, y))) = (parts(dead), parts(live)) {
+        let same = match (&x, &y) {
+            (Value::Binding(Binding::Variable(x)), Value::Binding(Binding::Variable(y))) => {
+                x.identity().is_some() && x.identity() == y.identity()
+            }
+            (x, y) => x == y,
+        };
+        if same {
+            crate::ir::merges::dropped(&b, &a);
+        }
+    }
 }
 
 // A value that carries no data worth preserving: a copy of another binding or a

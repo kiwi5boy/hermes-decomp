@@ -11,8 +11,7 @@ Last updated 2026-12-24, `feat/s3` at `713420d`. Open work first; done work at t
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/name-ranks` | Order of work, step 1: ranks for parameter and local names | five-bundle comparison; `wip/binding-check` passing on it |
-| `wip/binding-check` | A gate for printed names that resolve to the wrong variable, one list per bundle | proof on Expensify's Checkbox `onPress`, final comparison, review |
+| `wip/name-ranks` | Order of work, step 1: ranks for parameter and local names | five-bundle comparison; no new or raised row in the wrong-variable ratchet |
 | `wip/discord-raw-machines` | Lifts raw generator machines; a `try` after another no longer prints inside it | five-bundle ratchets on the merged build, final gate, review |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
@@ -26,8 +25,8 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 1. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 step 4:** ranks for parameter and local names,
    so placeholders such as `item10010` stop spreading. First because it is bounded, and B3b
    names through identities on top of it. Acceptance: `mergeVoiceState` gets neither `item10010`
-   nor `userId` unless the evidence supports it. **Merges only once `wip/binding-check` passes
-   on it.**
+   nor `userId` unless the evidence supports it. **Merges only with no new or raised row in
+   the wrong-variable ratchet** (docs/GATES.md).
 2. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): B3c and the
    parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures
    left on `env_model.rs`'s `KNOWN`), then B3b, naming through identities, not a new naming
@@ -66,7 +65,9 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
   and adds others is a trade; the per-name gate fails on it. Fix the trade or stop and report;
   don't `accept` it to get a merge through.
 - **Tooling** ([docs/GATES.md](../GATES.md)): the per-name check runs in every ratchet
-  (`scripts/build/undeclared_names.sh check|lower|accept|init`); `snapshot.sh` takes a
+  (`scripts/build/undeclared_names.sh check|lower|accept|init`), and beside it the
+  wrong-variable check (`scripts/build/wrong_variables.sh`, same commands): a printed name that
+  resolves to another variable than the one the bytecode reads; `snapshot.sh` takes a
   `feat/s3` baseline once per batch of merges that change output; `compare_snapshot.sh` diffs a
   branch against it; `gates.sh --sample` checks the modules in `scripts/build/sample_modules.tsv`.
   Large runs go through `scripts/measure/large_lock.sh`. Speed fixes are checked byte for byte
@@ -83,6 +84,8 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
+| Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
 | A store into an outer scope printed before the call it follows (Discord's Preact `Dialog`: `useMemo(…); currentHook = 1; useReducer(…)`, so `useReducer` reads 7) | INLINED_HELPERS_PLAN.md B4b | open | seen once (F21771), not counted |
@@ -150,6 +153,9 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Wrong-variable check** (`wip/binding-check`): every printed reference resolved by JavaScript
+  scoping and compared by identity with its declaration; a ratchet per bundle beside the
+  undeclared names. Output unchanged. docs/GATES.md.
 - **Array defaults, object rests, receivers after an `await`** (`713420d`): `lang_destructuring`
   and `lang_async_iteration` off KNOWN; Discord undeclared 5,430 → 5,412, Expensify 10,818 →
   10,812. OUTPUT_DEFECTS_PLAN.md §12.

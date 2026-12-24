@@ -947,6 +947,9 @@ pub fn make_creation_factories(
                 (e == *env).then(|| {
                     if group.contains(g) {
                         let me = Var::with_local(fac_name.clone(), LocalRef::made(*g));
+                        if crate::analysis::closure::bindings::enabled() {
+                            crate::ir::merges::names_function(&me, fac);
+                        }
                         call(
                             Expression::Value(Value::Binding(Binding::Variable(me))),
                             held,
@@ -999,7 +1002,10 @@ pub fn make_creation_factories(
         }
         ctx.parent_function.insert(f, fac);
         ctx.function_names.insert(fac, fac_name.clone());
-        ctx.shared_creations.remove(&f);
+        let creators = ctx.shared_creations.remove(&f);
+        if crate::analysis::closure::bindings::enabled() {
+            crate::ir::merges::had_creators(f, fac, creators.unwrap_or_default());
+        }
         census.made += 1;
         census.outcome.insert(f, "factory");
         lap(3, &mut at);

@@ -79,6 +79,9 @@ pub struct PipelineContext {
     pub(super) holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     // creator -> what the shared bodies it renders write (shared_bodies.rs).
     pub(super) copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    // The nested bodies as they rendered, kept for the wrong-variable check
+    // (analysis/closure/bindings.rs) and only when it is on.
+    pub(super) printed_bodies: Option<crate::analysis::closure::bindings::Bodies>,
 }
 
 impl PipelineContext {
@@ -253,6 +256,7 @@ impl PipelineContext {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            printed_bodies: None,
         };
         // Precompute the ancestor env-slot names once (top-down, O(n)); both the
         // bulk render path and the per-function path read this instead of rebuilding.
