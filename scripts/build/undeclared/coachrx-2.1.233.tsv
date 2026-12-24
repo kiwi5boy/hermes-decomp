@@ -28,7 +28,6 @@
 1204	items	2
 1225	closure_0	1
 1229	closure_1_3	1
-1239	_mountSpan	2
 1239	closure_1_4	1
 1239	closure_2_24	2
 1245	closure_1_7	3
@@ -135,8 +134,6 @@
 1672	document	1
 1716	requestAnimationFrame	1
 1752	requestAnimationFrame	1
-177	closure_0$5	2
-177	iter2	4
 1775	requestAnimationFrame	2
 1795	_cleanup	2
 1795	document	1
@@ -196,7 +193,6 @@
 1977	payload	3
 1977	tmp79	4
 1977	window	16
-1979	closure_0	2
 1979	closure_1_28	2
 1979	tmp4	6
 1979	tmp5	2
@@ -238,16 +234,10 @@
 2727	dependencyMap	1
 2753	alert	1
 2781	tmp	1
-281	closure_1$2	6
 281	useNativeDriver2	2
 2839	match	1
 298	requestAnimationFrame	4
 3033	XMLHttpRequest	1
-3033	closure_3_6	1
-3033	closure_4_14	1
-3033	f48357	1
-3033	size	1
-3033	type	1
 3035	XMLHttpRequest	1
 3038	document	23
 3038	self	17
@@ -406,8 +396,6 @@
 952	items	7
 952	set2	8
 993	ErrorUtils	4
-orphan	_storedError	1
-orphan	_storedError2	1
 orphan	closure_0	24
 orphan	closure_1_2	1
 orphan	closure_3_68	4

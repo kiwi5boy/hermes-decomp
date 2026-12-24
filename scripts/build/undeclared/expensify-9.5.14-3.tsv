@@ -1444,7 +1444,6 @@
 11840	weakMap1	1
 11841	weakMap	1
 11841	weakMap1	1
-11847	f106134	1
 11851	weakMap	1
 11851	weakMap1	1
 11855	weakMap	1
@@ -1846,9 +1845,7 @@
 2138	window	9
 2140	window	2
 2143	closure_1_2	2
-2143	closure_2	1
 2143	closure_2$2_2	6
-2143	closure_3	1
 2143	closure_3$2_2	6
 2143	closure_4$2_3	14
 2143	tmp22	1
@@ -2037,8 +2034,6 @@
 2736	window	1
 2737	weakMap	1
 2737	weakMap1	1
-274	closure_0$5	2
-274	iter2	4
 2745	all	1
 2751	closure_1_2	2
 2755	requestAnimationFrame	4
@@ -2530,7 +2525,6 @@
 406	closure_0	1
 406	weakMap	1
 406	weakMap1	1
-407	closure_1$2	6
 407	useNativeDriver2	2
 408	closure_0	1
 408	requestAnimationFrame	4
@@ -3220,9 +3214,6 @@
 5610	weakMap	1
 5610	weakMap1	1
 5612	closure_0	1
-5619	closure_0	1
-5619	closure_1	2
-5619	closure_2$2	4
 5620	dependencyMap	1
 563	weakMap	1
 563	weakMap1	1
@@ -3972,8 +3963,6 @@
 7078	weakMap1	1
 7079	weakMap	1
 7079	weakMap1	1
-708	_storedError	1
-708	_storedError2	1
 708	closure_0	22
 708	closure_3_104	4
 708	closure_3_74	4
@@ -4703,7 +4692,6 @@
 8167	weakMap1	1
 8169	weakMap	1
 8169	weakMap1	1
-817	_mountSpan	2
 817	closure_2_3	2
 8170	weakMap	1
 8170	weakMap1	1
@@ -5005,10 +4993,8 @@
 8626	weakMap1	1
 8627	weakMap	1
 8627	weakMap1	1
-863	closure_1	3
 863	closure_unknown_0	2
 863	closure_unknown_1	2
-863	f98158	1
 8631	weakMap	1
 8631	weakMap1	1
 8632	weakMap	1
