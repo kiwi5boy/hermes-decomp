@@ -1,7 +1,9 @@
 # Impl plan — cycles in `parent_function`, and the Discord regression a fix caused
 
-Status: **second attempt landed (2026-12-23), narrow.** §7 has it: a loop is left only when
-its family is made from outside once. The first attempt (2026-12-21, §2–§4) was dropped before
+Status: **on `wip/parent-cycles2`, not merged (2026-12-24): one name traded on Discord.** §8
+has it: the placement onto BINDING_MODEL.md step 3, and B2 calling a guarded whole-body copy by
+name, make `inlined_retry_stall` pass; Discord module 1450 trades `f157107` for a `closure_1`.
+§7 is the second attempt: a loop is left only when its family is made from outside once. The first attempt (2026-12-21, §2–§4) was dropped before
 commit because it broke Discord module 5745 (ts-pattern). This file records the problem, both
 attempts and the evidence.
 
@@ -211,3 +213,59 @@ same way (3). The loop placed the copy's scope, so `shared_body_variants` takes 
 scope the family reads (`rep`) and the original creator's variant is not made. The fix
 belongs there: with two creation scopes of one family, name the body against the outside
 creator's scope, not whichever one the family's stamps reach.
+
+## 8. Onto step 3 (2026-12-24, `wip/parent-cycles2`)
+
+On feat/s3 `7fc1f52` (BINDING_MODEL.md step 3, which names each copy per creator stamp and so
+took over 66baf57's `shared_bodies.rs` half).
+
+**Commits.**
+- `145acfa`: §7's `break_parent_cycles`, cherry-picked unchanged (ad3dd74).
+- `0df0154`: what 66baf57 adds besides the naming: the outside creator's siblings leave the
+  loop with the member, and W16g leaves a loop member made at one site, inside a member
+  declared outside the loop, at that site.
+- `30a43c7`, `b71996e`: **B2 named calls.** The fixture's last cause was the retry arrow's
+  inlined copy of `start` passing `start`'s own error callback (`f11`) instead of one of its
+  own, which would embed the arrow again: each retry read attempt 1. hermesc guards an inlined
+  call with `if (typeof start !== "function") throw new TypeError(…)`, and the copy is
+  `start`'s whole body. B2 refused `start` twice: it is created on a block, and its body has
+  effects between its creations, which no slice allows. When no original qualifies as a
+  slice, one whose whole body is the copy and that is stored into a variable is tried as a
+  whole body (slots written twice are its body; an unread result is its effect), and only a
+  copy behind the guard on that variable is replaced, by a call through the variable. The
+  guard goes with the copy (the call throws the TypeError itself, after its arguments), and
+  the copy must write the same outer variables. Unguarded sites of a named original are no
+  copies of it (not counted).
+- `inlined_retry_stall` passes, v98 and v99, and is off KNOWN: the retry prints
+  `start(attempt + 1, tmp3)`.
+
+**CoachRX's own `startUploadTask` is not called.** hermesc folded its one real call
+(`startUploadTask(1, null)`) into its body (`const attempt2 = 1`), so it ignores its
+arguments and the retry's copy differs (`attempt + 1`): B2 refuses it, rightly. The fixture's
+`start` keeps its parameters.
+
+**Measured** at `42d49f4` against snapshot `7fc1f5266c97` (feat/s3 `7fc1f52`):
+
+| | Undeclared | Copies called | Names |
+|---|---|---|---|
+| Equinox | 1,453 → 1,453 | 0 of 0 | unchanged |
+| CoachRX 233 | 1,326 → 1,321 | 35 of 127 → 37 of 148 | 5 gone (module 3033: `f48357`, `size`, `type`, `closure_3_6`, `closure_4_14`) |
+| CoachRX 230 | 988 → 988 | 0 of 0 | unchanged |
+| Expensify | 10,848 → 10,841 | 100 of 381 → 101 of 403 | 5 gone (863: `closure_1` ×3, `f98158`; 2143: `closure_2`, `closure_3`; 11847: `f106134`) |
+| Discord | 5,462 → 5,449 | 350 of 757 → 351 of 758 | **1 new** (1450: `closure_1`), 8 gone, 1 fewer |
+
+The new copies called are `handleEntries` in each of CoachRX, Expensify and Discord (a named
+call, 1/1) and CoachRX's `shopify_PlayerTs3`; the totals also grow by the guarded copies of
+named originals B2 still refuses (`callbackWrapper`, 0/18 and 0/21: the original's result is
+not in the copy, or the copy has another output). Ratchets unchanged.
+
+Per name, no bundle gains a name but Discord, where module 1450 (`ImageLoaderUtils.loadImage`) gains
+`closure_1` ×1 and loses `f157107`. The retry `backoff.fail(...)` queues, a parent-cycle member
+W16g now leaves at its site, prints; its copy of `onload`'s `forEach` callback reads `onload`'s
+`size` as the unnamed `closure_1`. `inlined_retry_load` is that shape, small (on KNOWN): there the
+printed retry names its own image `obj`, the name of the cache entry it reads, and reads its own
+undefined image. Without W16g's at-site rule both fixtures still pass, but CoachRX then gains
+`obj2` ×1 in module 3033: the rule is wanted, and what is left is naming the printed retry's
+locals and its copies' reads apart from what it captures. A retry printed at its site was an
+undeclared `fN` before this branch, so the cause predates it; the branch makes it visible.
+
