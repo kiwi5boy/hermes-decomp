@@ -1236,10 +1236,17 @@ pub(super) fn recover_structure_inner(
             // empty.
             // A merge past the open `try`'s fence is no merge inside it: an arm leaving
             // the `try` falls out, and the other must not fall through that code.
+            // Past it on this run of the loops around: the next run starts the `try`
+            // again, and reaches all of it.
             let past_fence = |ctx: &RecoveryCtx<'_>, merge: BlockId| {
+                let headers: HashSet<BlockId> = if ctx.raw_machine {
+                    HashSet::new()
+                } else {
+                    loop_stack.iter().map(|l| l.header).collect()
+                };
                 ctx.fences
                     .last()
-                    .is_some_and(|f| *f != merge && reaches(ctx.cfg, *f, merge))
+                    .is_some_and(|f| *f != merge && reaches(ctx.cfg, *f, merge, &headers))
             };
             if let Some(merge) = merge_in_loop(ctx, block_id, true_target, false_target, loop_stack)
                 .and_then(|m| past_rejoin(ctx, m, [true_target, false_target], loop_stack))
@@ -1523,14 +1530,15 @@ fn try_region_exit(
     None
 }
 
-fn reaches(cfg: &CFG, from: BlockId, to: BlockId) -> bool {
+// Whether a path leads from `from` to `to` without going on through `stops`.
+fn reaches(cfg: &CFG, from: BlockId, to: BlockId, stops: &HashSet<BlockId>) -> bool {
     let mut seen = HashSet::new();
     let mut stack = vec![from];
     while let Some(b) = stack.pop() {
         if b == to {
             return true;
         }
-        if seen.insert(b) {
+        if seen.insert(b) && !stops.contains(&b) {
             stack.extend(cfg.get(b).map(|x| x.successors()).unwrap_or_default());
         }
     }

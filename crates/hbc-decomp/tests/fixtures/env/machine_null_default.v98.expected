@@ -1,0 +1,36 @@
+check 
+approve {"id":"a","by":"nobody","seen":false,"owner":"nobody"}
+skip none
+check 
+approve {"id":"own","by":"nobody","seen":false,"owner":"me"}
+ok:end 0
+check u
+approve {"id":"a","by":"u","seen":true,"owner":"nobody"}
+skip none
+check u
+approve {"id":"own","by":"u","seen":true,"owner":"me"}
+done 2
+ok:end 2
+check u
+approve {"id":"a","by":"u","seen":true,"owner":"nobody"}
+check u
+approve {"id":"own","by":"u","seen":true,"owner":"me"}
+ok:end 0
+check u
+approve {"id":"a","by":"u","seen":true,"owner":"nobody"}
+check u
+caught:approve bad
+check 
+check 
+check u
+approve {"id":"a","by":"u"}
+check u
+caught approve bad
+0
+1
+check 
+check 
+check 
+ok:nobody-,me-,nobody-,await bad
+check u
+ok:nobody+
