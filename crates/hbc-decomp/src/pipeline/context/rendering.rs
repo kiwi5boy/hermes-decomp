@@ -532,7 +532,8 @@ impl PipelineContext {
             }
         }
         let mut locals = params_held_by_locals(func_id, params, stmts);
-        locals.extend(params_held_by_slots(func_id, params, stmts));
+        let own = |scope| ctx.scope_function(scope) == func_id;
+        locals.extend(params_held_by_slots(func_id, own, params, stmts));
         let clashing: Vec<usize> = (0..params.len())
             .filter(|&i| captures.contains(&params[i]) || locals.contains(&i))
             .collect();
@@ -2255,7 +2256,14 @@ mod retain_read_slots_tests {
 // (typeof options === "function") enter = options`, both named `fn`). A slot
 // whose first write is the parameter is its copy; one the body never writes was
 // filled by a store that is gone, and is left.
-fn params_held_by_slots(func_id: u32, params: &[String], body: &[Statement]) -> HashSet<usize> {
+// `own` says which scopes print in this body: the function and its blocks
+// (Discord's `classifyFileName(fileName)`: `str`, in a block).
+fn params_held_by_slots(
+    func_id: u32,
+    own: impl Fn(u32) -> bool,
+    params: &[String],
+    body: &[Statement],
+) -> HashSet<usize> {
     use crate::ir::{AssignTarget, Binding, Expression, LocalRef, Value, Var, Visitor};
     struct Writes<'a>(Vec<&'a Var>);
     impl<'a> Visitor<'a> for Writes<'a> {
@@ -2291,7 +2299,7 @@ fn params_held_by_slots(func_id: u32, params: &[String], body: &[Statement]) -> 
         let mut w = Writes(Vec::new());
         w.visit_statement(s);
         for v in w.0 {
-            let Some(slot) = v.slot.filter(|r| r.owner == func_id) else {
+            let Some(slot) = v.slot.filter(|r| own(r.owner)) else {
                 continue;
             };
             let Some(i) = params.iter().position(|p| *p == v.name) else {
@@ -2402,6 +2410,7 @@ mod params_held_by_slots_tests {
     use std::collections::HashSet;
 
     const F: u32 = 7;
+    const BLOCK: u32 = 4_000_000_000;
 
     fn param(name: &str) -> Expression {
         let mut v = Var::from(name);
@@ -2410,8 +2419,12 @@ mod params_held_by_slots_tests {
     }
 
     fn store(name: &str, value: Expression) -> Statement {
+        store_in(F, name, value)
+    }
+
+    fn store_in(owner: u32, name: &str, value: Expression) -> Statement {
         let mut v = Var::from(name);
-        v.slot = Some(SlotRef { owner: F, slot: 2 });
+        v.slot = Some(SlotRef { owner, slot: 2 });
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(v)),
             value,
@@ -2419,7 +2432,8 @@ mod params_held_by_slots_tests {
     }
 
     fn held(body: &[Statement]) -> HashSet<usize> {
-        params_held_by_slots(F, &["root".to_string(), "fn".to_string()], body)
+        let own = |scope| scope == F || scope == BLOCK;
+        params_held_by_slots(F, own, &["root".to_string(), "fn".to_string()], body)
     }
 
     fn other() -> Expression {
@@ -2437,6 +2451,13 @@ mod params_held_by_slots_tests {
         assert_eq!(held(&[store("fn", other()), fill]), HashSet::from([1]));
         // `ref = useRef(null)`, never the parameter.
         assert_eq!(held(&[store("fn", other())]), HashSet::from([1]));
+    }
+
+    #[test]
+    fn a_slot_of_the_functions_block_counts_and_another_functions_does_not() {
+        assert_eq!(held(&[store_in(BLOCK, "fn", other())]), HashSet::from([1]));
+        assert!(held(&[store_in(BLOCK, "fn", param("fn"))]).is_empty());
+        assert!(held(&[store_in(F + 1, "fn", other())]).is_empty());
     }
 
     #[test]
