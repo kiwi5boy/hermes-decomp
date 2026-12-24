@@ -101,26 +101,52 @@ impl Index {
             bodies: HashMap::new(),
         };
         for (&fid, stmts) in all_ir {
-            let mut names: HashMap<String, HashMap<Option<Identity>, u32>> = HashMap::new();
-            for_each_var(stmts, &mut |v| {
-                *names
-                    .entry(v.name.clone())
-                    .or_default()
-                    .entry(v.identity())
-                    .or_default() += 1;
-                if let Some(s) = v.slot {
-                    index.bodies.entry(s).or_default().insert(fid);
-                }
-            });
-            for (n, ids) in &names {
-                let e = index.by_name.entry(n.clone()).or_default();
-                for id in ids.keys() {
-                    e.insert((fid, *id));
-                }
-            }
-            index.names.insert(fid, names);
+            index.add_body(fid, stmts);
         }
         index
+    }
+
+    fn add_body(&mut self, fid: u32, stmts: &[Statement]) {
+        let mut names: HashMap<String, HashMap<Option<Identity>, u32>> = HashMap::new();
+        for_each_var(stmts, &mut |v| {
+            *names
+                .entry(v.name.clone())
+                .or_default()
+                .entry(v.identity())
+                .or_default() += 1;
+            if let Some(s) = v.slot {
+                self.bodies.entry(s).or_default().insert(fid);
+            }
+        });
+        for (n, ids) in &names {
+            let e = self.by_name.entry(n.clone()).or_default();
+            for id in ids.keys() {
+                e.insert((fid, *id));
+            }
+        }
+        self.names.insert(fid, names);
+    }
+
+    // Index `fid` again from its statements as they are now, as a fresh
+    // build would: what the index held for it goes first.
+    fn reindex(&mut self, fid: u32, stmts: Option<&[Statement]>) {
+        if let Some(old) = self.names.remove(&fid) {
+            for (n, ids) in old {
+                for id in ids.keys() {
+                    if let Some(e) = self.by_name.get_mut(&n) {
+                        e.remove(&(fid, *id));
+                    }
+                    if let Some(Identity::Slot(s)) = id {
+                        if let Some(b) = self.bodies.get_mut(s) {
+                            b.remove(&fid);
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(stmts) = stmts {
+            self.add_body(fid, stmts);
+        }
     }
 
     // Move `count` references of `id` in `body` from `old` to `new`.
@@ -756,6 +782,50 @@ impl Renamer {
             }
         }
         total
+    }
+}
+
+// `rename_slots` for a caller that renames now and then while it changes
+// bodies in between (SC2c's factories): one index of the whole program, kept,
+// with the bodies changed since the last rename indexed again, where
+// `rename_slots` would build it afresh for each call. `changed` names those
+// bodies; renames themselves keep the index up to date.
+#[derive(Default)]
+pub struct SlotRenamer {
+    index: Option<Index>,
+    changed: BTreeSet<u32>,
+}
+
+impl SlotRenamer {
+    pub fn changed(&mut self, body: u32) {
+        self.changed.insert(body);
+    }
+
+    pub fn rename_slots(
+        &mut self,
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        ctx: &mut ClosureContext,
+        renames: &[(SlotRef, String)],
+        params: &BTreeMap<u32, Vec<Option<String>>>,
+    ) -> Renamed {
+        if renames.is_empty() {
+            return Renamed::default();
+        }
+        let at = Instant::now();
+        let index = match &mut self.index {
+            Some(index) => {
+                for b in std::mem::take(&mut self.changed) {
+                    index.reindex(b, all_ir.get(&b).map(Vec::as_slice));
+                }
+                index
+            }
+            None => {
+                self.changed.clear();
+                self.index.insert(Index::build(all_ir))
+            }
+        };
+        add_time(0, at);
+        rename_slots_indexed(all_ir, ctx, index, renames, params)
     }
 }
 

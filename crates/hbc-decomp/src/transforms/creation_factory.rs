@@ -264,6 +264,7 @@ fn unshadow(
     ctx: &mut ClosureContext,
     f: u32,
     param_names: &BTreeMap<u32, Vec<Option<String>>>,
+    renamer: &mut crate::analysis::closure::rename::SlotRenamer,
 ) {
     let own = |o: u32| o == f || ctx.block_function.get(&o) == Some(&f);
     let mut bodies = vec![f];
@@ -303,7 +304,7 @@ fn unshadow(
         renames.push((s, fresh));
     }
     if !renames.is_empty() {
-        let r = crate::analysis::closure::rename::rename_slots(all_ir, ctx, &renames, param_names);
+        let r = renamer.rename_slots(all_ir, ctx, &renames, param_names);
         log::debug!(target: "slots", "SC2c F{f}: unshadowed {} slots, refused {}", r.slots.len(), r.refused.len());
     }
 }
@@ -813,6 +814,9 @@ pub fn make_creation_factories(
         steps[i] += at.elapsed();
         *at = std::time::Instant::now();
     };
+    // One index for every factory's unshadowing, the bodies each factory
+    // changes indexed again before the next renames.
+    let mut renamer = crate::analysis::closure::rename::SlotRenamer::default();
     let mut next = FIRST_FACTORY_ID;
     let mut factory_names: BTreeSet<String> = BTreeSet::new();
     for f in candidates {
@@ -925,6 +929,8 @@ pub fn make_creation_factories(
         };
         // The factory: `return function f() { … }`, created afresh per call.
         all_ir.insert(fac, vec![Statement::Return(Some(shape(f, &plan.name)))]);
+        renamer.changed(fac);
+        renamer.changed(f);
         let call = |callee: Expression, args: &[Var]| Expression::Call {
             callee: Box::new(callee),
             arguments: args
@@ -950,6 +956,7 @@ pub fn make_creation_factories(
                     }
                 })
             };
+            renamer.changed(*g);
             if let Some(stmts) = all_ir.get_mut(g) {
                 let mut r = ReplaceSites {
                     f,
@@ -996,7 +1003,7 @@ pub fn make_creation_factories(
         census.made += 1;
         census.outcome.insert(f, "factory");
         lap(3, &mut at);
-        unshadow(all_ir, ctx, f, param_names);
+        unshadow(all_ir, ctx, f, param_names, &mut renamer);
         lap(4, &mut at);
         log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
