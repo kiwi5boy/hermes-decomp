@@ -15,7 +15,7 @@ lock: queueing for the lock now costs more than any remaining pass (decided 2026
 1. **Done:** B2's double effects, the last speed branches (W16e JSX, codegen) and the class
    fixtures (all below). Further speed work (W1 closure context, ~30 s on Discord; W16 post-IPA)
    waits until step 4 is merged. In flight beside the naming work, each on its own branch:
-   `wip/lang-iterators`, `wip/discord-raw-machines` and `wip/binding-check` (a gate for
+   `wip/discord-raw-machines` and `wip/binding-check` (a gate for
    names that resolve to the wrong variable).
 2. **[BINDING_MODEL.md](03_analysis/closure_model/BINDING_MODEL.md) §5 step 4:** ranks for
    parameter and local names (placeholders such as `item10010` stop spreading). First because
@@ -128,7 +128,8 @@ States: **in progress** (on the named branch), **open** (planned, nobody on it),
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| `env_model.rs` KNOWN `other:` rows: `lang_async_iteration` 98/99, `lang_destructuring` 96/98/99 | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) | open | 5 rows at `4cc8587` (`lang_class_private`, `lang_object_literals` and `class_super` off, plan §10) |
+| An object rest inside a larger expression still gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open, wrong output | lines: CoachRX 233 80, Expensify 42, Discord 40 |
+| An object rest written as a pattern reads the omitted keys once more than the bytecode (seen only through a getter or proxy) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming (BINDING_MODEL.md) | CoachRX 233 3, Expensify 4; the 126 where only the expression's own name hid the variable are fixed (`wip/fn-expr-self-name`) |
 | A property read moved past a later write of it: `o.walk = f; const walk = o.walk; o.walk = null` prints `const walk = { walk: null }.walk` | none yet; next to INLINED_HELPERS_PLAN.md B4b | open, not investigated | seen while writing the `fn_expr_self_name` fixture |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | 1 / 1 / 0 / 1 / 0 |
@@ -162,7 +163,11 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 
 One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
-- **Function expressions hiding a variable** (`wip/fn-expr-self-name`): 126 expressions on the
+- **Array defaults, object rests, detached receivers** (`wip/lang-iterators`):
+  `lang_destructuring` and `lang_async_iteration` off KNOWN on every version. A dropped default
+  or nested element keeps its protocol; a rest no longer gains the omitted keys; a method called
+  after an `await` keeps its receiver. OUTPUT_DEFECTS_PLAN.md §12.
+- **Function expressions hiding a variable** (`8522dae`, `wip/fn-expr-self-name`): 126 expressions on the
   five bundles that called themselves or lost a write (Expensify's Checkbox `onPress`) print
   without their name; OUTPUT_DEFECTS_PLAN.md §11.
 - **B2 double effects** (`a9572db`, `wip/b2-double-delete`): a replaced copy's effects go with it instead of

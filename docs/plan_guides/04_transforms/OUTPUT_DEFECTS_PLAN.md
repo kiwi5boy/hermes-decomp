@@ -586,3 +586,60 @@ loggerCallback = ...; }`) was lost, or throws in strict code.
   `random` (CoachRX 233 and Expensify: `join = function(a, s) { … join.call(a, s) }`, the inner
   one is `Array.prototype.join`) and Expensify's `defineProperty`. A slot naming clash, tagged
   `merged with its holder` in the log.
+
+## 12. Array defaults, object rests, detached receivers
+
+Branch `wip/lang-iterators`. Takes `lang_destructuring` (v96, v98, v99) and
+`lang_async_iteration` (v98, v99) off `env_model.rs`'s `KNOWN`. The old notes there ("the
+protocol is mis-structured", "`makeAsyncIterator` is free", "`setFunctionName` is unfolded") no
+longer described the failures; these did:
+
+- **An array element's default was dropped** (`transforms/destructuring/iterator.rs`).
+  hermesc folds the `b === undefined` test of `[a, b = "y"] = src` into the iterator protocol's
+  branches, so the default is a store into the element's register inside the protocol. The
+  detector took it for a dead overwrite and printed `[a, b] = src`. A value other than
+  `undefined` stored in a register read after the pattern now keeps the protocol unfolded:
+  long, but exact.
+  The same rule keeps a pattern nested in an element, `[{ error }, folder] = pair`, whose inner
+  reads sit between the protocol's steps and were dropped with it.
+- **An object rest got the keys it leaves out** (`transforms/builtins.rs`, `object_rest`).
+  `copyDataProperties(target, source, excluded)` was printed as `Object.assign` with all three
+  arguments: `{ a: 0, ...rest }`. As a statement it is now the pattern,
+  `({ a: _omitted_a, ...rest } = src)`; HBC < 97's excluded object, built in statements, goes
+  with it. The omitted variables are declared and never read. They are not called `_a`, since
+  a `let _ref` here could hide Babel's outer `_ref` from a closure.
+- **A method kept across an `await` lost its receiver** (`transforms/inline/strip_this.rs`).
+  `out.push(await x)` stores `out` and `push` in slots and calls in a later step. The rule that
+  keeps a receiver needed `out` to be assigned once; assigned the same read at every place is
+  now enough. Such a receiver is printed as the variable, not read again after the `await`.
+  A method from `HermesBuiltin.getMethod(iter, "return")` keeps its receiver too.
+
+`makeAsyncIterator` was never a naming problem: the output reads it from `HermesBuiltin`, as it
+does a raw machine's other builtins, and the test's shims lacked it. The shim follows Hermes'
+`lib/InternalJavaScript/04-AsyncIterator.js`.
+
+**[measured]** 2026-12-24, `3a0a992`, against the `f7a701d` snapshot. Equinox and CoachRX 230
+are byte-identical; no bundle gains an undeclared name, and every ratchet and copy count holds.
+
+| | CoachRX 233 | Expensify | Discord |
+|---|---|---|---|
+| rests written as patterns | 208 | 112 | 905 |
+| rests still `Object.assign` (lines) | 80 | 42 | 40 |
+| array protocols kept | 6 | 3 | 12 |
+| undeclared references | -1 | 10,818 → 10,812 | 5,431 → 5,413 |
+
+No rest pattern sits in a loop, where its hoisted `let` would be shared by closures. Every kept
+protocol sampled restores an element the old output read from an unset variable, except those
+with a plain default. Beside these the diffs are renames (`merged` → `rest`) and declarations
+moved to the top of the function; Discord also prints six more `tmpN(id)` requires unresolved.
+
+Open:
+
+- **A rest inside a larger expression is still wrong**: `Object.assign(obj, Object.assign({},
+  props, { ref: 0, __proto__: null }))` adds `ref: 0`. It is inlined before W16, and moving it
+  out again needs the order of evaluation checked. Keeping such a call from being inlined in the
+  first place is likely the simpler fix.
+- **The pattern reads the omitted keys again.** The builtin skips them unread, so a getter or
+  proxy on the source runs once more than in the bytecode. Folding the pattern's own earlier
+  reads (`a = src.a`) into it would remove the second read and the `_omitted_` variables.
+- **A kept protocol is not folded back** to `[a, b = "y"] = src`.

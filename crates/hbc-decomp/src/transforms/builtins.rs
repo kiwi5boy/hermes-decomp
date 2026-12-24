@@ -27,7 +27,7 @@
 // Not the generator machines' builtins (`createGenerator`, `spawnAsync`,
 // `throwTypeError`, `generatorSetDelegated`): those belong to the raw machines.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, ObjectProperty, PropertyKey,
@@ -35,8 +35,41 @@ use crate::ir::{
 };
 
 pub fn lower_hermes_builtins(stmts: &mut Vec<Statement>) {
-    Lower.visit_statement_list(stmts);
+    let (names, reads) = names_and_reads(stmts);
+    Lower { names, reads }.visit_statement_list(stmts);
     lower_concat_locals(stmts);
+}
+
+// Every variable name the function's statements use, and how many times each
+// binding (`binding_key`) is read.
+fn names_and_reads(stmts: &[Statement]) -> (HashSet<String>, HashMap<String, usize>) {
+    #[derive(Default)]
+    struct N {
+        names: HashSet<String>,
+        reads: HashMap<String, usize>,
+    }
+    impl<'a> crate::ir::Visitor<'a> for N {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                if let Binding::Variable(v) = b {
+                    self.names.insert(v.as_str().to_string());
+                }
+                *self.reads.entry(binding_key(b)).or_default() += 1;
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.names.insert(v.as_str().to_string());
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut n = N::default();
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut n, s);
+    }
+    (n.names, n.reads)
 }
 
 // `HermesInternal.concat` is `String.prototype.concat`: hermesc compiles a
@@ -236,7 +269,12 @@ fn template(parts: Vec<Expression>) -> Expression {
     }
 }
 
-struct Lower;
+struct Lower {
+    // The function's variable names, for the ones an object rest adds
+    // (`object_rest`), and how often each binding is read.
+    names: HashSet<String>,
+    reads: HashMap<String, usize>,
+}
 
 impl MutVisitor for Lower {
     fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
@@ -244,6 +282,14 @@ impl MutVisitor for Lower {
             if let Some(check) = ensure_object(stmt) {
                 *stmt = check;
             }
+        }
+        let mut i = 0;
+        while i < stmts.len() {
+            if let Some((first, rest)) = object_rest(stmts, i, &self.reads, &mut self.names) {
+                stmts.splice(first..=i, [rest]);
+                i = first;
+            }
+            i += 1;
         }
         self.walk_statement_list(stmts);
     }
@@ -355,6 +401,14 @@ fn lower(e: &Expression) -> Option<Expression> {
                 call(Expression::member(all, "slice"), vec![from.clone()])
             })
         }
+        // An object rest `object_rest` could not write as its pattern (one
+        // inside a larger expression, or with keys it cannot spell): the
+        // printing it had before, `Object.assign`, which copies the excluded
+        // keys in too. Inexact, but no new name: the builtin is not a global.
+        ("copyDataProperties", [into, source, excluded]) => Some(call(
+            Expression::member(global("Object"), "assign"),
+            vec![into.clone(), source.clone(), excluded.clone()],
+        )),
         ("arraySpread", [target, source, _next]) => Some(call(
             Expression::member(target.clone(), "push"),
             vec![spread(source.clone())],
@@ -492,6 +546,174 @@ fn strings_object(args: &[Expression]) -> Option<Expression> {
     Some(freeze(with_raw))
 }
 
+// `x = copyDataProperties({}, source, { a: 0, "b-c": 0, __proto__: null })` is
+// the rest of an object pattern, `const { a, "b-c": bc, ...x } = source`
+// (hermesc genObjectPattern: the excluded object holds the keys the pattern
+// names, with a null prototype; HBC < 97 builds it in statements,
+// `e = Object.create(null); e.a = 0;`, just before the call, and those go with
+// it). Written as that pattern, each named key going to a variable of its own
+// that nothing reads: the copy skips those keys without reading them, as the
+// builtin does. As `Object.assign` it copied the excluded keys in (`a: 0`).
+// Only for keys spelled out (a computed key evaluated a second time could
+// differ), a fresh target object, and a plain target the pattern can write.
+// Returns the index of the first statement replaced, and the pattern.
+fn object_rest(
+    stmts: &[Statement],
+    at: usize,
+    reads: &HashMap<String, usize>,
+    names: &mut HashSet<String>,
+) -> Option<(usize, Statement)> {
+    let Statement::Assign { target, value } = &stmts[at] else {
+        return None;
+    };
+    if !matches!(
+        target,
+        AssignTarget::Binding(_) | AssignTarget::Member { .. }
+    ) {
+        return None;
+    }
+    let ("copyDataProperties", [into, source, excluded]) = builtin(value)? else {
+        return None;
+    };
+    let Expression::Object { properties: fresh } = into else {
+        return None;
+    };
+    if !fresh.is_empty() {
+        return None;
+    }
+    let null = |e: &Expression| matches!(e, Expression::Value(Value::Constant(Constant::Null)));
+    let key_name = |key: &PropertyKey| match key {
+        PropertyKey::Ident(k) | PropertyKey::String(k) => Some(k.clone()),
+        PropertyKey::Index(i) => Some(i.to_string()),
+        PropertyKey::Computed(c) => match c.as_ref() {
+            Expression::Value(Value::Constant(Constant::String(k))) => Some(k.clone()),
+            _ => None,
+        },
+    };
+    let mut keys: Vec<String> = Vec::new();
+    let mut first = at;
+    match excluded {
+        Expression::Object { properties } => {
+            for ObjectProperty { key, value } in properties {
+                let name = key_name(key)?;
+                // The null prototype, not a key.
+                if name == crate::ir::PROTO_KEY && null(value) {
+                    continue;
+                }
+                keys.push(name);
+            }
+        }
+        // Built in statements: `e = Object.create(null)`, then `e.k = 0` each.
+        Expression::Value(Value::Binding(b)) => {
+            let k = binding_key(b);
+            let is_e = |e: &Expression| matches!(e, Expression::Value(Value::Binding(x)) if binding_key(x) == k);
+            let mut j = at;
+            loop {
+                j = j.checked_sub(1)?;
+                match &stmts[j] {
+                    Statement::Assign {
+                        target: AssignTarget::Member { object, property },
+                        value: Expression::Value(Value::Constant(_)),
+                    } if is_e(object) => keys.push(property.clone()),
+                    Statement::Assign {
+                        target: AssignTarget::Index { object, key },
+                        value: Expression::Value(Value::Constant(_)),
+                    } if is_e(object) => match key {
+                        Expression::Value(Value::Constant(Constant::String(s))) => {
+                            keys.push(s.clone())
+                        }
+                        Expression::Value(Value::Constant(Constant::Integer(i))) => {
+                            keys.push(i.to_string())
+                        }
+                        _ => return None,
+                    },
+                    Statement::Assign {
+                        target: AssignTarget::Binding(x),
+                        value: Expression::Call { callee, arguments },
+                    } if binding_key(x) == k
+                        && is_object_create(callee)
+                        && matches!(arguments.as_slice(), [n] if null(n)) =>
+                    {
+                        break;
+                    }
+                    _ => return None,
+                }
+            }
+            // Read only by its own stores and the call.
+            if reads.get(&k).copied() != Some(at - j) {
+                return None;
+            }
+            keys.reverse();
+            first = j;
+        }
+        _ => return None,
+    }
+    let mut seen = HashSet::new();
+    keys.retain(|k| seen.insert(k.clone()));
+    let properties = keys
+        .into_iter()
+        .map(|key| {
+            let name = fresh_name(&key, names);
+            (
+                key,
+                AssignTarget::Binding(Binding::Variable(name.as_str().into())),
+                None,
+            )
+        })
+        .collect();
+    Some((
+        first,
+        Statement::Assign {
+            target: AssignTarget::DestructuringObjectRest {
+                properties,
+                rest: Box::new(target.clone()),
+            },
+            value: source.clone(),
+        },
+    ))
+}
+
+fn is_object_create(callee: &Expression) -> bool {
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    p == "create"
+        && match object.as_ref() {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => v.as_str() == "Object",
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(o),
+                ..
+            } => o == "Object" && matches!(object.as_ref(), Expression::Value(Value::Global)),
+            _ => false,
+        }
+}
+
+// A name for the variable an object rest's excluded key goes to: `_omitted_key`
+// for a key that is a name, `_omitted` otherwise, numbered past the function's
+// names. Not `_key`: Babel's own `_ref` and `_id` live in outer functions, and
+// one declared here would hide them from the closures this function creates.
+fn fresh_name(key: &str, names: &mut HashSet<String>) -> String {
+    let base = if is_identifier(key) {
+        format!("_omitted_{key}")
+    } else {
+        "_omitted".to_string()
+    };
+    let mut name = base.clone();
+    let mut n = 2;
+    while names.contains(&name) {
+        name = format!("{base}{n}");
+        n += 1;
+    }
+    names.insert(name.clone());
+    name
+}
+
 // `ensureObject(v, message);` as a statement, `v` a plain value (read twice).
 fn ensure_object(stmt: &Statement) -> Option<Statement> {
     let call_expr = match stmt {
@@ -557,6 +779,66 @@ mod tests {
             lowered(hb("copyRestArgs", vec![int(2)])),
             "[...arguments].slice(2);"
         );
+    }
+
+    fn assign(name: &str, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name.into())),
+            value,
+        }
+    }
+
+    fn object(props: &[(&str, Expression)]) -> Expression {
+        Expression::Object {
+            properties: props
+                .iter()
+                .map(|(k, v)| ObjectProperty {
+                    key: PropertyKey::Ident((*k).into()),
+                    value: v.clone(),
+                })
+                .collect(),
+        }
+    }
+
+    // `const { a, ...rest } = o`: the excluded keys stay out, unread.
+    #[test]
+    fn an_object_rest_is_its_pattern() {
+        let null = Expression::Value(Value::Constant(Constant::Null));
+        let excluded = object(&[("a", int(0)), ("b-c", int(0)), ("__proto__", null)]);
+        let mut stmts = vec![assign(
+            "rest",
+            hb("copyDataProperties", vec![object(&[]), var("o"), excluded]),
+        )];
+        lower_hermes_builtins(&mut stmts);
+        assert_eq!(
+            render(&stmts),
+            "({ a: _omitted_a, \"b-c\": _omitted, ...rest } = o);"
+        );
+    }
+
+    // HBC < 97 builds the excluded object in statements, which go with it.
+    #[test]
+    fn an_object_rest_built_in_statements() {
+        let create = call(
+            Expression::member(var("Object"), "create"),
+            vec![Expression::Value(Value::Constant(Constant::Null))],
+        );
+        let mut stmts = vec![
+            assign("e", create),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("e"),
+                    property: "a".into(),
+                },
+                value: int(0),
+            },
+            assign(
+                "rest",
+                hb("copyDataProperties", vec![object(&[]), var("o"), var("e")]),
+            ),
+        ];
+        lower_hermes_builtins(&mut stmts);
+        assert_eq!(render(&stmts), "({ a: _omitted_a, ...rest } = o);");
     }
 
     #[test]

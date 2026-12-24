@@ -27,11 +27,6 @@ use hbc_decomp::{BytecodeFile, BytecodeFormat, DecompileOptionsV2};
 // `env:` marks a cause in the environment model (V98_ENV_PLAN.md), `other:` one
 // outside it that the fixture happens to reach first.
 const KNOWN: &[(&str, u32, &str)] = &[
-    ("lang_async_iteration", 98, "other: `for await` reads its iterator through a helper the output calls as a free `makeAsyncIterator`"),
-    ("lang_async_iteration", 99, "other: `HermesBuiltin.setFunctionName`, a v99 builtin, is printed unfolded"),
-    ("lang_destructuring", 96, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
-    ("lang_destructuring", 98, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
-    ("lang_destructuring", 99, "other: the array pattern's iterator protocol is mis-structured; the rest of the program, `print` included, sits in a branch that never runs"),
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
@@ -84,10 +79,20 @@ fn node_available() -> bool {
 // `{ value, done }`), so the run tests the machine itself. An async function
 // whose machine does not lift keeps Hermes' `HermesBuiltin.spawnAsync(body,
 // this, arguments)`, which drives the generator `body` returns as the runtime
-// does.
+// does. A raw async machine's `for await` starts its loop with Hermes'
+// `HermesBuiltin.makeAsyncIterator(iterable)`, which the shim takes from its
+// definition in Hermes (lib/InternalJavaScript/04-AsyncIterator.js): the
+// iterable's own async iterator, else its sync one with each value awaited
+// when it is a promise.
 const SHIMS: &str = "globalThis.print = (...a) => console.log(...a);
 globalThis.HermesBuiltin = { createGenerator: (step) => ({ next: (v) => step(0, v), \
 throw: (e) => step(1, e), return: (v) => step(2, v), [Symbol.iterator]() { return this; } }), \
+makeAsyncIterator: (o) => { if (o[Symbol.asyncIterator]) return o[Symbol.asyncIterator](); \
+const it = o[Symbol.iterator](); const handle = async (r) => r.done ? r : \
+({ done: false, value: r.value instanceof Promise ? await r.value : r.value }); \
+return { async next() { return handle(it.next()); }, \
+async return(v) { return handle(typeof it.return === 'function' ? it.return(v) : { done: true, value: v }); }, \
+async throw(e) { return handle(typeof it.throw === 'function' ? it.throw(e) : { done: true, value: e }); } }; }, \
 spawnAsync: (body, self, args) => new Promise((resolve, reject) => { const it = body.apply(self, args); \
 const go = (k, v) => { let r; try { r = it[k](v); } catch (e) { return reject(e); } \
 if (r.done) resolve(r.value); else Promise.resolve(r.value).then((x) => go('next', x), (e) => go('throw', e)); }; \

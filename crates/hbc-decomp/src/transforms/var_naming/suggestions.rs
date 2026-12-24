@@ -22,6 +22,8 @@ pub fn name_for_qualified_call(qualified: &str) -> Option<String> {
         "object.values" => Some("values".to_string()),
         "object.entries" => Some("entries".to_string()),
         "object.assign" => Some("merged".to_string()),
+        // The rest of an object pattern (`transforms::builtins::object_rest`).
+        "hermesbuiltin.copydataproperties" => Some("rest".to_string()),
         "object.create" => Some("obj".to_string()),
         "object.freeze" => Some("frozen".to_string()),
         "json.parse" => Some("parsed".to_string()),
