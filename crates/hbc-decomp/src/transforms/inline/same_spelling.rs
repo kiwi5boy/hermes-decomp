@@ -296,29 +296,34 @@ fn after_store(stmts: &[Statement], slot: SlotRef, created: &HashSet<u32>, tail:
 }
 
 // Whether printing `target` and `value` (two identities of one spelling) as
-// one variable reads the same as the bytecode in this body: every write of the
-// target is a store from the value, the value is not written at or after the
-// first such store (in statement order), nor in a loop around one (a store per
-// iteration into a fresh environment, a block scope's `let`, would see each
-// iteration's value), and nothing reads the target before it. Then from the
-// first store on the two hold one value, and before it the target is not read.
+// one variable reads the same as the bytecode in this body, by statement order
+// (a loop around two events makes each come after the other):
+// - the target is not read before the first store `target = value`;
+// - after a write of the target other than the store, the value is not read
+//   (the stores read it too): the write would land on both. A slot is read by
+//   closures this body does not show, so a slot value takes no such write;
+// - the value is not written after the first store, or in a loop around one,
+//   unless the target is a local not read after that write (a slot target
+//   must see the value stay put).
+// Then wherever either is read, the two hold one value.
 pub(crate) fn merge_is_safe(
     stmts: &[Statement],
     target: Identity,
     value: Identity,
     name: &str,
 ) -> bool {
+    // A position in statement order, with the loops around it.
+    type At = (u32, Vec<u32>);
     #[derive(Default)]
     struct Scan {
         pos: u32,
         loop_ids: Vec<u32>,
         next_loop: u32,
-        // value writes: (position, loops around)
-        value_writes: Vec<(u32, Vec<u32>)>,
-        // stores target <- value: (position, loops around)
-        stores: Vec<(u32, Vec<u32>)>,
-        target_reads: Vec<u32>,
-        other_target_write: bool,
+        stores: Vec<At>,
+        target_writes: Vec<At>,
+        target_reads: Vec<At>,
+        value_writes: Vec<At>,
+        value_reads: Vec<At>,
         unknown: bool,
     }
     struct V<'n> {
@@ -328,13 +333,15 @@ pub(crate) fn merge_is_safe(
         s: Scan,
     }
     impl V<'_> {
+        fn at(&self) -> At {
+            (self.s.pos, self.s.loop_ids.clone())
+        }
         fn write(&mut self, v: &Var) {
+            let at = self.at();
             if v.identity() == Some(self.value) {
-                self.s
-                    .value_writes
-                    .push((self.s.pos, self.s.loop_ids.clone()));
+                self.s.value_writes.push(at);
             } else if v.identity() == Some(self.target) {
-                self.s.other_target_write = true;
+                self.s.target_writes.push(at);
             }
         }
     }
@@ -343,7 +350,9 @@ pub(crate) fn merge_is_safe(
             self.s.pos += 1;
             if let Some((t, v)) = same_spelled_store(st) {
                 if t.identity() == Some(self.target) && v.identity() == Some(self.value) {
-                    self.s.stores.push((self.s.pos, self.s.loop_ids.clone()));
+                    let at = self.at();
+                    self.s.stores.push(at.clone());
+                    self.s.value_reads.push(at);
                     return;
                 }
             }
@@ -375,8 +384,11 @@ pub(crate) fn merge_is_safe(
         }
         fn visit_expression(&mut self, e: &'a Expression) {
             if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                let at = self.at();
                 if v.identity() == Some(self.target) {
-                    self.s.target_reads.push(self.s.pos);
+                    self.s.target_reads.push(at);
+                } else if v.identity() == Some(self.value) {
+                    self.s.value_reads.push(at);
                 }
             }
             self.walk_expression(e);
@@ -388,6 +400,10 @@ pub(crate) fn merge_is_safe(
             self.walk_assign_target(t);
         }
     }
+    // `b` can run after `a`: later in order, or in a loop around both.
+    fn after(a: &At, b: &At) -> bool {
+        b.0 > a.0 || a.1.iter().any(|l| b.1.contains(l))
+    }
     let mut v = V {
         target,
         value,
@@ -398,19 +414,53 @@ pub(crate) fn merge_is_safe(
         v.visit_statement(st);
     }
     let s = v.s;
-    let Some(first) = s.stores.iter().map(|(p, _)| *p).min() else {
+    let Some(first) = s.stores.iter().min_by_key(|(p, _)| *p).cloned() else {
         return false;
     };
+    let target_slot = matches!(target, Identity::Slot(_));
+    let value_slot = matches!(value, Identity::Slot(_));
     !s.unknown
-        && !s.other_target_write
-        && s.target_reads.iter().all(|&p| p > first)
-        && s.value_writes.iter().all(|(p, loops)| {
-            *p < first
-                && !s
-                    .stores
+        && s.target_reads.iter().all(|r| r.0 > first.0)
+        && (s.target_writes.is_empty()
+            || !value_slot
+                && s.target_writes
                     .iter()
-                    .any(|(_, around)| around.iter().any(|l| loops.contains(l)))
+                    .all(|w| !s.value_reads.iter().any(|r| after(w, r))))
+        && s.value_writes.iter().all(|w| {
+            let settled = w.0 < first.0 && !s.stores.iter().any(|st| after(st, w) && w.0 < st.0);
+            settled || !target_slot && !s.target_reads.iter().any(|r| after(w, r))
         })
+}
+
+// The stores between two locals of one spelling (registers, made bindings,
+// parameters; no slot) in a body that cleanup must keep: those where printing
+// the two as one would not read the same (`merge_is_safe`). Cleanup drops the
+// rest as before; render names a kept one's local apart.
+pub(super) fn unsafe_local_merges(stmts: &[Statement]) -> HashSet<(Identity, Identity)> {
+    struct Scan(Vec<(Identity, Identity, String)>);
+    impl<'a> Visitor<'a> for Scan {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some((t, v)) = same_spelled_store(s) {
+                if t.slot.is_none() && v.slot.is_none() {
+                    if let (Some(a), Some(b)) = (t.identity(), v.identity()) {
+                        if !self.0.iter().any(|(x, y, _)| (*x, *y) == (a, b)) {
+                            self.0.push((a, b, t.name.clone()));
+                        }
+                    }
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut scan = Scan(Vec::new());
+    for s in stmts {
+        scan.visit_statement(s);
+    }
+    scan.0
+        .into_iter()
+        .filter(|(a, b, name)| !merge_is_safe(stmts, *a, *b, name))
+        .map(|(a, b, _)| (a, b))
+        .collect()
 }
 
 // `name` made distinct from everything in `in_use` (the render's spelling for
@@ -684,6 +734,42 @@ mod tests {
         }];
         assert_eq!(split_same_spelled_locals(&mut body, &HashSet::new()), 1);
         assert_eq!(names(&body), ["uri2", "uri", "uri2", "other"]);
+    }
+
+    // `str = arg; if (c) str = String(str); use(str)`: the parameter is not
+    // read once its copy is written, so the copy prints as the parameter.
+    #[test]
+    fn a_copy_of_a_parameter_written_later_stays_merged() {
+        let p = Var::with_local("str", LocalRef::param(7, 0));
+        let l = reg("str", 1);
+        let call = Expression::Call {
+            callee: Box::new(read(&reg("String", 9))),
+            arguments: vec![read(&l)],
+        };
+        let body = vec![
+            set(&l, read(&p)),
+            Statement::If {
+                condition: num(1),
+                then_body: vec![set(&l, call)],
+                else_body: vec![],
+            },
+            Statement::Expr(read(&l)),
+        ];
+        assert!(merge_is_safe(
+            &body,
+            l.identity().unwrap(),
+            p.identity().unwrap(),
+            "str"
+        ));
+        // Read after the copy is written, the parameter is another value.
+        let mut later = body.clone();
+        later.push(Statement::Expr(read(&p)));
+        assert!(!merge_is_safe(
+            &later,
+            l.identity().unwrap(),
+            p.identity().unwrap(),
+            "str"
+        ));
     }
 
     // A fresh name is never one a nested function reads from above.
