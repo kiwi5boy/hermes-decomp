@@ -579,6 +579,25 @@ impl PipelineContext {
                 let bodies: Vec<&[Statement]> =
                     made.iter().map(|(_, _, b)| b.1.as_slice()).collect();
                 add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
+                // A copy declares what the functions it creates write, under
+                // the names it gives them: its body was declared before any
+                // copy existed (a member pointed at its own copy of a shared
+                // body it creates, before this family was copied).
+                for (id, of, body) in &made {
+                    let inner: Vec<&[Statement]> = created(&body.1)
+                        .into_iter()
+                        .filter_map(|c| {
+                            made.iter()
+                                .find(|(m, _, _)| *m == c)
+                                .map(|(_, _, b)| b.1.as_slice())
+                                .or_else(|| prepared.get(&c).map(|b| b.1.as_slice()))
+                        })
+                        .collect();
+                    if !inner.is_empty() {
+                        let of = out.origin.get(of).copied().unwrap_or(*of);
+                        add_writes(&mut out.writes, *id, &self.parent_slot_names(of), &inner);
+                    }
+                }
                 let holder = out.by_holder.entry(g).or_default();
                 for (id, of, body) in made {
                     // A copy of a copy (a member pointed at its own copy
@@ -652,8 +671,6 @@ fn add_writes(
     }
 }
 
-// `f` and every function reachable from its body by `Function { id }`, never
-// a module factory (rendered as its module, not inline).
 // The shared bodies, each after the shared bodies it creates (and that do not
 // create it back): a copy of the outer body for one of its creators then copies
 // the inner body as the outer one's copy reads it. Discord's ImageLoaderUtils:
@@ -698,6 +715,8 @@ fn shared_order(
     out
 }
 
+// `f` and every function reachable from its body by `Function { id }`, never
+// a module factory (rendered as its module, not inline).
 fn descendants(
     f: u32,
     prepared: &BTreeMap<u32, Body>,
