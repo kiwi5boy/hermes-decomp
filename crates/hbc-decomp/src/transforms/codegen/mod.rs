@@ -287,6 +287,9 @@ pub struct Codegen {
     pub(super) dep_ids: Option<BTreeMap<u32, u32>>,
     // Pre-rendered inline function bodies (function_id -> complete function expression string).
     pub(super) inline_bodies: Arc<BTreeMap<u32, String>>,
+    // Functions whose own name, on an expression, would hide a variable they
+    // use. A method or a declaration binds no name inside, and keeps it.
+    pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
     // Names written by the function bodies that get inlined into this module, with
     // the child's own `let` declarations already excluded. Those bodies are only
     // available here as rendered strings, so the ESM pass cannot see their writes
@@ -316,6 +319,7 @@ impl Codegen {
             dep_names: None,
             dep_ids: None,
             inline_bodies: Arc::new(BTreeMap::new()),
+            unnamed_functions: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
             class_statics: None,
@@ -349,6 +353,14 @@ impl Codegen {
 
     pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, String>>) -> Self {
         self.inline_bodies = bodies;
+        self
+    }
+
+    pub fn with_unnamed_functions(
+        mut self,
+        functions: Arc<std::collections::BTreeSet<u32>>,
+    ) -> Self {
+        self.unnamed_functions = functions;
         self
     }
 

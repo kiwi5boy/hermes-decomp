@@ -558,3 +558,31 @@ come off KNOWN on v98 and v99: `lang_class_private`, `lang_object_literals`, `cl
   one line each, a dead local holding a private name (`const tmp = _QueriesObserver;`,
   `let tmp3 = _r;`). None of the five bundles gains a `static #` member, a `__proto__` literal or
   a restored `new`, so those three rest on the fixtures alone.
+
+## 11. A function expression's own name hiding a variable
+
+`function keys(o) { return keys(o); }`: inside a named function expression the name binds to the
+function itself. The name is the bytecode's; the variable the body reads was named by the
+decompiler, often after the property it came from, which is the function's name too (`const
+original = Object.keys; Object.keys = function keys(o) { return original(o); }`, `onPress={() =>
+onPress()}`). The printed call recursed. A write (`loggerCallback = function loggerCallback() {
+loggerCallback = ...; }`) was lost, or throws in strict code.
+
+- **Which functions** (`rendering/self_names.rs`): the body, or a closure created in it, uses the
+  spelling for a slot or local that belongs to no function inside, and that is not a slot holding
+  only this function. By identity; no use in the five bundles lacks one. `--log selfname=debug`
+  lists every use with its class.
+- **The form:** the expression prints without its name, only where the name would bind. A method
+  (`{ keys(o) {…} }`), a declaration and an export bind nothing inside the body and keep it.
+- **What it costs:** `.name`. A JSX attribute, an object value and `x = function() {}` infer one
+  from the key or variable. A member assignment, an argument and a JSX child infer none, so
+  `.name` there is empty. The form that keeps it, `({ keys: function(o) {…} }).keys`, was not
+  worth it at these sites; renaming the variable instead is closure naming (BINDING_MODEL.md
+  step 4).
+- **Counts** (expressions changed, at `f7a701d`): Equinox 20, CoachRX 230 14, CoachRX 233 24,
+  Expensify 37, Discord 38. Fixture `fn_expr_self_name` (v96, v98, v99).
+- **Not fixed, 7 of those:** the variable the function is stored in and the one it reads are two
+  slots with one name, so the read still lands on the function: lodash's `join`, `isFinite` and
+  `random` (CoachRX 233 and Expensify: `join = function(a, s) { … join.call(a, s) }`, the inner
+  one is `Array.prototype.join`) and Expensify's `defineProperty`. A slot naming clash, tagged
+  `merged with its holder` in the log.
