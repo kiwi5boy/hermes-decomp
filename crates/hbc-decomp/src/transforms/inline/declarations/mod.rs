@@ -768,6 +768,123 @@ fn nested_writes(
     extra
 }
 
+// What `extra_writes_from_nested_bodies_of` reads of one body, worked out once
+// for a caller that asks for every function's descendants: the same bodies
+// come up once per ancestor, so a whole-bundle pass walked each body as many
+// times as it is deep. Everything here is the body's own; only the parent's
+// identity is applied per question.
+pub struct NestedWrites {
+    free: std::collections::HashSet<String>,
+    writes: BTreeMap<String, usize>,
+    lets: std::collections::HashSet<String>,
+    // name -> (references, references with a local identity and no slot, and
+    // of those, how many each function's locals account for)
+    refs: HashMap<String, NameRefs>,
+}
+
+// (references, of which with a local identity and no slot, those by function)
+type NameRefs = (usize, usize, Vec<(u32, usize)>);
+
+impl NestedWrites {
+    pub fn of(body: &[Statement]) -> Self {
+        use crate::ir::Visitor;
+        let free = free_captured_vars(body);
+        let mut writes: BTreeMap<String, usize> = BTreeMap::new();
+        let mut lets = std::collections::HashSet::new();
+        count_writes(body, &mut writes, &mut lets);
+        struct R(HashMap<String, NameRefs>);
+        impl R {
+            fn see(&mut self, v: &Var) {
+                let e = self.0.entry(v.name.clone()).or_default();
+                e.0 += 1;
+                if v.slot.is_none() {
+                    if let Some(l) = v.local {
+                        e.1 += 1;
+                        match e.2.iter_mut().find(|(f, _)| *f == l.function) {
+                            Some((_, n)) => *n += 1,
+                            None => e.2.push((l.function, 1)),
+                        }
+                    }
+                }
+            }
+        }
+        impl<'a> Visitor<'a> for R {
+            fn visit_statement(&mut self, s: &'a Statement) {
+                if let Statement::Let { name, .. } = s {
+                    self.see(name);
+                }
+                self.walk_statement(s);
+            }
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                    self.see(v);
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+                if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                    self.see(v);
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        let mut r = R(HashMap::new());
+        for s in body {
+            r.visit_statement(s);
+        }
+        NestedWrites {
+            free,
+            writes,
+            lets,
+            refs: r.0,
+        }
+    }
+
+    // Whether `own_locals_declared_there(body, parent, free)`, less
+    // `parent_slots`, holds `name`.
+    fn foreign(
+        &self,
+        name: &str,
+        parent: u32,
+        parent_slots: &std::collections::HashSet<String>,
+    ) -> bool {
+        let Some((n, local, by_function)) = self.refs.get(name) else {
+            return false;
+        };
+        let of_parent = by_function
+            .iter()
+            .find(|(f, _)| *f == parent)
+            .map_or(0, |(_, c)| *c);
+        *n > 0
+            && *n == local - of_parent
+            && !self.free.contains(name)
+            && !parent_slots.contains(name)
+    }
+}
+
+// `extra_writes_from_nested_bodies_of`, from each body's `NestedWrites`.
+pub fn extra_writes_from_nested_writes_of(
+    parent: u32,
+    parent_slots: &std::collections::HashSet<String>,
+    nested: &[&NestedWrites],
+) -> BTreeMap<String, usize> {
+    let mut extra: BTreeMap<String, usize> = BTreeMap::new();
+    for body in nested {
+        for (name, &c) in &body.writes {
+            if body.lets.contains(name) || body.foreign(name, parent, parent_slots) {
+                continue;
+            }
+            let n = if body.free.contains(name) {
+                c.max(2)
+            } else {
+                c.max(1)
+            };
+            *extra.entry(name.clone()).or_insert(0) += n;
+        }
+    }
+    extra
+}
+
 // The names that are the descendant's own and that it declares itself, so
 // that its writes cannot land on `parent`'s variable of the same spelling: every
 // reference of the name in `body` (reads, writes, `let`s) carries a register,

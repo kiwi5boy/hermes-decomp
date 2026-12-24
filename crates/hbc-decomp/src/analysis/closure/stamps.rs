@@ -102,6 +102,44 @@ pub fn own_scopes(ctx: &ClosureContext, func: u32) -> HashSet<u32> {
     out
 }
 
+// `own_scopes` for every function at once, and each function's parked or
+// collapsed machine scopes in `parked_scopes` order: one pass over the block
+// scopes for a caller that asks for many functions, where `own_scopes` walks
+// every block scope of the bundle per call. Valid while the context's block
+// scopes and parked scopes stay as they were when it was built.
+pub struct ScopeIndex {
+    blocks: HashMap<u32, HashSet<u32>>,
+    parked: HashMap<u32, Vec<u32>>,
+}
+
+impl ScopeIndex {
+    pub fn new(ctx: &ClosureContext) -> Self {
+        let mut blocks: HashMap<u32, HashSet<u32>> = HashMap::new();
+        for (&block, &f) in &ctx.block_function {
+            blocks.entry(f).or_default().insert(block);
+        }
+        let mut parked: HashMap<u32, Vec<u32>> = HashMap::new();
+        for &scope in &ctx.parked_scopes {
+            let f = ctx.scope_function(scope);
+            blocks.entry(f).or_default().insert(scope);
+            parked.entry(f).or_default().push(scope);
+        }
+        ScopeIndex { blocks, parked }
+    }
+
+    // What `own_scopes(ctx, func)` returns.
+    pub fn own_scopes(&self, func: u32) -> HashSet<u32> {
+        let mut out = self.blocks.get(&func).cloned().unwrap_or_default();
+        out.insert(func);
+        out
+    }
+
+    // The parked scopes whose function is `func`, in `parked_scopes` order.
+    pub fn parked_of(&self, func: u32) -> &[u32] {
+        self.parked.get(&func).map_or(&[], Vec::as_slice)
+    }
+}
+
 // The names a body uses for slots the function itself owns, as the stamps say
 // (K4.4a): what its declarations must bind, whatever an ancestor's slot is
 // called. Block-scope slots are left out (their binding is per block, not per
@@ -140,7 +178,16 @@ pub fn captured_slot_names(
     func: u32,
     stmts: &[Statement],
 ) -> HashMap<String, HashSet<SlotRef>> {
-    let own_scopes = own_scopes(ctx, func);
+    captured_slot_names_with(ctx, func, stmts, own_scopes(ctx, func))
+}
+
+// `captured_slot_names`, given `own_scopes(ctx, func)`.
+pub fn captured_slot_names_with(
+    ctx: &ClosureContext,
+    func: u32,
+    stmts: &[Statement],
+    own_scopes: HashSet<u32>,
+) -> HashMap<String, HashSet<SlotRef>> {
     let ancestors: HashSet<u32> = ctx.ancestors_of(func).into_iter().collect();
     let mut captured: HashMap<&str, HashSet<SlotRef>> = HashMap::new();
     let mut own = HashSet::new();

@@ -24,6 +24,7 @@ use std::sync::Arc;
 
 use super::super::get_function_params;
 use super::PipelineContext;
+use crate::analysis::closure::stamps::ScopeIndex;
 
 // `stmts` with every stamped reference to a name in `names` respelled, so a
 // scan by name sees only the unstamped ones.
@@ -74,14 +75,29 @@ fn without_stamped(
 // output already. Only where the name's first unstamped occurrence is a write
 // and it is never written by stamp: a store to the capture carries the
 // slot's stamp.
+// What W17's declarations look up for every body, built once before them:
+// each function's own scopes, and each body's writes as its ancestors count
+// them (`extra_writes_for_function`). The context and `all_ir` stay as they
+// are while the bodies are prepared.
+pub(super) struct PrepIndex {
+    scopes: Option<ScopeIndex>,
+    nested: HashMap<u32, transforms::NestedWrites>,
+}
+
 fn split_capture_and_local(
     ctx: &crate::analysis::closure::ClosureContext,
     func_id: u32,
     stmts: &mut [Statement],
+    scopes: Option<&ScopeIndex>,
 ) {
-    use crate::analysis::closure::stamps::{captured_slot_names, var_refs};
+    use crate::analysis::closure::stamps::{
+        captured_slot_names, captured_slot_names_with, var_refs,
+    };
     use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Visitor};
-    let caps = captured_slot_names(ctx, func_id, stmts);
+    let caps = match scopes {
+        Some(ix) => captured_slot_names_with(ctx, func_id, stmts, ix.own_scopes(func_id)),
+        None => captured_slot_names(ctx, func_id, stmts),
+    };
     if caps.is_empty() {
         return;
     }
@@ -359,16 +375,25 @@ impl PipelineContext {
     // names the slots had then, and a later pass can name a slot's references
     // anew (`closure_5`), which nothing else declares, since a body below only
     // captures it. A name the body declares already, or a parameter, is left.
-    fn bind_parked_slots(&self, func_id: u32, stmts: &mut Vec<Statement>, params: &[String]) {
+    fn bind_parked_slots(
+        &self,
+        func_id: u32,
+        stmts: &mut Vec<Statement>,
+        params: &[String],
+        scopes: Option<&ScopeIndex>,
+    ) {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return;
         };
-        let owned: Vec<u32> = ctx
-            .parked_scopes
-            .iter()
-            .copied()
-            .filter(|&s| ctx.scope_function(s) == func_id)
-            .collect();
+        let owned: Vec<u32> = match scopes {
+            Some(ix) => ix.parked_of(func_id).to_vec(),
+            None => ctx
+                .parked_scopes
+                .iter()
+                .copied()
+                .filter(|&s| ctx.scope_function(s) == func_id)
+                .collect(),
+        };
         if owned.is_empty() {
             return;
         }
@@ -989,12 +1014,25 @@ impl PipelineContext {
         stmts: &mut Vec<Statement>,
         params: &[String],
     ) {
+        self.insert_body_declarations_in(func_id, stmts, params, None);
+    }
+
+    // `insert_body_declarations`, looking up what `prep` holds when the caller
+    // built it once for every body.
+    fn insert_body_declarations_in(
+        &self,
+        func_id: u32,
+        stmts: &mut Vec<Statement>,
+        params: &[String],
+        prep: Option<&PrepIndex>,
+    ) {
+        let scopes = prep.and_then(|p| p.scopes.as_ref());
         if let Some(ctx) = self.closure_ctx.as_ref() {
-            split_capture_and_local(ctx, func_id, stmts);
+            split_capture_and_local(ctx, func_id, stmts, scopes);
         }
         self.drop_slot_lets_of_params(func_id, stmts, params);
-        self.bind_parked_slots(func_id, stmts, params);
-        let extra = self.extra_writes_for_function(func_id);
+        self.bind_parked_slots(func_id, stmts, params, scopes);
+        let extra = self.extra_writes_for_function_in(func_id, prep.map(|p| &p.nested));
         // The names this body stores into an ancestor's slot under, by stamp,
         // where the owner binds them; and the ancestors' slot names (as the
         // context has them) that a function nested here uses, so a local
@@ -1005,14 +1043,22 @@ impl PipelineContext {
         let ancestors = self.ancestor_env_slots.get(&func_id);
         let outer: HashSet<String> = match self.closure_ctx.as_ref() {
             Some(ctx) => {
-                let mut outer: HashSet<String> =
-                    crate::analysis::closure::stamps::captured_slot_names(ctx, func_id, stmts)
-                        .into_iter()
-                        .filter(|(name, slots)| {
-                            slots.iter().all(|s| self.owner_binds(ctx, *s, name))
-                        })
-                        .map(|(name, _)| name)
-                        .collect();
+                let captured = match scopes {
+                    Some(ix) => crate::analysis::closure::stamps::captured_slot_names_with(
+                        ctx,
+                        func_id,
+                        stmts,
+                        ix.own_scopes(func_id),
+                    ),
+                    None => {
+                        crate::analysis::closure::stamps::captured_slot_names(ctx, func_id, stmts)
+                    }
+                };
+                let mut outer: HashSet<String> = captured
+                    .into_iter()
+                    .filter(|(name, slots)| slots.iter().all(|s| self.owner_binds(ctx, *s, name)))
+                    .map(|(name, _)| name)
+                    .collect();
                 if let (Some(ancestors), Some(below)) =
                     (ancestors, self.outer_used_by_descendants.get(&func_id))
                 {
@@ -1071,8 +1117,12 @@ impl PipelineContext {
     // only by codegen's module-level `let`, which vanishes as soon as any
     // other function in the module declares the same name for itself.
     pub(super) fn declare_class_methods(&self, stmts: &mut Vec<Statement>) {
+        self.declare_class_methods_in(stmts, None);
+    }
+
+    fn declare_class_methods_in(&self, stmts: &mut Vec<Statement>, prep: Option<&PrepIndex>) {
         use crate::ir::{Expression, MutVisitor};
-        struct Methods<'c>(&'c PipelineContext);
+        struct Methods<'c>(&'c PipelineContext, Option<&'c PrepIndex>);
         impl MutVisitor for Methods<'_> {
             fn visit_statement(&mut self, s: &mut Statement) {
                 if let Statement::Class { methods, .. } = s {
@@ -1082,14 +1132,15 @@ impl PipelineContext {
                             continue;
                         };
                         transforms::note_class_method_stores(id.0, body);
-                        self.0.insert_body_declarations(id.0, body, &m.params);
+                        self.0
+                            .insert_body_declarations_in(id.0, body, &m.params, self.1);
                         self.visit_statement_list(body);
                     }
                 }
                 self.walk_statement(s);
             }
         }
-        Methods(self).visit_statement_list(stmts);
+        Methods(self, prep).visit_statement_list(stmts);
     }
 
     // Whether the scope that owns `slot` binds it as `name`. A function owner
@@ -1325,7 +1376,13 @@ impl PipelineContext {
         if names.is_empty() {
             return out;
         }
-        for id in closures_created(stmts) {
+        let created = closures_created(stmts);
+        if created.is_empty() {
+            return out;
+        }
+        // Once for the body, not once per closure it creates.
+        let shared = self.shared_family_reads(func_id, stmts);
+        for id in created {
             let mut read = HashSet::new();
             let mut stack = vec![id];
             let mut seen = HashSet::new();
@@ -1351,8 +1408,8 @@ impl PipelineContext {
                     stack.extend(children.iter().copied());
                 }
             }
-            if let Some(names_here) = self.shared_family_reads(func_id, stmts).remove(&id) {
-                read.extend(names_here.into_iter().filter(|n| names.contains(n)));
+            if let Some(names_here) = shared.get(&id) {
+                read.extend(names_here.iter().filter(|n| names.contains(*n)).cloned());
             }
             if !read.is_empty() {
                 out.insert(id, read);
@@ -1390,6 +1447,16 @@ impl PipelineContext {
         // Env-slot names only (not every ancestor local), precomputed once on the
         // context so each function is O(slots), not O(ancestor-body-size).
         let captured = &self.captured_by_descendants;
+        // What the declarations look up for every body, once.
+        let prep = PrepIndex {
+            scopes: self.closure_ctx.as_ref().map(ScopeIndex::new),
+            nested: self
+                .all_ir
+                .par_iter()
+                .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
+                .collect(),
+        };
+        let prep = Some(&prep);
         self.all_ir
             .par_iter()
             .filter(|(func_id, _)| !self.registry.function_to_module.contains_key(func_id))
@@ -1455,8 +1522,8 @@ impl PipelineContext {
                 crate::analysis::closure::stamps::record_identity_mix(&body_stmts);
                 _mark.step(8);
                 stage("W17 declare");
-                self.insert_body_declarations(func_id, &mut body_stmts, &params);
-                self.declare_class_methods(&mut body_stmts);
+                self.insert_body_declarations_in(func_id, &mut body_stmts, &params, prep);
+                self.declare_class_methods_in(&mut body_stmts, prep);
                 _mark.done();
 
                 (func_id, (params, body_stmts))
