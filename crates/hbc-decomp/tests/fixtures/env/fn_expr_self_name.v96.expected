@@ -1,0 +1,7 @@
+called own+keys:a arg+outer1,arg+outer2
+returned ret+load2
+nested done1,done2
+written a b c
+recursion 1,6,120 4 321.
+redeclared 5,6 10,12
+names param item

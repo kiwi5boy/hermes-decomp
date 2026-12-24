@@ -88,7 +88,7 @@ impl Codegen {
                 } = value
                 {
                     if crate::util::sanitize_identifier(fn_name) == name {
-                        let rendered = self.generate_expr(value);
+                        let rendered = self.generate_function_with_name(value);
                         // The inline body decides the final shape; an arrow
                         // is not a declaration and keeps its `const`.
                         // Only a declaration that carries the name may stand
