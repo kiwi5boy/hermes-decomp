@@ -515,33 +515,48 @@ impl PipelineContext {
         };
         let mut captures: HashSet<String> = HashSet::new();
         captured_names(stmts, &mut captures);
-        let mut stack: Vec<u32> = self
-            .child_functions
-            .get(&func_id)
-            .cloned()
-            .unwrap_or_default();
         let mut seen = HashSet::new();
-        while let Some(f) = stack.pop() {
-            if !seen.insert(f) {
-                continue;
+        let mut visit = |roots: Vec<u32>, creations: bool, into: &mut HashSet<String>| {
+            let mut stack = roots;
+            while let Some(f) = stack.pop() {
+                if !seen.insert(f) {
+                    continue;
+                }
+                if let Some(body) = self.all_ir.get(&f) {
+                    captured_names(body, into);
+                    if creations {
+                        collect_function_refs(body, &mut stack);
+                    }
+                }
+                if let Some(kids) = self.child_functions.get(&f) {
+                    stack.extend(kids.iter().copied());
+                }
             }
-            if let Some(body) = self.all_ir.get(&f) {
-                captured_names(body, &mut captures);
-            }
-            if let Some(kids) = self.child_functions.get(&f) {
-                stack.extend(kids.iter().copied());
-            }
-        }
-        let own = |scope| ctx.scope_function(scope) == func_id;
-        let (held, copied) = params_held_by_slots(func_id, own, params, stmts);
+        };
+        let children = self.child_functions.get(&func_id);
+        visit(children.cloned().unwrap_or_default(), false, &mut captures);
+        // What the body creates beyond its children: a function inlined here
+        // brought those it creates (Expensify 10287, `result`). One of them may be
+        // shared, and stamped with another creator's scope: a name this
+        // function's own copy of the parameter has is that copy there.
+        let mut inlined: HashSet<String> = HashSet::new();
+        let mut created = Vec::new();
+        collect_function_refs(stmts, &mut created);
+        visit(created, true, &mut inlined);
+        let (held, copied) = params_held_by_slots(func_id, params, stmts);
         let mut locals = params_held_by_locals(func_id, params, stmts);
         // The parameter's copy keeps the name, so moving the parameter would
         // leave the local and the copy as they are and declare the name twice.
         locals.retain(|i| !copied.contains(i));
         locals.extend(held);
         let clashing: Vec<usize> = (0..params.len())
-            .filter(|&i| captures.contains(&params[i]) || locals.contains(&i))
+            .filter(|&i| {
+                captures.contains(&params[i])
+                    || locals.contains(&i)
+                    || inlined.contains(&params[i]) && !copied.contains(&i)
+            })
             .collect();
+        captures.extend(inlined);
         if clashing.is_empty() {
             return;
         }
@@ -2269,17 +2284,17 @@ mod retain_read_slots_tests {
 }
 
 // The parameters whose name a slot of this function holds that is another
-// variable, then those a slot of the name is a copy of. Another variable: the body
-// writes it before, or without, storing the parameter in it
-// at the top level (css-tree's `walk(root, options)`: `let enter = noop; if
+// variable, then those a slot of the name is a copy of. Another variable: the
+// body writes it before, or without, storing the parameter in it at the top
+// level (css-tree's `walk(root, options)`: `let enter = noop; if
 // (typeof options === "function") enter = options`, both named `fn`). A slot
 // whose first write is the parameter is its copy; one the body never writes was
 // filled by a store that is gone, and is left.
-// `own` says which scopes print in this body: the function and its blocks
-// (Discord's `classifyFileName(fileName)`: `str`, in a block).
+// Whose slot it is does not matter: the function's, a block's
+// (Discord's `classifyFileName(fileName)`: `str`), or an enclosing one, which
+// `separate_params_from_captures` moves the parameter for in any case.
 fn params_held_by_slots(
     func_id: u32,
-    own: impl Fn(u32) -> bool,
     params: &[String],
     body: &[Statement],
 ) -> (HashSet<usize>, HashSet<usize>) {
@@ -2304,6 +2319,63 @@ fn params_held_by_slots(
             self.walk_assign_target(t);
         }
     }
+    // Reads of the parameters by identity against writes of the slots and locals
+    // of their name, in statement order, a stored value before its target.
+    struct Uses<'p> {
+        func_id: u32,
+        params: &'p [String],
+        filled: HashSet<usize>,
+        overwritten: HashSet<usize>,
+        late: HashSet<usize>,
+    }
+    impl Uses<'_> {
+        fn write(&mut self, v: &Var) {
+            if v.slot.is_none() && v.local.is_none_or(|l| l.is_param()) {
+                return;
+            }
+            if let Some(i) = self.params.iter().position(|p| *p == v.name) {
+                // The slot's first write is the fill.
+                if v.slot.is_none() || !self.filled.insert(i) {
+                    self.overwritten.insert(i);
+                }
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Uses<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name, value, .. } => {
+                    self.visit_expression(value);
+                    if !matches!(
+                        value,
+                        Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+                    ) {
+                        self.write(name);
+                    }
+                }
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } => {
+                    self.visit_expression(value);
+                    self.write(v);
+                }
+                _ => self.walk_statement(s),
+            }
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                if let (None, Some(l)) = (v.slot, v.local) {
+                    if let Some(i) = l.param_index().filter(|_| l.function == self.func_id) {
+                        if self.overwritten.contains(&(i as usize)) {
+                            self.late.insert(i as usize);
+                        }
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
     let mut held = HashSet::new();
     let mut copied = HashSet::new();
     let mut seen = HashSet::new();
@@ -2319,7 +2391,7 @@ fn params_held_by_slots(
         let mut w = Writes(Vec::new());
         w.visit_statement(s);
         for v in w.0 {
-            let Some(slot) = v.slot.filter(|r| own(r.owner)) else {
+            let Some(slot) = v.slot else {
                 continue;
             };
             let Some(i) = params.iter().position(|p| *p == v.name) else {
@@ -2338,6 +2410,22 @@ fn params_held_by_slots(
             }
         }
     }
+    // The name given another value while the parameter is still to be read
+    // (`name = name?.toLowerCase() ?? ""`, `name` captured: a register of the
+    // name is set to undefined, then the parameter tested) is another variable
+    // from there on, copy or not.
+    let mut order = Uses {
+        func_id,
+        params,
+        overwritten: HashSet::new(),
+        late: HashSet::new(),
+        filled: HashSet::new(),
+    };
+    for s in body {
+        order.visit_statement(s);
+    }
+    held.extend(order.late.iter().copied().filter(|i| copied.contains(i)));
+    copied.retain(|i| !held.contains(i));
     (held, copied)
 }
 
@@ -2454,8 +2542,7 @@ mod params_held_by_slots_tests {
     }
 
     fn held(body: &[Statement]) -> HashSet<usize> {
-        let own = |scope| scope == F || scope == BLOCK;
-        params_held_by_slots(F, own, &["root".to_string(), "fn".to_string()], body).0
+        params_held_by_slots(F, &["root".to_string(), "fn".to_string()], body).0
     }
 
     fn other() -> Expression {
@@ -2476,10 +2563,34 @@ mod params_held_by_slots_tests {
     }
 
     #[test]
-    fn a_slot_of_the_functions_block_counts_and_another_functions_does_not() {
+    fn a_parameter_read_after_its_copy_is_overwritten_is_another_variable() {
+        // `name = name?.toLowerCase() ?? ""`, `name` captured.
+        let test = Statement::If {
+            condition: param("fn"),
+            then_body: vec![],
+            else_body: vec![],
+        };
+        let fill = store("fn", param("fn"));
+        let body = [fill.clone(), store("fn", other()), test.clone()];
+        assert_eq!(held(&body), HashSet::from([1]));
+        assert!(held(&[fill.clone(), test.clone(), store("fn", other())]).is_empty());
+        // The value goes through a register of the name first.
+        let mut reg = Var::from("fn");
+        reg.local = Some(LocalRef {
+            function: F,
+            reg: 10004,
+        });
+        let through = Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(reg)),
+            value: other(),
+        };
+        assert_eq!(held(&[fill, through, test]), HashSet::from([1]));
+    }
+
+    #[test]
+    fn a_slot_of_a_block_counts() {
         assert_eq!(held(&[store_in(BLOCK, "fn", other())]), HashSet::from([1]));
         assert!(held(&[store_in(BLOCK, "fn", param("fn"))]).is_empty());
-        assert!(held(&[store_in(F + 1, "fn", other())]).is_empty());
     }
 
     #[test]
@@ -2487,7 +2598,7 @@ mod params_held_by_slots_tests {
         let body = [store("fn", param("fn")), store("fn", other())];
         assert!(held(&body).is_empty());
         let names = ["root".to_string(), "fn".to_string()];
-        let copied = params_held_by_slots(F, |s| s == F, &names, &body).1;
+        let copied = params_held_by_slots(F, &names, &body).1;
         assert_eq!(copied, HashSet::from([1]));
         assert!(held(&[]).is_empty());
     }
