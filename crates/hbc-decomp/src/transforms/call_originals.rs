@@ -22,8 +22,8 @@
 
 use super::inlined_slices::{
     binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
-    is_loop, key, reads_of, region, region_on, scopes_per_creator, whole_slice_on, writes_of,
-    Creations, Part, Slice,
+    is_loop, key, reads_of, region, region_on, scopes_per_creator, whole_slice_on,
+    with_stepped_effects, writes_of, Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -557,6 +557,9 @@ struct Original {
     // The variables of other scopes its body writes: a copy must write the
     // same ones (the renaming makes every written variable a local).
     outer_writes: BTreeSet<String>,
+    // Its slice took in effects `find_slice_on` stepped over
+    // (`with_stepped_effects`): a copy is compared with them taken in too.
+    stepped_effects: bool,
 }
 
 // Every function created, with how often and the creation expression.
@@ -646,6 +649,10 @@ fn original_for(
         whole_slice_on(body, owner, &Creations::any(fns), None)?
     } else {
         find_slice_on(body, owner, &Creations::any(fns))?
+    };
+    let (slice, stepped_effects) = match with_stepped_effects(&slice, owner) {
+        Some(s) => (s, true),
+        None => (slice, false),
     };
     // Its result is its last statement's whole value, which its `return`
     // returns; or it returns nothing of the slice's.
@@ -774,6 +781,7 @@ fn original_for(
         literal,
         named,
         outer_writes,
+        stepped_effects,
     })
 }
 
@@ -1305,6 +1313,12 @@ fn plan_copy_in(
     let slice = match named {
         Some((guard, _)) => whole_slice_on(list, owner, on, Some(guard))?,
         None => find_slice_on(list, owner, on)?,
+    };
+    // The original runs the effects its slice stepped over; its copy must
+    // have them, and they go with it.
+    let slice = match orig.stepped_effects {
+        true => with_stepped_effects(&slice, owner).unwrap_or(slice),
+        false => slice,
     };
     let want = match &orig.form.result_shape {
         Some(r) => Want::Match(r),

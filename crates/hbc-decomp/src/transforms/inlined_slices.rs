@@ -1129,6 +1129,55 @@ pub(crate) fn find_slice_on<'a>(
     })
 }
 
+// The slice with every stepped-over statement that has an effect taken in,
+// with what feeds it, or None when it steps over no such statement. A
+// function's stretch is all its own: an effect `find_slice_on` stepped over
+// there (`map.delete(e.url)` between the slot fills and the forEach in
+// Discord's image loader `handle`) still runs when the function is called,
+// so its copies must have it too and lose it with the call. The roles are
+// worked out again, so an input or a caller-frame read the effect brings in
+// counts.
+pub(crate) fn with_stepped_effects<'a>(slice: &Slice<'a>, owner: u32) -> Option<Slice<'a>> {
+    let stretch = slice.stmts;
+    if !stretch
+        .iter()
+        .zip(&slice.roles)
+        .any(|(s, r)| *r == Part::SteppedOver && has_effect(s))
+    {
+        return None;
+    }
+    let mut roles = slice.roles.clone();
+    let mut needed: HashSet<String> = HashSet::new();
+    for i in (0..stretch.len()).rev() {
+        if roles[i] == Part::SteppedOver {
+            if has_effect(&stretch[i]) {
+                roles[i] = Part::Direct;
+            } else if writes_of(&stretch[i]).iter().any(|n| needed.contains(n)) {
+                roles[i] = Part::Feeding;
+            }
+        }
+        if roles[i] != Part::SteppedOver {
+            needed.extend(reads_of(&stretch[i]));
+        }
+    }
+    let mut r = Roles {
+        owner,
+        ..Roles::default()
+    };
+    for (s, p) in stretch.iter().zip(&roles) {
+        if *p != Part::SteppedOver {
+            r.visit_statement(s);
+        }
+    }
+    Some(Slice {
+        stmts: stretch,
+        roles,
+        inputs: r.inputs,
+        caller_frame: slice.caller_frame || r.caller_frame,
+        whole: slice.whole,
+    })
+}
+
 // The slice of a copy of a function's whole body (B2's named calls,
 // PARENT_CYCLES_PLAN.md): every statement of the stretch is the copy's, as
 // the function's own body is, but those `skip` says belong to the caller
