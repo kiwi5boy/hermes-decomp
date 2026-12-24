@@ -1249,14 +1249,7 @@ impl PipelineContext {
     // Names each function's nested functions read or write (see
     // `names_used_by_descendants`).
     pub(crate) fn compute_captured_by_descendants(&self) -> BTreeMap<u32, HashSet<String>> {
-        let empty = BTreeMap::new();
-        transforms::names_used_by_descendants(
-            &self.all_ir,
-            self.closure_ctx
-                .as_ref()
-                .map(|c| &c.parent_function)
-                .unwrap_or(&empty),
-        )
+        transforms::names_used_by_descendants_in(&self.all_ir, self.closure_ctx.as_ref())
     }
 
     // Names each function's nested functions use for an enclosing scope's

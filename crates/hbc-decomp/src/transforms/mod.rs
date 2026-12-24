@@ -60,7 +60,10 @@ pub use inline::{
     rename_reserved_words, separate_slots_from_reused_locals, simplify_arguments_copy,
     strip_hermes_this, written_first_vars,
 };
-pub use inline::{names_used_by_descendants, outer_names_used_by_descendants, renamed_reserved};
+pub use inline::{
+    names_used_by_descendants, names_used_by_descendants_in, outer_names_used_by_descendants,
+    renamed_reserved,
+};
 pub use inline::{
     note_class_method_stores, separate_same_spelled_slot_stores, split_same_spelled_locals,
 };
