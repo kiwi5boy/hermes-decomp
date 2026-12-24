@@ -1,8 +1,9 @@
 # Impl plan — cycles in `parent_function`, and the Discord regression a fix caused
 
-Status: **on `wip/parent-cycles2`, not merged (2026-12-24): one name traded on Discord.** §8
-has it: the placement onto BINDING_MODEL.md step 3, and B2 calling a guarded whole-body copy by
-name, make `inlined_retry_stall` pass; Discord module 1450 trades `f157107` for a `closure_1`.
+Status: **on `wip/parent-cycles2`, not merged (2026-12-24): no name traded.** §8 has it: the
+placement onto BINDING_MODEL.md step 3, B2 calling a guarded whole-body copy by name, and the
+retry printed at its site naming its own slots apart from its captures (§8.1), make
+`inlined_retry_stall` and `inlined_retry_load` pass; no bundle gains an undeclared name.
 §7 is the second attempt: a loop is left only when its family is made from outside once. The first attempt (2026-12-21, §2–§4) was dropped before
 commit because it broke Discord module 5745 (ts-pattern). This file records the problem, both
 attempts and the evidence.
@@ -269,3 +270,50 @@ undefined image. Without W16g's at-site rule both fixtures still pass, but Coach
 locals and its copies' reads apart from what it captures. A retry printed at its site was an
 undeclared `fN` before this branch, so the cause predates it; the branch makes it visible.
 
+### 8.1 The retry's naming (2026-12-24)
+
+Two causes, one per fixture shape; both predate the branch, which made them visible by printing
+the retry at its site.
+
+- `74db29f`, `c201cdc`: **own slots apart from captures** (`separate_own_slots_from_captures`,
+  after the transforms, beside `separate_same_spelled_slot_stores`). A body that reads a slot of
+  an enclosing function and one of its own scopes' slots under one spelling (identity I2
+  `TwoSlots`) declares the own one over the capture. hermesc's copy of `load` inside the retry
+  gives the retry a block slot per local, spelled like the original's, while it reads
+  `loadImage`'s slots by the same names: the retry's own image was `obj`, the cache entry's name,
+  and `obj.backoff == null` read the image. The own slot takes `{name}_{k}` through
+  `rename_slots`. Only a slot of an enclosing function counts as a capture: without that,
+  Expensify's SequentialQueue `flush`, whose inlined `resolveIsReadyPromise()` reads the
+  `resolve` of a sibling arrow (unreachable under any name), gained `closure_0` ×3 when `flush`'s
+  own `closure_0` moved aside. `inlined_retry_load` passes, v98 and v99, and is off KNOWN.
+- `683b823`, `329589d`: **a shared body inside a shared body.** Discord's `onload` is shared by
+  `loadImage` and the retry and creates the `forEach` callback, itself shared by `onload` and
+  `handleImageLoad` (hermesc inlined `handleImageLoad(false, size)` into `onload`). The retry's
+  copy of `onload` copied the callback as named for `handleImageLoad`, reading `size` as
+  `closure_1`. Shared bodies are now copied innermost first (`shared_order`: a shared body after
+  those it creates and that do not create it back, else in id order), and each creator is
+  pointed at its copies as they are made, so an outer copy copies the inner body's copy for its
+  member. A copy also declares what the functions it creates write (`329589d`): CoachRX module
+  1977's copied abort listener wrote a `const` the inner copy declared.
+
+**Measured** at `c201cdc` against snapshot `7fc1f5266c97` (feat/s3 `7fc1f52`):
+
+| | Undeclared | Copies called | Names |
+|---|---|---|---|
+| Equinox | 1,453 → 1,453 | 0 of 0 | unchanged |
+| CoachRX 233 | 1,326 → 1,303 | 35 of 127 → 37 of 148 | 12 gone, none new |
+| CoachRX 230 | 988 → 988 | 0 of 0 | unchanged |
+| Expensify | 10,848 → 10,818 | 100 of 381 → 101 of 403 | 14 gone, none new |
+| Discord | 5,462 → 5,431 | 350 of 757 → 351 of 758 | 16 gone, 2 fewer, none new |
+
+Ratchets unchanged (consts written, raw machines, lost blocks, for-in). Discord module 1450's
+retry prints `fn(c0, size)`; `f157107` is gone. Beyond §8's names, the nested copies clear
+`iter2`/`closure_0$5` (CoachRX 177, Expensify 274, Discord 197 and 5122), `_storedError`/
+`_storedError2` and `_mountSpan` (CoachRX orphan and 1239, Expensify 708 and 817), CoachRX
+281's and Expensify 407's `closure_1$2` ×6, CoachRX 1979's `closure_0` ×2, Expensify 5619's
+`closure_0`/`closure_1`/`closure_2$2`, and Discord's `sum` (12), `IMAGE_EDITOR` (10019) and one
+`closure_0` (7271). Per-name lists lowered in `a76a86e`.
+
+Seen while testing, not fixed: when B2 calls an original whose copy hermesc began before the
+guard, a statement of the copy can stay before the call (`map.delete(e.url); handle2(false, e)`,
+the delete run twice); feat/s3 prints the same.
