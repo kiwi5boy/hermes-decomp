@@ -24,7 +24,7 @@ use crate::ir::{
     AssignTarget, Binding, Expression, FunctionId, LocalRef, MutVisitor, SlotRef, Statement, Value,
     Var, Visitor,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 // Synthetic function ids for the factories: below the shared-body copies
 // (`0x4000_0000`) and the block-scope ids at the top of the range.
@@ -70,6 +70,52 @@ fn sites(all_ir: &BTreeMap<u32, Vec<Statement>>, f: u32) -> Vec<(u32, Option<u32
         }
     }
     out
+}
+
+// What `plan_for` would otherwise look up by walking every body, per candidate
+// and per slot: each candidate's creation sites, in the order `sites` finds
+// them, and the functions that write each slot. Built once; the plans read
+// `all_ir` and change nothing in it.
+struct Lookup {
+    sites: BTreeMap<u32, Vec<(u32, Option<u32>, usize)>>,
+    writers: HashMap<SlotRef, BTreeSet<u32>>,
+}
+
+impl Lookup {
+    fn build(all_ir: &BTreeMap<u32, Vec<Statement>>, candidates: &BTreeSet<u32>) -> Self {
+        struct S<'c>(&'c BTreeSet<u32>, Vec<(u32, Option<u32>)>);
+        impl<'a> Visitor<'a> for S<'_> {
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Function { id, env, .. } = e {
+                    if self.0.contains(&id.0) {
+                        self.1.push((id.0, *env));
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
+        let mut sites: BTreeMap<u32, Vec<(u32, Option<u32>, usize)>> = BTreeMap::new();
+        let mut writers: HashMap<SlotRef, BTreeSet<u32>> = HashMap::new();
+        for (&g, stmts) in all_ir {
+            for (i, st) in stmts.iter().enumerate() {
+                let mut v = S(candidates, Vec::new());
+                v.visit_statement(st);
+                for (f, env) in v.1 {
+                    sites.entry(f).or_default().push((g, env, i));
+                }
+            }
+            for (v, wr) in vars(stmts) {
+                if let (true, Some(slot)) = (wr, v.slot) {
+                    writers.entry(slot).or_default().insert(g);
+                }
+            }
+        }
+        Lookup { sites, writers }
+    }
+
+    fn sites(&self, f: u32) -> Vec<(u32, Option<u32>, usize)> {
+        self.sites.get(&f).cloned().unwrap_or_default()
+    }
 }
 
 // Each stamped variable in `stmts`, and whether it is written.
@@ -396,6 +442,7 @@ struct Plan {
 fn plan_for(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     ctx: &ClosureContext,
+    lookup: &Lookup,
     f: u32,
 ) -> Result<Plan, &'static str> {
     let body = all_ir.get(&f).ok_or("no body")?;
@@ -441,7 +488,8 @@ fn plan_for(
         .collect();
     // A scope some site creates the function on is a creation scope, even
     // when it is also a creator's own (`let tag = "a"; … ok`).
-    let created_on: BTreeSet<u32> = sites(all_ir, f)
+    let created_on: BTreeSet<u32> = lookup
+        .sites(f)
         .into_iter()
         .filter_map(|(g, env, _)| site_scope(ctx, f, g, env))
         .collect();
@@ -554,7 +602,7 @@ fn plan_for(
     let mut out = Vec::new();
     // The holders' creation sites, by path, in the order `sites` finds them.
     let mut site_paths: BTreeMap<u32, std::vec::IntoIter<Path>> = BTreeMap::new();
-    for (g, env, _) in sites(all_ir, f) {
+    for (g, env, _) in lookup.sites(f) {
         let scope = site_scope(ctx, f, g, env).ok_or("a site's scope is unknown")?;
         let holder = &all_ir[&g];
         let at = site_paths
@@ -583,14 +631,12 @@ fn plan_for(
                 log::trace!(target: "slots", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at:?}");
                 return Err("a slot is not filled once before the site");
             }
-            for (&h, stmts) in all_ir {
-                if h != g
-                    && vars(stmts)
-                        .iter()
-                        .any(|(v, wr)| *wr && v.slot == Some(slot))
-                {
-                    return Err("another function writes a slot");
-                }
+            if lookup
+                .writers
+                .get(&slot)
+                .is_some_and(|w| w.iter().any(|&h| h != g))
+            {
+                return Err("another function writes a slot");
             }
             let var = vars(holder)
                 .into_iter()
@@ -714,9 +760,10 @@ pub fn make_creation_factories(
     // a site calls the partner's factory by name.
     use crate::pipeline::timing;
     let tt = timing::start("SC2c/ plans");
+    let lookup = Lookup::build(all_ir, &candidates.iter().copied().collect());
     let mut plans: BTreeMap<u32, Result<Plan, &'static str>> = candidates
         .iter()
-        .map(|&f| (f, plan_for(all_ir, ctx, f)))
+        .map(|&f| (f, plan_for(all_ir, ctx, &lookup, f)))
         .collect();
     tt.end();
     log::debug!(target: "timing", "[timing] SC2c: {} candidates", candidates.len());
