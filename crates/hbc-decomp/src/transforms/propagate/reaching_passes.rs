@@ -39,7 +39,10 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
         return;
     }
 
-    let rd = ReachingDefs::analyze(cfg);
+    // Only a register some `globalThis` definition writes can qualify, and
+    // each register's reaching definitions don't depend on the others'.
+    let global_regs: HashSet<u32> = global_defs.iter().map(|d| d.register).collect();
+    let rd = ReachingDefs::analyze_only(cfg, &global_regs);
 
     // Copies map for the registers whose current reaching defs are all `globalThis`.
     let global_copies = |reaching: &BTreeMap<u32, Vec<DefSite>>| -> BTreeMap<u32, Expression> {
@@ -66,8 +69,9 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
         let stmts = std::mem::take(&mut block.statements);
         let mut new_stmts = Vec::with_capacity(stmts.len());
 
+        // Built at block entry, then kept up to date at each definition.
+        let mut copies = global_copies(&reaching);
         for (i, stmt) in stmts.into_iter().enumerate() {
-            let copies = global_copies(&reaching);
             let new_stmt = if copies.is_empty() {
                 stmt
             } else {
@@ -79,20 +83,22 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
                 ..
             } = &new_stmt
             {
-                reaching.insert(
-                    *r,
-                    vec![DefSite {
-                        block: block_id,
-                        stmt_index: i,
-                        register: *r,
-                    }],
-                );
+                let site = DefSite {
+                    block: block_id,
+                    stmt_index: i,
+                    register: *r,
+                };
+                if global_defs.contains(&site) {
+                    copies.insert(*r, Expression::Value(Value::Global));
+                } else {
+                    copies.remove(r);
+                }
+                reaching.insert(*r, vec![site]);
             }
             new_stmts.push(new_stmt);
         }
 
         // Terminator reads see the post-last-statement reaching set.
-        let copies = global_copies(&reaching);
         if let Some(block) = cfg.get_mut(block_id) {
             block.statements = new_stmts;
             if !copies.is_empty() {
