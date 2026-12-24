@@ -191,7 +191,9 @@ pub fn sync_slot_names(
                     moved += r.rename_local(all_ir, l, &fresh);
                 }
                 Identity::Slot(t) => {
-                    moved += r.rename_slots(all_ir, ctx, &[(t, fresh.clone())], params).refs;
+                    moved += r
+                        .rename_slots(all_ir, ctx, &[(t, fresh.clone())], params)
+                        .refs;
                 }
             }
         }
