@@ -744,13 +744,17 @@ impl PipelineContext {
 
     pub(super) fn build_all_inline_bodies(&mut self, file: &BytecodeFile) {
         // Precompute IPA-renamed + cleaned statements once to avoid cloning per rendering pass
+        let tt = crate::pipeline::timing::start("W17/ prepare");
         let mut prepared = self.prepare_render_bodies(file);
+        tt.end();
+        prep_timers::report();
         crate::analysis::closure::stamps::report_identity_mix("at W17 declare");
         log::debug!(
             target: "slots",
             "at W17 declare  locals split from a nested capture: {}",
             NESTED_SPLITS.swap(0, std::sync::atomic::Ordering::Relaxed)
         );
+        let tt = crate::pipeline::timing::start("W17/ shared body variants");
         self.log_shared_shapes(&prepared);
         let variants = self.shared_body_variants(&mut prepared);
         self.variant_origin = variants.origin;
@@ -766,6 +770,7 @@ impl PipelineContext {
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }
+        tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
         // id (`Expression::Function { id }`). A parent's rendered string only
@@ -786,8 +791,15 @@ impl PipelineContext {
 
         // Pass 1: render every function against an empty inline map. Everything
         // produced counts as changed relative to that empty starting point.
+        let tt = crate::pipeline::timing::start("W17/ render pass 1");
         let mut current =
             self.render_prepared_bodies(file, &prepared, &Arc::new(BTreeMap::new()), None);
+        tt.end();
+        let mut t_render = std::time::Duration::ZERO;
+        let mut t_merge = std::time::Duration::ZERO;
+        let mut t_count = std::time::Duration::ZERO;
+        let mut n_passes = 0usize;
+        let mut n_rendered = 0usize;
         let mut changed: Vec<u32> = current.keys().copied().collect();
         let mut holes = count_body_holes(&current);
         log::debug!(
@@ -809,9 +821,14 @@ impl PipelineContext {
                 break;
             }
 
+            let at = std::time::Instant::now();
+            n_passes += 1;
+            n_rendered += dirty.len();
             let shared = Arc::new(std::mem::take(&mut current));
             let updated = self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty));
             current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
+            t_render += at.elapsed();
+            let at = std::time::Instant::now();
 
             changed.clear();
             let mut capped = 0usize;
@@ -837,9 +854,11 @@ impl PipelineContext {
                     "[pipeline] inline bodies: {capped} bodies over the size cap this pass"
                 );
             }
+            t_merge += at.elapsed();
             if changed.is_empty() {
                 break;
             }
+            let at = std::time::Instant::now();
             // Every function referenced by id is embedded as text in its
             // parent, so the size of the map grows with each level of nesting
             // and, where one function is referenced from many sites, with the
@@ -850,10 +869,20 @@ impl PipelineContext {
                 log::debug!(
                     "[pipeline] inline bodies: {bytes} bytes after pass, over budget, stopping"
                 );
+                t_count += at.elapsed();
                 break;
             }
             holes = count_body_holes(&current);
+            t_count += at.elapsed();
         }
+        crate::pipeline::timing::record("W17/ later passes render", t_render);
+        crate::pipeline::timing::record("W17/ later passes compare", t_merge);
+        crate::pipeline::timing::record("W17/ later passes size and holes", t_count);
+        log::debug!(
+            target: "timing",
+            "[timing] W17 later passes: {n_passes} passes, {n_rendered} bodies rendered"
+        );
+        let tt = crate::pipeline::timing::start("W17/ missing bodies");
         log::debug!("[pipeline] inline bodies: {holes} holes after passes");
 
         // Ids referenced from a rendered body but absent from the map (IR gen
@@ -901,6 +930,7 @@ impl PipelineContext {
             }
         }
 
+        tt.end();
         self.inline_bodies = Arc::new(current);
     }
 
@@ -1371,6 +1401,8 @@ impl PipelineContext {
                 // Each prep pass labelled for the identity guard (A3 step 2.0).
                 use crate::ir::identity_guard::stage;
                 let _run = crate::ir::identity_guard::function_run();
+                let mut _mark = prep_timers::Mark::new();
+                _mark.step(0);
                 stage("W17 params");
                 if let Some(param_names) = self.global_analysis.param_names.get(&func_id) {
                     transforms::exports::rename_param_registers_of(
@@ -1380,33 +1412,40 @@ impl PipelineContext {
                     );
                 }
                 self.separate_params_from_captures(func_id, &mut params, &mut body_stmts);
+                _mark.step(1);
                 stage("W17 cleanup");
                 body_stmts = transforms::cleanup_noise(body_stmts);
                 // Drop dead stores of a reused slot (`nativePerformanceNowResult =
                 // __d(...)` repeated for every Metro module): keep the side-effecting
                 // call, discard the useless assignment target. Runs here, on the
                 // final named form, where these stores are consecutive.
+                _mark.step(2);
                 stage("W17 dead stores");
                 body_stmts = transforms::eliminate_dead_stores(body_stmts);
                 // Drop dead argument-setup copies and other unread pure temps,
                 // never a name a nested function still reads.
                 let none = HashSet::new();
                 let keep = captured.get(&func_id).unwrap_or(&none);
+                _mark.step(3);
                 stage("W17 dead temps");
                 body_stmts = transforms::remove_dead_temp_bindings_keeping(body_stmts, keep);
+                _mark.step(4);
                 stage("W17 reserved");
                 transforms::rename_reserved_words(&mut body_stmts);
+                _mark.step(5);
                 stage("W17 sanitized");
                 transforms::make_sanitized_names_distinct(&mut body_stmts);
                 // After the parameter rename, a copy named for the property
                 // `kind` lands on the parameter: `kind = kind.kind`. Split it
                 // before declarations so the fresh name is declared and the
                 // later `kind.voiceState` reads stay on the object.
+                _mark.step(6);
                 stage("W17 switch");
                 body_stmts = transforms::repair_switch_clobbers(body_stmts);
                 // A local stored to or from another variable of its spelling
                 // is named apart, so the store renders (BINDING_MODEL.md §5
                 // step 2).
+                _mark.step(7);
                 stage("W17 same spelling");
                 {
                     let mut outer: HashSet<String> = keep.clone();
@@ -1414,9 +1453,11 @@ impl PipelineContext {
                     transforms::split_same_spelled_locals(&mut body_stmts, &outer);
                 }
                 crate::analysis::closure::stamps::record_identity_mix(&body_stmts);
+                _mark.step(8);
                 stage("W17 declare");
                 self.insert_body_declarations(func_id, &mut body_stmts, &params);
                 self.declare_class_methods(&mut body_stmts);
+                _mark.done();
 
                 (func_id, (params, body_stmts))
             })
@@ -1804,6 +1845,71 @@ fn fill_ancestor_env_slots(
 // Collect the ids of every function referenced by id (`Expression::Function { id }`)
 // anywhere in `stmts`. These are the direct inline-body dependencies of the owning
 // function: it re-renders when one of their rendered bodies changes.
+// W17's preparation steps, timed per step and summed over every body (and
+// thread), for `--log timing=debug`.
+mod prep_timers {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Instant;
+
+    const NAMES: [&str; 9] = [
+        "params",
+        "cleanup",
+        "dead stores",
+        "dead temps",
+        "reserved",
+        "sanitized",
+        "switch",
+        "same spelling",
+        "declare",
+    ];
+    static NANOS: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9];
+
+    pub(super) struct Mark {
+        on: bool,
+        step: Option<usize>,
+        at: Instant,
+    }
+
+    impl Mark {
+        pub(super) fn new() -> Self {
+            Mark {
+                on: crate::pipeline::timing::enabled(),
+                step: None,
+                at: Instant::now(),
+            }
+        }
+
+        pub(super) fn step(&mut self, i: usize) {
+            if !self.on {
+                return;
+            }
+            self.done();
+            self.step = Some(i);
+            self.at = Instant::now();
+        }
+
+        pub(super) fn done(&mut self) {
+            if let Some(prev) = self.step.take() {
+                let ns = self.at.elapsed().as_nanos() as u64;
+                NANOS[prev].fetch_add(ns, Ordering::Relaxed);
+            }
+        }
+    }
+
+    pub(super) fn report() {
+        if !crate::pipeline::timing::enabled() {
+            return;
+        }
+        for (i, name) in NAMES.iter().enumerate() {
+            let ns = NANOS[i].swap(0, Ordering::Relaxed);
+            crate::pipeline::timing::record(
+                &format!("W17/ prepare {name} (summed over threads)"),
+                std::time::Duration::from_nanos(ns),
+            );
+        }
+    }
+}
+
 fn count_body_holes(bodies: &BTreeMap<u32, String>) -> usize {
     bodies
         .values()
