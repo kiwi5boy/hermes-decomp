@@ -71,6 +71,33 @@ fn is_rest_args_slice(callee: &Expression) -> bool {
     )
 }
 
+// `HermesBuiltin.getMethod`, the callee of a call that still passes its
+// receiver slot first (`getMethod(undefined, object, key)`).
+fn is_get_method(callee: &Expression) -> bool {
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    p == "getMethod"
+        && match object.as_ref() {
+            Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => {
+                v == "HermesBuiltin"
+            }
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(h),
+                ..
+            } => {
+                h == "HermesBuiltin" && matches!(object.as_ref(), Expression::Value(Value::Global))
+            }
+            _ => false,
+        }
+}
+
 fn mentions_hermes_internal(e: &Expression) -> bool {
     match e {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => v == "HermesInternal",
@@ -179,7 +206,12 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     // Each binding with the number of its assignments and the value of the
     // first: the object of a member read, or the binding a copy reads, and the
     // value itself.
-    struct Defs(HashMap<Binding, (usize, Option<Expression>, Option<Binding>, Expression)>);
+    // And the bindings assigned more than one value.
+    #[allow(clippy::type_complexity)]
+    struct Defs(
+        HashMap<Binding, (usize, Option<Expression>, Option<Binding>, Expression)>,
+        std::collections::HashSet<Binding>,
+    );
     impl<'a> Visitor<'a> for Defs {
         fn visit_statement(&mut self, s: &'a Statement) {
             match s {
@@ -199,32 +231,51 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
         fn note(&mut self, b: Binding, value: &Expression) {
             let object = match value {
                 Expression::Member { object, .. } => Some(object.as_ref().clone()),
+                // `HermesBuiltin.getMethod(object, key)`, `object[key]` (spec
+                // GetMethod): an iterator's `return`, called on the iterator
+                // when a loop exits early (`method.call(iter)`).
+                Expression::Call { callee, arguments } if is_get_method(callee) => {
+                    arguments.get(1).cloned()
+                }
                 _ => None,
             };
             let copy = match value {
                 Expression::Value(Value::Binding(c)) => Some(c.clone()),
                 _ => None,
             };
-            let e = self.0.entry(b).or_insert((0, object, copy, value.clone()));
-            // The same read stored again (two registers merged into one name)
-            // leaves it holding what it did.
-            if e.0 == 0 || !is_read(value) || &e.3 != value {
-                e.0 += 1;
+            let e = self
+                .0
+                .entry(b.clone())
+                .or_insert((0, object, copy, value.clone()));
+            e.0 += 1;
+            // Assigned the same read every time: it holds what that read
+            // does (`out = globalThis.out` in two arms of a generator's step).
+            if e.3 != *value {
+                self.1.insert(b);
             }
         }
     }
-    let mut defs = Defs(HashMap::new());
+    let mut defs = Defs(HashMap::new(), Default::default());
     for s in stmts.iter() {
         defs.visit_statement(s);
     }
-    // A binding assigned once a member read: `log = globalThis.log` holds what
+    // A binding assigned a member read, the same one each time: `log = globalThis.log` holds what
     // `globalThis.log` does where `push = globalThis.log.push` read it (one
     // register in the bytecode, printed twice).
     let reads: HashMap<Binding, Expression> = defs
         .0
         .iter()
-        .filter(|(_, (n, _, _, v))| *n == 1 && is_read(v))
+        .filter(|(b, (_, _, _, v))| !defs.1.contains(*b) && is_read(v))
         .map(|(b, (_, _, _, v))| (b.clone(), v.clone()))
+        .collect();
+    // Those assigned in one place, the only ones whose read may stand for them:
+    // a step function assigns `out` in one resume and calls on it in the next,
+    // where `globalThis.out` can hold something else by then.
+    let once: std::collections::HashSet<Binding> = defs
+        .0
+        .iter()
+        .filter(|(_, (n, _, _, _))| *n == 1)
+        .map(|(b, _)| b.clone())
         .collect();
     let copies: HashMap<Binding, Binding> = defs
         .0
@@ -292,6 +343,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
         &'m HashMap<Binding, Expression>,
         &'m HashMap<Binding, Binding>,
         &'m HashMap<Binding, Expression>,
+        &'m std::collections::HashSet<Binding>,
     );
     impl MutVisitor for Keep<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
@@ -311,7 +363,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
                 // binding, used nowhere else, is dropped as dead later.
                 if let Expression::Value(Value::Binding(x)) = &arguments[0] {
                     if let (Some(r), Some(o)) = (self.2.get(x), self.0.get(b)) {
-                        if r == o {
+                        if r == o && self.3.contains(x) {
                             arguments[0] = o.clone();
                         }
                     }
@@ -322,7 +374,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
             }
         }
     }
-    let mut keep = Keep(&methods, &copies, &reads);
+    let mut keep = Keep(&methods, &copies, &reads, &once);
     for s in stmts.iter_mut() {
         keep.visit_statement(s);
     }
@@ -581,6 +633,47 @@ mod tests {
             }
             _ => panic!("not a call: {s}"),
         }
+    }
+
+    fn member(object: Expression, name: &str) -> Expression {
+        Expression::member(object, name)
+    }
+
+    // `out` holds `globalThis.out` from either of two arms: the call keeps the
+    // receiver it passes, `out` itself and not the global read again.
+    #[test]
+    fn a_receiver_read_the_same_way_twice_is_kept_as_held() {
+        let read = || member(Expression::Value(Value::Global), "out");
+        let mut stmts = vec![
+            assign("out", read()),
+            assign("push", member(read(), "push")),
+            assign("out", read()),
+            call(var("push"), vec![var("out"), var("x")]),
+        ];
+        strip_hermes_this(&mut stmts);
+        let (callee, args) = parts(&stmts[3]);
+        assert_eq!(callee, member(var("push"), "call"));
+        assert_eq!(args, vec![var("out"), var("x")]);
+    }
+
+    // `method = getMethod(undefined, iter, "return")` is called on `iter`.
+    #[test]
+    fn a_method_from_get_method_keeps_its_receiver() {
+        let get = Expression::Call {
+            callee: Box::new(member(var("HermesBuiltin"), "getMethod")),
+            arguments: vec![
+                Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
+                var("iter"),
+                Expression::Value(Value::Constant(crate::ir::Constant::String(
+                    "return".into(),
+                ))),
+            ],
+        };
+        let mut stmts = vec![assign("m", get), call(var("m"), vec![var("iter")])];
+        strip_hermes_this(&mut stmts);
+        let (callee, args) = parts(&stmts[1]);
+        assert_eq!(callee, member(var("m"), "call"));
+        assert_eq!(args, vec![var("iter")]);
     }
 
     // `#updateTimers(self, a)`: a private method's closure, called with the

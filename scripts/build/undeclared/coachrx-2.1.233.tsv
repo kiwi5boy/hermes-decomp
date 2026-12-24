@@ -156,7 +156,6 @@
 1812	_client	1
 1812	_currentMutation	1
 1812	_currentResult	1
-1813	_QueriesObserver	1
 1813	_client	2
 1813	_lastQueryHashes	1
 1814	_queries	2
@@ -281,7 +280,6 @@
 4256	closure_1_0	3
 4258	closure_1_0	2
 4261	closure_1_0	4
-435	tmp2	1
 4397	obj2	1
 4397	obj3	1
 4397	obj4	1

@@ -59,7 +59,7 @@
 1065	closure_0	1
 1067	closure_0	1
 10682	tmp29	3
-10683	_r	4
+10683	_r	3
 1069	formatted	3
 1070	closure_0	1
 10706	tmp23	3
@@ -357,8 +357,6 @@
 1494	window	12
 14955	closure_4$3	1
 14955	tmp76	2
-14981	arr	2
-14981	obj	1
 14985	r10021	1
 14985	tmp11	3
 15	window	16
@@ -417,12 +415,7 @@
 16045	tmp8	2
 16047	closure_0	1
 16047	tmp5	2
-16061	tmp3	1
-16086	tmp2	1
-16086	tmp3	1
 161	closure_0	1
-16108	tmp2	1
-16108	tmp3	1
 16113	cancelAnimationFrame	2
 16113	requestAnimationFrame	2
 162	closure_0	1
@@ -814,7 +807,6 @@
 4951	window	3
 4990	window	2
 5009	window	12
-5016	tmp	1
 5016	window	1
 505	cancelIdleCallback	1
 505	requestIdleCallback	2
@@ -826,7 +818,6 @@
 5080	closure_1_2	31
 5092	closure_1_8	1
 5110	dependencyMap	1
-5119	tmp	1
 5120	closure_1_4	6
 5142	document	2
 5142	window	4
@@ -949,7 +940,6 @@
 6576	closure_0	1
 6579	r10016	1
 6582	cancelAnimationFrame	1
-6593	tmp2	6
 6598	requestAnimationFrame	3
 6599	cancelAnimationFrame	1
 6599	requestAnimationFrame	1
@@ -1030,8 +1020,6 @@
 7168	closure_1_16	15
 7220	tmp9	5
 7220	window	4
-7239	draft	1
-7239	timestamp	1
 7254	closure_1_9	8
 7254	window	8
 7269	window	2

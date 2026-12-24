@@ -17,3 +17,4 @@ expensify-9.5.14-3	2143	jQuery: mightThrow's c02 (PARENT_CYCLES_PLAN.md §7)
 expensify-9.5.14-3	425	flushValue (B2 exit)
 expensify-9.5.14-3	970	onTTFB (PARENT_CYCLES_PLAN.md)
 expensify-9.5.14-3	989	TTFBThresholds, onTTFB's other module
+discord-350.8	11746	defaultCommandBucketing: a fresh scope stepped over is no effect (PARENT_CYCLES_PLAN.md §8.1)

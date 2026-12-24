@@ -41,6 +41,7 @@ pub(crate) const GENERIC_EXACT_NAMES: &[&str] = &[
     "key",
     "value",
     "merged",
+    "rest",
     "exports",
     "wrapper",
     "require",

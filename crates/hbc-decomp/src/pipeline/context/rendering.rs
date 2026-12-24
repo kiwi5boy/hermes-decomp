@@ -1,6 +1,7 @@
 // Rendering: inline body building and this-usage detection helpers.
 
 mod missing;
+mod self_names;
 
 // Each pass peels one level of nesting. Five was short of the chains in a
 // real bundle. Past the point where `{ ... }` holes stop decreasing, another
@@ -795,6 +796,10 @@ impl PipelineContext {
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }
+        tt.end();
+
+        let tt = crate::pipeline::timing::start("W17/ names hiding a variable");
+        self.unnamed_functions = Arc::new(self.functions_hiding_an_outer_variable(file, &prepared));
         tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
@@ -1626,6 +1631,20 @@ impl PipelineContext {
             .collect()
     }
 
+    // The name a function expression prints with: the bytecode's, when it is an
+    // identifier.
+    fn printed_function_name(&self, file: &BytecodeFile, func_id: u32) -> Option<String> {
+        file.function_headers
+            .get(func_id as usize)
+            .and_then(|h| file.string_at(h.function_name()))
+            .filter(|e| {
+                !e.value.is_empty()
+                    && crate::util::is_valid_identifier(&e.value)
+                    && !crate::constants::is_reserved_word(&e.value)
+            })
+            .map(|e| e.value.clone())
+    }
+
     // Render a single function body to its final source string, using
     // `existing_inline` for any nested function references.
     fn render_one_body(
@@ -1652,7 +1671,8 @@ impl PipelineContext {
             }
             // Render the body with existing inline bodies for nested functions
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
-                .with_inline_bodies(Arc::clone(existing_inline));
+                .with_inline_bodies(Arc::clone(existing_inline))
+                .with_unnamed_functions(Arc::clone(&self.unnamed_functions));
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }
@@ -1688,16 +1708,7 @@ impl PipelineContext {
             // `function` declaration reading `super.x` does not parse.
             let uses_super = stmts_use_super(body_stmts);
             let is_arrow = !is_generator && (!uses_this || uses_super);
-            let func_name = file
-                .function_headers
-                .get(func_id as usize)
-                .and_then(|h| file.string_at(h.function_name()))
-                .filter(|e| {
-                    !e.value.is_empty()
-                        && crate::util::is_valid_identifier(&e.value)
-                        && !crate::constants::is_reserved_word(&e.value)
-                })
-                .map(|e| e.value.clone());
+            let func_name = self.printed_function_name(file, func_id);
 
             let async_prefix = if is_async { "async " } else { "" };
             let gen_star = if is_generator { "*" } else { "" };

@@ -482,7 +482,21 @@ impl WalkState<'_> {
                             self.reg_to_elem.remove(dst);
                         }
                     } else {
-                        // dst overwritten with something unrelated.
+                        // dst overwritten with something unrelated. The
+                        // protocol only resets an element register to
+                        // `undefined` (and computes its done flags, which
+                        // nothing after the pattern reads). Any other value
+                        // in a register read after the pattern is code the
+                        // pattern would drop: an element's default
+                        // (`[a, b = "y2"] = src`), whose `if (b === undefined)`
+                        // test hermesc folds into the protocol's branches.
+                        let undefined = matches!(
+                            value,
+                            Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+                        );
+                        if !undefined && self.used_after.contains(dst) {
+                            self.foreign = true;
+                        }
                         self.reg_to_elem.remove(dst);
                     }
                 }
@@ -629,6 +643,23 @@ mod tests {
             matches!(&out[1], Statement::Assign { target, value } if *target == slot(0) && *value == reg(13)),
             "{out:?}"
         );
+    }
+
+    // `[a, b = "y2"] = src`: the default lands in the element's register
+    // inside the protocol; the pattern would drop it.
+    #[test]
+    fn an_element_default_keeps_the_protocol() {
+        let mut stmts = lowered(false);
+        stmts.insert(
+            5,
+            guarded(vec![set(
+                14,
+                Expression::Value(Value::Constant(crate::ir::Constant::String("y2".into()))),
+            )]),
+        );
+        stmts.push(Statement::Expr(Expression::call(reg(20), vec![reg(14)])));
+        let out = detect_iterator_destructuring(stmts.clone());
+        assert_eq!(out.len(), stmts.len());
     }
 
     // A call in the middle of the protocol would be lost with it.
