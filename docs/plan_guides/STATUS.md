@@ -5,15 +5,15 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-24, `feat/s3` with the builtin calls merged. Open work first; done work at the bottom.
+Last updated 2026-12-24, `feat/s3` at `5b7c4b8` (raw machines merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/discord-raw-machines` | Lifts raw generator machines (35 to 6 on the five bundles); a `try` after another no longer prints inside it | final gate, with the eight rows the user accepted |
+| `wip/lost-conditions` | Conditions that lost their second half: a held ending is copied to a jump from a nested condition (fixture `shared_ending`) | five-bundle comparison, `__DEV__` row in Equinox 2128, gate |
 
-Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
+Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
 ## Order of work
 
@@ -30,7 +30,7 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
-- **Conditions that lose their second half** (first, right after `wip/discord-raw-machines`; it
+- **Conditions that lose their second half** (in flight; it
   probably touches the same structuring code): `typeof rate === "number" && isNaN(rate)` prints
   without the `isNaN` call. The row under "Wrong output" has the cases and counts. Find the
   cause from Sentry's `isValidSampleRate`, add a fixture, then recount.
@@ -44,23 +44,22 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
-- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `33b467c` (builtin calls):
+- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `9b49503` (raw machines):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `a9572dbc8d33`. It lacks six merges that change output: `8522dae`, `713420d`, the name ranks, the small fixes, the parameter names and the builtin calls. `runs/33b467c33f05` has the output with all six.
+- **Snapshot:** `5b7c4b85667e`, current with `feat/s3`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
-  the lists in `scripts/build/undeclared/`, measured at `338cdca`; copies called (B2) are from the snapshot.
-  Raw machines and lost blocks are from `wip/discord-raw-machines`. That branch counts lost blocks
-  more strictly (a block reached again is not lost where the path to it still falls through to it),
-  so most of the fall is the changed count. The old count, on `feat/s3` and on the branch, is in brackets.
+- **Numbers per bundle.** All from the snapshot; ceilings are `scripts/build/output_baseline.tsv`.
+  Lost blocks are counted more strictly since the raw machines merge (a block reached again is not
+  lost where the path to it still falls through to it), so most of the fall is the changed count.
+  The old count, before and after that merge, is in brackets.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,452 (360) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,292 (403) | 36 of 146 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,449 (357) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,279 (396) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 479 (1,553 → 1,527) | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,777 (6,354) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,330 (1,419) | 350 of 757 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,756 (6,342) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,304 (1,394) | 350 of 757 |
 
 ## Process rules
 
@@ -171,6 +170,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Raw generator machines** (`wip/discord-raw-machines`, GENERATOR_LIFT_PLAN.md G3): 35 to 6 on the five
+  bundles; the six are async generators whose `finally` suspends. A lift that loses a path is refused
+  unless `feat/s3` already made it. React's strict-mode warnings (Expensify 122) print again. Wrong
+  variables 17,443 -> 16,808, undeclared 14,838 -> 14,789; eight rows accepted by the user.
 - **Builtin calls taken for the bundle's own** (`wip/builtin-calls`): `Object.defineProperty(...)`,
   `text.split(...)`, `parseInt(...)` no longer link to the one bundle function of that name, nor
   name its parameters. Linked calls 37,302 -> 16,543 on CoachRX 233, 46,612 -> 44,843 on Equinox.
