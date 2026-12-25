@@ -1093,7 +1093,7 @@ impl PipelineContext {
                 transforms::fold_slot_index_fills(&mut body);
                 body = transforms::inline_named_variables_keeping(body, keep);
                 transforms::fold_slot_index_fills(&mut body);
-                body = transforms::remove_dead_temp_bindings_keeping(body, keep);
+                body = transforms::remove_dead_temp_bindings_keeping(body, keep, keep);
                 body = transforms::eliminate_dead_stores(body);
                 let own = crate::analysis::closure::stamps::own_scopes(closure_ctx, fid);
                 body = drop_unread_bookkeeping(body, &own);

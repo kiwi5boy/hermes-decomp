@@ -281,6 +281,7 @@ impl PipelineContext {
             created_functions: std::collections::HashSet::new(),
             captured_by_descendants: BTreeMap::new(),
             outer_used_by_descendants: BTreeMap::new(),
+            outer_read_below: BTreeMap::new(),
             // A cached context was built without an artifact: `build_cached`
             // never reads or writes the cache when one is set.
             cascade_names: BTreeMap::new(),
@@ -296,6 +297,7 @@ impl PipelineContext {
         ctx.ancestor_env_slots = ctx.precompute_ancestor_env_slot_names();
         ctx.captured_by_descendants = ctx.compute_captured_by_descendants();
         ctx.outer_used_by_descendants = ctx.compute_outer_used_by_descendants();
+        ctx.outer_read_below = ctx.compute_outer_read_below();
         ctx
     }
 
@@ -458,6 +460,7 @@ mod tests {
             created_functions: std::collections::HashSet::new(),
             captured_by_descendants: BTreeMap::new(),
             outer_used_by_descendants: BTreeMap::new(),
+            outer_read_below: BTreeMap::new(),
             // A cached context was built without an artifact: `build_cached`
             // never reads or writes the cache when one is set.
             cascade_names: BTreeMap::new(),

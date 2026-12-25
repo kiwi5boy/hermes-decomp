@@ -62,8 +62,8 @@ pub use inline::{
     simplify_arguments_copy, strip_hermes_this, written_first_vars, NestedWrites,
 };
 pub use inline::{
-    names_used_by_descendants, names_used_by_descendants_in, outer_names_used_by_descendants,
-    renamed_reserved,
+    names_used_by_descendants, names_used_by_descendants_in, outer_names_read_below,
+    outer_names_used_by_descendants, renamed_reserved,
 };
 pub use inline::{
     note_class_method_stores, separate_own_slots_from_captures, separate_same_spelled_slot_stores,
