@@ -1005,7 +1005,13 @@ fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]
             let shared = read_past(ctx.cfg, &from, &copied)?;
             let mut tree = tree;
             fresh_registers(ctx, &mut tree, &shared);
-            let dear = held_further_out(ctx, block_id) && super::labels::dear(ctx.cfg, &copied);
+            let dear = held_further_out(ctx, block_id)
+                && (super::labels::dear(ctx.cfg, &copied)
+                    || (!ctx.label_at.is_empty()
+                        && copied
+                            .iter()
+                            .filter_map(|b| ctx.cfg.get(*b))
+                            .any(|b| super::labels::stores(&b.statements))));
             Some((tree, dear))
         });
     if let Some((tree, dear)) = copy {
