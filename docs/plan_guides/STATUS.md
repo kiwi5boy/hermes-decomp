@@ -33,6 +33,16 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 3. **B4:** placement, evaluation order, TDZ.
 4. **BINDING_MODEL.md §5 step 5:** A4a's shadow allocator, before deciding on A4b–A4e.
 
+Queued beside these, after the branches in flight are merged:
+
+- **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
+  change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
+  apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
+  (1) how many of the 8,299 modules can be given a package with confidence from the list, its
+  order and the dependency arrays, checked on a read sample; (2) how many of those modules can
+  then be recognised in CoachRX 2.1.233, whose own `modules.json` is empty. Then decide whether
+  to build it.
+
 ## Gate state
 
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `713420d`:
