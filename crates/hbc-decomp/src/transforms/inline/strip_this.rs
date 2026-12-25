@@ -407,7 +407,7 @@ fn strip_this_in_stmt(stmt: &mut Statement) {
             strip_this_in_expr(value);
         }
         Statement::Let { value, .. } => strip_this_in_expr(value),
-        Statement::Expr(e) => strip_this_in_expr(e),
+        Statement::Expr(e) | Statement::Delete { target: e, .. } => strip_this_in_expr(e),
         Statement::Return(Some(e)) | Statement::Throw(e) => strip_this_in_expr(e),
         Statement::If {
             condition,
@@ -490,7 +490,7 @@ fn strip_this_in_target(target: &mut AssignTarget) {
 // A computed key holds calls like any other expression: `items[Math.floor(x)]`
 // printed as `items[Math.floor(Math, x)]`, a different index.
 fn strip_this_in_key(key: &mut PropertyKey) {
-    if let PropertyKey::Computed(e) = key {
+    if let Some(e) = key.computed_mut() {
         strip_this_in_expr(e);
     }
 }

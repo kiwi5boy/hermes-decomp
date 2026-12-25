@@ -39,7 +39,7 @@ pub fn simplify_expr(expr: Expression) -> Expression {
             optional,
         } => Expression::Member {
             object: Box::new(simplify_expr(*object)),
-            property,
+            property: property.map_computed(simplify_expr),
             optional,
         },
         Expression::Array { elements } => Expression::Array {
@@ -49,7 +49,7 @@ pub fn simplify_expr(expr: Expression) -> Expression {
             properties: properties
                 .into_iter()
                 .map(|p| crate::ir::ObjectProperty {
-                    key: p.key,
+                    key: p.key.map_computed(simplify_expr),
                     value: simplify_expr(p.value),
                 })
                 .collect(),

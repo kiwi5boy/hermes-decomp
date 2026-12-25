@@ -247,7 +247,14 @@ fn rename_reserved_in_expr(expr: &mut Expression) {
                 rename_reserved_in_expr(a);
             }
         }
-        Expression::Member { object, .. } => rename_reserved_in_expr(object),
+        Expression::Member {
+            object, property, ..
+        } => {
+            rename_reserved_in_expr(object);
+            if let Some(k) = property.computed_mut() {
+                rename_reserved_in_expr(k);
+            }
+        }
         Expression::Conditional {
             condition,
             then_expr,
@@ -264,6 +271,9 @@ fn rename_reserved_in_expr(expr: &mut Expression) {
         }
         Expression::Object { properties } => {
             for p in properties {
+                if let Some(k) = p.key.computed_mut() {
+                    rename_reserved_in_expr(k);
+                }
                 rename_reserved_in_expr(&mut p.value);
             }
         }

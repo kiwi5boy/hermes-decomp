@@ -29,6 +29,15 @@ impl Codegen {
         )
     }
 
+    // The key of a literal's property. A computed one is code: the IR's own printer
+    // shows a call in it in its Hermes form (`[s.split.call(":")]`).
+    fn format_key(&self, key: &crate::ir::PropertyKey) -> String {
+        match key.computed() {
+            Some(e) => format!("[{}]", self.generate_expr(e)),
+            None => crate::ir::expr::display::format_key(key),
+        }
+    }
+
     pub(super) fn format_property(&self, prop: &crate::ir::ObjectProperty) -> String {
         use crate::ir::{Expression, PropertyKey, Value};
 
@@ -55,7 +64,7 @@ impl Codegen {
             .as_deref()
             .is_some_and(|home| super::proto_literal::is_method_of(self, &prop.value, home))
         {
-            let key = crate::ir::expr::display::format_key(&prop.key);
+            let key = self.format_key(&prop.key);
             let rendered = self.generate_expr(&prop.value);
             if let Some(method) = super::stmt_gen::method_from_function_text(&rendered, &key) {
                 return method;
@@ -100,7 +109,7 @@ impl Codegen {
                         // and the key must not be lost.
                         return format!(
                             "{}: {}",
-                            crate::ir::expr::display::format_key(&prop.key),
+                            self.format_key(&prop.key),
                             self.generate_expr(&prop.value)
                         );
                     };
@@ -111,7 +120,7 @@ impl Codegen {
 
         format!(
             "{}: {}",
-            crate::ir::expr::display::format_key(&prop.key),
+            self.format_key(&prop.key),
             self.generate_expr(&prop.value)
         )
     }

@@ -436,6 +436,7 @@ fn resolve_expr(expr: Expression, info: &Resolver) -> Expression {
             properties: properties
                 .into_iter()
                 .map(|mut p| {
+                    p.key = resolve_property(p.key, info);
                     p.value = resolve_expr(p.value, info);
                     p
                 })

@@ -911,7 +911,9 @@ fn is_quiet(e: &Expression) -> bool {
     match e {
         Expression::Value(v) => !matches!(v, Value::This | Value::Arguments | Value::NewTarget),
         Expression::Function { .. } => true,
-        Expression::Member { object, .. } => is_quiet(object),
+        Expression::Member {
+            object, property, ..
+        } => is_quiet(object) && property.computed().is_none_or(is_quiet),
         // An object or array literal of quiet parts only builds a value
         // (Discord's dispatch helper is passed `{ type: "GUILD_UNAVAILABLE",
         // guildId: guild.id }` at 158 of its copies). A spread runs an

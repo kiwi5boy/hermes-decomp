@@ -577,3 +577,30 @@ fn a_store_does_not_move_above_a_call_that_sees_the_object() {
     let out = fold::fold_prop_assignments(stmts(blind));
     assert_eq!(out.len(), 2, "{out:?}");
 }
+
+// `o = {}; o[k] = a; o.x = b`: `x` is added after `k`, so it stays a store.
+#[test]
+fn a_store_does_not_move_above_a_computed_one() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let stmts = vec![
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("o".into())),
+            value: Expression::Object { properties: vec![] },
+        },
+        Statement::Assign {
+            target: AssignTarget::Index {
+                object: var("o"),
+                key: var("k"),
+            },
+            value: var("a"),
+        },
+        Statement::Assign {
+            target: AssignTarget::Member {
+                object: var("o"),
+                property: "x".into(),
+            },
+            value: var("b"),
+        },
+    ];
+    assert_eq!(fold::fold_prop_assignments(stmts.clone()), stmts);
+}

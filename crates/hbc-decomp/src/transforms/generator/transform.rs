@@ -249,7 +249,7 @@ fn transform_expr(expr: Expression, is_async: bool) -> Expression {
             optional,
         } => Expression::Member {
             object: Box::new(transform_expr(*object, is_async)),
-            property,
+            property: property.map_computed(|k| transform_expr(k, is_async)),
             optional,
         },
         Expression::New { callee, arguments } => Expression::New {
@@ -269,7 +269,7 @@ fn transform_expr(expr: Expression, is_async: bool) -> Expression {
             properties: properties
                 .into_iter()
                 .map(|p| crate::ir::ObjectProperty {
-                    key: p.key,
+                    key: p.key.map_computed(|k| transform_expr(k, is_async)),
                     value: transform_expr(p.value, is_async),
                 })
                 .collect(),

@@ -2302,14 +2302,18 @@ fn expr_uses_this(expr: &crate::ir::Expression) -> bool {
         Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
             expr_uses_this(callee) || arguments.iter().any(expr_uses_this)
         }
-        Expression::Member { object, .. } => expr_uses_this(object),
+        Expression::Member {
+            object, property, ..
+        } => expr_uses_this(object) || property.computed().is_some_and(expr_uses_this),
         Expression::Conditional {
             condition,
             then_expr,
             else_expr,
         } => expr_uses_this(condition) || expr_uses_this(then_expr) || expr_uses_this(else_expr),
         Expression::Array { elements } => elements.iter().flatten().any(expr_uses_this),
-        Expression::Object { properties } => properties.iter().any(|p| expr_uses_this(&p.value)),
+        Expression::Object { properties } => properties
+            .iter()
+            .any(|p| p.key.computed().is_some_and(expr_uses_this) || expr_uses_this(&p.value)),
         Expression::Assignment { target, value } => {
             let mut hit = false;
             crate::ir::for_each_target_expression(target, &mut |e| hit |= expr_uses_this(e));

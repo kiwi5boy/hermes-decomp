@@ -498,3 +498,29 @@ fn an_outer_literal_does_not_read_an_inner_one_above_its_definition() {
     }
     assert!(format!("{stmts:?}").contains("enter"), "{stmts:?}");
 }
+
+// `obj = {}; k = E.UP; obj[k] = 1`: folded, `{ [k]: 1 }` read `k` above the line
+// that sets it.
+#[test]
+fn a_literal_does_not_read_a_key_above_its_definition() {
+    let reg = |r| Expression::Value(Value::Binding(Binding::Register(r)));
+    let set = |r, value| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Register(r)),
+        value,
+    };
+    let stmts = vec![
+        set(1, Expression::Object { properties: vec![] }),
+        set(2, themes("UP")),
+        Statement::Assign {
+            target: AssignTarget::Index {
+                object: reg(1),
+                key: reg(2),
+            },
+            value: null(),
+        },
+        Statement::Return(Some(reg(1))),
+    ];
+    let mut folded = stmts.clone();
+    transform_object_literals(&mut folded);
+    assert_eq!(folded, stmts);
+}

@@ -60,20 +60,26 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
                         Some(p) => p,
                         None => break,
                     };
+                    // `o[k] = v` reads its key as well as its value.
+                    let reads = |r: u32| {
+                        expr_uses_register(&prop.value, r)
+                            || prop
+                                .key
+                                .computed()
+                                .is_some_and(|k| expr_uses_register(k, r))
+                    };
                     if value_uses_any_reg(&prop.value, &multi_assigned)
-                        || set_between
-                            .iter()
-                            .any(|r| expr_uses_register(&prop.value, *r))
+                        || prop
+                            .key
+                            .computed()
+                            .is_some_and(|k| value_uses_any_reg(k, &multi_assigned))
+                        || set_between.iter().any(|r| reads(*r))
                     {
                         // Value references a re-assigned register: unsafe to fold.
                         properties.pop();
                         break;
                     }
-                    read_early.extend(
-                        exempt_between
-                            .iter()
-                            .filter(|r| expr_uses_register(&prop.value, **r)),
-                    );
+                    read_early.extend(exempt_between.iter().filter(|r| reads(**r)));
                     consumed_indices.push(j);
                 } else if is_reg_used(stmt, obj_reg) || is_reg_assigned(stmt, obj_reg) {
                     // Block boundary
@@ -330,9 +336,12 @@ fn value_uses_any_reg(expr: &Expression, regs: &HashSet<u32>) -> bool {
             value_uses_any_reg(callee, regs)
                 || arguments.iter().any(|a| value_uses_any_reg(a, regs))
         }
-        Expression::Object { properties } => properties
-            .iter()
-            .any(|p| value_uses_any_reg(&p.value, regs)),
+        Expression::Object { properties } => properties.iter().any(|p| {
+            p.key
+                .computed()
+                .is_some_and(|k| value_uses_any_reg(k, regs))
+                || value_uses_any_reg(&p.value, regs)
+        }),
         Expression::Array { elements } => elements
             .iter()
             .flatten()

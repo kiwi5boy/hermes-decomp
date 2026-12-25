@@ -13,6 +13,31 @@ pub enum PropertyKey {
     Index(i64),
 }
 
+impl PropertyKey {
+    // The expression of a computed key, `x[expr]` or `{ [expr]: v }`: code like any
+    // other, so a pass that walks an expression has to walk it too.
+    pub fn computed(&self) -> Option<&Expression> {
+        match self {
+            PropertyKey::Computed(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    pub fn computed_mut(&mut self) -> Option<&mut Expression> {
+        match self {
+            PropertyKey::Computed(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    pub fn map_computed(self, f: impl FnOnce(Expression) -> Expression) -> Self {
+        match self {
+            PropertyKey::Computed(e) => PropertyKey::Computed(Box::new(f(*e))),
+            other => other,
+        }
+    }
+}
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

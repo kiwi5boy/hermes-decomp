@@ -255,8 +255,13 @@ fn subst_jsx_props_in_expr_inner(
         | Expression::Yield { value: operand, .. } => {
             subst_jsx_props_in_expr_inner(operand, objects, expanding)
         }
-        Expression::Member { object, .. } => {
-            subst_jsx_props_in_expr_inner(object, objects, expanding)
+        Expression::Member {
+            object, property, ..
+        } => {
+            subst_jsx_props_in_expr_inner(object, objects, expanding);
+            if let Some(k) = property.computed_mut() {
+                subst_jsx_props_in_expr_inner(k, objects, expanding);
+            }
         }
         Expression::Conditional {
             condition,
@@ -274,6 +279,9 @@ fn subst_jsx_props_in_expr_inner(
         }
         Expression::Object { properties } => {
             for p in properties {
+                if let Some(k) = p.key.computed_mut() {
+                    subst_jsx_props_in_expr_inner(k, objects, expanding);
+                }
                 subst_jsx_props_in_expr_inner(&mut p.value, objects, expanding);
             }
         }
