@@ -40,6 +40,17 @@ fn escape_js_string(s: &str) -> String {
     out
 }
 
+// Whether `f.apply(receiver, list)` is `f(...list)`: no receiver at all, or the
+// object the method is read off.
+pub fn apply_needs_no_receiver(f: &Expression, receiver: &Expression) -> bool {
+    use crate::ir::{Constant, Value};
+    match (f, receiver) {
+        (_, Expression::Value(Value::Constant(Constant::Undefined))) => true,
+        (Expression::Member { object, .. }, r) => **object == *r,
+        _ => false,
+    }
+}
+
 // The `#field` name behind a computed key, when the key is just that name. Any
 // other computed expression keeps bracket syntax.
 // The private name a property key spells, if it is one.
@@ -345,7 +356,9 @@ pub fn format_expr(expr: &Expression) -> String {
             {
                 if method == "apply" && arguments.len() >= 3 {
                     let args_str = format_expr(&arguments[arguments.len() - 1]);
-                    if args_str == "arguments" {
+                    if args_str == "arguments"
+                        && apply_needs_no_receiver(object, &arguments[arguments.len() - 2])
+                    {
                         return format!("{}(...arguments)", format_expr(object));
                     }
                 }
@@ -771,5 +784,18 @@ mod tests {
             optional: false,
         };
         assert_eq!(format!("{expr}"), "obj[\"@wry/context:Slot\"]");
+    }
+
+    #[test]
+    fn apply_with_a_receiver_keeps_it() {
+        use crate::ir::{Constant, Value};
+        let var =
+            |n: &str| Expression::Value(Value::Binding(crate::ir::Binding::Variable(n.into())));
+        let undefined = Expression::Value(Value::Constant(Constant::Undefined));
+        assert!(apply_needs_no_receiver(&var("f"), &undefined));
+        assert!(!apply_needs_no_receiver(&var("f"), &var("s")));
+        let read = Expression::member(var("o"), "m");
+        assert!(apply_needs_no_receiver(&read, &var("o")));
+        assert!(!apply_needs_no_receiver(&read, &var("s")));
     }
 }
