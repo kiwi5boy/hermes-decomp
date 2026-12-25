@@ -22,9 +22,10 @@ pub(super) fn remove_dead_assignments(
 
 struct Reads<'a> {
     captured: &'a HashSet<String>,
-    // Names whose first store is their only one of `undefined`, outside any
-    // loop: what they hold before it too, so it is dead whatever reads them.
-    unset: &'a HashSet<String>,
+    // Variables whose first store is their only one of `undefined`, outside any
+    // loop: what they hold before it too, so it is dead whatever reads them. By
+    // variable, not name: sibling blocks each start a slot of one spelling.
+    unset: &'a HashSet<Which>,
 }
 
 // What reads a name when a statement throws.
@@ -84,8 +85,8 @@ impl Thrown {
 
 #[derive(Default)]
 struct FirstStores {
-    seen: HashSet<String>,
-    unset: HashSet<String>,
+    seen: HashSet<Which>,
+    unset: HashSet<Which>,
     in_loop: bool,
 }
 
@@ -96,12 +97,13 @@ impl<'a> crate::ir::Visitor<'a> for FirstStores {
             value,
         } = s
         {
-            let first = self.seen.insert(n.name.clone());
+            let which = which(n);
+            let first = self.seen.insert(which.clone());
             if is_undefined(value) {
                 if first && !self.in_loop {
-                    self.unset.insert(n.name.clone());
+                    self.unset.insert(which);
                 } else {
-                    self.unset.remove(&n.name);
+                    self.unset.remove(&which);
                 }
             }
         }
@@ -117,6 +119,19 @@ impl<'a> crate::ir::Visitor<'a> for FirstStores {
         self.walk_statement(s);
         self.in_loop = was;
     }
+}
+
+// The variable: its identity, or its name when it carries none.
+type Which = (Option<crate::ir::Identity>, String);
+
+fn which(v: &crate::ir::Var) -> Which {
+    let id = v.identity();
+    let name = if id.is_none() {
+        v.name.clone()
+    } else {
+        String::new()
+    };
+    (id, name)
 }
 
 fn is_undefined(e: &Expression) -> bool {
@@ -160,8 +175,8 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
                 let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n))
                     && !matches!(target, AssignTarget::Binding(Binding::Variable(v)) if v.is_register_only());
-                let held =
-                    is_undefined(value) && matches!(&key, Key::Var(n) if cx.unset.contains(n));
+                let held = is_undefined(value)
+                    && matches!(target, AssignTarget::Binding(Binding::Variable(v)) if cx.unset.contains(&which(v)));
                 let seen = !held && (captured || thrown.reads(&key));
                 if overwritten_before_read(&stmts[..=end], i + 1, &key, seen) {
                     dead[i] = true;
@@ -619,6 +634,32 @@ mod tests {
         let captured = HashSet::from(["done".to_string()]);
         assert_eq!(remove_dead_assignments(stmts(), &captured).len(), 3);
         assert_eq!(remove_dead_assignments(stmts(), &HashSet::new()).len(), 2);
+    }
+
+    // Two blocks each start a `v` of their own at `undefined`: both stores are
+    // what the variable holds already, though they share a name.
+    #[test]
+    fn the_first_undefined_store_is_counted_per_variable() {
+        let slot = |owner: u32, value: Expression| {
+            let mut v = crate::ir::Var::from("v");
+            v.slot = Some(crate::ir::SlotRef { owner, slot: 0 });
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            }
+        };
+        let block = |owner: u32| {
+            vec![
+                slot(owner, Expression::constant(Constant::Undefined)),
+                Statement::Expr(call("show")),
+                slot(owner, flag(true)),
+            ]
+        };
+        let stmts = vec![Statement::Block(block(1)), Statement::Block(block(2))];
+        let captured = HashSet::from(["v".to_string()]);
+        for b in remove_dead_assignments(stmts, &captured) {
+            assert!(matches!(&b, Statement::Block(b) if b.len() == 2), "{b:?}");
+        }
     }
 
     // The same name on a register: `show` reads the slot, another variable.
