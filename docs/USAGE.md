@@ -89,6 +89,12 @@ Delete the `.hdcache` or pass `--no-cache` to force a rebuild. A build with `--c
 never reads or writes the cache, in the CLI or through the library: the key could see only
 the artifact's path, so an edited proposal would hit a stale entry.
 
+To keep caches out of the input's folder (a read-only one, say), pass `--cache-dir <dir>` to
+any command, or set `HERMES_DECOMP_CACHE_DIR`, which the MCP server reads too; the flag wins.
+The folder is made if missing. An entry there is `<input name>-<hash of its full path>.hdcache`,
+so bundles that share a file name keep one each, and several processes may use the folder at
+once. A moved input gets a new entry; the old one stays until you delete it.
+
 ### Explore / analyze
 
 ```bash

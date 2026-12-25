@@ -69,6 +69,9 @@ fn init_logging(spec: Option<&str>) {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     init_logging(cli.log.as_deref());
+    if let Some(dir) = cli.cache_dir {
+        hbc_decomp::set_cache_dir(dir);
+    }
     // Give Rayon workers a large stack up front: decompilation recurses deeply
     // and the default stack overflows on big bundles (e.g. `decompile
     // --resolve-closures` on a multi-MB Metro bundle).

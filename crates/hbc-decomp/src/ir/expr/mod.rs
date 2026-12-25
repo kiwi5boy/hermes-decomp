@@ -172,7 +172,9 @@ impl Expression {
             Expression::Binary { left, right, .. } => {
                 left.has_side_effects() || right.has_side_effects()
             }
-            Expression::Unary { operand, .. } => operand.has_side_effects(),
+            Expression::Unary { op, operand } => {
+                *op == UnaryOp::Delete || operand.has_side_effects()
+            }
             Expression::Member {
                 object, property, ..
             } => {

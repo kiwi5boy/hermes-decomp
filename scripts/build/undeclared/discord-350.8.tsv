@@ -181,7 +181,6 @@
 12091	tmp4	2
 12091	tmp5	2
 12110	tmp34	3
-12139	tmp	1
 12152	tmp4	2
 12152	tmp5	2
 12167	HermesBuiltin	1
@@ -824,7 +823,6 @@
 5218	window	1
 5219	window	2
 524	self	6
-5247	tmp	1
 5279	tmp5	1
 5294	window	6
 5301	tmp	1
@@ -853,7 +851,6 @@
 5745	items3	1
 5749	location	11
 5749	window	1
-5752	tmp	1
 5757	window	3
 587	closure_1_6	1
 5930	window	1
@@ -1112,7 +1109,6 @@
 786	tmp6	1
 786	tmp7	1
 786	tmp9	1
-7900	tmp	1
 7964	tmp4	2
 7999	window	1
 8002	items	2

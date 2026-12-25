@@ -101,6 +101,8 @@ pub enum UnaryOp {
     Not,
     TypeOf,
     Void,
+    // `delete a.b` whose result is read; unread, it is `Statement::Delete`.
+    Delete,
 }
 
 impl UnaryOp {
@@ -112,6 +114,7 @@ impl UnaryOp {
             UnaryOp::Not => "!",
             UnaryOp::TypeOf => "typeof ",
             UnaryOp::Void => "void ",
+            UnaryOp::Delete => "delete ",
         }
     }
 }
