@@ -102,9 +102,9 @@ fn use_follows_without_interference(
                 | Statement::Expr(_)
                 | Statement::Return(_)
                 | Statement::Throw(_) => true,
-                Statement::If { condition, .. } | Statement::While { condition, .. } => {
-                    expr_uses_register(condition, reg)
-                }
+                // Not a loop's condition, which would read the property again
+                // each time round.
+                Statement::If { condition, .. } => expr_uses_register(condition, reg),
                 Statement::Switch { discriminant, .. } => expr_uses_register(discriminant, reg),
                 _ => false,
             };
@@ -184,6 +184,24 @@ mod tests {
         } else {
             panic!("Expected return with member chain, got: {:?}", result[0]);
         }
+    }
+
+    #[test]
+    fn a_value_read_in_a_template_is_inlined_there() {
+        // r0 = obj.a; return `${r0}/`;
+        let obj = Expression::Value(Value::Binding(Binding::Variable("obj".into())));
+        let read = Expression::member(obj, "a");
+        let text = |e: Expression| {
+            Statement::Return(Some(Expression::TemplateLiteral {
+                quasis: vec![String::new(), "/".into()],
+                expressions: vec![e],
+            }))
+        };
+        let result = optimize_chain_access(vec![
+            Statement::assign_reg(0, read.clone()),
+            text(Expression::Value(Value::Binding(Binding::Register(0)))),
+        ]);
+        assert_eq!(result, vec![text(read)]);
     }
 
     #[test]

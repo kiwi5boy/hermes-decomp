@@ -31,6 +31,15 @@ pub fn inline_chains_in_stmt(stmt: Statement, to_inline: &BTreeMap<u32, Expressi
                 .map(|s| inline_chains_in_stmt(s, to_inline))
                 .collect(),
         },
+        Statement::Switch {
+            discriminant,
+            cases,
+            default,
+        } => Statement::Switch {
+            discriminant: inline_in_expr(discriminant, to_inline),
+            cases,
+            default,
+        },
         other => other,
     }
 }
@@ -140,6 +149,36 @@ fn inline_in_expr(expr: Expression, to_inline: &BTreeMap<u32, Expression>) -> Ex
             value: Box::new(inline_in_expr(*value, to_inline)),
             delegate,
         },
-        other => other,
+        Expression::TemplateLiteral {
+            quasis,
+            expressions,
+        } => Expression::TemplateLiteral {
+            quasis,
+            expressions: expressions
+                .into_iter()
+                .map(|e| inline_in_expr(e, to_inline))
+                .collect(),
+        },
+        Expression::JSXElement {
+            tag,
+            attributes,
+            children,
+        } => Expression::JSXElement {
+            tag: Box::new(inline_in_expr(*tag, to_inline)),
+            attributes: attributes
+                .into_iter()
+                .map(|(name, e)| (name, inline_in_expr(e, to_inline)))
+                .collect(),
+            children: children
+                .into_iter()
+                .map(|e| inline_in_expr(e, to_inline))
+                .collect(),
+        },
+        // Every kind that holds an expression is above: the definition of what is
+        // inlined goes, so a read left behind would have none.
+        e @ (Expression::Value(_)
+        | Expression::Function { .. }
+        | Expression::RegExp { .. }
+        | Expression::Unknown { .. }) => e,
     }
 }

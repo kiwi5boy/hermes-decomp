@@ -19,6 +19,19 @@ pub use named::fold_named_spreads;
 //   -> f(...a)            (thisArg undefined)
 //   -> f.apply(thisArg, args)  (otherwise)
 pub fn transform_spread_rest(stmts: &mut Vec<Statement>) {
+    use crate::ir::MutVisitor;
+    // Every list, inner ones first: an array filled inside a branch is one too.
+    struct Lists;
+    impl MutVisitor for Lists {
+        fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
+            self.walk_statement_list(stmts);
+            transform_list(stmts);
+        }
+    }
+    Lists.visit_statement_list(stmts);
+}
+
+fn transform_list(stmts: &mut Vec<Statement>) {
     fold_array_spreads(stmts);
     apply::reconstruct_apply(stmts);
 
@@ -78,6 +91,7 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
 
         let mut elements: Vec<Option<Expression>> = existing_elements(&stmts[i]);
         let mut remove: Vec<usize> = Vec::new();
+        let mut copies: Vec<usize> = Vec::new();
         let mut saw_spread = false;
         // Registers the stepped-over statements assign.
         let mut set_between: std::collections::HashSet<u32> = std::collections::HashSet::new();
@@ -102,8 +116,11 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
                 elements.push(Some(val));
                 remove.push(j);
             } else if let Some(dst) = alias_copy(&stmts[j], &aliases) {
+                // Call-frame setup, or the variable a branch leaves the array in
+                // (`if (a) { t = […x]; v = t } … v`): the copy stays, and goes as
+                // dead where nothing reads it.
                 aliases.insert(dst);
-                remove.push(j);
+                copies.push(j);
             } else if let Some(dst) = skippable_setup(&stmts[j], &aliases) {
                 // Unrelated pure call-frame setup, leave it (becomes dead). An
                 // element that reads what it overwrites was taken before it.
@@ -140,9 +157,15 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
                 };
                 match remove.last() {
                     Some(&last) if uses_later => {
-                        stmts[last] = literal;
+                        // The copies above the literal move below it.
+                        let above = copies.iter().copied().filter(|&c| c < last);
+                        let moved: Vec<Statement> =
+                            above.clone().map(|c| stmts[c].clone()).collect();
                         remove.pop();
-                        remove.insert(0, i);
+                        remove.push(i);
+                        remove.extend(above);
+                        remove.sort_unstable();
+                        stmts.splice(last..=last, std::iter::once(literal).chain(moved));
                     }
                     _ => stmts[i] = literal,
                 }
@@ -549,6 +572,47 @@ mod tests {
         transform_spread_rest(&mut stmts);
         assert_eq!(stmts.len(), 2, "{stmts:?}");
         assert_eq!(stmts[1], put(reg(5), reg(8)));
+    }
+
+    // The literal reads r7 inside a spread, and is filled inside a branch.
+    #[test]
+    fn a_source_made_after_the_empty_array_comes_before_the_literal() {
+        let made = Statement::assign_reg(7, Expression::Array { elements: vec![] });
+        let mut then_body = spread();
+        then_body.push(made.clone());
+        then_body.push(Statement::assign_reg(2, call_spread(7, reg(1))));
+        let mut stmts = vec![Statement::If {
+            condition: reg(5),
+            then_body,
+            else_body: vec![],
+        }];
+        transform_spread_rest(&mut stmts);
+        let Statement::If { then_body, .. } = &stmts[0] else {
+            panic!("{stmts:?}");
+        };
+        assert_eq!(then_body.len(), 2, "{then_body:?}");
+        assert_eq!(then_body[0], made);
+    }
+
+    // if (r5) { r0 = [...r9]; r6 = r0 } return r6
+    #[test]
+    fn a_copy_of_the_array_read_after_the_branch_stays() {
+        let mut then_body = spread();
+        let copy = Statement::assign_reg(6, reg(0));
+        then_body.push(copy.clone());
+        let mut stmts = vec![
+            Statement::If {
+                condition: reg(5),
+                then_body,
+                else_body: vec![],
+            },
+            Statement::Return(Some(reg(6))),
+        ];
+        transform_spread_rest(&mut stmts);
+        let Statement::If { then_body, .. } = &stmts[0] else {
+            panic!("{stmts:?}");
+        };
+        assert_eq!(then_body.last(), Some(&copy), "{then_body:?}");
     }
 
     // r7 = f(); r0[r1] = r7: the call stops the fold, and the store needs r1.
