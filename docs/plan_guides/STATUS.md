@@ -11,7 +11,7 @@ Last updated 2026-12-24, `feat/s3` with the builtin calls merged. Open work firs
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/discord-raw-machines` | Lifts raw generator machines (35 to 6 on the five bundles); a `try` after another no longer prints inside it | review of the wrong-variable and undeclared rows the gate reports; none is accepted |
+| `wip/discord-raw-machines` | Lifts raw generator machines (35 to 6 on the five bundles); a `try` after another no longer prints inside it | review; the gate at `b18ac90` fails only on CoachRX 233's `4816 fn` (a relabelled row), and the large bundles report 5 more wrong-variable and 2 undeclared rows. None is accepted |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
 
