@@ -1,6 +1,6 @@
 mod conversion;
 mod exceptions;
-mod labels;
+pub(crate) mod labels;
 mod loops;
 mod recovery;
 
@@ -144,6 +144,8 @@ pub(crate) struct RecoveryCtx<'a> {
     pub labels: Vec<(BlockId, usize)>,
     // The jumps printed as nothing.
     pub lost: Vec<LostWay>,
+    // The held endings copied at a price (`labels::dear`).
+    pub copies: Vec<BlockId>,
 }
 
 // A jump to `block` that had no structured form.

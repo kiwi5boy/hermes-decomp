@@ -244,7 +244,21 @@ impl Codegen {
                 else_body,
             } => self.generate_if(condition, then_body, else_body),
             Statement::While { condition, body } => self.generate_while(condition, body),
-            Statement::DoWhile { body, condition } => self.generate_do_while(body, condition),
+            Statement::DoWhile { body, condition } => {
+                let Some((label, body)) = super::labelled_block(stmt) else {
+                    return self.generate_do_while(body, condition);
+                };
+                // A label no `break` names any more is noise.
+                let label = if super::stmt_jumps_to_label(stmt, label) {
+                    format!("{label}: ")
+                } else {
+                    String::new()
+                };
+                self.indent_level += 1;
+                let body = self.generate_statements(body);
+                self.indent_level -= 1;
+                format!("{indent}{label}{{\n{body}{indent}}}\n")
+            }
             Statement::For {
                 init,
                 condition,

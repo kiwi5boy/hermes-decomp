@@ -5,9 +5,16 @@ use crate::ir::{map_nested_bodies, AssignTarget, Binding, Expression, Statement}
 use inlining::inline_chains_in_stmt;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
-use usage::{count_register_defs, count_register_uses, is_chain_candidate};
+use usage::{count_register_defs, count_register_uses, is_chain_candidate, read_after_their_body};
 
 pub fn optimize_chain_access(stmts: Vec<Statement>) -> Vec<Statement> {
+    let read_later = read_after_their_body(&stmts);
+    optimize_body(stmts, &read_later)
+}
+
+// `read_later` comes from the whole function: a value set in a nested body and read
+// after it has a use the body does not show.
+fn optimize_body(stmts: Vec<Statement>, read_later: &HashSet<u32>) -> Vec<Statement> {
     let mut use_count: BTreeMap<u32, usize> = BTreeMap::new();
     let mut def_map: BTreeMap<u32, (usize, Expression)> = BTreeMap::new();
     // Count ALL register definitions, INCLUDING those nested inside branch/loop
@@ -37,6 +44,7 @@ pub fn optimize_chain_access(stmts: Vec<Statement>) -> Vec<Statement> {
 
     for (reg, (idx, expr)) in &def_map {
         if use_count.get(reg).copied().unwrap_or(0) == 1
+            && !read_later.contains(reg)
             && def_count.get(reg).copied().unwrap_or(0) == 1
             && use_follows_without_interference(&stmts, *idx, *reg, expr)
         {
@@ -62,7 +70,10 @@ pub fn optimize_chain_access(stmts: Vec<Statement>) -> Vec<Statement> {
         result.push(new_stmt);
     }
 
-    result.into_iter().map(process_nested_chains).collect()
+    result
+        .into_iter()
+        .map(|stmt| map_nested_bodies(stmt, |body| optimize_body(body, read_later)))
+        .collect()
 }
 
 // A property read moves to its use only if nothing between the two can
@@ -113,10 +124,6 @@ fn use_follows_without_interference(
         }
     }
     false
-}
-
-fn process_nested_chains(stmt: Statement) -> Statement {
-    map_nested_bodies(stmt, optimize_chain_access)
 }
 
 #[cfg(test)]
@@ -177,6 +184,77 @@ mod tests {
         } else {
             panic!("Expected return with member chain, got: {:?}", result[0]);
         }
+    }
+
+    #[test]
+    fn a_value_read_after_the_body_that_sets_it_is_kept() {
+        // if (c) { r1 = obj.a; if (r1) {} } return r1;
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let r1 = || Expression::Value(Value::Binding(Binding::Register(1)));
+        let inner = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(1)),
+                value: Expression::Member {
+                    object: Box::new(var("obj")),
+                    property: PropertyKey::Ident("a".to_string()),
+                    optional: false,
+                },
+            },
+            Statement::If {
+                condition: r1(),
+                then_body: vec![],
+                else_body: vec![],
+            },
+        ];
+        let result = optimize_chain_access(vec![
+            Statement::If {
+                condition: var("c"),
+                then_body: inner,
+                else_body: vec![],
+            },
+            Statement::Return(Some(r1())),
+        ]);
+        let Statement::If { then_body, .. } = &result[0] else {
+            panic!("{result:?}");
+        };
+        assert_eq!(then_body.len(), 2);
+    }
+
+    #[test]
+    fn copies_that_each_read_their_own_value_are_inlined() {
+        // if (c) { r1 = obj.a; if (r1) {} } else { r1 = obj.a; if (r1) {} }
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let copy = || {
+            vec![
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(1)),
+                    value: Expression::Member {
+                        object: Box::new(var("obj")),
+                        property: PropertyKey::Ident("a".to_string()),
+                        optional: false,
+                    },
+                },
+                Statement::If {
+                    condition: Expression::Value(Value::Binding(Binding::Register(1))),
+                    then_body: vec![],
+                    else_body: vec![],
+                },
+            ]
+        };
+        let result = optimize_chain_access(vec![Statement::If {
+            condition: var("c"),
+            then_body: copy(),
+            else_body: copy(),
+        }]);
+        let Statement::If {
+            then_body,
+            else_body,
+            ..
+        } = &result[0]
+        else {
+            panic!("{result:?}");
+        };
+        assert_eq!((then_body.len(), else_body.len()), (1, 1));
     }
 
     #[test]

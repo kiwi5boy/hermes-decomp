@@ -589,17 +589,22 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>, Vec<super::LostWay>) {
             label_at,
             labels: Vec::new(),
             lost: Vec::new(),
+            copies: Vec::new(),
         };
         let root = recover_structure(&mut ctx, cfg.entry, &[]);
-        (root, ctx.lost)
+        super::labels::Reading {
+            root,
+            lost: ctx.lost,
+            copies: ctx.copies,
+        }
     };
-    let (mut root, mut ways) = attempt(BTreeMap::new());
-    if !raw_machine && !ways.is_empty() {
-        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &ways, attempt) {
-            (root, ways) = better;
+    let mut read = attempt(BTreeMap::new());
+    if !raw_machine && !(read.lost.is_empty() && read.copies.is_empty()) {
+        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &read, attempt) {
+            read = better;
         }
     }
-    (root, loops, ways)
+    (read.root, loops, read.lost)
 }
 
 // A `return` or `throw` tail (a block, or a straight run of jumps ending in
@@ -964,16 +969,22 @@ fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]
     if let Some(way) = super::labels::jump(ctx, block_id, falls_into(ctx, block_id, loop_stack)) {
         return way;
     }
-    let copy = reemit_exit(ctx, block_id, loop_stack).or_else(|| {
-        let mut copied = HashSet::new();
-        let tree = reemit_branches(ctx, block_id, loop_stack, &mut 16, &mut copied)?;
-        let from: Vec<BlockId> = copied.iter().copied().collect();
-        let shared = read_past(ctx.cfg, &from, &copied)?;
-        let mut tree = tree;
-        fresh_registers(ctx, &mut tree, &shared);
-        Some(tree)
-    });
-    if let Some(tree) = copy {
+    let copy = reemit_exit(ctx, block_id, loop_stack)
+        .map(|t| (t, false))
+        .or_else(|| {
+            let mut copied = HashSet::new();
+            let tree = reemit_branches(ctx, block_id, loop_stack, &mut 16, &mut copied)?;
+            let from: Vec<BlockId> = copied.iter().copied().collect();
+            let shared = read_past(ctx.cfg, &from, &copied)?;
+            let mut tree = tree;
+            fresh_registers(ctx, &mut tree, &shared);
+            let dear = held_further_out(ctx, block_id) && super::labels::dear(ctx.cfg, &copied);
+            Some((tree, dear))
+        });
+    if let Some((tree, dear)) = copy {
+        if dear {
+            ctx.copies.push(block_id);
+        }
         return tree;
     }
     // Reached again with no structured form: whatever this block does is lost

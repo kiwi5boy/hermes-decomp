@@ -9,7 +9,7 @@
 //     label0: { if (a) { if (b) break label0; return c; } }
 //     ending();
 //
-// In the IR the block is a loop that runs once, `do { ... } while (false)` with the
+// In the IR the block is a loop that runs once, `do { ... } while (!"label0")` with the
 // label of a loop, so every pass treats its `break`s and its label as it does a
 // loop's; codegen prints the block. It takes a place on the loop stack, which gives
 // a `break` or `continue` of a loop around it a label too.
@@ -17,7 +17,10 @@
 use super::recovery::recover_structure;
 use super::{LostWay, RecoveryCtx, Structure};
 use crate::analysis::loops::LoopInfo;
-use crate::ir::{BlockId, Constant, Expression, Statement, Terminator, Value, CFG};
+use crate::ir::{
+    AssignTarget, Binding, BlockId, Constant, Expression, Statement, Terminator, UnaryOp, Value,
+    CFG,
+};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // The jump to `b`, if a labelled block is open for it.
@@ -73,13 +76,27 @@ pub(super) fn wrap(
     ctx.labels.pop();
     ctx.visited.remove(&ending);
     let label = format!("label{place}");
-    let mut body = body;
+    // What the block does before it branches needs no label around it. A for-in's keys
+    // stay by the test of them, where its recogniser looks.
+    let keys = matches!(
+        ctx.cfg.get(at).map(|b| &b.terminator),
+        Some(Terminator::Branch { condition, .. }) if super::loops::tests_undefined(condition)
+    );
+    let (before, mut body) = match body {
+        Structure::Sequence(mut parts)
+            if !keys && matches!(parts.first(), Some(Structure::Block(id, _)) if *id == at) =>
+        {
+            let before = parts.remove(0);
+            (Some(before), Structure::Sequence(parts))
+        }
+        body => (None, body),
+    };
     let block = if jumps_to(&body, &label) {
         Structure::Label(
-            label,
+            label.clone(),
             Box::new(Structure::DoWhile {
                 body: Box::new(body),
-                condition: Expression::Value(Value::Constant(Constant::Bool(false))),
+                condition: runs_once(&label),
             }),
         )
     } else {
@@ -90,7 +107,35 @@ pub(super) fn wrap(
         }
         body
     };
-    Structure::Sequence(vec![block, recover_structure(ctx, ending, loop_stack)])
+    let after = recover_structure(ctx, ending, loop_stack);
+    Structure::Sequence(before.into_iter().chain([block, after]).collect())
+}
+
+// The condition of a labelled block's loop: false, and the label with it, for the
+// passes that move statements about and leave the label's comment behind.
+fn runs_once(label: &str) -> Expression {
+    Expression::unary(
+        UnaryOp::Not,
+        Expression::Value(Value::Constant(Constant::String(label.into()))),
+    )
+}
+
+// The label and the body of a labelled block.
+pub(crate) fn labelled_block(stmt: &Statement) -> Option<(&str, &[Statement])> {
+    let Statement::DoWhile { body, condition } = stmt else {
+        return None;
+    };
+    let Expression::Unary {
+        op: UnaryOp::Not,
+        operand,
+    } = condition
+    else {
+        return None;
+    };
+    match operand.as_ref() {
+        Expression::Value(Value::Constant(Constant::String(label))) => Some((label, body)),
+        _ => None,
+    }
 }
 
 fn jumps_to(tree: &Structure, label: &str) -> bool {
@@ -147,21 +192,57 @@ fn unlabel(tree: &mut Structure, label: &str, breaks: bool) {
     }
 }
 
+// One reading of a function.
+pub(super) struct Reading {
+    pub root: Structure,
+    pub lost: Vec<LostWay>,
+    // The endings held for later that were copied to a jump and had better not be.
+    pub copies: Vec<BlockId>,
+}
+
+impl Reading {
+    fn cost(&self) -> (usize, usize) {
+        (self.lost.len(), self.copies.len())
+    }
+}
+
+// Whether a held ending is copied at a price: a long one, or one that stores
+// variables a closure reads. A second store of those leaves a module's exports and
+// its declarations with two places.
+pub(super) fn dear(cfg: &CFG, copied: &HashSet<BlockId>) -> bool {
+    let mut count = 0;
+    copied.iter().filter_map(|b| cfg.get(*b)).any(|b| {
+        count += b.statements.len();
+        count > 24
+            || b.statements.iter().any(|s| {
+                matches!(
+                    s,
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::ClosureVar { .. }),
+                        ..
+                    }
+                )
+            })
+    })
+}
+
 // Reads the function again with the lost endings labelled, until nothing is lost
 // or labelling more does not help. None where no reading loses less than the first.
 pub(super) fn print_the_rest(
     cfg: &CFG,
     loops: &[LoopInfo],
-    first: &[LostWay],
-    attempt: impl Fn(BTreeMap<BlockId, Vec<BlockId>>) -> (Structure, Vec<LostWay>),
-) -> Option<(Structure, Vec<LostWay>)> {
+    first: &Reading,
+    attempt: impl Fn(BTreeMap<BlockId, Vec<BlockId>>) -> Reading,
+) -> Option<Reading> {
     let order = Order::new(cfg);
     let mut endings: BTreeSet<BlockId> = BTreeSet::new();
-    let mut best: Option<(Structure, Vec<LostWay>)> = None;
-    let mut ways = first.to_vec();
+    let mut best: Option<Reading> = None;
+    let mut ways = first.lost.clone();
+    let mut copies = first.copies.clone();
     for _ in 0..6 {
         let known = endings.len();
         endings.extend(ways.iter().map(|w| w.block));
+        endings.extend(copies.iter().copied());
         if endings.len() == known {
             break;
         }
@@ -176,16 +257,17 @@ pub(super) fn print_the_rest(
             bs.sort_by_key(|b| std::cmp::Reverse(order.number[b]));
         }
         let read = attempt(label_at);
-        ways = read.1.clone();
-        if read.1.len() < best.as_ref().map_or(first.len(), |b| b.1.len()) {
+        ways = read.lost.clone();
+        copies = read.copies.clone();
+        if read.cost() < best.as_ref().unwrap_or(first).cost() {
             best = Some(read);
         }
-        if ways.is_empty() {
+        if ways.is_empty() && copies.is_empty() {
             break;
         }
     }
     if log::log_enabled!(target: "structure_label", log::Level::Trace) {
-        for w in best.as_ref().map_or(first, |b| &b.1) {
+        for w in &best.as_ref().unwrap_or(first).lost {
             log::trace!(
                 target: "structure_label",
                 "{}: {} idom {:?} place {:?} header {} [{}]",
@@ -328,6 +410,14 @@ impl Order {
     // Where the labelled block before `ending` starts: at its immediate dominator,
     // or at the outermost `try` around that which the ending is not in.
     fn place(&self, cfg: &CFG, loops: &[LoopInfo], ending: BlockId) -> Option<BlockId> {
+        // A `catch` is where throws go, not jumps.
+        if cfg
+            .exception_handlers
+            .iter()
+            .any(|h| h.catch_block == ending)
+        {
+            return None;
+        }
         let mut at = *self.idom.get(&ending)?;
         for _ in 0..=cfg.exception_handlers.len() {
             let out = cfg.exception_handlers.iter().find(|h| {

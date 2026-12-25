@@ -5,7 +5,7 @@ use crate::ir::{BlockId, Expression, Terminator};
 
 // A test against `undefined` is the done check of for-of and for-in, which have
 // recognisers of their own that read the hoisted form, a `return` inside or not.
-fn tests_undefined(condition: &Expression) -> bool {
+pub(super) fn tests_undefined(condition: &Expression) -> bool {
     let is_undefined = |e: &Expression| {
         matches!(
             e,

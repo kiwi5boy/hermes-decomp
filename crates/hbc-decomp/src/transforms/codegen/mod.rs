@@ -184,6 +184,8 @@ pub(super) fn replace_whole_word(text: &str, old: &str, new_val: &str) -> String
     result
 }
 
+use crate::analysis::structure::labels::labelled_block;
+
 // What a function whose body could not be rendered prints as. It parses as
 // an empty body, keeps the function id, and stays searchable.
 // Whether a statement contains `break label` or `continue label`.
@@ -209,19 +211,6 @@ pub const BODY_HOLE: &str = "/* body not rendered";
 
 pub fn body_hole(id: u32) -> String {
     format!("{{ {BODY_HOLE}: F{id} */ }}")
-}
-
-// A labelled block, which the IR spells as a loop that runs once
-// (`analysis/structure/labels.rs`).
-fn labelled_block(stmt: &Statement) -> Option<&[Statement]> {
-    use crate::ir::{Constant, Expression, Value};
-    match stmt {
-        Statement::DoWhile {
-            body,
-            condition: Expression::Value(Value::Constant(Constant::Bool(false))),
-        } => Some(body),
-        _ => None,
-    }
 }
 
 // `label0:` as the structure recovery spells a loop label, and nothing else.
@@ -449,21 +438,7 @@ impl Codegen {
                 ) {
                     // A label no `break`/`continue` names is noise: 5 654 of
                     // them for 14 labelled jumps on the reference bundle.
-                    let named = stmt_jumps_to_label(stmt, &label);
-                    if let Some(body) = labelled_block(stmt) {
-                        let indent = self.current_indent();
-                        let label = if named {
-                            format!("{label}: ")
-                        } else {
-                            String::new()
-                        };
-                        output.push_str(&format!("{indent}{label}{{\n"));
-                        self.indent_level += 1;
-                        output.push_str(&self.generate_statements(body));
-                        self.indent_level -= 1;
-                        output.push_str(&format!("{indent}}}\n"));
-                        continue;
-                    }
+                    let named = labelled_block(stmt).is_none() && stmt_jumps_to_label(stmt, &label);
                     if named {
                         output.push_str(&format!("{}{label}:\n", self.current_indent()));
                     }
