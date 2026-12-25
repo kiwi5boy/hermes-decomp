@@ -200,3 +200,27 @@ fn one_callers_word_does_not_reach_another_caller() {
     assert_eq!(first(&helper(vec!["span", "filter", "span"])[0]), None);
     assert_eq!(first(&helper(vec!["span", "span"])[0]), Some("span"));
 }
+
+// The same, where the call says the word: `useQueryClient(p)` is given a query
+// client by all its callers. `getRootSpan(p)` returns the root span.
+#[test]
+fn one_callers_word_goes_up_where_the_called_name_has_it() {
+    let caller_of = |callee: &'static str, passed: &str| {
+        let names = names_of(vec![
+            ("useQuery", vec![call(callee, vec![param(0)])]),
+            (callee, vec![]),
+            ("other", vec![call(callee, vec![var(passed)])]),
+        ]);
+        first(&names[0]).map(str::to_string)
+    };
+    assert_eq!(
+        caller_of("useQueryClient", "queryClient").as_deref(),
+        Some("queryClient")
+    );
+    assert_eq!(
+        caller_of("useQueryClient", "client2").as_deref(),
+        Some("client")
+    );
+    assert_eq!(caller_of("getRootSpan", "rootSpan"), None);
+    assert_eq!(caller_of("useQueryClient", "options"), None);
+}

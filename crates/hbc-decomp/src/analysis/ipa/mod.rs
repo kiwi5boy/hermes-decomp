@@ -1,5 +1,6 @@
 mod arg_hints;
 mod body_hints;
+mod callee_words;
 mod error_string_hints;
 mod graph;
 mod hints_tables;
@@ -127,12 +128,12 @@ pub fn run_ipa(
     }
 
     // Index links by src and dst for faster lookup
-    let mut links_by_src: BTreeMap<u32, Vec<structs::ParamLink>> = BTreeMap::new();
-    let mut links_by_dst: BTreeMap<u32, Vec<structs::ParamLink>> = BTreeMap::new();
+    let mut links_by_src: BTreeMap<u32, Vec<&structs::ParamLink>> = BTreeMap::new();
+    let mut links_by_dst: BTreeMap<u32, Vec<&structs::ParamLink>> = BTreeMap::new();
 
     for link in &analysis.param_links {
-        links_by_src.entry(link.src_func).or_default().push(*link);
-        links_by_dst.entry(link.dst_func).or_default().push(*link);
+        links_by_src.entry(link.src_func).or_default().push(link);
+        links_by_dst.entry(link.dst_func).or_default().push(link);
     }
 
     let post_order = analysis.graph.compute_post_order();
@@ -154,6 +155,20 @@ pub fn run_ipa(
             &mut linked,
         );
     }
+
+    // Pass 3: what stayed below for want of support, where the call itself gives it.
+    name_callers(
+        &mut names,
+        &analysis.param_links,
+        &mut linked,
+        |hint, link| {
+            let name = callee_words::confirmed_by(link.callee.as_deref()?, &hint.name)?;
+            Some(ParamHint {
+                name: name.to_string(),
+                ..hint.clone()
+            })
+        },
+    );
 
     // Pass 4: type-name fallback for params no name ever reached. Dedupe within
     // each function (two `str` params would be `function(str, str)`, a syntax
@@ -278,7 +293,7 @@ pub fn run_ipa(
 fn spread_over_links(
     names: &mut BTreeMap<u32, HintSite>,
     param_links: &[structs::ParamLink],
-    [links_by_src, links_by_dst]: [&BTreeMap<u32, Vec<structs::ParamLink>>; 2],
+    [links_by_src, links_by_dst]: [&BTreeMap<u32, Vec<&structs::ParamLink>>; 2],
     [top_order, post_order]: [&[u32]; 2],
     weakest: ParamSource,
     linked: &mut HashSet<(u32, usize)>,
@@ -392,6 +407,51 @@ fn spread_over_links(
 
         if !changes {
             break;
+        }
+    }
+}
+
+// Name the still unnamed parameters passed to a named one, with what `supported`
+// makes of its name. Runs after `spread_over_links`, so it takes no place that
+// better evidence fills. Of two such names the stronger source wins, then the
+// first call.
+fn name_callers(
+    names: &mut BTreeMap<u32, HintSite>,
+    param_links: &[structs::ParamLink],
+    linked: &mut HashSet<(u32, usize)>,
+    supported: impl Fn(&ParamHint, &structs::ParamLink) -> Option<ParamHint>,
+) {
+    let at = |names: &BTreeMap<u32, HintSite>, func: u32, idx: u32| {
+        names.get(&func)?.get(idx as usize)?.clone()
+    };
+    for _ in 0..MAX_PARAM_LINK_ITERATIONS {
+        let mut found: BTreeMap<(u32, usize), ParamHint> = BTreeMap::new();
+        for link in param_links {
+            let idx = link.src_param as usize;
+            if idx >= MAX_PARAM_SLOTS || at(names, link.src_func, link.src_param).is_some() {
+                continue;
+            }
+            let Some(hint) = at(names, link.dst_func, link.dst_param) else {
+                continue;
+            };
+            let Some(hint) = supported(&hint, link) else {
+                continue;
+            };
+            let place = found.entry((link.src_func, idx)).or_insert(hint.clone());
+            if hint.source > place.source {
+                *place = hint;
+            }
+        }
+        if found.is_empty() {
+            break;
+        }
+        for ((func, idx), hint) in found {
+            let entry = names.entry(func).or_default();
+            if entry.len() <= idx {
+                entry.resize(idx + 1, None);
+            }
+            entry[idx] = Some(hint);
+            linked.insert((func, idx));
         }
     }
 }

@@ -4,12 +4,16 @@ use std::collections::HashSet;
 // A link between two function parameters, used for cross-function name propagation.
 // When function A passes its parameter `src_param` to function B's parameter `dst_param`,
 // the name inferred for one can propagate to the other.
-#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ParamLink {
     pub src_func: u32,
     pub src_param: u32,
     pub dst_func: u32,
     pub dst_param: u32,
+    // The name the call goes by, where it can say what it is given
+    // (`callee_words`).
+    #[serde(skip)]
+    pub callee: Option<String>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

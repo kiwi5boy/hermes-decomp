@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::super::callee_words::called_name;
 use super::super::inference::collect_param_names_from_expr;
 use super::super::rank::{HintSite, ParamHint, ParamSource};
 use super::super::resolution::{extract_name_from_callee, resolve_callee, FunctionNameIndex};
@@ -190,6 +191,7 @@ impl<'a> crate::ir::Visitor<'a> for IpaVisitor<'a> {
                                 src_param: src_idx,
                                 dst_func: id,
                                 dst_param: arg_idx as u32,
+                                callee: called_name(callee).map(str::to_string),
                             });
                         }
                     }
@@ -314,6 +316,8 @@ impl IpaVisitor<'_> {
                     src_param: src_idx,
                     dst_func: id,
                     dst_param: arg_idx as u32,
+                    // A class names what it makes, not what it is given.
+                    callee: None,
                 });
             }
         }
