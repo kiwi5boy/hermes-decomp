@@ -490,6 +490,11 @@ one place, each with where it is planned.
   *`for...of` in a machine.* A register copy in the loop header kept the step out of the loop, and the iterator close in
   an environment slot printed as an unguarded `it.return()`, which an array iterator lacks. `machine_for_of`.
 
+  *Block slots.* An environment built on the scope above its function keeps its stores, and its `let` goes where every
+  reader of that slot sees it (`machine_block_slot`). Only for a name that is one variable in the function: where two
+  share a spelling the output stays as it was, since a name can't say which of the two is read, and a slot stored only
+  in loops gets no `let` above them. The wrong-variable check found all three (Discord 6283, Expensify 122 and 2471).
+
   *`--function`* does not see who creates a machine, so an awaited one (CoachRX 2.1.233 F46701) stays raw in that mode.
 
   *A `try` in a `finally`* was nested in the `try` it follows where its catch restores state 0, and a throw out of it
