@@ -1152,10 +1152,7 @@ impl PipelineContext {
         let blocks = self.blocks_above(func_id, scopes);
         let mut of_blocks: HashMap<String, crate::ir::SlotRef> = HashMap::new();
         if !blocks.is_empty() {
-            // Only a name that is one slot here, and not one stored in loops
-            // alone: such a block has a fresh environment each time round, and
-            // a `let` above the loop would share one between its closures.
-            let in_loops = transforms::assigned_only_in_loops(stmts);
+            // Only a name that is one slot here.
             of_blocks.extend(
                 transforms::one_slot_names(stmts)
                     .into_iter()
@@ -1163,14 +1160,25 @@ impl PipelineContext {
                     .filter(|(n, slot)| {
                         blocks.contains(&slot.owner)
                             && !outer.contains(n)
-                            && !in_loops.contains(n)
                             && crate::util::is_valid_identifier(n)
                     }),
             );
         }
         // A closure's read counts for the slot it reads, not for any of its
         // name: two blocks with a slot of one name have a binding each.
-        let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &of_blocks);
+        let mut read_by = self.own_slots_read_below(func_id, stmts, &own_used, &of_blocks);
+        if !of_blocks.is_empty() {
+            let fresh = fresh_each_round(stmts, &read_by);
+            of_blocks.retain(|n, _| {
+                let keep = !fresh.contains(n);
+                if !keep {
+                    read_by.values_mut().for_each(|read| {
+                        read.remove(n);
+                    });
+                }
+                keep
+            });
+        }
         own_used.extend(of_blocks.into_keys());
         transforms::insert_declarations_with_slots(
             stmts, params, &extra, &outer, &own_slots, &own_used, &read_by,
@@ -1935,12 +1943,39 @@ impl PipelineContext {
     }
 }
 
+// The names stored in loops alone and read by no closure made outside them
+// (`read_by`: what each closure `stmts` creates reads). A block with such a slot
+// has a fresh environment each time round, and a `let` above the loop would
+// share one between its closures. Read by a closure made after the loop
+// (lodash's `flow`, its `wrapper`), it is one variable the loop fills, and
+// needs that `let`.
+fn fresh_each_round(
+    stmts: &[Statement],
+    read_by: &HashMap<u32, HashSet<String>>,
+) -> HashSet<String> {
+    let mut fresh = transforms::assigned_only_in_loops(stmts);
+    if !fresh.is_empty() {
+        for read in closures_created_in(stmts, false)
+            .iter()
+            .filter_map(|id| read_by.get(id))
+        {
+            fresh.retain(|n| !read.contains(n));
+        }
+    }
+    fresh
+}
+
 // The ids of the closures `stmts` create, nested ones included. A class's
 // methods are closures too, but the walker does not visit them (moment's
 // `hooks.locales()` reads the `keys` slot).
 fn closures_created(stmts: &[Statement]) -> Vec<u32> {
+    closures_created_in(stmts, true)
+}
+
+// The same; without `loops`, only the ones no loop of `stmts` creates.
+fn closures_created_in(stmts: &[Statement], loops: bool) -> Vec<u32> {
     use crate::ir::{Expression, Visitor};
-    struct Ids(Vec<u32>);
+    struct Ids(Vec<u32>, bool);
     impl<'a> Visitor<'a> for Ids {
         fn visit_expression(&mut self, e: &'a Expression) {
             if let Expression::Function { id, .. } = e {
@@ -1954,10 +1989,20 @@ fn closures_created(stmts: &[Statement]) -> Vec<u32> {
                     self.visit_expression(&m.value);
                 }
             }
-            self.walk_statement(s);
+            let is_loop = matches!(
+                s,
+                Statement::While { .. }
+                    | Statement::DoWhile { .. }
+                    | Statement::For { .. }
+                    | Statement::ForIn { .. }
+                    | Statement::ForOf { .. }
+            );
+            if self.1 || !is_loop {
+                self.walk_statement(s);
+            }
         }
     }
-    let mut ids = Ids(Vec::new());
+    let mut ids = Ids(Vec::new(), loops);
     for s in stmts {
         ids.visit_statement(s);
     }
@@ -2776,4 +2821,53 @@ fn written_in_loops(stmts: &[Statement]) -> HashSet<String> {
         w.visit_statement(s);
     }
     w.out
+}
+
+#[cfg(test)]
+mod loop_slot_tests {
+    use super::fresh_each_round;
+    use crate::ir::{
+        AssignTarget, Binding, Constant, Expression, FunctionId, Statement, Value, Var,
+    };
+    use std::collections::{HashMap, HashSet};
+
+    fn store(name: &str, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(Var::from(name))),
+            value,
+        }
+    }
+
+    fn closure(id: u32) -> Expression {
+        Expression::Function {
+            id: FunctionId(id),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        }
+    }
+
+    fn a_loop(body: Vec<Statement>) -> Statement {
+        Statement::While {
+            condition: Expression::Value(Value::Constant(Constant::Bool(true))),
+            body,
+        }
+    }
+
+    // `while (…) { slot = 1; f = () => slot }` has a slot per round; with
+    // `return () => slot` after the loop, all rounds fill one variable.
+    #[test]
+    fn a_loop_slot_is_shared_only_when_read_after_the_loop() {
+        let one = || Expression::Value(Value::Constant(Constant::Integer(1)));
+        let read_by = HashMap::from([(7, HashSet::from(["slot".to_string()]))]);
+        let inside = [a_loop(vec![store("slot", one()), store("f", closure(7))])];
+        assert!(fresh_each_round(&inside, &read_by).contains("slot"));
+        let after = [
+            a_loop(vec![store("slot", one())]),
+            Statement::Return(Some(closure(7))),
+        ];
+        assert!(!fresh_each_round(&after, &read_by).contains("slot"));
+    }
 }
