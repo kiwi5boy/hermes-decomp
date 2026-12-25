@@ -590,8 +590,29 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>, Vec<super::LostWay>) {
             labels: Vec::new(),
             lost: Vec::new(),
             copies: Vec::new(),
+            unreached: HashSet::new(),
         };
-        let root = recover_structure(&mut ctx, cfg.entry, &[]);
+        let mut root = recover_structure(&mut ctx, cfg.entry, &[]);
+        if !ctx.label_at.is_empty() {
+            super::labels::drop_unreached(&mut root, &mut ctx.unreached);
+            // A block printed nowhere else is lost, wherever the jumps to it went.
+            let mut printed = HashSet::new();
+            root.blocks(&mut printed);
+            let mut gone: Vec<BlockId> = ctx.unreached.difference(&printed).copied().collect();
+            gone.sort_unstable();
+            for block in gone {
+                if cfg.get(block).is_some_and(|b| !b.statements.is_empty())
+                    && !ctx.lost.iter().any(|w| w.block == block)
+                {
+                    ctx.lost.push(super::LostWay {
+                        block,
+                        code: true,
+                        why: "printed where nothing reaches it".into(),
+                        emitted: true,
+                    });
+                }
+            }
+        }
         super::labels::Reading {
             root,
             lost: ctx.lost,

@@ -75,6 +75,8 @@ pub(super) fn wrap(
     ctx.falls_to.pop();
     ctx.labels.pop();
     ctx.visited.remove(&ending);
+    let mut body = body;
+    drop_unreached(&mut body, &mut ctx.unreached);
     let label = format!("label{place}");
     // What the block does before it branches needs no label around it. What the test
     // reads stays by the test, and so do a for-in's keys, where the passes that fold
@@ -167,6 +169,64 @@ pub(crate) fn labelled_block(stmt: &Statement) -> Option<(&str, &[Statement])> {
     match operand.as_ref() {
         Expression::Value(Value::Constant(Constant::String(label))) => Some((label, body)),
         _ => None,
+    }
+}
+
+// Drops what follows a jump and so never runs, noting the blocks dropped. Answers
+// whether the end of `tree` can be reached.
+pub(super) fn drop_unreached(tree: &mut Structure, dropped: &mut HashSet<BlockId>) -> bool {
+    match tree {
+        Structure::Break(_) | Structure::Continue(_) | Structure::Return(_) => false,
+        Structure::Block(_, stmts) => !matches!(
+            stmts.last(),
+            Some(
+                Statement::Return(_)
+                    | Statement::Throw(_)
+                    | Statement::Break(_)
+                    | Statement::Continue(_)
+            )
+        ),
+        Structure::Sequence(items) => {
+            let end = items.iter_mut().position(|i| !drop_unreached(i, dropped));
+            if let Some(end) = end {
+                items.drain(end + 1..).for_each(|i| i.blocks(dropped));
+            }
+            end.is_none()
+        }
+        Structure::If { then_, else_, .. } => {
+            let then_ = drop_unreached(then_, dropped);
+            drop_unreached(else_, dropped) || then_
+        }
+        Structure::Label(label, inner) => {
+            let once = match inner.as_mut() {
+                Structure::DoWhile { body, condition } if *condition == runs_once(label) => {
+                    Some(drop_unreached(body, dropped) || jumps_to(body, label))
+                }
+                _ => None,
+            };
+            once.unwrap_or_else(|| drop_unreached(inner, dropped))
+        }
+        Structure::While { body, .. }
+        | Structure::DoWhile { body, .. }
+        | Structure::For { body, .. } => {
+            drop_unreached(body, dropped);
+            true
+        }
+        Structure::Switch { cases, default, .. } => {
+            for (_, c) in cases.iter_mut() {
+                drop_unreached(c, dropped);
+            }
+            drop_unreached(default, dropped);
+            true
+        }
+        Structure::TryCatch {
+            try_body,
+            catch_body,
+            ..
+        } => {
+            let try_ = drop_unreached(try_body, dropped);
+            drop_unreached(catch_body, dropped) || try_
+        }
     }
 }
 

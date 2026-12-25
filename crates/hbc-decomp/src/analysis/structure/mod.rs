@@ -144,6 +144,8 @@ pub(crate) struct RecoveryCtx<'a> {
     pub labels: Vec<(BlockId, usize)>,
     // The jumps printed as nothing.
     pub lost: Vec<LostWay>,
+    // The blocks dropped where nothing reaches them (`labels::drop_unreached`).
+    pub unreached: HashSet<BlockId>,
     // The held endings copied at a price (`labels::dear`).
     pub copies: Vec<BlockId>,
 }
