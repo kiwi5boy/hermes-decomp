@@ -31,6 +31,7 @@ pub fn emit_hasm_function(
             show_labels: true,
             resolve_strings: true,
             enable_color: false,
+            show_literals: false,
         },
     )?;
     let Some(handlers) = file.exception_handlers.get(&function_id) else {
