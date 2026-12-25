@@ -219,7 +219,6 @@
 7084	obj	local<-capture	8
 7093	obj	local<-capture	1
 7160	items	local<-capture	1
-7184	enabled2	local<-local	2
 7238	obj	local<-capture	9
 7313	self	local<-slot	2
 7367	str2	local<-local	2
