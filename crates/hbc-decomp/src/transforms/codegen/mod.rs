@@ -184,6 +184,8 @@ pub(super) fn replace_whole_word(text: &str, old: &str, new_val: &str) -> String
     result
 }
 
+use crate::analysis::structure::labels::labelled_block;
+
 // What a function whose body could not be rendered prints as. It parses as
 // an empty body, keeps the function id, and stays searchable.
 // Whether a statement contains `break label` or `continue label`.
@@ -436,7 +438,8 @@ impl Codegen {
                 ) {
                     // A label no `break`/`continue` names is noise: 5 654 of
                     // them for 14 labelled jumps on the reference bundle.
-                    if stmt_jumps_to_label(stmt, &label) {
+                    let named = labelled_block(stmt).is_none() && stmt_jumps_to_label(stmt, &label);
+                    if named {
                         output.push_str(&format!("{}{label}:\n", self.current_indent()));
                     }
                 } else {

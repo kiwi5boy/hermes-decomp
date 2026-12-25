@@ -17,10 +17,10 @@ pub use captured::{
 };
 pub use cleanup::{cleanup_noise, separate_slots_from_reused_locals};
 pub use declarations::{
-    assigned_only_in_loops, extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
-    extra_writes_from_nested_writes_of, insert_declarations, insert_declarations_with_extra_writes,
-    insert_declarations_with_outer, insert_declarations_with_slots, written_first_vars,
-    NestedWrites,
+    assigned_here_first, assigned_only_in_loops, extra_writes_from_nested_bodies,
+    extra_writes_from_nested_bodies_of, extra_writes_from_nested_writes_of, insert_declarations,
+    insert_declarations_with_extra_writes, insert_declarations_with_outer,
+    insert_declarations_with_slots, written_first_vars, NestedWrites,
 };
 pub use folding::{fold_array_literals, fold_object_literals};
 pub use inline_named::{
@@ -129,6 +129,10 @@ impl MutVisitor for ExpressionInliner {
                 // never or again (`got = yield x; if (c) { o.v = got }`).
                 if stmt_uses(&stmt, r) && expr.has_side_effects() && !runs_first(&stmt, r) {
                     result.push(s);
+                } else if stores_into(&stmt, r) && is_literal_object(&expr) {
+                    // `{}.a = v` stores into an object without a name. Kept, the
+                    // store folds into the literal, which goes if nothing reads it.
+                    result.push(s);
                 } else if stmt_uses(&stmt, r) {
                     // Activate inline for this statement!
                     self.definitions.insert(r, expr);
@@ -208,6 +212,26 @@ impl MutVisitor for ExpressionInliner {
 }
 
 // Helpers
+
+// `stmt` sets a property of the object in `reg`.
+fn stores_into(stmt: &Statement, reg: u32) -> bool {
+    let (Statement::Assign {
+        target: AssignTarget::Member { object, .. },
+        ..
+    }
+    | Statement::Assign {
+        target: AssignTarget::Index { object, .. },
+        ..
+    }) = stmt
+    else {
+        return false;
+    };
+    matches!(object, Expression::Value(Value::Binding(Binding::Register(r))) if *r == reg)
+}
+
+fn is_literal_object(expr: &Expression) -> bool {
+    matches!(expr, Expression::Object { .. } | Expression::Array { .. })
+}
 
 // `reg` is read where `stmt` runs before anything else of its own: the whole
 // of a simple statement, the head of a compound one evaluated once.
@@ -331,6 +355,28 @@ fn collect_read_regs(expr: &Expression, out: &mut HashSet<u32>) {
 mod tests {
     use super::*;
     use crate::ir::{Constant, PropertyKey};
+
+    #[test]
+    fn a_literal_stored_into_keeps_its_name() {
+        // r0 = {}; r0.default = m;
+        let object = Expression::Value(Value::Binding(Binding::Register(0)));
+        let stmts = vec![
+            Statement::assign_reg(0, Expression::Object { properties: vec![] }),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: object.clone(),
+                    property: "default".into(),
+                },
+                value: Expression::Value(Value::Binding(Binding::Variable("m".into()))),
+            },
+        ];
+        let result = inline_expressions(stmts);
+        assert_eq!(result.len(), 2, "{result:?}");
+        assert!(matches!(
+            &result[1],
+            Statement::Assign { target: AssignTarget::Member { object: o, .. }, .. } if *o == object
+        ));
+    }
 
     #[test]
     fn test_inline_simple() {

@@ -106,7 +106,7 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
             j += 1;
         }
 
-        if saw_spread {
+        if saw_spread && !end_is_read(stmts, &remove, j) {
             if let Statement::Assign { target, .. } = &stmts[i] {
                 let target = target.clone();
                 stmts[i] = Statement::Assign {
@@ -120,6 +120,66 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         }
         i += 1;
     }
+}
+
+// Whether what a spread among `folded` returns, or an index computed from it, is
+// read from `after` on: the array is then filled further on, and needs the index.
+fn end_is_read(stmts: &[Statement], folded: &[usize], after: usize) -> bool {
+    use std::collections::HashSet;
+    let assigned = |stmt: &Statement| match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } => Some(*r),
+        _ => None,
+    };
+    let mut ends: HashSet<u32> = HashSet::new();
+    let (Some(&first), Some(rest)) = (folded.first(), stmts.get(after..)) else {
+        return false;
+    };
+    for (i, stmt) in stmts.iter().enumerate().take(after).skip(first) {
+        let Some(r) = assigned(stmt) else { continue };
+        let Statement::Assign { value, .. } = stmt else {
+            continue;
+        };
+        let spread = folded.contains(&i) && is_builtin_call(value, "arraySpread").is_some();
+        let next = ends
+            .iter()
+            .any(|&e| crate::ir::expr_uses_register(value, e));
+        if spread || next {
+            ends.insert(r);
+        } else {
+            ends.remove(&r);
+        }
+    }
+    for stmt in rest {
+        if ends.is_empty() {
+            break;
+        }
+        if reads_any(stmt, &ends) {
+            return true;
+        }
+        if let Some(r) = assigned(stmt) {
+            ends.remove(&r);
+        }
+    }
+    false
+}
+
+fn reads_any(stmt: &Statement, regs: &std::collections::HashSet<u32>) -> bool {
+    use crate::ir::Visitor;
+    struct Reads<'r>(&'r std::collections::HashSet<u32>, bool);
+    impl<'a> Visitor<'a> for Reads<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                self.1 |= self.0.contains(r);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut reads = Reads(regs, false);
+    reads.visit_statement(stmt);
+    reads.1
 }
 
 pub(super) fn resolve_array_elements(
@@ -313,5 +373,63 @@ fn is_hermes_builtin_obj(expr: &Expression) -> bool {
             ..
         } => is_name(p) && matches!(object.as_ref(), Expression::Value(Value::Global)),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::Constant;
+
+    fn reg(r: u32) -> Expression {
+        Expression::Value(Value::Binding(Binding::Register(r)))
+    }
+    fn put(key: Expression, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Index {
+                object: reg(0),
+                key,
+            },
+            value,
+        }
+    }
+    // r0 = []; r1 = HermesBuiltin.arraySpread(r0, r9, 0);
+    fn spread() -> Vec<Statement> {
+        let builtin = Expression::Value(Value::Binding(Binding::Variable("HermesBuiltin".into())));
+        vec![
+            Statement::assign_reg(0, Expression::Array { elements: vec![] }),
+            Statement::assign_reg(
+                1,
+                Expression::Call {
+                    callee: Box::new(Expression::member(builtin, "arraySpread")),
+                    arguments: vec![
+                        reg(0),
+                        reg(9),
+                        Expression::Value(Value::Constant(Constant::Integer(0))),
+                    ],
+                },
+            ),
+        ]
+    }
+
+    #[test]
+    fn elements_stored_after_a_spread_fold_into_the_literal() {
+        let mut stmts = spread();
+        stmts.push(put(reg(1), reg(8)));
+        stmts.push(Statement::Return(Some(reg(0))));
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts.len(), 2, "{stmts:?}");
+    }
+
+    // r7 = f(); r0[r1] = r7: the call stops the fold, and the store needs r1.
+    #[test]
+    fn a_spread_whose_end_is_read_further_on_stays() {
+        let mut stmts = spread();
+        let call = Expression::call(reg(6), vec![]);
+        stmts.push(Statement::assign_reg(7, call));
+        stmts.push(put(reg(1), reg(7)));
+        let before = stmts.clone();
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts, before);
     }
 }

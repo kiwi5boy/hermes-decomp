@@ -316,3 +316,48 @@ fn a_statement_in_unreachable_code_is_still_reported() {
         "the unreachable write must not reach the end of the body"
     );
 }
+
+fn labelled(label: &str, body: Vec<Statement>) -> Statement {
+    Statement::DoWhile {
+        body,
+        condition: Expression::unary(
+            crate::ir::UnaryOp::Not,
+            Expression::constant(Constant::String(label.into())),
+        ),
+    }
+}
+
+// label0: { if (c) { x = 1; break label0; } x = <last>; }
+fn leaves_with_one(last: i32) -> Statement {
+    labelled(
+        "label0",
+        vec![
+            Statement::If {
+                condition: truthy(),
+                then_body: vec![assign_int("x", 1), Statement::Break(Some("label0".into()))],
+                else_body: vec![],
+            },
+            assign_int("x", last),
+        ],
+    )
+}
+
+#[test]
+fn a_labelled_block_ends_with_what_its_breaks_carry() {
+    assert_eq!(run(&[leaves_with_one(1)]).get("x"), Some(&1));
+    assert_eq!(run(&[leaves_with_one(2)]).get("x"), None);
+}
+
+// One walk each: settled like loops, forty blocks took 3^40 walks.
+#[test]
+fn nested_labelled_blocks_are_walked_once() {
+    let mut stmt = assign_int("x", 1);
+    for i in 0..40 {
+        stmt = labelled(&format!("label{i}"), vec![stmt]);
+    }
+    let extract = extractor();
+    let analysis = ReachingDefinitions::new(extract.as_ref());
+    let mut seen = 0;
+    let out = solve_observed(&analysis, &[stmt], Defs::new(), &mut |_, _| seen += 1);
+    assert_eq!((seen, out.get("x")), (41, Some(&1)));
+}

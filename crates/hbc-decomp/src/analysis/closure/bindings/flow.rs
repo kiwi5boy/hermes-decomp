@@ -28,14 +28,17 @@ pub(super) enum Ev {
     Loop,
     // `once`: the body runs before the first test.
     EndLoop { once: bool },
+    // A labelled block, which runs once.
+    Block(u32),
+    EndBlock,
     Switch,
     EndCase,
     EndSwitch { default: bool },
     Try,
     Catch,
     Finally,
-    // To a label, or to the innermost loop (or `switch`).
-    Break(bool),
+    // To a label (its number), or to the innermost loop (or `switch`).
+    Break(Option<u32>),
     Continue(bool),
     // `return`, `throw`.
     Leave,
@@ -62,6 +65,10 @@ enum Frame {
         head: Held,
         broke: Held,
         again: Held,
+    },
+    Block {
+        label: u32,
+        broke: Held,
     },
     Switch {
         entry: Held,
@@ -278,6 +285,12 @@ pub(super) fn judge(
                     frames.pop();
                 }
             }
+            Ev::Block(label) => frames.push(Frame::Block { label, broke: 0 }),
+            Ev::EndBlock => {
+                if let Some(Frame::Block { broke, .. }) = frames.pop() {
+                    held |= broke;
+                }
+            }
             Ev::Switch => frames.push(Frame::Switch {
                 entry: held,
                 out: 0,
@@ -306,14 +319,23 @@ pub(super) fn judge(
                 }
             }
             Ev::Break(label) => {
-                for f in frames.iter_mut().rev() {
-                    match f {
-                        Frame::Loop { broke, .. } => *broke |= held,
-                        Frame::Switch { out, .. } if !label => *out |= held,
-                        _ => continue,
-                    }
-                    if !label {
-                        break;
+                let block = frames.iter_mut().rev().find_map(|f| match f {
+                    Frame::Block { label: l, broke } if Some(*l) == label => Some(broke),
+                    _ => None,
+                });
+                if let Some(broke) = block {
+                    *broke |= held;
+                } else {
+                    // A loop's label is not on the tape: any loop around.
+                    for f in frames.iter_mut().rev() {
+                        match f {
+                            Frame::Loop { broke, .. } => *broke |= held,
+                            Frame::Switch { out, .. } if label.is_none() => *out |= held,
+                            _ => continue,
+                        }
+                        if label.is_none() {
+                            break;
+                        }
                     }
                 }
                 held = 0;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::analysis::structure::labels::labelled_block;
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
 use std::collections::BTreeMap;
 
@@ -187,6 +188,15 @@ pub(super) fn collect_scope_info(
         }
         // Recurse, entering loop scope where appropriate.
         match stmt {
+            Statement::DoWhile { body, .. } if labelled_block(stmt).is_some() => {
+                collect_scope_info(
+                    body,
+                    in_loop,
+                    assigned_in_loop,
+                    assigned_out_loop,
+                    ref_out_loop,
+                );
+            }
             Statement::While { body, .. }
             | Statement::DoWhile { body, .. }
             | Statement::For { body, .. }
@@ -484,27 +494,91 @@ pub(super) fn own_slots_escaping_their_block(
 ) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for name in names {
-        let all = slot_uses(stmts, name, read_by);
-        if all == 0 {
+        if slot_uses(stmts, name, read_by) == 0 {
             continue;
         }
-        let mut escapes = false;
-        for stmt in stmts {
-            visit_nested_bodies(stmt, &mut |body| {
-                let mut assigned = Vec::new();
-                collect_assigned(body, &mut assigned);
-                if assigned.iter().any(|a| a == name) && slot_uses(body, name, read_by) < all {
-                    escapes = true;
-                }
-            });
-            if escapes {
-                break;
-            }
-        }
-        if escapes || shared_across_iterations(stmts, name, read_by) {
+        if escapes_a_body(stmts, name, read_by) || shared_across_iterations(stmts, name, read_by) {
             out.push(name.clone());
         }
     }
+    out.sort();
+    out
+}
+
+// A body of one of `stmts` assigns the slot, and a use of it is outside that body.
+fn escapes_a_body(
+    stmts: &[Statement],
+    name: &str,
+    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+) -> bool {
+    let all = slot_uses(stmts, name, read_by);
+    all > 0
+        && stmts.iter().any(|stmt| {
+            let mut escapes = false;
+            visit_nested_bodies(stmt, &mut |body| {
+                if escapes {
+                    return;
+                }
+                let mut assigned = Vec::new();
+                collect_assigned(body, &mut assigned);
+                escapes =
+                    assigned.iter().any(|a| a == name) && slot_uses(body, name, read_by) < all;
+            });
+            escapes
+        })
+}
+
+// Bodies of `stmts` assign the slot, and a use of it is outside them all. Two that
+// each use what they assign (one function's block, inlined twice) need no shared
+// declaration, and may hold two variables of one name.
+fn used_beside_its_bodies(
+    stmts: &[Statement],
+    name: &str,
+    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+) -> bool {
+    let (mut found, mut inside) = (false, 0);
+    for stmt in stmts {
+        visit_nested_bodies(stmt, &mut |body| {
+            let mut assigned = Vec::new();
+            collect_assigned(body, &mut assigned);
+            if assigned.iter().any(|a| a == name) {
+                found = true;
+                inside += slot_uses(body, name, read_by);
+            }
+        });
+    }
+    found && inside < slot_uses(stmts, name, read_by)
+}
+
+// The first of `stmts` to assign `name` does so at this level: the `let` there is in
+// scope for the rest.
+pub fn assigned_here_first(stmts: &[Statement], name: &str) -> bool {
+    let first = stmts.iter().find(|s| {
+        let mut assigned = Vec::new();
+        collect_assigned(std::slice::from_ref(s), &mut assigned);
+        assigned.iter().any(|a| a == name)
+    });
+    matches!(
+        first,
+        Some(Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        }) if v.name == name
+    )
+}
+
+// The own slots a closure made in this block reads that some nested body of it
+// assigns, with a use outside those bodies: declared at the top of the block.
+pub(super) fn own_slots_escaping_a_body(
+    stmts: &[Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+) -> Vec<String> {
+    let mut out: Vec<String> = names
+        .iter()
+        .filter(|n| !assigned_here_first(stmts, n) && used_beside_its_bodies(stmts, n, read_by))
+        .cloned()
+        .collect();
     out.sort();
     out
 }
@@ -522,6 +596,7 @@ fn shared_across_iterations(
 ) -> bool {
     stmts.iter().any(|stmt| {
         let body = match stmt {
+            _ if labelled_block(stmt).is_some() => None,
             Statement::While { body, .. }
             | Statement::DoWhile { body, .. }
             | Statement::ForIn { body, .. }

@@ -53,7 +53,7 @@ pub use generator::{
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};
 pub use inline::{
-    assigned_only_in_loops, cleanup_noise, eliminate_immutable_aliases,
+    assigned_here_first, assigned_only_in_loops, cleanup_noise, eliminate_immutable_aliases,
     extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
     extra_writes_from_nested_writes_of, fold_array_literals, fold_object_literals,
     inline_expressions, inline_named_variables, inline_named_variables_keeping,

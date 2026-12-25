@@ -86,9 +86,81 @@ pub fn analyze(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
     let collapsed = collapse_tests(cfg);
     let cfg = collapsed.as_ref().unwrap_or(cfg);
     crate::pipeline::timing::stage_mark("F5/ analyze: split try headers");
-    match split_try_headers(cfg) {
-        Some(split) => analyze_split(&split),
-        None => analyze_split(cfg),
+    let split = split_try_headers(cfg);
+    let cfg = split.as_ref().unwrap_or(cfg);
+    let (mut root, mut loops, mut ways) = analyze_split(cfg);
+    // The endings that run in a loop from its header on need a header apart from
+    // what it tests, twice for a loop in a loop.
+    let mut apart: Option<CFG> = None;
+    for _ in 0..2 {
+        let now = apart.as_ref().unwrap_or(cfg);
+        let Some(next) = super::labels::headers_apart(now, &loops, &ways) else {
+            break;
+        };
+        let read = analyze_split(&next);
+        if read.2.len() >= ways.len() {
+            break;
+        }
+        (root, loops, ways) = read;
+        apart = Some(next);
+    }
+    report_lost(apart.as_ref().unwrap_or(cfg), &root, &ways);
+    (root, loops)
+}
+
+// Counts and traces the jumps that printed as nothing.
+fn report_lost(cfg: &CFG, root: &Structure, ways: &[super::LostWay]) {
+    for way in ways {
+        if super::counting_losses() {
+            super::count_loss();
+            log::trace!(target: "genlift_try", "no form for {} again", way.block);
+        }
+        if way.code
+            && log::log_enabled!(target: "structure", log::Level::Trace)
+            && !super::probing()
+        {
+            let first = cfg
+                .get(way.block)
+                .and_then(|b| b.statements.first())
+                .map(|s| format!("{s:?}"))
+                .unwrap_or_default();
+            let first: String = first.chars().take(90).collect();
+            log::trace!(
+                target: "structure",
+                "lost block {}: emitted {}: {}: {first}",
+                way.block.0,
+                way.emitted,
+                super::traced_function()
+            );
+        }
+    }
+    let lost: Vec<(BlockId, String)> = ways
+        .iter()
+        .filter(|w| w.code && !super::probing())
+        .map(|w| (w.block, w.why.clone()))
+        .collect();
+    if !lost.is_empty() && log::log_enabled!(target: "structure_loss", log::Level::Trace) {
+        // Lost on one path, but printed on another, or printed nowhere at all.
+        let mut printed = HashSet::new();
+        root.blocks(&mut printed);
+        let mut seen = HashSet::new();
+        for (b, why) in lost {
+            if !seen.insert(b) {
+                continue;
+            }
+            let body = cfg
+                .get(b)
+                .map(|blk| {
+                    crate::pipeline::stage_dump::render(&blk.statements).replace('\n', " ; ")
+                })
+                .unwrap_or_default();
+            log::trace!(
+                target: "structure_loss",
+                "{}: block {b}: {} [{why}] ||| {body}",
+                super::traced_function(),
+                if printed.contains(&b) { "printed" } else { "nowhere" }
+            );
+        }
     }
 }
 
@@ -257,7 +329,7 @@ fn test_with_reads(
 // A generator not lifted yet. The statement lifter reads its cases in the shape they
 // compile to: with its tests collapsed, or merges moved, it refused some it lifts as
 // they are. A body lifted off the CFG no longer has this message and gets both.
-fn is_raw_machine(cfg: &CFG) -> bool {
+pub(super) fn is_raw_machine(cfg: &CFG) -> bool {
     use crate::ir::{Constant, Value, Visitor};
     struct Find(bool);
     impl<'a> Visitor<'a> for Find {
@@ -450,13 +522,10 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
     }
 }
 
-fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
+fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>, Vec<super::LostWay>) {
     crate::pipeline::timing::stage_mark("F5/ analyze: loops");
     let loops = detect_loops(cfg);
     crate::pipeline::timing::stage_mark("F5/ analyze: recover");
-    let mut visited = HashSet::new();
-    let loop_stack = Vec::new();
-
     // Build a map: try_block_start → exception handler info.
     //
     // A single source-level `try` can compile to several handler ranges that all
@@ -500,52 +569,63 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
         });
     }
 
-    let mut emitted = HashSet::new();
-    let mut ctx = RecoveryCtx {
-        cfg,
-        loops: &loops,
-        visited: &mut visited,
-        emitted: &mut emitted,
-        falls_to: Vec::new(),
-        fences: Vec::new(),
-        try_exits: Vec::new(),
-        try_frames: Vec::new(),
-        next_reg: std::cell::Cell::new(None),
-        try_starts: &try_starts,
-        open_tries: HashSet::new(),
-        raw_machine: is_raw_machine(cfg),
-    };
-
-    let outer_lost = super::take_lost();
-    let root = recover_structure(&mut ctx, cfg.entry, &loop_stack);
-    let lost = super::take_lost();
-    if !lost.is_empty() && log::log_enabled!(target: "structure_loss", log::Level::Trace) {
-        // Lost on one path, but printed on another, or printed nowhere at all.
-        let mut printed = HashSet::new();
-        root.blocks(&mut printed);
-        let mut seen = HashSet::new();
-        for (b, why) in lost {
-            if !seen.insert(b) {
-                continue;
+    let raw_machine = is_raw_machine(cfg);
+    let attempt = |label_at: BTreeMap<BlockId, Vec<BlockId>>| {
+        let mut visited = HashSet::new();
+        let mut emitted = HashSet::new();
+        let mut ctx = RecoveryCtx {
+            cfg,
+            loops: &loops,
+            visited: &mut visited,
+            emitted: &mut emitted,
+            falls_to: Vec::new(),
+            fences: Vec::new(),
+            try_exits: Vec::new(),
+            try_frames: Vec::new(),
+            next_reg: std::cell::Cell::new(None),
+            try_starts: &try_starts,
+            open_tries: HashSet::new(),
+            raw_machine,
+            label_at,
+            labels: Vec::new(),
+            lost: Vec::new(),
+            copies: Vec::new(),
+            unreached: HashSet::new(),
+        };
+        let mut root = recover_structure(&mut ctx, cfg.entry, &[]);
+        if !ctx.label_at.is_empty() {
+            super::labels::drop_unreached(&mut root, &mut ctx.unreached);
+            // A block printed nowhere else is lost, wherever the jumps to it went.
+            let mut printed = HashSet::new();
+            root.blocks(&mut printed);
+            let mut gone: Vec<BlockId> = ctx.unreached.difference(&printed).copied().collect();
+            gone.sort_unstable();
+            for block in gone {
+                if cfg.get(block).is_some_and(|b| !b.statements.is_empty())
+                    && !ctx.lost.iter().any(|w| w.block == block)
+                {
+                    ctx.lost.push(super::LostWay {
+                        block,
+                        code: true,
+                        why: "printed where nothing reaches it".into(),
+                        emitted: true,
+                    });
+                }
             }
-            let body = cfg
-                .get(b)
-                .map(|blk| {
-                    crate::pipeline::stage_dump::render(&blk.statements).replace('\n', " ; ")
-                })
-                .unwrap_or_default();
-            log::trace!(
-                target: "structure_loss",
-                "{}: block {b}: {} [{why}] ||| {body}",
-                super::traced_function(),
-                if printed.contains(&b) { "printed" } else { "nowhere" }
-            );
+        }
+        super::labels::Reading {
+            root,
+            lost: ctx.lost,
+            copies: ctx.copies,
+        }
+    };
+    let mut read = attempt(BTreeMap::new());
+    if !raw_machine && !(read.lost.is_empty() && read.copies.is_empty()) {
+        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &read, attempt) {
+            read = better;
         }
     }
-    for (b, why) in outer_lost {
-        super::note_lost(b, why);
-    }
-    (root, loops)
+    (read.root, loops, read.lost)
 }
 
 // A `return` or `throw` tail (a block, or a straight run of jumps ending in
@@ -644,6 +724,9 @@ fn reemit_branches(
 ) -> Option<Structure> {
     if falls_into(ctx, block_id, loop_stack) {
         return Some(Structure::Block(block_id, vec![]));
+    }
+    if let Some(way) = super::labels::jump(ctx, block_id, false) {
+        return Some(way);
     }
     // A loop's header or exit: the copy continues or breaks, as the block did, with a
     // label if it is not the innermost loop's. A raw machine's copy stays innermost only:
@@ -903,8 +986,18 @@ fn renamable(tree: &Structure) -> Vec<u32> {
     out
 }
 
-fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) -> Structure {
-    reemit_exit(ctx, block_id, loop_stack)
+fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) -> Structure {
+    if let Some(way) = super::labels::jump(ctx, block_id, falls_into(ctx, block_id, loop_stack)) {
+        return way;
+    }
+    let copy = reemit_exit(ctx, block_id, loop_stack)
+        .map(|t| {
+            // Where the function needs labels anyway, one more costs less than a
+            // second store.
+            let dear = !ctx.label_at.is_empty()
+                && matches!(&t, Structure::Block(_, s) if super::labels::stores(s));
+            (t, dear)
+        })
         .or_else(|| {
             let mut copied = HashSet::new();
             let tree = reemit_branches(ctx, block_id, loop_stack, &mut 16, &mut copied)?;
@@ -912,49 +1005,47 @@ fn reemit(ctx: &RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]) ->
             let shared = read_past(ctx.cfg, &from, &copied)?;
             let mut tree = tree;
             fresh_registers(ctx, &mut tree, &shared);
-            Some(tree)
-        })
-        .unwrap_or_else(|| {
-            // Reached again with no structured form: whatever this block does is lost
-            // on this path. A trace, so a count can say how often.
-            if super::counting_losses() && lost_way(ctx, block_id, loop_stack) {
-                super::count_loss();
-                log::trace!(target: "genlift_try", "no form for {block_id} again");
-            }
-            if log::log_enabled!(target: "structure", log::Level::Trace) && !super::probing() {
-                let held = falls_into(ctx, block_id, loop_stack) || ctx.fences.contains(&block_id);
-                let empty = ctx.cfg.get(block_id).is_none_or(|b| {
-                    b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_))
-                });
-                if !held && !empty && lost_way(ctx, block_id, loop_stack) {
-                    let depth = ctx.falls_to.iter().rev().position(|f| *f == Some(block_id));
-                    let in_loop = innermost_loop(loop_stack);
-                    let why = format!(
-                        "merge-depth {} loop {} exit-of-loop {} tries {}",
-                        depth.map_or("none".into(), |d| d.to_string()),
-                        in_loop.is_some(),
-                        in_loop.is_some_and(|l| !l.body.contains(&block_id)),
-                        ctx.open_tries.len()
-                    );
-                    super::note_lost(block_id, why);
-                    let first = ctx
-                        .cfg
-                        .get(block_id)
-                        .and_then(|b| b.statements.first())
-                        .map(|s| format!("{s:?}"))
-                        .unwrap_or_default();
-                    let first: String = first.chars().take(90).collect();
-                    log::trace!(
-                        target: "structure",
-                        "lost block {}: emitted {}: {}: {first}",
-                        block_id.0,
-                        ctx.emitted.contains(&block_id),
-                        super::traced_function()
-                    );
-                }
-            }
-            Structure::Block(block_id, vec![])
-        })
+            let dear = held_further_out(ctx, block_id)
+                && (super::labels::dear(ctx.cfg, &copied)
+                    || (!ctx.label_at.is_empty()
+                        && copied
+                            .iter()
+                            .filter_map(|b| ctx.cfg.get(*b))
+                            .any(|b| super::labels::stores(&b.statements))));
+            Some((tree, dear))
+        });
+    if let Some((tree, dear)) = copy {
+        if dear {
+            ctx.copies.push(block_id);
+        }
+        return tree;
+    }
+    // Reached again with no structured form: whatever this block does is lost
+    // on this path.
+    if lost_way(ctx, block_id, loop_stack) {
+        let held = falls_into(ctx, block_id, loop_stack) || ctx.fences.contains(&block_id);
+        let empty = ctx
+            .cfg
+            .get(block_id)
+            .is_none_or(|b| b.statements.is_empty() && matches!(b.terminator, Terminator::Jump(_)));
+        let depth = ctx.falls_to.iter().rev().position(|f| *f == Some(block_id));
+        let in_loop = innermost_loop(loop_stack);
+        let why = format!(
+            "merge-depth {} loop {} exit-of-loop {} tries {}",
+            depth.map_or("none".into(), |d| d.to_string()),
+            in_loop.is_some(),
+            in_loop.is_some_and(|l| !l.body.contains(&block_id)),
+            ctx.open_tries.len()
+        );
+        let way = super::LostWay {
+            block: block_id,
+            code: !held && !empty,
+            why,
+            emitted: ctx.emitted.contains(&block_id),
+        };
+        ctx.lost.push(way);
+    }
+    Structure::Block(block_id, vec![])
 }
 
 // Whether a jump to `b`, printed as nothing here, goes somewhere the code after
@@ -1038,6 +1129,10 @@ pub(super) fn recover_structure(
             }
         }
         return reemit(ctx, block_id, loop_stack);
+    }
+
+    if let Some(ending) = super::labels::next(ctx, block_id, loop_stack) {
+        return super::labels::wrap(ctx, block_id, ending, loop_stack);
     }
 
     let next_try = ctx.try_starts.get(&block_id).and_then(|hs| {
