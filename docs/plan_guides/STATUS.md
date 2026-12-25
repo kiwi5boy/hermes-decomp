@@ -11,7 +11,7 @@ Last updated 2026-12-24, `feat/s3` at `5b7c4b8` (raw machines merged). Open work
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/lost-conditions` | Conditions that lost their second half: a held ending is copied to a jump from a nested condition (fixture `shared_ending`) | five-bundle comparison, `__DEV__` row in Equinox 2128, gate |
+| `wip/lost-conditions` | Conditions that lost their second half: a held ending is copied to a jump from a nested condition (fixture `shared_ending`) | final gate; eight raised counts accepted by the user (repeats of listed names in restored code) |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -99,7 +99,7 @@ These print code that parses and does something else.
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
-| A condition's second half lost, leaving an `if` that holds only the load of a builtin: `typeof rate === "number" && isNaN(rate)` prints `if (typeof rate === "number") { const _isNaN = isNaN; }`, so `NaN` passes (Sentry's `isValidSampleRate`, `Buffer.from`); also a default parameter whose variable takes the builtin's name (`token = String`) | none yet; next to GENERATOR_LIFT_PLAN.md G3 open 3 | open; find them by an `if` with one unread builtin copy | an `if` holding one such copy, at `1a81204`: Equinox 18, CoachRX 233 4, CoachRX 230 8, Expensify 16, Discord 12 |
+| Endings still lost where a jump to them can't be copied: over 16 blocks, or out of a `try`. Among them conditions left holding one unread builtin | labelled blocks (Order of work) | open, next | lost blocks at `46631f7`: 2,541 / 914 / 292 / 4,965 / 3,449 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord). An `if` with one unread builtin: 11 / 3 / 4 / 10 / 8 -> 2 / 0 / 0 / 5 / 4 |
 | Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
 | A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
 | Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
