@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `a94122d` (`wip/boolean-values` merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `36efa29` (`wip/recompile-finds` merged). Open work first; done work at the bottom.
 
 ## In flight
 
@@ -33,12 +33,16 @@ Queued beside these, after the branches in flight are merged:
 - **Checking the output against published packages** (requested 2026-12-25, ahead of the rest of
   B3). The packages Equinox lists were compared by hand; what is left runs without them:
   `scripts/measure/recompile_check.py` compiles our output again and compares each module's names,
-  strings, numbers and calls with the bundle's (docs/GATES.md). At `8531d19`: Equinox 7,833 of
-  8,298 modules hold the same facts, CoachRX 233 4,627 of 5,048, and every text still gone is
-  explained. CoachRX 233 ships no package list; 323 packages inferred from its Expo SDK 58,
+  strings, numbers and calls with the bundle's (docs/GATES.md). At `748fbc3`, modules that
+  hold the same facts: Equinox 7,835 of 8,298, CoachRX 233 4,628 of 5,048, CoachRX 230 4,457 of
+  4,822, Expensify 11,848 of 13,421, Discord 16,070 of 18,766. It is part of the ratchets now, on
+  text that is gone. hermesc refuses three modules: CoachRX 976 and Expensify 4945 assign a module
+  variable a local `const` of the same name hides (a listed wrong name), Discord 17450 nests too
+  deep (590 inlined `instanceof` guards; printing `if (!ok) throw …;` first would flatten it).
+  CoachRX 233 ships no package list; 323 packages inferred from its Expo SDK 58,
   version strings and the app's own architecture notes match 1,644 modules, 15 with a
-  difference, all explained. Its chart library is victory-native 45 on Skia. To do: run it on Discord and
-  CoachRX 230, make it part of the gate, and read what is left. Known harmless: property reads
+  difference, all explained. Its chart library is victory-native 45 on Skia.
+  To do: read the `lost` rows whose text is elsewhere in the module, where a lost value can hide. Known harmless: property reads
   with no use, a `require`'s second argument (the package path), `__assign`.
 - **Package names for modules:** measured 2026-12-25, not worth building offline. The list and its
   order place 129 of 282 packages, and about half of 44 sampled labels were wrong.
@@ -49,7 +53,7 @@ Queued beside these, after the branches in flight are merged:
   passed; at `04a7850` (calls and text) too, but for the accepted row Equinox 3884 `obj4`. Round trip 262
   pass, its one failure (`capture_vs_local`, v96) on the known list.
   At `8531d19` (`wip/lost-exports`): the same, but for the rows accepted on 2026-12-25.
-  At `c364741` (`wip/boolean-values`): passed, no exceptions.
+  At `c364741` (`wip/boolean-values`) and `b949b0c` (`wip/recompile-finds`): passed, no exceptions.
 - **Snapshot:** `382f3460e729`, with `wip/lost-exports`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Undeclared at `8531d19`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
@@ -175,6 +179,11 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **Lost values** (`wip/recompile-finds`, `36efa29`), found by the recompile check on the large
+  bundles: a fallback after a destructured read (`({ busy: tmp } = state); if (busy) tmp = busy;`)
+  was folded away, and a slot's `undefined` initialiser cleared the prop it is named after
+  (`isSending`, `contentContainerStyle`). 17 wrong-variable rows gone, none new. The recompile check
+  is in the gate (`scripts/build/recompile_losses.sh`), under a minute per bundle.
 - **Boolean values** (`wip/boolean-values`, `a94122d`): `!!x`, `x || null`, `x || false` and `x && true`
   printed `x` where the value is used, not only in conditions. No row changed for the worse on
   any bundle; 6 wrong-variable rows gone.
