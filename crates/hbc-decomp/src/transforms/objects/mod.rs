@@ -364,48 +364,17 @@ fn registers_assigned_multiple_times(stmts: &[Statement]) -> HashSet<u32> {
 }
 
 fn count_register_assigns(stmts: &[Statement], counts: &mut std::collections::HashMap<u32, usize>) {
-    for stmt in stmts {
-        if let Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(r)),
-            ..
-        } = stmt
-        {
-            *counts.entry(*r).or_insert(0) += 1;
+    struct Assigns<'m>(&'m mut std::collections::HashMap<u32, usize>);
+    impl<'a> crate::ir::Visitor<'a> for Assigns<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Register(r)) = t {
+                *self.0.entry(*r).or_insert(0) += 1;
+            }
+            self.walk_assign_target(t);
         }
-        match stmt {
-            Statement::If {
-                then_body,
-                else_body,
-                ..
-            } => {
-                count_register_assigns(then_body, counts);
-                count_register_assigns(else_body, counts);
-            }
-            Statement::While { body, .. }
-            | Statement::DoWhile { body, .. }
-            | Statement::For { body, .. }
-            | Statement::ForIn { body, .. }
-            | Statement::ForOf { body, .. } => count_register_assigns(body, counts),
-            Statement::Block(inner) => count_register_assigns(inner, counts),
-            Statement::TryCatch {
-                try_body,
-                catch_body,
-                finally_body,
-                ..
-            } => {
-                count_register_assigns(try_body, counts);
-                count_register_assigns(catch_body, counts);
-                count_register_assigns(finally_body, counts);
-            }
-            Statement::Switch { cases, default, .. } => {
-                for (_, body) in cases {
-                    count_register_assigns(body, counts);
-                }
-                if let Some(d) = default {
-                    count_register_assigns(d, counts);
-                }
-            }
-            _ => {}
-        }
+    }
+    let mut assigns = Assigns(counts);
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut assigns, s);
     }
 }

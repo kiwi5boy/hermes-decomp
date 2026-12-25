@@ -524,3 +524,25 @@ fn a_literal_does_not_read_a_key_above_its_definition() {
     transform_object_literals(&mut folded);
     assert_eq!(folded, stmts);
 }
+
+// c = {}; if (s) { c = { x } } f(c)  passes the branch's object.
+#[test]
+fn a_literal_a_branch_replaces_is_not_inlined() {
+    let reg = |r| Expression::Value(Value::Binding(Binding::Register(r)));
+    let set = |r, value| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Register(r)),
+        value,
+    };
+    let mut stmts = vec![
+        set(1, Expression::Object { properties: vec![] }),
+        Statement::If {
+            condition: reg(9),
+            then_body: vec![set(1, reg(8))],
+            else_body: vec![],
+        },
+        Statement::Expr(Expression::call(reg(7), vec![reg(1)])),
+    ];
+    let before = stmts.clone();
+    transform_object_literals(&mut stmts);
+    assert_eq!(stmts, before);
+}
