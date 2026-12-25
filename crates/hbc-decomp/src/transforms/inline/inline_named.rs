@@ -168,11 +168,16 @@ pub fn inline_named_variables_keeping(
     let mut def_count: BTreeMap<String, usize> = BTreeMap::new();
     let mut use_count: BTreeMap<String, usize> = BTreeMap::new();
     count_var_defs_uses(&stmts, &mut def_count, &mut use_count);
+    let read_outside = names_read_outside_their_block(&stmts);
 
     let inline_candidates: std::collections::HashSet<String> = def_count
         .iter()
         .filter(|(name, &defs)| {
-            if defs != 1 || !is_inlinable_name(name) || keep.contains(*name) {
+            if defs != 1
+                || !is_inlinable_name(name)
+                || keep.contains(*name)
+                || read_outside.contains(*name)
+            {
                 return false;
             }
             use_count.get(*name).copied().unwrap_or(0) == 1
@@ -192,6 +197,7 @@ pub fn inline_named_variables_keeping(
                 || !is_inlinable_name(name)
                 || keep.contains(*name)
                 || read_in_loops.contains(*name)
+                || read_outside.contains(*name)
             {
                 return false;
             }
@@ -506,6 +512,80 @@ fn recurse_inline_blocks(
             )
         }),
     }
+}
+
+// Names defined inside a nested block and read outside the statement holding it.
+// A block folds its definitions for itself and what it nests, so nothing defined
+// such a read once the definition went (`if (c) { tmp = 5; } f(tmp, tmp)`).
+fn names_read_outside_their_block(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    use crate::ir::Visitor;
+    use std::collections::HashMap;
+    #[derive(Default)]
+    struct Scan<'a> {
+        at: usize,
+        // The statements with nested bodies around this point, and where each
+        // of all those met starts and ends.
+        around: Vec<usize>,
+        spans: Vec<(usize, usize)>,
+        defs: Vec<(&'a str, usize)>,
+        // First and last read of each name.
+        reads: HashMap<&'a str, (usize, usize)>,
+    }
+    impl<'a> Scan<'a> {
+        fn def(&mut self, name: &'a str) {
+            if let Some(&block) = self.around.last() {
+                self.defs.push((name, block));
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Scan<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            self.at += 1;
+            if let Statement::Let { name, .. } = s {
+                self.def(&name.name);
+            }
+            if has_nested_bodies(s) {
+                let id = self.spans.len();
+                self.spans.push((self.at, usize::MAX));
+                self.around.push(id);
+                self.walk_statement(s);
+                self.around.pop();
+                self.spans[id].1 = self.at;
+            } else {
+                self.walk_statement(s);
+            }
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.def(&v.name);
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                let at = self.at;
+                let r = self.reads.entry(v.name.as_str()).or_insert((at, at));
+                r.1 = at;
+            }
+            if !matches!(e, Expression::Function { .. }) {
+                self.walk_expression(e);
+            }
+        }
+    }
+    let mut scan = Scan::default();
+    for s in stmts {
+        scan.visit_statement(s);
+    }
+    scan.defs
+        .iter()
+        .filter(|(name, block)| {
+            let (start, end) = scan.spans[*block];
+            scan.reads
+                .get(name)
+                .is_some_and(|&(first, last)| first < start || last > end)
+        })
+        .map(|(name, _)| (*name).to_string())
+        .collect()
 }
 
 fn has_nested_bodies(stmt: &Statement) -> bool {
@@ -1053,5 +1133,54 @@ mod folded_definitions {
             defined,
             "obj1 read in the loop without its definition: {text:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::Constant;
+
+    fn var(n: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(n.into())))
+    }
+    fn set(n: &str, value: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(n.into())),
+            value,
+        }
+    }
+    fn when(c: &str, then_body: Vec<Statement>) -> Statement {
+        Statement::If {
+            condition: var(c),
+            then_body,
+            else_body: vec![],
+        }
+    }
+
+    // [tmp5, closure_5] = pair; if (tmp5) { tmp5 = obj; } o = tmp5
+    #[test]
+    fn a_destructured_target_is_a_definition() {
+        let target = |n: &str| Some((AssignTarget::Binding(Binding::Variable(n.into())), None));
+        let stmts = vec![
+            Statement::Assign {
+                target: AssignTarget::DestructuringArray(vec![target("tmp5"), target("other")]),
+                value: var("pair"),
+            },
+            when("tmp5", vec![set("tmp5", var("obj"))]),
+            Statement::Return(Some(var("tmp5"))),
+        ];
+        assert_eq!(inline_named_variables(stmts.clone()), stmts);
+    }
+
+    // if (c) { tmp = 5; } return tmp
+    #[test]
+    fn a_definition_read_past_its_block_stays() {
+        let five = Expression::constant(Constant::Integer(5));
+        let stmts = vec![
+            when("c", vec![set("tmp", five)]),
+            Statement::Return(Some(var("tmp"))),
+        ];
+        assert_eq!(inline_named_variables(stmts.clone()), stmts);
     }
 }

@@ -24,19 +24,22 @@ struct VarCounter<'c> {
 impl<'a, 'c> Visitor<'a> for VarCounter<'c> {
     fn visit_statement(&mut self, stmt: &'a Statement) {
         match stmt {
-            Statement::Assign { target, value } => {
-                if let AssignTarget::Binding(Binding::Variable(name)) = target {
-                    *self.defs.entry(name.name.clone()).or_insert(0) += 1;
-                }
-                self.visit_assign_target(target);
-                self.visit_expression(value);
-            }
             Statement::Let { name, value, .. } => {
                 *self.defs.entry(name.name.clone()).or_insert(0) += 1;
                 self.visit_expression(value);
             }
             _ => self.walk_statement(stmt),
         }
+    }
+
+    // Every target a statement writes, a destructured one included: with
+    // `[tmp, set] = pair` uncounted, `if (tmp) tmp = obj;` was the one
+    // definition of `tmp`, and folded away.
+    fn visit_assign_target(&mut self, target: &'a AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(name)) = target {
+            *self.defs.entry(name.name.clone()).or_insert(0) += 1;
+        }
+        self.walk_assign_target(target);
     }
 
     fn visit_expression(&mut self, expr: &'a Expression) {
