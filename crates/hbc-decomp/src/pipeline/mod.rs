@@ -12,7 +12,7 @@ pub use batch::{
     analyze_module, decompile_all_v2_with_closures, decompile_all_v2_with_closures_cached,
     decompile_filtered_v2, decompile_filtered_v2_cached, ModuleFilter,
 };
-pub use cache::{default_cache_path, CACHE_VERSION};
+pub use cache::{default_cache_path, set_cache_dir, CACHE_VERSION};
 pub use context::PipelineContext;
 pub use decompiler::Decompiler;
 pub use ir_gen::{build_closure_context_from_file, generate_ir};
