@@ -11,4 +11,3 @@ v59	nested_destr	nested array destructuring on the legacy iterator protocol: the
 v60	nested_destr	same as v59
 v62	nested_destr	same as v59
 v71	nested_destr	same as v59
-v96	capture_vs_local	a capture beside a local of the same name (closure model I2): the ancestor slot `a` and `read`'s fresh array are both `items`, so `a[1]` reads the local; K4.7 renames one side (v98 names them apart and passes)
