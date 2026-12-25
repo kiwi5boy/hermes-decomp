@@ -260,8 +260,9 @@ fn own_local_names(stmts: &[Statement]) -> HashSet<String> {
 // one name, two variables in one scope. Left as it is, the body's writes land
 // on the enclosing variable (Discord's `computeHappeningNowState` callback
 // overwrote the hook's `hasItem1`, which an arrow inside it reads). The body's
-// references, every one carrying a local identity of its own (a register or a
-// made binding, not a parameter, whose name the signature prints), take a
+// references, every one carrying a local identity of its own (a register, a
+// made binding, or a parameter under a name the signature does not print:
+// `obj = arg0`), take a
 // fresh name, as `split_capture_and_local` does for a capture the body itself
 // reads (IDENTITY_PLAN.md A3 step 2c). A name with any stamped reference here is
 // that function's case, and one with a reference of no identity is left alone.
@@ -277,12 +278,12 @@ fn split_local_from_nested_capture(
     }
     #[derive(Default)]
     struct Seen {
-        // name -> (references, of which a non-parameter local)
+        // name -> (references, of which a local)
         refs: HashMap<String, (usize, usize)>,
     }
     impl Seen {
         fn see(&mut self, v: &Var) {
-            let local = v.slot.is_none() && v.local.is_some_and(|l| !l.is_param());
+            let local = v.slot.is_none() && v.local.is_some();
             let e = self.refs.entry(v.name.clone()).or_default();
             e.0 += 1;
             e.1 += usize::from(local);
@@ -2872,11 +2873,19 @@ mod nested_capture_split_tests {
         assert_ne!(target(&body[0]).name, "x");
         assert_eq!(target(&body[0]).name, target(&body[1]).name);
 
-        // Not when a reference has no identity, nor for a parameter.
+        // Not when a reference has no identity, nor for a parameter under its printed name.
         let mut mixed = vec![assign(own()), assign("x".into())];
         assert_eq!(split_local_from_nested_capture(&mut mixed, &outer, &[]), 0);
         let mut param = vec![assign(Var::with_local("x", LocalRef::param(5, 0)))];
-        assert_eq!(split_local_from_nested_capture(&mut param, &outer, &[]), 0);
+        assert_eq!(
+            split_local_from_nested_capture(&mut param, &outer, &["x".to_string()]),
+            0
+        );
+        // Printed `arg0`: `x` is the body's own name for it.
+        assert_eq!(
+            split_local_from_nested_capture(&mut param, &outer, &["arg0".to_string()]),
+            1
+        );
         let mut named = vec![assign(own())];
         assert_eq!(
             split_local_from_nested_capture(&mut named, &outer, &["x".to_string()]),
