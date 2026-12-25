@@ -453,3 +453,48 @@ fn a_fill_does_not_move_above_a_destructuring_that_binds_what_it_reads() {
     fold_slot_index_fills(&mut stmts);
     assert_eq!(stmts, before);
 }
+
+// `return { OperationDefinition: { enter() {} } }` is built outer-first. The
+// inner literal holds a function, so it is not inlined here, and the outer one
+// must not end up above it (graphql's validation rules lost `enter` and `leave`).
+#[test]
+fn an_outer_literal_does_not_read_an_inner_one_above_its_definition() {
+    let new = |r: u32| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Register(r)),
+        value: Expression::Object { properties: vec![] },
+    };
+    let put = |r: u32, name: &str, value: Expression| Statement::Assign {
+        target: AssignTarget::Member {
+            object: Expression::Value(Value::Binding(Binding::Register(r))),
+            property: name.into(),
+        },
+        value,
+    };
+    let reg = |r: u32| Expression::Value(Value::Binding(Binding::Register(r)));
+    let mut stmts = vec![
+        new(1),
+        new(2),
+        new(3),
+        put(3, "enter", closure(7)),
+        put(2, "inner", reg(3)),
+        put(1, "outer", reg(2)),
+        Statement::Return(Some(reg(1))),
+    ];
+    transform_object_literals(&mut stmts);
+    let mut set = Vec::new();
+    for stmt in &stmts {
+        for r in 1..=3 {
+            if is_reg_used(stmt, r) {
+                assert!(set.contains(&r), "r{r} is read before it is set: {stmts:?}");
+            }
+        }
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } = stmt
+        {
+            set.push(*r);
+        }
+    }
+    assert!(format!("{stmts:?}").contains("enter"), "{stmts:?}");
+}
