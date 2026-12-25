@@ -452,6 +452,126 @@ pub fn format_expr(expr: &Expression) -> String {
     }
 }
 
+// Globals every ECMAScript engine this bytecode ran on has, so loading one does
+// nothing. A missing global throws when it is read, which rules out the host's
+// (`fetch`, `window`) and the standard ones Hermes lacks or gained late
+// (`SharedArrayBuffer`, `Intl`, `WeakRef`, `BigInt`, `Promise`): a dead load of
+// one of those may be a feature test. Narrower than `is_builtin_global`.
+pub(crate) fn is_standard_builtin(name: &str) -> bool {
+    matches!(
+        name,
+        "Object"
+            | "Function"
+            | "Array"
+            | "String"
+            | "Number"
+            | "Boolean"
+            | "Symbol"
+            | "Math"
+            | "JSON"
+            | "Date"
+            | "RegExp"
+            | "Reflect"
+            | "Proxy"
+            | "Map"
+            | "Set"
+            | "WeakMap"
+            | "WeakSet"
+            | "Error"
+            | "TypeError"
+            | "RangeError"
+            | "ReferenceError"
+            | "SyntaxError"
+            | "URIError"
+            | "EvalError"
+            | "ArrayBuffer"
+            | "DataView"
+            | "Int8Array"
+            | "Uint8Array"
+            | "Uint8ClampedArray"
+            | "Int16Array"
+            | "Uint16Array"
+            | "Int32Array"
+            | "Uint32Array"
+            | "Float32Array"
+            | "Float64Array"
+            | "parseInt"
+            | "parseFloat"
+            | "isNaN"
+            | "isFinite"
+            | "encodeURI"
+            | "decodeURI"
+            | "encodeURIComponent"
+            | "decodeURIComponent"
+    )
+}
+
+// Methods of strings, arrays, functions and dates that a call by member name
+// means, whatever it is called on. Names an app's own objects use as readily
+// (`router.push`, `cache.get`, `text.replace`) are left out, and so are those of
+// promises, which React Native brings its own of.
+pub(crate) fn is_standard_method(name: &str) -> bool {
+    matches!(
+        name,
+        "apply"
+            | "at"
+            | "bind"
+            | "call"
+            | "charAt"
+            | "charCodeAt"
+            | "codePointAt"
+            | "concat"
+            | "endsWith"
+            | "every"
+            | "filter"
+            | "findIndex"
+            | "findLast"
+            | "findLastIndex"
+            | "flat"
+            | "flatMap"
+            | "forEach"
+            | "hasOwnProperty"
+            | "includes"
+            | "indexOf"
+            | "isPrototypeOf"
+            | "join"
+            | "lastIndexOf"
+            | "localeCompare"
+            | "map"
+            | "matchAll"
+            | "padEnd"
+            | "padStart"
+            | "propertyIsEnumerable"
+            | "reduce"
+            | "reduceRight"
+            | "replaceAll"
+            | "shift"
+            | "slice"
+            | "some"
+            | "sort"
+            | "splice"
+            | "split"
+            | "startsWith"
+            | "subarray"
+            | "substr"
+            | "substring"
+            | "toFixed"
+            | "toISOString"
+            | "toLocaleLowerCase"
+            | "toLocaleString"
+            | "toLocaleUpperCase"
+            | "toLowerCase"
+            | "toPrecision"
+            | "toString"
+            | "toUpperCase"
+            | "trim"
+            | "trimEnd"
+            | "trimStart"
+            | "unshift"
+            | "valueOf"
+    )
+}
+
 pub fn is_builtin_global(name: &str) -> bool {
     matches!(
         name,

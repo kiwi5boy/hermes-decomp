@@ -45,7 +45,7 @@ fn hint_inner(
             resolve(&format!("r{r}"), value_defs, depth)
         }
         Expression::Value(Value::Constant(Constant::String(s))) => {
-            if !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            if names_a_value(s) {
                 Some(ParamHint::new(s.clone(), ParamSource::CallConstant))
             } else {
                 None
@@ -121,6 +121,13 @@ fn object_hint(
         }
         _ => None,
     }
+}
+
+// Whether a string passed as an argument reads as a name for it. Text that starts
+// with a digit is a number: `padStart(2, "0")` named the parameter `_0`.
+pub(super) fn names_a_value(text: &str) -> bool {
+    text.starts_with(|c: char| !c.is_numeric())
+        && text.chars().all(|c| c.is_alphanumeric() || c == '_')
 }
 
 #[cfg(test)]

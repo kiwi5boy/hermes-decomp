@@ -18,6 +18,7 @@
 
 use std::collections::HashSet;
 
+use crate::ir::expr::display::is_standard_builtin;
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value, Var, Visitor};
 
 pub fn remove_dead_temp_bindings(stmts: Vec<Statement>) -> Vec<Statement> {
@@ -162,60 +163,6 @@ fn is_dead_builtin_alias(name: &Var, value: &Expression, reads: &Reads) -> bool 
         _ => return false,
     };
     is_standard_builtin(builtin) && name.slot.is_none() && !reads.alias(name)
-}
-
-// Globals every ECMAScript engine this bytecode ran on has, so loading one does
-// nothing. A missing global throws when it is read, which rules out the host's
-// (`fetch`, `window`) and the standard ones Hermes lacks or gained late
-// (`SharedArrayBuffer`, `Intl`, `WeakRef`, `BigInt`, `Promise`): a dead load of
-// one of those may be a feature test. Narrower than `is_builtin_global`.
-fn is_standard_builtin(name: &str) -> bool {
-    matches!(
-        name,
-        "Object"
-            | "Function"
-            | "Array"
-            | "String"
-            | "Number"
-            | "Boolean"
-            | "Symbol"
-            | "Math"
-            | "JSON"
-            | "Date"
-            | "RegExp"
-            | "Reflect"
-            | "Proxy"
-            | "Map"
-            | "Set"
-            | "WeakMap"
-            | "WeakSet"
-            | "Error"
-            | "TypeError"
-            | "RangeError"
-            | "ReferenceError"
-            | "SyntaxError"
-            | "URIError"
-            | "EvalError"
-            | "ArrayBuffer"
-            | "DataView"
-            | "Int8Array"
-            | "Uint8Array"
-            | "Uint8ClampedArray"
-            | "Int16Array"
-            | "Uint16Array"
-            | "Int32Array"
-            | "Uint32Array"
-            | "Float32Array"
-            | "Float64Array"
-            | "parseInt"
-            | "parseFloat"
-            | "isNaN"
-            | "isFinite"
-            | "encodeURI"
-            | "decodeURI"
-            | "encodeURIComponent"
-            | "decodeURIComponent"
-    )
 }
 
 // A value that carries no data worth preserving: a copy of another binding or a

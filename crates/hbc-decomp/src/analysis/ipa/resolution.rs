@@ -1,4 +1,5 @@
 use crate::analysis::metro::registry::MetroRegistry;
+use crate::ir::expr::display::{is_standard_builtin, is_standard_method};
 use crate::ir::{Expression, PropertyKey, Value};
 use std::collections::HashMap;
 
@@ -11,6 +12,7 @@ pub type FunctionNameIndex = HashMap<String, Vec<u32>>;
 pub(super) fn resolve_callee(
     callee: &Expression,
     defs: DefLookup<'_>,
+    value_defs: &HashMap<String, Expression>,
     metro_registry: &MetroRegistry,
     func_name_index: &FunctionNameIndex,
 ) -> Option<u32> {
@@ -19,6 +21,14 @@ pub(super) fn resolve_callee(
             if let Some(fid) = resolve_named_definition(name, defs, metro_registry, func_name_index)
             {
                 return Some(fid);
+            }
+            // `const defineProperty = Object.defineProperty`: named after the
+            // builtin it holds, not after the bundle's function.
+            if value_defs
+                .get(&name.name)
+                .is_some_and(|value| is_builtins_own(value, defs))
+            {
+                return None;
             }
             // Fallback: check if variable name matches a known function name
             if let Some(fid) = resolve_unique_by_name(name, func_name_index) {
@@ -54,6 +64,9 @@ pub(super) fn resolve_callee(
                     }
                 }
             }
+            if is_builtins_own(callee, defs) {
+                return None;
+            }
             // Fallback: check if property name matches a known function name
             let prop_name = match property {
                 PropertyKey::String(s) | PropertyKey::Ident(s) => Some(s.as_str()),
@@ -85,8 +98,62 @@ fn resolve_named_definition(
             .get_module(mod_id)
             .and_then(|m| m.exports.get("default"))
             .copied(),
+        Definition::GlobalMember(prop) if is_standard_builtin(&prop) => None,
         Definition::GlobalMember(prop) => resolve_unique_by_name(&prop, func_name_index),
         _ => None,
+    }
+}
+
+// Whether a member read gives one of the language's own functions, so that a
+// function of the bundle with its name is another one: `Object.defineProperty`,
+// `parseInt`, `text.split`. A global the bundle may define itself (a polyfilled
+// `fetch`) is not, nor is a method of `this` or of a module.
+fn is_builtins_own(member: &Expression, defs: DefLookup<'_>) -> bool {
+    let Expression::Member {
+        object,
+        property: PropertyKey::String(name) | PropertyKey::Ident(name),
+        ..
+    } = member
+    else {
+        return false;
+    };
+    let base = get_base_name(object).and_then(|b| defs(&b));
+    if is_global_object(object, base.as_ref()) {
+        return is_standard_builtin(name);
+    }
+    if is_builtin_object(object, defs) {
+        return true;
+    }
+    is_standard_method(name)
+        && !matches!(object.as_ref(), Expression::Value(Value::This))
+        && !matches!(base, Some(Definition::Module(_)))
+}
+
+fn is_global_object(e: &Expression, def: Option<&Definition>) -> bool {
+    matches!(e, Expression::Value(Value::Global)) || matches!(def, Some(Definition::Global))
+}
+
+// `Object`, `Array.prototype`: a builtin or something read off one. Not the
+// globals React Native's own code fills in (`ErrorUtils`, `navigator`, `Promise`):
+// their methods are functions of the bundle.
+fn is_builtin_object(e: &Expression, defs: DefLookup<'_>) -> bool {
+    let builtin = |name: &str| is_standard_builtin(name) || matches!(name, "Intl" | "document");
+    if let Expression::Member {
+        object,
+        property: PropertyKey::String(name) | PropertyKey::Ident(name),
+        ..
+    } = e
+    {
+        let base = get_base_name(object).and_then(|b| defs(&b));
+        return if is_global_object(object, base.as_ref()) {
+            builtin(name)
+        } else {
+            is_builtin_object(object, defs)
+        };
+    }
+    match get_base_name(e).and_then(|b| defs(&b)) {
+        Some(Definition::GlobalMember(name)) => builtin(&name),
+        _ => false,
     }
 }
 
