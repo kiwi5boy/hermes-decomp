@@ -15,8 +15,14 @@
 # <label>.tsv (wrong_variables.sh), from the decompiler's own check of the same run
 # (`bindcheck`); its rows are kept in target/ratchets/<label>.wrong.tsv.
 #
+# And the lost-text ratchet: the output compiled again with the bundle's own hermesc
+# (scripts/measure/recompile_check.py), each text of the app's bytecode that its
+# module no longer holds against scripts/build/recompile_losses/<label>.tsv
+# (recompile_losses.sh). Skipped, and says so, without a hermesc for the bundle's
+# bytecode version.
+#
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
-# (out.js), its pairs (pairs.tsv), its wrong variables (wrong.tsv), the B2 copy census (census.tsv, from the
+# (out.js), its pairs (pairs.tsv), its wrong variables (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
 # compare_snapshot.sh read these. Large rows take the large-run lock
 # (scripts/measure/large_lock.sh) for their decompile.
@@ -78,7 +84,7 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" size="$9"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost parse consts raw enum status names wrong covered keep=
+  local lost parse consts raw enum status names wrong covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
@@ -101,6 +107,11 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   raw=$(grep -c 'Generator functions may not be called on executing generators' "$out")
   enum=$(grep -c '__forInKeys(' "$out")
   enum_max=${enum_max:-0}
+  losses="$ROOT/target/ratchets/$label.recompile.tsv"
+  rm -f "$losses"
+  recompiled="$(python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" \
+    --report "$WORK/$n.recompile" --losses "$losses" 2>&1 </dev/null | tr -d '\r')"
+  [ -n "$keep" ] && [ -f "$WORK/$n.recompile" ] && cp "$WORK/$n.recompile" "$keep/recompile.tsv"
   if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
   [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
@@ -115,6 +126,18 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   names="$names
 $(bash "$ROOT/scripts/build/wrong_variables.sh" check "$label" "$wrong")
      $covered" || status=FAIL
+  if [ -f "$losses" ]; then
+    names="$names
+$(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
+     ${recompiled%%$'\n'*}" || status=FAIL
+  else
+    case "$recompiled" in
+      *'no hermesc'*) ;;
+      *) status=FAIL ;;
+    esac
+    names="$names
+     lost text: not checked, ${recompiled##*$'\n'}"
+  fi
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ]; then
     status=FAIL
   fi

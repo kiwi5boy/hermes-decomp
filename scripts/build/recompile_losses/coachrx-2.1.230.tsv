@@ -1,0 +1,63 @@
+1528	str	'Symbol'	1
+1528	str	'iterator is not an object'	1
+1528	str	'iterator'	1
+1528	str	'iterator.next() did not return an object'	1
+1528	str	'iterator.return() did not return an object'	1
+1528	str	'iterator.throw() did not return an object'	1
+1528	str	'yield* delegate must have a .throw() method'	1
+1586	str	'displayName'	1
+1628	str	'Number'	1
+1629	str	'Number'	1
+1629	str	'RangeError'	1
+1686	str	'Number'	1
+1873	str	'Platform'	1
+1873	str	'isTV'	1
+2323	str	'PrivateValueStore'	1
+2334	str	'PrivateValueStore'	1
+2378	str	'browserPackages'	1
+2378	str	'defaultBrowserPackage'	1
+2378	str	'preferredBrowserPackage'	1
+2378	str	'servicePackages'	1
+2427	str	'width'	1
+2430	str	'height'	1
+2430	str	'width'	1
+2492	str	'expo-constants'	1
+266	str	'RN$Bridgeless'	1
+2798	re	'^(?:\\\\w+:)?\\\\/\\\\/([^\\\\s\\\\.]+\\\\.\\\\S{2}|localhost[\\\\:?\\\\d]*)\\\\S*$'	1
+3085	str	'isSelected'	1
+3153	str	'react-native-screens'	1
+329	str	'iterations'	1
+3771	str	'Number'	1
+3910	str	'index'	1
+3913	str	'index'	1
+3915	str	'__assign'	1
+3916	str	'__assign'	1
+3917	str	'__assign'	1
+3924	str	'__assign'	1
+3925	str	'__assign'	1
+3934	str	'yes/no'	1
+3975	str	'hasCouponCodeCallback'	1
+3975	str	'hasOrderTrackingCallback'	1
+3975	str	'hasShippingContactCallback'	1
+3975	str	'hasShippingMethodCallback'	1
+3975	str	'onCouponCodeEnteredAction'	1
+3975	str	'onOrderTrackingAction'	1
+3975	str	'onShippingContactSelectedAction'	1
+3975	str	'onShippingMethodSelectedAction'	1
+4039	str	'index'	1
+4045	str	'index'	1
+4046	str	'route'	1
+428	str	'isTV'	1
+4304	str	'react-native-reanimated'	1
+4304	str	'react-native-reanimated/package.json'	1
+497	str	'function reactNativeWorklets_initializersTs2(){}'	1
+510	str	"function runOnUIAsyncWorklet_reactNativeWorklets_threadsTs9(){throw new WorkletsError('`runOnUIAsync` cannot be called on the UI runtime. Please call the function synchronously or use `queueMicrotask`"	1
+510	str	"function runOnUIWorklet_reactNativeWorklets_threadsTs4(){throw new WorkletsError('`runOnUI` cannot be called on the UI runtime. Please call the function synchronously or use `queueMicrotask` or `reque"	1
+561	str	'react-native-worklets/package.json'	1
+588	str	'react-native/Libraries/Renderer/shims/ReactFabric'	1
+853	str	'react-native/Libraries/ReactNative/ReactFabricPublicInstance/ReactFabricPublicInstance'	1
+853	str	'react-native/Libraries/Renderer/shims/ReactFabric'	1
+925	str	'EXDevLauncher'	1
+925	str	'NativeModules'	1
+970	str	'searchParams'	1
+991	str	'stackPresentation'	1

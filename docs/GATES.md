@@ -11,7 +11,7 @@ the one before it produced; none of them decompiles a bundle twice.
 | large ratchets | add `--bundles` | +~12 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
 | compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
 | snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~15 min | the new baseline, after a merge |
-| recompile | `python -I scripts/measure/recompile_check.py <bundle> <out.js> --report <tsv>` | ~1 min (small bundles) | our output, compiled again with the bundle's own hermesc, holds the names, strings, numbers and calls of the app's bytecode; a report, not a gate yet |
+| recompile | `python -I scripts/measure/recompile_check.py <bundle> <out.js> --report <tsv>` | ~1 min | our output, compiled again with the bundle's own hermesc, holds the names, strings, numbers and calls of the app's bytecode; the ratchets run it on every bundle they decompile and fail on lost text |
 
 The large bundles cannot be sampled faster than a whole run: the analysis is
 whole-program (most of Discord's run, about 6 minutes at `f35e2eb`, was 58 minutes
@@ -80,6 +80,24 @@ What it cannot see:
 - which copy a shared body reads where one function creates it on several scopes: any of them
   is accepted;
 - functions printed from recovered worklet source ("functions unread").
+
+## The lost-text ratchet
+
+The two above see a name that is wrong, not code that is missing. `output_ratchets.sh` also
+compiles each output again and fails on any text (a name, a string, a regular expression) that
+the app's module uses and ours holds nowhere, and on any module hermesc refuses, unless
+`scripts/build/recompile_losses/<label>.tsv` lists it (`module, kind, text, 1`).
+
+```bash
+bash scripts/build/recompile_losses.sh lower  <label>                        # rows went away: shrink the list
+bash scripts/build/recompile_losses.sh accept <label> <module> <kind> <text> # no loss (say why in the commit)
+```
+
+Most listed rows are no defect: a property read nothing uses, a comparison the compiler
+folded, a require path, an object nothing reads. It needs the hermesc of the bundle's bytecode
+version (`HERMESC_V<version>`, or `C:/src/hermes-v<version>`); without one it says it did not
+check. A lost value whose text is elsewhere in the module does not show: the full report
+(`recompile.tsv` in a kept run) lists those as `lost` without `gone`.
 
 ## Snapshots
 
