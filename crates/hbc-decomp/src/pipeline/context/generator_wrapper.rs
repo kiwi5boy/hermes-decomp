@@ -159,6 +159,11 @@ fn is_iterator_next(stmt: &Statement, name: &str) -> bool {
     use crate::ir::{Expression, PropertyKey, Value};
     let Expression::Call { callee, arguments } = (match stmt {
         Statement::Expr(e) => e,
+        // Before the cleanup, with its result in a register nothing reads.
+        Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(b),
+            value,
+        } if !matches!(b, crate::ir::Binding::Variable(v) if v == name) => value,
         _ => return false,
     }) else {
         return false;
@@ -169,7 +174,12 @@ fn is_iterator_next(stmt: &Statement, name: &str) -> bool {
                 &arguments[0],
                 Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
                     | Expression::Value(Value::Constant(crate::ir::Constant::Integer(0)))
-            ));
+            ))
+        // This early the call still leads with its `this`.
+        || matches!(
+            arguments.as_slice(),
+            [Expression::Value(Value::Binding(crate::ir::Binding::Variable(v)))] if v == name
+        );
     if !empty_or_undef {
         return false;
     }

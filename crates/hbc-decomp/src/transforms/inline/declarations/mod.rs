@@ -136,6 +136,16 @@ pub fn insert_declarations_with_slots(
     );
 }
 
+// The names `stmts` assigns inside loops and nowhere else.
+pub fn assigned_only_in_loops(stmts: &[Statement]) -> HashSet<String> {
+    let mut inside = HashSet::new();
+    let mut outside = HashSet::new();
+    let mut read_outside = HashSet::new();
+    collect_scope_info(stmts, false, &mut inside, &mut outside, &mut read_outside);
+    inside.retain(|n| !outside.contains(n));
+    inside
+}
+
 // Like `insert_declarations_with_extra_writes`, but:
 // - `outer_names` are ancestor *env-slot* captures and must stay Assign
 //   (not every ancestor local — that dropped `let obj` / `let _Error` in children)

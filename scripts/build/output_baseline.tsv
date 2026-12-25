@@ -46,8 +46,13 @@
 # a register from the dispatch). Lost blocks Expensify 9923 -> 9924 (F99009) and Discord 7710 ->
 # 7713 (F143815): generators whose lift attempt now gets past the dispatch and is then refused
 # ("lifter refuses" in both builds); the extra entries are the discarded attempt's structuring.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	4759	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	2	1812	0
-coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	1553	1
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	10	7483	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	23	5462	4
+# 2026-12-24, the last raw machines (GENERATOR_LIFT_PLAN.md "G3's open items, grouped", 1): raw CoachRX
+# 2.1.233 2 -> 0, Expensify 10 -> 3, Discord 23 -> 3; those left are async generators. Lost blocks 4759,
+# 1812, 1553, 7483, 5462 -> 2885, 1111, 479, 5697, 3781 is mostly a stricter count, not fewer losses: a
+# block reached again is no longer counted where the path to it still falls through to it. By the old
+# count they are 4539, 1768, 1527, 7456, 5390.
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	2885	1
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	1	0	1111	0
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	479	1
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	1	3	5697	1
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	3	3781	4

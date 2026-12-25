@@ -12,12 +12,12 @@ mod strip_this;
 
 pub use arguments::simplify_arguments_copy;
 pub use captured::{
-    names_used_by_descendants, names_used_by_descendants_in, outer_names_read_below,
-    outer_names_used_by_descendants,
+    names_used_by_descendants, names_used_by_descendants_in, one_slot_names,
+    outer_names_read_below, outer_names_used_by_descendants,
 };
 pub use cleanup::{cleanup_noise, separate_slots_from_reused_locals};
 pub use declarations::{
-    extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
+    assigned_only_in_loops, extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
     extra_writes_from_nested_writes_of, insert_declarations, insert_declarations_with_extra_writes,
     insert_declarations_with_outer, insert_declarations_with_slots, written_first_vars,
     NestedWrites,

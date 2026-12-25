@@ -17,6 +17,11 @@ pub struct ClosureContext {
     pub function_names: BTreeMap<u32, String>,
     // Set of function IDs that are async (created with CreateAsyncClosure)
     pub async_functions: HashSet<u32>,
+    /// Generator machines only `next` and `throw` ever step: the body of an
+    /// `async` function, which `asyncToGenerator` or `spawnAsync` drives
+    /// (`pipeline::context::awaited`).
+    #[serde(default)]
+    pub awaited_machines: HashSet<u32>,
     // Set of function IDs that are generators (created with CreateGeneratorClosure)
     pub generator_functions: HashSet<u32>,
     // A block environment a function built on top of its own (a class

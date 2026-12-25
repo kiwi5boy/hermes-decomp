@@ -11,7 +11,7 @@ Last updated 2026-12-24, `feat/s3` with the builtin calls merged. Open work firs
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/discord-raw-machines` | Lifts raw generator machines; a `try` after another no longer prints inside it | five-bundle ratchets on the merged build, final gate, review |
+| `wip/discord-raw-machines` | Lifts raw generator machines (35 to 6 on the five bundles); a `try` after another no longer prints inside it | final gate, with the eight rows the user accepted |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
 
@@ -50,14 +50,17 @@ Queued beside these, after the branches in flight are merged:
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
   the lists in `scripts/build/undeclared/`, measured at `338cdca`; copies called (B2) are from the snapshot.
+  Raw machines and lost blocks are from `wip/discord-raw-machines`. That branch counts lost blocks
+  more strictly (a block reached again is not lost where the path to it still falls through to it),
+  so most of the fall is the changed count. The old count, on `feat/s3` and on the branch, is in brackets.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 4,759 | 1 | 1,452 (360) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 2 | 1,812 | 0 | 1,292 (403) | 36 of 146 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 1,553 | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 10 | 7,483 | 1 | 10,777 (6,354) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 23 | 5,462 | 4 | 5,330 (1,419) | 350 of 757 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,452 (360) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,292 (403) | 36 of 146 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 479 (1,553 → 1,527) | 1 | 988 (294) | 0 of 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,777 (6,354) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,330 (1,419) | 350 of 757 |
 
 ## Process rules
 
@@ -94,6 +97,7 @@ These print code that parses and does something else.
 |---|---|---|---|
 | Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
 | A condition's second half lost, leaving an `if` that holds only the load of a builtin: `typeof rate === "number" && isNaN(rate)` prints `if (typeof rate === "number") { const _isNaN = isNaN; }`, so `NaN` passes (Sentry's `isValidSampleRate`, `Buffer.from`); also a default parameter whose variable takes the builtin's name (`token = String`) | none yet; next to GENERATOR_LIFT_PLAN.md G3 open 3 | open; find them by an `if` with one unread builtin copy | an `if` holding one such copy, at `1a81204`: Equinox 18, CoachRX 233 4, CoachRX 230 8, Expensify 16, Discord 12 |
+| Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
 | Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
@@ -134,8 +138,10 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Raw machines | [LATER_FIXES_PLAN.md](04_transforms/LATER_FIXES_PLAN.md) L5 | in progress | table above |
-| The rest of G3b: a `finally` with a branch or a `yield`, CFG-lift refusals | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open, re-count first | as of 2026-11-01 |
+| Raw machines: three async generators (`instrumentStream` and two like it, on Discord and Expensify) whose `.return` runs a `finally` that suspends | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open | table above |
+| Machines `feat/s3` already lifted with lost blocks (a reading that isn't whole). No machine that was raw lifts that way now, but these still do | GENERATOR_LIFT_PLAN.md G3 | open | machines / lost blocks: Discord 21 / 24, CoachRX 233 2 / 2 (F41747, F42179), Expensify 2 / 2 (F98851, F107728), Equinox and CoachRX 230 none |
+| `decompile --function` doesn't see the whole bundle, so not who awaits a machine: one that is only lifted because it is awaited (CoachRX 233 F46701) stays raw in that mode | GENERATOR_LIFT_PLAN.md G3 | open, minor | – |
+| A closure inlined in a loop prints its slots declared above the loop, so every round shares one | GENERATOR_LIFT_PLAN.md G3 | open, older than the lift work | seen in a hand-written snippet on v98 and v99, not counted |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`, the same in a loop) | GENERATOR_LIFT_PLAN.md G3 open 3 | open, needs snippets | – |
 | Lost blocks | GENERATOR_LIFT_PLAN.md G3 open 4 | ratchet, a trend | table above |
 | A raw `for...of` over an array tests the iterator for `undefined` | LATER_FIXES_PLAN.md L5 | open | pinned in `machinery/raw_machines.js` |
@@ -226,7 +232,7 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
   and two (2026-12-21).
 - **SELF_CREATING_SHARED_PLAN:** SC0, SC2a, SC2c, SC3.
 - **LATER_FIXES_PLAN:** item 1, L1–L4, L5's `gen_delegate` and `gen_try_catch_finally`.
-- **GENERATOR_LIFT_PLAN:** G0, G1, G2, G3a, G3c, G3d (most of it).
+- **GENERATOR_LIFT_PLAN:** G0, G1, G2, G3a, G3b (but the row above), G3c, G3d (most of it).
 
 ## Closed plans
 

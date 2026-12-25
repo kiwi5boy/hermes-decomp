@@ -185,6 +185,12 @@ fn hoisted_header(
                     value: Expression::Value(Value::Constant(_)),
                     ..
                 } => {}
+                // A register holding what another does (`sum = done`, the
+                // value a loop counter has this time round).
+                Statement::Assign {
+                    target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Register(_)),
+                    value: Expression::Value(Value::Binding(crate::ir::Binding::Register(_))),
+                } => {}
                 // The loop's label, printed between its header and the `while`.
                 Statement::Comment(_) => {}
                 _ => return None,

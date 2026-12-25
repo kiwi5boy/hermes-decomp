@@ -2,6 +2,7 @@
 // Built once (expensive), then used to generate code for individual functions cheaply.
 
 mod async_detection;
+mod awaited;
 mod closures;
 mod codegen;
 mod generator_wrapper;
@@ -138,7 +139,8 @@ impl PipelineContext {
         // STAGE W3-W4: Generate optimized IR (parallel) + closure analysis
         let phase = super::progress::Phase::start(format!("IR generation ({n_funcs} functions)"));
         let tt = timing::start("W3-W4 IR generation");
-        let mut all_ir = Self::generate_all_optimized_ir(file, format, &options, &mut closure_ctx);
+        let mut all_ir =
+            Self::generate_all_optimized_ir(file, format, &options, &registry, &mut closure_ctx);
         tt.end();
         phase.finish();
 

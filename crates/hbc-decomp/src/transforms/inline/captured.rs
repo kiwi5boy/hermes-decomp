@@ -5,9 +5,9 @@
 // and drops it. The map answers, for a function, which names its descendants
 // still need bound.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Visitor};
+use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Visitor};
 
 pub fn names_used_by_descendants(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
@@ -126,6 +126,22 @@ fn keep_shared_creation_slots(
     }
 }
 
+// Each name `body` uses, with the slot it stands for there: `None` when some
+// reference is a register's or two references are two slots'.
+pub fn one_slot_names(body: &[Statement]) -> HashMap<String, Option<SlotRef>> {
+    let mut out: HashMap<String, Option<SlotRef>> = HashMap::new();
+    for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+        out.entry(name.to_string())
+            .and_modify(|s| {
+                if *s != slot {
+                    *s = None;
+                }
+            })
+            .or_insert(slot);
+    }
+    out
+}
+
 // `names_used_by_descendants` over the context's tree, plus the slots a shared
 // function's family reads in each of its creators (`keep_shared_family_slots`).
 pub fn names_used_by_descendants_in(
@@ -136,6 +152,34 @@ pub fn names_used_by_descendants_in(
     let mut out =
         names_used_by_descendants(all_ir, ctx.map(|c| &c.parent_function).unwrap_or(&empty));
     if let Some(ctx) = ctx {
+        // A block environment can hang off a scope above the function that
+        // builds it (a generator body's own scope, made on the scope its
+        // wrapper was created in), and the walk up the parents then passes
+        // that function by. It writes those slots all the same: a slot of the
+        // block another body reads stays bound in its builder. Not where the
+        // builder spells another variable the same: a name can't say which of
+        // the two is read, and a dead store of the other one would then print
+        // over the slot (React DOM's `str3 = "selector.role"`).
+        let mut spelled: HashMap<u32, HashMap<String, Option<SlotRef>>> = HashMap::new();
+        for (&fid, body) in all_ir {
+            for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+                let Some(owner) = slot.map(|s| s.owner) else {
+                    continue;
+                };
+                let builder = ctx.scope_function(owner);
+                if builder == owner || builder == fid {
+                    continue;
+                }
+                let one = spelled.entry(builder).or_insert_with(|| {
+                    all_ir
+                        .get(&builder)
+                        .map_or_else(HashMap::new, |b| one_slot_names(b))
+                });
+                if one.get(name).is_none_or(|s| *s == slot) {
+                    out.entry(builder).or_default().insert(name.to_string());
+                }
+            }
+        }
         keep_shared_family_slots(all_ir, ctx, &mut out);
     }
     out
