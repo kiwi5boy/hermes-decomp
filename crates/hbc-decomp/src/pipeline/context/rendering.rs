@@ -1541,6 +1541,18 @@ impl PipelineContext {
         })
     }
 
+    // Names each function's nested functions read for a variable that may be its
+    // own (see `outer_names_read_below`).
+    pub(crate) fn compute_outer_read_below(&self) -> BTreeMap<u32, HashSet<String>> {
+        let empty = BTreeMap::new();
+        let ctx = self.closure_ctx.as_ref();
+        transforms::outer_names_read_below(
+            &self.all_ir,
+            ctx.map(|c| &c.parent_function).unwrap_or(&empty),
+            |scope| ctx.map_or(scope, |c| c.scope_function(scope)),
+        )
+    }
+
     fn prepare_render_bodies(
         &self,
         file: &BytecodeFile,
@@ -1596,7 +1608,9 @@ impl PipelineContext {
                 // never a name a nested function still reads.
                 _mark.step(3);
                 stage("W17 dead temps");
-                body_stmts = transforms::remove_dead_temp_bindings_keeping(body_stmts, keep);
+                let read_below = self.outer_read_below.get(&func_id).unwrap_or(&none);
+                body_stmts =
+                    transforms::remove_dead_temp_bindings_keeping(body_stmts, keep, read_below);
                 _mark.step(4);
                 stage("W17 reserved");
                 transforms::rename_reserved_words(&mut body_stmts);

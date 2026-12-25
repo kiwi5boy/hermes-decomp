@@ -47,14 +47,47 @@ use super::DecompileOptionsV2;
 pub const CACHE_VERSION: u32 = 24;
 const MAGIC: [u8; 4] = *b"HDC1";
 
-// Standard cache path for an input file: `<input>.hdcache` next to it.
+// The folder to keep caches in, when the user names one.
+pub const CACHE_DIR_VAR: &str = "HERMES_DECOMP_CACHE_DIR";
+static CACHE_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Keep this process's analysis caches in `dir`, over `HERMES_DECOMP_CACHE_DIR`.
+/// The first call wins.
+pub fn set_cache_dir(dir: PathBuf) {
+    let _ = CACHE_DIR.set(dir);
+}
+
+/// Cache path for an input file: in the folder set by `set_cache_dir` or
+/// `HERMES_DECOMP_CACHE_DIR`, else `<input>.hdcache` next to it.
 pub fn default_cache_path(input: &Path) -> PathBuf {
+    let dir = CACHE_DIR.get().cloned().or_else(|| {
+        std::env::var_os(CACHE_DIR_VAR)
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from)
+    });
+    cache_path_in(dir.as_deref(), input)
+}
+
+// In a shared folder the name also carries a hash of the input's full path: two
+// builds of one app are both `index.android.bundle`. Without it they would
+// replace each other's entry on every run (never serve it: the header holds the
+// bytecode's hash).
+fn cache_path_in(dir: Option<&Path>, input: &Path) -> PathBuf {
     let mut name = input
         .file_name()
         .map(|n| n.to_os_string())
         .unwrap_or_default();
-    name.push(".hdcache");
-    input.with_file_name(name)
+    let Some(dir) = dir else {
+        name.push(".hdcache");
+        return input.with_file_name(name);
+    };
+    let full = std::fs::canonicalize(input)
+        .or_else(|_| std::path::absolute(input))
+        .unwrap_or_else(|_| input.to_path_buf());
+    let hash = hash_bytes(full.as_os_str().as_encoded_bytes());
+    let hex: String = hash[..8].iter().map(|b| format!("{b:02x}")).collect();
+    name.push(format!("-{hex}.hdcache"));
+    dir.join(name)
 }
 
 // SHA-256 of the bytecode. A cryptographic digest means the key changes if any
@@ -248,6 +281,7 @@ impl PipelineContext {
             created_functions: std::collections::HashSet::new(),
             captured_by_descendants: BTreeMap::new(),
             outer_used_by_descendants: BTreeMap::new(),
+            outer_read_below: BTreeMap::new(),
             // A cached context was built without an artifact: `build_cached`
             // never reads or writes the cache when one is set.
             cascade_names: BTreeMap::new(),
@@ -263,6 +297,7 @@ impl PipelineContext {
         ctx.ancestor_env_slots = ctx.precompute_ancestor_env_slot_names();
         ctx.captured_by_descendants = ctx.compute_captured_by_descendants();
         ctx.outer_used_by_descendants = ctx.compute_outer_used_by_descendants();
+        ctx.outer_read_below = ctx.compute_outer_read_below();
         ctx
     }
 
@@ -332,17 +367,30 @@ fn try_save(path: &Path, header: &CacheHeader, ctx: &PipelineContext) -> std::io
     // interleaved their bytes. The rename stayed atomic, so the result was a
     // corrupt cache that `try_load` rejects -- never a wrong answer, but a
     // permanent miss until something happened to rewrite it.
-    let tmp = path.with_extension(format!("hdcache.{}.tmp", std::process::id()));
-    {
-        let f = std::fs::File::create(&tmp)?;
-        let mut writer = BufWriter::new(f);
-        let map_err = |e: rmp_serde::encode::Error| std::io::Error::other(e.to_string());
-        rmp_serde::encode::write(&mut writer, header).map_err(map_err)?;
-        rmp_serde::encode::write(&mut writer, &ctx.snapshot_ref()).map_err(map_err)?;
-        use std::io::Write;
-        writer.flush()?;
+    // A cache folder may be shared between machines or containers, whose pids
+    // repeat, so the time is in it too.
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let tmp = path.with_extension(format!("hdcache.{}.{nanos:x}.tmp", std::process::id()));
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
     }
-    std::fs::rename(&tmp, path)
+    let written = write_entry(&tmp, header, ctx).and_then(|()| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        // Not left behind: nothing would ever read or remove it.
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
+}
+
+fn write_entry(tmp: &Path, header: &CacheHeader, ctx: &PipelineContext) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut writer = BufWriter::new(std::fs::File::create(tmp)?);
+    let map_err = |e: rmp_serde::encode::Error| std::io::Error::other(e.to_string());
+    rmp_serde::encode::write(&mut writer, header).map_err(map_err)?;
+    rmp_serde::encode::write(&mut writer, &ctx.snapshot_ref()).map_err(map_err)?;
+    writer.flush()
 }
 
 #[cfg(test)]
@@ -366,6 +414,18 @@ mod tests {
     fn cache_path_appends_extension() {
         let p = default_cache_path(Path::new("/tmp/app.android.bundle"));
         assert_eq!(p, PathBuf::from("/tmp/app.android.bundle.hdcache"));
+    }
+
+    #[test]
+    fn a_cache_folder_keeps_inputs_of_one_name_apart() {
+        let dir = Path::new("caches");
+        let of = |p: &str| cache_path_in(Some(dir), Path::new(p));
+        let one = of("old/index.android.bundle");
+        assert_eq!(one.parent(), Some(dir));
+        let name = one.file_name().unwrap().to_str().unwrap();
+        assert!(name.starts_with("index.android.bundle-") && name.ends_with(".hdcache"));
+        assert_eq!(one, of("old/index.android.bundle"));
+        assert_ne!(one, of("new/index.android.bundle"));
     }
 
     #[test]
@@ -400,6 +460,7 @@ mod tests {
             created_functions: std::collections::HashSet::new(),
             captured_by_descendants: BTreeMap::new(),
             outer_used_by_descendants: BTreeMap::new(),
+            outer_read_below: BTreeMap::new(),
             // A cached context was built without an artifact: `build_cached`
             // never reads or writes the cache when one is set.
             cascade_names: BTreeMap::new(),

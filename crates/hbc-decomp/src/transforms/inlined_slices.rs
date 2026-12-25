@@ -611,6 +611,10 @@ pub(crate) fn has_effect(s: &Statement) -> bool {
                 Expression::Function { .. } => return,
                 Expression::Call { .. }
                 | Expression::New { .. }
+                | Expression::Unary {
+                    op: crate::ir::UnaryOp::Delete,
+                    ..
+                }
                 | Expression::Yield { .. }
                 | Expression::Await(_) => self.0 = true,
                 _ => {}

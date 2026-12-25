@@ -5,13 +5,14 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-24, `feat/s3` at `713420d`. Open work first; done work at the bottom.
+Last updated 2026-12-24, `feat/s3` with the small fixes merged. Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
 | `wip/discord-raw-machines` | Lifts raw generator machines; a `try` after another no longer prints inside it | five-bundle ratchets on the merged build, final gate, review |
+| `wip/param-names` | Good parameter names step 4 dropped, brought back; names from builtin signatures | five-bundle ratchets, final gate, review |
 
 Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
 
@@ -33,11 +34,21 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 3. **B4:** placement, evaluation order, TDZ.
 4. **BINDING_MODEL.md §5 step 5:** A4a's shadow allocator, before deciding on A4b–A4e.
 
+Queued beside these, after the branches in flight are merged:
+
+- **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
+  change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
+  apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
+  (1) how many of the 8,299 modules can be given a package with confidence from the list, its
+  order and the dependency arrays, checked on a read sample; (2) how many of those modules can
+  then be recognised in CoachRX 2.1.233, whose own `modules.json` is empty. Then decide whether
+  to build it.
+
 ## Gate state
 
-- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `713420d`:
+- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `6d6bb34` (small fixes):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `a9572dbc8d33`. It lacks three merges that change output: `8522dae`, `713420d` and the name ranks.
+- **Snapshot:** `a9572dbc8d33`. It lacks four merges that change output: `8522dae`, `713420d`, the name ranks and the small fixes.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
   the lists in `scripts/build/undeclared/`, measured at `338cdca`; copies called (B2) are from the snapshot.
@@ -84,6 +95,7 @@ These print code that parses and does something else.
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
+| A condition's second half lost, leaving an `if` that holds only the load of a builtin: `typeof rate === "number" && isNaN(rate)` prints `if (typeof rate === "number") { const _isNaN = isNaN; }`, so `NaN` passes (Sentry's `isValidSampleRate`, `Buffer.from`); also a default parameter whose variable takes the builtin's name (`token = String`) | none yet; next to GENERATOR_LIFT_PLAN.md G3 open 3 | open; find them by an `if` with one unread builtin copy | an `if` holding one such copy, at `1a81204`: Equinox 18, CoachRX 233 4, CoachRX 230 8, Expensify 16, Discord 12 |
 | Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
@@ -155,6 +167,11 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Small fixes** (`wip/small-fixes`): a `delete` result that is read is kept (lodash's
+  `hashDelete`); modules registered without a dependency list are found; DOT labels escape
+  backslashes; `--cache-dir` / `HERMES_DECOMP_CACHE_DIR`; unread copies of standard builtins
+  dropped (18,244 / 9,192 / 5,523 / 32,125 / 25,577 on Equinox, CoachRX 233 and 230, Expensify,
+  Discord). No new or raised ratchet row; five-bundle run `runs/1a8120461fea`.
 - **Name ranks for parameters** (`wip/name-ranks`, BINDING_MODEL.md step 4): one order of
   evidence, one name per variable, no loop placeholders. Wrong-variable rows 463 -> 353, 952 ->
   891, 281 -> 211, 938 -> 750, 1,238 -> 1,109 (Equinox, CoachRX 233 and 230, Expensify, Discord).

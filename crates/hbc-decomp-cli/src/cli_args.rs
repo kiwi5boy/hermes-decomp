@@ -13,6 +13,11 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub log: Option<String>,
 
+    /// Keep analysis caches (`.hdcache`) in this folder instead of next to the
+    /// input. Overrides the HERMES_DECOMP_CACHE_DIR environment variable.
+    #[arg(long, global = true, value_name = "DIR")]
+    pub cache_dir: Option<PathBuf>,
+
     #[command(subcommand)]
     pub command: Command,
 }

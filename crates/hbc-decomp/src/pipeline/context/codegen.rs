@@ -223,7 +223,8 @@ impl PipelineContext {
         // Drop dead argument-setup copies (`let tmp19 = tmp12; ...` left over when a
         // call was rebuilt from its source registers) and other unread pure temps,
         // never a name a nested function still reads.
-        statements = transforms::remove_dead_temp_bindings_keeping(statements, keep);
+        let read_below = self.outer_read_below.get(&function_id).unwrap_or(&none);
+        statements = transforms::remove_dead_temp_bindings_keeping(statements, keep, read_below);
         // Fold the long `__d(factory, id, deps)` registration run (the modules it
         // wires are already rendered above) into a single marker comment.
         statements = transforms::collapse_metro_registry(statements);

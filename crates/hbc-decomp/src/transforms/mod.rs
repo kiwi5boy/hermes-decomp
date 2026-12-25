@@ -64,7 +64,7 @@ pub use inline::{
 };
 pub use inline::{
     names_used_by_descendants, names_used_by_descendants_in, one_slot_names,
-    outer_names_used_by_descendants, renamed_reserved,
+    outer_names_read_below, outer_names_used_by_descendants, renamed_reserved,
 };
 pub use inline::{
     note_class_method_stores, separate_own_slots_from_captures, separate_same_spelled_slot_stores,
@@ -77,7 +77,7 @@ pub use objects::{
     fold_slot_index_fills, fold_slot_index_fills_nested, sink_literals_to_fills,
     transform_object_literals,
 };
-mod collapse_registry;
+pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;

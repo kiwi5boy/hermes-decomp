@@ -124,6 +124,10 @@ fn steps_over(stmt: &Statement, name: &str) -> bool {
                 Expression::Call { .. }
                 | Expression::New { .. }
                 | Expression::Assignment { .. }
+                | Expression::Unary {
+                    op: crate::ir::UnaryOp::Delete,
+                    ..
+                }
                 | Expression::Await(_)
                 | Expression::Yield { .. } => self.ok = false,
                 _ => {}

@@ -65,6 +65,9 @@ pub struct PipelineContext {
     // The subset of those names that stand for an enclosing scope's variable
     // (`outer_names_used_by_descendants`): what a declaration must not shadow.
     pub(super) outer_used_by_descendants: BTreeMap<u32, std::collections::HashSet<String>>,
+    // The names nested functions read for a variable that may be the function's
+    // own (`outer_names_read_below`): what an unread copy of a builtin goes by.
+    pub(super) outer_read_below: BTreeMap<u32, std::collections::HashSet<String>>,
     // Recovered Reanimated worklet sources (function name → original source),
     // extracted from `__initData.code` string constants in the bundle.
     pub(super) worklet_sources: BTreeMap<String, String>,
@@ -253,6 +256,7 @@ impl PipelineContext {
             created_functions: std::collections::HashSet::new(),
             captured_by_descendants: BTreeMap::new(),
             outer_used_by_descendants: BTreeMap::new(),
+            outer_read_below: BTreeMap::new(),
             worklet_sources,
             cascade_names,
             variant_origin: BTreeMap::new(),
@@ -273,6 +277,7 @@ impl PipelineContext {
         ctx.ancestor_env_slots = ctx.precompute_ancestor_env_slot_names();
         ctx.captured_by_descendants = ctx.compute_captured_by_descendants();
         ctx.outer_used_by_descendants = ctx.compute_outer_used_by_descendants();
+        ctx.outer_read_below = ctx.compute_outer_read_below();
         tt.end();
 
         let phase = super::progress::Phase::start("inline body rendering");

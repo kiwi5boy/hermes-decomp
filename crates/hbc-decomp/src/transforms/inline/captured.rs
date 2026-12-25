@@ -334,6 +334,43 @@ pub fn outer_names_used_by_descendants(
     out
 }
 
+// The names each function's nested functions read for a variable that may be its
+// own: a slot's, whoever owns it, or one with no identity the nested function
+// never assigns. Reads only, unlike `names_used_by_descendants`, and none a
+// register, parameter or made identity marks as the nested function's local.
+pub fn outer_names_read_below(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    parent_of: &BTreeMap<u32, u32>,
+    scope_function: impl Fn(u32) -> u32,
+) -> BTreeMap<u32, HashSet<String>> {
+    let mut out: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
+    for (&fid, stmts) in all_ir {
+        let mut uses = Uses::default();
+        for s in stmts {
+            uses.visit_statement(s);
+        }
+        let mut names = uses.stamped_reads;
+        names.extend(
+            (uses.unstamped_reads.into_iter()).filter(|n| !uses.unstamped_writes.contains(n)),
+        );
+        if names.is_empty() {
+            continue;
+        }
+        let mut cur = fid;
+        let mut hops = 0;
+        // A closure created on a block's environment has the block as its parent.
+        while let Some(parent) = parent_of.get(&cur).map(|&p| scope_function(p)) {
+            if parent == cur || hops > 64 {
+                break;
+            }
+            out.entry(parent).or_default().extend(names.iter().cloned());
+            cur = parent;
+            hops += 1;
+        }
+    }
+    out
+}
+
 // `f` is nested, at any depth, inside `ancestor`.
 fn is_below(f: u32, ancestor: u32, parent_of: &BTreeMap<u32, u32>) -> bool {
     let mut cur = f;
@@ -354,6 +391,7 @@ fn is_below(f: u32, ancestor: u32, parent_of: &BTreeMap<u32, u32>) -> bool {
 #[derive(Default)]
 struct Uses {
     stamped: HashSet<(String, u32)>,
+    stamped_reads: HashSet<String>,
     unstamped_reads: HashSet<String>,
     unstamped_writes: HashSet<String>,
 }
@@ -363,6 +401,9 @@ impl Uses {
         match v.slot {
             Some(s) => {
                 self.stamped.insert((v.name.clone(), s.owner));
+                if !write {
+                    self.stamped_reads.insert(v.name.clone());
+                }
             }
             None if write => {
                 self.unstamped_writes.insert(v.name.clone());
@@ -515,5 +556,44 @@ mod identity_tests {
         let names = &out[&1];
         assert!(!names.contains("x"), "{names:?}");
         assert!(names.contains("y"), "{names:?}");
+    }
+
+    // F1 creates F2, which creates F3. What F3 reads for an outer variable may be
+    // F1's or F2's; its own locals, and names it only writes, are neither's.
+    #[test]
+    fn names_read_below_leave_out_a_nested_functions_locals() {
+        use crate::ir::{LocalRef, SlotRef, Var};
+        let var = |n: &str, slot: Option<SlotRef>, local: Option<LocalRef>| Var {
+            name: n.into(),
+            slot,
+            local,
+        };
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let write = |v: Var| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Value(Value::This),
+        };
+        let slot = Some(SlotRef { owner: 1, slot: 0 });
+        let reg = Some(LocalRef {
+            function: 3,
+            reg: 4,
+        });
+        let all_ir = BTreeMap::from([(
+            3,
+            vec![
+                read(var("captured", slot, None)),
+                read(var("plain", None, None)),
+                read(var("local", None, reg)),
+                write(var("own", None, None)),
+                read(var("own", None, None)),
+                write(var("stored", slot, None)),
+            ],
+        )]);
+        // F3 was created on a block (9) of F2.
+        let parent_of = BTreeMap::from([(3, 9), (2, 1)]);
+        let out = outer_names_read_below(&all_ir, &parent_of, |s| if s == 9 { 2 } else { s });
+        let want: HashSet<String> = ["captured", "plain"].map(String::from).into();
+        assert_eq!(out, BTreeMap::from([(1, want.clone()), (2, want)]));
     }
 }
