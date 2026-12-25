@@ -145,8 +145,13 @@ impl<'a> crate::ir::Visitor<'a> for IpaVisitor<'a> {
             Expression::Call { callee, arguments } => {
                 // `arguments[0]` is the `this` slot (see below).
                 self.collect_documented_names(callee, arguments.get(1..).unwrap_or_default());
-                let callee_id =
-                    resolve_callee(callee, self.defs, self.metro_registry, self.func_name_index);
+                let callee_id = resolve_callee(
+                    callee,
+                    self.defs,
+                    self.value_defs,
+                    self.metro_registry,
+                    self.func_name_index,
+                );
 
                 // Trace how each call site resolves. An UNRESOLVED method call is
                 // the usual reason a parameter keeps its `argN` name: the call site
@@ -277,8 +282,13 @@ impl IpaVisitor<'_> {
     // user-0-indexed (unlike the method-call path above).
     fn collect_new_hints(&mut self, callee: &Expression, arguments: &[Expression]) {
         self.collect_documented_names(callee, arguments);
-        let Some(id) = resolve_callee(callee, self.defs, self.metro_registry, self.func_name_index)
-        else {
+        let Some(id) = resolve_callee(
+            callee,
+            self.defs,
+            self.value_defs,
+            self.metro_registry,
+            self.func_name_index,
+        ) else {
             return;
         };
         self.graph.add_call(self.caller_id, id);
@@ -309,7 +319,7 @@ impl IpaVisitor<'_> {
                     arg_names.push(None);
                 }
                 Expression::Value(Value::Constant(crate::ir::Constant::String(s))) => {
-                    if s.chars().all(|c| c.is_alphanumeric() || c == '_') && !s.is_empty() {
+                    if crate::analysis::ipa::arg_hints::names_a_value(s) {
                         arg_names.push(Some(ParamHint::new(s.clone(), ParamSource::CallConstant)));
                     } else {
                         arg_names.push(None);

@@ -286,3 +286,68 @@ fn a_builtin_names_what_nothing_else_does() {
     ]);
     assert_eq!(first(&names[1]), Some("key"));
 }
+
+// A bundle with functions called `defineProperty`, `split`, `parseInt` and `load`:
+// which of `callee`'s calls reaches one, by the name its parameter takes.
+fn links_to(body: Vec<Statement>, target: &str) -> bool {
+    let names = names_of(vec![("caller", body), (target, vec![])]);
+    first(&names[1]) == Some("wanted")
+}
+
+fn method_call(callee: Expression) -> Statement {
+    let undefined = Expression::Value(Value::Constant(Constant::Undefined));
+    Statement::Expr(Expression::Call {
+        callee: Box::new(callee),
+        arguments: vec![undefined, member(var("source"), "wanted")],
+    })
+}
+
+#[test]
+fn a_call_to_a_builtin_is_not_one_to_the_bundles_function_of_its_name() {
+    let global = |name: &str| member(Expression::Value(Value::Global), name);
+    let object = || member(global("Object"), "defineProperty");
+    assert!(!links_to(vec![method_call(object())], "defineProperty"));
+    // Through a local that holds the builtin, or its object.
+    let held = vec![
+        set("defineProperty", object()),
+        method_call(var("defineProperty")),
+    ];
+    assert!(!links_to(held, "defineProperty"));
+    let base = vec![
+        set("base", global("Object")),
+        method_call(member(var("base"), "defineProperty")),
+    ];
+    assert!(!links_to(base, "defineProperty"));
+    // A method of any string, and a global function.
+    let split = |on: Expression| vec![method_call(member(on, "split"))];
+    assert!(!links_to(split(var("text")), "split"));
+    assert!(!links_to(vec![method_call(global("parseInt"))], "parseInt"));
+}
+
+#[test]
+fn a_call_that_may_be_the_bundles_own_still_links() {
+    let global = |name: &str| member(Expression::Value(Value::Global), name);
+    let own = |on: Expression, name: &str| links_to(vec![method_call(member(on, name))], name);
+    assert!(own(var("helpers"), "defineProperty"));
+    assert!(own(var("router"), "push"));
+    assert!(own(Expression::Value(Value::This), "split"));
+    // React Native defines this one, and a polyfill is the bundle's function.
+    let handler = member(global("ErrorUtils"), "setGlobalHandler");
+    assert!(links_to(vec![method_call(handler)], "setGlobalHandler"));
+    assert!(links_to(vec![method_call(global("fetch"))], "fetch"));
+    assert!(links_to(
+        vec![method_call(var("defineProperty"))],
+        "defineProperty"
+    ));
+}
+
+#[test]
+fn a_number_in_a_string_names_nothing() {
+    let passed = |text: &str| {
+        let text = Expression::Value(Value::Constant(Constant::String(text.into())));
+        first(&names_of(vec![("caller", vec![call("f", vec![text])]), ("f", vec![])])[1])
+            .map(str::to_string)
+    };
+    assert_eq!(passed("0b1"), None);
+    assert_eq!(passed("purchase"), Some("purchase".into()));
+}
