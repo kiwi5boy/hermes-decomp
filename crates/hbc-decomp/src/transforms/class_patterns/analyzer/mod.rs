@@ -27,6 +27,9 @@ pub struct ClassAnalyzer<'a> {
     // Variables/registers aliasing `<Class>.prototype` (e.g. HBC >=97 emits
     // `home = Class.prototype; home["m"] = fn`). Maps alias name → class map key.
     pub(super) proto_aliases: BTreeMap<String, String>,
+    // What a consumed statement holds that a class body has no place for,
+    // printed after the class: the plain values of `Foo.prototype = { ... }`.
+    pub(super) kept: BTreeMap<usize, Vec<Statement>>,
 }
 
 fn constructor_reads_like_a_class(body: Option<&[Statement]>) -> bool {
@@ -52,6 +55,7 @@ impl<'a> ClassAnalyzer<'a> {
             consumed: HashSet::new(),
             class_indices: BTreeMap::new(),
             proto_aliases: BTreeMap::new(),
+            kept: BTreeMap::new(),
         }
     }
 
@@ -111,6 +115,7 @@ impl<'a> ClassAnalyzer<'a> {
                         }
                     }
                 }
+                result.extend(self.kept.remove(&idx).unwrap_or_default());
                 continue;
             }
 
@@ -620,22 +625,42 @@ impl<'a> ClassAnalyzer<'a> {
                 value: Expression::Object { properties },
             } if property == "prototype" => {
                 if let Some(class_name) = extract_name(object) {
+                    let mut kept = Vec::new();
                     for prop in properties {
-                        if let PropertyKey::Ident(method_name) | PropertyKey::String(method_name) =
-                            &prop.key
-                        {
-                            if matches!(&prop.value, Expression::Function { .. }) {
-                                self.add_method(
-                                    &class_name,
-                                    method_name.clone(),
-                                    prop.value.clone(),
-                                    false,
-                                    MethodKind::Method,
-                                    idx,
-                                );
+                        let proto = || Expression::member(object.clone(), "prototype");
+                        let target = match &prop.key {
+                            PropertyKey::Ident(name) | PropertyKey::String(name) => {
+                                if matches!(&prop.value, Expression::Function { .. }) {
+                                    self.add_method(
+                                        &class_name,
+                                        name.clone(),
+                                        prop.value.clone(),
+                                        false,
+                                        MethodKind::Method,
+                                        idx,
+                                    );
+                                    continue;
+                                }
+                                AssignTarget::Member {
+                                    object: proto(),
+                                    property: name.clone(),
+                                }
                             }
-                        }
+                            PropertyKey::Index(i) => AssignTarget::Index {
+                                object: proto(),
+                                key: Expression::constant(Constant::Integer(*i as i32)),
+                            },
+                            PropertyKey::Computed(key) => AssignTarget::Index {
+                                object: proto(),
+                                key: key.as_ref().clone(),
+                            },
+                        };
+                        kept.push(Statement::Assign {
+                            target,
+                            value: prop.value.clone(),
+                        });
                     }
+                    self.kept.insert(idx, kept);
                     self.consume(&class_name, idx);
                 }
             }
@@ -1002,6 +1027,53 @@ mod nesting_tests {
             for name in ["first", "second", "third"] {
                 assert!(has_call(body, name), "{name} is gone: {body:?}");
             }
+        });
+    }
+
+    // `Comment.prototype = { nodeName: "#comment", render: function }`: the
+    // class takes the method, and the plain value stays, after the class.
+    #[test]
+    fn a_prototype_literals_plain_values_stay_after_the_class() {
+        with_analyzer(|analyzer| {
+            let stmts = vec![
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(1)),
+                    value: func(900, "Comment"),
+                },
+                Statement::Assign {
+                    target: AssignTarget::Member {
+                        object: reg(1),
+                        property: "prototype".into(),
+                    },
+                    value: Expression::Object {
+                        properties: vec![
+                            crate::ir::ObjectProperty {
+                                key: PropertyKey::Ident("nodeName".into()),
+                                value: Expression::constant(Constant::String("#comment".into())),
+                            },
+                            crate::ir::ObjectProperty {
+                                key: PropertyKey::Ident("render".into()),
+                                value: func(901, "render"),
+                            },
+                        ],
+                    },
+                },
+            ];
+            let out = analyzer.analyze(stmts);
+            let [Statement::Class { .. }, Statement::Assign {
+                target: AssignTarget::Member { object, property },
+                value: Expression::Value(Value::Constant(Constant::String(value))),
+            }] = out.as_slice()
+            else {
+                panic!("{out:?}");
+            };
+            assert!(
+                matches!(object, Expression::Member { property: PropertyKey::Ident(p), .. } if p == "prototype")
+            );
+            assert_eq!(
+                (property.as_str(), value.as_str()),
+                ("nodeName", "#comment")
+            );
         });
     }
 

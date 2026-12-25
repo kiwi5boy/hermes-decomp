@@ -211,7 +211,9 @@ impl<'a> ClassAnalyzer<'a> {
         let consumed = std::mem::take(&mut self.consumed);
         let class_indices = std::mem::take(&mut self.class_indices);
         let proto_aliases = std::mem::take(&mut self.proto_aliases);
+        let kept = std::mem::take(&mut self.kept);
         let out = self.analyze(stmts);
+        self.kept = kept;
         self.classes = classes;
         self.consumed = consumed;
         self.class_indices = class_indices;
