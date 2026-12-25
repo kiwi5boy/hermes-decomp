@@ -17,10 +17,11 @@ pub use captured::{
 };
 pub use cleanup::{cleanup_noise, separate_slots_from_reused_locals};
 pub use declarations::{
-    assigned_here_first, assigned_only_in_loops, extra_writes_from_nested_bodies,
-    extra_writes_from_nested_bodies_of, extra_writes_from_nested_writes_of, insert_declarations,
-    insert_declarations_with_extra_writes, insert_declarations_with_outer,
-    insert_declarations_with_slots, written_first_vars, NestedWrites,
+    assigned_here_first, assigned_only_in_blocks, assigned_only_in_loops,
+    extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
+    extra_writes_from_nested_writes_of, insert_declarations, insert_declarations_with_extra_writes,
+    insert_declarations_with_outer, insert_declarations_with_slots, loop_variables,
+    store_shared_loop_variables, written_first_vars, NestedWrites,
 };
 pub use folding::{fold_array_literals, fold_object_literals};
 pub use inline_named::{
