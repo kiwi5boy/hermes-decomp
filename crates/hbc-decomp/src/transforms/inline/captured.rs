@@ -301,13 +301,14 @@ pub fn outer_names_used_by_descendants(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     parent_of: &BTreeMap<u32, u32>,
     scope_function: impl Fn(u32) -> u32,
+    where_made: bool,
 ) -> BTreeMap<u32, HashSet<String>> {
     let mut out: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
-    // A function prints where it is created, which can be deeper than the scope
+    // With `where_made`: a function prints where it is created, which can be deeper than the scope
     // it closes over (hermesc hangs one that needs nothing nearer on an outer
     // environment): what is around it there can hide a name from it too.
     let mut made_in: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
-    for (&fid, stmts) in all_ir {
+    for (&fid, stmts) in all_ir.iter().filter(|_| where_made) {
         let mut made = Made(&mut made_in, fid);
         for s in stmts {
             made.visit_statement(s);
@@ -531,7 +532,7 @@ mod tests {
         let mut parent_of = BTreeMap::new();
         parent_of.insert(2, 1);
         parent_of.insert(3, 2);
-        let outer = outer_names_used_by_descendants(&all_ir, &parent_of, |s| s);
+        let outer = outer_names_used_by_descendants(&all_ir, &parent_of, |s| s, false);
         let two = &outer[&2];
         assert!(!two.contains("self"));
         assert!(two.contains("root"));
@@ -615,7 +616,7 @@ mod identity_tests {
             ],
         );
         let parent_of = BTreeMap::from([(2, 1)]);
-        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f);
+        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f, false);
         let names = &out[&1];
         assert!(!names.contains("x"), "{names:?}");
         assert!(names.contains("y"), "{names:?}");
@@ -652,7 +653,7 @@ mod identity_tests {
             ),
         ]);
         let parent_of = BTreeMap::from([(2, 1), (3, 1)]);
-        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f);
+        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f, true);
         assert!(out[&2].contains("obj"), "{out:?}");
     }
 

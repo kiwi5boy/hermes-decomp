@@ -85,6 +85,9 @@ pub(super) struct PrepIndex {
     nested: HashMap<u32, transforms::NestedWrites>,
     // The slots some body stores into, by stamp.
     written_slots: HashSet<crate::ir::SlotRef>,
+    // `outer_used_by_descendants`, and the same for the functions a body
+    // creates that close over a scope further out.
+    outer_used_below: BTreeMap<u32, HashSet<String>>,
 }
 
 fn split_capture_and_local(
@@ -280,6 +283,8 @@ fn split_local_from_nested_capture(
     struct Seen {
         // name -> (references, of which a local)
         refs: HashMap<String, (usize, usize)>,
+        // A name only read here is no variable of this body, and hides none.
+        bound: HashSet<String>,
     }
     impl Seen {
         fn see(&mut self, v: &Var) {
@@ -292,6 +297,7 @@ fn split_local_from_nested_capture(
     impl<'a> Visitor<'a> for Seen {
         fn visit_statement(&mut self, s: &'a Statement) {
             if let Some(name) = s.declared_var() {
+                self.bound.insert(name.name.clone());
                 self.see(name);
             }
             self.walk_statement(s);
@@ -304,6 +310,7 @@ fn split_local_from_nested_capture(
         }
         fn visit_assign_target(&mut self, t: &'a AssignTarget) {
             if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.bound.insert(v.name.clone());
                 self.see(v);
             }
             self.walk_assign_target(t);
@@ -317,7 +324,11 @@ fn split_local_from_nested_capture(
         .refs
         .iter()
         .filter(|(n, (all, local))| {
-            *all > 0 && all == local && outer.contains(*n) && !params.iter().any(|p| p == *n)
+            *all > 0
+                && all == local
+                && seen.bound.contains(*n)
+                && outer.contains(*n)
+                && !params.iter().any(|p| p == *n)
         })
         .map(|(n, _)| n)
         .collect();
@@ -1154,13 +1165,8 @@ impl PipelineContext {
         // local: a function below still means the variable above by it, which
         // the local's declaration hid from it (`obj`, for `_extends`).
         let mut hidden = outer.clone();
-        hidden.extend(
-            self.outer_used_by_descendants
-                .get(&func_id)
-                .into_iter()
-                .flatten()
-                .cloned(),
-        );
+        let below = prep.map_or(&self.outer_used_by_descendants, |p| &p.outer_used_below);
+        hidden.extend(below.get(&func_id).into_iter().flatten().cloned());
         let split = split_local_from_nested_capture(stmts, &hidden, params);
         if split > 0 {
             NESTED_SPLITS.fetch_add(split, std::sync::atomic::Ordering::Relaxed);
@@ -1642,17 +1648,27 @@ impl PipelineContext {
     // Names each function's nested functions use for an enclosing scope's
     // variable (see `outer_names_used_by_descendants`).
     pub(crate) fn compute_outer_used_by_descendants(&self) -> BTreeMap<u32, HashSet<String>> {
+        self.outer_used_below(false)
+    }
+
+    fn outer_used_below(&self, where_made: bool) -> BTreeMap<u32, HashSet<String>> {
         let empty = BTreeMap::new();
         let parent_of = self
             .closure_ctx
             .as_ref()
             .map(|c| &c.parent_function)
             .unwrap_or(&empty);
-        transforms::outer_names_used_by_descendants(&self.all_ir, parent_of, |scope| {
+        let scope_function = |scope| {
             self.closure_ctx
                 .as_ref()
                 .map_or(scope, |c| c.scope_function(scope))
-        })
+        };
+        transforms::outer_names_used_by_descendants(
+            &self.all_ir,
+            parent_of,
+            scope_function,
+            where_made,
+        )
     }
 
     // Names each function's nested functions read for a variable that may be its
@@ -1683,6 +1699,7 @@ impl PipelineContext {
                 .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
                 .collect(),
             written_slots: crate::analysis::closure::stamps::written_slots(self.all_ir.values()),
+            outer_used_below: self.outer_used_below(true),
         };
         let prep = Some(&prep);
         self.all_ir
@@ -2886,6 +2903,11 @@ mod nested_capture_split_tests {
             split_local_from_nested_capture(&mut param, &outer, &["arg0".to_string()]),
             1
         );
+        // Nor for a name only read here.
+        let mut read = vec![Statement::Expr(Expression::Value(
+            crate::ir::Value::Binding(Binding::Variable(own())),
+        ))];
+        assert_eq!(split_local_from_nested_capture(&mut read, &outer, &[]), 0);
         let mut named = vec![assign(own())];
         assert_eq!(
             split_local_from_nested_capture(&mut named, &outer, &["x".to_string()]),
