@@ -15,6 +15,7 @@ impl PipelineContext {
     pub(super) fn resolve_all_closures(
         all_ir: &mut BTreeMap<u32, Vec<Statement>>,
         closure_ctx: &mut ClosureContext,
+        registry: &crate::analysis::metro::MetroRegistry,
         reanalyze: bool,
         prepare: impl FnOnce(&mut ClosureContext),
     ) {
@@ -32,6 +33,8 @@ impl PipelineContext {
 
         let mut keys: Vec<_> = all_ir.keys().copied().collect();
         keys.sort();
+        let scopes = crate::analysis::closure::stamps::ScopeIndex::new(closure_ctx);
+        let mut split = 0;
         for i in keys {
             let closure_info = closure_ctx.get_closure_info_for(i);
             let Some(stmts) = all_ir.get_mut(&i) else {
@@ -61,8 +64,14 @@ impl PipelineContext {
                         .or_default()
                         .extend(owners);
                 }
+                // Not in a module's body: its imports are recognised by a
+                // temporary and a slot of one name.
+                if !registry.function_to_module.contains_key(&i) {
+                    split += crate::analysis::closure::apart::split_temporaries(i, stmts, &scopes);
+                }
             }
         }
+        log::debug!("[pipeline] temporaries split from own slots: {split}");
     }
 
     pub(super) fn body_has_closure_var(stmts: &[Statement]) -> bool {

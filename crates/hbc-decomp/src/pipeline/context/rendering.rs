@@ -1122,7 +1122,18 @@ impl PipelineContext {
             }
             None => ancestors.cloned().unwrap_or_default(),
         };
-        let split = split_local_from_nested_capture(stmts, &outer, params);
+        // Also a name this body writes first, left out of `outer` as its own
+        // local: a function below still means the variable above by it, which
+        // the local's declaration hid from it (`obj`, for `_extends`).
+        let mut hidden = outer.clone();
+        hidden.extend(
+            self.outer_used_by_descendants
+                .get(&func_id)
+                .into_iter()
+                .flatten()
+                .cloned(),
+        );
+        let split = split_local_from_nested_capture(stmts, &hidden, params);
         if split > 0 {
             NESTED_SPLITS.fetch_add(split, std::sync::atomic::Ordering::Relaxed);
         }
