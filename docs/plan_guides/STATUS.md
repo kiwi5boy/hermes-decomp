@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-24, `feat/s3` at `5b7c4b8` (raw machines merged). Open work first; done work at the bottom.
+Last updated 2026-12-24, `feat/s3` at `87500a3` (lost conditions merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/lost-conditions` | Conditions that lost their second half: a held ending is copied to a jump from a nested condition (fixture `shared_ending`) | final gate; eight raised counts accepted by the user (repeats of listed names in restored code) |
+| `wip/labelled-blocks` | A jump that can't be copied prints as `break label` out of a labelled block (Order of work) | just started |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -30,11 +30,7 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
-- **Conditions that lose their second half** (in flight; it
-  probably touches the same structuring code): `typeof rate === "number" && isNaN(rate)` prints
-  without the `isNaN` call. The row under "Wrong output" has the cases and counts. Find the
-  cause from Sentry's `isValidSampleRate`, add a fixture, then recount.
-- **Labelled blocks for the jumps copying can't print** (next after `wip/lost-conditions`, before the
+- **Labelled blocks for the jumps copying can't print** (in flight, before the
   rest of B3; user, 2026-12-24): of CoachRX 233's 914 lost blocks at `46631f7`, about 650 are endings
   over the copy limit of 16 blocks and about 90 leave a `try`. `label: { … break label; … }` prints
   both without a copy. Every pass that walks statements has to respect the block and its `break`.
@@ -48,22 +44,22 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
-- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `9b49503` (raw machines):
+- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `e938e64` (lost conditions):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `5b7c4b85667e`, current with `feat/s3`.
+- **Snapshot:** `5b7c4b85667e`. It lacks the lost conditions merge; `runs/46631f746b12` has the output with it.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** All from the snapshot; ceilings are `scripts/build/output_baseline.tsv`.
+- **Numbers per bundle.** From the snapshot, lost blocks from `46631f7`; ceilings are `scripts/build/output_baseline.tsv`.
   Lost blocks are counted more strictly since the raw machines merge (a block reached again is not
   lost where the path to it still falls through to it), so most of the fall is the changed count.
-  The old count, before and after that merge, is in brackets.
+  In brackets: the old count before and after that merge, then the new count before the lost conditions fix.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,449 (357) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,279 (396) | 36 of 146 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 479 (1,553 → 1,527) | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,756 (6,342) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,304 (1,394) | 350 of 757 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 2,541 (4,759 → 4,539; 2,885) | 1 | 1,449 (357) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 914 (1,812 → 1,768; 1,111) | 0 | 1,279 (396) | 36 of 146 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 292 (1,553 → 1,527; 479) | 1 | 988 (294) | 0 of 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 4,965 (7,483 → 7,456; 5,697) | 1 | 10,756 (6,342) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 3,449 (5,462 → 5,390; 3,781) | 4 | 5,304 (1,394) | 350 of 757 |
 
 ## Process rules
 
@@ -175,6 +171,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Conditions that lost their second half** (`wip/lost-conditions`): an ending held to print after an
+  outer `if` is copied to a jump from a nested condition (`isNaN(rate)` in Sentry's
+  `isValidSampleRate`; fixture `shared_ending`). Lost blocks 13,953 -> 12,161 on the five bundles;
+  eight raised counts of listed names accepted by the user.
 - **Raw generator machines** (`wip/discord-raw-machines`, GENERATOR_LIFT_PLAN.md G3): 35 to 6 on the five
   bundles; the six are async generators whose `finally` suspends. A lift that loses a path is refused
   unless `feat/s3` already made it. React's strict-mode warnings (Expensify 122) print again. Wrong
