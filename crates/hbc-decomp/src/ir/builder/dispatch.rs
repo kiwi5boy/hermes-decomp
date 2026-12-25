@@ -265,10 +265,10 @@ fn try_call_handlers(
         "CreateClosure" | "CreateClosureLongIndex" => {
             handle_create_closure(inst, file, resolve_strings).map(FlowResult::Statement)
         }
-        "CreateAsyncClosure" => {
+        "CreateAsyncClosure" | "CreateAsyncClosureLongIndex" => {
             handle_create_async_closure(inst, file, resolve_strings).map(FlowResult::Statement)
         }
-        "CreateGeneratorClosure" => {
+        "CreateGeneratorClosure" | "CreateGeneratorClosureLongIndex" => {
             handle_create_generator_closure(inst, file, resolve_strings).map(FlowResult::Statement)
         }
         "CallBuiltin" | "CallBuiltinLong" => {

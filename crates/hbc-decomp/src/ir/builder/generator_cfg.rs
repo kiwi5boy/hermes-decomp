@@ -55,9 +55,15 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
         }
     }
 
-    // A generator whose only yields were `yield*` still has its entry's
-    // resume check to drop.
-    if yield_blocks.is_empty() && delegations == 0 {
+    // A generator whose only yields were `yield*`, or with none at all (an `async`
+    // function that never awaits), still has its entry's resume check to drop.
+    // One with a suspension that matched nothing above keeps its machine whole.
+    let suspends = cfg.blocks().any(|b| {
+        b.statements
+            .iter()
+            .any(|s| matches!(s, Statement::Comment(c) if c.starts_with("__yield_point__:")))
+    });
+    if yield_blocks.is_empty() && delegations == 0 && suspends {
         return;
     }
 
@@ -427,4 +433,64 @@ fn is_resume_call(expr: &Expression) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{Constant, Value};
+
+    // `if (gen.resume() returned) return it; else return 1`, with `extra`
+    // in the body.
+    fn machine(extra: Option<Statement>) -> CFG {
+        let mut b = crate::ir::builder::CFGBuilder::new();
+        let returned = b.create_block();
+        let body = b.create_block();
+        let reg = |r| Expression::Value(Value::Binding(Binding::Register(r)));
+        b.emit(Statement::Comment("StartGenerator".into()));
+        b.emit(Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(0)),
+            value: Expression::Call {
+                callee: Box::new(Expression::member(reg(1), "resume")),
+                arguments: vec![],
+            },
+        });
+        b.emit_branch(reg(1), returned, body);
+        b.set_current_block(returned);
+        b.emit_return(Some(reg(0)));
+        b.set_current_block(body);
+        if let Some(extra) = extra {
+            b.emit(extra);
+        }
+        b.emit_return(Some(Expression::constant(Constant::Integer(1))));
+        b.finish()
+    }
+
+    // An `async` function that never awaits printed `obj.resume()` with an
+    // undeclared `obj`.
+    #[test]
+    fn a_generator_that_never_suspends_drops_its_resume_check() {
+        let mut cfg = machine(None);
+        transform_generator_cfg(&mut cfg);
+        let entry = cfg.entry_block();
+        assert!(entry.statements.is_empty(), "{:?}", entry.statements);
+        assert!(matches!(entry.terminator, Terminator::Jump(_)));
+    }
+
+    // A suspension nothing converted: the machine stays whole.
+    #[test]
+    fn an_unmatched_suspension_keeps_the_resume_check() {
+        let mark = Statement::Comment("__yield_point__:9".into());
+        let mut cfg = machine(Some(mark));
+        // Not the last statement, so it is not taken for a yield.
+        let ids: Vec<BlockId> = cfg.blocks_with_ids().map(|(id, _)| id).collect();
+        for id in ids {
+            let block = cfg.get_mut(id).unwrap();
+            if block.statements.len() == 1 {
+                block.statements.push(Statement::Comment("after".into()));
+            }
+        }
+        transform_generator_cfg(&mut cfg);
+        assert_eq!(cfg.entry_block().statements.len(), 2);
+    }
 }

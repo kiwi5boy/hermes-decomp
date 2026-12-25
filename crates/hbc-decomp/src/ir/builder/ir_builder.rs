@@ -581,7 +581,9 @@ pub(super) fn created_function_and_env(
         "CreateClosure"
         | "CreateClosureLongIndex"
         | "CreateAsyncClosure"
+        | "CreateAsyncClosureLongIndex"
         | "CreateGeneratorClosure"
+        | "CreateGeneratorClosureLongIndex"
         | "CreateGenerator"
         | "CreateGeneratorLongIndex" => (1, false),
         "CreateBaseClass"
@@ -597,4 +599,34 @@ pub(super) fn created_function_and_env(
         inst.operands.get(2)?.value.as_u32()?
     };
     Some((func, env))
+}
+
+#[cfg(test)]
+mod wide_opcode_tests {
+    use crate::file::Instruction;
+    use crate::opcode::{Operand, OperandType, OperandValue};
+
+    // Functions numbered 65,536 and up are created by the `LongIndex` forms. An
+    // async one printed `// CreateGeneratorClosureLongIndex` and lost its body.
+    #[test]
+    fn every_closure_opcode_names_the_function_it_creates() {
+        let format = crate::BytecodeFormat::for_version(96).unwrap();
+        for (opcode, def) in format.definitions.iter().enumerate() {
+            if !def.name.starts_with("Create") || !def.name.contains("Closure") {
+                continue;
+            }
+            let operands = [0, 1, 70_000].map(|v| Operand {
+                ty: OperandType::UInt32,
+                value: OperandValue::U32(v),
+            });
+            let inst = Instruction {
+                offset: 0,
+                opcode: opcode as u8,
+                operands: operands.to_vec(),
+                length: 0,
+            };
+            let made = super::created_function_and_env(&format, &inst);
+            assert_eq!(made, Some((70_000, 1)), "{}", def.name);
+        }
+    }
 }
