@@ -299,6 +299,24 @@ fn literal_string_ids(file: &BytecodeFile, name: &str, insn: &Instruction) -> Ve
     found.unwrap_or_default()
 }
 
+// Every string id `insn` takes from a table rather than an operand: what an
+// object or array literal holds, and the cases of a string switch.
+pub(crate) fn table_string_ids(
+    file: &BytecodeFile,
+    format: &BytecodeFormat,
+    insn: &Instruction,
+    func_start: u32,
+) -> Vec<u32> {
+    let name = opcode_name(format, insn);
+    if name == "StringSwitchImm" {
+        return string_switch_case_ids(file, insn, func_start);
+    }
+    literal_string_ids(file, &name, insn)
+        .into_iter()
+        .map(|(_, id)| id)
+        .collect()
+}
+
 // The case labels of a `StringSwitchImm`: operands are (val, hint, tableOffset,
 // default, numCases) and the table sits at `align4(insn + tableOffset)` as
 // `numCases` pairs of (u32 string id, i32 relative target). Same reading as the

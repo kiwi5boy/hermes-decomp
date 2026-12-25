@@ -81,6 +81,10 @@ pub enum Command {
         /// Don't resolve string-table indices to literals.
         #[arg(long)]
         no_strings: bool,
+        /// After an object, array or string-switch instruction, list the strings it takes
+        /// from its table.
+        #[arg(long)]
+        literals: bool,
         /// Print a per-function metadata banner (params, frame, regs, flags, handlers).
         #[arg(long)]
         info: bool,

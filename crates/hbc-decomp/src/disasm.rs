@@ -13,6 +13,9 @@ pub struct DisasmOptions {
     pub show_labels: bool,
     pub resolve_strings: bool,
     pub enable_color: bool,
+    // The strings an object, array or string-switch instruction takes from its table,
+    // after the instruction: `NewObjectWithBuffer r1, 0, 4 ; "a", "b"`.
+    pub show_literals: bool,
 }
 
 impl Default for DisasmOptions {
@@ -22,6 +25,7 @@ impl Default for DisasmOptions {
             show_labels: true,
             resolve_strings: true,
             enable_color: false,
+            show_literals: false,
         }
     }
 }
@@ -34,6 +38,10 @@ pub fn disassemble_function(
 ) -> Result<String> {
     let instructions = file.decode_function_instructions(format, function_id)?;
     let label_offsets = collect_label_offsets(&instructions, format);
+    let start = file
+        .function_headers
+        .get(function_id as usize)
+        .map_or(0, |h| h.offset().saturating_sub(file.instruction_offset));
     let mut out = String::new();
 
     for insn in &instructions {
@@ -46,6 +54,16 @@ pub fn disassemble_function(
             }
         }
         out.push_str(&format_instruction(insn, file, format, options));
+        if options.show_literals {
+            let held: Vec<String> =
+                crate::analysis::xref::table_string_ids(file, format, insn, start)
+                    .into_iter()
+                    .filter_map(|id| Some(escape_js_string(&file.string_at(id)?.value)))
+                    .collect();
+            if !held.is_empty() {
+                out.push_str(&format!(" ; {}", held.join(", ")));
+            }
+        }
         out.push('\n');
     }
 
@@ -244,5 +262,43 @@ fn format_operand_value(value: &OperandValue) -> String {
                 v.to_string()
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod literal_tests {
+    use super::*;
+
+    #[test]
+    fn literals_list_what_an_object_takes_from_its_table() {
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/env/generator_states.v98.hbc"
+        ))
+        .unwrap();
+        let file = BytecodeFile::parse_auto(&bytes).unwrap();
+        let format = BytecodeFormat::for_version(file.header.version).unwrap();
+        let text = |show_literals| {
+            let options = DisasmOptions {
+                show_literals,
+                ..DisasmOptions::default()
+            };
+            disassemble_all(&file, &format, &options).unwrap()
+        };
+        let plain = text(false);
+        let listed = text(true);
+        assert!(!plain.contains(" ; "));
+        for line in listed.lines().filter(|l| l.contains(" ; ")) {
+            assert!(
+                line.contains("WithBuffer") || line.contains("StringSwitch"),
+                "{line}"
+            );
+        }
+        let stripped: Vec<&str> = listed
+            .lines()
+            .map(|l| l.split(" ; ").next().unwrap_or(l))
+            .collect();
+        assert_eq!(stripped, plain.lines().collect::<Vec<_>>());
+        assert!(listed.contains(" ; "), "the fixture holds a literal");
     }
 }
