@@ -6,10 +6,13 @@ mod scan;
 mod writes;
 
 use patterns::collect_pattern_names;
-pub use scan::{assigned_here_first, written_first_vars};
+pub use scan::{
+    assigned_here_first, assigned_only_in_blocks, loop_variables, store_shared_loop_variables,
+    written_first_vars,
+};
 use scan::{
     collect_scope_info, free_captured_vars, names_assigned_in_nested_bodies_and_used_outside,
-    own_slots_escaping_a_body, own_slots_escaping_their_block,
+    own_slots_escaping_a_body, own_slots_escaping_their_block, store_catch_params_read_outside,
 };
 use writes::count_writes;
 
@@ -182,6 +185,9 @@ fn insert_declarations_impl(
     own_used: &HashSet<String>,
     read_by: &HashMap<u32, HashSet<String>>,
 ) {
+    store_catch_params_read_outside(stmts, &|n| {
+        params.iter().any(|p| p == n) || outer_names.contains(n)
+    });
     // Phase 1: Count total writes per variable across the entire function body
     let mut write_count: BTreeMap<String, usize> = BTreeMap::new();
     let mut let_declared: std::collections::HashSet<String> = std::collections::HashSet::new();

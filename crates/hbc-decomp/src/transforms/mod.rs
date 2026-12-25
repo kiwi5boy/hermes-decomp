@@ -53,13 +53,14 @@ pub use generator::{
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};
 pub use inline::{
-    assigned_here_first, assigned_only_in_loops, cleanup_noise, eliminate_immutable_aliases,
-    extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
-    extra_writes_from_nested_writes_of, fold_array_literals, fold_object_literals,
-    inline_expressions, inline_named_variables, inline_named_variables_keeping,
-    insert_declarations, insert_declarations_with_extra_writes, insert_declarations_with_outer,
-    insert_declarations_with_slots, make_sanitized_names_distinct, name_private_method_callees,
-    rename_reserved_words, separate_slots_from_reused_locals, simplify_arguments_copy,
+    assigned_here_first, assigned_only_in_blocks, assigned_only_in_loops, cleanup_noise,
+    eliminate_immutable_aliases, extra_writes_from_nested_bodies,
+    extra_writes_from_nested_bodies_of, extra_writes_from_nested_writes_of, fold_array_literals,
+    fold_object_literals, inline_expressions, inline_named_variables,
+    inline_named_variables_keeping, insert_declarations, insert_declarations_with_extra_writes,
+    insert_declarations_with_outer, insert_declarations_with_slots, loop_variables,
+    make_sanitized_names_distinct, name_private_method_callees, rename_reserved_words,
+    separate_slots_from_reused_locals, simplify_arguments_copy, store_shared_loop_variables,
     strip_hermes_this, written_first_vars, NestedWrites,
 };
 pub use inline::{

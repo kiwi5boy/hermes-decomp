@@ -1146,6 +1146,7 @@ impl PipelineContext {
                     .cloned(),
             );
         }
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts));
         // The same for a block environment it builds, on its own scope or on one
         // above it (it has none, or a generator body's wrapper holds it): no
         // other function's scope binds those slots.
@@ -1259,6 +1260,23 @@ impl PipelineContext {
         {
             return true;
         }
+        // A slot of a function's block scope that only closures touch is in no
+        // list and has no name but the placeholder they all read it by. The
+        // function declares that one (sentry's page-load span, `closure_1_1`,
+        // set by one listener and read by two others).
+        if owner != slot.owner
+            && ctx
+                .function_closures
+                .get(&slot.owner)
+                .is_none_or(|info| !info.slots.contains_key(&slot.slot))
+            && crate::ir::placeholder::parse(name).is_some()
+            && self
+                .slot_names
+                .get(&slot)
+                .is_some_and(|n| n.all.len() == 1 && n.all.contains(name))
+        {
+            return true;
+        }
         self.slot_names.get(&slot).is_some_and(|n| {
             n.in_owner.contains(name)
                 || (owner == slot.owner
@@ -1308,6 +1326,34 @@ impl PipelineContext {
             .collect()
     }
 
+    // `transforms::store_shared_loop_variables` for the function's own slots.
+    fn store_shared_loop_variables(
+        &self,
+        func_id: u32,
+        stmts: &mut [Statement],
+    ) -> HashSet<String> {
+        let mut names = transforms::loop_variables(stmts);
+        if names.is_empty() {
+            return names;
+        }
+        let from = crate::ir::SlotRef {
+            owner: func_id,
+            slot: 0,
+        };
+        let to = crate::ir::SlotRef {
+            owner: func_id,
+            slot: u32::MAX,
+        };
+        let slots: HashMap<&str, crate::ir::SlotRef> = self
+            .slot_names
+            .range(from..=to)
+            .flat_map(|(slot, n)| n.all.iter().map(|n| (n.as_str(), *slot)))
+            .collect();
+        names.retain(|n| slots.contains_key(n.as_str()));
+        let read_by = self.own_slots_read_below(func_id, stmts, &names, &HashMap::new());
+        transforms::store_shared_loop_variables(stmts, &names, &read_by, |n| slots[n])
+    }
+
     // Declare a module factory's variables: codegen binds what the module writes
     // and never declares (an import, or a module-level `let`). Its class
     // methods are declared like any function.
@@ -1319,7 +1365,24 @@ impl PipelineContext {
     ) {
         self.declare_class_methods(stmts);
         let extra = self.extra_writes_for_function(func_id);
-        transforms::insert_declarations_with_extra_writes(stmts, params, &extra);
+        // A slot the module fills only inside a block (`if (x) h = a; else h =
+        // b;`) and its functions read needs its binding above the block, as in
+        // any function: a `let` in each branch hid the module's own from every
+        // reader, which then saw `undefined` (an exported getter's value, the
+        // scheduler's `schedulePerformWorkUntilDeadline`).
+        let mut own_used = crate::analysis::closure::stamps::own_slot_names(func_id, stmts);
+        // By stamp only: a temporary in a block that is merely spelled like a
+        // slot of the module keeps its own `let`, or it would store into the
+        // slot. A slot spelled like a global (`setTimeout`) stays as it was:
+        // the module reads the global under that name too.
+        let inside = transforms::assigned_only_in_blocks(stmts);
+        own_used.retain(|n| inside.contains(n) && !crate::ir::expr::display::is_builtin_global(n));
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts));
+        let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &HashMap::new());
+        let none = HashSet::new();
+        transforms::insert_declarations_with_slots(
+            stmts, params, &extra, &none, &none, &own_used, &read_by,
+        );
     }
 
     // Keep the own-slot names something reads as this function's variable:

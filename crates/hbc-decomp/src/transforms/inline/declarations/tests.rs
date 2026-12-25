@@ -634,3 +634,128 @@ fn a_name_read_only_by_a_for_head_is_declared_above_its_arms() {
         "{stmts:?}"
     );
 }
+
+// x = 0; if (c) { h = a; x = a } else { h = b } reader(() => h)
+#[test]
+fn a_name_set_only_in_blocks_is_declared_above_them_for_a_closure() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let set = |t: &str, n: &str| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(t.into())),
+        value: var(n),
+    };
+    let mut stmts = vec![
+        set("x", "z"),
+        Statement::If {
+            condition: var("c"),
+            then_body: vec![set("h", "a"), set("x", "a")],
+            else_body: vec![set("h", "b")],
+        },
+        Statement::Expr(Expression::Function {
+            id: crate::ir::FunctionId(7),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        }),
+    ];
+    let names = assigned_only_in_blocks(&stmts);
+    assert_eq!(names, HashSet::from(["h".to_string()]));
+    let none = HashSet::new();
+    let read_by = HashMap::from([(7, names.clone())]);
+    insert_declarations_with_slots(
+        &mut stmts,
+        &[],
+        &BTreeMap::new(),
+        &none,
+        &none,
+        &names,
+        &read_by,
+    );
+    assert!(
+        matches!(&stmts[0], Statement::Let { name, .. } if name.name == "h"),
+        "{stmts:?}"
+    );
+    let Statement::If { then_body, .. } = &stmts[2] else {
+        panic!("{stmts:?}");
+    };
+    assert!(matches!(&then_body[0], Statement::Assign { .. }));
+}
+
+// for (k of ks) { reader() } with `reader = () => k` made above the loop.
+#[test]
+fn a_loop_variable_a_closure_outside_reads_is_stored_for_it() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let closure = || {
+        Statement::Expr(Expression::Function {
+            id: crate::ir::FunctionId(7),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        })
+    };
+    let over = |body: Vec<Statement>| Statement::ForOf {
+        variable: "k".into(),
+        iterable: var("ks"),
+        body,
+    };
+    let slot = |_: &str| crate::ir::SlotRef { owner: 1, slot: 0 };
+    let names = HashSet::from(["k".to_string()]);
+    let read_by = HashMap::from([(7, names.clone())]);
+
+    let mut stmts = vec![closure(), over(vec![Statement::Expr(var("k"))])];
+    let stored = store_shared_loop_variables(&mut stmts, &names, &read_by, slot);
+    assert_eq!(stored, names);
+    let Statement::ForOf { variable, body, .. } = &stmts[1] else {
+        panic!("{stmts:?}");
+    };
+    assert_eq!(variable, "k_2");
+    assert!(
+        matches!(&body[0], Statement::Assign { target: AssignTarget::Binding(Binding::Variable(v)), .. }
+            if v.name == "k" && v.slot == Some(slot("k"))),
+        "{body:?}"
+    );
+
+    // Read only inside the loop: the header's own binding is enough.
+    let mut stmts = vec![over(vec![closure()])];
+    assert!(store_shared_loop_variables(&mut stmts, &names, &read_by, slot).is_empty());
+}
+
+// let failed; try {} catch (e) { failed = 1 } return e;
+#[test]
+fn an_error_read_after_its_handler_is_stored() {
+    let mut e = Var::from("e");
+    e.local = Some(crate::ir::LocalRef {
+        function: 3,
+        reg: 10005,
+    });
+    let read = |v: &Var| Expression::Value(Value::Binding(Binding::Variable(v.clone())));
+    let handler = Statement::TryCatch {
+        try_body: vec![],
+        catch_param: Some("e".into()),
+        catch_body: vec![Statement::Expr(read(&e))],
+        finally_body: vec![],
+    };
+    let mut stmts = vec![handler.clone(), Statement::Return(Some(read(&e)))];
+    insert_declarations(&mut stmts, &[]);
+    assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "e"));
+    let Statement::TryCatch {
+        catch_param,
+        catch_body,
+        ..
+    } = &stmts[1]
+    else {
+        panic!("{stmts:?}");
+    };
+    assert_eq!(catch_param.as_deref(), Some("e_2"));
+    assert!(
+        matches!(&catch_body[0], Statement::Assign { target: AssignTarget::Binding(Binding::Variable(v)), .. } if v.name == "e")
+    );
+
+    // Read only in its handler: left alone.
+    let mut stmts = vec![handler.clone()];
+    insert_declarations(&mut stmts, &[]);
+    assert_eq!(stmts, vec![handler]);
+}

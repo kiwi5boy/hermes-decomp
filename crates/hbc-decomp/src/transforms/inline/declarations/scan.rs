@@ -574,6 +574,285 @@ pub fn assigned_here_first(stmts: &[Statement], name: &str) -> bool {
     )
 }
 
+// The variables the `for (x of …)` and `for (x in …)` loops of `stmts` bind.
+pub fn loop_variables(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    for stmt in stmts {
+        if let Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } = stmt {
+            out.insert(variable.clone());
+        }
+        visit_nested_bodies(stmt, &mut |body| out.extend(loop_variables(body)));
+    }
+    out
+}
+
+// The loop variables among `names`, the function's own slots, that something
+// outside their loops reads (a helper declared above the loop, Babel's
+// `_loop`): `for (const x of …)` binds another `x` that helper never sees. The
+// loop takes a variable of its own and stores it into the slot. Returns the
+// names now stored that way.
+pub fn store_shared_loop_variables(
+    stmts: &mut [Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+    slot_of: impl Fn(&str) -> crate::ir::SlotRef,
+) -> std::collections::HashSet<String> {
+    let shared: std::collections::HashSet<String> = names
+        .iter()
+        .filter(|n| slot_uses(stmts, n, read_by) > uses_inside_loops_of(stmts, n, read_by))
+        .cloned()
+        .collect();
+    if shared.is_empty() {
+        return shared;
+    }
+    let mut in_use: std::collections::HashSet<String> =
+        crate::analysis::closure::stamps::var_refs(stmts)
+            .into_iter()
+            .map(|(n, _)| n.to_string())
+            .collect();
+    in_use.extend(loop_variables(stmts));
+    store_loop_variables(stmts, &shared, &mut in_use, &slot_of);
+    shared
+}
+
+fn uses_inside_loops_of(
+    stmts: &[Statement],
+    name: &str,
+    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+) -> usize {
+    let mut n = 0;
+    for stmt in stmts {
+        match stmt {
+            Statement::ForOf { variable, body, .. } | Statement::ForIn { variable, body, .. }
+                if variable == name =>
+            {
+                n += slot_uses(body, name, read_by);
+            }
+            _ => visit_nested_bodies(stmt, &mut |body| {
+                n += uses_inside_loops_of(body, name, read_by);
+            }),
+        }
+    }
+    n
+}
+
+fn store_loop_variables(
+    stmts: &mut [Statement],
+    shared: &std::collections::HashSet<String>,
+    in_use: &mut std::collections::HashSet<String>,
+    slot_of: &dyn Fn(&str) -> crate::ir::SlotRef,
+) {
+    struct Loops<'a> {
+        slot_of: &'a dyn Fn(&str) -> crate::ir::SlotRef,
+        shared: &'a std::collections::HashSet<String>,
+        in_use: &'a mut std::collections::HashSet<String>,
+    }
+    impl crate::ir::MutVisitor for Loops<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::ForOf { variable, body, .. }
+            | Statement::ForIn { variable, body, .. } = s
+            {
+                if self.shared.contains(variable.as_str()) {
+                    let own = own_name(variable, self.in_use);
+                    let name = std::mem::replace(variable, own.clone());
+                    let slot = crate::ir::Var {
+                        slot: Some((self.slot_of)(&name)),
+                        local: None,
+                        name,
+                    };
+                    body.insert(
+                        0,
+                        Statement::Assign {
+                            target: AssignTarget::Binding(Binding::Variable(slot)),
+                            value: Expression::Value(Value::Binding(Binding::Variable(own.into()))),
+                        },
+                    );
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    use crate::ir::MutVisitor;
+    let mut loops = Loops {
+        slot_of,
+        shared,
+        in_use,
+    };
+    for s in stmts {
+        loops.visit_statement(s);
+    }
+}
+
+// `catch (e) { failed = true } if (failed) throw e;`: the register the handler
+// catches into is the function's, and read after the handler, but a `catch`
+// parameter ends with it and the read was `undefined`. Such a handler takes a
+// parameter of its own and stores it. Only for a local nothing else gives a
+// value: the handlers are then all it can hold.
+pub(super) fn store_catch_params_read_outside(
+    stmts: &mut [Statement],
+    skip: &dyn Fn(&str) -> bool,
+) {
+    use crate::ir::{Constant, MutVisitor, Var, Visitor};
+    use std::collections::{HashMap, HashSet};
+    #[derive(Default)]
+    struct Scan {
+        // The parameters of the handlers around this point.
+        inside: Vec<String>,
+        params: HashSet<String>,
+        written: HashSet<String>,
+        outside: HashMap<String, Var>,
+        in_use: HashSet<String>,
+    }
+    impl<'a> Visitor<'a> for Scan {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some(v) = s.declared_var() {
+                self.in_use.insert(v.name.clone());
+                let empty = matches!(
+                    s,
+                    Statement::Let {
+                        value: Expression::Value(Value::Constant(Constant::Undefined)),
+                        ..
+                    }
+                );
+                if !empty {
+                    self.written.insert(v.name.clone());
+                }
+            }
+            if let Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } = s {
+                self.written.insert(variable.clone());
+            }
+            // `let e; e = undefined;`: the register before any handler ran.
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value: Expression::Value(Value::Constant(Constant::Undefined)),
+            } = s
+            {
+                self.in_use.insert(v.name.clone());
+                return;
+            }
+            if let Statement::TryCatch {
+                try_body,
+                catch_param: Some(param),
+                catch_body,
+                finally_body,
+            } = s
+            {
+                self.params.insert(param.clone());
+                self.in_use.insert(param.clone());
+                for s in try_body {
+                    self.visit_statement(s);
+                }
+                self.inside.push(param.clone());
+                for s in catch_body {
+                    self.visit_statement(s);
+                }
+                self.inside.pop();
+                for s in finally_body {
+                    self.visit_statement(s);
+                }
+                return;
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.in_use.insert(v.name.clone());
+                self.written.insert(v.name.clone());
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.in_use.insert(v.name.clone());
+                if v.slot.is_some() {
+                    self.written.insert(v.name.clone());
+                } else if v.local.is_some() && !self.inside.contains(&v.name) {
+                    self.outside.insert(v.name.clone(), v.clone());
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut scan = Scan::default();
+    for s in stmts.iter() {
+        scan.visit_statement(s);
+    }
+    let Scan {
+        params,
+        written,
+        mut outside,
+        mut in_use,
+        ..
+    } = scan;
+    outside.retain(|n, _| params.contains(n) && !written.contains(n) && !skip(n));
+    if outside.is_empty() {
+        return;
+    }
+    struct Store<'a> {
+        outside: &'a HashMap<String, Var>,
+        in_use: &'a mut HashSet<String>,
+    }
+    impl MutVisitor for Store<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::TryCatch {
+                catch_param: Some(param),
+                catch_body,
+                ..
+            } = s
+            {
+                if let Some(var) = self.outside.get(param.as_str()) {
+                    let own = own_name(param, self.in_use);
+                    *param = own.clone();
+                    catch_body.insert(
+                        0,
+                        Statement::Assign {
+                            target: AssignTarget::Binding(Binding::Variable(var.clone())),
+                            value: Expression::Value(Value::Binding(Binding::Variable(own.into()))),
+                        },
+                    );
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut store = Store {
+        outside: &outside,
+        in_use: &mut in_use,
+    };
+    for s in stmts {
+        store.visit_statement(s);
+    }
+}
+
+// `name_2`, `name_3`, …: the first not in `in_use`, which it joins.
+fn own_name(name: &str, in_use: &mut std::collections::HashSet<String>) -> String {
+    let own = (2..)
+        .map(|k| format!("{name}_{k}"))
+        .find(|n| !in_use.contains(n))
+        .expect("unbounded");
+    in_use.insert(own.clone());
+    own
+}
+
+// The names a body nested in `stmts` assigns and `stmts` itself does not.
+pub fn assigned_only_in_blocks(stmts: &[Statement]) -> std::collections::HashSet<String> {
+    let mut inside = Vec::new();
+    for stmt in stmts {
+        visit_nested_bodies(stmt, &mut |body| collect_assigned(body, &mut inside));
+    }
+    let mut inside: std::collections::HashSet<String> = inside.into_iter().collect();
+    for stmt in stmts {
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            ..
+        } = stmt
+        {
+            inside.remove(&name.name);
+        }
+    }
+    inside
+}
+
 // The own slots a closure made in this block reads that some nested body of it
 // assigns, with a use outside those bodies: declared at the top of the block.
 pub(super) fn own_slots_escaping_a_body(

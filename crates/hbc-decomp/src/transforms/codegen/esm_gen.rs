@@ -318,11 +318,17 @@ impl Codegen {
 
             // Skip Let/Assign that define consumed descriptor variables
             let skip_descriptor = match stmt {
-                Statement::Let { name, .. } => consumed_descriptors.contains(name.as_str()),
-                Statement::Assign {
+                // The descriptor's own definition, not another value the name
+                // holds (tslib's `obj = function __assign`, a slot spelled like
+                // the descriptor's register).
+                Statement::Let { name, value, .. }
+                | Statement::Assign {
                     target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(name)),
-                    ..
-                } => consumed_descriptors.contains(name.as_str()),
+                    value,
+                } => {
+                    consumed_descriptors.contains(name.as_str())
+                        && self.extract_descriptor_info(value).is_some()
+                }
                 _ => false,
             };
             if skip_descriptor {

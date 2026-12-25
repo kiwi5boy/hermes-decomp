@@ -1,7 +1,7 @@
 use crate::ir::{
-    AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value,
+    AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value, Visitor,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 // Propagates string concatenations across multiple assignments to reconstruct
 // complete template literals.
@@ -77,6 +77,37 @@ impl ConcatPropagator {
         }
     }
 
+    // Drop what is known of the registers `stmt` assigns, and the templates
+    // that read them.
+    fn forget_assigned_in(&mut self, stmt: &Statement) {
+        struct Assigned(BTreeSet<u32>);
+        impl<'a> Visitor<'a> for Assigned {
+            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+                if let AssignTarget::Binding(Binding::Register(r)) = t {
+                    self.0.insert(*r);
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        struct Reads<'s>(&'s BTreeSet<u32>, bool);
+        impl<'a> Visitor<'a> for Reads<'_> {
+            fn visit_expression(&mut self, e: &'a Expression) {
+                self.1 |= ConcatPropagator::get_register(e).is_some_and(|r| self.0.contains(&r));
+                self.walk_expression(e);
+            }
+        }
+        if self.tracked_strings.is_empty() {
+            return;
+        }
+        let mut assigned = Assigned(BTreeSet::new());
+        assigned.visit_statement(stmt);
+        self.tracked_strings.retain(|r, template| {
+            let mut reads = Reads(&assigned.0, assigned.0.contains(r));
+            reads.visit_expression(template);
+            !reads.1
+        });
+    }
+
     fn get_register(expr: &Expression) -> Option<u32> {
         if let Expression::Value(Value::Binding(Binding::Register(r))) = expr {
             Some(*r)
@@ -109,10 +140,16 @@ impl ConcatPropagator {
 
 impl MutVisitor for ConcatPropagator {
     fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
-        // We process top-down linearly to follow data flow
+        // We process top-down linearly to follow data flow. A nested list
+        // starts from what held before its statement, and what it tracks stays
+        // in it: the `else` of an `if` does not run after the `then`
+        // (react-native-svg's `if (cmd === "S") cmd = "C"; else if (cmd ===
+        // "T")` compared `"C"` with `"T"`).
+        let before = self.tracked_strings.clone();
         for stmt in stmts.iter_mut() {
             self.visit_statement(stmt);
         }
+        self.tracked_strings = before;
     }
 
     fn visit_statement(&mut self, stmt: &mut Statement) {
@@ -173,14 +210,27 @@ impl MutVisitor for ConcatPropagator {
             // NOT be assumed to hold after the merge (it is conditional). Recurse
             // to propagate within the branch, then drop all tracking so nothing
             // leaks past the join (this fixed `x = x ?? "anon"` becoming "anon").
-            Statement::If { .. }
-            | Statement::While { .. }
+            Statement::If { .. } => {
+                self.walk_statement(stmt);
+                self.tracked_strings.clear();
+            }
+            // Its body runs once, in order: only what it assigns is unknown
+            // after it.
+            Statement::Block(_) => {
+                self.forget_assigned_in(stmt);
+                self.walk_statement(stmt);
+            }
+            // A loop's body also runs after itself, a `case` after the one it
+            // falls out of, a `catch` after part of its `try`: what any of them
+            // assigns is not known to hold where it starts.
+            Statement::While { .. }
             | Statement::DoWhile { .. }
             | Statement::For { .. }
             | Statement::ForIn { .. }
             | Statement::ForOf { .. }
             | Statement::Switch { .. }
             | Statement::TryCatch { .. } => {
+                self.forget_assigned_in(stmt);
                 self.walk_statement(stmt);
                 self.tracked_strings.clear();
             }
@@ -205,6 +255,40 @@ impl MutVisitor for ConcatPropagator {
 mod tests {
     use super::*;
     use crate::ir::Constant;
+
+    // r1 = "S"; if (x) { r1 = "C" } else { if (r1 === "T") {} }
+    #[test]
+    fn a_string_set_in_one_arm_is_not_read_in_the_other() {
+        let text = |s: &str| Expression::constant(Constant::String(s.to_string()));
+        let is_t = Statement::If {
+            condition: Expression::binary(BinaryOp::StrictEq, Expression::register(1), text("T")),
+            then_body: vec![],
+            else_body: vec![],
+        };
+        let set = |s: &str| Statement::assign_reg(1, text(s));
+        let x = || Expression::Value(Value::Binding(Binding::Variable("x".into())));
+        let out = propagate_concatenation(vec![Statement::If {
+            condition: x(),
+            then_body: vec![set("C")],
+            else_body: vec![is_t.clone()],
+        }]);
+        let Statement::If { else_body, .. } = &out[0] else {
+            panic!("{out:?}");
+        };
+        assert_eq!(format!("{:?}", else_body[0]), format!("{is_t:?}"));
+        // A loop reads what its last round assigned.
+        let out = propagate_concatenation(vec![
+            set("S"),
+            Statement::While {
+                condition: x(),
+                body: vec![is_t.clone(), set("C")],
+            },
+        ]);
+        let Statement::While { body, .. } = &out[1] else {
+            panic!("{out:?}");
+        };
+        assert_eq!(format!("{:?}", body[0]), format!("{is_t:?}"));
+    }
 
     #[test]
     fn test_propagate_string_concat() {
