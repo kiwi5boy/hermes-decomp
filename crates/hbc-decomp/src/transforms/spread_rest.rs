@@ -21,18 +21,63 @@ pub use named::fold_named_spreads;
 pub fn transform_spread_rest(stmts: &mut Vec<Statement>) {
     use crate::ir::MutVisitor;
     // Every list, inner ones first: an array filled inside a branch is one too.
-    struct Lists;
+    #[derive(Default)]
+    struct Lists(std::collections::HashSet<crate::ir::Var>);
     impl MutVisitor for Lists {
         fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
             self.walk_statement_list(stmts);
-            transform_list(stmts);
+            transform_list(stmts, &mut self.0);
         }
     }
-    Lists.visit_statement_list(stmts);
+    let mut lists = Lists::default();
+    lists.visit_statement_list(stmts);
+    drop_start_positions(stmts, lists.0);
 }
 
-fn transform_list(stmts: &mut Vec<Statement>) {
-    fold_array_spreads(stmts);
+// `n = 0; n = arraySpread(t, a, n)`, `n` an environment slot a generator keeps its
+// registers in: with the fold nothing counts in `n` any more, and `n = 0` was left
+// to print as a store into whatever variable shares the slot's name.
+fn drop_start_positions(
+    stmts: &mut Vec<Statement>,
+    counters: std::collections::HashSet<crate::ir::Var>,
+) {
+    use crate::ir::{MutVisitor, Visitor};
+    if counters.is_empty() {
+        return;
+    }
+    struct Read(std::collections::HashSet<crate::ir::Var>);
+    impl<'a> Visitor<'a> for Read {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.0.remove(v);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut unread = Read(counters);
+    for s in stmts.iter() {
+        unread.visit_statement(s);
+    }
+    struct Drop(std::collections::HashSet<crate::ir::Var>);
+    impl MutVisitor for Drop {
+        fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
+            self.walk_statement_list(stmts);
+            stmts.retain(|s| {
+                !matches!(s, Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value: Expression::Value(Value::Constant(crate::ir::Constant::Integer(_))),
+                } if self.0.contains(v))
+            });
+        }
+    }
+    Drop(unread.0).visit_statement_list(stmts);
+}
+
+fn transform_list(
+    stmts: &mut Vec<Statement>,
+    counters: &mut std::collections::HashSet<crate::ir::Var>,
+) {
+    fold_array_spreads(stmts, counters);
     apply::reconstruct_apply(stmts);
 
     // Rest args: `r = HermesBuiltin.copyRestArgs(N)` is `arguments` from index N as
@@ -71,7 +116,11 @@ fn transform_list(stmts: &mut Vec<Statement>) {
 }
 
 // Fold `t = []; arraySpread(t, src, _); t[..]=v; ...` into `t = [...src, v, ...]`.
-fn fold_array_spreads(stmts: &mut Vec<Statement>) {
+// `counters`: the variables the folded spreads returned their end in.
+fn fold_array_spreads(
+    stmts: &mut Vec<Statement>,
+    counters: &mut std::collections::HashSet<crate::ir::Var>,
+) {
     let mut i = 0;
     while i < stmts.len() {
         let arr_reg = match array_literal_reg(&stmts[i]) {
@@ -159,6 +208,13 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         }
 
         if saw_spread && !end_is_read(stmts, &remove, j) {
+            counters.extend(remove.iter().filter_map(|&k| match &stmts[k] {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } => Some(v.clone()),
+                _ => None,
+            }));
             for e in elements.iter_mut().flatten() {
                 put_methods_back(e, &methods);
             }
@@ -677,6 +733,28 @@ mod tests {
                 }
             ))
         );
+    }
+
+    // n = 0; r0 = []; n = arraySpread(r0, r9, n)
+    #[test]
+    fn a_counter_kept_in_a_slot_goes_with_the_spread() {
+        let n = || Expression::Value(Value::Binding(Binding::Variable("closure_1_1".into())));
+        let to_n = |value| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("closure_1_1".into())),
+            value,
+        };
+        let zero = Expression::Value(Value::Constant(Constant::Integer(0)));
+        let mut stmts = vec![
+            to_n(zero.clone()),
+            Statement::assign_reg(0, Expression::Array { elements: vec![] }),
+            to_n(call_spread(9, n())),
+        ];
+        let mut read_later = stmts.clone();
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts.len(), 1, "{stmts:?}");
+        read_later.push(Statement::Return(Some(n())));
+        transform_spread_rest(&mut read_later);
+        assert_eq!(read_later[0], to_n(zero), "{read_later:?}");
     }
 
     // r0 = []; r1 = arraySpread(r0, r9, 0); r0[r1] = r8; r2 = r1 + 1

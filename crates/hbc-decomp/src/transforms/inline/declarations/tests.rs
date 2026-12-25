@@ -607,3 +607,30 @@ fn a_slot_a_closure_reads_after_a_nested_block_is_declared_above_it() {
         assert!(matches!(&body[0], Statement::Let { name, .. } if name.name == "x"));
     }
 }
+
+// if (c) { t = a } else { t = b } for (x of t) {}
+#[test]
+fn a_name_read_only_by_a_for_head_is_declared_above_its_arms() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let set = |n: &str| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable("t".into())),
+        value: var(n),
+    };
+    let mut stmts = vec![
+        Statement::If {
+            condition: var("c"),
+            then_body: vec![set("a")],
+            else_body: vec![set("b")],
+        },
+        Statement::ForOf {
+            variable: "x".into(),
+            iterable: var("t"),
+            body: vec![],
+        },
+    ];
+    insert_declarations(&mut stmts, &[]);
+    assert!(
+        matches!(&stmts[0], Statement::Let { name, .. } if name.name == "t"),
+        "{stmts:?}"
+    );
+}

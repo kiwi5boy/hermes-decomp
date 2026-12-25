@@ -41,6 +41,23 @@ fn constructor_reads_like_a_class(body: Option<&[Statement]>) -> bool {
     })
 }
 
+// The functions `f` of `f.prototype = C.prototype`: a second, cheaper constructor
+// for `C`'s instances. A class's own `prototype` cannot be replaced.
+fn borrowed_prototypes(stmts: &[Statement]) -> HashSet<String> {
+    let borrowed = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Member { object, property },
+            value:
+                Expression::Member {
+                    property: PropertyKey::Ident(p),
+                    ..
+                },
+        } if property == "prototype" && p == "prototype" => extract_name(object),
+        _ => None,
+    };
+    stmts.iter().filter_map(borrowed).collect()
+}
+
 impl<'a> ClassAnalyzer<'a> {
     pub fn new(
         file: &'a crate::BytecodeFile,
@@ -88,7 +105,7 @@ impl<'a> ClassAnalyzer<'a> {
         // apart they come out as two `class X` declarations of the same name,
         // and a module with two bindings of one name does not parse. Fold the
         // register-keyed builder into the named one first.
-        self.merge_same_named_builders();
+        self.merge_same_named_builders(&borrowed_prototypes(&stmts));
         self.drop_unproven_classes(&candidates);
         self.drop_classes_stored_above(&stmts);
         self.adopt_private_methods(&stmts);
@@ -278,7 +295,8 @@ impl<'a> ClassAnalyzer<'a> {
         }
     }
 
-    fn merge_same_named_builders(&mut self) {
+    // `borrowed`: the functions given another's prototype (`borrowed_prototypes`).
+    fn merge_same_named_builders(&mut self, borrowed: &HashSet<String>) {
         let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (key, builder) in &self.classes {
             if emit::is_real_class_name(&builder.name) {
@@ -318,6 +336,19 @@ impl<'a> ClassAnalyzer<'a> {
                     .cloned();
                 let rest = keys.iter().filter(|k| Some(*k) != class.as_ref());
                 for (n, key) in rest.enumerate() {
+                    // Another class of that name (two minified `t` in one bundled
+                    // module) is a class too, with a name of its own.
+                    let b = &self.classes[key];
+                    let is_class = b.constructor.is_some()
+                        && !borrowed.contains(key)
+                        && (b.super_class.is_some()
+                            || !b.methods.is_empty()
+                            || constructor_reads_like_a_class(b.constructor_body.as_deref()));
+                    if is_class {
+                        let own = format!("{name}${}", n + 2);
+                        self.classes.entry(key.clone()).and_modify(|b| b.name = own);
+                        continue;
+                    }
                     // Its variable keeps the name it shares, marked as another's.
                     if let Some(r) = key.strip_prefix('r').and_then(|r| r.parse().ok()) {
                         self.namesakes.insert(r, format!("{name}${}", n + 2));
@@ -1029,12 +1060,64 @@ mod merge_tests {
         analyzer.class_indices.insert("Performance".into(), vec![3]);
         analyzer.class_indices.insert("r10023".into(), vec![9]);
 
-        analyzer.merge_same_named_builders();
+        analyzer.merge_same_named_builders(&HashSet::new());
 
         assert_eq!(analyzer.classes.len(), 1);
         let kept = &analyzer.classes["Performance"];
         assert_eq!(kept.methods.len(), 1);
         assert_eq!(analyzer.class_indices["Performance"], vec![3, 9]);
+    }
+
+    // `class t extends A {}` and `class t extends B {}` of two packages in one module.
+    #[test]
+    fn two_classes_of_one_name_stay_two_classes() {
+        let create = crate::write::CreateOptions {
+            version: 98,
+            ..Default::default()
+        };
+        let bytes = crate::write::create_minimal(&create).expect("minimal file");
+        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let format = crate::BytecodeFormat::for_version(98).expect("format");
+        let options = crate::DecompileOptionsV2::default();
+        let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
+        for (key, id) in [("r10023", 7), ("r10040", 8)] {
+            let builder = ClassBuilder {
+                name: "t".into(),
+                constructor: Some(Expression::Function {
+                    id: crate::ir::FunctionId(id),
+                    name: Some("t".into()),
+                    is_arrow: false,
+                    is_async: false,
+                    is_generator: false,
+                    env: None,
+                }),
+                super_class: Some(Expression::register(id)),
+                ..Default::default()
+            };
+            analyzer.classes.insert(key.into(), builder);
+            analyzer.class_indices.insert(key.into(), vec![id as usize]);
+        }
+        analyzer.merge_same_named_builders(&HashSet::new());
+        let mut names: Vec<_> = analyzer.classes.values().map(|b| b.name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, ["t", "t$2"]);
+        assert_eq!(analyzer.class_indices.len(), 2);
+    }
+
+    // `f.prototype = C.prototype`
+    #[test]
+    fn a_function_given_a_class_prototype_is_borrowing_it() {
+        let stmts = [Statement::Assign {
+            target: AssignTarget::Member {
+                object: Expression::register(4),
+                property: "prototype".into(),
+            },
+            value: Expression::member(Expression::register(3), "prototype"),
+        }];
+        assert_eq!(
+            borrowed_prototypes(&stmts),
+            HashSet::from(["r4".to_string()])
+        );
     }
 }
 
