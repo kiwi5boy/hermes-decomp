@@ -492,8 +492,8 @@ one place, each with where it is planned.
 
   *Block slots.* An environment built on the scope above its function keeps its stores, and its `let` goes where every
   reader of that slot sees it (`machine_block_slot`). Only for a name that is one variable in the function: where two
-  share a spelling the output stays as it was, since a name can't say which of the two is read, and a slot stored only
-  in loops gets no `let` above them. The wrong-variable check found all three (Discord 6283, Expensify 122 and 2471).
+  share a spelling the output stays as it was, since a name can't say which of the two is read. A slot stored only in
+  loops gets a `let` above them only if a closure made after them reads it (lodash's `flow`, Discord 12). The wrong-variable check found the first three cases (Discord 6283, Expensify 122 and 2471).
 
   *`--function`* does not see who creates a machine, so an awaited one (CoachRX 2.1.233 F46701) stays raw in that mode.
 
