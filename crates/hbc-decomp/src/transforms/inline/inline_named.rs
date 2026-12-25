@@ -169,6 +169,7 @@ pub fn inline_named_variables_keeping(
     let mut use_count: BTreeMap<String, usize> = BTreeMap::new();
     count_var_defs_uses(&stmts, &mut def_count, &mut use_count);
     let read_outside = names_read_outside_their_block(&stmts);
+    let two_variables = names_also_read_as_a_capture(&stmts);
 
     let inline_candidates: std::collections::HashSet<String> = def_count
         .iter()
@@ -177,6 +178,7 @@ pub fn inline_named_variables_keeping(
                 || !is_inlinable_name(name)
                 || keep.contains(*name)
                 || read_outside.contains(*name)
+                || two_variables.contains_key(*name)
             {
                 return false;
             }
@@ -198,6 +200,7 @@ pub fn inline_named_variables_keeping(
                 || keep.contains(*name)
                 || read_in_loops.contains(*name)
                 || read_outside.contains(*name)
+                || two_variables.contains_key(*name)
             {
                 return false;
             }
@@ -212,7 +215,8 @@ pub fn inline_named_variables_keeping(
         .iter()
         .filter(|(name, &defs)| {
             defs >= 1
-                && use_count.get(*name).copied().unwrap_or(0) == 0
+                && (use_count.get(*name).copied().unwrap_or(0) == 0
+                    || two_variables.get(*name) == Some(&false))
                 && is_dead_inlinable_name(name)
                 && !keep.contains(*name)
         })
@@ -512,6 +516,65 @@ fn recurse_inline_blocks(
             )
         }),
     }
+}
+
+// Names `stmts` defines as a local and also reads as an environment slot it
+// never writes: a capture the naming spelled like the local. The definition is
+// not that read's value (webidl's `str = "is not "` beside the enclosing
+// `str`, "a" or "an", printed "is not is not  Int8Array object"). Each with
+// whether anything reads the local itself.
+fn names_also_read_as_a_capture(stmts: &[Statement]) -> BTreeMap<String, bool> {
+    use crate::ir::{Var, Visitor};
+    use std::collections::HashSet;
+    #[derive(Default)]
+    struct Scan<'a> {
+        locals: HashSet<&'a str>,
+        slots_written: HashSet<&'a str>,
+        slots_read: HashSet<&'a str>,
+        locals_read: HashSet<&'a str>,
+    }
+    impl<'a> Scan<'a> {
+        fn written(&mut self, v: &'a Var) {
+            if v.slot.is_some() {
+                self.slots_written.insert(&v.name);
+            } else if v.local.is_some() {
+                self.locals.insert(&v.name);
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Scan<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some(v) = s.declared_var() {
+                self.written(v);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.written(v);
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                if v.slot.is_some() {
+                    self.slots_read.insert(&v.name);
+                } else {
+                    self.locals_read.insert(&v.name);
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut scan = Scan::default();
+    for s in stmts {
+        scan.visit_statement(s);
+    }
+    scan.slots_read
+        .into_iter()
+        .filter(|n| scan.locals.contains(n) && !scan.slots_written.contains(n))
+        .map(|n| (n.to_string(), scan.locals_read.contains(n)))
+        .collect()
 }
 
 // Names defined inside a nested block and read outside the statement holding it.
@@ -1182,5 +1245,29 @@ mod tests {
             Statement::Return(Some(var("tmp"))),
         ];
         assert_eq!(inline_named_variables(stmts.clone()), stmts);
+    }
+
+    // tmp(local) = 5; return tmp(slot of an enclosing function)
+    #[test]
+    fn a_local_is_not_inlined_into_a_capture_of_its_name() {
+        let five = Expression::constant(Constant::Integer(5));
+        let mut local = crate::ir::Var::from("tmp");
+        local.local = Some(crate::ir::LocalRef {
+            function: 3,
+            reg: 10005,
+        });
+        let mut capture = crate::ir::Var::from("tmp");
+        capture.slot = Some(crate::ir::SlotRef { owner: 1, slot: 0 });
+        let stmts = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(local)),
+                value: five,
+            },
+            Statement::Return(Some(Expression::Value(Value::Binding(Binding::Variable(
+                capture,
+            ))))),
+        ];
+        // Nothing reads the local: it goes, and the capture stays.
+        assert_eq!(inline_named_variables(stmts.clone()), stmts[1..]);
     }
 }

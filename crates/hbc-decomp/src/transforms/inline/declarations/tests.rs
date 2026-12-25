@@ -722,3 +722,40 @@ fn a_loop_variable_a_closure_outside_reads_is_stored_for_it() {
     let mut stmts = vec![over(vec![closure()])];
     assert!(store_shared_loop_variables(&mut stmts, &names, &read_by, slot).is_empty());
 }
+
+// let failed; try {} catch (e) { failed = 1 } return e;
+#[test]
+fn an_error_read_after_its_handler_is_stored() {
+    let mut e = Var::from("e");
+    e.local = Some(crate::ir::LocalRef {
+        function: 3,
+        reg: 10005,
+    });
+    let read = |v: &Var| Expression::Value(Value::Binding(Binding::Variable(v.clone())));
+    let handler = Statement::TryCatch {
+        try_body: vec![],
+        catch_param: Some("e".into()),
+        catch_body: vec![Statement::Expr(read(&e))],
+        finally_body: vec![],
+    };
+    let mut stmts = vec![handler.clone(), Statement::Return(Some(read(&e)))];
+    insert_declarations(&mut stmts, &[]);
+    assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "e"));
+    let Statement::TryCatch {
+        catch_param,
+        catch_body,
+        ..
+    } = &stmts[1]
+    else {
+        panic!("{stmts:?}");
+    };
+    assert_eq!(catch_param.as_deref(), Some("e_2"));
+    assert!(
+        matches!(&catch_body[0], Statement::Assign { target: AssignTarget::Binding(Binding::Variable(v)), .. } if v.name == "e")
+    );
+
+    // Read only in its handler: left alone.
+    let mut stmts = vec![handler.clone()];
+    insert_declarations(&mut stmts, &[]);
+    assert_eq!(stmts, vec![handler]);
+}

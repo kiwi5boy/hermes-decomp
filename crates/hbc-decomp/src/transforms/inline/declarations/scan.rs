@@ -653,11 +653,7 @@ fn store_loop_variables(
             | Statement::ForIn { variable, body, .. } = s
             {
                 if self.shared.contains(variable.as_str()) {
-                    let own = (2..)
-                        .map(|k| format!("{variable}_{k}"))
-                        .find(|n| !self.in_use.contains(n))
-                        .expect("unbounded");
-                    self.in_use.insert(own.clone());
+                    let own = own_name(variable, self.in_use);
                     let name = std::mem::replace(variable, own.clone());
                     let slot = crate::ir::Var {
                         slot: Some((self.slot_of)(&name)),
@@ -685,6 +681,157 @@ fn store_loop_variables(
     for s in stmts {
         loops.visit_statement(s);
     }
+}
+
+// `catch (e) { failed = true } if (failed) throw e;`: the register the handler
+// catches into is the function's, and read after the handler, but a `catch`
+// parameter ends with it and the read was `undefined`. Such a handler takes a
+// parameter of its own and stores it. Only for a local nothing else gives a
+// value: the handlers are then all it can hold.
+pub(super) fn store_catch_params_read_outside(
+    stmts: &mut [Statement],
+    skip: &dyn Fn(&str) -> bool,
+) {
+    use crate::ir::{Constant, MutVisitor, Var, Visitor};
+    use std::collections::{HashMap, HashSet};
+    #[derive(Default)]
+    struct Scan {
+        // The parameters of the handlers around this point.
+        inside: Vec<String>,
+        params: HashSet<String>,
+        written: HashSet<String>,
+        outside: HashMap<String, Var>,
+        in_use: HashSet<String>,
+    }
+    impl<'a> Visitor<'a> for Scan {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some(v) = s.declared_var() {
+                self.in_use.insert(v.name.clone());
+                let empty = matches!(
+                    s,
+                    Statement::Let {
+                        value: Expression::Value(Value::Constant(Constant::Undefined)),
+                        ..
+                    }
+                );
+                if !empty {
+                    self.written.insert(v.name.clone());
+                }
+            }
+            if let Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } = s {
+                self.written.insert(variable.clone());
+            }
+            // `let e; e = undefined;`: the register before any handler ran.
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value: Expression::Value(Value::Constant(Constant::Undefined)),
+            } = s
+            {
+                self.in_use.insert(v.name.clone());
+                return;
+            }
+            if let Statement::TryCatch {
+                try_body,
+                catch_param: Some(param),
+                catch_body,
+                finally_body,
+            } = s
+            {
+                self.params.insert(param.clone());
+                self.in_use.insert(param.clone());
+                for s in try_body {
+                    self.visit_statement(s);
+                }
+                self.inside.push(param.clone());
+                for s in catch_body {
+                    self.visit_statement(s);
+                }
+                self.inside.pop();
+                for s in finally_body {
+                    self.visit_statement(s);
+                }
+                return;
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.in_use.insert(v.name.clone());
+                self.written.insert(v.name.clone());
+            }
+            self.walk_assign_target(t);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.in_use.insert(v.name.clone());
+                if v.slot.is_some() {
+                    self.written.insert(v.name.clone());
+                } else if v.local.is_some() && !self.inside.contains(&v.name) {
+                    self.outside.insert(v.name.clone(), v.clone());
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut scan = Scan::default();
+    for s in stmts.iter() {
+        scan.visit_statement(s);
+    }
+    let Scan {
+        params,
+        written,
+        mut outside,
+        mut in_use,
+        ..
+    } = scan;
+    outside.retain(|n, _| params.contains(n) && !written.contains(n) && !skip(n));
+    if outside.is_empty() {
+        return;
+    }
+    struct Store<'a> {
+        outside: &'a HashMap<String, Var>,
+        in_use: &'a mut HashSet<String>,
+    }
+    impl MutVisitor for Store<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::TryCatch {
+                catch_param: Some(param),
+                catch_body,
+                ..
+            } = s
+            {
+                if let Some(var) = self.outside.get(param.as_str()) {
+                    let own = own_name(param, self.in_use);
+                    *param = own.clone();
+                    catch_body.insert(
+                        0,
+                        Statement::Assign {
+                            target: AssignTarget::Binding(Binding::Variable(var.clone())),
+                            value: Expression::Value(Value::Binding(Binding::Variable(own.into()))),
+                        },
+                    );
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut store = Store {
+        outside: &outside,
+        in_use: &mut in_use,
+    };
+    for s in stmts {
+        store.visit_statement(s);
+    }
+}
+
+// `name_2`, `name_3`, …: the first not in `in_use`, which it joins.
+fn own_name(name: &str, in_use: &mut std::collections::HashSet<String>) -> String {
+    let own = (2..)
+        .map(|k| format!("{name}_{k}"))
+        .find(|n| !in_use.contains(n))
+        .expect("unbounded");
+    in_use.insert(own.clone());
+    own
 }
 
 // The names a body nested in `stmts` assigns and `stmts` itself does not.
