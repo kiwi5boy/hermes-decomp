@@ -98,11 +98,16 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         // Registers that hold a position in the array: what a spread returned, a
         // constant, or one of them plus a constant.
         let mut places: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        // Those of `places` that come from a spread.
+        let mut ends: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        // Property reads stepped over: `f = o.m; spread(t, f.call(o))`.
+        let mut methods: std::collections::HashMap<u32, Expression> = Default::default();
         let mut j = i + 1;
         while j < stmts.len() {
             if let Some(sources) = arr_spread_into(&stmts[j], &aliases) {
                 elements.extend(sources.into_iter().map(spread));
                 places.extend(assigned_register(&stmts[j]));
+                ends.extend(assigned_register(&stmts[j]));
                 saw_spread = true;
                 remove.push(j);
             } else if let Some((sources, val)) = put_at_spread_end(&stmts[j], &aliases) {
@@ -129,11 +134,23 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
                     break;
                 }
                 set_between.insert(dst);
+                if let Some(value @ Expression::Member { .. }) = assigned_value(&stmts[j]) {
+                    methods.insert(dst, value.clone());
+                }
                 if matches!(&stmts[j], Statement::Assign { value, .. } if is_place(value, &places))
                 {
+                    // The place after an element, counted on from a spread's end:
+                    // the literal needs no counting, and that end is gone.
+                    let counts_on =
+                        assigned_value(&stmts[j]).is_some_and(|v| reads_any_in(v, &ends));
+                    if counts_on {
+                        ends.insert(dst);
+                        remove.push(j);
+                    }
                     places.insert(dst);
                 } else {
                     places.remove(&dst);
+                    ends.remove(&dst);
                 }
             } else {
                 break;
@@ -142,6 +159,9 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         }
 
         if saw_spread && !end_is_read(stmts, &remove, j) {
+            for e in elements.iter_mut().flatten() {
+                put_methods_back(e, &methods);
+            }
             if let Statement::Assign { target, .. } = &stmts[i] {
                 let target = target.clone();
                 // An element made after the empty array (`t = []; spread(t, a);
@@ -192,7 +212,7 @@ fn end_is_read(stmts: &[Statement], folded: &[usize], after: usize) -> bool {
         let Statement::Assign { value, .. } = stmt else {
             continue;
         };
-        let spread = folded.contains(&i) && is_builtin_call(value, "arraySpread").is_some();
+        let spread = is_builtin_call(value, "arraySpread").is_some() && folded.contains(&i);
         let next = ends
             .iter()
             .any(|&e| crate::ir::expr_uses_register(value, e));
@@ -242,6 +262,40 @@ fn is_place(key: &Expression, places: &std::collections::HashSet<u32>) -> bool {
     }
 }
 
+// `f(o, x)`, the first argument the call's `this`, with `f = o.m` read before the
+// literal, is `o.m(o, x)` again. Two such reads side by side became `({ m, m: m2 } =
+// o)`, and the calls lost their object.
+fn put_methods_back(e: &mut Expression, methods: &std::collections::HashMap<u32, Expression>) {
+    use crate::ir::MutVisitor;
+    struct Back<'m>(&'m std::collections::HashMap<u32, Expression>);
+    impl MutVisitor for Back<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Call { callee, arguments } = e {
+                if let Expression::Value(Value::Binding(Binding::Register(r))) = callee.as_ref() {
+                    if let Some(read @ Expression::Member { object, .. }) = self.0.get(r) {
+                        if arguments.first() == Some(object.as_ref()) {
+                            **callee = read.clone();
+                        }
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    Back(methods).visit_expression(e);
+}
+
+fn assigned_value(stmt: &Statement) -> Option<&Expression> {
+    match stmt {
+        Statement::Assign { value, .. } => Some(value),
+        _ => None,
+    }
+}
+
+fn reads_any_in(e: &Expression, regs: &std::collections::HashSet<u32>) -> bool {
+    regs.iter().any(|&r| crate::ir::expr_uses_register(e, r))
+}
+
 fn reads_any(stmt: &Statement, regs: &std::collections::HashSet<u32>) -> bool {
     use crate::ir::Visitor;
     struct Reads<'r>(&'r std::collections::HashSet<u32>, bool);
@@ -278,6 +332,11 @@ pub(super) fn resolve_array_elements(
                     }
                     return None;
                 }
+            }
+            // `items = []; if (n) { items.push(x) } f(...items)`: the literal is
+            // not what the array holds any more.
+            if reads_any(stmt, &std::collections::HashSet::from([*r])) {
+                return None;
             }
         }
     }
@@ -592,6 +651,65 @@ mod tests {
         };
         assert_eq!(then_body.len(), 2, "{then_body:?}");
         assert_eq!(then_body[0], made);
+    }
+
+    // r0 = []; r7 = r5.m; arraySpread(r0, r7(r5), 0): [...r5.m(r5)]
+    #[test]
+    fn a_method_read_before_the_spread_stays_with_its_object() {
+        let read = Expression::member(reg(5), "m");
+        let mut into = call_spread(9, Expression::Value(Value::Constant(Constant::Integer(0))));
+        if let Expression::Call { arguments, .. } = &mut into {
+            arguments[1] = Expression::call(reg(7), vec![reg(5)]);
+        }
+        let mut stmts = vec![
+            Statement::assign_reg(0, Expression::Array { elements: vec![] }),
+            Statement::assign_reg(7, read.clone()),
+            Statement::assign_reg(1, into),
+        ];
+        transform_spread_rest(&mut stmts);
+        let call = Expression::call(read, vec![reg(5)]);
+        assert_eq!(
+            stmts.first(),
+            Some(&Statement::assign_reg(
+                0,
+                Expression::Array {
+                    elements: vec![Some(Expression::Spread(Box::new(call)))]
+                }
+            ))
+        );
+    }
+
+    // r0 = []; r1 = arraySpread(r0, r9, 0); r0[r1] = r8; r2 = r1 + 1
+    #[test]
+    fn the_place_after_the_last_element_goes_with_the_spread() {
+        let mut stmts = spread();
+        stmts.push(put(reg(1), reg(8)));
+        stmts.push(Statement::assign_reg(
+            2,
+            Expression::Binary {
+                op: crate::ir::BinaryOp::Add,
+                left: Box::new(reg(1)),
+                right: Box::new(Expression::Value(Value::Constant(Constant::Integer(1)))),
+            },
+        ));
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts.len(), 1, "{stmts:?}");
+    }
+
+    // r0 = []; if (r5) { r0[0] = r8 } f(...r0)
+    #[test]
+    fn an_array_filled_since_is_not_its_literal() {
+        let filled = Statement::If {
+            condition: reg(5),
+            then_body: vec![put(
+                Expression::Value(Value::Constant(Constant::Integer(0))),
+                reg(8),
+            )],
+            else_body: vec![],
+        };
+        let empty = Statement::assign_reg(0, Expression::Array { elements: vec![] });
+        assert!(resolve_array_elements(&reg(0), &[empty.clone(), filled]).is_none());
+        assert_eq!(resolve_array_elements(&reg(0), &[empty]), Some(vec![]));
     }
 
     // if (r5) { r0 = [...r9]; r6 = r0 } return r6

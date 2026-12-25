@@ -30,6 +30,8 @@ pub struct ClassAnalyzer<'a> {
     // What a consumed statement holds that a class body has no place for,
     // printed after the class: the plain values of `Foo.prototype = { ... }`.
     pub(super) kept: BTreeMap<usize, Vec<Statement>>,
+    // Registers holding a second function of a class's name, and the name for each.
+    namesakes: BTreeMap<u32, String>,
 }
 
 fn constructor_reads_like_a_class(body: Option<&[Statement]>) -> bool {
@@ -56,6 +58,7 @@ impl<'a> ClassAnalyzer<'a> {
             class_indices: BTreeMap::new(),
             proto_aliases: BTreeMap::new(),
             kept: BTreeMap::new(),
+            namesakes: BTreeMap::new(),
         }
     }
 
@@ -127,7 +130,7 @@ impl<'a> ClassAnalyzer<'a> {
         // Animal(){}`); that assignment was consumed, but later references to the
         // class (`new r10000(...)`, `r10000.prototype` reads) still point at the
         // register. Rename them to the class display name so we emit `new Animal`.
-        let mut reg_to_class: BTreeMap<u32, String> = BTreeMap::new();
+        let mut reg_to_class: BTreeMap<u32, String> = std::mem::take(&mut self.namesakes);
         for (key, builder) in &self.classes {
             if let Some(reg) = key.strip_prefix('r').and_then(|n| n.parse::<u32>().ok()) {
                 if emit::is_real_class_name(&builder.name) && builder.name != *key {
@@ -313,7 +316,12 @@ impl<'a> ClassAnalyzer<'a> {
                         (b.methods.len(), b.super_class.is_some())
                     })
                     .cloned();
-                for key in keys.iter().filter(|k| Some(*k) != class.as_ref()) {
+                let rest = keys.iter().filter(|k| Some(*k) != class.as_ref());
+                for (n, key) in rest.enumerate() {
+                    // Its variable keeps the name it shares, marked as another's.
+                    if let Some(r) = key.strip_prefix('r').and_then(|r| r.parse().ok()) {
+                        self.namesakes.insert(r, format!("{name}${}", n + 2));
+                    }
                     self.classes.remove(key);
                     for idx in self.class_indices.remove(key).unwrap_or_default() {
                         self.consumed.remove(&idx);
@@ -941,6 +949,13 @@ mod candidate_tests {
             out.iter().any(|s| matches!(s, Statement::Assign {
                 value: Expression::Function { id, .. }, .. } if id.0 == 902)),
             "the second function was dropped: {out:?}"
+        );
+        assert!(
+            out.iter().any(|s| matches!(s, Statement::Assign {
+                target: AssignTarget::Member { object: Expression::Value(Value::Binding(Binding::Variable(v))), .. },
+                ..
+            } if v == "DOMRectList$2")),
+            "its variable has a name of its own: {out:?}"
         );
     }
 
