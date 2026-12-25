@@ -604,3 +604,40 @@ fn a_store_does_not_move_above_a_computed_one() {
     ];
     assert_eq!(fold::fold_prop_assignments(stmts.clone()), stmts);
 }
+
+// `obj = { children: null }; obj.children = jsx(Icon, {})`: the null is a
+// placeholder of the literal, and the element is the child.
+#[test]
+fn an_element_fills_a_null_placeholder() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let element = Expression::call(
+        var("jsx"),
+        vec![var("Icon"), Expression::Object { properties: vec![] }],
+    );
+    let out = fold::fold_prop_assignments(vec![
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("obj".into())),
+            value: Expression::Object {
+                properties: vec![crate::ir::ObjectProperty {
+                    key: PropertyKey::Ident("children".into()),
+                    value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
+                }],
+            },
+        },
+        Statement::Assign {
+            target: AssignTarget::Member {
+                object: var("obj"),
+                property: "children".into(),
+            },
+            value: element.clone(),
+        },
+    ]);
+    let [Statement::Assign {
+        value: Expression::Object { properties },
+        ..
+    }] = out.as_slice()
+    else {
+        panic!("{out:?}");
+    };
+    assert_eq!(properties[0].value, element);
+}

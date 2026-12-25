@@ -79,27 +79,45 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         let mut elements: Vec<Option<Expression>> = existing_elements(&stmts[i]);
         let mut remove: Vec<usize> = Vec::new();
         let mut saw_spread = false;
+        // Registers the stepped-over statements assign.
+        let mut set_between: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        // Registers that hold a position in the array: what a spread returned, a
+        // constant, or one of them plus a constant.
+        let mut places: std::collections::HashSet<u32> = std::collections::HashSet::new();
         let mut j = i + 1;
         while j < stmts.len() {
-            if let Some(src) = arr_spread_into(&stmts[j], &aliases) {
-                elements.push(Some(Expression::Spread(Box::new(src))));
+            if let Some(sources) = arr_spread_into(&stmts[j], &aliases) {
+                elements.extend(sources.into_iter().map(spread));
+                places.extend(assigned_register(&stmts[j]));
                 saw_spread = true;
                 remove.push(j);
-            } else if let Some((src, val)) = put_at_spread_end(&stmts[j], &aliases) {
+            } else if let Some((sources, val)) = put_at_spread_end(&stmts[j], &aliases) {
                 // `t[arraySpread(t, src, k)] = v`: the store after the spread
                 // indexed by its return, folded into one statement.
-                elements.push(Some(Expression::Spread(Box::new(src))));
+                elements.extend(sources.into_iter().map(spread));
                 elements.push(Some(val));
                 saw_spread = true;
                 remove.push(j);
-            } else if let Some(val) = put_into_array(&stmts[j], &aliases) {
+            } else if let Some(val) = put_into_array(&stmts[j], &aliases, &places) {
                 elements.push(Some(val));
                 remove.push(j);
             } else if let Some(dst) = alias_copy(&stmts[j], &aliases) {
                 aliases.insert(dst);
                 remove.push(j);
-            } else if is_skippable_setup(&stmts[j], &aliases) {
-                // Unrelated pure call-frame setup, leave it (becomes dead).
+            } else if let Some(dst) = skippable_setup(&stmts[j], &aliases) {
+                // Unrelated pure call-frame setup, leave it (becomes dead). An
+                // element that reads what it overwrites was taken before it.
+                let mut taken = elements.iter().flatten();
+                if taken.any(|e| crate::ir::expr_uses_register(e, dst)) {
+                    break;
+                }
+                set_between.insert(dst);
+                if matches!(&stmts[j], Statement::Assign { value, .. } if is_place(value, &places))
+                {
+                    places.insert(dst);
+                } else {
+                    places.remove(&dst);
+                }
             } else {
                 break;
             }
@@ -109,10 +127,25 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
         if saw_spread && !end_is_read(stmts, &remove, j) {
             if let Statement::Assign { target, .. } = &stmts[i] {
                 let target = target.clone();
-                stmts[i] = Statement::Assign {
+                // An element made after the empty array (`t = []; spread(t, a);
+                // v = {…}; t[n] = v`) is there only where the last store was.
+                let uses_later = elements.iter().flatten().any(|e| {
+                    set_between
+                        .iter()
+                        .any(|&r| crate::ir::expr_uses_register(e, r))
+                });
+                let literal = Statement::Assign {
                     target,
                     value: Expression::Array { elements },
                 };
+                match remove.last() {
+                    Some(&last) if uses_later => {
+                        stmts[last] = literal;
+                        remove.pop();
+                        remove.insert(0, i);
+                    }
+                    _ => stmts[i] = literal,
+                }
             }
             for &idx in remove.iter().rev() {
                 stmts.remove(idx);
@@ -126,13 +159,7 @@ fn fold_array_spreads(stmts: &mut Vec<Statement>) {
 // read from `after` on: the array is then filled further on, and needs the index.
 fn end_is_read(stmts: &[Statement], folded: &[usize], after: usize) -> bool {
     use std::collections::HashSet;
-    let assigned = |stmt: &Statement| match stmt {
-        Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(r)),
-            ..
-        } => Some(*r),
-        _ => None,
-    };
+    let assigned = assigned_register;
     let mut ends: HashSet<u32> = HashSet::new();
     let (Some(&first), Some(rest)) = (folded.first(), stmts.get(after..)) else {
         return false;
@@ -164,6 +191,32 @@ fn end_is_read(stmts: &[Statement], folded: &[usize], after: usize) -> bool {
         }
     }
     false
+}
+
+fn assigned_register(stmt: &Statement) -> Option<u32> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            ..
+        } => Some(*r),
+        _ => None,
+    }
+}
+
+// Whether `key` is a position the compiler counts while it fills a literal. Any
+// other key is the source's own: `items = [...old]; items[items.findIndex(f)] =
+// v` replaces an element, and as `[...old, v]` it appended one.
+fn is_place(key: &Expression, places: &std::collections::HashSet<u32>) -> bool {
+    match key {
+        Expression::Value(Value::Binding(Binding::Register(r))) => places.contains(r),
+        Expression::Value(Value::Constant(_)) => true,
+        Expression::Binary {
+            op: crate::ir::BinaryOp::Add,
+            left,
+            right,
+        } => is_place(left, places) && is_place(right, places),
+        _ => false,
+    }
 }
 
 fn reads_any(stmt: &Statement, regs: &std::collections::HashSet<u32>) -> bool {
@@ -237,8 +290,18 @@ fn existing_elements(stmt: &Statement) -> Vec<Option<Expression>> {
     Vec::new()
 }
 
-// `_ = HermesBuiltin.arraySpread(arr, src, _)` targeting the array -> Some(src).
-fn arr_spread_into(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> Option<Expression> {
+fn spread(source: Expression) -> Option<Expression> {
+    Some(Expression::Spread(Box::new(source)))
+}
+
+// `_ = HermesBuiltin.arraySpread(arr, src, _)` targeting the array -> its source.
+// `[...a, ...b]` starts the second spread where the first ended, and with the
+// calls folded together the first is the second's position: `arraySpread(arr, b,
+// arraySpread(arr, a, 0))` gives both, in order.
+fn arr_spread_into(
+    stmt: &Statement,
+    arrs: &std::collections::HashSet<u32>,
+) -> Option<Vec<Expression>> {
     let value = match stmt {
         Statement::Assign { value, .. } => value,
         Statement::Expr(value) => value,
@@ -256,7 +319,16 @@ fn arr_spread_into(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> O
     } else {
         return None;
     };
-    args.get(source_at).cloned()
+    let source = args.get(source_at)?.clone();
+    let mut sources = match args.get(source_at + 1) {
+        Some(at) if is_builtin_call(at, "arraySpread").is_some() => {
+            arr_spread_into(&Statement::Expr(at.clone()), arrs)?
+        }
+        Some(at) if at.has_side_effects() => return None,
+        _ => Vec::new(),
+    };
+    sources.push(source);
+    Some(sources)
 }
 
 fn reg_in(expr: &Option<&Expression>, arrs: &std::collections::HashSet<u32>) -> bool {
@@ -267,12 +339,19 @@ fn reg_in(expr: &Option<&Expression>, arrs: &std::collections::HashSet<u32>) -> 
 }
 
 // `arr[..] = val` targeting the array -> Some(val).
-fn put_into_array(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> Option<Expression> {
+fn put_into_array(
+    stmt: &Statement,
+    arrs: &std::collections::HashSet<u32>,
+    places: &std::collections::HashSet<u32>,
+) -> Option<Expression> {
     if let Statement::Assign {
-        target: AssignTarget::Index { object, .. },
+        target: AssignTarget::Index { object, key },
         value,
     } = stmt
     {
+        if !is_place(key, places) {
+            return None;
+        }
         if let Expression::Value(Value::Binding(Binding::Register(r))) = object {
             if arrs.contains(r) {
                 return Some(value.clone());
@@ -282,13 +361,13 @@ fn put_into_array(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> Op
     None
 }
 
-// `arr[HermesBuiltin.arraySpread(arr, src, _)] = val` -> Some((src, val)): the
+// `arr[HermesBuiltin.arraySpread(arr, src, _)] = val` -> Some((sources, val)): the
 // element after a spread, stored at the index the spread returns
 // (`[0, ...s, 5]`).
 fn put_at_spread_end(
     stmt: &Statement,
     arrs: &std::collections::HashSet<u32>,
-) -> Option<(Expression, Expression)> {
+) -> Option<(Vec<Expression>, Expression)> {
     let Statement::Assign {
         target: AssignTarget::Index { object, key },
         value,
@@ -303,25 +382,25 @@ fn put_at_spread_end(
     Some((src, value.clone()))
 }
 
-// A pure register assignment that does not reference the array, safe to step
+// The register of a pure assignment that does not reference the array, safe to step
 // over while scanning for the array's spread/put statements (e.g. the source
 // register and zero index loaded into the arraySpread call frame).
-fn is_skippable_setup(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> bool {
+fn skippable_setup(stmt: &Statement, arrs: &std::collections::HashSet<u32>) -> Option<u32> {
     if let Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(dst)),
         value,
     } = stmt
     {
-        if arrs.contains(dst) || value.has_side_effects() {
-            return false;
-        }
         // Don't step over a statement that reads the array (it might consume it
         // in a way we don't model).
-        return !arrs
-            .iter()
-            .any(|&r| crate::ir::expr_uses_register(value, r));
+        let skips = !arrs.contains(dst)
+            && !value.has_side_effects()
+            && !arrs
+                .iter()
+                .any(|&r| crate::ir::expr_uses_register(value, r));
+        return skips.then_some(*dst);
     }
-    false
+    None
 }
 
 // `dst = <array-alias>` (register copy) -> Some(dst).
@@ -419,6 +498,57 @@ mod tests {
         stmts.push(Statement::Return(Some(reg(0))));
         transform_spread_rest(&mut stmts);
         assert_eq!(stmts.len(), 2, "{stmts:?}");
+    }
+
+    fn call_spread(source: u32, at: Expression) -> Expression {
+        let builtin = Expression::Value(Value::Binding(Binding::Variable("HermesBuiltin".into())));
+        Expression::Call {
+            callee: Box::new(Expression::member(builtin, "arraySpread")),
+            arguments: vec![reg(0), reg(source), at],
+        }
+    }
+
+    // r0 = []; r1 = arraySpread(r0, r9, arraySpread(r0, r8, 0)): [...r8, ...r9]
+    #[test]
+    fn a_spread_that_starts_where_another_ends_keeps_both() {
+        let zero = Expression::Value(Value::Constant(Constant::Integer(0)));
+        let mut stmts = vec![
+            Statement::assign_reg(0, Expression::Array { elements: vec![] }),
+            Statement::assign_reg(1, call_spread(9, call_spread(8, zero))),
+        ];
+        transform_spread_rest(&mut stmts);
+        let elements = [8, 9].map(|r| Some(Expression::Spread(Box::new(reg(r)))));
+        assert_eq!(
+            stmts,
+            vec![Statement::assign_reg(
+                0,
+                Expression::Array {
+                    elements: elements.to_vec()
+                }
+            )]
+        );
+    }
+
+    // r7 = {}; r0[r1] = r7: the literal reads r7, so it comes after it.
+    #[test]
+    fn an_element_made_after_the_empty_array_comes_before_the_literal() {
+        let mut stmts = spread();
+        let made = Statement::assign_reg(7, Expression::Object { properties: vec![] });
+        stmts.push(made.clone());
+        stmts.push(put(reg(1), reg(7)));
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts.len(), 2, "{stmts:?}");
+        assert_eq!(stmts[0], made);
+    }
+
+    // r0 = [...r9]; r0[r5] = r8, r5 not a place in the literal: a replacement.
+    #[test]
+    fn a_store_at_an_index_of_its_own_is_no_element() {
+        let mut stmts = spread();
+        stmts.push(put(reg(5), reg(8)));
+        transform_spread_rest(&mut stmts);
+        assert_eq!(stmts.len(), 2, "{stmts:?}");
+        assert_eq!(stmts[1], put(reg(5), reg(8)));
     }
 
     // r7 = f(); r0[r1] = r7: the call stops the fold, and the store needs r1.

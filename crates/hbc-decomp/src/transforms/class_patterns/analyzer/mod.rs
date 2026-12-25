@@ -295,6 +295,32 @@ impl<'a> ClassAnalyzer<'a> {
                 .find(|k| **k == name)
                 .cloned()
                 .unwrap_or_else(|| keys[0].clone());
+            // Two constructors are two functions of one name, not one class under
+            // two keys: `class Node {}` and the `function Node() { throw … }` a
+            // module exports in its place. The one with the members is the class
+            // and the other's statements stay; merged, the second was gone.
+            let constructor = |a: &Self, k: &String| match &a.classes[k].constructor {
+                Some(Expression::Function { id, .. }) => Some(id.0),
+                _ => None,
+            };
+            let ids: HashSet<u32> = keys.iter().filter_map(|k| constructor(self, k)).collect();
+            if ids.len() > 1 {
+                let class = keys
+                    .iter()
+                    .filter(|k| constructor(self, k).is_some())
+                    .max_by_key(|k| {
+                        let b = &self.classes[*k];
+                        (b.methods.len(), b.super_class.is_some())
+                    })
+                    .cloned();
+                for key in keys.iter().filter(|k| Some(*k) != class.as_ref()) {
+                    self.classes.remove(key);
+                    for idx in self.class_indices.remove(key).unwrap_or_default() {
+                        self.consumed.remove(&idx);
+                    }
+                }
+                continue;
+            }
             for key in keys.into_iter().filter(|k| *k != keep) {
                 let Some(other) = self.classes.remove(&key) else {
                     continue;
@@ -859,6 +885,62 @@ mod candidate_tests {
                 }
             )),
             "the prototype assignment was consumed"
+        );
+    }
+
+    // `class DOMRectList { item() {} }` and the `function DOMRectList() { throw
+    // … }` the module exports in its place share a name, not a definition.
+    #[test]
+    fn a_second_function_of_the_class_name_stays() {
+        let create = crate::write::CreateOptions {
+            version: 98,
+            ..Default::default()
+        };
+        let bytes = crate::write::create_minimal(&create).expect("minimal file");
+        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let format = crate::BytecodeFormat::for_version(file.header.version).expect("format");
+        let options = crate::DecompileOptionsV2::default();
+        let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
+        let func = |id: u32, name: &str| Expression::Function {
+            id: crate::ir::FunctionId(id),
+            name: Some(name.to_string()),
+            is_arrow: false,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        };
+        let set = |r: u32, value: Expression| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value,
+        };
+        let out = analyzer.analyze(vec![
+            set(1, func(900, "DOMRectList")),
+            set(2, Expression::member(reg(1), "prototype")),
+            Statement::Assign {
+                target: AssignTarget::Index {
+                    object: reg(2),
+                    key: Expression::Value(Value::Constant(Constant::String("item".into()))),
+                },
+                value: func(901, "item"),
+            },
+            set(3, func(902, "DOMRectList")),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: reg(3),
+                    property: "prototype".into(),
+                },
+                value: Expression::member(reg(1), "prototype"),
+            },
+        ]);
+        assert!(
+            out.iter()
+                .any(|s| matches!(s, Statement::Class { methods, .. } if methods.len() == 2)),
+            "{out:?}"
+        );
+        assert!(
+            out.iter().any(|s| matches!(s, Statement::Assign {
+                value: Expression::Function { id, .. }, .. } if id.0 == 902)),
+            "the second function was dropped: {out:?}"
         );
     }
 

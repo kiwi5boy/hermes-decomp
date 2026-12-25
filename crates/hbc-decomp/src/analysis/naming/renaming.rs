@@ -612,12 +612,55 @@ fn rename_variables_in_expr(expr: &mut Expression, renames: &BTreeMap<String, St
             rename_variables_in_target(target, renames);
             rename_variables_in_expr(value, renames);
         }
-        _ => {}
+        // A name inside a spread is a read too: `[...m1.props]` kept `m1` after
+        // its `m1 = require(…)` had become `module_513`.
+        Expression::Spread(e) | Expression::Await(e) => rename_variables_in_expr(e, renames),
+        Expression::TemplateLiteral { expressions, .. } => {
+            for e in expressions {
+                rename_variables_in_expr(e, renames);
+            }
+        }
+        Expression::Yield { value, .. } => rename_variables_in_expr(value, renames),
+        Expression::JSXElement {
+            tag,
+            attributes,
+            children,
+            ..
+        } => {
+            rename_variables_in_expr(tag, renames);
+            for (_, value) in attributes {
+                rename_variables_in_expr(value, renames);
+            }
+            for c in children {
+                rename_variables_in_expr(c, renames);
+            }
+        }
+        Expression::Value(_)
+        | Expression::Function { .. }
+        | Expression::RegExp { .. }
+        | Expression::Unknown { .. } => {}
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_name_inside_a_spread_is_renamed() {
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let list = |n: &str| {
+            vec![Statement::Expr(Expression::Array {
+                elements: vec![Some(Expression::Spread(Box::new(Expression::member(
+                    var(n),
+                    "props",
+                ))))],
+            })]
+        };
+        let mut stmts = list("m1");
+        let renames = BTreeMap::from([("m1".to_string(), "module_513".to_string())]);
+        rename_variables_in_stmts(&mut stmts, &renames);
+        assert_eq!(stmts, list("module_513"));
+    }
+
     use super::*;
 
     fn bind(name: &str) -> AssignTarget {
