@@ -193,6 +193,53 @@ fn template_quasi_escapes_inner_backticks() {
     assert!(out.contains("${x}"), "got: {out}");
 }
 
+// A template's own lines keep their text at every nesting level, and a carriage
+// return survives.
+#[test]
+fn a_template_is_not_indented_with_the_code_around_it() {
+    use super::template_lines::finish;
+    let template = Expression::TemplateLiteral {
+        quasis: vec!["a\n  b\r\n\n".into(), "".into()],
+        expressions: vec![Expression::Value(crate::ir::Value::Binding(
+            crate::ir::Binding::Variable("x".into()),
+        ))],
+    };
+    let nested = Statement::If {
+        condition: Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            "c".into(),
+        ))),
+        then_body: vec![Statement::Expr(Expression::Array {
+            elements: vec![Some(Expression::Array {
+                elements: vec![Some(template)],
+            })],
+        })],
+        else_body: vec![],
+    };
+    let out = finish(Codegen::new(CodegenOptions::new()).generate_statements(&[nested]));
+    assert!(out.contains("`a\n  b\\r\n\n${x}`"), "got: {out:?}");
+}
+
+// A computed key prints like any other expression.
+#[test]
+fn a_call_in_a_computed_key_prints_as_code() {
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let object = Expression::Object {
+        properties: vec![crate::ir::ObjectProperty {
+            key: crate::ir::PropertyKey::Computed(Box::new(Expression::call(
+                Expression::member(var("s"), "split"),
+                vec![var("x")],
+            ))),
+            value: var("v"),
+        }],
+    };
+    let out = Codegen::new(CodegenOptions::new()).generate_expr(&object);
+    assert_eq!(out, "{ [s.split(x)]: v }");
+}
+
 #[test]
 fn test_assign_target_destructuring_array() {
     let codegen = Codegen::new(CodegenOptions::new());

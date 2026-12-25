@@ -326,7 +326,14 @@ fn expr_mentions_var(expr: &Expression, var: &str) -> bool {
             expr_mentions_var(left, var) || expr_mentions_var(right, var)
         }
         Expression::Unary { operand, .. } => expr_mentions_var(operand, var),
-        Expression::Member { object, .. } => expr_mentions_var(object, var),
+        Expression::Member {
+            object, property, ..
+        } => {
+            expr_mentions_var(object, var)
+                || property
+                    .computed()
+                    .is_some_and(|k| expr_mentions_var(k, var))
+        }
         Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
             expr_mentions_var(callee, var) || arguments.iter().any(|a| expr_mentions_var(a, var))
         }
@@ -345,9 +352,10 @@ fn expr_mentions_var(expr: &Expression, var: &str) -> bool {
         Expression::Array { elements } => {
             elements.iter().flatten().any(|e| expr_mentions_var(e, var))
         }
-        Expression::Object { properties } => {
-            properties.iter().any(|p| expr_mentions_var(&p.value, var))
-        }
+        Expression::Object { properties } => properties.iter().any(|p| {
+            p.key.computed().is_some_and(|k| expr_mentions_var(k, var))
+                || expr_mentions_var(&p.value, var)
+        }),
         Expression::Spread(inner) => expr_mentions_var(inner, var),
         Expression::TemplateLiteral { expressions, .. } => {
             expressions.iter().any(|e| expr_mentions_var(e, var))

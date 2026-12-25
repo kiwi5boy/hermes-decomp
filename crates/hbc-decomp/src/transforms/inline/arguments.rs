@@ -296,7 +296,12 @@ fn expr_references_arguments(expr: &Expression) -> bool {
     match expr {
         Expression::Value(Value::Arguments) => true,
         Expression::Value(Value::Binding(Binding::Variable(v))) if v == "arguments" => true,
-        Expression::Member { object, .. } => expr_references_arguments(object),
+        Expression::Member {
+            object, property, ..
+        } => {
+            expr_references_arguments(object)
+                || property.computed().is_some_and(expr_references_arguments)
+        }
         Expression::Binary { left, right, .. } => {
             expr_references_arguments(left) || expr_references_arguments(right)
         }

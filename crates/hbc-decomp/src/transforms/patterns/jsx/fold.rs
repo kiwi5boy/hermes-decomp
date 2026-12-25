@@ -85,6 +85,19 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         if folded {
             continue;
         }
+        // `obj[k] = v` adds its key now: a later store folded into the literal
+        // would add its own before it.
+        if let Statement::Assign {
+            target: AssignTarget::Index { object, key },
+            ..
+        } = &stmt
+        {
+            if let Expression::Value(Value::Binding(Binding::Variable(name))) = object {
+                if !matches!(key, Expression::Value(Value::Constant(_))) {
+                    objects.remove(&name.name);
+                }
+            }
+        }
         step += 1;
         // What this statement does, for every literal still open. A literal
         // opened later only looks at later steps, so with none open there is

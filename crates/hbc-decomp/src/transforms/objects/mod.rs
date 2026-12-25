@@ -32,6 +32,8 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
     // forward-tracking wrongly counted an inner object's own definition as a
     // reassignment, blocking nested `{a:{b:{c:42}}}` reconstruction.)
     let multi_assigned = registers_assigned_multiple_times(statements);
+    // Registers a folded literal now reads above their definition.
+    let mut read_early: HashSet<u32> = HashSet::new();
 
     let mut i = 0;
     while i < statements.len() {
@@ -48,6 +50,7 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
             // changes, and is moved to its use afterwards. Blocking those unfolded
             // nested literals (`{ mechanism: { data: { function: "x" } } }`).
             let mut set_between: Vec<u32> = Vec::new();
+            let mut exempt_between: Vec<u32> = Vec::new();
 
             while j < statements.len() {
                 let stmt = &statements[j];
@@ -57,15 +60,26 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
                         Some(p) => p,
                         None => break,
                     };
+                    // `o[k] = v` reads its key as well as its value.
+                    let reads = |r: u32| {
+                        expr_uses_register(&prop.value, r)
+                            || prop
+                                .key
+                                .computed()
+                                .is_some_and(|k| expr_uses_register(k, r))
+                    };
                     if value_uses_any_reg(&prop.value, &multi_assigned)
-                        || set_between
-                            .iter()
-                            .any(|r| expr_uses_register(&prop.value, *r))
+                        || prop
+                            .key
+                            .computed()
+                            .is_some_and(|k| value_uses_any_reg(k, &multi_assigned))
+                        || set_between.iter().any(|r| reads(*r))
                     {
                         // Value references a re-assigned register: unsafe to fold.
                         properties.pop();
                         break;
                     }
+                    read_early.extend(exempt_between.iter().filter(|r| reads(**r)));
                     consumed_indices.push(j);
                 } else if is_reg_used(stmt, obj_reg) || is_reg_assigned(stmt, obj_reg) {
                     // Block boundary
@@ -86,6 +100,8 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
                             ) && is_new_object(stmt).is_none()
                             {
                                 set_between.push(*r);
+                            } else {
+                                exempt_between.push(*r);
                             }
                         }
                         // A variable written here may be what a later store reads. A
@@ -124,6 +140,61 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
     // single-use, single-def pure object/array literals into their use site so
     // `{a:{b:{c:42}}}` is reconstructed (order-independent, these values are pure).
     inline_single_use_literals(statements);
+    move_below_definitions(statements, &read_early);
+}
+
+// Undoes the outer-first order for the values `inline_single_use_literals` leaves
+// where they are. `o = {}; i = {}; i.enter = function; o.a = i` folds to
+// `o = { a: i }; i = { enter: function }`, and an inner literal holding a function is
+// not inlined: `o` read `i` before it was set, and a later pass dropped `i` as
+// never read (graphql's visitors lost their `enter` and `leave`). The literal goes
+// just below the last such definition and the stores that fill it. The fold already found nothing between the
+// two that reads or writes it; that is checked again, since folds move statements.
+fn move_below_definitions(statements: &mut [Statement], read_early: &HashSet<u32>) {
+    if read_early.is_empty() {
+        return;
+    }
+    // From the end, so a literal moves below one that has already moved.
+    for i in (0..statements.len()).rev() {
+        let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(object)),
+            value: value @ Expression::Object { .. },
+        } = &statements[i]
+        else {
+            continue;
+        };
+        let object = *object;
+        let owed: Vec<u32> = read_early
+            .iter()
+            .copied()
+            .filter(|r| expr_uses_register(value, *r))
+            .collect();
+        let mut to = i;
+        for (j, stmt) in statements.iter().enumerate().skip(i + 1) {
+            let Statement::Assign { target, value } = stmt else {
+                break;
+            };
+            if owed.is_empty() || is_reg_used(stmt, object) || is_reg_assigned(stmt, object) {
+                break;
+            }
+            // Past the stores that finish it too: `items = [, ]; items[0] = a` folds
+            // only while nothing has read `items`.
+            let fills = match target {
+                AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. } => {
+                    matches!(object, Expression::Value(Value::Binding(Binding::Register(r))) if owed.contains(r))
+                }
+                _ => false,
+            };
+            if owed.iter().any(|r| is_reg_assigned(stmt, *r)) {
+                to = j;
+            } else if value.has_side_effects() {
+                break;
+            } else if fills && to > i {
+                to = j;
+            }
+        }
+        statements[i..=to].rotate_left(1);
+    }
 }
 
 fn is_new_object(stmt: &Statement) -> Option<(u32, usize)> {
@@ -265,9 +336,12 @@ fn value_uses_any_reg(expr: &Expression, regs: &HashSet<u32>) -> bool {
             value_uses_any_reg(callee, regs)
                 || arguments.iter().any(|a| value_uses_any_reg(a, regs))
         }
-        Expression::Object { properties } => properties
-            .iter()
-            .any(|p| value_uses_any_reg(&p.value, regs)),
+        Expression::Object { properties } => properties.iter().any(|p| {
+            p.key
+                .computed()
+                .is_some_and(|k| value_uses_any_reg(k, regs))
+                || value_uses_any_reg(&p.value, regs)
+        }),
         Expression::Array { elements } => elements
             .iter()
             .flatten()

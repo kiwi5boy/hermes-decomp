@@ -212,8 +212,13 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
             collect_async_generators_from_expr(then_expr, results);
             collect_async_generators_from_expr(else_expr, results);
         }
-        Expression::Member { object, .. } => {
+        Expression::Member {
+            object, property, ..
+        } => {
             collect_async_generators_from_expr(object, results);
+            if let Some(k) = property.computed() {
+                collect_async_generators_from_expr(k, results);
+            }
         }
         Expression::Assignment { target, value } => {
             crate::ir::for_each_target_expression(target, &mut |e| {
@@ -228,6 +233,9 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
         }
         Expression::Object { properties } => {
             for p in properties {
+                if let Some(k) = p.key.computed() {
+                    collect_async_generators_from_expr(k, results);
+                }
                 collect_async_generators_from_expr(&p.value, results);
             }
         }

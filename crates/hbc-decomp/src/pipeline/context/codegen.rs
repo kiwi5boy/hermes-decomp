@@ -4,7 +4,7 @@ use super::PipelineContext;
 use crate::analysis::closure::bindings;
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
-use crate::transforms::{self, text_edits, Codegen, CodegenOptions};
+use crate::transforms::{self, template_lines, text_edits, Codegen, CodegenOptions};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -333,7 +333,11 @@ impl PipelineContext {
             crate::ir::merges::start_here();
         }
         let mut printed = None;
-        let text = self.generate_code(file, function_id, program.map(|_| &mut printed));
+        let text = template_lines::finish(self.generate_code(
+            file,
+            function_id,
+            program.map(|_| &mut printed),
+        ));
         let found = program.map(|p| {
             let edits = text_edits::take();
             let merged = crate::ir::merges::take_here();
@@ -486,8 +490,7 @@ impl PipelineContext {
             ));
 
             for line in body.lines() {
-                output.push_str("  ");
-                output.push_str(line);
+                template_lines::indent_line(&mut output, line, "  ");
                 output.push('\n');
             }
             output.push_str("}\n");

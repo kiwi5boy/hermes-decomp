@@ -288,7 +288,14 @@ fn apply_hoisted_aliases_to_expr(expr: &mut Expression, aliases: &BTreeMap<Strin
                 apply_hoisted_aliases_to_expr(a, aliases);
             }
         }
-        Expression::Member { object, .. } => apply_hoisted_aliases_to_expr(object, aliases),
+        Expression::Member {
+            object, property, ..
+        } => {
+            apply_hoisted_aliases_to_expr(object, aliases);
+            if let Some(k) = property.computed_mut() {
+                apply_hoisted_aliases_to_expr(k, aliases);
+            }
+        }
         Expression::Conditional {
             condition,
             then_expr,
@@ -305,6 +312,9 @@ fn apply_hoisted_aliases_to_expr(expr: &mut Expression, aliases: &BTreeMap<Strin
         }
         Expression::Object { properties } => {
             for prop in properties.iter_mut() {
+                if let Some(k) = prop.key.computed_mut() {
+                    apply_hoisted_aliases_to_expr(k, aliases);
+                }
                 apply_hoisted_aliases_to_expr(&mut prop.value, aliases);
             }
         }

@@ -32,7 +32,14 @@ fn rewrite_applies_in_expr(expr: &mut Expression, before: &[Statement]) {
                 rewrite_applies_in_expr(a, before);
             }
         }
-        Expression::Member { object, .. } => rewrite_applies_in_expr(object, before),
+        Expression::Member {
+            object, property, ..
+        } => {
+            rewrite_applies_in_expr(object, before);
+            if let Some(k) = property.computed_mut() {
+                rewrite_applies_in_expr(k, before);
+            }
+        }
         Expression::Binary { left, right, .. } => {
             rewrite_applies_in_expr(left, before);
             rewrite_applies_in_expr(right, before);

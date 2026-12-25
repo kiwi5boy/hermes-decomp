@@ -10,6 +10,7 @@ mod expr_gen;
 mod format;
 mod proto_literal;
 mod stmt_gen;
+pub(crate) mod template_lines;
 pub(crate) mod text_edits;
 
 #[cfg(test)]
@@ -45,10 +46,7 @@ pub(super) fn indent_multiline(s: &str, prefix: &str) -> String {
     }
     for line in lines {
         result.push('\n');
-        if !line.is_empty() {
-            result.push_str(prefix);
-        }
-        result.push_str(line);
+        template_lines::indent_line(&mut result, line, prefix);
     }
     result
 }

@@ -53,8 +53,12 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                     }
                     // Check if property already exists -- if so, replace its value
                     let key = PropertyKey::Ident(property.clone());
-                    if let Some(existing) = properties.iter_mut().find(|p| p.key == key) {
-                        existing.value = value.clone();
+                    if let Some(at) = properties.iter().position(|p| p.key == key) {
+                        // A computed key after it may be the same property.
+                        if properties[at..].iter().any(|p| p.key.computed().is_some()) {
+                            break;
+                        }
+                        properties[at].value = value.clone();
                     } else {
                         properties.push(ObjectProperty {
                             key,
@@ -63,6 +67,27 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                     }
                     folded_count += 1;
                     iter.next(); // consume
+                }
+                // `obj[k] = v`, `{ [k]: v }` in the source. A constant key is a slot
+                // number or an array index, for the slot folds.
+                Statement::Assign {
+                    target: AssignTarget::Index { object, key },
+                    value,
+                } => {
+                    if !matches!(object, Expression::Value(Value::Binding(Binding::Variable(n))) if n == &obj_name)
+                        || matches!(key, Expression::Value(Value::Constant(_)))
+                        || crate::ir::expr::display::private_field_name(key).is_some()
+                        || expr_references_var(key, &obj_name)
+                        || expr_references_var(value, &obj_name)
+                    {
+                        break;
+                    }
+                    properties.push(ObjectProperty {
+                        key: PropertyKey::Computed(Box::new(key.clone())),
+                        value: value.clone(),
+                    });
+                    folded_count += 1;
+                    iter.next();
                 }
                 // Stop at any non-property-assignment statement
                 _ => break,
@@ -116,7 +141,14 @@ fn expr_references_var(expr: &Expression, var_name: &str) -> bool {
             expr_references_var(callee, var_name)
                 || arguments.iter().any(|a| expr_references_var(a, var_name))
         }
-        Expression::Member { object, .. } => expr_references_var(object, var_name),
+        Expression::Member {
+            object, property, ..
+        } => {
+            expr_references_var(object, var_name)
+                || property
+                    .computed()
+                    .is_some_and(|k| expr_references_var(k, var_name))
+        }
         Expression::Conditional {
             condition,
             then_expr,
@@ -130,9 +162,12 @@ fn expr_references_var(expr: &Expression, var_name: &str) -> bool {
             .iter()
             .flatten()
             .any(|e| expr_references_var(e, var_name)),
-        Expression::Object { properties } => properties
-            .iter()
-            .any(|p| expr_references_var(&p.value, var_name)),
+        Expression::Object { properties } => properties.iter().any(|p| {
+            p.key
+                .computed()
+                .is_some_and(|k| expr_references_var(k, var_name))
+                || expr_references_var(&p.value, var_name)
+        }),
         Expression::Assignment { target, value } => {
             let mut hit = false;
             crate::ir::for_each_target_expression(target, &mut |e| {
@@ -238,4 +273,54 @@ pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
 
 fn fold_array_literals_recurse(stmt: &mut Statement) {
     map_nested_bodies_mut(stmt, fold_array_literals);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn var(name: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(name.into())))
+    }
+
+    // `o = {}; o[k] = a; o.x = b; o[j] = c` keeps the order the keys were added in.
+    #[test]
+    fn computed_keys_fold_in_order() {
+        let index = |key: &str, value: &str| Statement::Assign {
+            target: AssignTarget::Index {
+                object: var("o"),
+                key: var(key),
+            },
+            value: var(value),
+        };
+        let named = |value: &str| Statement::Assign {
+            target: AssignTarget::Member {
+                object: var("o"),
+                property: "x".into(),
+            },
+            value: var(value),
+        };
+        let new = Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("o".into())),
+            value: Expression::Object { properties: vec![] },
+        };
+        // The second `o.x` may overwrite what `o[j]` stored: it stays a store.
+        let out = fold_object_literals(vec![
+            new,
+            index("k", "a"),
+            named("b"),
+            index("j", "c"),
+            named("d"),
+        ]);
+        assert_eq!(out.len(), 2, "{out:?}");
+        let Statement::Assign {
+            value: Expression::Object { properties },
+            ..
+        } = &out[0]
+        else {
+            panic!("{out:?}");
+        };
+        let values: Vec<_> = properties.iter().map(|p| p.value.clone()).collect();
+        assert_eq!(values, vec![var("a"), var("b"), var("c")]);
+    }
 }
