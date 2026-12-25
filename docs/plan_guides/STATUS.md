@@ -5,15 +5,15 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-24, `feat/s3` at `87500a3` (lost conditions merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `c61a821` (labelled blocks merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/labelled-blocks` | A jump that can't be copied prints as `break label` out of a labelled block (Order of work) | just started |
+| none | – | the rest of B3 is next |
 
-Next snapshot of `feat/s3`: with the next batch of merges that change output.
+Next snapshot of `feat/s3`: being taken at the labelled blocks merge.
 
 ## Order of work
 
@@ -30,10 +30,6 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
-- **Labelled blocks for the jumps copying can't print** (in flight, before the
-  rest of B3; user, 2026-12-24): of CoachRX 233's 914 lost blocks at `46631f7`, about 650 are endings
-  over the copy limit of 16 blocks and about 90 leave a `try`. `label: { … break label; … }` prints
-  both without a copy. Every pass that walks statements has to respect the block and its `break`.
 - **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
   change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
   apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
@@ -44,22 +40,21 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
-- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `e938e64` (lost conditions):
+- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `851fdda` (labelled blocks):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `5b7c4b85667e`. It lacks the lost conditions merge; `runs/46631f746b12` has the output with it.
+- **Snapshot:** `5b7c4b85667e`. It lacks the lost conditions and labelled blocks merges. With both:
+  `runs/3050fdaa3d9f` (Equinox, CoachRX 233), `runs/2b87463e0e55` (the other three).
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** From the snapshot, lost blocks from `46631f7`; ceilings are `scripts/build/output_baseline.tsv`.
-  Lost blocks are counted more strictly since the raw machines merge (a block reached again is not
-  lost where the path to it still falls through to it), so most of the fall is the changed count.
-  In brackets: the old count before and after that merge, then the new count before the lost conditions fix.
+- **Numbers per bundle.** At `2b87463`; copies called from the snapshot. Ceilings are
+  `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 2,541 (4,759 → 4,539; 2,885) | 1 | 1,449 (357) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 914 (1,812 → 1,768; 1,111) | 0 | 1,279 (396) | 36 of 146 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 292 (1,553 → 1,527; 479) | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 4,965 (7,483 → 7,456; 5,697) | 1 | 10,756 (6,342) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 3,449 (5,462 → 5,390; 3,781) | 4 | 5,304 (1,394) | 350 of 757 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 1,398 (323) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 128 (914) | 0 | 1,185 (347) | 36 of 146 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 938 (260) | 0 of 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 325 (4,965) | 1 | 4,208 (941) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,594 (660) | 350 of 757 |
 
 ## Process rules
 
@@ -94,8 +89,9 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
-| Endings still lost where a jump to them can't be copied: over 16 blocks, or out of a `try`. Among them conditions left holding one unread builtin | labelled blocks (Order of work) | open, next | lost blocks at `46631f7`: 2,541 / 914 / 292 / 4,965 / 3,449 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord). An `if` with one unread builtin: 11 / 3 / 4 / 10 / 8 -> 2 / 0 / 0 / 5 / 4 |
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `2b87463`: Equinox 351 / 1,141, CoachRX 233 861 / 4,191, CoachRX 230 209 / 729, Expensify 652 / 6,459, Discord 1,020 / 3,926 |
+| Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
+| Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
 | Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
 | A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
 | Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
@@ -144,6 +140,7 @@ These print code that parses and does something else.
 | A closure inlined in a loop prints its slots declared above the loop, so every round shares one | GENERATOR_LIFT_PLAN.md G3 | open, older than the lift work | seen in a hand-written snippet on v98 and v99, not counted |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`, the same in a loop) | GENERATOR_LIFT_PLAN.md G3 open 3 | open, needs snippets | – |
 | Lost blocks | GENERATOR_LIFT_PLAN.md G3 open 4 | ratchet, a trend | table above |
+| A `finally` whose ways out leave through a labelled block around the `try` prints as a catch with copies and a flag (CoachRX 233 1805, `fetch` in react-query) | GENERATOR_LIFT_PLAN.md G3 | open, minor | 1 on CoachRX 233 |
 | A raw `for...of` over an array tests the iterator for `undefined` | LATER_FIXES_PLAN.md L5 | open | pinned in `machinery/raw_machines.js` |
 
 ### Speed (was paused for the name ranks; may resume)
@@ -168,6 +165,14 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 ## Done, most recent first
 
 One line each, with the merge on `feat/s3`. Details are in the plan doc named.
+
+**2026-12-25**
+
+- **Labelled blocks** (`wip/labelled-blocks`): a jump copying can't print is `break label` out of
+  `label: { … }` (fixture `labelled_blocks`). Lost blocks 12,161 -> 1,206 on the five bundles, undeclared
+  19,776 -> 11,323, wrong variables 16,808 -> 16,446. With it: a slot set in a nested block and read by a
+  later closure is declared above the block; `(a && b) ?? c` keeps its parentheses; a spread whose end is
+  read stays a call; a `finally` copied onto several flagged ways out folds; `({}.default) = x` is gone.
 
 **2026-12-24**
 
