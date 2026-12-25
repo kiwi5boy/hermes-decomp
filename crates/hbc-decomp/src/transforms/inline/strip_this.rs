@@ -487,6 +487,14 @@ fn strip_this_in_target(target: &mut AssignTarget) {
     }
 }
 
+// A computed key holds calls like any other expression: `items[Math.floor(x)]`
+// printed as `items[Math.floor(Math, x)]`, a different index.
+fn strip_this_in_key(key: &mut PropertyKey) {
+    if let PropertyKey::Computed(e) = key {
+        strip_this_in_expr(e);
+    }
+}
+
 fn strip_this_in_expr(expr: &mut Expression) {
     match expr {
         Expression::Call { callee, arguments } => {
@@ -585,7 +593,12 @@ fn strip_this_in_expr(expr: &mut Expression) {
                 strip_this_in_expr(a);
             }
         }
-        Expression::Member { object, .. } => strip_this_in_expr(object),
+        Expression::Member {
+            object, property, ..
+        } => {
+            strip_this_in_expr(object);
+            strip_this_in_key(property);
+        }
         Expression::Conditional {
             condition,
             then_expr,
@@ -602,6 +615,7 @@ fn strip_this_in_expr(expr: &mut Expression) {
         }
         Expression::Object { properties } => {
             for p in properties.iter_mut() {
+                strip_this_in_key(&mut p.key);
                 strip_this_in_expr(&mut p.value);
             }
         }
@@ -674,6 +688,35 @@ mod tests {
         let (callee, args) = parts(&stmts[3]);
         assert_eq!(callee, member(var("push"), "call"));
         assert_eq!(args, vec![var("out"), var("x")]);
+    }
+
+    // `items[Math.floor(x)]` and `{ [Math.floor(x)]: 1 }`: a call in a computed
+    // key passes its receiver first too.
+    #[test]
+    fn a_call_in_a_computed_key_loses_its_receiver() {
+        let floor = |arguments| Expression::Call {
+            callee: Box::new(member(var("Math"), "floor")),
+            arguments,
+        };
+        let shapes = |key: Expression| {
+            let key = PropertyKey::Computed(Box::new(key));
+            vec![
+                Statement::Expr(Expression::Member {
+                    object: Box::new(var("items")),
+                    property: key.clone(),
+                    optional: false,
+                }),
+                Statement::Expr(Expression::Object {
+                    properties: vec![crate::ir::ObjectProperty {
+                        key,
+                        value: var("y"),
+                    }],
+                }),
+            ]
+        };
+        let mut stmts = shapes(floor(vec![var("Math"), var("x")]));
+        strip_hermes_this(&mut stmts);
+        assert_eq!(stmts, shapes(floor(vec![var("x")])));
     }
 
     // `method = getMethod(undefined, iter, "return")` is called on `iter`.

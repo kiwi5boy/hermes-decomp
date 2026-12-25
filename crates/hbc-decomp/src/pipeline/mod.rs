@@ -144,13 +144,12 @@ pub fn decompile_function_v2_with_context(
 
     let body = codegen.generate_statements(&statements);
     for line in body.lines() {
-        output.push_str("  ");
-        output.push_str(line);
+        crate::transforms::template_lines::indent_line(&mut output, line, "  ");
         output.push('\n');
     }
 
     output.push_str("}\n");
-    Ok(output)
+    Ok(crate::transforms::template_lines::finish(output))
 }
 
 pub(crate) fn apply_register_naming(

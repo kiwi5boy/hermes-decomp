@@ -18,7 +18,7 @@ const MAX_INLINE_BODY_CHARS: usize = 32_000_000;
 
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
-use crate::transforms::{self, Codegen, CodegenOptions};
+use crate::transforms::{self, template_lines, Codegen, CodegenOptions};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -1742,11 +1742,9 @@ impl PipelineContext {
                 .trim_end()
                 .lines()
                 .map(|line| {
-                    if line.is_empty() {
-                        String::new()
-                    } else {
-                        format!("  {line}")
-                    }
+                    let mut out = String::new();
+                    template_lines::indent_line(&mut out, line, "  ");
+                    out
                 })
                 .collect::<Vec<_>>()
                 .join("\n");

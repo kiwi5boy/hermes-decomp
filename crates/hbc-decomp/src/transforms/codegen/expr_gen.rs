@@ -1,4 +1,4 @@
-use super::{indent_multiline, Codegen};
+use super::{indent_multiline, template_lines, Codegen};
 
 // Deepest expression nesting the renderer follows before eliding the rest.
 // Each level costs a few frames of `generate_expr`; the 64 MB worker stack
@@ -47,10 +47,7 @@ impl Codegen {
         }
         for line in lines {
             result.push('\n');
-            if !line.is_empty() {
-                result.push_str(&indent);
-            }
-            result.push_str(line);
+            template_lines::indent_line(&mut result, line, &indent);
         }
         result
     }
@@ -315,7 +312,7 @@ impl Codegen {
                     if opcode == crate::ir::TAGGED_TEMPLATE {
                         let mut out = format!("{callee_str}`");
                         for (i, raw) in operands.iter().enumerate() {
-                            out.push_str(raw);
+                            out.push_str(&template_lines::mark(raw));
                             if let Some(value) = arguments.get(i + 1) {
                                 out.push_str(&format!("${{{}}}", self.generate_expr(value)));
                             }
@@ -564,7 +561,7 @@ impl Codegen {
                 for (i, quasi) in quasis.iter().enumerate() {
                     // Escape raw backticks / ${ / backslashes so nested template
                     // text doesn't terminate the outer literal early.
-                    out.push_str(&escape_template_quasi(quasi));
+                    out.push_str(&template_lines::mark(&escape_template_quasi(quasi)));
                     if let Some(e) = expressions.get(i) {
                         out.push_str(&format!("${{{}}}", self.generate_expr(e)));
                     }
@@ -729,7 +726,8 @@ fn without_function_name(mut text: String) -> String {
 }
 
 // Escape a template-literal quasi so embedded `` ` `` / `${` / `\` don't break
-// the surrounding backticks.
+// the surrounding backticks. A carriage return is written `\r`: the language
+// reads a raw one inside a template as a line feed.
 fn escape_template_quasi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
@@ -739,6 +737,7 @@ fn escape_template_quasi(s: &str) -> String {
                 out.push('\\');
                 out.push('\\');
             }
+            '\r' => out.push_str("\\r"),
             '`' => {
                 out.push('\\');
                 out.push('`');
