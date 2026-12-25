@@ -213,16 +213,27 @@ pub(super) fn dear(cfg: &CFG, copied: &HashSet<BlockId>) -> bool {
     let mut count = 0;
     copied.iter().filter_map(|b| cfg.get(*b)).any(|b| {
         count += b.statements.len();
-        count > 24
-            || b.statements.iter().any(|s| {
-                matches!(
-                    s,
-                    Statement::Assign {
-                        target: AssignTarget::Binding(Binding::ClosureVar { .. }),
-                        ..
-                    }
-                )
-            })
+        count > 24 || stores_captured(&b.statements)
+    })
+}
+
+// Whether a copy of these stores anywhere but in registers.
+pub(super) fn stores(stmts: &[Statement]) -> bool {
+    stmts.iter().any(|s| {
+        matches!(s, Statement::Assign { target, .. }
+            if !matches!(target, AssignTarget::Binding(Binding::Register(_))))
+    })
+}
+
+fn stores_captured(stmts: &[Statement]) -> bool {
+    stmts.iter().any(|s| {
+        matches!(
+            s,
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::ClosureVar { .. }),
+                ..
+            }
+        )
     })
 }
 

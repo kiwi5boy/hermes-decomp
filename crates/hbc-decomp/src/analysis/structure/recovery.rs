@@ -970,7 +970,13 @@ fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]
         return way;
     }
     let copy = reemit_exit(ctx, block_id, loop_stack)
-        .map(|t| (t, false))
+        .map(|t| {
+            // Where the function needs labels anyway, one more costs less than a
+            // second store.
+            let dear = !ctx.label_at.is_empty()
+                && matches!(&t, Structure::Block(_, s) if super::labels::stores(s));
+            (t, dear)
+        })
         .or_else(|| {
             let mut copied = HashSet::new();
             let tree = reemit_branches(ctx, block_id, loop_stack, &mut 16, &mut copied)?;
