@@ -944,6 +944,7 @@ fn disassembly_matches_hbcdump() {
         show_labels: true,
         resolve_strings: true,
         enable_color: false,
+        show_literals: false,
     };
 
     let ids: Vec<u32> = theirs

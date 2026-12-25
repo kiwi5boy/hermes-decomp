@@ -1,0 +1,189 @@
+// Turn decompiled output into scripts hermesc compiles, for recompile_check.py.
+//
+// Each `// === Module N` section becomes one function named __m_N: an import is a call of the
+// loader, an export a store on the exports parameter, JSX a jsx() call. With --lower (Hermes
+// before v98, which has neither), a class becomes a function with prototype stores and an async
+// function a generator whose `await` is `yield`. The result is only compiled, never run: it has
+// to hold the same names, strings and calls, not to behave the same.
+//
+// usage: node recompile_wrap.mjs <out.js> <work dir> <modules per batch> [--lower]
+//   writes <work dir>/w<i>.json, each a list of [module id, text]
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url);
+const Parser = req('acorn').Parser.extend(req('acorn-jsx')());
+
+const [, , input, work, size, flag] = process.argv;
+const lower = flag === '--lower';
+const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module \d+)/m).slice(1);
+
+function wrap(p) {
+  const ast = Parser.parse(p, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true });
+  const str = JSON.stringify;
+  const kids = (n) => {
+    const out = [];
+    for (const k in n) {
+      const v = n[k];
+      if (Array.isArray(v)) v.forEach((x) => x && x.type && out.push(x));
+      else if (v && v.type) out.push(v);
+    }
+    return out.sort((a, b) => a.start - b.start || b.end - a.end);
+  };
+  // The source of `n`, with its children rewritten. A child spanning the same text as one
+  // already printed (a shorthand property's key and value) is skipped.
+  const plain = (n) => {
+    let out = '';
+    let at = n.start;
+    for (const k of kids(n)) {
+      if (k.start < at) continue;
+      out += p.slice(at, k.start) + g(k);
+      at = k.end;
+    }
+    return out + p.slice(at, n.end);
+  };
+  const params = (f) => `(${f.params.map(g).join(', ')})`;
+  // A function as `function*` where it was async; an arrow's expression body becomes a return.
+  const fn = (f, name = '') => {
+    const star = f.async || f.generator ? '*' : '';
+    const body = f.body.type === 'BlockStatement' ? g(f.body) : `{ return ${g(f.body)}; }`;
+    return `function${star} ${name}${params(f)}${body}`;
+  };
+  // `<div>` is the string, `<View>` and `<ns.View>` are variables, whatever `ns`'s case.
+  const member = (x) => (x.type === 'JSXMemberExpression' ? `${member(x.object)}.${x.property.name}` : x.name);
+  const jsxName = (x) =>
+    x.type === 'JSXMemberExpression' ? member(x)
+      : x.type === 'JSXNamespacedName' ? str(`${x.namespace.name}:${x.name.name}`)
+        : /^[a-z]/.test(x.name) ? str(x.name) : x.name;
+  const attrValue = (v) =>
+    v === null ? 'true' : v.type === 'JSXExpressionContainer' ? g(v.expression) : v.type === 'Literal' ? str(v.value) : g(v);
+  const attrName = (x) => str(x.type === 'JSXNamespacedName' ? `${x.namespace.name}:${x.name.name}` : x.name);
+  const children = (list) =>
+    list.map((x) => {
+      if (x.type === 'JSXText') return x.value.trim() ? str(x.value.trim()) : null;
+      if (x.type === 'JSXSpreadChild') return `...${g(x.expression)}`;
+      if (x.type === 'JSXExpressionContainer') return x.expression.type === 'JSXEmptyExpression' ? null : g(x.expression);
+      return g(x);
+    }).filter(Boolean);
+
+  const key = (m) => (m.computed ? g(m.key) : str(m.key.name ?? String(m.key.value)));
+  // Classes are lowered inside out, so `super` needs the innermost class: every one is __S.
+  function lowerClass(c) {
+    const name = c.id ? c.id.name : '__C';
+    const at = (m) => (m.static ? name : `${name}.prototype`);
+    const own = [];
+    const fields = [];
+    let ctor = c.superClass ? '() { __S.apply(this, arguments);' : '() {';
+    let end = '}';
+    for (const m of c.body.body) {
+      if (m.type === 'StaticBlock') own.push(`(function () {${m.body.map(g).join('\n')}})();`);
+      else if (m.type === 'PropertyDefinition') {
+        const v = m.value ? g(m.value) : 'undefined';
+        if (m.static) own.push(`${name}[${key(m)}] = ${v};`);
+        else fields.push(`this[${key(m)}] = ${v};`);
+      } else if (m.kind === 'constructor') {
+        ctor = `${params(m.value)} {`;
+        end = `${m.value.body.body.map(g).join('\n')}}`;
+      } else if (m.kind === 'method') own.push(`${at(m)}[${key(m)}] = ${fn(m.value)};`);
+      else own.push(`Object.defineProperty(${at(m)}, ${key(m)}, { ${m.kind}: ${fn(m.value)} });`);
+    }
+    const parent = c.superClass ? g(c.superClass) : '';
+    return `(function (__S) { function ${name}${ctor}${fields.join('\n')}${end}\n${own.join('\n')}\nreturn ${name}; })(${parent})`;
+  }
+
+  function g(n) {
+    switch (n.type) {
+      case 'JSXElement': {
+        // `key` is jsx()'s third argument, not a prop.
+        const attributes = n.openingElement.attributes;
+        const keyed = attributes.find((x) => x.type === 'JSXAttribute' && x.name.name === 'key');
+        const props = attributes.filter((x) => x !== keyed).map((x) =>
+          x.type === 'JSXSpreadAttribute' ? `...${g(x.argument)}` : `${attrName(x.name)}: ${attrValue(x.value)}`);
+        const c = children(n.children);
+        if (c.length) props.push(`children: ${c.length > 1 || c[0].startsWith('...') ? `[${c.join(', ')}]` : c[0]}`);
+        return `jsx(${jsxName(n.openingElement.name)}, { ${props.join(', ')} }${keyed ? `, ${attrValue(keyed.value)}` : ''})`;
+      }
+      case 'JSXFragment':
+        return `jsx(Fragment, { children: [${children(n.children).join(', ')}] })`;
+      case 'ImportDeclaration':
+        return n.specifiers.map((s) => {
+          const load = '__load(__deps[0])';
+          const from = s.type === 'ImportSpecifier' ? `${load}[${str(s.imported.name ?? s.imported.value)}]` : load;
+          return `var ${s.local.name} = ${from};`;
+        }).join(' ') || '__load(__deps[0]);';
+      case 'ExportAllDeclaration':
+        return '__load(__deps[0]);';
+      case 'ExportDefaultDeclaration': {
+        const d = n.declaration;
+        if (d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') {
+          return d.id ? `${g(d)}; __exports.default = ${d.id.name};`
+            : `__exports.default = ${d.type === 'ClassDeclaration' ? (lower ? lowerClass(d) : plain(d)) : `(${lower ? fn(d) : plain(d)})`};`;
+        }
+        return `__exports.default = (${g(d)});`;
+      }
+      case 'ExportNamedDeclaration': {
+        if (n.declaration) {
+          const d = n.declaration;
+          const names = d.id ? [d.id.name] : d.declarations.map((x) => x.id.name).filter(Boolean);
+          return `${g(d)}; ${names.map((x) => `__exports.${x} = ${x};`).join(' ')}`;
+        }
+        return n.specifiers.map((s) => {
+          const to = str(s.exported.name ?? s.exported.value);
+          const what = s.local.name ?? s.local.value;
+          return `__exports[${to}] = ${n.source ? `__load(__deps[0]).${what}` : what};`;
+        }).join(' ');
+      }
+    }
+    if (lower) {
+      switch (n.type) {
+        case 'ClassDeclaration':
+          return `var ${n.id.name} = ${lowerClass(n)};`;
+        case 'ClassExpression':
+          return lowerClass(n);
+        case 'FunctionDeclaration':
+        case 'FunctionExpression':
+          if (n.async) return n.type === 'FunctionExpression' ? `(${fn(n, n.id?.name)})` : fn(n, n.id.name);
+          break;
+        case 'ArrowFunctionExpression':
+          if (n.async) return `(${fn(n)})`;
+          break;
+        case 'Property':
+          if (n.value.async && (n.method || n.value.type === 'FunctionExpression')) {
+            return `${n.computed ? `[${g(n.key)}]` : key(n)}: ${fn(n.value)}`;
+          }
+          break;
+        case 'AwaitExpression':
+          return `(yield ${g(n.argument)})`;
+        case 'ForOfStatement':
+          return `for (${g(n.left)} of ${g(n.right)}) ${g(n.body)}`;
+        case 'CallExpression':
+          if (n.callee.type === 'Super') return `__S.call(${['this', ...n.arguments.map(g)].join(', ')})`;
+          break;
+        case 'Super':
+          return '__S.prototype';
+        case 'PrivateIdentifier':
+          return `__p_${n.name}`;
+      }
+    }
+    return plain(n);
+  }
+  return ast.body.map(g).join('\n');
+}
+
+const failed = [];
+let batch = [];
+let count = 0;
+const flush = () => {
+  if (batch.length) fs.writeFileSync(`${work}/w${count++}.json`, JSON.stringify(batch));
+  batch = [];
+};
+for (const p of parts) {
+  const id = Number(p.match(/^\/\/ === Module (\d+)/)[1]);
+  try {
+    batch.push([id, `globalThis.m${id} = function __m_${id}(__load, __exports, __deps) {\n${wrap(p)}\n};\n`]);
+  } catch (e) {
+    failed.push([id, String(e.message).slice(0, 120)]);
+  }
+  if (batch.length >= Number(size)) flush();
+}
+flush();
+fs.writeFileSync(`${work}/wrap.json`, JSON.stringify({ modules: parts.length, batches: count, failed }));

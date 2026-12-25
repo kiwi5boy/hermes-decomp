@@ -11,6 +11,7 @@ the one before it produced; none of them decompiles a bundle twice.
 | large ratchets | add `--bundles` | +~12 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
 | compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
 | snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~15 min | the new baseline, after a merge |
+| recompile | `python -I scripts/measure/recompile_check.py <bundle> <out.js> --report <tsv>` | ~1 min (small bundles) | our output, compiled again with the bundle's own hermesc, holds the names, strings, numbers and calls of the app's bytecode; a report, not a gate yet |
 
 The large bundles cannot be sampled faster than a whole run: the analysis is
 whole-program (most of Discord's run, about 6 minutes at `f35e2eb`, was 58 minutes
