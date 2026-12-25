@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `54e3752` (first two fixes from the package comparison merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `81a53ca` (dropped objects, calls and text merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/dropped-objects` | Code the output lost, found by comparing with npm source: nested objects of functions, async closures numbered 65,536 and up, async functions that never await, exports sharing a function's name | five-bundle run, two raised rows to decide (Equinox 3884 `obj4`, CoachRX 233 4991 `closure_1_5`), full gate |
+| `wip/lost-exports` | Code CoachRX 233 lost, found with the recompile check: `export *` standing for a whole module, JSX children put in a `children: null`, a throwing constructor merged into its class, arrays built from several spreads, module names inside spreads and templates | full gate, five-bundle run, two new wrong-variable rows to decide (CoachRX 233 2251 and 3300 `closure_0$2`, in code that did not print before) |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -31,31 +31,32 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 Queued beside these, after the branches in flight are merged:
 
 - **Checking the output against published packages** (requested 2026-12-25, ahead of the rest of
-  B3). Equinox's `assets/modules.json` lists 282 npm packages with versions; all were downloaded
-  to read, never installed or run. At `54e3752`, 235 of them have a file that clearly matches a
-  module. Beside it, a check that needs no packages: every name and string a module's bytecode
-  uses that its printed module holds nowhere. Both are scripts outside the repo so far. To do:
-  move the bytecode check into `scripts/measure`, run it on the other four bundles, and read
-  what is left on Equinox.
+  B3). The packages Equinox lists were compared by hand; what is left runs without them:
+  `scripts/measure/recompile_check.py` compiles our output again and compares each module's names,
+  strings, numbers and calls with the bundle's (docs/GATES.md). At `81a53ca`: Equinox 7,815 of
+  8,298 modules hold the same facts, CoachRX 233 4,556 of 5,048. To do: run it on Discord and
+  CoachRX 230, make it part of the gate, and read what is left. Known harmless: property reads
+  with no use, a `require`'s second argument (the package path), `__assign`.
 - **Package names for modules:** measured 2026-12-25, not worth building offline. The list and its
   order place 129 of 282 packages, and about half of 44 sampled labels were wrong.
 
 ## Gate state
 
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `851fdda` (labelled blocks):
-  passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
+  passed; at `04a7850` (calls and text) too, but for the accepted row Equinox 3884 `obj4`. Round trip 262
+  pass, its one failure (`capture_vs_local`, v96) on the known list.
 - **Snapshot:** `9a174eff9ae4`, with the labelled blocks merge.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** At `2b87463`; copies called from the snapshot. Ceilings are
+- **Numbers per bundle.** Undeclared and copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 1,398 (323) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 128 (914) | 0 | 1,185 (347) | 36 of 146 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 938 (260) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 325 (4,965) | 1 | 4,208 (941) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,594 (660) | 350 of 757 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 937 (197) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 128 (914) | 0 | 1,122 (315) | 36 of 146 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 567 (152) | 0 of 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 325 (4,965) | 1 | 3,765 (788) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,218 (562) | 389 of 757 |
 
 ## Process rules
 
@@ -91,11 +92,11 @@ These print code that parses and does something else.
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `2b87463`: Equinox 351 / 1,141, CoachRX 233 861 / 4,191, CoachRX 230 209 / 729, Expensify 652 / 6,459, Discord 1,020 / 3,926 |
+| A store is lost and its readers find another variable of the name: Equinox 1330 and CoachRX 233 1558, 1601 (`idleSpanOptions`: a captured slot and a local are both `obj`), Equinox 3884 `obj4` (accepted by the user, 2026-12-25) | IDENTITY_PLAN.md A4 | open, waits on A4a | 4 modules |
 | Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
 | Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
 | Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
 | A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
-| Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
 | A store into an outer scope printed before the call it follows (Discord's Preact `Dialog`: `useMemo(…); currentHook = 1; useReducer(…)`, so `useReducer` reads 7) | INLINED_HELPERS_PLAN.md B4b | open | seen once (F21771), not counted |
@@ -165,16 +166,20 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 
 ## Done, most recent first
 
+One line each, with the merge on `feat/s3`. Details are in the plan doc named.
+
+**2026-12-25**
+
+- **Code the output lost, calls and text** (`wip/dropped-objects`, `wip/call-and-text`): nested object
+  literals, closures numbered 65,536 and up, async functions that never await, exports sharing a
+  function's name, an extra argument in calls through a computed key, re-indented template text.
+  Undeclared pairs 2,531 -> 2,014 on the five bundles, wrong-variable rows down 110.
+- **Recompile check** (`wip/recompile-check`): `scripts/measure/recompile_check.py`, and `disasm --literals`.
 - **Two silent errors found against npm source** (`54e3752`): a method call on a second parameter
   no longer prints as `require("…")`, and `Foo.prototype = { … }` keeps its plain values when it
   becomes a class. No row changed on any bundle.
 - **Object rest and the wrong-variable check:** measured on all five bundles, the gap hides
   nothing; no change made.
-
-One line each, with the merge on `feat/s3`. Details are in the plan doc named.
-
-**2026-12-25**
-
 - **Labelled blocks** (`wip/labelled-blocks`): a jump copying can't print is `break label` out of
   `label: { … }` (fixture `labelled_blocks`). Lost blocks 12,161 -> 1,206 on the five bundles, undeclared
   19,776 -> 11,323, wrong variables 16,808 -> 16,446. With it: a slot set in a nested block and read by a
