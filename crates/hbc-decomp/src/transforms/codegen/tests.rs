@@ -579,3 +579,29 @@ fn an_empty_prefix_goes_before_a_string() {
         "{out}"
     );
 }
+
+#[test]
+fn and_or_beside_a_nullish_coalesce_is_parenthesized() {
+    use crate::ir::BinaryOp::{LogicalAnd, LogicalOr, NullishCoalesce};
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let binary = |op, left, right| Expression::Binary {
+        op,
+        left: Box::new(left),
+        right: Box::new(right),
+    };
+    let codegen = Codegen::new(CodegenOptions::new());
+    let and = binary(LogicalAnd, var("a"), var("b"));
+    let or = binary(LogicalOr, var("a"), var("b"));
+    let coalesce = binary(NullishCoalesce, var("a"), var("b"));
+    for (e, text) in [
+        (binary(NullishCoalesce, and, var("c")), "(a && b) ?? c"),
+        (binary(NullishCoalesce, var("c"), or), "c ?? (a || b)"),
+        (binary(LogicalOr, coalesce, var("c")), "(a ?? b) || c"),
+    ] {
+        assert_eq!(codegen.generate_expr(&e), text);
+    }
+}

@@ -540,3 +540,70 @@ fn a_write_under_the_parents_slot_name_counts() {
     let slots = std::collections::HashSet::from(["x".to_string()]);
     assert!(extra_writes_from_nested_bodies_of(7, &slots, &[&child]).contains_key("x"));
 }
+
+// if (c) { label0: { x = 1; } f = () => x; }: declared in the branch, above the
+// block. Two branches that each make their own closure keep a declaration each.
+#[test]
+fn a_slot_a_closure_reads_after_a_nested_block_is_declared_above_it() {
+    let assign = |name: &str, value: Expression| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name.into())),
+        value,
+    };
+    let one = || Expression::constant(Constant::Integer(1));
+    let reader = || Expression::Function {
+        id: crate::ir::FunctionId(9),
+        name: None,
+        is_arrow: true,
+        is_async: false,
+        is_generator: false,
+        env: None,
+    };
+    let branch = |then_body, else_body| {
+        vec![Statement::If {
+            condition: one(),
+            then_body,
+            else_body,
+        }]
+    };
+    let own = HashSet::from(["x".to_string()]);
+    let read_by = std::collections::HashMap::from([(9u32, own.clone())]);
+    let run = |mut stmts: Vec<Statement>| {
+        insert_declarations_with_slots(
+            &mut stmts,
+            &[],
+            &Default::default(),
+            &HashSet::new(),
+            &own,
+            &own,
+            &read_by,
+        );
+        stmts
+    };
+    let block = Statement::Block(vec![assign("x", one())]);
+    let out = run(branch(vec![block, assign("f", reader())], vec![]));
+    let Statement::If { then_body, .. } = &out[0] else {
+        panic!("{out:?}");
+    };
+    assert!(matches!(&then_body[0], Statement::Let { name, .. } if name.name == "x"));
+    let Statement::Block(inner) = &then_body[1] else {
+        panic!("{then_body:?}");
+    };
+    assert!(matches!(&inner[0], Statement::Assign { .. }), "{inner:?}");
+
+    let arm = || vec![assign("x", one()), Statement::Expr(reader())];
+    let out = run(vec![Statement::Block(branch(arm(), arm()))]);
+    let Statement::Block(inner) = &out[0] else {
+        panic!("{out:?}");
+    };
+    let Statement::If {
+        then_body,
+        else_body,
+        ..
+    } = &inner[0]
+    else {
+        panic!("{inner:?}");
+    };
+    for body in [then_body, else_body] {
+        assert!(matches!(&body[0], Statement::Let { name, .. } if name.name == "x"));
+    }
+}

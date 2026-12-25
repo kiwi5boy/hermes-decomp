@@ -1146,10 +1146,10 @@ impl PipelineContext {
                     .cloned(),
             );
         }
-        // The same for a block environment it builds on a scope above its own
-        // (it has none, or a generator body's wrapper holds it): no other
-        // function's scope binds those slots.
-        let blocks = self.blocks_above(func_id, scopes);
+        // The same for a block environment it builds, on its own scope or on one
+        // above it (it has none, or a generator body's wrapper holds it): no
+        // other function's scope binds those slots.
+        let blocks = self.blocks_built(func_id, scopes);
         let mut of_blocks: HashMap<String, crate::ir::SlotRef> = HashMap::new();
         if !blocks.is_empty() {
             // Only a name that is one slot here.
@@ -1161,6 +1161,10 @@ impl PipelineContext {
                         blocks.contains(&slot.owner)
                             && !outer.contains(n)
                             && crate::util::is_valid_identifier(n)
+                            // On its own scope, the `let` at a first store at
+                            // this level is in every reader's sight.
+                            && !(self.built_on_own_scope(slot.owner, func_id)
+                                && transforms::assigned_here_first(stmts, n))
                     }),
             );
         }
@@ -1439,9 +1443,16 @@ impl PipelineContext {
         names.extend(shared);
     }
 
-    // The block scopes `func_id` builds whose parent is a scope of another
-    // function: the walk up from what reads them passes `func_id` by.
-    fn blocks_above(
+    fn built_on_own_scope(&self, block: u32, func_id: u32) -> bool {
+        self.closure_ctx.as_ref().is_some_and(|ctx| {
+            ctx.parent_function
+                .get(&block)
+                .is_none_or(|&p| ctx.scope_function(p) == func_id)
+        })
+    }
+
+    // The block scopes `func_id` builds.
+    fn blocks_built(
         &self,
         func_id: u32,
         scopes: Option<&crate::analysis::closure::stamps::ScopeIndex>,
@@ -1453,14 +1464,7 @@ impl PipelineContext {
             Some(ix) => ix.own_scopes(func_id),
             None => crate::analysis::closure::stamps::own_scopes(ctx, func_id),
         };
-        blocks.retain(|b| {
-            *b != func_id
-                && ctx.is_block_scope(*b)
-                && ctx
-                    .parent_function
-                    .get(b)
-                    .is_some_and(|&p| ctx.scope_function(p) != func_id)
-        });
+        blocks.retain(|b| *b != func_id && ctx.is_block_scope(*b));
         blocks
     }
 
@@ -1996,7 +2000,7 @@ fn closures_created_in(stmts: &[Statement], loops: bool) -> Vec<u32> {
                     | Statement::For { .. }
                     | Statement::ForIn { .. }
                     | Statement::ForOf { .. }
-            );
+            ) && crate::analysis::structure::labels::labelled_block(s).is_none();
             if self.1 || !is_loop {
                 self.walk_statement(s);
             }

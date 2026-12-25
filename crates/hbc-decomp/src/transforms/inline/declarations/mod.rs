@@ -6,10 +6,10 @@ mod scan;
 mod writes;
 
 use patterns::collect_pattern_names;
-pub use scan::written_first_vars;
+pub use scan::{assigned_here_first, written_first_vars};
 use scan::{
     collect_scope_info, free_captured_vars, names_assigned_in_nested_bodies_and_used_outside,
-    own_slots_escaping_their_block,
+    own_slots_escaping_a_body, own_slots_escaping_their_block,
 };
 use writes::count_writes;
 
@@ -338,6 +338,12 @@ fn insert_declarations_impl(
         *stmts = decls;
     }
 
+    let read_by_closures: HashSet<String> = read_by
+        .values()
+        .flatten()
+        .filter(|n| own_used.contains(*n))
+        .cloned()
+        .collect();
     // Phase 2: Walk statements, converting first assignment to declaration
     insert_decls_in_block(
         stmts,
@@ -348,6 +354,8 @@ fn insert_declarations_impl(
         &mut DeclSkip {
             outer_names,
             declared: &mut declared,
+            read_by_closures: &read_by_closures,
+            read_by,
         },
     );
 }
@@ -355,6 +363,9 @@ fn insert_declarations_impl(
 struct DeclSkip<'a> {
     outer_names: &'a HashSet<String>,
     declared: &'a mut HashSet<String>,
+    // The own slots some closure created here reads, and which closure does.
+    read_by_closures: &'a HashSet<String>,
+    read_by: &'a HashMap<u32, HashSet<String>>,
 }
 
 // One case does not see the names another case declared. Pattern targets
@@ -456,7 +467,13 @@ fn insert_decls_in_block(
     // read after the `if` three levels down was bound nowhere the read could
     // see it.
     let declared_by_decl = declaration_names(stmts);
-    let escaping: Vec<String> = names_assigned_in_nested_bodies_and_used_outside(stmts)
+    let mut escaping = names_assigned_in_nested_bodies_and_used_outside(stmts);
+    for name in own_slots_escaping_a_body(stmts, skip.read_by_closures, skip.read_by) {
+        if !escaping.contains(&name) {
+            escaping.push(name);
+        }
+    }
+    let escaping: Vec<String> = escaping
         .into_iter()
         .filter(|name| {
             is_valid_js_identifier(name)
