@@ -5,7 +5,7 @@
 // and drops it. The map answers, for a function, which names its descendants
 // still need bound.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Visitor};
 
@@ -301,8 +301,19 @@ pub fn outer_names_used_by_descendants(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     parent_of: &BTreeMap<u32, u32>,
     scope_function: impl Fn(u32) -> u32,
+    where_made: bool,
 ) -> BTreeMap<u32, HashSet<String>> {
     let mut out: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
+    // With `where_made`: a function prints where it is created, which can be deeper than the scope
+    // it closes over (hermesc hangs one that needs nothing nearer on an outer
+    // environment): what is around it there can hide a name from it too.
+    let mut made_in: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for (&fid, stmts) in all_ir.iter().filter(|_| where_made) {
+        let mut made = Made(&mut made_in, fid);
+        for s in stmts {
+            made.visit_statement(s);
+        }
+    }
     for (&fid, stmts) in all_ir {
         let mut uses = Uses::default();
         for s in stmts {
@@ -323,11 +334,18 @@ pub fn outer_names_used_by_descendants(
         if stamped.is_empty() && free.is_empty() {
             continue;
         }
-        let mut cur = fid;
-        let mut hops = 0;
-        while let Some(&parent) = parent_of.get(&cur) {
-            if parent == cur || hops > 64 {
-                break;
+        // A closure created on a block's environment has the block as its
+        // parent, and the walk stopped there.
+        let around = |f: u32| {
+            let parent = parent_of.get(&f).map(|&p| scope_function(p));
+            let made = made_in.get(&f).into_iter().flatten().copied();
+            parent.into_iter().chain(made)
+        };
+        let mut seen = BTreeSet::from([fid]);
+        let mut work: Vec<u32> = around(fid).collect();
+        while let Some(parent) = work.pop() {
+            if !seen.insert(parent) {
+                continue;
             }
             let set = out.entry(parent).or_default();
             set.extend(free.iter().cloned());
@@ -339,8 +357,7 @@ pub fn outer_names_used_by_descendants(
                     .filter(|(_, owner)| *owner != parent && !is_below(*owner, parent, parent_of))
                     .map(|(n, _)| n.clone()),
             );
-            cur = parent;
-            hops += 1;
+            work.extend(around(parent));
         }
     }
     out
@@ -398,6 +415,18 @@ fn is_below(f: u32, ancestor: u32, parent_of: &BTreeMap<u32, u32>) -> bool {
         hops += 1;
     }
     false
+}
+
+// Function -> the functions whose bodies create it.
+struct Made<'a>(&'a mut BTreeMap<u32, Vec<u32>>, u32);
+
+impl<'b> Visitor<'b> for Made<'_> {
+    fn visit_expression(&mut self, e: &'b Expression) {
+        if let Expression::Function { id, .. } = e {
+            self.0.entry(id.0).or_default().push(self.1);
+        }
+        self.walk_expression(e);
+    }
 }
 
 #[derive(Default)]
@@ -503,7 +532,7 @@ mod tests {
         let mut parent_of = BTreeMap::new();
         parent_of.insert(2, 1);
         parent_of.insert(3, 2);
-        let outer = outer_names_used_by_descendants(&all_ir, &parent_of, |s| s);
+        let outer = outer_names_used_by_descendants(&all_ir, &parent_of, |s| s, false);
         let two = &outer[&2];
         assert!(!two.contains("self"));
         assert!(two.contains("root"));
@@ -587,10 +616,45 @@ mod identity_tests {
             ],
         );
         let parent_of = BTreeMap::from([(2, 1)]);
-        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f);
+        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f, false);
         let names = &out[&1];
         assert!(!names.contains("x"), "{names:?}");
         assert!(names.contains("y"), "{names:?}");
+    }
+
+    // F2 creates F3, which hangs on F1's environment: printed inside F2, it
+    // still reads F1's `obj`, which a local of F2 must not hide.
+    #[test]
+    fn a_function_made_deeper_than_its_scope_counts_where_it_is_made() {
+        let obj = Var {
+            name: "obj".into(),
+            slot: Some(SlotRef { owner: 1, slot: 3 }),
+            local: None,
+        };
+        let expr = Statement::Expr;
+        let all_ir = BTreeMap::from([
+            (1, vec![]),
+            (
+                2,
+                vec![expr(Expression::Function {
+                    id: crate::ir::FunctionId(3),
+                    name: None,
+                    is_arrow: false,
+                    is_async: false,
+                    is_generator: false,
+                    env: None,
+                })],
+            ),
+            (
+                3,
+                vec![expr(Expression::Value(Value::Binding(Binding::Variable(
+                    obj,
+                ))))],
+            ),
+        ]);
+        let parent_of = BTreeMap::from([(2, 1), (3, 1)]);
+        let out = outer_names_used_by_descendants(&all_ir, &parent_of, |f| f, true);
+        assert!(out[&2].contains("obj"), "{out:?}");
     }
 
     // F1 creates F2, which creates F3. What F3 reads for an outer variable may be

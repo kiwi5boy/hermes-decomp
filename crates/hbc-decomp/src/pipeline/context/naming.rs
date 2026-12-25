@@ -97,7 +97,7 @@ impl PipelineContext {
                 tt.end();
                 // reanalyze already done above; only run the resolve loop now.
                 let tt = timing::start("W6 resolve closures");
-                Self::resolve_all_closures(all_ir, ctx, false, |_| {});
+                Self::resolve_all_closures(all_ir, ctx, registry, false, |_| {});
                 tt.end();
             }
         }
@@ -260,7 +260,7 @@ impl PipelineContext {
             tt.end();
             log::debug!(target: "slots", "W9 renames: {} slots, {} refused", done.slots.len(), done.refused.len());
             let tt = timing::start("W9 resolve closures");
-            Self::resolve_all_closures(all_ir, ctx, false, |_| {});
+            Self::resolve_all_closures(all_ir, ctx, registry, false, |_| {});
             tt.end();
         }
         log::debug!("[pipeline] IPA closure re-resolve: {:.2?}", t.elapsed());
@@ -411,7 +411,7 @@ impl PipelineContext {
                 // slots so the next IPA pass reads them at capture sites. No re-bake
                 // of closures (reanalyze stays off).
                 if let Some(ctx) = closure_ctx.as_mut() {
-                    Self::resolve_all_closures(all_ir, ctx, false, |ctx| {
+                    Self::resolve_all_closures(all_ir, ctx, registry, false, |ctx| {
                         ctx.update_with_ipa_names(&pnames);
                     });
                 }

@@ -33,7 +33,6 @@
 892	str	'react-native/Libraries/ReactNative/ReactFabricPublicInstance/ReactFabricPublicInstance'	1
 892	str	'react-native/Libraries/Renderer/shims/ReactFabric'	1
 949	str	'react-native-reanimated/src/createAnimatedComponent/NativeEventsManager'	1
-976	refused	'invalid assignment left-hand side'	1
 993	str	'EXDevLauncher'	1
 993	str	'NativeModules'	1
 996	str	'react-native/setup-env'	1
