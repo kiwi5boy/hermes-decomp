@@ -18,8 +18,8 @@ use super::recovery::recover_structure;
 use super::{LostWay, RecoveryCtx, Structure};
 use crate::analysis::loops::LoopInfo;
 use crate::ir::{
-    AssignTarget, Binding, BlockId, Constant, Expression, Statement, Terminator, UnaryOp, Value,
-    CFG,
+    expr_uses_register, AssignTarget, Binding, BlockId, Constant, Expression, Statement,
+    Terminator, UnaryOp, Value, CFG,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -76,8 +76,9 @@ pub(super) fn wrap(
     ctx.labels.pop();
     ctx.visited.remove(&ending);
     let label = format!("label{place}");
-    // What the block does before it branches needs no label around it. A for-in's keys
-    // stay by the test of them, where its recogniser looks.
+    // What the block does before it branches needs no label around it. What the test
+    // reads stays by the test, and so do a for-in's keys, where the passes that fold
+    // them look.
     let keys = matches!(
         ctx.cfg.get(at).map(|b| &b.terminator),
         Some(Terminator::Branch { condition, .. }) if super::loops::tests_undefined(condition)
@@ -86,7 +87,13 @@ pub(super) fn wrap(
         Structure::Sequence(mut parts)
             if !keys && matches!(parts.first(), Some(Structure::Block(id, _)) if *id == at) =>
         {
-            let before = parts.remove(0);
+            let mut before = parts.remove(0);
+            if let Structure::Block(_, statements) = &mut before {
+                let fed = feeds_the_test(ctx.cfg, at, statements);
+                if fed < statements.len() {
+                    parts.insert(0, Structure::Block(at, statements.split_off(fed)));
+                }
+            }
             (Some(before), Structure::Sequence(parts))
         }
         body => (None, body),
@@ -109,6 +116,31 @@ pub(super) fn wrap(
     };
     let after = recover_structure(ctx, ending, loop_stack);
     Structure::Sequence(before.into_iter().chain([block, after]).collect())
+}
+
+// Where the run of register assignments the block's test reads starts, at the end of
+// `statements`.
+fn feeds_the_test(cfg: &CFG, at: BlockId, statements: &[Statement]) -> usize {
+    let Some(Terminator::Branch { condition, .. }) = cfg.get(at).map(|b| &b.terminator) else {
+        return statements.len();
+    };
+    let mut read = vec![condition];
+    let mut from = statements.len();
+    for (i, s) in statements.iter().enumerate().rev() {
+        let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value,
+        } = s
+        else {
+            break;
+        };
+        if !read.iter().any(|e| expr_uses_register(e, *r)) {
+            break;
+        }
+        read.push(value);
+        from = i;
+    }
+    from
 }
 
 // The condition of a labelled block's loop: false, and the label with it, for the
