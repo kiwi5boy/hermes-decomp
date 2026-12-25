@@ -5,15 +5,15 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-24, `feat/s3` with the builtin calls merged. Open work first; done work at the bottom.
+Last updated 2026-12-24, `feat/s3` at `5b7c4b8` (raw machines merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/discord-raw-machines` | Lifts raw generator machines (35 to 6 on the five bundles); a `try` after another no longer prints inside it | final gate, with the eight rows the user accepted |
+| `wip/lost-conditions` | Conditions that lost their second half: a held ending is copied to a jump from a nested condition (fixture `shared_ending`) | five-bundle comparison, `__DEV__` row in Equinox 2128, gate |
 
-Next snapshot of `feat/s3`: once `wip/discord-raw-machines` is merged.
+Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
 ## Order of work
 
@@ -30,10 +30,14 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
-- **Conditions that lose their second half** (first, right after `wip/discord-raw-machines`; it
+- **Conditions that lose their second half** (in flight; it
   probably touches the same structuring code): `typeof rate === "number" && isNaN(rate)` prints
   without the `isNaN` call. The row under "Wrong output" has the cases and counts. Find the
   cause from Sentry's `isValidSampleRate`, add a fixture, then recount.
+- **Labelled blocks for the jumps copying can't print** (next after `wip/lost-conditions`, before the
+  rest of B3; user, 2026-12-24): of CoachRX 233's 914 lost blocks at `46631f7`, about 650 are endings
+  over the copy limit of 16 blocks and about 90 leave a `try`. `label: { … break label; … }` prints
+  both without a copy. Every pass that walks statements has to respect the block and its `break`.
 - **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
   change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
   apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
@@ -44,23 +48,22 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
-- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `33b467c` (builtin calls):
+- **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `9b49503` (raw machines):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `a9572dbc8d33`. It lacks six merges that change output: `8522dae`, `713420d`, the name ranks, the small fixes, the parameter names and the builtin calls. `runs/33b467c33f05` has the output with all six.
+- **Snapshot:** `5b7c4b85667e`, current with `feat/s3`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** Ceilings are `scripts/build/output_baseline.tsv`; undeclared counts are
-  the lists in `scripts/build/undeclared/`, measured at `338cdca`; copies called (B2) are from the snapshot.
-  Raw machines and lost blocks are from `wip/discord-raw-machines`. That branch counts lost blocks
-  more strictly (a block reached again is not lost where the path to it still falls through to it),
-  so most of the fall is the changed count. The old count, on `feat/s3` and on the branch, is in brackets.
+- **Numbers per bundle.** All from the snapshot; ceilings are `scripts/build/output_baseline.tsv`.
+  Lost blocks are counted more strictly since the raw machines merge (a block reached again is not
+  lost where the path to it still falls through to it), so most of the fall is the changed count.
+  The old count, before and after that merge, is in brackets.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,452 (360) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,292 (403) | 36 of 146 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 2,885 (4,759 → 4,539) | 1 | 1,449 (357) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 1,111 (1,812 → 1,768) | 0 | 1,279 (396) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 479 (1,553 → 1,527) | 1 | 988 (294) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,777 (6,354) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,330 (1,419) | 350 of 757 |
+| Expensify 9.5.14-3 | 0 | 1 | 3 | 5,697 (7,483 → 7,456) | 1 | 10,756 (6,342) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 3,781 (5,462 → 5,390) | 4 | 5,304 (1,394) | 350 of 757 |
 
 ## Process rules
 
@@ -98,6 +101,7 @@ These print code that parses and does something else.
 | Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `713420d`: Equinox 463 / 1,593, CoachRX 233 952 / 4,476, CoachRX 230 281 / 934, Expensify 938 / 7,740, Discord 1,238 / 4,847 |
 | A condition's second half lost, leaving an `if` that holds only the load of a builtin: `typeof rate === "number" && isNaN(rate)` prints `if (typeof rate === "number") { const _isNaN = isNaN; }`, so `NaN` passes (Sentry's `isValidSampleRate`, `Buffer.from`); also a default parameter whose variable takes the builtin's name (`token = String`) | none yet; next to GENERATOR_LIFT_PLAN.md G3 open 3 | open; find them by an `if` with one unread builtin copy | an `if` holding one such copy, at `1a81204`: Equinox 18, CoachRX 233 4, CoachRX 230 8, Expensify 16, Discord 12 |
 | Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
+| A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
 | Object-rest patterns (`transforms/builtins.rs`) build their targets from names, with no identity, so the wrong-variable check cannot judge them | docs/GATES.md | open, small | references with no identity, `8522dae` -> `713420d`: CoachRX 233 49 -> 1,181, Expensify 28 -> 730, Discord 112 -> 2,687 |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
@@ -171,6 +175,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Raw generator machines** (`wip/discord-raw-machines`, GENERATOR_LIFT_PLAN.md G3): 35 to 6 on the five
+  bundles; the six are async generators whose `finally` suspends. A lift that loses a path is refused
+  unless `feat/s3` already made it. React's strict-mode warnings (Expensify 122) print again. Wrong
+  variables 17,443 -> 16,808, undeclared 14,838 -> 14,789; eight rows accepted by the user.
 - **Builtin calls taken for the bundle's own** (`wip/builtin-calls`): `Object.defineProperty(...)`,
   `text.split(...)`, `parseInt(...)` no longer link to the one bundle function of that name, nor
   name its parameters. Linked calls 37,302 -> 16,543 on CoachRX 233, 46,612 -> 44,843 on Equinox.
