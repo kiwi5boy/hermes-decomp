@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `479f8da` (`wip/lost-exports` merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `a94122d` (`wip/boolean-values` merged). Open work first; done work at the bottom.
 
 ## In flight
 
@@ -13,7 +13,7 @@ Last updated 2026-12-25, `feat/s3` at `479f8da` (`wip/lost-exports` merged). Ope
 |---|---|---|
 | none | | |
 
-Next snapshot of `feat/s3`: being taken after `wip/lost-exports`.
+Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
 ## Order of work
 
@@ -35,13 +35,11 @@ Queued beside these, after the branches in flight are merged:
   `scripts/measure/recompile_check.py` compiles our output again and compares each module's names,
   strings, numbers and calls with the bundle's (docs/GATES.md). At `8531d19`: Equinox 7,833 of
   8,298 modules hold the same facts, CoachRX 233 4,627 of 5,048, and every text still gone is
-  explained. CoachRX 233 ships no package list; 257 packages inferred from its Expo SDK 58 and
-  version strings match 1,524 modules, 21 with a difference, all explained. To do: run it on Discord and
+  explained. CoachRX 233 ships no package list; 323 packages inferred from its Expo SDK 58,
+  version strings and the app's own architecture notes match 1,644 modules, 15 with a
+  difference, all explained. Its chart library is victory-native 45 on Skia. To do: run it on Discord and
   CoachRX 230, make it part of the gate, and read what is left. Known harmless: property reads
   with no use, a `require`'s second argument (the package path), `__assign`.
-- **Boolean folds that change a value** (next branch): `!!x` prints `x` and `x || null`, `x || 0`,
-  `x || false` print `x` where the value is used (`transforms/simplify.rs`, `logic_simplify`).
-  `!!` used as a value: about 200 in CoachRX 233, 860 in Equinox.
 - **Package names for modules:** measured 2026-12-25, not worth building offline. The list and its
   order place 129 of 282 packages, and about half of 44 sampled labels were wrong.
 
@@ -51,7 +49,8 @@ Queued beside these, after the branches in flight are merged:
   passed; at `04a7850` (calls and text) too, but for the accepted row Equinox 3884 `obj4`. Round trip 262
   pass, its one failure (`capture_vs_local`, v96) on the known list.
   At `8531d19` (`wip/lost-exports`): the same, but for the rows accepted on 2026-12-25.
-- **Snapshot:** `9a174eff9ae4`, with the labelled blocks merge.
+  At `c364741` (`wip/boolean-values`): passed, no exceptions.
+- **Snapshot:** `382f3460e729`, with `wip/lost-exports`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Undeclared at `8531d19`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -176,6 +175,9 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **Boolean values** (`wip/boolean-values`, `a94122d`): `!!x`, `x || null`, `x || false` and `x && true`
+  printed `x` where the value is used, not only in conditions. No row changed for the worse on
+  any bundle; 6 wrong-variable rows gone.
 - **Writes, calls and exports the output lost** (`wip/lost-exports`, `479f8da`), found with the
   recompile check and the packages CoachRX uses: a write to an enclosing function's variable dropped
   as a temporary (React's module state), `f({})` for an object a branch replaces, numeric keys
