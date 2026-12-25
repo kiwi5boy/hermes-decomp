@@ -506,6 +506,9 @@ one place, each with where it is planned.
   `.return`: the `.return` side runs a `finally` that suspends, so it goes on across further labels, and
   `finally_side` only matches one that ends in its own case. Needs the `.return` side read as a path through several
   labels and matched against the normal copy. Left raw on purpose: ignoring that side would print a wrong generator.
+  *Checked with samples (2026-12-25).* A `throw` on the side refuses too, with no suspend at all
+  (`finally { if (c) throw e }`), and these three have both: Babel's `for await` closes the iterator, then
+  rethrows a saved error in a `finally` of its own. With the side ignored, the three Expensify machines lift.
 
 **2. Wrong on v96, a different path from the lift.**
 - `finally` stays a catch and rethrow, so `.return()` skips it (`gen_try_finally`, `gen_finally_cases`,

@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `36efa29` (`wip/recompile-finds` merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `60a6afb` (`wip/own-name-clash` merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | | |
+| `wip/swallowed-error` | An `await` in a nested `finally` lost the error (v98, v99); then the three raw async generators | five-app run |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -33,16 +33,16 @@ Queued beside these, after the branches in flight are merged:
 - **Checking the output against published packages** (requested 2026-12-25, ahead of the rest of
   B3). The packages Equinox lists were compared by hand; what is left runs without them:
   `scripts/measure/recompile_check.py` compiles our output again and compares each module's names,
-  strings, numbers and calls with the bundle's (docs/GATES.md). At `748fbc3`, modules that
-  hold the same facts: Equinox 7,835 of 8,298, CoachRX 233 4,628 of 5,048, CoachRX 230 4,457 of
-  4,822, Expensify 11,848 of 13,421, Discord 16,070 of 18,766. It is part of the ratchets now, on
-  text that is gone. hermesc refuses three modules: CoachRX 976 and Expensify 4945 assign a module
-  variable a local `const` of the same name hides (a listed wrong name), Discord 17450 nests too
+  strings, numbers and calls with the bundle's (docs/GATES.md). At `8c87efd`, modules that
+  hold the same facts: Equinox 7,842 of 8,298, CoachRX 233 4,637 of 5,049, CoachRX 230 4,467 of
+  4,822, Expensify 11,862 of 13,421, Discord 16,112 of 18,766. It is part of the ratchets now, on
+  text that is gone. hermesc refuses one module: Discord 17450 nests too
   deep (590 inlined `instanceof` guards; printing `if (!ok) throw …;` first would flatten it).
   CoachRX 233 ships no package list; 323 packages inferred from its Expo SDK 58,
   version strings and the app's own architecture notes match 1,644 modules, 15 with a
   difference, all explained. Its chart library is victory-native 45 on Skia.
-  To do: read the `lost` rows whose text is elsewhere in the module, where a lost value can hide. Known harmless: property reads
+  The `lost` rows whose text is elsewhere in the module: the richest on CoachRX 233 and Equinox were
+  read (2026-12-25), and what they showed is fixed; the other three bundles' are not read. Known harmless: property reads
   with no use, a `require`'s second argument (the package path), `__assign`.
 - **Package names for modules:** measured 2026-12-25, not worth building offline. The list and its
   order place 129 of 282 packages, and about half of 44 sampled labels were wrong.
@@ -54,18 +54,20 @@ Queued beside these, after the branches in flight are merged:
   pass, its one failure (`capture_vs_local`, v96) on the known list.
   At `8531d19` (`wip/lost-exports`): the same, but for the rows accepted on 2026-12-25.
   At `c364741` (`wip/boolean-values`) and `b949b0c` (`wip/recompile-finds`): passed, no exceptions.
+  At `8c87efd` (`wip/own-name-clash`): passed but for the accepted row Equinox 909 `window`. Round trip
+  263 pass, no failure.
 - **Snapshot:** `382f3460e729`, with `wip/lost-exports`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** Undeclared at `8531d19`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
+- **Numbers per bundle.** Undeclared, unparsable and consts at `8c87efd`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 833 (186) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 128 (914) | 0 | 996 (225) | 36 of 146 |
+| Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 868 (187) | 0 of 0 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 128 (914) | 0 | 996 (225) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 552 (137) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 3 | 325 (4,965) | 1 | 3,660 (721) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,046 (495) | 389 of 757 |
+| Expensify 9.5.14-3 | 0 | 0 | 3 | 325 (4,965) | 1 | 3,657 (720) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,042 (494) | 389 of 757 |
 
 ## Process rules
 
@@ -100,7 +102,7 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `2b87463`: Equinox 351 / 1,141, CoachRX 233 861 / 4,191, CoachRX 230 209 / 729, Expensify 652 / 6,459, Discord 1,020 / 3,926 |
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `8c87efd`: Equinox 135 / 425, CoachRX 233 756 / 3,569, CoachRX 230 104 / 336, Expensify 372 / 4,403, Discord 545 / 3,003 |
 | A store is lost and its readers find another variable of the name: Equinox 1330 and CoachRX 233 1558, 1601 (`idleSpanOptions`: a captured slot and a local are both `obj`; printed again since `2811862`, still under the shared name), Equinox 3884 `obj4` (accepted by the user, 2026-12-25) | IDENTITY_PLAN.md A4 | open, waits on A4a | 4 modules |
 | Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
 | Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
@@ -136,7 +138,6 @@ These print code that parses and does something else.
 | A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, gated on the two rows above | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
 | A4: names at codegen (A4a–A4e), with A2d's shared-parent install (moved to A4d) | IDENTITY_PLAN.md A4 | open, starts with A4a | – |
-| `capture_vs_local` (v96): a capture beside a local of one name | IDENTITY_PLAN.md A4d2 | waits for A4 | the one round-trip failure |
 | C10: late renamers by text; `closure_N$K` refused by the declaration pass | [PLAN.md](03_analysis/closure_model/PLAN.md) C10; IDENTITY_PLAN.md 5a | open | as of 2026-12-21 |
 | SC2b: self-creating families read on several scopes, a helper rebuilt by value | [SELF_CREATING_SHARED_PLAN.md](03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md) SC2b | research | – |
 | SC1: the parent for plain recursion through a helper | SELF_CREATING_SHARED_PLAN.md SC1 | blocked: every case also reads level 1 | as of 2026-12-19 |
@@ -145,7 +146,9 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Raw machines: three async generators (`instrumentStream` and two like it, on Discord and Expensify) whose `.return` runs a `finally` that suspends | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open | table above |
+| Raw machines: three async generators (`instrumentStream` and two like it, on Discord and Expensify) whose `.return` runs a `finally` that suspends and can throw; either alone keeps a machine raw (`finally { yield 2 }`, `finally { if (c) throw e }`) | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open, next on `wip/swallowed-error` | table above |
+| v96: a throw runs the inner `finally` of a nested `try`/`finally` twice (async functions) | none yet | open | seen in a sample, not counted |
+| v96: an async method named `return` prints without its name (a syntax error) | none yet | open, minor | seen in a sample; none on Equinox or CoachRX 230 |
 | Machines `feat/s3` already lifted with lost blocks (a reading that isn't whole). No machine that was raw lifts that way now, but these still do | GENERATOR_LIFT_PLAN.md G3 | open | machines / lost blocks: Discord 21 / 24, CoachRX 233 2 / 2 (F41747, F42179), Expensify 2 / 2 (F98851, F107728), Equinox and CoachRX 230 none |
 | `decompile --function` doesn't see the whole bundle, so not who awaits a machine: one that is only lifted because it is awaited (CoachRX 233 F46701) stays raw in that mode | GENERATOR_LIFT_PLAN.md G3 | open, minor | – |
 | A closure inlined in a loop prints its slots declared above the loop, so every round shares one | GENERATOR_LIFT_PLAN.md G3 | open, older than the lift work | seen in a hand-written snippet on v98 and v99, not counted |
@@ -179,6 +182,14 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **Two variables of one name** (`wip/module-branch-values`, `wip/own-name-clash`, `60a6afb`), found by
+  reading the recompile check's rows. A function's own temporary spelled like a slot it owns, or
+  like a variable a function created in it reads, takes a name of its own (`closure/apart.rs`,
+  `split_local_from_nested_capture`). A module variable set in blocks, string constants per branch and
+  an error read after its handler keep their values; a builtin saved under its own name (lodash's
+  `parseInt`) is the builtin. Wrong-variable references 16,480 -> 11,736 on the five bundles, two
+  modules parse again, `capture_vs_local` passes. The user accepted 25 rows, most of them the same
+  references under another kind.
 - **Lost values** (`wip/recompile-finds`, `36efa29`), found by the recompile check on the large
   bundles: a fallback after a destructured read (`({ busy: tmp } = state); if (busy) tmp = busy;`)
   was folded away, and a slot's `undefined` initialiser cleared the prop it is named after

@@ -248,8 +248,8 @@ where two exits reach code already printed (v98 `run` x4 in one function); and a
 
 ## No plan needed here
 
-- **`capture_vs_local` (v96).** Already planned as A4d2 in `03_analysis/closure_model/IDENTITY_PLAN.md`, formerly K4.7. Do
-  not fix the one name here. It needs a rename by identity, and that plan's A3 and A4 come first.
+- **`capture_vs_local` (v96).** Passes since `wip/own-name-clash` (2026-12-25). It was planned as A4d2 in `03_analysis/closure_model/IDENTITY_PLAN.md`, formerly K4.7. The
+  temporary is told from the slot by identity and takes a fresh name (`analysis/closure/apart.rs`).
 - **`nested_destr` (v59, v60, v62, v71).** Skip unless those versions are needed. This corpus has only v96 and v98, so these
   are the 4 rows `roundtrip.sh` reports as not checked. Testing them needs `fetch_hermesc.sh` and `build_corpus.sh` first,
   and neither has been run on this machine (no `.toolchains`). The likely place is `for_of/legacy.rs`, a guess.
