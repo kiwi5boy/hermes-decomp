@@ -281,6 +281,13 @@ fn insert_declarations_impl(
             hoist.push(name.clone());
         }
     }
+    // A builtin saved under its own name (lodash's `freeParseInt = parseInt`)
+    // printed `parseInt = parseInt`, which cleanup drops: with no write left,
+    // a declaration only hides the builtin and every read is `undefined`.
+    let saved_builtin = |name: &str| {
+        crate::ir::expr::display::is_builtin_global(name)
+            && write_count.get(name).copied().unwrap_or(0) == 0
+    };
     // An own slot no statement of this body binds: a captured variable
     // initialised only by the closures that share it.
     for name in own_slots {
@@ -289,6 +296,7 @@ fn insert_declarations_impl(
         let name = crate::util::sanitize_identifier(name);
         if !written_here.contains(&name)
             && !skip_decl(&name)
+            && !saved_builtin(&name)
             && !free_closures.contains(&name)
             && !hoist.contains(&name)
             && is_valid_js_identifier(&name)
@@ -310,6 +318,7 @@ fn insert_declarations_impl(
     for name in own_used {
         if (free_closures.contains(name) || escaping.contains(name))
             && !skip_decl(name)
+            && !saved_builtin(name)
             && !hoist.contains(name)
             && is_valid_js_identifier(name)
         {

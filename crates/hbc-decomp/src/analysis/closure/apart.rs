@@ -131,8 +131,16 @@ impl MutVisitor for Rename {
 }
 
 // Splits the temporaries of `func`'s body from the slots of its own they are
-// spelled like. Returns how many names were split.
-pub fn split_temporaries(func: u32, stmts: &mut [Statement], scopes: &ScopeIndex) -> usize {
+// spelled like. Returns how many names were split. `above` gives the names of
+// the slots the enclosing scopes own, asked only when something is split: a
+// fresh name must not hide one from a function nested here, nor meet one when
+// this body is inlined into its parent.
+pub fn split_temporaries(
+    func: u32,
+    stmts: &mut [Statement],
+    scopes: &ScopeIndex,
+    above: impl FnOnce() -> HashSet<String>,
+) -> usize {
     let own = scopes.own_scopes(func);
     let mut scan = Scan {
         own: &own,
@@ -163,6 +171,7 @@ pub fn split_temporaries(func: u32, stmts: &mut [Statement], scopes: &ScopeIndex
         .map(|(n, _)| n.to_string())
         .collect();
     taken.extend(names.text.iter().cloned());
+    taken.extend(above());
     let mut renames = HashMap::new();
     for n in clash {
         let sep = if n.ends_with(|c: char| c.is_ascii_digit()) {
@@ -217,7 +226,12 @@ mod tests {
         Expression::constant(Constant::Integer(1))
     }
     fn split(stmts: &mut [Statement]) -> usize {
-        split_temporaries(7, stmts, &ScopeIndex::new(&ClosureContext::default()))
+        split_temporaries(
+            7,
+            stmts,
+            &ScopeIndex::new(&ClosureContext::default()),
+            || HashSet::from(["obj2".to_string()]),
+        )
     }
 
     // num(slot) = 1; num(temporary) = 1; return num(temporary)
@@ -237,6 +251,14 @@ mod tests {
                 Statement::Return(Some(read(local("num2")))),
             ]
         );
+    }
+
+    // `obj2` is a variable of an enclosing function.
+    #[test]
+    fn a_fresh_name_is_none_an_enclosing_scope_owns() {
+        let mut stmts = vec![set(slot("obj"), one()), set(local("obj"), one())];
+        assert_eq!(split(&mut stmts), 1);
+        assert_eq!(stmts[1], set(local("obj3"), one()));
     }
 
     // num(temporary) = 1; num(slot) = num(temporary): one variable.

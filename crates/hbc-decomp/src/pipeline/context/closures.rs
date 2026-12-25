@@ -67,7 +67,21 @@ impl PipelineContext {
                 // Not in a module's body: its imports are recognised by a
                 // temporary and a slot of one name.
                 if !registry.function_to_module.contains_key(&i) {
-                    split += crate::analysis::closure::apart::split_temporaries(i, stmts, &scopes);
+                    split += crate::analysis::closure::apart::split_temporaries(
+                        i,
+                        stmts,
+                        &scopes,
+                        || {
+                            closure_ctx
+                                .ancestors_of(i)
+                                .into_iter()
+                                .filter_map(|s| closure_ctx.function_closures.get(&s))
+                                .flat_map(|info| {
+                                    info.slots.keys().map(|&slot| info.get_slot_name(slot))
+                                })
+                                .collect()
+                        },
+                    );
                 }
             }
         }

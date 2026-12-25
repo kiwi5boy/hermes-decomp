@@ -84,6 +84,28 @@ pub fn var_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
     refs.0
 }
 
+// The slots these bodies store into, by stamp.
+pub fn written_slots<'a>(bodies: impl Iterator<Item = &'a Vec<Statement>>) -> HashSet<SlotRef> {
+    struct Written(HashSet<SlotRef>);
+    impl<'a> Visitor<'a> for Written {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            self.0.extend(s.declared_var().and_then(|v| v.slot));
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.extend(v.slot);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = Written(HashSet::new());
+    for s in bodies.flatten() {
+        w.visit_statement(s);
+    }
+    w.0
+}
+
 // The scopes whose slots a function's body owns: itself and the block scopes it
 // builds.
 pub fn own_scopes(ctx: &ClosureContext, func: u32) -> HashSet<u32> {

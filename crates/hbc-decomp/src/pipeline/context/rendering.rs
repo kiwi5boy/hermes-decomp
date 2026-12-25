@@ -83,6 +83,8 @@ fn without_stamped(
 pub(super) struct PrepIndex {
     scopes: Option<ScopeIndex>,
     nested: HashMap<u32, transforms::NestedWrites>,
+    // The slots some body stores into, by stamp.
+    written_slots: HashSet<crate::ir::SlotRef>,
 }
 
 fn split_capture_and_local(
@@ -1074,7 +1076,32 @@ impl PipelineContext {
         }
         self.drop_slot_lets_of_params(func_id, stmts, params);
         self.bind_parked_slots(func_id, stmts, params, scopes);
-        let extra = self.extra_writes_for_function_in(func_id, prep.map(|p| &p.nested));
+        let mut extra = self.extra_writes_for_function_in(func_id, prep.map(|p| &p.nested));
+        // A builtin saved under its own name has no write of its own left; one
+        // counted by name is some nested function's local (lodash's own
+        // `parseInt`).
+        if let (Some(p), Some(ix)) = (prep, scopes) {
+            let own = ix.own_scopes(func_id);
+            extra.retain(|n, _| {
+                if !crate::ir::expr::display::is_builtin_global(n) {
+                    return true;
+                }
+                let mut slots = own
+                    .iter()
+                    .flat_map(|&owner| {
+                        let from = crate::ir::SlotRef { owner, slot: 0 };
+                        let to = crate::ir::SlotRef {
+                            owner,
+                            slot: u32::MAX,
+                        };
+                        self.slot_names.range(from..=to)
+                    })
+                    .filter(|(_, names)| names.all.contains(n))
+                    .map(|(slot, _)| slot)
+                    .peekable();
+                slots.peek().is_none() || slots.any(|slot| p.written_slots.contains(slot))
+            });
+        }
         // The names this body stores into an ancestor's slot under, by stamp,
         // where the owner binds them; and the ancestors' slot names (as the
         // context has them) that a function nested here uses, so a local
@@ -1654,6 +1681,7 @@ impl PipelineContext {
                 .par_iter()
                 .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
                 .collect(),
+            written_slots: crate::analysis::closure::stamps::written_slots(self.all_ir.values()),
         };
         let prep = Some(&prep);
         self.all_ir

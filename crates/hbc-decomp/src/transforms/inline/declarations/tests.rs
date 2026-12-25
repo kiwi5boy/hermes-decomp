@@ -759,3 +759,27 @@ fn an_error_read_after_its_handler_is_stored() {
     insert_declarations(&mut stmts, &[]);
     assert_eq!(stmts, vec![handler]);
 }
+
+// A captured `parseInt` nothing writes is the builtin; any other such name is
+// declared.
+#[test]
+fn a_saved_builtin_with_no_write_left_is_not_declared() {
+    let own: HashSet<String> = ["parseInt".to_string(), "cache".to_string()].into();
+    let none = HashSet::new();
+    let mut stmts = vec![Statement::Return(None)];
+    insert_declarations_with_slots(
+        &mut stmts,
+        &[],
+        &BTreeMap::new(),
+        &none,
+        &own,
+        &none,
+        &HashMap::new(),
+    );
+    let names: Vec<&str> = stmts
+        .iter()
+        .filter_map(|s| s.declared_var())
+        .map(|v| v.name.as_str())
+        .collect();
+    assert_eq!(names, ["cache"]);
+}
