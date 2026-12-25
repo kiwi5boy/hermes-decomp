@@ -1,14 +1,53 @@
 use super::utils::{
-    exprs_equal, is_boolean_expr, is_falsy, is_simple_value, is_truthy, negate_expr,
+    exprs_equal, is_boolean_expr, is_falsy, is_simple_value, is_truthy, negate_expr, negate_value,
+    truth_of,
 };
 use crate::ir::{BinaryOp, Constant, Expression, UnaryOp, Value};
 
+// `expr` where only its truth is asked: a condition or the operand of `!`. There
+// `x || null`, `x && true` and `!!x` are all `x`.
+pub fn simplify_condition(expr: Expression) -> Expression {
+    let mut expr = match expr {
+        Expression::Binary {
+            op: op @ (BinaryOp::And | BinaryOp::Or),
+            left,
+            right,
+        } => simplify_truth(op, simplify_condition(*left), simplify_condition(*right)),
+        Expression::Conditional {
+            condition,
+            then_expr,
+            else_expr,
+        } => {
+            let (condition, then_expr, else_expr) = (
+                simplify_condition(*condition),
+                simplify_condition(*then_expr),
+                simplify_condition(*else_expr),
+            );
+            if is_truthy(&then_expr) && is_falsy(&else_expr) {
+                condition
+            } else if is_falsy(&then_expr) && is_truthy(&else_expr) {
+                negate_expr(condition)
+            } else {
+                simplify_conditional(condition, then_expr, else_expr)
+            }
+        }
+        Expression::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } => simplify_not(simplify_condition(*operand), negate_expr),
+        other => simplify_expr(other),
+    };
+    truth_of(&mut expr);
+    expr
+}
+
+// `expr` where its value is used.
 pub fn simplify_expr(expr: Expression) -> Expression {
     match expr {
         Expression::Unary {
             op: UnaryOp::Not,
             operand,
-        } => simplify_unary_not(simplify_expr(*operand)),
+        } => simplify_not(simplify_condition(*operand), negate_value),
 
         Expression::Binary { op, left, right } => {
             simplify_binary(op, simplify_expr(*left), simplify_expr(*right))
@@ -19,7 +58,7 @@ pub fn simplify_expr(expr: Expression) -> Expression {
             then_expr,
             else_expr,
         } => simplify_conditional(
-            simplify_expr(*condition),
+            simplify_condition(*condition),
             simplify_expr(*then_expr),
             simplify_expr(*else_expr),
         ),
@@ -72,16 +111,18 @@ pub fn simplify_expr(expr: Expression) -> Expression {
 }
 
 // Simplify `!operand`: double negation, De Morgan's laws, constant folding.
-fn simplify_unary_not(operand: Expression) -> Expression {
-    // !!x → x (only safe when x is known boolean)
-    if let Expression::Unary {
-        op: UnaryOp::Not,
-        operand: inner,
-    } = &operand
-    {
-        if is_boolean_expr(inner) {
-            return *inner.clone();
+// `negate` is `negate_value` where the result's value is used, `negate_expr` where
+// only its truth is.
+fn simplify_not(operand: Expression, negate: fn(Expression) -> Expression) -> Expression {
+    // !!x → x
+    if matches!(
+        &operand,
+        Expression::Unary {
+            op: UnaryOp::Not,
+            ..
         }
+    ) {
+        return negate(operand);
     }
 
     // De Morgan's Law: !(a || b) → !a && !b
@@ -93,8 +134,8 @@ fn simplify_unary_not(operand: Expression) -> Expression {
     {
         return Expression::Binary {
             op: BinaryOp::And,
-            left: Box::new(negate_expr(*left.clone())),
-            right: Box::new(negate_expr(*right.clone())),
+            left: Box::new(negate(*left.clone())),
+            right: Box::new(negate(*right.clone())),
         };
     }
 
@@ -107,8 +148,8 @@ fn simplify_unary_not(operand: Expression) -> Expression {
     {
         return Expression::Binary {
             op: BinaryOp::Or,
-            left: Box::new(negate_expr(*left.clone())),
-            right: Box::new(negate_expr(*right.clone())),
+            left: Box::new(negate(*left.clone())),
+            right: Box::new(negate(*right.clone())),
         };
     }
 
@@ -123,8 +164,9 @@ fn simplify_unary_not(operand: Expression) -> Expression {
     }
 }
 
-// Simplify binary operations: Or/And identity/absorption, StrictEq/StrictNeq reflexivity.
-fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Expression {
+// `a && b` and `a || b` where only the truth of the result is asked.
+fn simplify_truth(op: BinaryOp, left: Expression, right: Expression) -> Expression {
+    let quiet = !left.has_side_effects();
     match op {
         // x || false → x, false || x → x, x || true → true, x || x → x
         BinaryOp::Or => {
@@ -134,23 +176,54 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
             if is_falsy(&left) {
                 return right;
             }
-            if is_truthy(&left) || (is_truthy(&right) && !left.has_side_effects()) {
+            if is_truthy(&left) || (is_truthy(&right) && quiet) {
                 return Expression::Value(Value::Constant(Constant::Bool(true)));
-            }
-            if exprs_equal(&left, &right) && !left.has_side_effects() {
-                return left;
             }
         }
         // x && true → x, true && x → x, x && false → false, x && x → x
-        BinaryOp::And => {
+        _ => {
             if is_truthy(&right) {
                 return left;
             }
             if is_truthy(&left) {
                 return right;
             }
-            if is_falsy(&left) || (is_falsy(&right) && !left.has_side_effects()) {
+            if is_falsy(&left) || (is_falsy(&right) && quiet) {
                 return Expression::Value(Value::Constant(Constant::Bool(false)));
+            }
+        }
+    }
+    if exprs_equal(&left, &right) && quiet {
+        return left;
+    }
+    Expression::binary(op, left, right)
+}
+
+fn is_false(e: &Expression) -> bool {
+    matches!(e, Expression::Value(Value::Constant(Constant::Bool(false))))
+}
+
+// Simplify binary operations where the value is used. `x || null` is not `x`: it
+// is `null` for any other falsy `x`.
+fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Expression {
+    match op {
+        BinaryOp::Or => {
+            if is_falsy(&left) {
+                return right;
+            }
+            if is_truthy(&left) || (is_false(&right) && is_boolean_expr(&left)) {
+                return left;
+            }
+            if exprs_equal(&left, &right) && !left.has_side_effects() {
+                return left;
+            }
+        }
+        BinaryOp::And => {
+            if is_truthy(&left) {
+                return right;
+            }
+            if is_falsy(&left) || (is_truthy(&right) && is_boolean_expr(&left)) {
+                return left;
             }
             if exprs_equal(&left, &right) && !left.has_side_effects() {
                 return left;
@@ -197,13 +270,13 @@ fn simplify_conditional(
     }
 
     // c ? true : false → c (when c is boolean)
-    if is_truthy(&then_expr) && is_falsy(&else_expr) && is_boolean_expr(&condition) {
+    if is_truthy(&then_expr) && is_false(&else_expr) && is_boolean_expr(&condition) {
         return condition;
     }
 
     // c ? false : true → !c
-    if is_falsy(&then_expr) && is_truthy(&else_expr) {
-        return negate_expr(condition);
+    if is_false(&then_expr) && is_truthy(&else_expr) {
+        return negate_value(condition);
     }
 
     Expression::Conditional {
@@ -293,7 +366,7 @@ mod tests {
             right: Box::new(Expression::Value(Value::Constant(Constant::Bool(false)))),
         };
 
-        let result = simplify_expr(expr);
+        let result = simplify_condition(expr);
         assert!(
             matches!(result, Expression::Value(Value::Binding(crate::ir::Binding::Variable(ref v))) if v == "x")
         );
@@ -309,7 +382,7 @@ mod tests {
             right: Box::new(Expression::Value(Value::Constant(Constant::Bool(true)))),
         };
 
-        let result = simplify_expr(expr);
+        let result = simplify_condition(expr);
         assert!(
             matches!(result, Expression::Value(Value::Binding(crate::ir::Binding::Variable(ref v))) if v == "x")
         );
@@ -330,6 +403,27 @@ mod tests {
         assert!(
             matches!(result, Expression::Value(Value::Binding(crate::ir::Binding::Variable(ref v))) if v == "a")
         );
+    }
+
+    // `!!x`, `x || null`, `x && true` are `x` in a condition only.
+    #[test]
+    fn a_used_value_keeps_its_conversion() {
+        let x = || Expression::Value(Value::Binding(crate::ir::Binding::Variable("x".into())));
+        let k = |c| Expression::Value(Value::Constant(c));
+        let not = |e| Expression::unary(UnaryOp::Not, e);
+        for e in [
+            not(not(x())),
+            Expression::binary(BinaryOp::Or, x(), k(Constant::Null)),
+            Expression::binary(BinaryOp::Or, x(), k(Constant::Bool(false))),
+            Expression::binary(BinaryOp::And, x(), k(Constant::Bool(true))),
+        ] {
+            assert_eq!(simplify_expr(e.clone()), e);
+            assert_eq!(simplify_condition(e), x());
+        }
+        // A boolean needs no conversion.
+        assert_eq!(simplify_expr(not(not(not(x())))), not(x()));
+        let eq = Expression::binary(BinaryOp::StrictEq, x(), k(Constant::Null));
+        assert_eq!(simplify_expr(not(not(eq.clone()))), eq);
     }
 
     #[test]

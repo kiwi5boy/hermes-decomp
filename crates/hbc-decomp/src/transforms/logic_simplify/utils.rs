@@ -42,6 +42,47 @@ pub fn negate_expr(expr: Expression) -> Expression {
     }
 }
 
+// `!expr` where its value is used: `!!x` is `x` only when `x` is a boolean.
+pub fn negate_value(expr: Expression) -> Expression {
+    match &expr {
+        Expression::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } if !is_boolean_expr(operand) => Expression::unary(UnaryOp::Not, expr),
+        _ => negate_expr(expr),
+    }
+}
+
+// `expr` where only its truth is asked (a condition, the operand of `!`): `!!x`
+// is `x` there, whatever `x` is.
+pub fn truth_of(expr: &mut Expression) {
+    loop {
+        let inner = match expr {
+            Expression::Unary {
+                op: UnaryOp::Not,
+                operand,
+            } => match &mut **operand {
+                Expression::Unary {
+                    op: UnaryOp::Not,
+                    operand: inner,
+                } => std::mem::replace(&mut **inner, Expression::constant(Constant::Undefined)),
+                _ => return,
+            },
+            Expression::Binary {
+                op: BinaryOp::And | BinaryOp::Or | BinaryOp::LogicalAnd | BinaryOp::LogicalOr,
+                left,
+                right,
+            } => {
+                truth_of(left);
+                truth_of(right);
+                return;
+            }
+            _ => return,
+        };
+        *expr = inner;
+    }
+}
+
 pub fn is_truthy(expr: &Expression) -> bool {
     matches!(
         expr,
@@ -65,21 +106,26 @@ pub fn is_boolean_expr(expr: &Expression) -> bool {
         Expression::Unary {
             op: UnaryOp::Not, ..
         } => true,
-        Expression::Binary { op, .. } => matches!(
-            op,
-            BinaryOp::Eq
-                | BinaryOp::Neq
-                | BinaryOp::StrictEq
-                | BinaryOp::StrictNeq
-                | BinaryOp::Lt
-                | BinaryOp::Le
-                | BinaryOp::Gt
-                | BinaryOp::Ge
-                | BinaryOp::And
-                | BinaryOp::Or
-                | BinaryOp::In
-                | BinaryOp::InstanceOf
-        ),
+        // `a && b` is one of its operands, a boolean only when both are.
+        Expression::Binary { op, left, right } => {
+            matches!(
+                op,
+                BinaryOp::Eq
+                    | BinaryOp::Neq
+                    | BinaryOp::StrictEq
+                    | BinaryOp::StrictNeq
+                    | BinaryOp::Lt
+                    | BinaryOp::Le
+                    | BinaryOp::Gt
+                    | BinaryOp::Ge
+                    | BinaryOp::In
+                    | BinaryOp::InstanceOf
+            ) || matches!(
+                op,
+                BinaryOp::And | BinaryOp::Or | BinaryOp::LogicalAnd | BinaryOp::LogicalOr
+            ) && is_boolean_expr(left)
+                && is_boolean_expr(right)
+        }
         _ => false,
     }
 }

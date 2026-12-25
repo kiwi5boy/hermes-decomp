@@ -75,6 +75,7 @@ impl VariableNamer {
 
 // Infer a name from an expression (free function, no state needed).
 pub fn infer_name_from_expr(expr: &Expression) -> Option<String> {
+    let expr = expr.without_conversion();
     match expr {
         // fetch(url) → response
         Expression::Call { callee, .. } => {

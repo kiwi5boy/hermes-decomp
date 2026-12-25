@@ -1,4 +1,4 @@
-use super::expressions::simplify_expr;
+use super::expressions::{simplify_condition, simplify_expr};
 use crate::ir::{Constant, Expression, Statement, Value};
 
 // Apply advanced logic simplifications to statements.
@@ -25,7 +25,7 @@ fn simplify_stmt(stmt: Statement) -> Statement {
             then_body,
             else_body,
         } => {
-            let simplified_cond = simplify_expr(condition);
+            let simplified_cond = simplify_condition(condition);
 
             // If condition is constant, we can eliminate the branch
             match &simplified_cond {
@@ -56,12 +56,12 @@ fn simplify_stmt(stmt: Statement) -> Statement {
             }
         }
         Statement::While { condition, body } => Statement::While {
-            condition: simplify_expr(condition),
+            condition: simplify_condition(condition),
             body: simplify_logic_advanced(body),
         },
         Statement::DoWhile { body, condition } => Statement::DoWhile {
             body: simplify_logic_advanced(body),
-            condition: simplify_expr(condition),
+            condition: simplify_condition(condition),
         },
         Statement::For {
             init,
@@ -70,7 +70,7 @@ fn simplify_stmt(stmt: Statement) -> Statement {
             body,
         } => Statement::For {
             init: init.map(|s| Box::new(simplify_stmt(*s))),
-            condition: condition.map(simplify_expr),
+            condition: condition.map(simplify_condition),
             update: update.map(|s| Box::new(simplify_stmt(*s))),
             body: simplify_logic_advanced(body),
         },

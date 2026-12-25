@@ -295,7 +295,7 @@ fn try_infer_closure_def(
 
 // Infer a variable name from a definition expression.
 fn infer_name_from_definition(expr: &Expression) -> Option<String> {
-    match expr {
+    match expr.without_conversion() {
         Expression::Call { callee, arguments } => infer_from_call(callee, arguments),
         Expression::Member {
             object, property, ..

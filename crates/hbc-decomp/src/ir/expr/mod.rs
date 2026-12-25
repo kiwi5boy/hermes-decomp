@@ -201,6 +201,24 @@ impl Expression {
         matches!(self, Expression::Value(_))
     }
 
+    // `x` of `!!x`, for naming what holds it: `loose = !!options.loose`.
+    pub fn without_conversion(&self) -> &Expression {
+        if let Expression::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } = self
+        {
+            if let Expression::Unary {
+                op: UnaryOp::Not,
+                operand: inner,
+            } = &**operand
+            {
+                return inner;
+            }
+        }
+        self
+    }
+
     pub fn has_side_effects(&self) -> bool {
         match self {
             Expression::Value(_) => false,

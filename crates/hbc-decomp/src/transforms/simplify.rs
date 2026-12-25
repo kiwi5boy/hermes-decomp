@@ -1,6 +1,8 @@
 use crate::ir::{BinaryOp, Constant, Expression, MutVisitor, Statement, UnaryOp, Value};
 use std::mem;
 
+use super::logic_simplify::{is_boolean_expr, truth_of};
+
 pub fn simplify_expr(mut expr: Expression) -> Expression {
     let mut simplifier = Simplifier;
     simplifier.visit_expression(&mut expr);
@@ -18,12 +20,71 @@ pub fn simplify_stmt(mut stmt: Statement) -> Statement {
     stmt
 }
 
+// Drops each `!!` whose operand's truth is all that is asked, and nothing else:
+// for the conditions later passes build out of values (`t = !!b; if (a || t)`).
+pub fn settle_truth(stmts: &mut Vec<Statement>) {
+    struct Settle;
+    impl MutVisitor for Settle {
+        fn visit_statement(&mut self, stmt: &mut Statement) {
+            self.walk_statement(stmt);
+            settle_statement(stmt);
+        }
+        fn visit_expression(&mut self, expr: &mut Expression) {
+            self.walk_expression(expr);
+            settle_expression(expr);
+        }
+    }
+    Settle.visit_statement_list(stmts);
+}
+
+fn settle_statement(stmt: &mut Statement) {
+    if let Statement::If { condition, .. }
+    | Statement::While { condition, .. }
+    | Statement::DoWhile { condition, .. }
+    | Statement::For {
+        condition: Some(condition),
+        ..
+    } = stmt
+    {
+        truth_of(condition);
+    }
+}
+
+fn settle_expression(expr: &mut Expression) {
+    match expr {
+        Expression::Conditional { condition, .. } => truth_of(condition),
+        Expression::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } => {
+            truth_of(operand);
+            // `!!(a === b)`: a boolean needs no conversion.
+            if let Expression::Unary {
+                op: UnaryOp::Not,
+                operand: inner,
+            } = &mut **operand
+            {
+                if is_boolean_expr(inner) {
+                    *expr = mem::replace(&mut **inner, Expression::constant(Constant::Undefined));
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 struct Simplifier;
 
 impl MutVisitor for Simplifier {
+    fn visit_statement(&mut self, stmt: &mut Statement) {
+        self.walk_statement(stmt);
+        settle_statement(stmt);
+    }
+
     fn visit_expression(&mut self, expr: &mut Expression) {
         // Post-order: simplify children first
         self.walk_expression(expr);
+        settle_expression(expr);
 
         let new_expr = match expr {
             Expression::Binary { op, left, right } => {
@@ -79,17 +140,6 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
 }
 
 fn simplify_unary(op: UnaryOp, operand: Expression) -> Expression {
-    // Double negation
-    if op == UnaryOp::Not {
-        if let Expression::Unary {
-            op: UnaryOp::Not,
-            operand: inner,
-        } = operand
-        {
-            return *inner;
-        }
-    }
-
     // Constant folding
     if let Expression::Value(Value::Constant(c)) = &operand {
         match (op, c) {
@@ -177,5 +227,26 @@ mod tests {
                 "{op:?} {l} {r}"
             );
         }
+    }
+
+    // t = !!b; if (a || !!b)  keeps the value's conversion, not the condition's.
+    #[test]
+    fn a_condition_needs_no_conversion() {
+        use crate::ir::{AssignTarget, Binding};
+        let v = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let twice = |e| Expression::unary(UnaryOp::Not, Expression::unary(UnaryOp::Not, e));
+        let set = |value| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("t".into())),
+            value,
+        };
+        let when = |condition| Statement::If {
+            condition,
+            then_body: vec![],
+            else_body: vec![],
+        };
+        let or = |r| Expression::binary(BinaryOp::Or, v("a"), r);
+        let mut stmts = vec![set(twice(v("b"))), when(or(twice(v("b"))))];
+        settle_truth(&mut stmts);
+        assert_eq!(stmts, vec![set(twice(v("b"))), when(or(v("b")))]);
     }
 }

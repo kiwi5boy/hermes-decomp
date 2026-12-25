@@ -130,6 +130,20 @@ impl Codegen {
                         return format!("{op}({})", self.generate_expr(operand));
                     }
                 }
+                // `!!x`, not `!(!x)`.
+                if let (
+                    crate::ir::UnaryOp::Not,
+                    Expression::Unary {
+                        op: crate::ir::UnaryOp::Not,
+                        ..
+                    },
+                ) = (op, operand.as_ref())
+                {
+                    let inner = self.generate_expr(operand);
+                    if inner.starts_with('!') {
+                        return format!("!{inner}");
+                    }
+                }
                 // `void 0` is the compiler's spelling of `undefined`.
                 if matches!(op, crate::ir::UnaryOp::Void) {
                     if matches!(

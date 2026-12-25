@@ -242,6 +242,15 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W16h", &all_ir, closure_ctx.as_ref());
 
+        // Every condition is in place: drop the conversions only a value needed.
+        {
+            use rayon::prelude::*;
+            let mut bodies: Vec<_> = all_ir.values_mut().collect();
+            bodies
+                .par_iter_mut()
+                .for_each(|stmts| crate::transforms::settle_truth(stmts));
+        }
+
         // STAGE W17: Inline body rendering
         let mut ctx = PipelineContext {
             all_ir,
