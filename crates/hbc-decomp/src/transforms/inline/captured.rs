@@ -325,7 +325,10 @@ pub fn outer_names_used_by_descendants(
         }
         let mut cur = fid;
         let mut hops = 0;
-        while let Some(&parent) = parent_of.get(&cur) {
+        // A closure created on a block's environment has the block as its
+        // parent, and the walk stopped there (sentry's error handler, whose
+        // `obj = arg0` hid the module's `obj`).
+        while let Some(parent) = parent_of.get(&cur).map(|&p| scope_function(p)) {
             if parent == cur || hops > 64 {
                 break;
             }
