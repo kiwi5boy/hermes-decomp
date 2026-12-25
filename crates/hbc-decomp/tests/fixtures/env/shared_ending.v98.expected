@@ -1,0 +1,41 @@
+0.5 true
+warn out of range: 2
+2 false
+warn out of range: -1
+-1 false
+warn not a rate: NaN
+NaN false
+true true
+false true
+warn not a rate: 1
+1 false
+warn not a rate: null
+null false
+false
+false
+true
+label
+bad none
+label
+bad none
+other x
+1
+y9
+other z
+9
+warn guarded
+ending
+warn guarded
+ending
+caught body
+ran 1
+done
+ran 5
+done
+warn guarded
+thrown ending
+warn item 0
+warn item 1
+4
+-1
+-1

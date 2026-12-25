@@ -509,6 +509,7 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
         falls_to: Vec::new(),
         fences: Vec::new(),
         try_exits: Vec::new(),
+        try_frames: Vec::new(),
         next_reg: std::cell::Cell::new(None),
         try_starts: &try_starts,
         open_tries: HashSet::new(),
@@ -571,6 +572,18 @@ fn held_past_loop(ctx: &RecoveryCtx<'_>, b: BlockId, loop_stack: &[&LoopInfo]) -
     !ctx.raw_machine
         && ctx.falls_to.contains(&Some(b))
         && innermost_loop(loop_stack).is_some_and(|l| !l.body.contains(&b))
+}
+
+// `b` is held to print after an `if` around the innermost one: `if (!a || x && y) { b }`
+// jumps to `b` from its last test, and falling off there reaches a nearer merge. Not from
+// inside a `try` opened since: the copy would throw into that `catch`.
+fn held_further_out(ctx: &RecoveryCtx<'_>, b: BlockId) -> bool {
+    !ctx.raw_machine
+        && ctx
+            .falls_to
+            .iter()
+            .rposition(|f| *f == Some(b))
+            .is_some_and(|at| ctx.try_frames.last().is_none_or(|t| *t < at))
 }
 
 // The `switch` frame on the stack is no loop.
@@ -658,8 +671,15 @@ fn reemit_branches(
         .is_some_and(|b| matches!(b.terminator, Terminator::Return(_) | Terminator::Throw(_)));
     let printed = ctx.emitted.contains(&block_id)
         || held_past_loop(ctx, block_id, loop_stack)
-        || (ends && !copied.is_empty());
+        || held_further_out(ctx, block_id)
+        || (ends && !copied.is_empty())
+        // Behind a held block nothing is printed yet. All of it will be, after it.
+        || copied.iter().any(|c| !ctx.emitted.contains(c));
     if !printed || *budget == 0 {
+        return None;
+    }
+    // A copy has no `try` of its own to put its blocks in.
+    if !ctx.emitted.contains(&block_id) && ctx.try_starts.contains_key(&block_id) {
         return None;
     }
     *budget -= 1;
@@ -1057,6 +1077,7 @@ pub(super) fn recover_structure(
         // Recover the try body (catch block excluded via visited set). A
         // handler inside this one that starts at the same block opens there.
         ctx.open_tries.insert(catch_block_id);
+        ctx.try_frames.push(ctx.falls_to.len());
         ctx.falls_to.push(None);
         ctx.fences.extend(exit);
         let open_exits = ctx.try_exits.len();
@@ -1067,6 +1088,7 @@ pub(super) fn recover_structure(
             ctx.fences.pop();
         }
         ctx.open_tries.remove(&catch_block_id);
+        ctx.try_frames.pop();
 
         // Now recover the catch body, temporarily un-visit the catch block
         if !catch_was_visited {

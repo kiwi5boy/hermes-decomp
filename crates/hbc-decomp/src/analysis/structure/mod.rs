@@ -137,6 +137,8 @@ pub(crate) struct RecoveryCtx<'a> {
     // The block after each open `try`, with the `try`'s place in `falls_to`,
     // while its body and its catch are recovered (`lost_way`).
     pub try_exits: Vec<(usize, BlockId)>,
+    // The place in `falls_to` of each `try` whose body is being recovered.
+    pub try_frames: Vec<usize>,
     // The next register free for a copied block, once one has been copied.
     pub next_reg: std::cell::Cell<Option<u32>>,
     // try start -> the handlers whose range starts there, outermost first.
