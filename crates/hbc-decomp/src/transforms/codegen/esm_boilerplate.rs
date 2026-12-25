@@ -53,7 +53,10 @@ impl Codegen {
     // Try to resolve a require(N) or arg1(dependencyMap[N]) call to a module name.
     // Whether a callee can be the Metro module loader. The factory receives it as
     // a parameter, so it appears under its role name, under the positional name
-    // when naming did not reach it, or as a member of one of those.
+    // when naming did not reach it, or as the loader's own member
+    // (`require.importAll`). Not any method of a value by that name: a nested
+    // function's second parameter is spelled `arg1` too, and protobuf's
+    // `writer.tag(1, 2)` printed as an import of module 1.
     pub(super) fn callee_is_require_loader(callee: &crate::ir::Expression) -> bool {
         use crate::analysis::metro::registry::FactoryRoles;
         use crate::ir::{Expression, PropertyKey, Value};
@@ -71,13 +74,9 @@ impl Codegen {
                     || Some(*idx) == modern.import_all_idx
             }
             Expression::Member {
-                object,
                 property: PropertyKey::Ident(p) | PropertyKey::String(p),
                 ..
-            } => {
-                FactoryRoles::matches_require_loader_name(p)
-                    || Self::callee_is_require_loader(object)
-            }
+            } => FactoryRoles::matches_require_loader_name(p),
             _ => false,
         }
     }
@@ -333,6 +332,23 @@ mod tests {
             e = Expression::member(e, p);
         }
         e
+    }
+
+    // A nested function's `arg1` is a value like any other: its methods load no
+    // module. The loader's own interop member does.
+    #[test]
+    fn a_method_of_the_second_parameter_is_no_loader() {
+        let arg1 =
+            || Expression::Value(Value::Binding(crate::ir::Binding::Variable("arg1".into())));
+        assert!(Codegen::callee_is_require_loader(&arg1()));
+        assert!(!Codegen::callee_is_require_loader(&Expression::member(
+            arg1(),
+            "tag"
+        )));
+        assert!(Codegen::callee_is_require_loader(&Expression::member(
+            arg1(),
+            "importAll"
+        )));
     }
 
     // Only `globalThis.X` bound as `X` is redundant: a name taken off a
