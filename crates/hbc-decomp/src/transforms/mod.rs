@@ -53,17 +53,18 @@ pub use generator::{
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};
 pub use inline::{
-    cleanup_noise, eliminate_immutable_aliases, extra_writes_from_nested_bodies,
-    extra_writes_from_nested_bodies_of, extra_writes_from_nested_writes_of, fold_array_literals,
-    fold_object_literals, inline_expressions, inline_named_variables,
-    inline_named_variables_keeping, insert_declarations, insert_declarations_with_extra_writes,
-    insert_declarations_with_outer, insert_declarations_with_slots, make_sanitized_names_distinct,
-    name_private_method_callees, rename_reserved_words, separate_slots_from_reused_locals,
-    simplify_arguments_copy, strip_hermes_this, written_first_vars, NestedWrites,
+    assigned_only_in_loops, cleanup_noise, eliminate_immutable_aliases,
+    extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
+    extra_writes_from_nested_writes_of, fold_array_literals, fold_object_literals,
+    inline_expressions, inline_named_variables, inline_named_variables_keeping,
+    insert_declarations, insert_declarations_with_extra_writes, insert_declarations_with_outer,
+    insert_declarations_with_slots, make_sanitized_names_distinct, name_private_method_callees,
+    rename_reserved_words, separate_slots_from_reused_locals, simplify_arguments_copy,
+    strip_hermes_this, written_first_vars, NestedWrites,
 };
 pub use inline::{
-    names_used_by_descendants, names_used_by_descendants_in, outer_names_used_by_descendants,
-    renamed_reserved,
+    names_used_by_descendants, names_used_by_descendants_in, one_slot_names,
+    outer_names_used_by_descendants, renamed_reserved,
 };
 pub use inline::{
     note_class_method_stores, separate_own_slots_from_captures, separate_same_spelled_slot_stores,

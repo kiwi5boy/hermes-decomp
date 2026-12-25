@@ -128,7 +128,7 @@ fn keep_shared_creation_slots(
 
 // Each name `body` uses, with the slot it stands for there: `None` when some
 // reference is a register's or two references are two slots'.
-fn one_slot_names(body: &[Statement]) -> HashMap<String, Option<SlotRef>> {
+pub fn one_slot_names(body: &[Statement]) -> HashMap<String, Option<SlotRef>> {
     let mut out: HashMap<String, Option<SlotRef>> = HashMap::new();
     for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
         out.entry(name.to_string())

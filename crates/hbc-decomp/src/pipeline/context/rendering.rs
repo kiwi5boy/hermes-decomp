@@ -1150,36 +1150,28 @@ impl PipelineContext {
         // (it has none, or a generator body's wrapper holds it): no other
         // function's scope binds those slots.
         let blocks = self.blocks_above(func_id, scopes);
-        let mut of_blocks: HashSet<String> = HashSet::new();
+        let mut of_blocks: HashMap<String, crate::ir::SlotRef> = HashMap::new();
         if !blocks.is_empty() {
-            // Two slots of one name have a binding each, whichever of the
-            // function's scopes they are on: a single `let` above them would
-            // give the closures of one block the other's value.
-            let mut slots: HashMap<&str, HashSet<crate::ir::SlotRef>> = HashMap::new();
-            for (n, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
-                slots.entry(n).or_default().extend(slot);
-            }
-            let mut times: HashMap<String, usize> = HashMap::new();
-            for &block in &blocks {
-                for n in self.slot_names_of(block) {
-                    *times.entry(n).or_default() += 1;
-                }
-            }
+            // Only a name that is one slot here, and not one stored in loops
+            // alone: such a block has a fresh environment each time round, and
+            // a `let` above the loop would share one between its closures.
+            let in_loops = transforms::assigned_only_in_loops(stmts);
             of_blocks.extend(
-                times
+                transforms::one_slot_names(stmts)
                     .into_iter()
-                    .filter(|(n, k)| {
-                        *k == 1
-                            && slots.get(n.as_str()).is_some_and(|s| s.len() <= 1)
+                    .filter_map(|(n, slot)| Some((n, slot?)))
+                    .filter(|(n, slot)| {
+                        blocks.contains(&slot.owner)
                             && !outer.contains(n)
-                    })
-                    .map(|(n, _)| n),
+                            && !in_loops.contains(n)
+                            && crate::util::is_valid_identifier(n)
+                    }),
             );
         }
-        // A block's reads count for a block's name only: one the function has
-        // a slot of too is not bound above the blocks because they read theirs.
-        let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &blocks, &of_blocks);
-        own_used.extend(of_blocks.iter().cloned());
+        // A closure's read counts for the slot it reads, not for any of its
+        // name: two blocks with a slot of one name have a binding each.
+        let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &of_blocks);
+        own_used.extend(of_blocks.into_keys());
         transforms::insert_declarations_with_slots(
             stmts, params, &extra, &outer, &own_slots, &own_used, &read_by,
         );
@@ -1465,15 +1457,13 @@ impl PipelineContext {
     }
 
     // For each closure `stmts` create, the slots of `func_id` among `names`,
-    // and of `blocks` among `of_blocks`, that it or a function below it reads,
-    // by stamp.
+    // and those of `of_blocks`, that it or a function below it reads, by stamp.
     fn own_slots_read_below(
         &self,
         func_id: u32,
         stmts: &[Statement],
         names: &HashSet<String>,
-        blocks: &HashSet<u32>,
-        of_blocks: &HashSet<String>,
+        of_blocks: &HashMap<String, crate::ir::SlotRef>,
     ) -> HashMap<u32, HashSet<String>> {
         let mut out = HashMap::new();
         if names.is_empty() && of_blocks.is_empty() {
@@ -1499,7 +1489,7 @@ impl PipelineContext {
                             if s.owner == func_id {
                                 names.contains(name)
                             } else {
-                                blocks.contains(&s.owner) && of_blocks.contains(name)
+                                of_blocks.get(name) == Some(&s)
                             }
                         });
                         if ours {
@@ -1519,7 +1509,7 @@ impl PipelineContext {
                 }
             }
             if let Some(names_here) = shared.get(&id) {
-                let known = |n: &&String| names.contains(*n) || of_blocks.contains(*n);
+                let known = |n: &&String| names.contains(*n) || of_blocks.contains_key(*n);
                 read.extend(names_here.iter().filter(known).cloned());
             }
             if !read.is_empty() {
