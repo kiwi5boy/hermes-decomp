@@ -1,0 +1,9 @@
+hash true false 1
+locked false true 1
+unset true false true
+name false true
+branch kept 2 gone z
+order 1,true,,false 2,false,2,true
+count 12
+caught caught true caught false true
+unread 1
