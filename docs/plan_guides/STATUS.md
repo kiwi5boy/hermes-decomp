@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `c61a821` (labelled blocks merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `54e3752` (first two fixes from the package comparison merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/rest-identity` | The wrong-variable check can't tell which variable an object rest pattern writes | started |
+| `wip/dropped-objects` | Code the output lost, found by comparing with npm source: nested objects of functions, async closures numbered 65,536 and up, async functions that never await, exports sharing a function's name | five-bundle run, two raised rows to decide (Equinox 3884 `obj4`, CoachRX 233 4991 `closure_1_5`), full gate |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -30,13 +30,15 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
-- **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
-  change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
-  apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
-  (1) how many of the 8,299 modules can be given a package with confidence from the list, its
-  order and the dependency arrays, checked on a read sample; (2) how many of those modules can
-  then be recognised in CoachRX 2.1.233, whose own `modules.json` is empty. Then decide whether
-  to build it.
+- **Checking the output against published packages** (requested 2026-12-25, ahead of the rest of
+  B3). Equinox's `assets/modules.json` lists 282 npm packages with versions; all were downloaded
+  to read, never installed or run. At `54e3752`, 235 of them have a file that clearly matches a
+  module. Beside it, a check that needs no packages: every name and string a module's bytecode
+  uses that its printed module holds nowhere. Both are scripts outside the repo so far. To do:
+  move the bytecode check into `scripts/measure`, run it on the other four bundles, and read
+  what is left on Equinox.
+- **Package names for modules:** measured 2026-12-25, not worth building offline. The list and its
+  order place 129 of 282 packages, and about half of 44 sampled labels were wrong.
 
 ## Gate state
 
@@ -162,6 +164,12 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 | Unmodeled regions P1b, P4, P6 | [01_read/unmodeled_regions/PLAN.md](01_read/unmodeled_regions/PLAN.md) | open; P1b waits on the closure model |
 
 ## Done, most recent first
+
+- **Two silent errors found against npm source** (`54e3752`): a method call on a second parameter
+  no longer prints as `require("…")`, and `Foo.prototype = { … }` keeps its plain values when it
+  becomes a class. No row changed on any bundle.
+- **Object rest and the wrong-variable check:** measured on all five bundles, the gap hides
+  nothing; no change made.
 
 One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
