@@ -211,6 +211,19 @@ pub fn body_hole(id: u32) -> String {
     format!("{{ {BODY_HOLE}: F{id} */ }}")
 }
 
+// A labelled block, which the IR spells as a loop that runs once
+// (`analysis/structure/labels.rs`).
+fn labelled_block(stmt: &Statement) -> Option<&[Statement]> {
+    use crate::ir::{Constant, Expression, Value};
+    match stmt {
+        Statement::DoWhile {
+            body,
+            condition: Expression::Value(Value::Constant(Constant::Bool(false))),
+        } => Some(body),
+        _ => None,
+    }
+}
+
 // `label0:` as the structure recovery spells a loop label, and nothing else.
 pub(crate) fn loop_label(text: &str) -> Option<&str> {
     let name = text.strip_suffix(':')?;
@@ -436,7 +449,22 @@ impl Codegen {
                 ) {
                     // A label no `break`/`continue` names is noise: 5 654 of
                     // them for 14 labelled jumps on the reference bundle.
-                    if stmt_jumps_to_label(stmt, &label) {
+                    let named = stmt_jumps_to_label(stmt, &label);
+                    if let Some(body) = labelled_block(stmt) {
+                        let indent = self.current_indent();
+                        let label = if named {
+                            format!("{label}: ")
+                        } else {
+                            String::new()
+                        };
+                        output.push_str(&format!("{indent}{label}{{\n"));
+                        self.indent_level += 1;
+                        output.push_str(&self.generate_statements(body));
+                        self.indent_level -= 1;
+                        output.push_str(&format!("{indent}}}\n"));
+                        continue;
+                    }
+                    if named {
                         output.push_str(&format!("{}{label}:\n", self.current_indent()));
                     }
                 } else {

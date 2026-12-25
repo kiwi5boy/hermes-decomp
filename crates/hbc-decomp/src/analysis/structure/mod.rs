@@ -1,5 +1,6 @@
 mod conversion;
 mod exceptions;
+mod labels;
 mod loops;
 mod recovery;
 
@@ -12,17 +13,6 @@ thread_local! {
     static PROBING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     // Paths a counted probe found no form for (`probe_losses`).
     static LOSSES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
-    // The blocks reported lost while the function now structured was, for the
-    // check at its end (`structure_loss` trace) of which are printed nowhere.
-    static LOST: std::cell::RefCell<Vec<(BlockId, String)>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-pub(crate) fn note_lost(b: BlockId, why: String) {
-    LOST.with(|l| l.borrow_mut().push((b, why)));
-}
-
-pub(crate) fn take_lost() -> Vec<(BlockId, String)> {
-    LOST.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
 impl Structure {
@@ -147,6 +137,23 @@ pub(crate) struct RecoveryCtx<'a> {
     // is the first one not open yet.
     pub open_tries: HashSet<BlockId>,
     pub raw_machine: bool,
+    // Dominating block -> the endings printed after a labelled block around it,
+    // outermost first (`labels.rs`).
+    pub label_at: BTreeMap<BlockId, Vec<BlockId>>,
+    // The endings whose labelled block is open, with its place on the loop stack.
+    pub labels: Vec<(BlockId, usize)>,
+    // The jumps printed as nothing.
+    pub lost: Vec<LostWay>,
+}
+
+// A jump to `block` that had no structured form.
+#[derive(Debug, Clone)]
+pub(crate) struct LostWay {
+    pub block: BlockId,
+    // The block does something, and no fence stands for it.
+    pub code: bool,
+    pub why: String,
+    pub emitted: bool,
 }
 
 #[derive(Debug, Clone)]
