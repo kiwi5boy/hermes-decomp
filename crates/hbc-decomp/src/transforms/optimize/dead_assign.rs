@@ -134,6 +134,20 @@ fn which(v: &crate::ir::Var) -> Which {
     (id, name)
 }
 
+// Whether two stores write one variable. Two that only share a name print over
+// each other whatever is kept, so the first is not kept for its readers.
+fn same_variable(a: &Statement, b: &Statement) -> bool {
+    let of = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => Some(which(v)),
+        Statement::Let { name, .. } => Some(which(name)),
+        _ => None,
+    };
+    of(a) == of(b)
+}
+
 fn is_undefined(e: &Expression) -> bool {
     matches!(
         e,
@@ -174,7 +188,7 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
         if let Statement::Assign { target, value } = stmt {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
                 let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n))
-                    && !matches!(target, AssignTarget::Binding(Binding::Variable(v)) if v.is_register_only());
+                    && same_variable(stmt, &stmts[end]);
                 let held = is_undefined(value)
                     && matches!(target, AssignTarget::Binding(Binding::Variable(v)) if cx.unset.contains(&which(v)));
                 let seen = !held && (captured || thrown.reads(&key));
@@ -662,9 +676,9 @@ mod tests {
         }
     }
 
-    // The same name on a register: `show` reads the slot, another variable.
+    // The same name on two variables: they print over each other either way.
     #[test]
-    fn a_register_named_like_a_captured_slot_is_not_captured() {
+    fn a_store_overwritten_by_another_variable_of_its_name_is_not_kept() {
         let mut first = crate::ir::Var::from("done");
         first.local = Some(crate::ir::LocalRef {
             function: 1,

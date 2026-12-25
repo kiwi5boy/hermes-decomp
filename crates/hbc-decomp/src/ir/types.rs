@@ -221,13 +221,6 @@ pub enum Identity {
 }
 
 impl Var {
-    // A register no slot was merged with: `cleanup_noise` stamps a local the
-    // body writes as the slot when it drops `slot = local`. No closure reads a
-    // register, so one that uses the name reads another variable.
-    pub fn is_register_only(&self) -> bool {
-        self.slot.is_none() && self.local.is_some_and(|l| !l.is_made())
-    }
-
     // A variable known by its name alone, counted by the identity guard
     // (IDENTITY_PLAN.md A3.0).
     #[track_caller]
