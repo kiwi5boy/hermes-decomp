@@ -76,7 +76,7 @@ pub use objects::{
     fold_slot_index_fills, fold_slot_index_fills_nested, sink_literals_to_fills,
     transform_object_literals,
 };
-mod collapse_registry;
+pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
