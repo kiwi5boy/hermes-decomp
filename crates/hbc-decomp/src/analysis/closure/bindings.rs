@@ -33,6 +33,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod flow;
 
+use crate::analysis::structure::labels::labelled_block;
 use flow::Ev;
 
 pub const TARGET: &str = "bindcheck";
@@ -1128,6 +1129,14 @@ fn let_prints(name: &Var, value: &Expression) -> bool {
     !crate::transforms::Codegen::is_global_alias_def(&printed, value)
 }
 
+// The N of `labelN`.
+fn label_number(label: &str) -> u32 {
+    label
+        .strip_prefix("label")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(u32::MAX)
+}
+
 impl<'a> Visitor<'a> for Walk<'a, '_> {
     fn visit_statement(&mut self, s: &'a Statement) {
         match s {
@@ -1179,6 +1188,14 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 self.visit_expression(condition);
                 self.block(body);
                 self.tape.push(Ev::EndLoop { once: false });
+            }
+            Statement::DoWhile { .. } if labelled_block(s).is_some() => {
+                let Some((label, body)) = labelled_block(s) else {
+                    return;
+                };
+                self.tape.push(Ev::Block(label_number(label)));
+                self.block(body);
+                self.tape.push(Ev::EndBlock);
             }
             // The condition is outside the body's block.
             Statement::DoWhile { body, condition } => {
@@ -1274,10 +1291,12 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 self.visit_expression(e);
                 self.tape.push(Ev::Leave);
             }
-            Statement::Break(label) => self.tape.push(Ev::Break(label.is_some())),
+            Statement::Break(label) => self
+                .tape
+                .push(Ev::Break(label.as_deref().map(label_number))),
             Statement::Continue(label) => self.tape.push(Ev::Continue(label.is_some())),
             // Switch bodies spell a break so.
-            Statement::Comment(c) if c == "break" => self.tape.push(Ev::Break(false)),
+            Statement::Comment(c) if c == "break" => self.tape.push(Ev::Break(None)),
             Statement::Class {
                 name,
                 super_class,

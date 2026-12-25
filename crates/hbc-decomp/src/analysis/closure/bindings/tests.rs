@@ -219,6 +219,42 @@ fn two_locals_of_one_spelling_in_one_scope() {
     assert_eq!(found, row("x", "local<-local"));
 }
 
+// A labelled block runs once, unlike the loop it is stored as, and a `break` to it
+// takes what the place holds to the end of the block.
+#[test]
+fn a_labelled_block_is_no_loop() {
+    let (a, b) = (reg("x", 1), reg("x", 2));
+    let block = |body| Statement::DoWhile {
+        body,
+        condition: Expression::unary(
+            crate::ir::UnaryOp::Not,
+            Expression::Value(Value::Constant(Constant::String("label0".into()))),
+        ),
+    };
+    let found = rows(Case {
+        body: vec![
+            declare(&a, num(1)),
+            block(vec![call(&a), set(&b, num(2)), call(&b)]),
+        ],
+        ..Case::default()
+    });
+    assert!(found.is_empty(), "{found:?}");
+    let leave = |v: &Var| Statement::If {
+        condition: num(1),
+        then_body: vec![set(v, num(2)), Statement::Break(Some("label0".into()))],
+        else_body: vec![],
+    };
+    let found = rows(Case {
+        body: vec![
+            declare(&a, num(1)),
+            block(vec![leave(&b), call(&a)]),
+            call(&a),
+        ],
+        ..Case::default()
+    });
+    assert_eq!(found, row("x", "local<-local"));
+}
+
 // Two parameters named alike: the second prints as `x2` in the signature and as
 // `x` in the body.
 #[test]

@@ -13,6 +13,7 @@
 // entry to each statement, which is the form a client querying a program point
 // needs.
 
+use super::structure::labels::labelled_block;
 use crate::ir::Statement;
 
 // Bound on how many times a loop body is re-entered before the engine accepts the
@@ -73,10 +74,13 @@ impl<F: Fact> State<F> {
 
 type Observer<'o, F> = dyn FnMut(&Statement, &F) + 'o;
 
+// The labelled blocks open here, each with what its `break`s have carried out.
+type Exits<F> = Vec<(String, Option<State<F>>)>;
+
 // The fact holding after `body` has run, starting from `entry`.
 pub fn solve<A: Analysis>(analysis: &A, body: &[Statement], entry: A::Fact) -> A::Fact {
     let mut state = State::live(entry);
-    run_body(analysis, body, &mut state, &mut None);
+    run_body(analysis, body, &mut state, &mut None, &mut Vec::new());
     state.fact
 }
 
@@ -92,7 +96,7 @@ pub fn solve_observed<A: Analysis>(
 ) -> A::Fact {
     let mut state = State::live(entry);
     let mut obs: Option<&mut Observer<'_, A::Fact>> = Some(observe);
-    run_body(analysis, body, &mut state, &mut obs);
+    run_body(analysis, body, &mut state, &mut obs, &mut Vec::new());
     state.fact
 }
 
@@ -101,13 +105,14 @@ fn run_body<A: Analysis>(
     body: &[Statement],
     state: &mut State<A::Fact>,
     observe: &mut Option<&mut Observer<'_, A::Fact>>,
+    exits: &mut Exits<A::Fact>,
 ) {
     for stmt in body {
         if let Some(f) = observe.as_mut() {
             f(stmt, &state.fact);
         }
         if state.live {
-            run_stmt(analysis, stmt, state, observe);
+            run_stmt(analysis, stmt, state, observe, exits);
         } else {
             // The walk carries on so the statement and everything nested in it are
             // still reported, and the fact is put back so nothing unreachable can
@@ -115,7 +120,7 @@ fn run_body<A: Analysis>(
             // binary contains: a call sitting in dead code still names its
             // arguments, and a client harvesting evidence has to be shown it.
             let frozen = state.fact.clone();
-            run_stmt(analysis, stmt, state, observe);
+            run_stmt(analysis, stmt, state, observe, exits);
             state.fact = frozen;
             state.live = false;
         }
@@ -128,12 +133,13 @@ fn settle_loop<A: Analysis>(
     analysis: &A,
     parts: &[&[Statement]],
     entry: &State<A::Fact>,
+    exits: &mut Exits<A::Fact>,
 ) -> State<A::Fact> {
     let mut head = entry.clone();
     for _ in 0..MAX_LOOP_ITERATIONS {
         let mut walked = head.clone();
         for part in parts {
-            run_body(analysis, part, &mut walked, &mut None);
+            run_body(analysis, part, &mut walked, &mut None, exits);
         }
         if !head.join(&walked) {
             break;
@@ -147,6 +153,7 @@ fn run_stmt<A: Analysis>(
     stmt: &Statement,
     state: &mut State<A::Fact>,
     observe: &mut Option<&mut Observer<'_, A::Fact>>,
+    exits: &mut Exits<A::Fact>,
 ) {
     match stmt {
         Statement::If {
@@ -155,31 +162,45 @@ fn run_stmt<A: Analysis>(
             ..
         } => {
             let mut then_state = state.clone();
-            run_body(analysis, then_body, &mut then_state, observe);
+            run_body(analysis, then_body, &mut then_state, observe, exits);
             let mut else_state = state.clone();
-            run_body(analysis, else_body, &mut else_state, observe);
+            run_body(analysis, else_body, &mut else_state, observe, exits);
             then_state.join(&else_state);
             *state = then_state;
         }
 
         Statement::Block(inner) => {
-            run_body(analysis, inner, state, observe);
+            run_body(analysis, inner, state, observe, exits);
         }
 
         // A `while` may run its body zero times, so what holds after it is the
         // settled head: the entry fact joined with every iteration's output.
         Statement::While { body, .. } => {
-            let settled = settle_loop(analysis, &[body], state);
+            let settled = settle_loop(analysis, &[body], state, exits);
             let mut walked = settled.clone();
-            run_body(analysis, body, &mut walked, observe);
+            run_body(analysis, body, &mut walked, observe, exits);
             *state = settled;
+        }
+
+        // A labelled block runs once: what holds after it is its end joined with
+        // every `break` to its label. Settled like a loop, each block nested in
+        // another would multiply the walks.
+        Statement::DoWhile { .. } if labelled_block(stmt).is_some() => {
+            let Some((label, body)) = labelled_block(stmt) else {
+                return;
+            };
+            exits.push((label.to_string(), None));
+            run_body(analysis, body, state, observe, exits);
+            if let Some((_, Some(left))) = exits.pop() {
+                state.join(&left);
+            }
         }
 
         // A `do` body always runs, so what holds after it is the body's output.
         Statement::DoWhile { body, .. } => {
-            let settled = settle_loop(analysis, &[body], state);
+            let settled = settle_loop(analysis, &[body], state, exits);
             let mut walked = settled;
-            run_body(analysis, body, &mut walked, observe);
+            run_body(analysis, body, &mut walked, observe, exits);
             walked.live = walked.live || state.live;
             *state = walked;
         }
@@ -191,21 +212,21 @@ fn run_stmt<A: Analysis>(
                 if let Some(f) = observe.as_mut() {
                     f(init, &state.fact);
                 }
-                run_stmt(analysis, init, state, observe);
+                run_stmt(analysis, init, state, observe, exits);
             }
             let update_slice: Vec<Statement> = update
                 .as_ref()
                 .map(|u| vec![(**u).clone()])
                 .unwrap_or_default();
-            let settled = settle_loop(analysis, &[body, &update_slice], state);
+            let settled = settle_loop(analysis, &[body, &update_slice], state, exits);
             let mut walked = settled.clone();
-            run_body(analysis, body, &mut walked, observe);
+            run_body(analysis, body, &mut walked, observe, exits);
             if let Some(update) = update {
                 if walked.live {
                     if let Some(f) = observe.as_mut() {
                         f(update, &walked.fact);
                     }
-                    run_stmt(analysis, update, &mut walked, observe);
+                    run_stmt(analysis, update, &mut walked, observe, exits);
                 }
             }
             *state = settled;
@@ -214,9 +235,9 @@ fn run_stmt<A: Analysis>(
         Statement::ForOf { variable, body, .. } | Statement::ForIn { variable, body, .. } => {
             let mut head = state.clone();
             analysis.declare(variable, &mut head.fact);
-            let settled = settle_loop(analysis, &[body], &head);
+            let settled = settle_loop(analysis, &[body], &head, exits);
             let mut walked = settled.clone();
-            run_body(analysis, body, &mut walked, observe);
+            run_body(analysis, body, &mut walked, observe, exits);
             // The iterable may be empty, so the loop variable is not guaranteed to
             // be observable after the loop, but it is bound by the head either way.
             *state = settled;
@@ -230,39 +251,39 @@ fn run_stmt<A: Analysis>(
                 fact: before.fact.clone(),
                 live: false,
             };
-            let mut exits: Option<State<A::Fact>> = None;
+            let mut after: Option<State<A::Fact>> = None;
             for (_, case_body) in cases {
                 let mut case_state = before.clone();
                 case_state.join(&fallthrough);
-                run_body(analysis, case_body, &mut case_state, observe);
-                match exits.as_mut() {
+                run_body(analysis, case_body, &mut case_state, observe, exits);
+                match after.as_mut() {
                     Some(acc) => {
                         acc.join(&case_state);
                     }
-                    None => exits = Some(case_state.clone()),
+                    None => after = Some(case_state.clone()),
                 }
                 fallthrough = case_state;
             }
             if let Some(default_body) = default {
                 let mut default_state = before.clone();
                 default_state.join(&fallthrough);
-                run_body(analysis, default_body, &mut default_state, observe);
-                match exits.as_mut() {
+                run_body(analysis, default_body, &mut default_state, observe, exits);
+                match after.as_mut() {
                     Some(acc) => {
                         acc.join(&default_state);
                     }
-                    None => exits = Some(default_state),
+                    None => after = Some(default_state),
                 }
             } else {
                 // With no default the discriminant may match nothing at all.
-                match exits.as_mut() {
+                match after.as_mut() {
                     Some(acc) => {
                         acc.join(&before);
                     }
-                    None => exits = Some(before.clone()),
+                    None => after = Some(before.clone()),
                 }
             }
-            if let Some(exit) = exits {
+            if let Some(exit) = after {
                 *state = exit;
             }
         }
@@ -275,7 +296,7 @@ fn run_stmt<A: Analysis>(
         } => {
             let before = state.clone();
             let mut try_state = before.clone();
-            run_body(analysis, try_body, &mut try_state, observe);
+            run_body(analysis, try_body, &mut try_state, observe, exits);
 
             // The throw can happen anywhere in the try, so the catch is reachable
             // from every point inside it. Joining the state before the try with the
@@ -285,11 +306,11 @@ fn run_stmt<A: Analysis>(
             if let Some(name) = catch_param {
                 analysis.declare(name, &mut catch_state.fact);
             }
-            run_body(analysis, catch_body, &mut catch_state, observe);
+            run_body(analysis, catch_body, &mut catch_state, observe, exits);
 
             let mut after = try_state;
             after.join(&catch_state);
-            run_body(analysis, finally_body, &mut after, observe);
+            run_body(analysis, finally_body, &mut after, observe, exits);
             *state = after;
         }
 
@@ -305,7 +326,20 @@ fn run_stmt<A: Analysis>(
             state.live = false;
         }
 
-        Statement::Break(_) | Statement::Continue(_) => {
+        Statement::Break(Some(label)) => {
+            let open = exits.iter_mut().rev().find(|(l, _)| l == label);
+            if let (true, Some((_, left))) = (state.live, open) {
+                match left {
+                    Some(left) => {
+                        left.join(state);
+                    }
+                    None => *left = Some(state.clone()),
+                }
+            }
+            state.live = false;
+        }
+
+        Statement::Break(None) | Statement::Continue(_) => {
             state.live = false;
         }
 
