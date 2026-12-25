@@ -469,7 +469,8 @@ pub fn analyze_module(
 
     let func_name_index = build_function_name_index(file);
 
-    let global_analysis = crate::analysis::run_ipa(&all_ir, &registry, &func_name_index);
+    let mut global_analysis = crate::analysis::run_ipa(&all_ir, &registry, &func_name_index);
+    global_analysis.name_by_builtins();
 
     Ok(global_analysis)
 }

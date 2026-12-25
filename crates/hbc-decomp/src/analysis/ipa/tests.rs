@@ -56,7 +56,8 @@ fn names_of(functions: Vec<(&str, Vec<Statement>)>) -> Vec<Vec<Option<String>>> 
         index.insert(name.to_string(), vec![id as u32]);
         bodies.insert(id as u32, body);
     }
-    let analysis = run_ipa(&bodies, &MetroRegistry::new(), &index);
+    let mut analysis = run_ipa(&bodies, &MetroRegistry::new(), &index);
+    analysis.name_by_builtins();
     (0..count)
         .map(|id| analysis.param_names.get(&id).cloned().unwrap_or_default())
         .collect()
@@ -223,4 +224,65 @@ fn one_callers_word_goes_up_where_the_called_name_has_it() {
     );
     assert_eq!(caller_of("getRootSpan", "rootSpan"), None);
     assert_eq!(caller_of("useQueryClient", "options"), None);
+}
+
+// `Object.keys(o).forEach((p) => Object.defineProperty(exports, p, ...))`: the
+// builtin says more than the callback's role, and less than any other name.
+#[test]
+fn a_builtin_names_what_nothing_else_does() {
+    let builtin = |path: &[&str], args: Vec<Expression>| {
+        let callee = path.iter().fold(Expression::Value(Value::Global), |e, n| {
+            Expression::member(e, n)
+        });
+        let mut arguments = vec![Expression::Value(Value::Constant(Constant::Undefined))];
+        arguments.extend(args);
+        Statement::Expr(Expression::Call {
+            callee: Box::new(callee),
+            arguments,
+        })
+    };
+    let timer = || builtin(&["setTimeout"], vec![param(0), param(1)]);
+    let later = |body: Vec<Statement>| names_of(vec![("later", body)]).remove(0);
+    let some = |n: &str| Some(n.to_string());
+    assert_eq!(later(vec![timer()]), [some("callback"), some("delay")]);
+    // Another name stays.
+    assert_eq!(
+        later(vec![timer(), keyed("onClose", param(0))]),
+        [some("onClose"), some("delay")]
+    );
+    // Two builtins that differ.
+    assert_eq!(
+        later(vec![timer(), builtin(&["JSON", "parse"], vec![param(0)])]),
+        [None, some("delay")]
+    );
+    // The function reads a global of the name.
+    let read = Expression::member(Expression::Value(Value::Global), "delay");
+    let names = later(vec![timer(), Statement::Expr(read)]);
+    assert_eq!(names.get(1).cloned().flatten(), None);
+
+    let f = Expression::Function {
+        id: crate::ir::FunctionId(1),
+        name: None,
+        is_async: false,
+        is_generator: false,
+        is_arrow: true,
+        env: None,
+    };
+    let names = names_of(vec![
+        (
+            "caller",
+            vec![Statement::Expr(Expression::Call {
+                callee: Box::new(member(var("keys"), "forEach")),
+                arguments: vec![var("keys"), f],
+            })],
+        ),
+        (
+            "",
+            vec![builtin(
+                &["Object", "defineProperty"],
+                vec![var("exports"), param(0)],
+            )],
+        ),
+    ]);
+    assert_eq!(first(&names[1]), Some("key"));
 }

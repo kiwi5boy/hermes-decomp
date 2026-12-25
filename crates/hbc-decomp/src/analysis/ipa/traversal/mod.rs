@@ -9,8 +9,7 @@ use crate::analysis::dataflow::reaching_bindings::{Defs, Reach, ReachingDefiniti
 use crate::analysis::metro::registry::MetroRegistry;
 use crate::ir::extract_function_id;
 use crate::ir::{target_to_key, Expression, PropertyKey, Statement, Value};
-use std::collections::BTreeMap;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod visitor;
 
@@ -43,6 +42,30 @@ pub struct CollectContext<'a> {
     pub param_links: &'a mut Vec<super::structs::ParamLink>,
     pub metro_registry: &'a MetroRegistry,
     pub func_name_index: &'a FunctionNameIndex,
+    pub builtins: &'a mut BuiltinUse,
+}
+
+/// What the bodies say of the global object.
+#[derive(Default)]
+pub struct BuiltinUse {
+    /// The documented names of the builtins a parameter is passed to
+    /// (`builtin_signatures`).
+    pub params: BTreeMap<(u32, u32), BTreeSet<&'static str>>,
+    /// Every global read anywhere, which no such name may hide.
+    pub globals: HashSet<String>,
+}
+
+impl BuiltinUse {
+    /// One name per parameter: none where two builtins differ, nor one that
+    /// would hide a global.
+    pub fn names(&self) -> BTreeMap<(u32, u32), &'static str> {
+        let usable = |n: &&'static str| !self.globals.contains(*n);
+        self.params
+            .iter()
+            .filter(|(at, names)| names.len() == 1 && (at.1 as usize) < super::MAX_PARAM_SLOTS)
+            .filter_map(|(&at, names)| Some((at, *names.first().filter(|n| usable(n))?)))
+            .collect()
+    }
 }
 
 pub fn collect_info(caller_id: u32, stmts: &[Statement], ctx: &mut CollectContext<'_>) {
