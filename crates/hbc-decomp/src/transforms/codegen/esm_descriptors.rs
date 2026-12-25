@@ -274,6 +274,39 @@ impl Codegen {
         let _import_var = import_var?;
         let module_name = module_name?;
 
+        // `export *` stands for the whole module, so nothing else may be in it: a
+        // module that also exports a function, or calls one, lost that.
+        let is_load = |value: &Expression| {
+            self.resolve_require_module(value).is_some()
+                || matches!(value, Expression::Call { arguments, .. }
+                    if Self::effective_args(arguments)
+                        .iter()
+                        .any(|a| self.resolve_require_module(a).is_some()))
+        };
+        let mut loads = 0;
+        for stmt in &meaningful {
+            let value = match stmt {
+                Statement::Let { value, .. }
+                | Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    value,
+                }
+                | Statement::Expr(value) => value,
+                _ => return None,
+            };
+            if is_load(value) {
+                loads += 1;
+            } else if !(self.is_object_keys_call(value)
+                || (self.is_foreach_call(value) && self.copies_to_exports(value))
+                || matches!(value, Expression::Value(Value::Binding(_))))
+            {
+                return None;
+            }
+        }
+        if loads != 1 {
+            return None;
+        }
+
         // Check that there's an Object.keys assignment AND a forEach call
         let has_object_keys = meaningful.iter().any(|s| {
             let expr = match s {
@@ -300,6 +333,23 @@ impl Codegen {
         }
 
         None
+    }
+
+    // Whether the callback of a `keys.forEach(callback)` is the one Babel writes for
+    // `export * from`: it leaves the key `"default"` out. Any other loop over a
+    // module's keys is the module's own code (color-convert builds its table so).
+    pub(super) fn copies_to_exports(&self, foreach: &crate::ir::Expression) -> bool {
+        use crate::ir::Expression;
+        let Expression::Call { arguments, .. } = foreach else {
+            return false;
+        };
+        arguments.iter().all(|a| match a {
+            Expression::Function { id, .. } => self
+                .inline_bodies
+                .get(&id.0)
+                .is_none_or(|text| text.contains("\"default\"")),
+            _ => true,
+        })
     }
 
     // Check if an expression is Object.keys(X) or X.keys(X)

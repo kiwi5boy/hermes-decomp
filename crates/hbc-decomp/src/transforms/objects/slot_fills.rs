@@ -202,7 +202,7 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                     continue;
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
-                    if let Some(slot) = properties.iter().position(|p| prop_key_is(&p.key, &prop)) {
+                    if let Some(slot) = properties.iter().position(|p| p.key.is_named(&prop)) {
                         if is_placeholder(&properties[slot].value) {
                             properties[slot].value = val;
                             consumed[j] = true;
@@ -263,10 +263,6 @@ fn named_member_fill(stmt: &Statement, obj: &ObjRef) -> Option<(String, Expressi
         return None;
     }
     Some((property.clone(), value.clone()))
-}
-
-fn prop_key_is(key: &crate::ir::PropertyKey, name: &str) -> bool {
-    matches!(key, crate::ir::PropertyKey::Ident(s) | crate::ir::PropertyKey::String(s) if s == name)
 }
 
 fn rewrite_slot_index_names(statements: &mut [Statement]) {

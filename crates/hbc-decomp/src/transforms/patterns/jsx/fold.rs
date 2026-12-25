@@ -64,7 +64,12 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                         binding_value_mut(&mut out[o.at])
                     {
                         let later_is_jsx = matches!(value, Expression::Call { callee, .. } if super::is_jsx_call(callee));
-                        let already = properties.iter().any(|p| prop_key_eq(&p.key, &key));
+                        // From HBC 97 a literal is created whole, `{ style, children:
+                        // null }`, and its `null` is the place the child goes, not an
+                        // earlier value: kept, the icon in a button was gone.
+                        let already = properties
+                            .iter()
+                            .any(|p| prop_key_eq(&p.key, &key) && !is_null(&p.value));
                         if !(already && later_is_jsx) {
                             if let Some(existing) =
                                 properties.iter_mut().find(|p| prop_key_eq(&p.key, &key))
@@ -223,12 +228,16 @@ fn ident_key(target: &AssignTarget) -> Option<PropertyKey> {
     None
 }
 
+fn is_null(e: &Expression) -> bool {
+    matches!(
+        e,
+        Expression::Value(Value::Constant(crate::ir::Constant::Null))
+    )
+}
+
 fn prop_key_eq(a: &PropertyKey, b: &PropertyKey) -> bool {
-    match (a, b) {
-        (
-            PropertyKey::Ident(x) | PropertyKey::String(x),
-            PropertyKey::Ident(y) | PropertyKey::String(y),
-        ) => x == y,
+    match b {
+        PropertyKey::Ident(name) | PropertyKey::String(name) => a.is_named(name),
         _ => false,
     }
 }

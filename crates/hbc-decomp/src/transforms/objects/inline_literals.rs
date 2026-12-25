@@ -11,14 +11,10 @@ pub(super) fn inline_single_use_literals(statements: &mut Vec<Statement>) {
     // O(n^2) and pathological on very large functions.
     let mut def_count: HashMap<u32, usize> = HashMap::new();
     let mut use_count: HashMap<u32, usize> = HashMap::new();
+    // In every nested body too: `c = {}; if (s) { c = { status: s } } f(c)` passes
+    // the branch's object, and Sentry's `closeSession` passed `{}`.
+    super::count_register_assigns(statements, &mut def_count);
     for stmt in statements.iter() {
-        if let Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(r)),
-            ..
-        } = stmt
-        {
-            *def_count.entry(*r).or_insert(0) += 1;
-        }
         collect_value_reg_uses(stmt, &mut use_count);
     }
 

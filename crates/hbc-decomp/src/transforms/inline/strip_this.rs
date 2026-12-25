@@ -129,41 +129,46 @@ pub fn name_private_method_callees(
     use crate::ir::MutVisitor;
     let Some(ctx) = closure_ctx else { return };
     struct N<'c>(&'c crate::analysis::ClosureContext, u32);
+    impl N<'_> {
+        fn method(&self, v: &crate::ir::Var) -> Option<String> {
+            // The stamp where there is one; else what the bake recorded
+            // for the placeholder, or its spelling (`closure_1_27`).
+            let at = v.slot.map(|s| (s.owner, s.slot)).or_else(|| {
+                self.0.resolve_baked(self.1, &v.name).or_else(|| {
+                    let p = crate::ir::placeholder::parse(&v.name)?;
+                    if p.variant.is_some() {
+                        return None;
+                    }
+                    Some((self.0.slot_owner(self.1, p.level)?, p.slot))
+                })
+            });
+            let held = at.and_then(|at| {
+                self.0.private_methods.get(&at).cloned().or_else(|| {
+                    match self
+                        .0
+                        .function_closures
+                        .get(&at.0)
+                        .and_then(|info| info.slots.get(&at.1))
+                    {
+                        Some(ClosureSlotValue::Function { name: Some(n), .. })
+                            if n.starts_with('#') =>
+                        {
+                            Some(n.clone())
+                        }
+                        _ => None,
+                    }
+                })
+            });
+            held
+        }
+    }
     impl MutVisitor for N<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
             if let Expression::Call { callee, .. } = e {
                 if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) =
                     callee.as_mut()
                 {
-                    // The stamp where there is one; else what the bake recorded
-                    // for the placeholder, or its spelling (`closure_1_27`).
-                    let at = v.slot.map(|s| (s.owner, s.slot)).or_else(|| {
-                        self.0.resolve_baked(self.1, &v.name).or_else(|| {
-                            let p = crate::ir::placeholder::parse(&v.name)?;
-                            if p.variant.is_some() {
-                                return None;
-                            }
-                            Some((self.0.slot_owner(self.1, p.level)?, p.slot))
-                        })
-                    });
-                    let held = at.and_then(|at| {
-                        self.0.private_methods.get(&at).cloned().or_else(|| {
-                            match self
-                                .0
-                                .function_closures
-                                .get(&at.0)
-                                .and_then(|info| info.slots.get(&at.1))
-                            {
-                                Some(ClosureSlotValue::Function { name: Some(n), .. })
-                                    if n.starts_with('#') =>
-                                {
-                                    Some(n.clone())
-                                }
-                                _ => None,
-                            }
-                        })
-                    });
-                    if let Some(n) = held {
+                    if let Some(n) = self.method(v) {
                         if !v.name.starts_with('#') {
                             v.name = n;
                         }
@@ -174,8 +179,90 @@ pub fn name_private_method_callees(
         }
     }
     let mut n = N(ctx, function);
+    put_private_names_back(stmts, &|v| n.method(v).is_some());
     for s in stmts.iter_mut() {
         n.visit_statement(s);
+    }
+}
+
+// `tmp = #f; o[tmp]`: one register held the private name, or the slot of a private
+// method, for several uses. Neither is a value a local can hold in the source, and
+// neither changes: the name goes to every use, the method's slot to every call.
+fn put_private_names_back(stmts: &mut [Statement], is_method: &dyn Fn(&crate::ir::Var) -> bool) {
+    use crate::ir::{Binding, MutVisitor, Visitor};
+    use std::collections::HashMap;
+
+    #[derive(Default)]
+    struct Defs(HashMap<Binding, Vec<Option<Expression>>>);
+    impl<'a> Visitor<'a> for Defs {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(b),
+                    value,
+                } => self
+                    .0
+                    .entry(b.clone())
+                    .or_default()
+                    .push(Some(value.clone())),
+                Statement::Let { name, value, .. } => self
+                    .0
+                    .entry(Binding::Variable(name.clone()))
+                    .or_default()
+                    .push(Some(value.clone())),
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut defs = Defs::default();
+    for s in stmts.iter() {
+        defs.visit_statement(s);
+    }
+    let mut names = HashMap::new();
+    let mut methods = HashMap::new();
+    for (b, values) in defs.0 {
+        let [Some(value)] = values.as_slice() else {
+            continue;
+        };
+        // A slot's own store stays: other bodies read the slot.
+        if matches!(&b, Binding::Variable(v) if v.slot.is_some()) {
+            continue;
+        }
+        let Expression::Value(Value::Binding(Binding::Variable(v))) = value else {
+            continue;
+        };
+        if crate::ir::expr::display::private_field_name(value).is_some() {
+            names.insert(b, value.clone());
+        } else if is_method(v) {
+            methods.insert(b, value.clone());
+        }
+    }
+    if names.is_empty() && methods.is_empty() {
+        return;
+    }
+    struct Put(HashMap<Binding, Expression>, HashMap<Binding, Expression>);
+    impl MutVisitor for Put {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Call { callee, .. } = e {
+                if let Expression::Value(Value::Binding(b)) = callee.as_ref() {
+                    if let Some(method) = self.1.get(b) {
+                        **callee = method.clone();
+                    }
+                }
+            }
+            if let Expression::Value(Value::Binding(b)) = e {
+                if let Some(name) = self.0.get(b) {
+                    *e = name.clone();
+                    return;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut put = Put(names, methods);
+    for s in stmts.iter_mut() {
+        put.visit_statement(s);
     }
 }
 
@@ -737,6 +824,25 @@ mod tests {
         let (callee, args) = parts(&stmts[1]);
         assert_eq!(callee, member(var("m"), "call"));
         assert_eq!(args, vec![var("iter")]);
+    }
+
+    // `tmp = #retryer; self[tmp]; m = closure_1_15; m(self, a)`
+    #[test]
+    fn a_private_name_held_by_a_local_goes_to_its_uses() {
+        let read = |k: Expression| Expression::Member {
+            object: Box::new(var("self")),
+            property: PropertyKey::Computed(Box::new(k)),
+            optional: false,
+        };
+        let mut stmts = vec![
+            assign("tmp", var("#retryer")),
+            assign("a", read(var("tmp"))),
+            assign("m", var("closure_1_15")),
+            call(var("m"), vec![var("self"), var("a")]),
+        ];
+        put_private_names_back(&mut stmts, &|v| v.name == "closure_1_15");
+        assert_eq!(stmts[1], assign("a", read(var("#retryer"))));
+        assert_eq!(parts(&stmts[3]).0, var("closure_1_15"));
     }
 
     // `#updateTimers(self, a)`: a private method's closure, called with the

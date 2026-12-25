@@ -199,10 +199,11 @@ impl Codegen {
                 if i + 1 < statements.len() {
                     let next = &statements[i + 1];
                     let is_foreach = match next {
-                        Statement::Let { value, .. } => self.is_foreach_on_var(value, &target_var),
-                        Statement::Expr(value) => self.is_foreach_on_var(value, &target_var),
-                        Statement::Assign { value, .. } => {
+                        Statement::Let { value, .. }
+                        | Statement::Expr(value)
+                        | Statement::Assign { value, .. } => {
                             self.is_foreach_on_var(value, &target_var)
+                                && self.copies_to_exports(value)
                         }
                         _ => false,
                     };
@@ -284,6 +285,10 @@ impl Codegen {
         let mut exports = Vec::new();
 
         let mut skipped_helpers: Vec<(usize, String, String)> = Vec::new();
+        // Loads an `export *` took over: the statement, the name, its import line,
+        // and an alias line with its place in the body.
+        type Load = (usize, String, String, Option<(usize, String)>);
+        let mut reexported_loads: Vec<Load> = Vec::new();
         for (i, stmt) in statements.iter().enumerate() {
             // Skip statements consumed by re-export pattern
             if reexport_skip_stmts.contains(&i) {
@@ -292,6 +297,20 @@ impl Codegen {
                 for (idx, line) in &reexport_exports {
                     if *idx == i {
                         exports.push(line.clone());
+                    }
+                }
+                if let Some(name) = bound_name(stmt) {
+                    let at = body_stmts.len();
+                    match self.classify_esm_stmt_with_descriptors(stmt, &descriptor_vars, &rebound)
+                    {
+                        EsmClassification::Import(imp) => {
+                            reexported_loads.push((i, name.to_string(), imp, None));
+                        }
+                        EsmClassification::ImportAndBody(imp, line) => {
+                            let line = Some((at, line));
+                            reexported_loads.push((i, name.to_string(), imp, line));
+                        }
+                        _ => {}
                     }
                 }
                 continue;
@@ -326,6 +345,9 @@ impl Codegen {
                 EsmClassification::Import(line) => {
                     // Skip import for re-exported modules
                     if is_reexport_import {
+                        if let Some(name) = bound_name(stmt) {
+                            reexported_loads.push((i, name.to_string(), line, None));
+                        }
                         continue;
                     }
                     imports.push(line);
@@ -336,7 +358,7 @@ impl Codegen {
                     exports.push(exp);
                 }
                 EsmClassification::ImportAndBody(imp, line) => {
-                    if !is_reexport_import {
+                    if !is_reexport_import || !imports.contains(&imp) {
                         imports.push(imp);
                     }
                     // A module can load the same dependency from several places, and
@@ -352,6 +374,22 @@ impl Codegen {
                     }
                 }
                 EsmClassification::Body => body_stmts.push(self.generate_stmt(stmt)),
+            }
+        }
+        // `export * from "m"` binds nothing: a module that also uses `m` (`export *
+        // from "./scale"; create(scale.vertical)`) still imports it.
+        for (i, name, import, alias) in reexported_loads.into_iter().rev() {
+            if super::esm_imports::contains_whole_word_in(&body_stmts, &name)
+                || super::esm_imports::contains_whole_word_in(&exports, &name)
+            {
+                text_edits::printed(i);
+                if !imports.contains(&import) {
+                    imports.push(import);
+                }
+                if let Some((at, line)) = alias {
+                    let line = alias_line_once(line, &mut declared_aliases);
+                    body_stmts.insert(at.min(body_stmts.len()), line);
+                }
             }
         }
         // A local interop helper is skipped because its calls become imports
@@ -1280,6 +1318,17 @@ mod tests {
 
 // How many reads and assignment targets of the variable `name` the statements
 // make (a declaration's own name is not counted).
+fn bound_name(stmt: &Statement) -> Option<&str> {
+    match stmt {
+        Statement::Let { name, .. }
+        | Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable(name)),
+            ..
+        } => Some(name.as_str()),
+        _ => None,
+    }
+}
+
 fn mentions(statements: &[Statement], name: &str) -> usize {
     use crate::ir::Visitor;
     struct C<'n>(&'n str, usize);

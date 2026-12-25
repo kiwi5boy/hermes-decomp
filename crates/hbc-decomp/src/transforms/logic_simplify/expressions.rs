@@ -134,10 +134,10 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
             if is_falsy(&left) {
                 return right;
             }
-            if is_truthy(&right) || is_truthy(&left) {
+            if is_truthy(&left) || (is_truthy(&right) && !left.has_side_effects()) {
                 return Expression::Value(Value::Constant(Constant::Bool(true)));
             }
-            if exprs_equal(&left, &right) {
+            if exprs_equal(&left, &right) && !left.has_side_effects() {
                 return left;
             }
         }
@@ -149,10 +149,10 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
             if is_truthy(&left) {
                 return right;
             }
-            if is_falsy(&right) || is_falsy(&left) {
+            if is_falsy(&left) || (is_falsy(&right) && !left.has_side_effects()) {
                 return Expression::Value(Value::Constant(Constant::Bool(false)));
             }
-            if exprs_equal(&left, &right) {
+            if exprs_equal(&left, &right) && !left.has_side_effects() {
                 return left;
             }
         }
@@ -191,8 +191,8 @@ fn simplify_conditional(
         return else_expr;
     }
 
-    // c ? x : x → x
-    if exprs_equal(&then_expr, &else_expr) {
+    // c ? x : x → x, unless `c` calls something: `enabled() ? false : false`.
+    if exprs_equal(&then_expr, &else_expr) && !condition.has_side_effects() {
         return then_expr;
     }
 
@@ -330,6 +330,28 @@ mod tests {
         assert!(
             matches!(result, Expression::Value(Value::Binding(crate::ir::Binding::Variable(ref v))) if v == "a")
         );
+    }
+
+    #[test]
+    fn a_call_is_not_simplified_away() {
+        let f = || {
+            Expression::call(
+                Expression::Value(Value::Binding(crate::ir::Binding::Variable("f".into()))),
+                vec![],
+            )
+        };
+        let no = || Expression::Value(Value::Constant(Constant::Bool(false)));
+        for e in [
+            Expression::Conditional {
+                condition: Box::new(f()),
+                then_expr: Box::new(no()),
+                else_expr: Box::new(no()),
+            },
+            Expression::binary(BinaryOp::And, f(), no()),
+            Expression::binary(BinaryOp::And, f(), f()),
+        ] {
+            assert_eq!(simplify_expr(e.clone()), e);
+        }
     }
 
     #[test]

@@ -53,7 +53,7 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                     }
                     // Check if property already exists -- if so, replace its value
                     let key = PropertyKey::Ident(property.clone());
-                    if let Some(at) = properties.iter().position(|p| p.key == key) {
+                    if let Some(at) = properties.iter().position(|p| p.key.is_named(property)) {
                         // A computed key after it may be the same property.
                         if properties[at..].iter().any(|p| p.key.computed().is_some()) {
                             break;
@@ -322,5 +322,37 @@ mod tests {
         };
         let values: Vec<_> = properties.iter().map(|p| p.value.clone()).collect();
         assert_eq!(values, vec![var("a"), var("b"), var("c")]);
+    }
+
+    // `o = { 0: null }; o["0"] = a` is `{ 0: a }`, not the key twice.
+    #[test]
+    fn a_numeric_key_replaces_the_literals_own() {
+        let out = fold_object_literals(vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("o".into())),
+                value: Expression::Object {
+                    properties: vec![ObjectProperty {
+                        key: PropertyKey::Index(0),
+                        value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
+                    }],
+                },
+            },
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("o"),
+                    property: "0".into(),
+                },
+                value: var("a"),
+            },
+        ]);
+        let [Statement::Assign {
+            value: Expression::Object { properties },
+            ..
+        }] = &out[..]
+        else {
+            panic!("{out:?}");
+        };
+        assert_eq!(properties.len(), 1);
+        assert_eq!(properties[0].value, var("a"));
     }
 }

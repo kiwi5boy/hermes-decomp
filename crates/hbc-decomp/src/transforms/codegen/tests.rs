@@ -652,3 +652,90 @@ fn and_or_beside_a_nullish_coalesce_is_parenthesized() {
         assert_eq!(codegen.generate_expr(&e), text);
     }
 }
+
+// `m = require(0); m = Object.keys(m); m.forEach(cb)` and what else a module may do.
+fn reexport_module(callback: &str, rest: Vec<Statement>) -> String {
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let load = Expression::call(
+        var("require"),
+        vec![
+            Expression::constant(Constant::Undefined),
+            Expression::constant(Constant::Integer(0)),
+        ],
+    );
+    let keys = Expression::call(
+        Expression::member(var("Object"), "keys"),
+        vec![var("scale")],
+    );
+    let each = Expression::call(
+        Expression::member(var("keys"), "forEach"),
+        vec![Expression::Function {
+            id: crate::ir::FunctionId(7),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        }],
+    );
+    let mut stmts = vec![
+        Statement::let_stmt("scale", load),
+        Statement::let_stmt("keys", keys),
+        Statement::Expr(each),
+    ];
+    stmts.extend(rest);
+    let mut codegen = Codegen::new(CodegenOptions::new())
+        .with_imports(BTreeMap::from([(0u32, "scale".to_string())]))
+        .with_esm_mode(BTreeMap::new());
+    codegen.inline_bodies = std::sync::Arc::new(BTreeMap::from([(7u32, callback.to_string())]));
+    codegen.generate_esm_module(&stmts, 42, None)
+}
+
+const COPY: &str =
+    "(key) => {\n  if (key !== \"default\") {\n    exports[key] = scale[key];\n  }\n}";
+
+#[test]
+fn a_module_that_only_copies_another_is_one_export_star() {
+    let out = reexport_module(COPY, vec![]);
+    assert!(out.contains("export * from \"scale\";"), "{out}");
+    assert!(!out.contains("import"), "{out}");
+}
+
+#[test]
+fn an_export_star_leaves_the_rest_of_its_module() {
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let out = reexport_module(
+        COPY,
+        vec![Statement::Expr(Expression::call(
+            var("create"),
+            vec![
+                Expression::constant(Constant::Undefined),
+                Expression::member(var("scale"), "vertical"),
+            ],
+        ))],
+    );
+    assert!(out.contains("export * from \"scale\";"), "{out}");
+    assert!(
+        out.contains("scale.vertical"),
+        "the call was dropped: {out}"
+    );
+    assert!(
+        out.contains("import scale from"),
+        "scale is not bound: {out}"
+    );
+}
+
+#[test]
+fn a_loop_over_a_modules_keys_is_no_export_star() {
+    let out = reexport_module("(key) => {\n  table[key] = {};\n}", vec![]);
+    assert!(!out.contains("export *"), "{out}");
+    assert!(out.contains("forEach"), "{out}");
+}

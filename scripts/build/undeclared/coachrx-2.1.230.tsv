@@ -1,4 +1,3 @@
-1084	items	1
 1115	document	3
 1115	window	3
 1221	window	1
@@ -13,7 +12,6 @@
 1296	document	6
 1296	window	10
 1324	requestAnimationFrame	2
-1340	items	1
 1452	requestAnimationFrame	1
 1487	requestAnimationFrame	1
 1489	requestAnimationFrame	1
@@ -34,8 +32,6 @@
 1754	window	15
 1845	window	1
 1852	window	1
-2017	module_2022_mod	1
-2022	module_2023_mod	1
 2127	self	5
 2137	self	5
 214	FileReader	2
@@ -44,20 +40,17 @@
 2237	requestAnimationFrame	2
 2247	requestAnimationFrame	1
 227	window	10
-2282	tmp	1
 2318	document	1
 2362	requestAnimationFrame	1
 2426	requestAnimationFrame	1
 2437	requestAnimationFrame	2
 2439	dependencyMap	1
 2459	requestAnimationFrame	2
-2492	tmp	1
 2573	requestAnimationFrame	1
 2592	dependencyMap	1
 2618	alert	1
 262	reportError	2
 262	window	6
-2704	match	1
 2889	XMLHttpRequest	1
 2891	XMLHttpRequest	1
 2894	document	22
@@ -75,7 +68,6 @@
 3092	alert	1
 3094	alert	1
 312	requestAnimationFrame	2
-3148	module_3149_mod	1
 315	requestAnimationFrame	4
 3253	r10036	1
 3559	document	4
@@ -88,10 +80,6 @@
 4039	r10019	1
 4042	r10019	1
 4042	r10020	1
-4072	_module1	1
-4224	obj2	1
-4224	obj3	1
-4224	obj4	1
 4295	__REACT_DEVTOOLS_GLOBAL_HOOK__	1
 4295	reportError	2
 4295	window	6
@@ -129,10 +117,7 @@
 754	requestAnimationFrame	4
 759	requestAnimationFrame	2
 804	requestAnimationFrame	2
-819	tmp5	1
 825	requestAnimationFrame	4
-837	_module1	1
-843	_module9	1
 895	window	1
 925	ErrorUtils	4
 950	self	2

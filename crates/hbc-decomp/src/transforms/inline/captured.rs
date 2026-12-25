@@ -181,6 +181,18 @@ pub fn names_used_by_descendants_in(
             }
         }
         keep_shared_family_slots(all_ir, ctx, &mut out);
+        // An enclosing function's variable is read by others: a function that
+        // sets it once and reads it too (`if (n < 0) n = now()`) had the store
+        // dropped as a temporary folded into its reads.
+        for (&fid, body) in all_ir {
+            for (name, slot) in one_slot_names(body) {
+                let Some(slot) = slot else { continue };
+                let home = ctx.scope_function(slot.owner);
+                if home != fid && all_ir.contains_key(&home) {
+                    out.entry(fid).or_default().insert(name);
+                }
+            }
+        }
     }
     out
 }
@@ -501,6 +513,29 @@ mod tests {
         );
         assert!(two.contains("config"));
         assert!(!outer[&1].contains("root"), "function 1's own slot");
+    }
+
+    // Function 2 sets function 1's `num2`: the store outlives 2's own reads.
+    #[test]
+    fn an_outer_variable_a_function_sets_stays() {
+        let set = |owner| {
+            vec![Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(crate::ir::Var {
+                    name: "num2".into(),
+                    slot: Some(crate::ir::SlotRef { owner, slot: 3 }),
+                    local: None,
+                })),
+                value: Expression::Value(Value::This),
+            }]
+        };
+        let mut all_ir = BTreeMap::new();
+        all_ir.insert(1, vec![]);
+        all_ir.insert(2, set(1));
+        all_ir.insert(4, set(4));
+        let ctx = crate::analysis::ClosureContext::default();
+        let keep = names_used_by_descendants_in(&all_ir, Some(&ctx));
+        assert!(keep[&2].contains("num2"));
+        assert!(keep.get(&4).is_none_or(|k| !k.contains("num2")), "its own");
     }
 
     #[test]

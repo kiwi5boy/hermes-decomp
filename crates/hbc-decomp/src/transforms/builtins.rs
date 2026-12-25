@@ -409,10 +409,20 @@ fn lower(e: &Expression) -> Option<Expression> {
             Expression::member(global("Object"), "assign"),
             vec![into.clone(), source.clone(), excluded.clone()],
         )),
-        ("arraySpread", [target, source, _next]) => Some(call(
-            Expression::member(target.clone(), "push"),
-            vec![spread(source.clone())],
-        )),
+        ("arraySpread", [target, source, next]) => {
+            // The position may be the spread before it, `push(...a)` by now
+            // (inner calls are lowered first): `t.push(...a, ...b)`.
+            let mut sources = match next {
+                Expression::Call { callee, arguments }
+                    if **callee == Expression::member(target.clone(), "push") =>
+                {
+                    arguments.clone()
+                }
+                _ => Vec::new(),
+            };
+            sources.push(spread(source.clone()));
+            Some(call(Expression::member(target.clone(), "push"), sources))
+        }
         ("apply", [f, list, this]) => Some(call(
             Expression::member(f.clone(), "apply"),
             vec![this.clone(), list.clone()],
@@ -845,6 +855,9 @@ mod tests {
     fn spread_into_an_array() {
         let out = lowered(hb("arraySpread", vec![var("t"), var("s"), int(0)]));
         assert_eq!(out, "t.push(...s);");
+        let inner = hb("arraySpread", vec![var("t"), var("r"), int(0)]);
+        let out = lowered(hb("arraySpread", vec![var("t"), var("s"), inner]));
+        assert_eq!(out, "t.push(...r, ...s);");
     }
 
     #[test]

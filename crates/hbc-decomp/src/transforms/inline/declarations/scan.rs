@@ -316,6 +316,13 @@ fn stmt_var_refs(stmt: &Statement) -> Vec<String> {
             collect_expr_vars(condition, &mut names)
         }
         Statement::Switch { discriminant, .. } => collect_expr_vars(discriminant, &mut names),
+        // The heads: `let t` in both arms of an `if`, then `for (x of t)`.
+        Statement::ForIn { object, .. } => collect_expr_vars(object, &mut names),
+        Statement::ForOf { iterable, .. } => collect_expr_vars(iterable, &mut names),
+        Statement::For {
+            condition: Some(condition),
+            ..
+        } => collect_expr_vars(condition, &mut names),
         _ => {}
     }
     names

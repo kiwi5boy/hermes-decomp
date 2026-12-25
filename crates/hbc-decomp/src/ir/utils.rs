@@ -31,7 +31,38 @@ pub fn expr_uses_register(expr: &Expression, reg: u32) -> bool {
                 || expr_uses_register(then_expr, reg)
                 || expr_uses_register(else_expr, reg)
         }
-        Expression::Function { .. } => false, // Functions don't directly use registers
+        Expression::Spread(e) | Expression::Await(e) => expr_uses_register(e, reg),
+        Expression::Yield { value, .. } => expr_uses_register(value, reg),
+        Expression::TemplateLiteral { expressions, .. } => {
+            expressions.iter().any(|e| expr_uses_register(e, reg))
+        }
+        Expression::Assignment { target, value } => {
+            target_uses_register(target, reg) || expr_uses_register(value, reg)
+        }
+        Expression::JSXElement {
+            tag,
+            attributes,
+            children,
+        } => {
+            expr_uses_register(tag, reg)
+                || attributes.iter().any(|(_, v)| expr_uses_register(v, reg))
+                || children.iter().any(|c| expr_uses_register(c, reg))
+        }
+        // Functions don't directly use registers.
+        Expression::Function { .. }
+        | Expression::Value(_)
+        | Expression::RegExp { .. }
+        | Expression::Unknown { .. } => false,
+    }
+}
+
+// What evaluating the target reads; a register it assigns is no read.
+fn target_uses_register(target: &AssignTarget, reg: u32) -> bool {
+    match target {
+        AssignTarget::Member { object, .. } => expr_uses_register(object, reg),
+        AssignTarget::Index { object, key } => {
+            expr_uses_register(object, reg) || expr_uses_register(key, reg)
+        }
         _ => false,
     }
 }
@@ -46,14 +77,7 @@ pub fn property_key_uses_register(key: &PropertyKey, reg: u32) -> bool {
 pub fn stmt_uses_register(stmt: &Statement, reg: u32) -> bool {
     match stmt {
         Statement::Assign { target, value } => {
-            let target_uses = match target {
-                AssignTarget::Member { object, .. } => expr_uses_register(object, reg),
-                AssignTarget::Index { object, key } => {
-                    expr_uses_register(object, reg) || expr_uses_register(key, reg)
-                }
-                _ => false,
-            };
-            target_uses || expr_uses_register(value, reg)
+            target_uses_register(target, reg) || expr_uses_register(value, reg)
         }
         Statement::Expr(e) => expr_uses_register(e, reg),
         Statement::Return(Some(e)) | Statement::Throw(e) => expr_uses_register(e, reg),

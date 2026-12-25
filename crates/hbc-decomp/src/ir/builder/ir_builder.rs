@@ -215,6 +215,7 @@ impl<'a> IRBuilder<'a> {
         env_map.plan = self.env_plan.clone();
         env_map.scopes = self.env_scopes.clone();
         let this_placeholders = constructed_this_offsets(instructions, self.format);
+        let mut objects = ObjectRegs::default();
 
         for inst in instructions {
             if let Some(&block_id) = offset_to_block.get(&inst.offset) {
@@ -261,6 +262,7 @@ impl<'a> IRBuilder<'a> {
                 }
                 other => other,
             };
+            let result = objects.step(stores_numeric_key(self.format, inst), result);
             if let Some((child, env_reg)) = created_function_and_env(self.format, inst) {
                 let level = env_map.level_of(env_reg);
                 if level >= super::env_state::NESTED_ENV_LEVEL_BASE {
@@ -572,6 +574,60 @@ fn is_iterator_cleanup_handler(
 // the environment it is created with. `CreateClosure`, `CreateAsyncClosure`,
 // `CreateGeneratorClosure` and `CreateGenerator` are (dst, env, function);
 // the class opcodes are (dst, home, env, …, function).
+fn stores_numeric_key(format: &BytecodeFormat, inst: &Instruction) -> bool {
+    format
+        .definitions
+        .get(inst.opcode as usize)
+        .is_some_and(|d| {
+            d.name.starts_with("PutOwnByIndex") || d.name.starts_with("DefineOwnByIndex")
+        })
+}
+
+// The registers holding an object literal, by the last write above. `PutOwnByIndex`
+// into one stores the key `0`, not slot 0 of its shape: `{ 0: "this hour", future:
+// {…} }` printed as `{ future: "this hour" }`.
+#[derive(Default)]
+struct ObjectRegs(HashSet<u32>);
+
+impl ObjectRegs {
+    // `by_key`: the instruction stores a numeric key.
+    fn step(&mut self, by_key: bool, result: FlowResult) -> FlowResult {
+        use crate::ir::{AssignTarget, Binding, Constant, Value};
+        let FlowResult::Statement(Statement::Assign { target, value }) = result else {
+            return result;
+        };
+        let target = match target {
+            AssignTarget::Binding(Binding::Register(r)) => {
+                let object = match &value {
+                    Expression::Object { .. } => true,
+                    Expression::Value(Value::Binding(Binding::Register(from))) => {
+                        self.0.contains(from)
+                    }
+                    _ => false,
+                };
+                if object {
+                    self.0.insert(r);
+                } else {
+                    self.0.remove(&r);
+                }
+                AssignTarget::Binding(Binding::Register(r))
+            }
+            AssignTarget::Index { object, key } => match (&object, &key) {
+                (
+                    Expression::Value(Value::Binding(Binding::Register(r))),
+                    Expression::Value(Value::Constant(Constant::Integer(n))),
+                ) if by_key && self.0.contains(r) => AssignTarget::Member {
+                    property: n.to_string(),
+                    object,
+                },
+                _ => AssignTarget::Index { object, key },
+            },
+            other => other,
+        };
+        FlowResult::Statement(Statement::Assign { target, value })
+    }
+}
+
 pub(super) fn created_function_and_env(
     format: &BytecodeFormat,
     inst: &crate::file::Instruction,
@@ -628,5 +684,53 @@ mod wide_opcode_tests {
             let made = super::created_function_and_env(&format, &inst);
             assert_eq!(made, Some((70_000, 1)), "{}", def.name);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{AssignTarget, Binding, Constant, Value};
+
+    fn reg(r: u32) -> Expression {
+        Expression::Value(Value::Binding(Binding::Register(r)))
+    }
+
+    fn assign(r: u32, value: Expression) -> FlowResult {
+        FlowResult::Statement(Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value,
+        })
+    }
+
+    // The key `target[0] = r9` stores: "0" as a name, or None for an index.
+    fn store(objects: &mut ObjectRegs, by_key: bool, r: u32) -> Option<String> {
+        let store = FlowResult::Statement(Statement::Assign {
+            target: AssignTarget::Index {
+                object: reg(r),
+                key: Expression::constant(Constant::Integer(0)),
+            },
+            value: reg(9),
+        });
+        match objects.step(by_key, store) {
+            FlowResult::Statement(Statement::Assign {
+                target: AssignTarget::Member { property, .. },
+                ..
+            }) => Some(property),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn an_index_store_into_an_object_is_a_key() {
+        let mut objects = ObjectRegs::default();
+        objects.step(false, assign(1, Expression::Object { properties: vec![] }));
+        objects.step(false, assign(2, reg(1)));
+        assert_eq!(store(&mut objects, true, 1).as_deref(), Some("0"));
+        assert_eq!(store(&mut objects, true, 2).as_deref(), Some("0"));
+        // A slot store fills the shape's first property, and an array has indexes.
+        assert_eq!(store(&mut objects, false, 1), None);
+        objects.step(false, assign(1, Expression::Array { elements: vec![] }));
+        assert_eq!(store(&mut objects, true, 1), None);
     }
 }

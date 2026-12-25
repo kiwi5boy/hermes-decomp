@@ -278,8 +278,9 @@ impl Codegen {
                     }
                 }
 
-                // Simplify X.apply(this, arguments) → X(...arguments)
-                // This is the Babel _asyncToGenerator wrapper pattern
+                // Simplify X.apply(undefined, arguments) → X(...arguments), and
+                // o.m.apply(o, arguments) → o.m(...arguments). Any other receiver
+                // is one the call needs: `this.n.apply(this.s, arguments)`.
                 // Hermes args can be either:
                 //   3 args: [X (method this), this_value, arguments_array]
                 //   2 args: [this_value, arguments_array]
@@ -292,7 +293,12 @@ impl Codegen {
                     if method == "apply" && arguments.len() >= 2 {
                         let args_obj = &arguments[arguments.len() - 1];
                         let args_str = self.generate_expr(args_obj);
-                        if args_str == "arguments" {
+                        if args_str == "arguments"
+                            && crate::ir::expr::display::apply_needs_no_receiver(
+                                object,
+                                &arguments[arguments.len() - 2],
+                            )
+                        {
                             let obj_str = self.generate_expr(object);
                             return format!("{obj_str}(...arguments)");
                         }

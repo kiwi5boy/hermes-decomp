@@ -1,7 +1,6 @@
 1039	window	1
 1067	XMLHttpRequest	2
 1098	XMLHttpRequest	2
-1124	items	1
 1164	document	3
 1164	window	3
 1232	window	1
@@ -12,15 +11,12 @@
 1257	cancelAnimationFrame	2
 1257	window	10
 1271	requestAnimationFrame	2
-1297	items	1
 1380	window	4
 1383	self	3
 1392	obj	1
 1397	self	6
 1397	window	1
-1508	items5	1
 1575	self	5
-1580	match	1
 1705	document	1
 1747	requestAnimationFrame	1
 1808	self	5
@@ -48,7 +44,7 @@
 2359	location	4
 274	DOMRect	4
 279	reportError	2
-279	window	5
+279	window	6
 2879	window	2
 2904	window	3
 299	document	6
@@ -64,8 +60,7 @@
 3754	window	8
 3759	window	10
 4	reportError	2
-4	window	5
-4543	_moduleResult	1
+4	window	6
 4562	window	4
 4563	XMLHttpRequest	1
 4563	self	1
@@ -74,9 +69,6 @@
 4966	requestAnimationFrame	3
 5004	self	5
 5095	document	2
-5115	_mod5109	48
-5115	_mod5111	17
-5115	_mod5112	27
 513	requestAnimationFrame	4
 5295	requestAnimationFrame	2
 5479	requestAnimationFrame	1
@@ -109,7 +101,7 @@
 671	ReanimatedError	1
 687	requestAnimationFrame	4
 69	reportError	2
-69	window	5
+69	window	6
 6912	dependencyMap	1
 6913	self	4
 6913	window	8
@@ -119,7 +111,6 @@
 706	requestAnimationFrame	2
 7312	XMLHttpRequest	9
 7313	self	5
-7386	_mod7387	8
 7530	self	5
 7530	window	2
 7605	document	3
@@ -190,8 +181,6 @@
 852	window	3
 909	document	64
 909	requestAnimationFrame	1
-909	substr	1
 956	document	3
 956	window	3
-961	items	1
 orphan	window	9
