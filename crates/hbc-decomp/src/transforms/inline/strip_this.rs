@@ -291,7 +291,22 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
         .into_iter()
         .filter_map(|(b, (n, object, _, _))| (n == 1).then_some(()).and(object.map(|o| (b, o))))
         .collect();
-    if methods.is_empty() {
+    // Bindings holding `HermesInternal.concat`, itself or through one holding
+    // `HermesInternal`. Its first argument is the template's first part, never a
+    // receiver to match: loaded once for two branches, `concat("Unfollow ", name)`
+    // printed as `${name}`.
+    let concats: std::collections::HashSet<Binding> = reads
+        .iter()
+        .filter(|(_, v)| {
+            is_hermes_internal_concat(v)
+                || matches!(v, Expression::Member { object, property: PropertyKey::Ident(p), .. }
+                    if p == "concat"
+                        && matches!(object.as_ref(), Expression::Value(Value::Binding(b))
+                            if reads.get(b).is_some_and(mentions_hermes_internal)))
+        })
+        .map(|(b, _)| b.clone())
+        .collect();
+    if methods.is_empty() && concats.is_empty() {
         return;
     }
     // A chain of property reads off a binding or a global: read twice, the
@@ -344,6 +359,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
         &'m HashMap<Binding, Binding>,
         &'m HashMap<Binding, Expression>,
         &'m std::collections::HashSet<Binding>,
+        &'m std::collections::HashSet<Binding>,
     );
     impl MutVisitor for Keep<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
@@ -354,7 +370,11 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
             let Expression::Value(Value::Binding(b)) = callee.as_ref() else {
                 return;
             };
-            if arguments.first().is_some_and(|first| {
+            if self.4.contains(b) && !arguments.is_empty() {
+                let function = callee.as_ref().clone();
+                **callee = Expression::member(function.clone(), "call");
+                arguments.insert(0, function);
+            } else if arguments.first().is_some_and(|first| {
                 self.0
                     .get(b)
                     .is_some_and(|o| same(self.1, self.2, o, first))
@@ -374,7 +394,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
             }
         }
     }
-    let mut keep = Keep(&methods, &copies, &reads, &once);
+    let mut keep = Keep(&methods, &copies, &reads, &once, &concats);
     for s in stmts.iter_mut() {
         keep.visit_statement(s);
     }
@@ -717,6 +737,26 @@ mod tests {
         let (callee, args) = parts(&body[2]);
         assert_eq!(callee, Expression::member(var("forEach"), "call"));
         assert_eq!(args, vec![var("tmp"), var("cb")]);
+    }
+
+    // `f = HermesInternal.concat; if (b) t = f("Unfollow ", n); else t = f("Follow ", n)`.
+    #[test]
+    fn a_shared_concat_keeps_its_first_part() {
+        let internal = Expression::member(Expression::Value(Value::Global), "HermesInternal");
+        let text = |s: &str| Expression::constant(crate::ir::Constant::String(s.into()));
+        for object in [internal.clone(), var("h")] {
+            let mut stmts = vec![
+                assign("h", internal.clone()),
+                assign("f", Expression::member(object, "concat")),
+                call(var("f"), vec![text("Unfollow "), var("n")]),
+                call(var("f"), vec![text("Follow "), var("n")]),
+            ];
+            strip_hermes_this(&mut stmts);
+            let (callee, arguments) = parts(&stmts[2]);
+            assert_eq!(callee, Expression::member(var("f"), "call"));
+            assert_eq!(arguments, [text("Unfollow "), var("n")]);
+            assert_eq!(parts(&stmts[3]).1, [text("Follow "), var("n")]);
+        }
     }
 
     #[test]
