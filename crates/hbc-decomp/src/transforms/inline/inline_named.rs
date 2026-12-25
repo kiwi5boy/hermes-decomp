@@ -600,6 +600,10 @@ fn stmt_may_write_memory(stmt: &Statement) -> bool {
                     | Expression::Await(_)
                     | Expression::Yield { .. }
                     | Expression::Unknown { .. }
+                    | Expression::Unary {
+                        op: crate::ir::UnaryOp::Delete,
+                        ..
+                    }
             ) {
                 self.0 = true;
             }
@@ -749,7 +753,9 @@ fn is_simple_pure_expr_depth(expr: &Expression, depth: u8) -> bool {
                     _ => true,
                 }
         }
-        Expression::Unary { operand, .. } => is_simple_pure_expr_depth(operand, depth + 1),
+        Expression::Unary { op, operand } => {
+            *op != crate::ir::UnaryOp::Delete && is_simple_pure_expr_depth(operand, depth + 1)
+        }
         Expression::Binary { left, right, .. } => {
             is_simple_pure_expr_depth(left, depth + 1)
                 && is_simple_pure_expr_depth(right, depth + 1)

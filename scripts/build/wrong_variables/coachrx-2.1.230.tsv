@@ -113,7 +113,6 @@
 2844	obj	module<-local	1
 2846	obj	local<-local	2
 2880	obj	local<-local	2
-2891	encodeURIComponent	local<-global	1
 2891	encodeURIComponent	local<-slot	2
 2892	obj	module<-local	3
 2892	obj2	module<-local	1

@@ -63,7 +63,7 @@ fn is_module_registration(stmt: &Statement) -> bool {
 
 // Whether an expression names the Metro define function `__d` (a bare global or a
 // member access whose property is `__d`).
-fn callee_is_define(expr: &Expression) -> bool {
+pub(crate) fn callee_is_define(expr: &Expression) -> bool {
     match expr {
         Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => name == "__d",
         Expression::Member { property, .. } => matches!(

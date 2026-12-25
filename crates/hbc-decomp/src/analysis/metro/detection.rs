@@ -149,19 +149,15 @@ impl MetroDetector {
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
-        if let Expression::Call {
-            callee: _,
-            arguments,
-        } = expr
-        {
-            // Debug print
-            if arguments.len() >= 3 {
-                // println!("DEBUG: checking call with {} args", arguments.len());
-            }
-
+        if let Expression::Call { callee, arguments } = expr {
             // Metro format: __d(undefined, factory, moduleId, deps)
             // Arguments: [0] = undefined/context, [1] = function, [2] = moduleId, [3] = deps
-            if arguments.len() == 4 {
+            // `deps` may be left out. `xs.reduce(fn, 0)` has that shape too, so
+            // there the callee has to be `__d`.
+            if arguments.len() == 4
+                || (arguments.len() == 3
+                    && crate::transforms::collapse_registry::callee_is_define(callee))
+            {
                 // Get function ID - either directly or via register/variable lookup
                 let function_id = match &arguments[1] {
                     Expression::Function { id, .. } => Some(id.0),
@@ -187,16 +183,15 @@ impl MetroDetector {
                 };
 
                 // Get dependencies - either directly or via register/variable lookup
-                let dependencies = match &arguments[3] {
-                    Expression::Array { .. } => {
-                        extract_array_of_integers(&arguments[3], Some(reg_integers))
-                            .unwrap_or_default()
+                let dependencies = match arguments.get(3) {
+                    Some(deps @ Expression::Array { .. }) => {
+                        extract_array_of_integers(deps, Some(reg_integers)).unwrap_or_default()
                     }
-                    Expression::Value(Value::Binding(Binding::Register(r))) => reg_arrays
+                    Some(Expression::Value(Value::Binding(Binding::Register(r)))) => reg_arrays
                         .get(&format!("r{r}"))
                         .cloned()
                         .unwrap_or_default(),
-                    Expression::Value(Value::Binding(Binding::Variable(n))) => {
+                    Some(Expression::Value(Value::Binding(Binding::Variable(n)))) => {
                         reg_arrays.get(n.as_str()).cloned().unwrap_or_default()
                     }
                     _ => Vec::new(),
@@ -360,5 +355,47 @@ mod tests {
             .map(|f| registry.display_id(registry.function_to_module[f]))
             .collect();
         assert_eq!(shown, vec![7, 4_739_766_416, 15_714_428_054]);
+    }
+
+    // `<callee>(<this>, F<func>, <id>)`: no dependency list.
+    fn no_deps(callee: Expression, func: u32, id: i32) -> Statement {
+        let Statement::Expr(Expression::Call { mut arguments, .. }) =
+            d_call(func, Constant::Integer(id))
+        else {
+            unreachable!()
+        };
+        arguments.pop();
+        Statement::Expr(Expression::Call {
+            callee: Box::new(callee),
+            arguments,
+        })
+    }
+
+    #[test]
+    fn a_module_without_a_dependency_list_is_found() {
+        let global = |p: &str| Expression::Member {
+            object: Box::new(Expression::Value(Value::Global)),
+            property: crate::ir::PropertyKey::Ident(p.into()),
+            optional: false,
+        };
+        let items = Expression::Value(Value::Binding(Binding::Variable("items".into())));
+        let reduce = Expression::Member {
+            object: Box::new(items),
+            property: crate::ir::PropertyKey::Ident("reduce".into()),
+            optional: false,
+        };
+        let stmts = vec![
+            d_call(10, Constant::Integer(7)),
+            no_deps(global("__d"), 11, 8),
+            no_deps(reduce, 12, 0),
+        ];
+        let mut registry = MetroRegistry::new();
+        MetroDetector::analyze_statements(&stmts, &mut registry, &HashMap::new());
+        let mut found: Vec<u32> = registry.function_to_module.keys().copied().collect();
+        found.sort_unstable();
+        assert_eq!(found, vec![10, 11]);
+        let module = &registry.modules[&registry.function_to_module[&11]];
+        assert_eq!(registry.display_id(module.module_id), 8);
+        assert!(module.dependencies.is_empty());
     }
 }

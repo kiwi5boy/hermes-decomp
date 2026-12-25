@@ -119,6 +119,7 @@ impl<'a> IRBuilder<'a> {
         )?;
 
         super::generator_cfg::transform_generator_cfg(&mut cfg);
+        super::delete_results::keep_read_results(&mut cfg);
 
         Ok(cfg)
     }

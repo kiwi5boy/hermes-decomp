@@ -48,7 +48,8 @@ off. `Default::default()` is all-`false`, which is **not** `optimized()`.
 
 `PipelineContext::build_cached(file, format, options, bytes, cache_path)` builds the
 whole-program context through an on-disk snapshot (`default_cache_path(input)` gives
-`<input>.hdcache`), keyed by the bytecode, the binary and every option. Any cache failure
+`<input>.hdcache`, or a path in the folder named by `set_cache_dir` or
+`HERMES_DECOMP_CACHE_DIR`), keyed by the bytecode, the binary and every option. Any cache failure
 falls back to a normal build. When `options.cascade` is set it never reads or writes the
 cache — the key could only see the artifact's path.
 
