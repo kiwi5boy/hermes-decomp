@@ -267,12 +267,69 @@ not a fix.
   125 → 192, CoachRX 230 75 → 147, Expensify 193 → 265, Discord 459 → 639 (at `7f8c120`). Slot
   names have their own ranks (`NameSource`), which this step did not touch.
 
-**Follow-up: the good names that went.** The census shows most of the lost names stood for another
-value. It does not show that for the rest (Equinox 1,328, CoachRX 233 1,457, CoachRX 230 1,317,
-Expensify 2,009, Discord 1,998). They fall into two groups, not yet counted apart:
+**Follow-up: the good names that went** (2026-12-24, `wip/param-names`). The census does not show
+that these ~8,100 stood for another value. Counted by the rule that dropped each, on a build of
+`aa48ce5` with a switch per rule:
 
-- **Weak evidence:** mostly the rule that one caller's word doesn't go back up. Comes next, beside
-  the rest of B3: sample, count by the rule that dropped each, then relax it only where something
-  else supports the name (the parameter's use, or a function with a single caller).
-- **Given up in a clash** with a capture, local or slot. These wait for A4c, whose allocator can take
-  the next candidate or rename the other variable (IDENTITY_PLAN.md A4).
+| Dropped by | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| one caller's word not going back up | 947 | 1,261 | 966 | 1,482 | 1,528 |
+| a weak source no longer passed on | 115 | 42 | 93 | 115 | 95 |
+| another value's name (receiver, derived link, loose shape) | 137 | 60 | 115 | 137 | 105 |
+| placeholder, builtin, global | 79 | 60 | 81 | 200 | 182 |
+| two rules or more | 50 | 34 | 62 | 75 | 88 |
+| all | 1,328 | 1,457 | 1,317 | 2,009 | 1,998 |
+
+- **34 of 200 read were good (17%):** 16 of 60 for one caller's word, 11 of 40 for weak sources,
+  1 of 40 for another value's name, 3 of 30 for each of the last two.
+- **"Named after another value" holds:** none wrong in 90 rows read under that label.
+- **`exports` was no loss.** 698 of CoachRX 233's are `exports` on module factories, which take it
+  from the factory's roles after the vote (`pipeline/context/naming.rs`, W8). The `exports` that left
+  the output were on other functions, and wrong: that bundle has one function called
+  `defineProperty`, so 16,504 calls of `Object.defineProperty` were taken for calls of it
+  (STATUS.md has the row).
+
+**Brought back:** one caller's word, or a weak source's, goes up where the called function's own name
+has it as whole words (`ipa/callee_words.rs`): `useQueryClient(p)`, `getInputForChannelId(p)`. Not
+what the function returns (`getRootSpan(p)`), nor builtins and vague words. It fills only empty
+places, after every other source.
+
+| | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| parameters printing a new name | 57 | 18 | 30 | 163 | 188 |
+| of them in the group above | 37 | 12 | 18 | 108 | 109 |
+
+Of 50 read, 49 good.
+
+**Tried and dropped:** one caller's word going up when it came from an object key. 23 of 50 good:
+one caller's `{ message: p }` named every other caller of `isBuiltin`. Asking two callers to agree
+on the key left 10 names over the five bundles.
+
+About 1,200 good names, by estimate from the sample, stay lost: nothing tried tells them from the
+wrong ones. Two called functions agreeing did not (`applyResult`), and a function with a single
+caller is rare here (67 cases).
+
+**A source beside the callers: what a builtin documents** (`ipa/builtin_signatures.rs`, names from
+MDN). `setTimeout(p, q)` makes `p` a `callback` and `q` a `delay`. Only for functions read off the
+global object, so a local of the name does not count.
+
+| | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+|---|---|---|---|---|---|
+| `argN` or a type word to a name | 312 | 155 | 150 | 313 | 592 |
+| a callback's `item` to `key` | 241 | 948 | 911 | 797 | 19 |
+
+- **Read:** 44 of 50 of the first row good, 20 of 20 of the second (Babel's re-export loops). Both
+  wrong ones were `Object.create(proto)`, which named the base class in inheritance helpers, 27 of
+  its 27 names; it left the table.
+- **Lowest rank, and last.** It is given at the end of naming (W11e2). Given during IPA it blocked the
+  object keys nested functions store the parameter under (`canvas` became `target`).
+- **No name** where the documented one is vague (`JSON.stringify(value)`, `Object.keys(obj)`), where
+  two builtins differ, or where some body reads a global of that name.
+- **Hermes's private builtins are left out:** the parameters passed to them are parts of a template
+  (`HermesInternal.concat`) or the source of a spread or rest, which name nothing.
+
+**Clashes are not in these counts.** The census is taken before render, where a parameter gives its
+name up to a capture, local or slot. Parameters that lost a name they printed at `a9572db`: Equinox 55,
+CoachRX 233 50, CoachRX 230 37; Expensify at most 123 and Discord at most 128 (clashes that were
+there before are not taken off). Most are with a local. They wait for A4c, whose allocator can take
+the next candidate or rename the other variable (IDENTITY_PLAN.md A4).

@@ -449,6 +449,23 @@ impl PipelineContext {
         }
         crate::analysis::closure::stamps::report("after W11e", all_ir, closure_ctx.as_ref());
 
+        // STAGE W11e2: what is left takes the name a builtin documents for it
+        // (`setTimeout(callback, delay)`), and its slot with it.
+        let tt = timing::start("W11e2 names from builtin signatures");
+        let named = global_analysis.name_by_builtins();
+        if let Some(ctx) = closure_ctx.as_mut().filter(|_| named > 0) {
+            let before = ctx.function_closures.clone();
+            ctx.update_with_ipa_names(&global_analysis.param_names);
+            let done = crate::analysis::closure::rename::carry_context_renames(
+                all_ir,
+                ctx,
+                &before,
+                &global_analysis.param_names,
+            );
+            log::debug!(target: "slots", "W11e2 renames: {} parameters, {} slots, {} refused", named, done.slots.len(), done.refused.len());
+        }
+        tt.end();
+
         // STAGE W11f: a parameter name a local already holds is dropped, last,
         // once both the locals and the parameter names are final.
         for (fid, names) in global_analysis.param_names.iter_mut() {

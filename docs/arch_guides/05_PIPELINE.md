@@ -90,7 +90,7 @@ missing from it or used twice. It had drifted badly before that test existed; se
   roles), IPA re-resolve, closure property/definition naming. Then the naming tail:
   **W11a** late `dependencyMap` rewrite, **W11b**/**W11c** ancestor-name inherit + capture
   sync, **W11d** fixed-point IPA/naming loop (`deep` only), **W11e** content-hashed module
-  names (`stable` only).
+  names (`stable` only), **W11e2** names from builtin signatures.
 - **W12–W16** transform pipeline (`run_transform_pipeline`): strip-this, inlining (parallel,
   keeping names nested functions read), async detect + yield-to-await, async-wrapper
   unwrap, post-IPA transforms; then `transforms_phase.rs` W16a2 loop folds, W16a3 second

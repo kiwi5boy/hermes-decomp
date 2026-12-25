@@ -1,5 +1,7 @@
 mod arg_hints;
 mod body_hints;
+mod builtin_signatures;
+mod callee_words;
 mod error_string_hints;
 mod graph;
 mod hints_tables;
@@ -51,10 +53,13 @@ pub fn run_ipa(
         param_links: Vec::new(),
         graph: CallGraph::new(),
         dead_code: HashSet::new(),
+        builtin_names: BTreeMap::new(),
     };
     let mut names: BTreeMap<u32, HintSite> = BTreeMap::new();
     let mut call_sites: BTreeMap<u32, Vec<HintSite>> = BTreeMap::new();
     let mut self_param_names: BTreeMap<u32, Vec<HintSite>> = BTreeMap::new();
+
+    let mut builtins = traversal::BuiltinUse::default();
 
     // Pass 1: Collect initial structural names and links
     let mut collect_ctx = traversal::CollectContext {
@@ -64,6 +69,7 @@ pub fn run_ipa(
         param_links: &mut analysis.param_links,
         metro_registry,
         func_name_index,
+        builtins: &mut builtins,
     };
     for (&func_id, stmts) in functions {
         traversal::collect_info(func_id, stmts, &mut collect_ctx);
@@ -127,12 +133,12 @@ pub fn run_ipa(
     }
 
     // Index links by src and dst for faster lookup
-    let mut links_by_src: BTreeMap<u32, Vec<structs::ParamLink>> = BTreeMap::new();
-    let mut links_by_dst: BTreeMap<u32, Vec<structs::ParamLink>> = BTreeMap::new();
+    let mut links_by_src: BTreeMap<u32, Vec<&structs::ParamLink>> = BTreeMap::new();
+    let mut links_by_dst: BTreeMap<u32, Vec<&structs::ParamLink>> = BTreeMap::new();
 
     for link in &analysis.param_links {
-        links_by_src.entry(link.src_func).or_default().push(*link);
-        links_by_dst.entry(link.dst_func).or_default().push(*link);
+        links_by_src.entry(link.src_func).or_default().push(link);
+        links_by_dst.entry(link.dst_func).or_default().push(link);
     }
 
     let post_order = analysis.graph.compute_post_order();
@@ -155,6 +161,23 @@ pub fn run_ipa(
         );
     }
 
+    // Pass 3: what stayed below for want of support, where the call itself gives it.
+    name_callers(
+        &mut names,
+        &analysis.param_links,
+        &mut linked,
+        |hint, link| {
+            let name = callee_words::confirmed_by(link.callee.as_deref()?, &hint.name)?;
+            Some(ParamHint {
+                name: name.to_string(),
+                ..hint.clone()
+            })
+        },
+    );
+
+    analysis.builtin_names = builtins.names();
+    keys_for_items(&mut names, &analysis.builtin_names);
+
     // Pass 4: type-name fallback for params no name ever reached. Dedupe within
     // each function (two `str` params would be `function(str, str)`, a syntax
     // error), and never collide with a name already chosen for another param.
@@ -167,15 +190,12 @@ pub fn run_ipa(
             if entry.len() <= idx {
                 entry.resize(idx + 1, None);
             }
-            if entry[idx].is_some() {
+            // A builtin says more than a type, later.
+            let documented = (func_id, idx as u32);
+            if entry[idx].is_some() || analysis.builtin_names.contains_key(&documented) {
                 continue;
             }
-            let mut name = base.clone();
-            let mut n = 2;
-            while used.contains(&name) {
-                name = format!("{base}{n}");
-                n += 1;
-            }
+            let name = unused_name(&base, &used);
             used.insert(name.clone());
             entry[idx] = Some(ParamHint::new(name, ParamSource::BodyType));
         }
@@ -278,7 +298,7 @@ pub fn run_ipa(
 fn spread_over_links(
     names: &mut BTreeMap<u32, HintSite>,
     param_links: &[structs::ParamLink],
-    [links_by_src, links_by_dst]: [&BTreeMap<u32, Vec<structs::ParamLink>>; 2],
+    [links_by_src, links_by_dst]: [&BTreeMap<u32, Vec<&structs::ParamLink>>; 2],
     [top_order, post_order]: [&[u32]; 2],
     weakest: ParamSource,
     linked: &mut HashSet<(u32, usize)>,
@@ -394,6 +414,81 @@ fn spread_over_links(
             break;
         }
     }
+}
+
+// Name the still unnamed parameters passed to a named one, with what `supported`
+// makes of its name. Runs after `spread_over_links`, so it takes no place that
+// better evidence fills. Of two such names the stronger source wins, then the
+// first call.
+fn name_callers(
+    names: &mut BTreeMap<u32, HintSite>,
+    param_links: &[structs::ParamLink],
+    linked: &mut HashSet<(u32, usize)>,
+    supported: impl Fn(&ParamHint, &structs::ParamLink) -> Option<ParamHint>,
+) {
+    let at = |names: &BTreeMap<u32, HintSite>, func: u32, idx: u32| {
+        names.get(&func)?.get(idx as usize)?.clone()
+    };
+    for _ in 0..MAX_PARAM_LINK_ITERATIONS {
+        let mut found: BTreeMap<(u32, usize), ParamHint> = BTreeMap::new();
+        for link in param_links {
+            let idx = link.src_param as usize;
+            if idx >= MAX_PARAM_SLOTS || at(names, link.src_func, link.src_param).is_some() {
+                continue;
+            }
+            let Some(hint) = at(names, link.dst_func, link.dst_param) else {
+                continue;
+            };
+            let Some(hint) = supported(&hint, link) else {
+                continue;
+            };
+            let place = found.entry((link.src_func, idx)).or_insert(hint.clone());
+            if hint.source > place.source {
+                *place = hint;
+            }
+        }
+        if found.is_empty() {
+            break;
+        }
+        for ((func, idx), hint) in found {
+            let entry = names.entry(func).or_default();
+            if entry.len() <= idx {
+                entry.resize(idx + 1, None);
+            }
+            entry[idx] = Some(hint);
+            linked.insert((func, idx));
+        }
+    }
+}
+
+// A callback's role gives `item` where the builtin knows better:
+// `keys.forEach((key) => Object.defineProperty(o, key, d))`. Its other names
+// wait for the end of naming (`GlobalAnalysis::name_by_builtins`).
+fn keys_for_items(
+    names: &mut BTreeMap<u32, HintSite>,
+    builtins: &BTreeMap<(u32, u32), &'static str>,
+) {
+    for (&(func_id, idx), &name) in builtins {
+        let Some(hints) = names.get_mut(&func_id).filter(|_| name == "key") else {
+            continue;
+        };
+        let used = hints.iter().flatten().map(|h| h.name.clone()).collect();
+        if let Some(Some(hint)) = hints.get_mut(idx as usize) {
+            if hint.source == ParamSource::CallbackRole && hint.name == "item" {
+                *hint = ParamHint::new(unused_name(name, &used), ParamSource::Builtin);
+            }
+        }
+    }
+}
+
+fn unused_name(base: &str, used: &HashSet<String>) -> String {
+    let mut name = base.to_string();
+    let mut n = 2;
+    while used.contains(&name) {
+        name = format!("{base}{n}");
+        n += 1;
+    }
+    name
 }
 
 // Give the second of two parameters of one name a number. Links name each

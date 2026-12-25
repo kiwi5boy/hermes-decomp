@@ -132,6 +132,12 @@
 //   - REQUIRES: every other naming stage
 //   - OUTPUT: MetroRegistry names, renamed `module_{id}` variables
 //
+// STAGE W11e2: Parameter Names from Builtin Signatures
+//   - A parameter nothing named takes what the builtin it is passed to calls it
+//     (`setTimeout(callback, delay)`), and its slot takes the name too.
+//   - REQUIRES: W8 (IPA's builtin names), every stage that names a parameter
+//   - OUTPUT: GlobalAnalysis param names, renamed all_ir
+//
 // STAGE W11f: Parameter Names Clear of Locals
 //   - Drops a recovered parameter name the body already gives another binding.
 //   - REQUIRES: every other naming stage (locals and parameter names final)

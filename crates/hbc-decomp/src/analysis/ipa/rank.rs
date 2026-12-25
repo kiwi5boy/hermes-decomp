@@ -20,6 +20,9 @@
 pub enum ParamSource {
     /// The method that takes the callback: `item`, `acc`, `result`.
     CallbackRole,
+    /// What a builtin it is passed to calls its parameter: `delay`
+    /// (`builtin_signatures`).
+    Builtin,
     /// The text of a constant argument: `f("click")`. A value, not a name.
     CallConstant,
     /// What the value is used as: `arr`, `fn`, `flag`, whether the body says so
@@ -52,7 +55,7 @@ impl ParamSource {
     pub fn spreads(self) -> bool {
         !matches!(
             self,
-            Self::CallbackRole | Self::CallConstant | Self::VagueKey
+            Self::CallbackRole | Self::Builtin | Self::CallConstant | Self::VagueKey
         )
     }
 
