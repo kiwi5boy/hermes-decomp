@@ -4,6 +4,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::super::builtin_signatures::documented_name;
+use super::super::callee_words::called_name;
 use super::super::inference::collect_param_names_from_expr;
 use super::super::rank::{HintSite, ParamHint, ParamSource};
 use super::super::resolution::{extract_name_from_callee, resolve_callee, FunctionNameIndex};
@@ -37,6 +39,7 @@ pub(super) fn run_on(
         param_links: ctx.param_links,
         metro_registry: ctx.metro_registry,
         func_name_index: ctx.func_name_index,
+        builtins: ctx.builtins,
     };
     match stmt {
         Statement::If { condition, .. }
@@ -101,6 +104,7 @@ struct IpaVisitor<'a> {
     param_links: &'a mut Vec<ParamLink>,
     metro_registry: &'a MetroRegistry,
     func_name_index: &'a FunctionNameIndex,
+    builtins: &'a mut super::BuiltinUse,
 }
 
 impl IpaVisitor<'_> {
@@ -131,7 +135,16 @@ impl<'a> crate::ir::Visitor<'a> for IpaVisitor<'a> {
         collect_param_names_from_expr(expr, self.caller_id, self.self_param_names);
 
         match expr {
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(name) | PropertyKey::String(name),
+                ..
+            } if matches!(object.as_ref(), Expression::Value(Value::Global)) => {
+                self.builtins.globals.insert(name.clone());
+            }
             Expression::Call { callee, arguments } => {
+                // `arguments[0]` is the `this` slot (see below).
+                self.collect_documented_names(callee, arguments.get(1..).unwrap_or_default());
                 let callee_id =
                     resolve_callee(callee, self.defs, self.metro_registry, self.func_name_index);
 
@@ -190,6 +203,7 @@ impl<'a> crate::ir::Visitor<'a> for IpaVisitor<'a> {
                                 src_param: src_idx,
                                 dst_func: id,
                                 dst_param: arg_idx as u32,
+                                callee: called_name(callee).map(str::to_string),
                             });
                         }
                     }
@@ -243,10 +257,26 @@ impl<'a> crate::ir::Visitor<'a> for IpaVisitor<'a> {
 }
 
 impl IpaVisitor<'_> {
+    // The names a builtin documents for the parameters passed to it.
+    fn collect_documented_names(&mut self, callee: &Expression, arguments: &[Expression]) {
+        for (i, arg) in arguments.iter().enumerate() {
+            if let Some(name) = documented_name(callee, i, arguments.len()) {
+                if let Some(param) = param_forwarded_by_arg(arg, self.defs) {
+                    let names = &mut self.builtins.params;
+                    names
+                        .entry((self.caller_id, param))
+                        .or_default()
+                        .insert(name);
+                }
+            }
+        }
+    }
+
     // Constructor call `new C(args)`: link the call graph and collect argument name
     // hints. Constructor arguments carry no Hermes `this` slot, so they are already
     // user-0-indexed (unlike the method-call path above).
     fn collect_new_hints(&mut self, callee: &Expression, arguments: &[Expression]) {
+        self.collect_documented_names(callee, arguments);
         let Some(id) = resolve_callee(callee, self.defs, self.metro_registry, self.func_name_index)
         else {
             return;
@@ -314,6 +344,8 @@ impl IpaVisitor<'_> {
                     src_param: src_idx,
                     dst_func: id,
                     dst_param: arg_idx as u32,
+                    // A class names what it makes, not what it is given.
+                    callee: None,
                 });
             }
         }
