@@ -624,7 +624,6 @@
 10781	tmp35	2
 10782	weakMap	1
 10782	weakMap1	1
-10783	HermesBuiltin	1
 10783	found1	1
 10783	tmp34	1
 10783	weakMap	1
@@ -1187,7 +1186,6 @@
 11571	weakMap	1
 11571	weakMap1	1
 11575	_moduleResult	1
-11576	HermesBuiltin	1
 1158	weakMap	1
 1158	weakMap1	1
 11580	weakMap	1
@@ -1429,7 +1427,6 @@
 11812	weakMap1	1
 1182	weakMap1	1
 1182	weakMap2	1
-11821	HermesBuiltin	1
 11828	closure_0	1
 11828	closure_0$2_2	1
 11828	document	16
@@ -1532,7 +1529,6 @@
 122	IS_REACT_ACT_ENVIRONMENT	2
 122	__DEV__	1
 122	c0	1
-122	getCurrentTime	1
 122	reportError	2
 122	tmp15	2
 122	window	6
@@ -1566,7 +1562,6 @@
 1249	closure_1_1	2
 1250	__DEV__	1
 1250	closure_0	1
-1252	fn	1
 1252	tmp7	1
 1259	closure_1_3	1
 1260	FileReader	1
@@ -1613,7 +1608,6 @@
 1348	closure_3$2	6
 1348	obj22	6
 1348	self	6
-1348	thruResult1_2	4
 135	closure_0	1
 1355	weakMap	1
 1355	weakMap1	1
@@ -1691,7 +1685,6 @@
 168	tmp6	2
 1683	weakMap	1
 1683	weakMap1	1
-1687	closure_7$2	2
 1687	options	1
 169	closure_0	1
 1690	closure_1_0	5
@@ -1940,7 +1933,6 @@
 2471	newListener3	2
 2471	self	2
 2471	window	1
-2472	HermesBuiltin	1
 2472	requestIdleCallback	1
 2477	FileReader	8
 2477	document	1
@@ -3158,7 +3150,6 @@
 5381	__DEV__	3
 5386	weakMap	1
 5386	weakMap1	1
-5390	HermesBuiltin	1
 5391	weakMap	1
 5391	weakMap1	1
 54	__DEV__	1
@@ -3990,7 +3981,6 @@
 7098	requestIdleCallback	1
 7098	weakMap	1
 7098	weakMap1	1
-710	HermesBuiltin	1
 7100	weakMap	1
 7100	weakMap1	1
 7101	weakMap	1
@@ -4928,7 +4918,6 @@
 8460	c1	1
 8475	node	1
 8475	node2	1
-849	HermesBuiltin	1
 849	closure_1_0	3
 849	closure_1_1	3
 85	__DEV__	1
@@ -6090,7 +6079,6 @@
 9722	weakMap1	1
 9725	closure_1_2	22
 9729	tmp10	4
-973	closure_2$2	1
 9741	tmp35	5
 9741	weakMap	1
 9741	weakMap1	1
