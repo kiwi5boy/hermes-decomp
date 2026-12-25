@@ -11,9 +11,9 @@ Last updated 2026-12-25, `feat/s3` at `c61a821` (labelled blocks merged). Open w
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | – | the rest of B3 is next |
+| `wip/rest-identity` | The wrong-variable check can't tell which variable an object rest pattern writes | started |
 
-Next snapshot of `feat/s3`: being taken at the labelled blocks merge.
+Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
 ## Order of work
 
@@ -42,8 +42,7 @@ Queued beside these, after the branches in flight are merged:
 
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `851fdda` (labelled blocks):
   passed. Round trip 262 pass, its one failure (`capture_vs_local`, v96) on the known list.
-- **Snapshot:** `5b7c4b85667e`. It lacks the lost conditions and labelled blocks merges. With both:
-  `runs/3050fdaa3d9f` (Equinox, CoachRX 233), `runs/2b87463e0e55` (the other three).
+- **Snapshot:** `9a174eff9ae4`, with the labelled blocks merge.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
