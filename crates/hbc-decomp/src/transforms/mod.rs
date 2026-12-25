@@ -91,7 +91,7 @@ pub use patterns::{
     reconstruct_jsx, reconstruct_jsx_timed, restore_hoisted_iterator_steps, UNRECOVERED_FOR_IN,
 };
 pub use propagate::{propagate, propagate_copies, resolve_global_reads, PropagationConfig};
-pub use simplify::{simplify_expr, simplify_statements, simplify_stmt};
+pub use simplify::{settle_truth, simplify_expr, simplify_statements, simplify_stmt};
 pub use spread_rest::{fold_named_spreads, transform_spread_rest};
 pub use ssa::transform_to_ssa;
 pub use ternary_returns::optimize_ternary_returns;

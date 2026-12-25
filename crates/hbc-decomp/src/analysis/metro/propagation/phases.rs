@@ -660,7 +660,7 @@ fn single_store(
 // key only when that key is the value (`constants.EVENT` is the event).
 // `length` is not a name: almost every array parameter has one.
 fn name_stored_in_slot(value: &Expression) -> Option<String> {
-    match value {
+    match value.without_conversion() {
         Expression::Value(Value::Binding(Binding::Variable(name))) if stored_name_ok(name) => {
             Some(name.name.clone())
         }
