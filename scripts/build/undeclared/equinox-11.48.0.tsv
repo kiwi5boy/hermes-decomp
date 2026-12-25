@@ -231,7 +231,6 @@
 7777	closure_1_3	1
 7803	c1	5
 7808	closure_1_1	1
-7818	tmp	1
 7844	self	3
 7844	window	3
 7866	document	1
@@ -242,8 +241,6 @@
 7906	tmp	1
 7906	window	11
 7949	window	2
-7960	_Object	1
-7960	_Object2	1
 7960	_arrayWithHoles	1
 7960	_defineProperty	1
 7960	_interopRequireDefault	5
