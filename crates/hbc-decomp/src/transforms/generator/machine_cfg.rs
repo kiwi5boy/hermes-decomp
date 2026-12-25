@@ -3136,6 +3136,71 @@ fn read_from_slots(mut stmts: Vec<Statement>, kept: &HashMap<u32, Binding>) -> V
     stmts
 }
 
+// `if (r === 0) { F; A } else { F; B }` after a `try` with several ways out, each
+// running its own copy of the finally: `F; if (r === 0) { A } else { B }`. The
+// tests read registers F leaves alone, so they come out the same after it.
+fn one_copy_first(
+    after: &[Statement],
+    matches: &dyn Fn(&[Statement]) -> bool,
+) -> Option<Vec<Statement>> {
+    fn plain(e: &Expression) -> bool {
+        match e {
+            Expression::Value(Value::Constant(_) | Value::Binding(Binding::Register(_))) => true,
+            Expression::Binary { left, right, .. } => plain(left) && plain(right),
+            Expression::Unary { operand, .. } => plain(operand),
+            _ => false,
+        }
+    }
+    // Cuts the copy each way through `list` starts with; false where one has none.
+    fn cut(
+        list: &mut Vec<Statement>,
+        matches: &dyn Fn(&[Statement]) -> bool,
+        copies: &mut Vec<Vec<Statement>>,
+    ) -> bool {
+        if let Some(n) = (1..=list.len()).find(|&n| matches(&list[..n])) {
+            copies.push(list.drain(..n).collect());
+            return true;
+        }
+        let Some(Statement::If {
+            condition,
+            then_body,
+            else_body,
+        }) = list.first_mut()
+        else {
+            return false;
+        };
+        if !plain(condition) || !cut(then_body, matches, copies) || !cut(else_body, matches, copies)
+        {
+            return false;
+        }
+        if then_body.is_empty() && else_body.is_empty() {
+            list.remove(0);
+        }
+        true
+    }
+    if !matches!(after.first(), Some(Statement::If { .. })) {
+        return None;
+    }
+    let mut rest = after.to_vec();
+    let mut copies = Vec::new();
+    if !cut(&mut rest, matches, &mut copies) {
+        return None;
+    }
+    let (mut defined, mut later) = (Regs::default(), Regs::default());
+    for s in copies.iter().flatten() {
+        defined.visit_statement(s);
+    }
+    for s in &rest {
+        later.visit_statement(s);
+    }
+    if !defined.defined.is_disjoint(&later.read) {
+        return None;
+    }
+    let mut out = copies.swap_remove(0);
+    out.extend(rest);
+    Some(out)
+}
+
 // `kept` gathers, for each `try` folded with the copy after it, the registers
 // that copy read for slots: the `.return` sides and the `return`s inside the
 // `try` the lifter took copies off may read them the same way.
@@ -3176,10 +3241,19 @@ fn fold_in(
             }
             let kept = kept_in_slots(&list[..i], &list[i]);
             // The copy on the way out of the `try`, right after it.
-            let len = (1..list.len() - i).find(|&n| {
-                let e = read_from_slots(essential(&list[i + 1..i + 1 + n]), &kept);
-                canon(&e, body) == want
-            });
+            let matches =
+                |run: &[Statement]| canon(&read_from_slots(essential(run), &kept), body) == want;
+            let copy_after = |list: &[Statement]| {
+                (1..list.len() - i).find(|&n| matches(&list[i + 1..i + 1 + n]))
+            };
+            let mut len = copy_after(&list);
+            if len.is_none() {
+                if let Some(rest) = one_copy_first(&list[i + 1..], &matches) {
+                    list.truncate(i + 1);
+                    list.extend(rest);
+                    len = copy_after(&list);
+                }
+            }
             if let Some(n) = len {
                 let mut defined = Regs::default();
                 let mut later = Regs::default();
@@ -3687,6 +3761,35 @@ mod tests {
         };
         assert!(catch_param.is_none() && catch_body.is_empty());
         assert_eq!(finally_body.len(), 1);
+    }
+
+    // Two ways out that each run the finally: one copy, before the test of which.
+    #[test]
+    fn a_copy_on_each_flagged_way_out_folds_to_one_finally() {
+        let flagged = |second: &str| {
+            let mut list = lowered("f", "f");
+            list[1] = Statement::If {
+                condition: Expression::Value(Value::Binding(Binding::Register(3))),
+                then_body: vec![call("f"), call("a")],
+                else_body: vec![call(second), call("b")],
+            };
+            list
+        };
+        let out = fold_finally(flagged("f"), &[vec![call("f")]], &|_| None).unwrap();
+        assert_eq!(out.len(), 3, "{out:?}");
+        assert!(
+            matches!(&out[0], Statement::TryCatch { finally_body, .. } if finally_body.len() == 1)
+        );
+        let Statement::If {
+            then_body,
+            else_body,
+            ..
+        } = &out[1]
+        else {
+            panic!("{out:?}");
+        };
+        assert_eq!((then_body, else_body), (&vec![call("a")], &vec![call("b")]));
+        assert!(fold_finally(flagged("g"), &[vec![call("f")]], &|_| None).is_err());
     }
 
     // The `.return` sides are gone once lifted. If one ran something the `finally`
