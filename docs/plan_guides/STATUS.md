@@ -108,7 +108,6 @@ These print code that parses and does something else.
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Parameter names given up in a clash with a capture, local or slot | A4c ([IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md)); BINDING_MODEL.md §9 "Follow-up" | open, waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
-| Calls to a builtin's method taken for calls to a bundle function of that name (`Object.defineProperty`): wrong call graph links and parameter hints | none yet (`ipa/resolution.rs` `resolve_unique_by_name`) | open | calls at `aa48ce5`: Equinox 240, CoachRX 233 18,287, CoachRX 230 4,084, Expensify 1,767, Discord 711 |
 | A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
 | The undeclared check resolves nothing inside a function with a direct `eval()`, so it lists declared parameters | BINDING_MODEL.md §9 | open | Equinox about 150 references, CoachRX 233 44 |
 | A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
@@ -166,6 +165,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-24**
 
+- **Builtin calls taken for the bundle's own** (`wip/builtin-calls`): `Object.defineProperty(...)`,
+  `text.split(...)`, `parseInt(...)` no longer link to the one bundle function of that name, nor
+  name its parameters. Linked calls 37,302 -> 16,543 on CoachRX 233, 46,612 -> 44,843 on Equinox.
+  A string that starts with a digit names no parameter (`_6` is `version` now).
 - **Good parameter names step 4 dropped** (`wip/param-names`, BINDING_MODEL.md §9 "Follow-up"): 17%
   of ~8,100 were good. 454 parameters print a name again, 49 of 50 read good. The ~1,200 left, by
   estimate, have nothing that tells them from the wrong ones. Builtins' documented signatures name

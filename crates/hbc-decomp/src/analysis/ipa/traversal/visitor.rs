@@ -319,7 +319,7 @@ impl IpaVisitor<'_> {
                     arg_names.push(None);
                 }
                 Expression::Value(Value::Constant(crate::ir::Constant::String(s))) => {
-                    if s.chars().all(|c| c.is_alphanumeric() || c == '_') && !s.is_empty() {
+                    if crate::analysis::ipa::arg_hints::names_a_value(s) {
                         arg_names.push(Some(ParamHint::new(s.clone(), ParamSource::CallConstant)));
                     } else {
                         arg_names.push(None);

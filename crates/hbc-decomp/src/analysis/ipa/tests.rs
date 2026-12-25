@@ -340,3 +340,14 @@ fn a_call_that_may_be_the_bundles_own_still_links() {
         "defineProperty"
     ));
 }
+
+#[test]
+fn a_number_in_a_string_names_nothing() {
+    let passed = |text: &str| {
+        let text = Expression::Value(Value::Constant(Constant::String(text.into())));
+        first(&names_of(vec![("caller", vec![call("f", vec![text])]), ("f", vec![])])[1])
+            .map(str::to_string)
+    };
+    assert_eq!(passed("0b1"), None);
+    assert_eq!(passed("purchase"), Some("purchase".into()));
+}
