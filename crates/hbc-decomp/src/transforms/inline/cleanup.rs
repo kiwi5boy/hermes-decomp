@@ -674,7 +674,7 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             | Statement::For { body, .. }
             | Statement::ForIn { body, .. }
             | Statement::ForOf { body, .. }
-                if body.is_empty() =>
+                if body.is_empty() && !head_has_effects(stmt) =>
             {
                 continue;
             }
@@ -714,13 +714,41 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
     }
     MERGE.with(|m| m.borrow_mut().tail = tail);
 
+    // An `if` left with nothing in it still evaluates its condition: React's
+    // `if (!window.dispatchEvent(event)) return;` at the end of a function.
+    for stmt in result.iter_mut() {
+        if let Statement::If {
+            condition,
+            then_body,
+            else_body,
+        } = stmt
+        {
+            if is_effectively_empty_body(then_body)
+                && is_effectively_empty_body(else_body)
+                && condition.has_side_effects()
+            {
+                let mut effect = condition.clone();
+                while let Expression::Unary {
+                    op: crate::ir::UnaryOp::Not,
+                    operand,
+                } = effect
+                {
+                    effect = *operand;
+                }
+                *stmt = Statement::Expr(effect);
+            }
+        }
+    }
+
     // Post-recursion: remove empty loops, empty if blocks, and empty blocks
     result.retain(|stmt| match stmt {
         Statement::While { body, .. }
         | Statement::DoWhile { body, .. }
         | Statement::For { body, .. }
         | Statement::ForIn { body, .. }
-        | Statement::ForOf { body, .. } => !is_effectively_empty_body(body),
+        | Statement::ForOf { body, .. } => {
+            !is_effectively_empty_body(body) || head_has_effects(stmt)
+        }
         Statement::If {
             then_body,
             else_body,
@@ -743,6 +771,30 @@ fn is_not_this(expr: &Expression) -> bool {
         return matches!(&**operand, Expression::Value(Value::This));
     }
     false
+}
+
+// What a loop evaluates outside its body does something: `while (step());`.
+fn head_has_effects(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::While { condition, .. } | Statement::DoWhile { condition, .. } => {
+            condition.has_side_effects()
+        }
+        Statement::For {
+            init,
+            condition,
+            update,
+            ..
+        } => {
+            condition.as_ref().is_some_and(|c| c.has_side_effects())
+                || [init, update]
+                    .into_iter()
+                    .flatten()
+                    .any(|s| crate::ir::stmt_has_side_effects(s))
+        }
+        Statement::ForIn { object, .. } => object.has_side_effects(),
+        Statement::ForOf { iterable, .. } => iterable.has_side_effects(),
+        _ => false,
+    }
 }
 
 // Check if a body is effectively empty (no meaningful statements).
@@ -995,6 +1047,31 @@ mod tests {
         let other = run(3);
         assert_eq!(other.len(), 4, "{other:?}");
         assert!(is_init(&other[1]), "{other:?}");
+    }
+
+    // if (!f()) { return; }  and  while (f()) {}
+    #[test]
+    fn a_condition_that_calls_outlives_its_empty_body() {
+        let call = || {
+            Expression::call(
+                Expression::Value(Value::Binding(Binding::Variable("f".into()))),
+                vec![],
+            )
+        };
+        let out = cleanup_noise(vec![Statement::If {
+            condition: Expression::Unary {
+                op: crate::ir::UnaryOp::Not,
+                operand: Box::new(call()),
+            },
+            then_body: vec![Statement::Return(None)],
+            else_body: vec![],
+        }]);
+        assert_eq!(out, vec![Statement::Expr(call())]);
+        let spin = Statement::While {
+            condition: call(),
+            body: vec![],
+        };
+        assert_eq!(cleanup_noise(vec![spin.clone()]), vec![spin]);
     }
 
     #[test]

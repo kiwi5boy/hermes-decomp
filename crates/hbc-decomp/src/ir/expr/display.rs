@@ -84,47 +84,24 @@ fn is_dot_property_name(name: &str) -> bool {
     crate::util::is_valid_identifier(name)
 }
 
-// Hermes names a well-known symbol property `@@iterator`. Only those are
-// symbols: `"@@nativeEmitterSubscription@@"` is a plain string key React Native
-// uses, and printed as `[Symbol.nativeEmitterSubscription@@]` it did not parse.
-fn well_known_symbol(name: &str) -> Option<&str> {
-    let rest = name.strip_prefix("@@")?;
-    matches!(
-        rest,
-        "asyncIterator"
-            | "hasInstance"
-            | "isConcatSpreadable"
-            | "iterator"
-            | "match"
-            | "matchAll"
-            | "replace"
-            | "search"
-            | "species"
-            | "split"
-            | "toPrimitive"
-            | "toStringTag"
-            | "unscopables"
-    )
-    .then_some(rest)
+// A key the bytecode names is a string: `x["@@iterator"]`, the fallback of old
+// polyfills, is not `x[Symbol.iterator]`, which reaches here as a computed key.
+// `0`, `42`: a key that is the number's own spelling needs no quotes in a literal.
+fn is_index_name(name: &str) -> bool {
+    name.parse::<u32>().is_ok_and(|n| n.to_string() == name)
 }
 
 pub fn format_key(key: &PropertyKey) -> String {
     match key {
         PropertyKey::Ident(name) => {
-            if let Some(symbol_name) = well_known_symbol(name) {
-                format!("[Symbol.{symbol_name}]")
-            } else if is_dot_property_name(name) {
+            if is_dot_property_name(name) || is_index_name(name) {
                 name.clone()
             } else {
                 format!("\"{}\"", escape_js_string(name))
             }
         }
         PropertyKey::String(s) => {
-            if let Some(symbol_name) = well_known_symbol(s) {
-                format!("[Symbol.{symbol_name}]")
-            } else {
-                format!("\"{}\"", escape_js_string(s))
-            }
+            format!("\"{}\"", escape_js_string(s))
         }
         PropertyKey::Computed(e) => format!("[{}]", format_expr(e)),
         PropertyKey::Index(i) => i.to_string(),
@@ -141,20 +118,14 @@ pub fn format_member_access_with(
 ) -> String {
     match key {
         PropertyKey::Ident(name) => {
-            if let Some(symbol_name) = well_known_symbol(name) {
-                format!("{obj}{opt}[Symbol.{symbol_name}]")
-            } else if is_dot_property_name(name) {
+            if is_dot_property_name(name) {
                 format!("{obj}{opt}.{name}")
             } else {
                 format!("{obj}{opt}[\"{}\"]", escape_js_string(name))
             }
         }
         PropertyKey::String(s) => {
-            if let Some(symbol_name) = well_known_symbol(s) {
-                format!("{obj}{opt}[Symbol.{symbol_name}]")
-            } else {
-                format!("{obj}{opt}[\"{}\"]", escape_js_string(s))
-            }
+            format!("{obj}{opt}[\"{}\"]", escape_js_string(s))
         }
         PropertyKey::Computed(e) => {
             // A private class field reaches here as a computed key, because the

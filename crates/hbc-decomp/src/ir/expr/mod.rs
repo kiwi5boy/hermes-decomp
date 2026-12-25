@@ -30,6 +30,16 @@ impl PropertyKey {
         }
     }
 
+    // Whether this is the property `name`, however the key is written: a literal
+    // from the buffer holds `0` as an index, a store to it as the name "0".
+    pub fn is_named(&self, name: &str) -> bool {
+        match self {
+            PropertyKey::Ident(s) | PropertyKey::String(s) => s == name,
+            PropertyKey::Index(i) => i.to_string() == name,
+            PropertyKey::Computed(_) => false,
+        }
+    }
+
     pub fn map_computed(self, f: impl FnOnce(Expression) -> Expression) -> Self {
         match self {
             PropertyKey::Computed(e) => PropertyKey::Computed(Box::new(f(*e))),

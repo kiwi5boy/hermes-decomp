@@ -236,11 +236,8 @@ fn is_null(e: &Expression) -> bool {
 }
 
 fn prop_key_eq(a: &PropertyKey, b: &PropertyKey) -> bool {
-    match (a, b) {
-        (
-            PropertyKey::Ident(x) | PropertyKey::String(x),
-            PropertyKey::Ident(y) | PropertyKey::String(y),
-        ) => x == y,
+    match b {
+        PropertyKey::Ident(name) | PropertyKey::String(name) => a.is_named(name),
         _ => false,
     }
 }

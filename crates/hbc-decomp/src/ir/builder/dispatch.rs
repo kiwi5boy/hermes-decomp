@@ -317,7 +317,9 @@ fn try_obj_handlers(
         | "DefineOwnByIndexL"
         | "DefineOwnInDenseArray"
         | "DefineOwnInDenseArrayL" => handle_put_own_by_index(inst).map(FlowResult::Statement),
-        // PutOwnBySlotIdx: store value into object slot (same semantics as PutOwnByIndex)
+        // PutOwnBySlotIdx: store value into object slot. It reads like PutOwnByIndex
+        // on an array; on an object that one writes a numeric key, which
+        // `ObjectRegs` tells apart.
         "PutOwnBySlotIdx" | "PutOwnBySlotIdxLong" => {
             handle_put_own_by_index(inst).map(FlowResult::Statement)
         }
