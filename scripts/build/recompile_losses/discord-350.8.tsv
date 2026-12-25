@@ -1,19 +1,15 @@
 10805	str	'Generator functions may not be called on executing generators'	1
-10823	str	'Generator functions may not be called on executing generators'	1
 10873	str	'channelId'	1
-12410	str	'Generator functions may not be called on executing generators'	1
 1265	str	'isLoggingAnalyticsEvents'	1
 1274	str	'message'	1
 132	str	'console'	1
 1360	str	'GLOBAL_ENV'	1
 1360	str	'RELEASE_CHANNEL'	1
 1360	str	'opera'	1
-1364	re	'\\\\b(?:Android|Firefox OS|KaiOS)\\\\b'	1
 1383	str	'window'	1
 1392	str	'UNSELECTED_CREATED_AT_DATE'	1
 1392	str	'UNSELECTED_PREMIUM_TYPE_OVERRIDE'	1
 14672	str	'showDebug'	1
-15076	str	'Generator functions may not be called on executing generators'	1
 15423	str	'unknown'	1
 1668	str	'createReactDOMStyle'	1
 1668	str	'createTextShadowValue'	1
@@ -23,23 +19,18 @@
 17809	str	'Platform'	1
 17900	str	'Platform'	1
 18161	str	'channel_id'	1
-18385	str	'Generator functions may not be called on executing generators'	1
 1943	str	'unshift'	1
 399	str	'iterations'	1
 463	str	'RN$Bridgeless'	1
 4726	str	'[Минулого] dddd [о'	1
 4726	str	'[Минулої] dddd [о'	1
-4764	re	'^(?:\\\\uDB40[\\\\uDC61-\\\\uDC7A])$'	1
 5079	str	'mention'	1
 511	str	'Platform'	1
 5210	str	'AUTO_ENABLE'	1
-5219	re	'\\\\b(?:Android|Firefox OS)\\\\b'	1
 5324	str	'stackPresentation'	1
-5432	str	'Generator functions may not be called on executing generators'	1
 583	str	'performance'	1
 5970	str	'_fuzzy'	1
 6108	str	'hover'	1
-6201	str	'Generator functions may not be called on executing generators'	1
 6383	str	'webEventHandlersRef'	1
 6705	str	'Platform'	1
 7058	str	'aborted'	1
@@ -53,7 +44,6 @@
 8985	str	'data'	1
 8985	str	'priceId'	1
 8985	str	'transformStorefrontPricesServer'	1
-9439	str	'Generator functions may not be called on executing generators'	1
 964	str	'NotStarted'	1
 964	str	'Running'	1
 964	str	'Stopped'	1

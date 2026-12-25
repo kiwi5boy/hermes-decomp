@@ -57,7 +57,6 @@
 1690	re	'^(?:0|[1-9]\\\\d*)$'	1
 1690	re	'^\\\\s+|\\\\s+$'	1
 1700	str	'../nitro.js'	1
-1702	str	'Generator functions may not be called on executing generators'	1
 1705	str	'../nitro.js'	1
 1706	str	'../nitro.js'	1
 1853	str	'react-native-worklets/package.json'	1
@@ -107,7 +106,6 @@
 4867	str	'react-native/Libraries/ReactNative/ReactFabricPublicInstance/ReactFabricPublicInstance'	1
 4867	str	'react-native/Libraries/Renderer/shims/ReactFabric'	1
 4919	str	'react-native-reanimated/src/createAnimatedComponent/NativeEventsManager'	1
-4945	refused	'invalid assignment left-hand side'	1
 5080	str	'buffer'	1
 5088	str	'ref'	1
 5119	str	'../../bindings'	1
@@ -152,7 +150,6 @@
 836	str	'./filterKeyValueData.js'	1
 838	str	'./utils.js'	1
 8400	str	'./core/qrcode'	1
-841	str	'Generator functions may not be called on executing generators'	1
 8432	str	'../fabric/NativeSvgRenderableModule'	1
 8434	str	'react-native-svg'	1
 849	str	'./streaming.js'	1
