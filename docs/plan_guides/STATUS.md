@@ -36,6 +36,10 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
 Queued beside these, after the branches in flight are merged:
 
+- **Conditions that lose their second half** (first, right after `wip/discord-raw-machines`; it
+  probably touches the same structuring code): `typeof rate === "number" && isNaN(rate)` prints
+  without the `isNaN` call. The row under "Wrong output" has the cases and counts. Find the
+  cause from Sentry's `isValidSampleRate`, add a fixture, then recount.
 - **Package names for modules: measure on Equinox** (requested 2026-12-24; no decompiler
   change). Equinox 11.48.0's APK holds `assets/modules.json`: 282 npm packages with versions,
   apparently in bundle order (18 of 19 packages found by a text mark came in list order). Count
