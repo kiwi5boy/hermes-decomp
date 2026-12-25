@@ -635,51 +635,50 @@ impl Codegen {
     }
 }
 
-/// When body already has `function name(…)` and exports have `export const name = …`,
-/// promote the declaration to `export function name` and drop the export const.
+/// When body already has `function name(…)` and exports have `export const name =`
+/// that same function, promote the declaration to `export function name` and drop
+/// the export const. A different value under the name is not the function:
+/// mdast's `exports.exit = { codeText, … }` beside a local `function exit` was
+/// dropped whole, and so was any export a nested function shared its name with.
+/// Those keep their value (`dedupe_const_export_collisions` names it apart).
 fn dedupe_function_export_collisions(body_stmts: &mut [String], exports: &mut Vec<String>) {
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
 
-    let mut fn_names: HashSet<String> = HashSet::new();
+    let squeeze = |s: &str| -> String { s.split_whitespace().collect::<Vec<_>>().join(" ") };
+    let mut functions: HashMap<String, String> = HashMap::new();
     for body in body_stmts.iter() {
-        for line in body.lines() {
-            let t = line.trim_start();
-            if t.starts_with("export ") {
-                continue;
-            }
-            let rest = if let Some(r) = t.strip_prefix("async function ") {
-                r.trim_start_matches('*').trim_start()
-            } else if let Some(r) = t.strip_prefix("function ") {
-                r.trim_start_matches('*').trim_start()
-            } else {
-                continue;
-            };
-            if let Some(name) = rest.split(|c: char| c == '(' || c.is_whitespace()).next() {
-                if !name.is_empty() && crate::util::is_valid_identifier(name) {
-                    fn_names.insert(name.to_string());
-                }
+        let rest = body
+            .strip_prefix("async function")
+            .or_else(|| body.strip_prefix("function"));
+        let Some(rest) = rest else { continue };
+        let rest = rest.trim_start_matches('*').trim_start();
+        if let Some(name) = rest.split(|c: char| c == '(' || c.is_whitespace()).next() {
+            if crate::util::is_valid_identifier(name) {
+                functions.insert(name.to_string(), squeeze(body));
             }
         }
     }
-    if fn_names.is_empty() {
+    if functions.is_empty() {
         return;
     }
 
     let mut promote: HashSet<String> = HashSet::new();
     exports.retain(|exp| {
-        let Some(rest) = exp.strip_prefix("export const ") else {
-            return true;
-        };
-        let Some((name, _)) = rest.split_once(" = ") else {
+        let Some((name, value)) = exp
+            .strip_prefix("export const ")
+            .and_then(|rest| rest.split_once(" = "))
+        else {
             return true;
         };
         let name = name.trim();
-        if fn_names.contains(name) {
+        let value = squeeze(value.trim_end().trim_end_matches(';'));
+        let same = functions
+            .get(name)
+            .is_some_and(|f| value == name || value == f.trim_end_matches(';'));
+        if same {
             promote.insert(name.to_string());
-            false
-        } else {
-            true
         }
+        !same
     });
     if promote.is_empty() {
         return;
@@ -2169,7 +2168,31 @@ fn dedupe_exported_function_collisions(
 
 #[cfg(test)]
 mod top_level_tests {
-    use super::top_level_bound_names;
+    use super::{dedupe_function_export_collisions, top_level_bound_names};
+
+    #[test]
+    fn an_export_goes_only_when_it_is_the_function_of_its_name() {
+        let mut body = vec![
+            "function exit(a) {\n  this.exit(a);\n}\n".to_string(),
+            "function same(a) {\n  return a;\n}\n".to_string(),
+            "function outer() {\n  function nested() {}\n}\n".to_string(),
+        ];
+        let mut exports = vec![
+            "export const exit = { table: exit };".to_string(),
+            "export const same = same;".to_string(),
+            "export const nested = 1;".to_string(),
+        ];
+        dedupe_function_export_collisions(&mut body, &mut exports);
+        assert_eq!(
+            exports,
+            [
+                "export const exit = { table: exit };",
+                "export const nested = 1;"
+            ]
+        );
+        assert!(body[0].starts_with("function exit("));
+        assert!(body[1].starts_with("export function same("));
+    }
 
     #[test]
     fn only_the_module_top_level_binds() {
