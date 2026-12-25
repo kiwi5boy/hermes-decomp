@@ -260,7 +260,13 @@ pub fn separate_slots_from_reused_locals(
     // same-spelling slot stores with their position.
     struct Scan<'a> {
         at: usize,
+        depth: usize,
+        first_write: HashMap<&'a str, usize>,
         last_write: HashMap<&'a str, usize>,
+        // Where each slot is first given `undefined`, and whether in a block.
+        initialised: HashMap<SlotRef, (&'a str, usize, bool)>,
+        // The last unstamped read of each name.
+        last_read: HashMap<&'a str, usize>,
         stores: Vec<(&'a str, SlotRef, usize)>,
     }
     impl<'a> Visitor<'a> for Scan<'a> {
@@ -278,7 +284,22 @@ pub fn separate_slots_from_reused_locals(
             }
             match s {
                 Statement::Let { name, .. } if name.slot.is_none() => {
+                    self.first_write
+                        .entry(name.name.as_str())
+                        .or_insert(self.at);
                     self.last_write.insert(name.name.as_str(), self.at);
+                }
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(t)),
+                    value,
+                } if t.local.is_none() && is_undefined_expr(value) => {
+                    if let Some(slot) = t.slot {
+                        self.initialised.entry(slot).or_insert((
+                            t.name.as_str(),
+                            self.at,
+                            self.depth > 0,
+                        ));
+                    }
                 }
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Variable(t)),
@@ -290,29 +311,68 @@ pub fn separate_slots_from_reused_locals(
                 }
                 _ => {}
             }
+            self.depth += 1;
             self.walk_statement(s);
+            self.depth -= 1;
         }
         fn visit_assign_target(&mut self, t: &'a AssignTarget) {
             if let AssignTarget::Binding(Binding::Variable(v)) = t {
                 if v.slot.is_none() {
+                    self.first_write.entry(v.name.as_str()).or_insert(self.at);
                     self.last_write.insert(v.name.as_str(), self.at);
                 }
             }
             self.walk_assign_target(t);
         }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                if v.slot.is_none() {
+                    self.last_read.insert(v.name.as_str(), self.at);
+                }
+            }
+            self.walk_expression(e);
+        }
     }
     let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
-    for stmts in all_ir.values() {
+    for (&fid, stmts) in all_ir.iter() {
         let mut scan = Scan {
             at: 0,
+            depth: 0,
+            first_write: HashMap::new(),
             last_write: HashMap::new(),
+            initialised: HashMap::new(),
+            last_read: HashMap::new(),
             stores: Vec::new(),
         };
         for s in stmts {
             scan.visit_statement(s);
         }
+        // The slot takes another value than the local (`t = flag; if (!t) t = 1;
+        // <slot flag> = t`): no store to merge, so nothing moves the
+        // initialiser from between the local's value and its read.
+        for (slot, &(name, init, _)) in &scan.initialised {
+            if !scan.stores.iter().any(|(_, s, _)| s == slot)
+                && scan.first_write.get(name).is_some_and(|&w| w < init)
+                && scan.last_read.get(name).is_some_and(|&r| r > init)
+            {
+                split.entry(*slot).or_insert_with(|| name.to_string());
+            }
+        }
         for (name, slot, at) in scan.stores {
-            if scan.last_write.get(name).is_some_and(|&w| w > at) {
+            // An initialiser `drop_slot_initialisers` cannot move to the top of
+            // the body (an inlined call's scope, made in a block) between the
+            // local's value and the copy: merged, it clears the local
+            // (`path = o.PATH; <slot path> = undefined; if (path === undefined)
+            // path = ""; <slot path> = path` lost `o.PATH`).
+            let cleared = scan
+                .initialised
+                .get(&slot)
+                .is_some_and(|&(_, init, nested)| {
+                    (nested || slot.owner != fid)
+                        && init < at
+                        && scan.first_write.get(name).is_some_and(|&w| w < init)
+                });
+            if cleared || scan.last_write.get(name).is_some_and(|&w| w > at) {
                 split.entry(slot).or_insert_with(|| name.to_string());
             }
         }
@@ -890,6 +950,27 @@ mod tests {
         );
         let (renames, _) = run(vec![assign(local(), one()), store(), assign(local(), keys)]);
         assert!(renames.is_empty());
+
+        // `<slot fn> = undefined` between the local's value and the copy: at
+        // the top it moves away (`drop_slot_initialisers`), in a block it can't.
+        let init = || assign(stamped(), Expression::constant(Constant::Undefined));
+        let body = || vec![assign(local(), one()), init(), store()];
+        let (renames, _) = run(body());
+        assert!(renames.is_empty());
+        let (renames, _) = run(vec![Statement::If {
+            condition: read(Var::from("c")),
+            then_body: body(),
+            else_body: vec![],
+        }]);
+        assert_eq!(renames.get(&slot).map(String::as_str), Some("fn_2"));
+        // Read after it by something else than the copy: apart as well.
+        let (renames, _) = run(vec![
+            assign(local(), one()),
+            init(),
+            assign(Var::from("t"), read(local())),
+            assign(stamped(), read(Var::from("t"))),
+        ]);
+        assert_eq!(renames.get(&slot).map(String::as_str), Some("fn_2"));
     }
 
     #[test]

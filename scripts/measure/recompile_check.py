@@ -21,6 +21,7 @@ refuses is reported as `refused` with its message; it isn't compared.
 usage: python -I scripts/measure/recompile_check.py <bundle.hbc> <decompiled.js> --report <out.tsv>
            [--decomp <hermes-decomp>] [--hermesc <hermesc.exe>] [--work <dir>] [--jobs N]
            [--base <earlier report.tsv>]    list only the rows that report lacks
+           [--losses <rows.tsv>]            the gone and refused rows, as recompile_losses.sh reads them
 
 hermesc is --hermesc, else $HERMESC_V<version>, else beside $HERMES_VM_V<version>, else
 C:/src/hermes-v<version>/build/bin/Release/hermesc.exe. Making it: docs/plan_guides/06_write/
@@ -172,8 +173,20 @@ def wrapped_root(_, line):
     return int(m[1]) if m else None
 
 
+def at_line(part, line):
+    """Which of the texts written one after another holds this line."""
+    for i, (_, text) in enumerate(part):
+        line -= text.count("\n")
+        if line <= 0:
+            return i
+    return None
+
+
 def compile_batch(args):
-    """Compile one batch, halving it around the modules hermesc refuses."""
+    """Compile one batch without the modules hermesc refuses.
+
+    The error's line says which module that is; halving is for an error without one.
+    """
     decomp, hermesc, work, index = args
     with open(f"{work}/w{index}.json", encoding="utf-8") as f:
         modules = json.load(f)
@@ -190,9 +203,14 @@ def compile_batch(args):
                 found.update(facts(f, wrapped_root))
             for x in (js, hbc, dis):
                 os.remove(x)
-        elif len(part) == 1:
-            m = re.search(r"error: (.*)", r.stderr)
-            refused.append((part[0][0], (m[1] if m else f"exit {r.returncode}")[:120]))
+            return
+        m = re.search(r":(\d+):\d+: error: (.*)", r.stderr)
+        bad = 0 if len(part) == 1 else at_line(part, int(m[1])) if m else None
+        if bad is not None:
+            refused.append((part[bad][0], (m[2] if m else f"exit {r.returncode}")[:120]))
+            rest = part[:bad] + part[bad + 1 :]
+            if rest:
+                go(tag + "r", rest)
         else:
             half = len(part) // 2
             go(tag + "a", part[:half])
@@ -227,6 +245,7 @@ def main():
     ap.add_argument("--work")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--base")
+    ap.add_argument("--losses", help="write the gone and refused rows here, for recompile_losses.sh")
     a = ap.parse_args()
 
     with open(a.bundle, "rb") as f:
@@ -296,6 +315,14 @@ def main():
     lines = ["\t".join((s, str(m), k, repr(x[:200]), w)) for s, m, k, x, w in rows]
     with open(a.report, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(x + "\n" for x in lines)
+
+    if a.losses:
+        lost = sorted({
+            (str(m), "refused" if s == "refused" else k, repr(x[:200]))
+            for s, m, k, x, w in rows if w or s == "refused"
+        })
+        with open(a.losses, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines("\t".join((*r, "1")) + "\n" for r in lost)
 
     count = Counter((s, k) for s, _, k, _, _ in rows)
     gone = [r for r in rows if r[4]]
