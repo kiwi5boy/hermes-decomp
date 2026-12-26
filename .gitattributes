@@ -8,6 +8,7 @@
 # different recorded hash. Pin them.
 crates/hbc-decomp/tests/fixtures/*.js text eol=lf
 crates/hbc-decomp/tests/fixtures/env/*.js text eol=lf
+crates/hbc-decomp/tests/fixtures/bundles/*.js text eol=lf
 crates/hbc-decomp/tests/fixtures/env/*.expected text eol=lf
 crates/hbc-decomp/tests/fixtures/machinery/*.js text eol=lf
 

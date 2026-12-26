@@ -56,3 +56,11 @@ coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	128	0
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2	1
 expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	325	1
 discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	737	4
+# 2026-12-26: small Metro-style bundles, each the shape of a fault that only a large app had shown, so
+# every quick run checks it (tests/fixtures/bundles/<name>.js says which; hermesc -O -emit-binary -out).
+sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0
+sample-module_maps-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v99.hbc	0	0	0	0	0
+sample-module_maps_set_again-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v98.hbc	0	0	0	0	0
+sample-module_maps_set_again-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v99.hbc	0	0	0	0	0
+sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v98.hbc	0	0	0	0	0
+sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0
