@@ -32,6 +32,7 @@ use crate::ir::{
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod flow;
+pub mod shadow;
 
 use crate::analysis::structure::labels::labelled_block;
 use flow::Ev;
@@ -44,7 +45,7 @@ pub const TARGET: &str = "bindcheck";
 // and at trace level what each row is made of (`<path>.detail`).
 pub fn enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| log::log_enabled!(target: TARGET, log::Level::Debug))
+    *ON.get_or_init(|| log::log_enabled!(target: TARGET, log::Level::Debug) || shadow::enabled())
 }
 
 pub type Bodies = BTreeMap<u32, (Vec<String>, Vec<Statement>)>;
@@ -550,6 +551,8 @@ pub struct Findings {
     // (name, the row's kind or `free`, the variable, `variable_key`) -> references.
     // `free`: nothing printed declares the name, a global or an undeclared one.
     pub vars: BTreeMap<(String, String, String), u64>,
+    // What the shadow allocator would name differently (shadow.rs).
+    pub shadow: Option<shadow::Outcome>,
 }
 
 pub fn check_root(program: &Program, root: &Root) -> Findings {
@@ -567,7 +570,12 @@ pub fn check_root(program: &Program, root: &Root) -> Findings {
         active: HashSet::new(),
         names: HashMap::new(),
         out: Findings::default(),
+        seen: shadow::enabled().then(|| shadow::Seen::new(root.module.is_some())),
+        astray: HashSet::new(),
     };
+    if let Some(s) = &mut w.seen {
+        s.enter(root.func, None);
+    }
     if w.edits.is_some_and(|e| e.nothing_printed) {
         return w.out;
     }
@@ -594,6 +602,7 @@ pub fn check_root(program: &Program, root: &Root) -> Findings {
     }
     let left = std::mem::take(&mut w.free);
     w.out.coverage.unresolved += left.values().map(|(_, u)| u.reads + u.writes).sum::<u64>();
+    w.shadow(left.keys().map(|(_, id)| id));
     for ((name, id), (_, u)) in left {
         let key = (name, "free".to_string(), variable_key(&id, program.ctx));
         *w.out.vars.entry(key).or_default() += u.reads + u.writes;
@@ -623,9 +632,28 @@ struct Walk<'a, 'p> {
     // The declarations of this function with more than one variable, by name.
     names: HashMap<usize, String>,
     out: Findings,
+    // For the shadow allocator, when it is on: what each function uses, and
+    // the variables wrongly read or written under a declaration.
+    seen: Option<shadow::Seen>,
+    astray: HashSet<(usize, Ident)>,
 }
 
 impl<'a, 'p> Walk<'a, 'p> {
+    fn shadow<'i>(&mut self, free: impl Iterator<Item = &'i Ident>) {
+        let Some(mut seen) = self.seen.take() else {
+            return;
+        };
+        free.for_each(|id| seen.free(id));
+        for (at, d) in self.decls.iter().enumerate() {
+            let right = d.ids.iter().filter(|i| !self.astray.contains(&(at, **i)));
+            seen.one(right.filter_map(Ident::identity));
+            let own = [d.id];
+            let right = d.ids.iter().filter(|i| !self.astray.contains(&(at, **i)));
+            seen.declared(own.iter().chain(right).filter_map(Ident::identity));
+        }
+        self.out.shadow = Some(seen.compare(self.p.ctx));
+    }
+
     fn origin(&self, f: u32) -> u32 {
         self.p.origin.get(&f).copied().unwrap_or(f)
     }
@@ -705,6 +733,9 @@ impl<'a, 'p> Walk<'a, 'p> {
     fn nested(&mut self, func: u32, params: &[String], stmts: &'a [Statement]) -> Free {
         let origin = self.origin(func);
         let outer = std::mem::replace(&mut self.func, origin);
+        if let Some(s) = &mut self.seen {
+            s.enter(origin, Some(outer));
+        }
         let scopes = std::mem::take(&mut self.scopes);
         let free = std::mem::take(&mut self.free);
         let tape = std::mem::take(&mut self.tape);
@@ -793,6 +824,9 @@ impl<'a, 'p> Walk<'a, 'p> {
     // itself, or one created here (`closure`).
     fn reference(&mut self, name: String, id: Ident, reader: u32, u: Uses, closure: bool) {
         let n = u.reads + u.writes;
+        if let Some(s) = &mut self.seen {
+            s.used(self.func, &id, &name, n);
+        }
         let found = self.scopes.iter().rev().find_map(|s| s.get(&name)).copied();
         let Some(at) = found else {
             let e = self
@@ -917,6 +951,10 @@ impl<'a, 'p> Walk<'a, 'p> {
 
     // `n` references to `id` in `reader` reach `writer`'s value instead.
     fn wrong(&mut self, name: String, at: usize, id: Ident, writer: Ident, reader: u32, n: u64) {
+        if let Some(s) = &mut self.seen {
+            s.wrong(self.func, &id);
+            self.astray.insert((at, id));
+        }
         let d = &self.decls[at];
         let ctx = self.p.ctx;
         // A function expression's own name is declared by that function.
@@ -1463,6 +1501,7 @@ pub struct Report {
     coverage: Coverage,
     detail: Vec<(String, Detail)>,
     vars: BTreeMap<(String, String, String, String), u64>,
+    shadow: shadow::Report,
 }
 
 impl Report {
@@ -1479,6 +1518,9 @@ impl Report {
             *self.vars.entry(key).or_default() += n;
         }
         self.coverage.add(&f.coverage);
+        if let Some(s) = f.shadow {
+            self.shadow.add(module, s);
+        }
         self.detail
             .extend(f.detail.into_iter().map(|d| (module.to_string(), d)));
     }
@@ -1491,6 +1533,7 @@ impl Report {
     }
 
     pub fn log(&mut self) {
+        self.shadow.log();
         let mut kinds: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
         for ((_, _, kind), n) in &self.rows {
             let e = kinds.entry(kind).or_default();

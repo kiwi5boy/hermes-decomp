@@ -236,6 +236,40 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
 - **A4a — shadow allocator.** Candidates recorded per identity beside today's renames; the
   allocator runs after the copies and its names are compared, not applied. Counts: differences by
   class (a capture shadowed, two identities under one name, a weaker name chosen).
+  **Built 2026-12-26** (`closure/bindings/shadow.rs`, `RUST_LOG=alloc=debug`, docs/GATES.md), over
+  the wrong-variable check's walk of the printed bodies rather than the naming passes: today's name
+  and the slot's value are its only candidates, so it does not yet say what names the passes threw
+  away. Its scopes are functions, not blocks. Variables, a shared body's copies counted each:
+
+  | | CoachRX 233 | Equinox | Expensify | Discord |
+  |---|---|---|---|---|
+  | variables | 255,951 | 448,817 | 945,234 | 1,360,481 |
+  | same name as today | 233,537 | 428,664 | 910,503 | 1,295,063 |
+  | module parameters, import temporaries (`module`) | 20,193 | 19,842 | 32,355 | 63,723 |
+  | clash, a name of its own is enough (`clash`) | 148 | 49 | 175 | 307 |
+  | clash, nothing declares it (`homeless`) | 1,735 | 70 | 1,023 | 432 |
+  | a reference nothing declares (`undeclared`) | 69 | 18 | 110 | 421 |
+  | several names today (`split`) | 11 | 13 | 17 | 126 |
+  | the slot has better evidence (`weaker`) | 7 | 34 | 65 | 86 |
+  | shares a name across blocks, right today (`taken`) | 248 | 127 | 981 | 321 |
+  | used outside the function that declares it | 114 | 22 | 291 | 521 |
+  | references to no variable (A4c's question) | 2,619 | 297 | 1,689 | 5,147 |
+
+  The chosen names clash nowhere. Bad-variable rows by what would fix them (rows/references):
+
+  | | a name | a declaration | already undeclared | no variable known |
+  |---|---|---|---|---|
+  | CoachRX 233 | 118 / 370 | 627 / 3,126 | 72 / 161 | 129 / 633 |
+  | Equinox | 49 / 121 | 70 / 246 | 7 / 11 | 170 / 766 |
+  | Expensify | 142 / 1,288 | 842 / 2,714 | 105 / 228 | 498 / 1,700 |
+  | Discord | 273 / 1,268 | 383 / 1,357 | 60 / 335 | 403 / 2,464 |
+
+  **Reading:** naming alone (A4b, A4c) reaches 582 of these rows; 1,922 need a declaration that is
+  not printed. On CoachRX 233 nearly all of those (1,636 of about 1,780 variables) are one shape: a
+  function that creates several scopes, each with its own `c0`, `c1`, …, printed with one set of
+  declarations and stores (module 2670 `useGestureHandler`: four worklets, only the last one's
+  values are stored). Which pass drops the others is not traced, nor is the shape counted on the
+  other apps.
 - **A4b — slots named by the allocator.** Locals keep theirs. Unparsable and undeclared counts
   must not rise on any bundle.
 - **A4c — locals named by the allocator.** Needs every local reference at codegen to carry an
