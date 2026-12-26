@@ -27,8 +27,9 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
 1. **A small sample for each large-app regression,** as it comes up: `tests/fixtures/bundles/`, listed at
    the end of `output_baseline.tsv`, run by every quick ratchet (under 2 s). From here on: trace the
    cause before a fix, one fix per commit.
-2. **A4a, the shadow allocator** (BINDING_MODEL.md §5 step 5), ahead of the rest of B3, before
-   deciding on A4b–A4e.
+2. **A4a, the shadow allocator:** built and measured 2026-12-26 (`wip/a4a-shadow-names`; counts in
+   IDENTITY_PLAN.md A4). Naming alone would fix 582 bad-variable rows; 1,922 lack a declaration.
+   To decide: trace the several-scopes shape (CoachRX 233 module 2670) before A4b–A4e.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
    matchers call one `chainable` (the exit), B3c and the parked level-two factories
    (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures left on `env_model.rs`'s
@@ -152,7 +153,7 @@ These print code that parses and does something else.
 | Unplaced captures after W6: `closure_unknown_N` (environments in a parent's slots 0 and 1), and Equinox's generator wrappers whose creator is lifted away | IDENTITY_PLAN.md A3 5c | open | reads of `closure_unknown_N` at `03b6c9b`: Expensify 28, Discord 5, the other three none |
 | A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, gated on the two rows above | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
-| A4: names at codegen (A4a–A4e), with A2d's shared-parent install (moved to A4d) | IDENTITY_PLAN.md A4 | open, starts with A4a | – |
+| A4: names at codegen (A4a–A4e), with A2d's shared-parent install (moved to A4d) | IDENTITY_PLAN.md A4 | A4a measured; A4b–A4e to be decided | IDENTITY_PLAN.md A4 |
 | C10: late renamers by text; `closure_N$K` refused by the declaration pass | [PLAN.md](03_analysis/closure_model/PLAN.md) C10; IDENTITY_PLAN.md 5a | open | as of 2026-12-21 |
 | SC2b: self-creating families read on several scopes, a helper rebuilt by value | [SELF_CREATING_SHARED_PLAN.md](03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md) SC2b | research | – |
 | SC1: the parent for plain recursion through a helper | SELF_CREATING_SHARED_PLAN.md SC1 | blocked: every case also reads level 1 | as of 2026-12-19 |

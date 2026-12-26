@@ -74,6 +74,10 @@ To see which function and which two variables a row is, run the bundle with
 (module, name, kind, declaring function, whose value is there, reading function, whose value it
 wants, count).
 
+**Names an allocator would choose** (`closure/bindings/shadow.rs`, IDENTITY_PLAN.md A4a): the same walk under
+`RUST_LOG=alloc=debug ... --no-cache` counts variables whose name would differ, by class; `HD_ALLOC_DUMP=rows.tsv`
+writes them (`module, class, function, variable, today, chosen`). Log only: the output does not change.
+
 Two variables may share a name and a declaration where that reads the same: one's last read
 comes before the other's first write (`bindings/flow.rs`), or a rule in `ir/merges.rs` shows
 they hold one value (a parameter and the slot it is stored into, two copies of `this`). Each

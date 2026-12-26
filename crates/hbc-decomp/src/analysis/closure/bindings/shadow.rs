@@ -19,6 +19,7 @@ use super::{variable_key, Ident};
 use crate::analysis::closure::info::NameSource;
 use crate::analysis::closure::ClosureContext;
 use crate::ir::Identity;
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const TARGET: &str = "alloc";
@@ -182,8 +183,8 @@ impl Seen {
     }
 
     pub fn enter(&mut self, function: u32, within: Option<u32>) {
-        if !self.uses.contains_key(&function) {
-            self.uses.insert(function, BTreeMap::new());
+        if let Entry::Vacant(e) = self.uses.entry(function) {
+            e.insert(BTreeMap::new());
             self.order.push(function);
         }
         if let Some(p) = within.filter(|p| *p != function) {
