@@ -3,6 +3,7 @@
 // visitor whose two callbacks each run it again. hermesc inlined it into its caller and into
 // both callbacks, so each callback creates the two on a scope of its own.
 (function () {
+  function isPojo(v) { var c = v.constructor; return c === Object || c === undefined; }
   function visit(value, memo) {
     if (value === null || typeof value !== "object") return value;
     var seen = memo.get(value);
@@ -13,6 +14,7 @@
       value.forEach(function (v) { items.push(visit(v, memo)); });
       return items;
     }
+    if (!isPojo(value)) return value;
     var out = {};
     memo.set(value, out);
     Object.keys(value).forEach(function (k) {

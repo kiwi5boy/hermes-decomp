@@ -284,8 +284,20 @@ fn replace_reads(stmts: &mut [Statement], k: &str, with: &Expression) {
 //   other copy reads `if (x)`) is read as that variable;
 // - a variable stored into a slot of the scope and not written again is
 //   read as the slot (one copy reads `arg`, another the slot it filled);
-// - a register load nothing reads (`tmp = globalThis` in a branch) is dropped.
-fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
+// - a register load nothing reads (`tmp = globalThis` in a branch) is dropped;
+// - in a branch, a value stored through a local (`x = []; s = x; f(x)`) is
+//   stored and read as the slot, and a plain copy (`v = arg`) stands before the
+//   statements it does not depend on;
+// - slots filled one after another from arguments or constants are filled in
+//   the slots' order. The last statement stays last: it holds the result;
+// - `undefined` stored into a slot of the scope before anything could read or
+//   fill it is dropped: a fresh scope's slots hold it already.
+fn canon(
+    out: &mut Vec<Statement>,
+    fills: &mut [(usize, Var, Expression)],
+    owner: u32,
+    fns: &BTreeSet<u32>,
+) {
     let writes_after = |out: &[Statement], from: usize, k: &str| {
         out[from..].iter().any(|s| writes_of(s).contains(k))
     };
@@ -331,7 +343,139 @@ fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
     }
     let read: HashSet<String> = out.iter().flat_map(reads_of).collect();
     for s in out.iter_mut() {
-        map_nested_bodies_mut(s, |l| drop_unread_loads(l, &read));
+        map_nested_bodies_mut(s, |l| {
+            let mut l = drop_unread_loads(l, &read);
+            settle_branch(&mut l);
+            l
+        });
+    }
+    drop_first_undefined(out, owner, fns);
+    order_fills(out);
+}
+
+fn drop_first_undefined(out: &mut Vec<Statement>, owner: u32, fns: &BTreeSet<u32>) {
+    let any = Creations::any(fns);
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut i = 0;
+    while i + 1 < out.len() {
+        let s = &out[i];
+        if has_effect(s) || creates_on(s, &any) || !matches!(s, Statement::Assign { .. }) {
+            break;
+        }
+        let unset = match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value: Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
+            } => v.slot.is_some_and(|r| r.owner == owner) && !seen.contains(&key(v)),
+            _ => false,
+        };
+        if unset {
+            out.remove(i);
+            continue;
+        }
+        seen.extend(reads_of(s));
+        seen.extend(writes_of(s));
+        i += 1;
+    }
+}
+
+fn order_fills(out: &mut [Statement]) {
+    let slot = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        } => {
+            let still = match value {
+                Expression::Value(Value::Constant(_)) => true,
+                Expression::Value(Value::Binding(Binding::Variable(x))) => {
+                    x.name.starts_with("@arg")
+                }
+                _ => false,
+            };
+            v.slot.filter(|_| still).map(|r| (r.owner, r.slot))
+        }
+        _ => None,
+    };
+    let n = out.len().saturating_sub(1);
+    for run in out[..n].chunk_by_mut(|a, b| slot(a).is_some() && slot(b).is_some()) {
+        let mut seen = HashSet::new();
+        if run.iter().all(|s| seen.insert(slot(s))) {
+            run.sort_by_key(slot);
+        }
+    }
+}
+
+fn settle_branch(list: &mut Vec<Statement>) {
+    for s in list.iter_mut() {
+        map_nested_bodies_mut(s, |mut l| {
+            settle_branch(&mut l);
+            l
+        });
+    }
+    let mut i = 0;
+    while i + 1 < list.len() {
+        let through = match (&list[i], &list[i + 1]) {
+            (
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(x)),
+                    value,
+                },
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(s)),
+                    value: Expression::Value(Value::Binding(Binding::Variable(y))),
+                },
+            ) if x.slot.is_none() && s.slot.is_some() && key(x) == key(y) => {
+                Some((key(x), s.clone(), value.clone()))
+            }
+            _ => None,
+        };
+        if let Some((x, s, value)) = through {
+            let written = |k: &str| list[i + 2..].iter().any(|t| writes_of(t).contains(k));
+            if !written(&x) && !written(&key(&s)) {
+                let read = Expression::Value(Value::Binding(Binding::Variable(s.clone())));
+                list[i] = Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(s)),
+                    value,
+                };
+                list.remove(i + 1);
+                replace_reads(&mut list[i + 1..], &x, &read);
+                continue;
+            }
+        }
+        i += 1;
+    }
+    let plain = |s: &Statement| {
+        matches!(s, Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Value(Value::Binding(_) | Value::Parameter(_) | Value::Constant(_)),
+        } if v.slot.is_none())
+    };
+    for i in 1..list.len() {
+        if !plain(&list[i]) {
+            continue;
+        }
+        let (w, r) = (writes_of(&list[i]), reads_of(&list[i]));
+        let mut j = i;
+        while j > 0 {
+            let above = &list[j - 1];
+            let pure_local = matches!(
+                above,
+                Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    ..
+                }
+            ) && !has_effect(above);
+            let (aw, ar) = (writes_of(above), reads_of(above));
+            if plain(above)
+                || !pure_local
+                || aw.iter().any(|k| w.contains(k) || r.contains(k))
+                || ar.iter().any(|k| w.contains(k))
+            {
+                break;
+            }
+            list.swap(j, j - 1);
+            j -= 1;
+        }
     }
 }
 
@@ -494,7 +638,7 @@ fn form(
             }
         }
     }
-    canon(&mut out, &mut fill_at);
+    canon(&mut out, &mut fill_at, owner, on.fns);
     let written: HashSet<String> = out
         .iter()
         .flat_map(writes_of)
@@ -1085,7 +1229,7 @@ fn reads_scope(e: &Expression, owner: u32) -> bool {
 // before it other than slot fills (the original's body runs after its
 // arguments), and the arguments are computed in parameter order (the call
 // evaluates them so, and one that runs code could change what another
-// reads).
+// reads; `None` for one no other code can change).
 fn running_args_hold(
     slice: &Slice<'_>,
     f: &Form,
@@ -1128,7 +1272,17 @@ fn running_args_hold(
                 log::trace!(target: "planb", "B2 running argument computed at {at} would move past {j}: {}", slice.stmts[j]);
                 return Err("an argument that runs code would move past a statement");
             }
-            if j < at && removed.contains(&j) && !fills.contains(&j) {
+            // The body's own `items = undefined`: the code cannot see it.
+            let constant = matches!(
+                &slice.stmts[j],
+                Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    value: Expression::Value(Value::Constant(_)),
+                }
+            ) && writes_of(&slice.stmts[j])
+                .iter()
+                .all(|w| !reads_of(&slice.stmts[at]).contains(w));
+            if j < at && removed.contains(&j) && !fills.contains(&j) && !constant {
                 return Err("an argument that runs code would move past the body");
             }
         }
@@ -1574,7 +1728,14 @@ fn plan_copy_in(
         if reads_scope(&arg, owner) {
             return Err("an argument reads the copy's scope");
         }
-        computed.push((at, !is_quiet(&arg)));
+        // A parameter, a constant or a register no code but this function's
+        // can change: where it is read does not matter to the others.
+        let still = match &arg {
+            Expression::Value(Value::Parameter(_) | Value::Constant(_)) => true,
+            Expression::Value(Value::Binding(Binding::Variable(v))) => v.slot.is_none(),
+            _ => false,
+        };
+        computed.push((at.filter(|_| !still), !is_quiet(&arg)));
         args.push(arg);
     }
     if let Some(g) = guard_at {
