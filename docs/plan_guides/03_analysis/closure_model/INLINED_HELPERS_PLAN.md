@@ -155,11 +155,36 @@ the scopes around all its copies meet. What it needed, each from a trace:
 
 ts-pattern's fixture: 12 of 13 copies call one helper. The last reads `merged3.tag` for its
 argument across an unrelated call, and stays. Fixtures: `inlined_two_in_a_call` (jQuery's
-`Deferred.then`), `inlined_direct_self`, `static_shared_method`. Known leftovers: two closures that
-create each other in callbacks, with no value to return (`dropUndefinedKeys`, in three apps), and
-unused `let`s for a replaced copy's slots.
+`Deferred.then`), `inlined_direct_self`, `static_shared_method`. Known leftover: unused `let`s for a
+replaced copy's slots.
 
-**Level two (parked, 2026-12-22).** In `inlined_self_node` and `inlined_mutual_pair` the helper's
+**Closures that create each other, and results set in branches (2026-12-26).** Sentry's
+`dropUndefinedKeys` (CoachRX 1204, Expensify 739, Discord 698) and Discord's `containsMatchingNode`
+(8135) are recovered whole: one function, called from its callbacks.
+- **A result a branch sets** (`call_originals/joined.rs`): the local the copy's last `if` sets gets a
+  statement of its own on trial bodies, `@out = value`, which is the result.
+- **An original that returns from its branches** (`call_originals/branches.rs`): hermesc made each
+  `return` an assignment. The original gets one exit on its trial body, the branches of both sides
+  are brought to one shape for comparing, and a copy inside another copy is called first. 14 helpers
+  in the five apps.
+- **Compared past:** slots filled in another order, first stores of `undefined` left out, unread
+  register loads, a value stored through a local, a constant argument folded into the body
+  (`ping(0)`'s `n: 0` for `n: n`).
+- **Refused:** a result that leaves another closure of the scope outside. Before, that closure read a
+  scope that was gone and the output was silently wrong (`inlined_folded_argument` printed 10 for 12).
+- **W16g:** a function called at several of its creations is declared once, so a closure that calls
+  it back is on no cycle and stays in the scope it reads.
+
+Fixtures: `inlined_mutual_callbacks`, `inlined_folded_argument`, `inlined_mutual_tree`.
+
+**Found, not fixed: levels in an async function with no environment of its own.** CoachRX 233 1563's
+timer callback (F46630) reads `closure_2_0` and `closure_3_13`, one level further out than the walk
+up its parents finds them, and `closure_3_0`, the logger, prints as `spanId`. Placing the names after
+B3 by the walk reached one name in the app; the levels have to be right first (with A4b–A4e).
+The `closure_3_N` rows of Expensify 1279 and Discord 1064 look the same, not traced.
+
+**Level two (parked, 2026-12-22).** In both fixtures every copy calls one helper since 2026-12-26;
+what is missing is only `t`, two scopes up. In `inlined_self_node` and `inlined_mutual_pair` the helper's
 outer function (`make`, `outer`) is inlined twice into `global`, so the level-2 scope (`t`)
 differs between creations. They need a factory over the level-2 slots too, an inner creation
 passing its own, and the shared-body copies renaming level-2 reads per creation scope. Findings:

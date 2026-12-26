@@ -30,8 +30,8 @@ const KNOWN: &[(&str, u32, &str)] = &[
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
-    ("inlined_mutual_pair", 98, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
-    ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
+    ("inlined_mutual_pair", 98, "env: functions creating each other: one helper is called by every copy, but their capture of `outer`'s `t` is unplaced (`closure_unknown_0`)"),
+    ("inlined_mutual_pair", 99, "env: functions creating each other: one helper is called by every copy, but their capture of `outer`'s `t` is unplaced (`closure_unknown_0`)"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
 ];
