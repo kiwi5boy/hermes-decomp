@@ -32,8 +32,12 @@ pub fn enabled() -> bool {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Class {
     Same,
-    // Another variable is read or written under its name today.
+    // Another variable is read or written under its name today. A name of its
+    // own is enough: it has a declaration.
     Clash,
+    // The same, and nothing here declares it: a new name alone would leave it
+    // undeclared (A4d).
+    Homeless,
     // Some references print under a name nothing declares.
     Undeclared,
     // It prints under several names, each declared.
@@ -55,6 +59,7 @@ impl Class {
         match self {
             Class::Same => "same",
             Class::Clash => "clash",
+            Class::Homeless => "homeless",
             Class::Undeclared => "undeclared",
             Class::Split => "split",
             Class::Weaker => "weaker",
@@ -160,6 +165,8 @@ pub struct Seen {
     wrong: BTreeSet<(u32, Identity)>,
     // References nothing declares.
     free: BTreeSet<Identity>,
+    // Variables with a declaration of their own.
+    declared: BTreeSet<Identity>,
     // Identities printed as one declaration and rightly so.
     one: Vec<Vec<Identity>>,
     // References without a variable.
@@ -211,6 +218,10 @@ impl Seen {
 
     pub fn free(&mut self, id: &Ident) {
         self.free.extend(id.identity());
+    }
+
+    pub fn declared(&mut self, ids: impl Iterator<Item = Identity>) {
+        self.declared.extend(ids);
     }
 
     pub fn one(&mut self, ids: impl Iterator<Item = Identity>) {
@@ -372,7 +383,10 @@ impl Seen {
                     _ => base.to_string(),
                 };
                 let class = if wrong.contains(v) {
-                    Class::Clash
+                    match members[v].iter().any(|i| self.declared.contains(i)) {
+                        true => Class::Clash,
+                        false => Class::Homeless,
+                    }
                 } else if free.contains(v) && self.module && Some(f) == self.order.first() {
                     Class::Module
                 } else if free.contains(v) {
@@ -545,6 +559,7 @@ mod tests {
             (INNER, inner, "x"),
         ]);
         s.wrong(INNER, &outer);
+        s.declared(outer.identity().into_iter());
         let clash = |v, n| row(Class::Clash, v, n);
         assert_eq!(
             rows(&s),
@@ -578,6 +593,15 @@ mod tests {
         assert!(rows(&s).is_empty());
         s.one([a, b].iter().filter_map(Ident::identity));
         assert!(rows(&s).is_empty());
+    }
+
+    // Nothing declares it, so a name of its own does not help it.
+    #[test]
+    fn a_clash_without_a_declaration_is_counted_apart() {
+        let outer = slot(OUTER, 0);
+        let mut s = seen(&[(INNER, outer, "x"), (INNER, reg(INNER, 1), "x")]);
+        s.wrong(INNER, &outer);
+        assert_eq!(rows(&s)[0], row(Class::Homeless, "slot F7:0", "x"));
     }
 
     // A name that stands for no variable (a global) is not given to one.

@@ -647,6 +647,9 @@ impl<'a, 'p> Walk<'a, 'p> {
         for (at, d) in self.decls.iter().enumerate() {
             let right = d.ids.iter().filter(|i| !self.astray.contains(&(at, **i)));
             seen.one(right.filter_map(Ident::identity));
+            let own = [d.id];
+            let right = d.ids.iter().filter(|i| !self.astray.contains(&(at, **i)));
+            seen.declared(own.iter().chain(right).filter_map(Ident::identity));
         }
         self.out.shadow = Some(seen.compare(self.p.ctx));
     }
