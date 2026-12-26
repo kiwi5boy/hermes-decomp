@@ -151,7 +151,7 @@ fn reads_elsewhere(
 
 // The slots of the copies' scopes the closures, or what they create, read and
 // write.
-fn family_slots(
+pub(super) fn family_slots(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     fns: &BTreeSet<u32>,
     sites: &[(u32, u32)],

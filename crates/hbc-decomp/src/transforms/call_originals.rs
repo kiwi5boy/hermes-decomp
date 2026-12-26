@@ -33,6 +33,7 @@ use crate::ir::{
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod made;
+mod one_use;
 pub use made::FIRST_HELPER_ID;
 
 #[derive(Debug, Default)]
@@ -1824,6 +1825,11 @@ pub fn call_surviving_originals(
     let mut slot_counts: Option<HashMap<String, usize>> = None;
     let mut next = made::FIRST_HELPER_ID;
     let mut helper_names: HashSet<String> = HashSet::new();
+    let factories: HashMap<String, u32> = ctx
+        .function_names
+        .range(super::creation_factory::FIRST_FACTORY_ID..made::FIRST_HELPER_ID)
+        .map(|(&id, n)| (n.clone(), id))
+        .collect();
     let mut users = scope_users(all_ir);
     let name = |ctx: &ClosureContext, f: u32| {
         format!(
@@ -1917,6 +1923,7 @@ pub fn call_surviving_originals(
         // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
         // whose whole body is one inlined `chainable`).
         let helper = next;
+        let folded = one_use::fold(all_ir, &factories, fns, sites);
         let orig = match made::from_copies(
             all_ir,
             ctx,
@@ -1929,6 +1936,7 @@ pub fn call_surviving_originals(
         ) {
             Ok(o) => o,
             Err(why) => {
+                all_ir.extend(folded);
                 *out.made_refused.entry(why).or_default() += 1;
                 continue;
             }
@@ -1966,12 +1974,19 @@ pub fn call_surviving_originals(
             for (g, body) in before {
                 all_ir.insert(g, body);
             }
+            all_ir.extend(folded);
             ctx.shared_creations.extend(creations_before);
             made::forget(all_ir, ctx, param_names, fns, helper);
             *out.made_refused
                 .entry("fewer than two copies call it")
                 .or_default() += 1;
             continue;
+        }
+        for (g, body) in folded {
+            let called = |&(f, owner): &(u32, u32)| f == g && done.gone.contains(&owner);
+            if !sites.iter().any(called) {
+                all_ir.insert(g, body);
+            }
         }
         settle(all_ir, ctx, &orig, fns, &done);
         // The closures read the original's scope from here on.

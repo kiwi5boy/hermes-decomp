@@ -224,3 +224,19 @@ fn tspattern_optional_is_one_factory_per_function() {
         );
     }
 }
+
+// Plan B's exit on ts-pattern (INLINED_HELPERS_PLAN.md B3): the matchers call one
+// `chainable`. One copy of the 13 stays: its argument reads a property that a
+// call in between could change.
+#[test]
+fn tspattern_matchers_call_one_chainable() {
+    for v in [98, 99] {
+        let hbc = fixture_dir().join(format!("inlined_family_tspattern.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for tag in ["any", "unknown", "string", "number", "bool"] {
+            let call = format!("and_helper({{ tag: \"{tag}\" }})");
+            assert!(js.contains(&call), "v{v}: no `{call}`");
+        }
+        assert_eq!(js.matches("and_helper(").count(), 12, "v{v}");
+    }
+}
