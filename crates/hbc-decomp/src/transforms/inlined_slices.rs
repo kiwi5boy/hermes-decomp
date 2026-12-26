@@ -441,11 +441,17 @@ pub(crate) fn reads_of(s: &Statement) -> HashSet<String> {
 pub(crate) struct Creations<'a> {
     pub fns: &'a BTreeSet<u32>,
     pub envs: Option<HashSet<Option<u32>>>,
+    // The slots of the site's scope the bytecode stores into, when known.
+    pub stored: Option<BTreeSet<u32>>,
 }
 
 impl<'a> Creations<'a> {
     pub fn any(fns: &'a BTreeSet<u32>) -> Self {
-        Creations { fns, envs: None }
+        Creations {
+            fns,
+            envs: None,
+            stored: None,
+        }
     }
 
     // The envs of `g`'s creations of `fns` that are the scope `owner`, when
@@ -458,8 +464,15 @@ impl<'a> Creations<'a> {
         body: &[Statement],
         scopes_in_g: usize,
     ) -> Self {
+        let stored = ctx
+            .function_closures
+            .get(&owner)
+            .map(|i| i.slots.keys().copied().collect());
         if scopes_in_g < 2 {
-            return Creations::any(fns);
+            return Creations {
+                stored,
+                ..Creations::any(fns)
+            };
         }
         struct Envs<'f>(&'f BTreeSet<u32>, HashSet<Option<u32>>);
         impl<'a> Visitor<'a> for Envs<'_> {
@@ -493,6 +506,7 @@ impl<'a> Creations<'a> {
         Creations {
             fns,
             envs: Some(envs),
+            stored,
         }
     }
 }
@@ -2246,6 +2260,7 @@ mod b1b_tests {
         let on = Creations {
             fns: &fns,
             envs: Some(HashSet::from([Some(3)])),
+            stored: None,
         };
         let slice = find_slice_on(&body, 100, &on).unwrap();
         assert_eq!(slice.stmts.len(), 2);

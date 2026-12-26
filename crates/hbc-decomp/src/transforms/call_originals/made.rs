@@ -157,7 +157,14 @@ fn groups(
     sites: &[(u32, u32)],
     scopes_in: &dyn Fn(u32) -> usize,
 ) -> Vec<Vec<Member>> {
+    // A family that creates itself again cannot be printed where it is
+    // created (B3c): it needs a function to call, if only for the closure.
+    let itself = family_of(all_ir, fns)
+        .iter()
+        .filter_map(|f| all_ir.get(f))
+        .any(|body| !created_by(body).is_disjoint(fns));
     let mut by_shape: BTreeMap<Vec<String>, Vec<Member>> = BTreeMap::new();
+    let mut by_closure: BTreeMap<Vec<String>, Vec<Member>> = BTreeMap::new();
     for &(g, owner) in sites {
         let Some(body) = all_ir.get(&g) else { continue };
         let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
@@ -165,15 +172,28 @@ fn groups(
             continue;
         };
         let own = own_closures(&slice, owner, &on);
-        if let Ok(form) = form(&slice, owner, Want::Whole, &own, true, false) {
+        if let Ok(form) = form(&slice, owner, &on, Want::Whole, &own, true, false) {
             by_shape
                 .entry(form.shape.clone())
                 .or_default()
                 .push(Member { g, owner, form });
         }
+        if itself {
+            if let Ok(form) = form(&slice, owner, &on, Want::Made, &own, true, false) {
+                by_closure
+                    .entry(form.shape.clone())
+                    .or_default()
+                    .push(Member { g, owner, form });
+            }
+        }
     }
     let mut out: Vec<Vec<Member>> = by_shape.into_values().collect();
-    out.sort_by_key(|m| std::cmp::Reverse(m.len()));
+    out.extend(by_closure.into_values());
+    // The most copies; of as many, those that leave out no argument.
+    out.sort_by_key(|m| {
+        let fills = m.first().map_or(0, |m| m.form.fills.len());
+        std::cmp::Reverse((m.len(), if itself { fills } else { 0 }))
+    });
     out
 }
 
@@ -301,6 +321,10 @@ pub(super) fn from_copies(
     let mut made: Vec<Statement> = Vec::new();
     for &i in &rep.form.removed {
         let mut s = slice.stmts[i].clone();
+        if i == rep.form.last && rep.form.result_at > 0 {
+            let value = expr_at(&s, rep.form.result_at).ok_or("the result is no value")?;
+            s = Statement::Return(Some(value));
+        }
         match slot_of(&s, rep.owner).and_then(|k| slot_param.get(&k)) {
             Some(&p) => {
                 if let Statement::Assign { value, target } = &mut s {

@@ -1,0 +1,2 @@
+ok 3 [same 2 [same 1/2/s thrown 1/2/s] thrown 1/1/s]
+same 1/1/undefined bad 1/2/undefined bad 2 [same 1/2/undefined thrown 1/2/undefined]

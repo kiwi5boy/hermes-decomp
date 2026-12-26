@@ -70,7 +70,11 @@ pub fn hoist_repeated_closures_checked(
     // recurse through the cycle without end.
     tt.end();
     let tt = timing::start("W16g/ strongly connected");
-    let scc = strongly_connected(&sites, all_ir);
+    let scc = strongly_connected(&sites, all_ir, false);
+    // A built helper on a cycle is declared once and called by its name
+    // (below), so what it creates is printed inside it: a function whose every
+    // cycle goes through one is on none.
+    let embedded = strongly_connected(&sites, all_ir, true);
     tt.end();
     let tt = timing::start("W16g/ bound and read names per function");
 
@@ -170,6 +174,12 @@ pub fn hoist_repeated_closures_checked(
         }
         let shape = &shapes[&fid];
         let named_iife = found.iter().any(|s| s.iife) && shape.name.is_some();
+        let helper = super::call_originals::FIRST_HELPER_ID..0x4000_0000;
+        let scc = if helper.contains(&fid) {
+            &scc
+        } else {
+            &embedded
+        };
         let cyclic = scc.cyclic.contains(&scc.component[&fid]);
         if found.len() < 2 && !named_iife && !cyclic {
             log::trace!(target: "slots", "W16g leaves F{fid}: {} sites, not cyclic", found.len());
@@ -497,10 +507,15 @@ impl Components {
 fn strongly_connected(
     sites: &BTreeMap<u32, Vec<Site>>,
     all_ir: &BTreeMap<u32, Vec<Statement>>,
+    past_helpers: bool,
 ) -> Components {
     let mut edges: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut self_edge: BTreeSet<u32> = BTreeSet::new();
+    let helper = super::call_originals::FIRST_HELPER_ID..0x4000_0000;
     for (&fid, found) in sites {
+        if past_helpers && helper.contains(&fid) {
+            continue;
+        }
         for s in found {
             if s.holder == fid {
                 self_edge.insert(fid);

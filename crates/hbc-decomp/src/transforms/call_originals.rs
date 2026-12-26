@@ -212,6 +212,8 @@ enum Want<'a> {
     // A copy of an original returning a value: the expression of the copy's
     // last statement that is the original's (renamed alike).
     Match(&'a str),
+    // A copy's creation of the closure and nothing around it (B3c).
+    Made,
     // The original returns no value of the slice's (nothing, a constant, a
     // parameter): the last statement is compared as it is, and the call
     // takes its place as a statement.
@@ -348,6 +350,7 @@ impl MutVisitor for Params {
 fn form(
     slice: &Slice<'_>,
     owner: u32,
+    on: &Creations<'_>,
     want: Want<'_>,
     literal: &BTreeSet<u32>,
     params: bool,
@@ -498,14 +501,27 @@ fn form(
             }
             out[n - 1] = st;
         }
-        Want::Match(want_shape) => {
+        Want::Match(_) | Want::Made => {
+            let want_shape = match want {
+                Want::Match(s) => Some(s),
+                _ => None,
+            };
             for st in out[..n - 1].iter_mut() {
                 r.visit_statement(st);
             }
             let lastst = out[n - 1].clone();
             let mut found = None;
             let mut k = 0;
+            // One statement can create the closures for two copies
+            // (`then.call(p, resolve(a), resolve(b))`): this copy's is the one
+            // on its own scope.
+            let any = Creations::any(on.fns);
             while let Some(e) = expr_at(&lastst, k) {
+                let as_stmt = Statement::Expr(e.clone());
+                if creates_on(&as_stmt, &any) && !creates_on(&as_stmt, on) {
+                    k += 1;
+                    continue;
+                }
                 let mut probe = Rename {
                     owner,
                     written: r.written.clone(),
@@ -515,7 +531,15 @@ fn form(
                 let mut st = result_of(e);
                 probe.visit_statement(&mut st);
                 if let Statement::Assign { value, .. } = &st {
-                    if serde_json::to_string(value).unwrap_or_default() == want_shape {
+                    let shape = serde_json::to_string(value).unwrap_or_default();
+                    let is_it = match want_shape {
+                        Some(want) => shape == want,
+                        None => {
+                            matches!(value, Expression::Function { id, .. } if on.fns.contains(&id.0))
+                        }
+                    };
+                    if is_it {
+                        result_shape = Some(shape);
                         found = Some((k, st, probe));
                         break;
                     }
@@ -541,6 +565,17 @@ fn form(
         result_at,
         result_shape,
     })
+}
+
+// How a form writes the fill of slot `k` from an argument.
+fn fill_line(k: u32) -> String {
+    let st = Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(Var::from(format!("s{k}").as_str()))),
+        value: Expression::Value(Value::Binding(Binding::Variable(Var::from(
+            format!("@arg{k}").as_str(),
+        )))),
+    };
+    serde_json::to_string(&st).unwrap_or_default()
 }
 
 // What a parameter of the original is fed by in its own slice.
@@ -717,7 +752,8 @@ fn original_for(
     } else {
         BTreeSet::new()
     };
-    let first = form(&slice, owner, want, &twice, true, false)?;
+    let on = &Creations::any(fns);
+    let first = form(&slice, owner, on, want, &twice, true, false)?;
     // The parameter copies before the stretch: local -> parameter.
     let mut param_local: HashMap<String, u32> = HashMap::new();
     for s in body {
@@ -777,7 +813,7 @@ fn original_for(
         .map(|(k, _)| *k)
         .chain(twice.iter().copied())
         .collect();
-    let f = form(&slice, owner, want, &literal, true, false)?;
+    let f = form(&slice, owner, on, want, &literal, true, false)?;
     if whole
         && slice
             .stmts
@@ -883,6 +919,11 @@ fn call_guard_var(s: &Statement) -> Option<&Var> {
         }
     }
     find(condition)
+}
+
+fn is_inlined_call_guard(s: &Statement) -> bool {
+    call_guard_var(s).is_some()
+        && serde_json::to_string(s).is_ok_and(|t| t.contains("\"Trying to call a non-function\""))
 }
 
 const NO_GUARD: &str = "no call guard on the original's variable";
@@ -1046,7 +1087,10 @@ fn running_args_hold(
                 && writes_of(&slice.stmts[j])
                     .iter()
                     .all(|w| !reads_of(&slice.stmts[at]).contains(w));
-            if between && !removed.contains(&j) && !harmless {
+            // hermesc's guard before the inlined call: the source computes
+            // the arguments first, then finds out whether it can call.
+            let guard = is_inlined_call_guard(&slice.stmts[j]);
+            if between && !removed.contains(&j) && !harmless && !guard {
                 log::trace!(target: "planb", "B2 running argument computed at {at} would move past {j}: {}", slice.stmts[j]);
                 return Err("an argument that runs code would move past a statement");
             }
@@ -1082,6 +1126,7 @@ struct Edit {
 fn built_after(
     slice: &Slice<'_>,
     owner: u32,
+    on: &Creations<'_>,
     want: Want<'_>,
     orig: &Original,
     f: &Form,
@@ -1120,7 +1165,7 @@ fn built_after(
             whole: slice.whole,
         };
         for drop_result in [false, unread] {
-            if let Ok(g) = form(&trial, owner, want, &orig.literal, true, drop_result) {
+            if let Ok(g) = form(&trial, owner, on, want, &orig.literal, true, drop_result) {
                 if g.shape == orig.form.shape {
                     return Some((g, candidates[..=n].to_vec(), read));
                 }
@@ -1370,9 +1415,9 @@ fn plan_copy_in(
         ),
         None => None,
     };
-    let mut f = form(&slice, owner, want, &orig.literal, true, false)?;
+    let mut f = form(&slice, owner, on, want, &orig.literal, true, false)?;
     if unread && f.shape != orig.form.shape {
-        if let Ok(g) = form(&slice, owner, want, &orig.literal, true, true) {
+        if let Ok(g) = form(&slice, owner, on, want, &orig.literal, true, true) {
             if g.shape == orig.form.shape {
                 f = g;
             }
@@ -1380,8 +1425,23 @@ fn plan_copy_in(
     }
     let mut built: Vec<usize> = Vec::new();
     let mut localized: BTreeMap<u32, Var> = BTreeMap::new();
-    if f.shape != orig.form.shape {
-        match built_after(&slice, owner, want, orig, &f, unread) {
+    // A call that left an argument out: the slot is never filled, by the
+    // bytecode's stores, and the argument is `undefined`.
+    let absent: BTreeSet<u32> = orig
+        .form
+        .fills
+        .keys()
+        .filter(|k| !f.fills.contains_key(k))
+        .copied()
+        .collect();
+    let left_out =
+        !absent.is_empty() && on.stored.as_ref().is_some_and(|s| absent.is_disjoint(s)) && {
+            let gone: HashSet<String> = absent.iter().map(|&k| fill_line(k)).collect();
+            let rest = orig.form.shape.iter().filter(|l| !gone.contains(*l));
+            rest.eq(f.shape.iter())
+        };
+    if f.shape != orig.form.shape && !left_out {
+        match built_after(&slice, owner, on, want, orig, &f, unread) {
             Some((g, run, read)) => {
                 for k in read {
                     let i = f.fill_index[&k];
@@ -1444,6 +1504,9 @@ fn plan_copy_in(
             values.push(match feed {
                 Feed::Slot(k) if localized.contains_key(k) => {
                     Expression::Value(Value::Binding(Binding::Variable(localized[k].clone())))
+                }
+                Feed::Slot(k) if left_out && absent.contains(k) => {
+                    Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
                 }
                 Feed::Slot(k) => f.fills.get(k).cloned().ok_or("a slot is not filled")?,
                 Feed::Input(j) => {
