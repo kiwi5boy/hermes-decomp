@@ -16,7 +16,7 @@ use super::registry::{FactoryRoles, MetroRegistry};
 use crate::analysis::ClosureContext;
 use crate::ir::{target_to_key, Binding, Expression, Statement, Value};
 use std::collections::BTreeMap;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use inference::infer_module_name_from_stmts;
 pub(crate) use phases::propagate_module_names_to_closures;
@@ -342,11 +342,10 @@ pub fn propagate_module_names(
         // `FeedbackManager` imported by the JS `FeedbackManager`) must not
         // give the import binding the class's name.
         let class_names = declared_class_names(stmts);
-        let effective_names = |mod_id: &u32| {
-            effective_names
-                .get(mod_id)
-                .filter(|n| !class_names.contains(*n))
-        };
+        // Two modules can have one name (Metro's image assets are all
+        // `AssetRegistry`): the first a function loads keeps it, the others are
+        // numbered, or their variables would become one.
+        let mut names = ModuleNames::new(&effective_names, class_names);
 
         // Track register/variable sources for simple constant propagation
         // Map Name -> Parameter Index
@@ -427,13 +426,13 @@ pub fn propagate_module_names(
                     &reg_params,
                     &reg_props,
                 ) {
-                    if let Some(name) = effective_names(&mod_id) {
+                    if let Some(name) = names.of(mod_id, stmts) {
                         // Found a target to rename!
                         if let Some(var_name) = target_to_key(target) {
                             renames.insert(var_name, name.clone());
                         }
 
-                        update_written_slot(*func_id, target, closure_ctx, name);
+                        update_written_slot(*func_id, target, closure_ctx, &name);
                     }
                 } else if matches!(
                     value,
@@ -484,9 +483,7 @@ pub fn propagate_module_names(
                             &reg_params,
                             &reg_props,
                         ) {
-                            if let Some(name) = effective_names(&mod_id) {
-                                propagated_name = Some(name.clone());
-                            }
+                            propagated_name = names.of(mod_id, stmts);
                         }
 
                         // Sub-case 3.2: Argument is a variable holding a module?
@@ -522,6 +519,54 @@ pub fn propagate_module_names(
         }
     }
     tt.end();
+}
+
+// The names one function's variables take from the modules they hold.
+struct ModuleNames<'a> {
+    names: &'a BTreeMap<u32, String>,
+    // Not given: the classes the function declares.
+    classes: HashSet<String>,
+    given: BTreeMap<u32, String>,
+    // The function's own variables, read when a name has to be numbered.
+    spelled: Option<HashSet<String>>,
+}
+
+impl<'a> ModuleNames<'a> {
+    fn new(names: &'a BTreeMap<u32, String>, classes: HashSet<String>) -> Self {
+        ModuleNames {
+            names,
+            classes,
+            given: BTreeMap::new(),
+            spelled: None,
+        }
+    }
+
+    fn of(&mut self, module: u32, stmts: &[Statement]) -> Option<String> {
+        if let Some(name) = self.given.get(&module) {
+            return Some(name.clone());
+        }
+        let base = self.names.get(&module)?;
+        if self.classes.contains(base) {
+            return None;
+        }
+        let given = |n: &String| self.given.values().any(|g| g == n);
+        let mut name = base.clone();
+        if given(&name) {
+            let spelled = self.spelled.get_or_insert_with(|| {
+                crate::analysis::closure::stamps::var_refs(stmts)
+                    .into_iter()
+                    .map(|(n, _)| n.to_string())
+                    .collect()
+            });
+            let mut k = 2u32;
+            while given(&name) || spelled.contains(&name) || self.classes.contains(&name) {
+                name = format!("{base}{k}");
+                k += 1;
+            }
+        }
+        self.given.insert(module, name.clone());
+        Some(name)
+    }
 }
 
 // Name the env slot a store writes, wherever it lives (`slot_write_target`).

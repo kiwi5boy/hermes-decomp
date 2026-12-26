@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::analysis::closure::ClosureContext;
 use crate::analysis::MetroRegistry;
-use crate::ir::{Constant, Expression, MutVisitor, Statement, Value, VarKind};
+use crate::ir::{AssignTarget, Constant, Expression, MutVisitor, Statement, Value, VarKind};
 use crate::util::sanitize_identifier;
 
 use super::detect::{loader_aliases, loader_call, loader_uses};
@@ -227,15 +227,21 @@ fn hoist_one_module(
         inject.push((*key, callee.clone()));
     }
 
-    // Each binding's variable: an existing one keeps the identity its `let`
-    // has; a new one is made here (IDENTITY_PLAN.md A3 step 2.0).
+    // Each binding's variable: an existing one keeps the identity its `let` or
+    // store has; a new one is made here (IDENTITY_PLAN.md A3 step 2.0). A read
+    // without the slot of a store `react-native = require(5)` kept that name
+    // when the slot became `react_native`, and printed as a third variable.
     let vars: BTreeMap<HoistKey, crate::ir::Var> = bindings
         .iter()
         .map(|(key, name)| {
             let had = existing.contains_key(key).then(|| {
                 all_ir.get(&factory_id).and_then(|f| {
                     f.iter().find_map(|s| match s {
-                        Statement::Let { name: v, .. } if v.name == *name => Some(v.clone()),
+                        Statement::Let { name: v, .. }
+                        | Statement::Assign {
+                            target: AssignTarget::Binding(crate::ir::Binding::Variable(v)),
+                            ..
+                        } if v.name == *name => Some(v.clone()),
                         _ => None,
                     })
                 })

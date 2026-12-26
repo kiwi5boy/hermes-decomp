@@ -66,3 +66,5 @@ sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundle
 sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0
 sample-inlined_factories-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v98.hbc	0	0	0	0	0
 sample-inlined_factories-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v99.hbc	0	0	0	0	0
+sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc	0	0	0	0	0
+sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0
