@@ -2543,36 +2543,50 @@ fn join_exits(
     }
     let mut notes = Vec::new();
     for (i, &t) in exits.iter().enumerate() {
-        let note = cfg.create_block();
-        if let Some(b) = cfg.get_mut(note) {
-            b.statements = vec![Statement::Assign {
-                target: AssignTarget::Binding(Binding::Register(which)),
-                value: Expression::constant(Constant::Integer(i as i32)),
-            }];
-            b.terminator = Terminator::Jump(join);
-        }
-        notes.push(note);
-        let to = |x: &mut BlockId| {
-            if *x == t {
-                *x = note;
-            }
-        };
+        // A note belongs to the innermost `try` it is reached from, one for each:
+        // after an inner `try`, its catch would run on through the note of the
+        // normal way out and write over its own (`finally { try { await f() }
+        // finally { g() } }` lost the error).
+        let mut from: BTreeMap<i32, Vec<BlockId>> = BTreeMap::new();
         for &b in &inside {
-            match cfg.get_mut(b).map(|b| &mut b.terminator) {
-                Some(Terminator::Jump(x)) => to(x),
-                Some(Terminator::Branch {
-                    true_target,
-                    false_target,
-                    ..
-                }) => {
-                    to(true_target);
-                    to(false_target);
+            if cfg.get(b).is_some_and(|x| x.successors().contains(&t)) {
+                let at = state.get(&b).copied().unwrap_or(k);
+                from.entry(at).or_default().push(b);
+            }
+        }
+        for (at, blocks) in from {
+            let note = cfg.create_block();
+            if let Some(b) = cfg.get_mut(note) {
+                b.statements = vec![Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(which)),
+                    value: Expression::constant(Constant::Integer(i as i32)),
+                }];
+                b.terminator = Terminator::Jump(join);
+            }
+            notes.push(note);
+            state.insert(note, at);
+            let to = |x: &mut BlockId| {
+                if *x == t {
+                    *x = note;
                 }
-                Some(Terminator::Switch { cases, default, .. }) => {
-                    cases.iter_mut().for_each(|(_, x)| to(x));
-                    to(default);
+            };
+            for b in blocks {
+                match cfg.get_mut(b).map(|b| &mut b.terminator) {
+                    Some(Terminator::Jump(x)) => to(x),
+                    Some(Terminator::Branch {
+                        true_target,
+                        false_target,
+                        ..
+                    }) => {
+                        to(true_target);
+                        to(false_target);
+                    }
+                    Some(Terminator::Switch { cases, default, .. }) => {
+                        cases.iter_mut().for_each(|(_, x)| to(x));
+                        to(default);
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
     }
@@ -2581,7 +2595,6 @@ fn join_exits(
             h.try_blocks.extend(notes.iter().chain(&tests));
         }
     }
-    state.extend(notes.iter().map(|&b| (b, k)));
     state.extend(tests.iter().map(|&b| (b, around)));
     try_blocks.extend(notes);
     join
