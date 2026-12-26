@@ -30,8 +30,8 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
 2. **A4a, the shadow allocator:** built, measured and merged 2026-12-26 (counts in
    IDENTITY_PLAN.md A4). At first naming alone would have fixed 582 bad-variable rows and 1,922
    lacked a declaration; `wip/several-scopes` (2026-12-26) took 694 rows off the lists with two small
-   fixes and `wip/one-import-name` (2026-12-26) about 1,370 more. A4b–A4e are decided on the counts after
-   it; then the rows with no variable known are sampled.
+   fixes and `wip/one-import-name` (2026-12-26) about 1,370 more. **A4b–A4e are on hold** (agreed
+   2026-12-26): they would reach 535 rows. The rows with no variable known were mostly real globals.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
    matchers call one `chainable` (the exit), B3c and the parked level-two factories
    (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures left on `env_model.rs`'s
@@ -82,7 +82,8 @@ Queued beside these, after the branches in flight are merged:
   At `9b5364e` (`wip/one-import-name`), with `--bundles`: passed but for 21 Discord rows, accepted by the user
   on 2026-12-26: 20 keep their fault and count under the register that is read, and 5966 `guild_id`, already
   undeclared, is read 9 times instead of 8.
-- **Snapshot:** `fc8e3f67419d`, with every merge so far that changes output.
+  At `723c2df` (`wip/known-globals`), with `--bundles`: passed, no new or raised row.
+- **Snapshot:** `15c9a6b2232e`, before `wip/known-globals`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -127,7 +128,7 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name, a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/bad_variables/*.tsv`; docs/GATES.md "The bad-variable ratchet" | open; A4 should lower it | rows / references, undeclared ones included, after `wip/one-import-name`: Equinox 223 / 930, CoachRX 233 312 / 1,284, CoachRX 230 172 / 666, Expensify 835 / 4,439, Discord 637 / 3,421 |
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name, a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/bad_variables/*.tsv`; docs/GATES.md "The bad-variable ratchet" | open; A4 should lower it | rows / references, undeclared ones included, after `wip/known-globals`: Equinox 71 / 264, CoachRX 233 188 / 672, CoachRX 230 53 / 160, Expensify 364 / 2,794, Discord 283 / 1,044 |
 | A store is lost and its readers find another variable of the name: Equinox 1330 and CoachRX 233 1558, 1601 (`idleSpanOptions`: a captured slot and a local are both `obj`; printed again since `2811862`, still under the shared name), Equinox 3884 `obj4` (accepted by the user, 2026-12-25) | IDENTITY_PLAN.md A4 | open, waits on A4a | 4 modules |
 | Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
 | Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
@@ -206,6 +207,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-26**
 
+- **Globals** (`wip/known-globals`): the bad-variable check no longer lists a global the bytecode reads
+  (`window`; 1,074 rows). A slot no longer takes the name of a global read in its view: TypeScript's
+  `__awaiter` had `P` named `Promise`, and its fallback `P = Promise` was dropped (117 modules). Sample
+  `awaiter_global`.
 - **Modules of one name** (`wip/one-import-name`): every variable holding a module took the module's name, so
   Expensify's 228 icons were one `AssetRegistry`. The first keeps the name, the others are numbered. A slot
   no longer takes the name of a module variable that holds something else, and a hoisted load keeps the
