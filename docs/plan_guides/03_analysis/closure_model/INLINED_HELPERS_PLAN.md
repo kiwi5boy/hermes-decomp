@@ -5,7 +5,8 @@
 
 Status: **B0, B1 (B1a–B1c) landed 2026-12-21; B2 landed 2026-12-22 (Discord included, all 186
 `dispatchOrResetSocket` copies called), with named calls since 2026-12-24; B3a steps 1–2 landed
-2026-12-22. Open: B3a level two (parked), B3b, B3c, B4 — next in the order of work.** Depends on
+2026-12-22, the synthesized helper and B3c 2026-12-26 (ts-pattern, B3's exit). Open: B3a level two
+(parked), B3b, B4 — next in the order of work.** Depends on
 IDENTITY_PLAN.md (plan A) through A3 step 5, which is done.
 
 > Compacted 2026-12-24. The full text (B0–B1 tables and design notes, B2's step-by-step history
@@ -101,7 +102,7 @@ Discord 351 of 758 (STATUS.md has the latest). **Open in B2:**
 - d3-interpolate's `hue` declares the inlined `linear`'s slot `diff1` in both branches of an `if`
   (`let diff1` twice, read after); predates B2 (CoachRX 1 name).
 
-### B3 — Synthesize the helper (open)
+### B3 — Synthesize the helper (B3a and B3c done; B3b and level two open)
 
 - **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range,
   parameters through `param_names`, body the slice with inputs turned into parameter reads, result
@@ -119,9 +120,8 @@ one `chainable`.
 **B3's targets in the env suite.** Five fixtures model the self-creating families (v98, v99):
 `inlined_family_array_optional`, `inlined_retry_async`, `inlined_family_tspattern` pass (B3a steps
 1–2); **`inlined_self_node` and `inlined_mutual_pair` are on KNOWN** (level two, below).
-`tspattern_optional_is_one_factory_per_function` pins today's form: one `function optional(` per
-compiled `optional`, each in its factory. B3 lowers it on purpose to one helper the matchers call;
-update the test then.
+`tspattern_optional_is_one_factory_per_function` pins one `function optional(` per compiled
+`optional`, each in its factory; `tspattern_matchers_call_one_chainable` pins the exit.
 
 **B3a, first step (2026-12-22): self-creating functions reach SC2c's factory.** A function
 created once outside and again by itself counts as shared (S3.3 in `ir_gen.rs`), so SC2c gives it
@@ -135,6 +135,29 @@ holders is let through when each factory can see the ones it calls (`family_plac
 factories are distinct (`optional_of`, `optional_of2`) and a factory's function renames its own
 slots that would hide an outer variable it reads. Factories CoachRX 233 11 → 13, Expensify 24 → 26;
 undeclared 651 → 634 and 2,655 → 2,632.
+
+**B3a, third step, and B3c (2026-12-26): a helper made from the copies**
+(`call_originals/made.rs`). Where no original survives, or none matches, the largest group of
+copies with one form gives a function (ids from `0x3800_0000`); B2's `call_copies` then replaces
+each copy that is it, and with fewer than two replaced everything is put back. It is declared where
+the scopes around all its copies meet. What it needed, each from a trace:
+- **Whose scope.** One statement can hold two copies' creations (`then.call(p, resolve(a),
+  resolve(b))`): a copy's result is the one on its own scope. A shared function's parent is the
+  block it is made on, not the creator around it (`creation_scopes` keeps one creator).
+- **Arguments.** A slot the copy never fills is an argument left out (`undefined`). One may move
+  past hermesc's own `Trying to call a non-function` guard, and past nothing else that runs code.
+- **B3c.** A family that creates itself gets a helper even when that is the closure alone, since it
+  has no other name to call; W16g prints what such a helper makes inside it.
+- **The local for a methods object** (`call_originals/one_use.rs`): `x = {…}; Object.assign(p, x)`
+  is folded on trial bodies, kept only where a call replaces the copy.
+- **Refused:** the closures read a scope the helper is not in (TypeScript's `__generator`), or a slot
+  filled outside the copy (the class in d3's `cardinal`).
+
+ts-pattern's fixture: 12 of 13 copies call one helper. The last reads `merged3.tag` for its
+argument across an unrelated call, and stays. Fixtures: `inlined_two_in_a_call` (jQuery's
+`Deferred.then`), `inlined_direct_self`, `static_shared_method`. Known leftovers: two closures that
+create each other in callbacks, with no value to return (`dropUndefinedKeys`, in three apps), and
+unused `let`s for a replaced copy's slots.
 
 **Level two (parked, 2026-12-22).** In `inlined_self_node` and `inlined_mutual_pair` the helper's
 outer function (`make`, `outer`) is inlined twice into `global`, so the level-2 scope (`t`)
