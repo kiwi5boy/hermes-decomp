@@ -769,10 +769,17 @@ impl ClosureContext {
                 let name = if let Some(p) = kept {
                     p.clone()
                 } else if is_taken(&base) {
+                    // `module_2110`'s second is `module_2110_2`: `module_21102`
+                    // would be another module's.
+                    let unnamed_module = base
+                        .strip_prefix("module_")
+                        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
                     let mut k = 2u32;
                     loop {
                         let candidate = if placeholder {
                             format!("{base}${k}")
+                        } else if unnamed_module {
+                            format!("{base}_{k}")
                         } else {
                             format!("{base}{k}")
                         };
