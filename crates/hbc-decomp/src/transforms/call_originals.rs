@@ -32,6 +32,8 @@ use crate::ir::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+mod made;
+
 #[derive(Debug, Default)]
 pub struct CallCensus {
     // Helpers with an original whose own slice qualifies, and their copies.
@@ -43,6 +45,11 @@ pub struct CallCensus {
     pub statements_removed: usize,
     // Originals refused, and copies left, by reason.
     pub originals_refused: BTreeMap<&'static str, usize>,
+    // Helpers built from their copies (B3a), the copies that call them, and
+    // the helpers refused, by reason.
+    pub made: usize,
+    pub made_called: usize,
+    pub made_refused: BTreeMap<&'static str, usize>,
     pub left: BTreeMap<&'static str, usize>,
 }
 
@@ -1719,6 +1726,7 @@ fn apply(list: &mut Vec<Statement>, edit: &mut Option<Edit>) {
 pub fn call_surviving_originals(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
 ) -> CallCensus {
     let mut out = CallCensus::default();
     let mut sites: BTreeMap<(u32, u32), BTreeSet<u32>> = BTreeMap::new();
@@ -1745,6 +1753,9 @@ pub fn call_surviving_originals(
     helpers.retain(|_, s| s.len() >= 2);
     let made = creations(all_ir);
     let mut slot_counts: Option<HashMap<String, usize>> = None;
+    let mut next = made::FIRST_HELPER_ID;
+    let mut helper_names: HashSet<String> = HashSet::new();
+    let mut users = scope_users(all_ir);
     let name = |ctx: &ClosureContext, f: u32| {
         format!(
             "F{f} {}",
@@ -1797,99 +1808,330 @@ pub fn call_surviving_originals(
                 }
             }
         }
-        let Some(orig) = orig else {
-            if let Some(why) = why_not {
-                *out.originals_refused.entry(why).or_default() += 1;
+        let scopes = |g: u32| scopes_in.get(&(g, fns.clone())).copied().unwrap_or(1);
+        if let Some(orig) = orig {
+            out.helpers += 1;
+            let done = call_copies(
+                all_ir,
+                ctx,
+                &orig,
+                fns,
+                sites,
+                &scopes,
+                &mut slot_counts,
+                &users,
+                &mut out,
+            );
+            settle(all_ir, ctx, &orig, fns, &done);
+            // The closures read the original's scope from here on.
+            let family = family_of(all_ir, fns);
+            users.entry(orig.owner).or_default().extend(family);
+            // A named original with no copy behind its guard is no helper.
+            if orig.named.is_some() && sites.len() - 1 == done.unguarded {
+                out.helpers -= 1;
+            } else {
+                log::debug!(
+                    target: "planb",
+                    "B2   [{}]: original {}, {} of {} copies called",
+                    fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                    name(ctx, orig.id),
+                    done.replaced,
+                    sites.len() - 1 - done.unguarded
+                );
             }
-            continue;
-        };
-        out.helpers += 1;
-        let mut replaced = 0;
-        // A named original's copies are those behind its guard; the rest
-        // are no copies of it (they are not counted).
-        let mut unguarded = 0;
-        let mut gone: BTreeSet<u32> = BTreeSet::new();
-        for &(g, owner) in sites {
-            if g == orig.id {
+            if done.replaced > 0 {
                 continue;
             }
-            out.copies += 1;
-            let edit = {
-                let Some(body) = all_ir.get(&g) else {
-                    *out.left.entry("the creator has no body").or_default() += 1;
-                    continue;
-                };
-                let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in[&(g, fns.clone())]);
-                let counts = &mut slot_counts;
-                let ir = &*all_ir;
-                plan_copy(body, &on, owner, &orig, &mut |k| {
-                    counts
-                        .get_or_insert_with(|| slot_store_counts(ir))
-                        .get(k)
-                        .copied()
-                        .unwrap_or(0)
-                })
-            };
-            match edit {
-                Ok(e) => {
-                    let removed = e.taken;
-                    let mut e = Some(e);
-                    let saved = all_ir[&g].clone();
-                    apply(all_ir.get_mut(&g).unwrap(), &mut e);
-                    if e.is_some() {
-                        *out.left
-                            .entry("the stretch was not found again")
-                            .or_default() += 1;
-                        continue;
-                    }
-                    // Nothing else in the creator may still use the copy's
-                    // scope: the call does not build it.
-                    if all_ir[&g].iter().any(|s| reads_scope_stmt(s, owner)) {
-                        all_ir.insert(g, saved);
-                        *out.left
-                            .entry("the creator uses the copy's scope elsewhere")
-                            .or_default() += 1;
-                        continue;
-                    }
-                    out.statements_removed += removed;
-                    forget_site(ctx, fns, g, owner);
-                    gone.insert(owner);
-                    out.replaced += 1;
-                    replaced += 1;
-                }
-                Err(NO_GUARD) if orig.named.is_some() => {
-                    out.copies -= 1;
-                    unguarded += 1;
-                }
-                Err(why) => {
-                    log::trace!(target: "planb", "B2 {} in F{g}: {why}", name(ctx, orig.id));
-                    *out.left.entry(why).or_default() += 1;
-                }
+        } else if let Some(why) = why_not {
+            *out.originals_refused.entry(why).or_default() += 1;
+        }
+        // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
+        // whose whole body is one inlined `chainable`).
+        let helper = next;
+        let orig = match made::from_copies(
+            all_ir,
+            ctx,
+            param_names,
+            fns,
+            sites,
+            &scopes,
+            helper,
+            &mut helper_names,
+        ) {
+            Ok(o) => o,
+            Err(why) => {
+                *out.made_refused.entry(why).or_default() += 1;
+                continue;
             }
-        }
-        if !gone.is_empty() && restamp(all_ir, fns, &gone, orig.id, orig.owner) {
-            // The closures now read the original's scope as theirs: it is
-            // their place in the tree, as the slots their writes reach.
-            let place = ctx.scope_ref(orig.owner);
-            for &f in fns {
-                ctx.parent_function.insert(f, orig.id);
-                ctx.shared_parents.insert(f, place);
-            }
-        }
-        // A named original with no copy behind its guard is no helper.
-        if orig.named.is_some() && sites.len() - 1 == unguarded {
-            out.helpers -= 1;
-            continue;
-        }
+        };
+        next += 1;
+        let before: Vec<(u32, Vec<Statement>)> = sites
+            .iter()
+            .filter_map(|(g, _)| Some((*g, all_ir.get(g)?.clone())))
+            .collect();
+        let creations_before: Vec<_> = fns
+            .iter()
+            .filter_map(|f| Some((*f, ctx.shared_creations.get(f)?.clone())))
+            .collect();
+        let mut c = CallCensus::default();
+        let done = call_copies(
+            all_ir,
+            ctx,
+            &orig,
+            fns,
+            sites,
+            &scopes,
+            &mut slot_counts,
+            &users,
+            &mut c,
+        );
         log::debug!(
             target: "planb",
-            "B2   [{}]: original {}, {replaced} of {} copies called",
+            "B3   [{}]: made F{helper}, {} of {} copies call it; {:?}",
             fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
-            name(ctx, orig.id),
-            sites.len() - 1 - unguarded
+            done.replaced,
+            sites.len(),
+            c.left
         );
+        if done.replaced < 2 {
+            for (g, body) in before {
+                all_ir.insert(g, body);
+            }
+            ctx.shared_creations.extend(creations_before);
+            made::forget(all_ir, ctx, param_names, fns, helper);
+            *out.made_refused
+                .entry("fewer than two copies call it")
+                .or_default() += 1;
+            continue;
+        }
+        settle(all_ir, ctx, &orig, fns, &done);
+        // The closures read the original's scope from here on.
+        let family = family_of(all_ir, fns);
+        users.entry(orig.owner).or_default().extend(family);
+        out.made += 1;
+        out.made_called += done.replaced;
+        out.statements_removed += c.statements_removed;
     }
     out
+}
+
+// The functions that read or write each scope's slots.
+fn scope_users(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<u32, BTreeSet<u32>> {
+    struct U<'m>(u32, &'m mut HashMap<u32, BTreeSet<u32>>);
+    impl U<'_> {
+        fn var(&mut self, v: &Var) {
+            if let Some(s) = v.slot {
+                self.1.entry(s.owner).or_default().insert(self.0);
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for U<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut out = HashMap::new();
+    for (&f, body) in all_ir {
+        let mut u = U(f, &mut out);
+        for s in body {
+            u.visit_statement(s);
+        }
+    }
+    out
+}
+
+// What replacing an original's copies did.
+struct Done {
+    replaced: usize,
+    // A named original's copies are those behind its guard; the rest are no
+    // copies of it (they are not counted).
+    unguarded: usize,
+    // The replaced copies' scopes.
+    gone: BTreeSet<u32>,
+}
+
+// Replaces each copy that is `orig`'s body with a call to it.
+#[allow(clippy::too_many_arguments)]
+fn call_copies(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    orig: &Original,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes_in: &dyn Fn(u32) -> usize,
+    slot_counts: &mut Option<HashMap<String, usize>>,
+    users: &HashMap<u32, BTreeSet<u32>>,
+    out: &mut CallCensus,
+) -> Done {
+    let family = family_of(all_ir, fns);
+    let mut replaced = 0;
+    // A named original's copies are those behind its guard; the rest
+    // are no copies of it (they are not counted).
+    let mut unguarded = 0;
+    let mut gone: BTreeSet<u32> = BTreeSet::new();
+    for &(g, owner) in sites {
+        if g == orig.id {
+            continue;
+        }
+        out.copies += 1;
+        // hermesc inlined a call to one of the closures too (lodash's
+        // `baseLength`, `property("length")`): that function reads the copy's
+        // variables where they are, and a call would take them away.
+        if users
+            .get(&owner)
+            .is_some_and(|u| u.iter().any(|f| *f != g && !family.contains(f)))
+        {
+            *out.left
+                .entry("another function reads the copy's scope")
+                .or_default() += 1;
+            continue;
+        }
+        let edit = {
+            let Some(body) = all_ir.get(&g) else {
+                *out.left.entry("the creator has no body").or_default() += 1;
+                continue;
+            };
+            let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
+            let counts = &mut *slot_counts;
+            let ir = &*all_ir;
+            plan_copy(body, &on, owner, orig, &mut |k| {
+                counts
+                    .get_or_insert_with(|| slot_store_counts(ir))
+                    .get(k)
+                    .copied()
+                    .unwrap_or(0)
+            })
+        };
+        match edit {
+            Ok(e) => {
+                let removed = e.taken;
+                let mut e = Some(e);
+                let saved = all_ir[&g].clone();
+                apply(all_ir.get_mut(&g).unwrap(), &mut e);
+                if e.is_some() {
+                    *out.left
+                        .entry("the stretch was not found again")
+                        .or_default() += 1;
+                    continue;
+                }
+                // Nothing else in the creator may still use the copy's
+                // scope: the call does not build it.
+                if all_ir[&g].iter().any(|s| reads_scope_stmt(s, owner)) {
+                    all_ir.insert(g, saved);
+                    *out.left
+                        .entry("the creator uses the copy's scope elsewhere")
+                        .or_default() += 1;
+                    continue;
+                }
+                out.statements_removed += removed;
+                forget_site(ctx, fns, g, owner);
+                gone.insert(owner);
+                out.replaced += 1;
+                replaced += 1;
+            }
+            Err(NO_GUARD) if orig.named.is_some() => {
+                out.copies -= 1;
+                unguarded += 1;
+            }
+            Err(why) => {
+                log::trace!(target: "planb", "B2 F{} in F{g}: {why}", orig.id);
+                *out.left.entry(why).or_default() += 1;
+            }
+        }
+    }
+    Done {
+        replaced,
+        unguarded,
+        gone,
+    }
+}
+
+fn settle(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    orig: &Original,
+    fns: &BTreeSet<u32>,
+    Done { gone, .. }: &Done,
+) {
+    if gone.is_empty() {
+        return;
+    }
+    let family = family_of(all_ir, fns);
+    move_scopes(ctx, &family, gone, orig.owner);
+    if restamp(all_ir, &family, gone, orig.id, orig.owner) {
+        // The closures now read the original's scope as theirs: it is
+        // their place in the tree, as the slots their writes reach.
+        let place = ctx.scope_ref(orig.owner);
+        for &f in fns {
+            ctx.parent_function.insert(f, orig.id);
+            ctx.shared_parents.insert(f, place);
+        }
+    }
+}
+
+// The closures and every function they create, down.
+fn family_of(all_ir: &BTreeMap<u32, Vec<Statement>>, fns: &BTreeSet<u32>) -> BTreeSet<u32> {
+    let mut family: BTreeSet<u32> = fns.clone();
+    let mut work: Vec<u32> = fns.iter().copied().collect();
+    while let Some(f) = work.pop() {
+        if let Some(body) = all_ir.get(&f) {
+            for c in created_by(body) {
+                if family.insert(c) {
+                    work.push(c);
+                }
+            }
+        }
+    }
+    family
+}
+
+// A function of the family can be created on the copy's scope itself, not on
+// one of the family's (hermesc inlined `stop` into the handler, and the
+// callback `stop` makes closes over the scope `stop` did): where that scope is
+// gone, the original's is its place too.
+fn move_scopes(ctx: &mut ClosureContext, family: &BTreeSet<u32>, gone: &BTreeSet<u32>, to: u32) {
+    let refs: BTreeSet<_> = gone.iter().map(|&g| ctx.scope_ref(g)).collect();
+    let here = ctx.scope_ref(to);
+    for f in family {
+        if let Some(p) = ctx.parent_function.get_mut(f).filter(|p| gone.contains(p)) {
+            *p = to;
+        }
+        for map in [&mut ctx.scope_parents, &mut ctx.shared_parents] {
+            if let Some(r) = map.get_mut(f).filter(|r| refs.contains(r)) {
+                *r = here;
+            }
+        }
+        for ups in ctx
+            .shared_uppers
+            .get_mut(f)
+            .into_iter()
+            .flat_map(BTreeMap::values_mut)
+        {
+            for r in ups.values_mut().filter(|r| refs.contains(r)) {
+                *r = here;
+            }
+        }
+    }
+    for ((f, _), r) in &mut ctx.block_parents {
+        if family.contains(f) && refs.contains(r) {
+            *r = here;
+        }
+    }
 }
 
 // The site's scope stops being a creation scope of the closures: the call
@@ -1923,7 +2165,7 @@ fn forget_site(ctx: &mut ClosureContext, fns: &BTreeSet<u32>, g: u32, owner: u32
 // original's names for its slots.
 fn restamp(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
-    fns: &BTreeSet<u32>,
+    family: &BTreeSet<u32>,
     gone: &BTreeSet<u32>,
     orig: u32,
     owner: u32,
@@ -1955,18 +2197,6 @@ fn restamp(
         let mut n = N(owner, &mut names);
         for s in body {
             n.visit_statement(s);
-        }
-    }
-    // The family: the closures and every function they create, down.
-    let mut family: BTreeSet<u32> = fns.clone();
-    let mut work: Vec<u32> = fns.iter().copied().collect();
-    while let Some(f) = work.pop() {
-        if let Some(body) = all_ir.get(&f) {
-            for c in created_by(body) {
-                if family.insert(c) {
-                    work.push(c);
-                }
-            }
         }
     }
     struct R<'a> {
@@ -2016,7 +2246,7 @@ fn restamp(
         hit: false,
     };
     for f in family {
-        if let Some(body) = all_ir.get_mut(&f) {
+        if let Some(body) = all_ir.get_mut(f) {
             r.visit_statement_list(body);
         }
     }

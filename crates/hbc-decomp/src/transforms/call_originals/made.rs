@@ -1,0 +1,369 @@
+// INLINED_HELPERS_PLAN.md B3a: a helper hermesc inlined into every caller and
+// then dropped, built again from its copies.
+//
+// Without a surviving original there is nothing for B2 to call. The copies
+// that are one slice up to the values their sites put in (B2's `Form`) say
+// what the function was: the slice of one of them, on a scope of its own,
+// with a parameter for each value that comes from the site. That function is
+// then an original like any other: B2 compares every copy with it and
+// replaces the ones it can.
+//
+// Refused: a slice that creates another closure on the creator's scopes, or
+// reads something of its creator that is no plain variable (`arguments`); and
+// a function fewer than two copies end up calling.
+
+use super::*;
+use crate::ir::{FunctionId, SlotRef};
+
+// Below the shared-body copies (`0x4000_0000`), above SC2c's factories.
+pub const FIRST_HELPER_ID: u32 = 0x3800_0000;
+
+// A copy that can stand for its group: its form with every fill an argument.
+struct Member {
+    g: u32,
+    owner: u32,
+    form: Form,
+}
+
+// The functions `g` sits in, itself first.
+fn chain(ctx: &ClosureContext, g: u32) -> Vec<u32> {
+    let mut out = vec![g];
+    out.extend(ctx.ancestors_of(g));
+    out
+}
+
+// Whether a variable the slice reads is seen from where the helper goes, and
+// so read there as it is: a slot of a scope around every copy, or a factory
+// called by its name (SC2c). Anything else is the site's: an argument.
+fn is_outer(v: &Var, around: &BTreeSet<u32>) -> bool {
+    match (v.slot, v.local) {
+        (Some(s), _) => around.contains(&s.owner),
+        (None, Some(l)) => l.is_made(),
+        (None, None) => false,
+    }
+}
+
+struct ToHelper<'a> {
+    owner: u32,
+    helper: u32,
+    params: &'a BTreeMap<String, u32>,
+    fns: &'a BTreeSet<u32>,
+    refused: bool,
+}
+
+impl ToHelper<'_> {
+    fn var(&self, v: &mut Var) {
+        if let Some(s) = v.slot.filter(|s| s.owner == self.owner) {
+            v.slot = Some(SlotRef {
+                owner: self.helper,
+                slot: s.slot,
+            });
+        }
+    }
+}
+
+impl MutVisitor for ToHelper<'_> {
+    fn visit_statement(&mut self, s: &mut Statement) {
+        if let Statement::Let { name, .. } = s {
+            self.var(name);
+        }
+        self.walk_statement(s);
+    }
+    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            self.var(v);
+        }
+        self.walk_assign_target(t);
+    }
+    fn visit_expression(&mut self, e: &mut Expression) {
+        let param = match e {
+            Expression::Value(Value::Parameter(i)) => {
+                let p = self.params.get(&format!("%p{i}")).copied();
+                self.refused |= p.is_none();
+                p
+            }
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                self.var(v);
+                self.params.get(&key(v)).copied()
+            }
+            Expression::Function { id, env, .. } => {
+                if self.fns.contains(&id.0) {
+                    *env = Some(0);
+                } else {
+                    self.refused |= env.is_some();
+                }
+                return;
+            }
+            _ => None,
+        };
+        if let Some(p) = param {
+            *e = Expression::Value(Value::Parameter(p));
+            return;
+        }
+        self.walk_expression(e);
+    }
+}
+
+// The slots of `owner` the slice fills with a closure of the helper's own: one
+// that reads the scope is made in the helper, not passed to it.
+fn own_closures(slice: &Slice<'_>, owner: u32, on: &Creations<'_>) -> BTreeSet<u32> {
+    slice
+        .stmts
+        .iter()
+        .filter(|s| creates_on(s, on))
+        .filter_map(|s| slot_of(s, owner))
+        .collect()
+}
+
+// The copies whose slice ends in a value of its own, by their form.
+fn groups(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes_in: &dyn Fn(u32) -> usize,
+) -> Vec<Vec<Member>> {
+    let mut by_shape: BTreeMap<Vec<String>, Vec<Member>> = BTreeMap::new();
+    for &(g, owner) in sites {
+        let Some(body) = all_ir.get(&g) else { continue };
+        let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
+        let Ok(slice) = find_slice_on(body, owner, &on) else {
+            continue;
+        };
+        let own = own_closures(&slice, owner, &on);
+        if let Ok(form) = form(&slice, owner, Want::Whole, &own, true, false) {
+            by_shape
+                .entry(form.shape.clone())
+                .or_default()
+                .push(Member { g, owner, form });
+        }
+    }
+    let mut out: Vec<Vec<Member>> = by_shape.into_values().collect();
+    out.sort_by_key(|m| std::cmp::Reverse(m.len()));
+    out
+}
+
+// Adds the function to the program and returns it as an original, with what
+// to put back if too few copies call it.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn from_copies(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes_in: &dyn Fn(u32) -> usize,
+    helper: u32,
+    names: &mut HashSet<String>,
+) -> Result<Original, &'static str> {
+    let groups = groups(all_ir, ctx, fns, sites, scopes_in);
+    let group = groups.into_iter().next().ok_or("no copy ends in a value")?;
+    let rep = &group[0];
+    // The closures read the scopes above the helper's as they read those above
+    // each copy's.
+    let tiers = |g: u32, owner: u32| -> Vec<Option<BTreeMap<u32, u32>>> {
+        fns.iter()
+            .map(|&f| {
+                ctx.shared_tiers(f)
+                    .into_iter()
+                    .find(|(c, t)| *c == g && t.get(&0) == Some(&owner))
+                    .map(|(_, mut t)| {
+                        t.remove(&0);
+                        t
+                    })
+            })
+            .collect()
+    };
+    let above = tiers(rep.g, rep.owner);
+    let mut around: Option<Vec<u32>> = None;
+    let mut alike = 0;
+    for m in &group {
+        if tiers(m.g, m.owner) != above {
+            continue;
+        }
+        alike += 1;
+        // Not the creator itself: the helper is declared around the copies.
+        let c = chain(ctx, m.g).split_off(1);
+        around = Some(match around {
+            None => c,
+            Some(x) => x.into_iter().filter(|a| c.contains(a)).collect(),
+        });
+    }
+    if alike < 2 {
+        return Err("no two copies alike");
+    }
+    let around = around.unwrap_or_default();
+    let place = *around.first().ok_or("no function around the copies")?;
+    let around: BTreeSet<u32> = around.into_iter().collect();
+    if above
+        .iter()
+        .flatten()
+        .flat_map(BTreeMap::values)
+        .any(|s| !around.contains(s))
+    {
+        return Err("the closures read a scope of the creator's");
+    }
+
+    // A slot every copy fills with the same constant is the helper's own.
+    let own: BTreeSet<u32> = rep
+        .form
+        .fills
+        .iter()
+        .filter(|(k, v)| {
+            is_constant_literal(v) && group.iter().all(|m| m.form.fills.get(k) == Some(v))
+        })
+        .map(|(k, _)| *k)
+        .collect();
+    // The parameters: the slots the sites fill, then what else is theirs. A
+    // variable that also fills a slot is that slot's parameter.
+    let mut slot_param: BTreeMap<u32, u32> = BTreeMap::new();
+    let mut params: BTreeMap<String, u32> = BTreeMap::new();
+    let mut wanted: Vec<String> = Vec::new();
+    for (&k, v) in rep.form.fills.iter().filter(|(k, _)| !own.contains(k)) {
+        let var = match v {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => Some(key(v)),
+            Expression::Value(Value::Parameter(i)) => Some(format!("%p{i}")),
+            _ => None,
+        };
+        let i = match var.as_ref().and_then(|v| params.get(v)) {
+            Some(&i) => i,
+            None => {
+                wanted.push(match v {
+                    Expression::Value(Value::Binding(Binding::Variable(v))) => v.name.clone(),
+                    _ => String::new(),
+                });
+                wanted.len() as u32 - 1
+            }
+        };
+        slot_param.insert(k, i);
+        if let Some(v) = var {
+            params.insert(v, i);
+        }
+    }
+    for (k, v) in &rep.form.inputs {
+        if !is_outer(v, &around) && !params.contains_key(k) {
+            params.insert(k.clone(), wanted.len() as u32);
+            wanted.push(v.name.clone());
+        }
+    }
+
+    let body = &all_ir[&rep.g];
+    let on = Creations::of_site(ctx, rep.g, rep.owner, fns, body, scopes_in(rep.g));
+    let slice = find_slice_on(body, rep.owner, &on)?;
+    let mut to = ToHelper {
+        owner: rep.owner,
+        helper,
+        params: &params,
+        fns,
+        refused: false,
+    };
+    let mut made: Vec<Statement> = Vec::new();
+    for &i in &rep.form.removed {
+        let mut s = slice.stmts[i].clone();
+        match slot_of(&s, rep.owner).and_then(|k| slot_param.get(&k)) {
+            Some(&p) => {
+                if let Statement::Assign { value, target } = &mut s {
+                    *value = Expression::Value(Value::Parameter(p));
+                    to.visit_assign_target(target);
+                }
+            }
+            None => to.visit_statement(&mut s),
+        }
+        if i == rep.form.last {
+            let (Statement::Let { value, .. }
+            | Statement::Assign { value, .. }
+            | Statement::Return(Some(value))) = s
+            else {
+                return Err("the result is no value");
+            };
+            s = Statement::Return(Some(value));
+        }
+        made.push(s);
+    }
+    if to.refused {
+        return Err("creates a closure on the creator's scope");
+    }
+
+    // Named for the closures it makes until B3b.
+    let first = fns
+        .iter()
+        .find_map(|f| ctx.function_names.get(f))
+        .filter(|n| crate::util::is_valid_identifier(n))
+        .map_or("make", String::as_str);
+    let base = format!("{first}_helper");
+    let name = std::iter::once(base.clone())
+        .chain((2u32..).map(|k| format!("{base}{k}")))
+        .find(|n| names.insert(n.clone()))
+        .unwrap_or(base);
+
+    let info = ctx.function_closures.get(&rep.owner).cloned();
+    let rep_ref = ctx.scope_ref(rep.owner);
+    let here = ctx.scope_ref(helper);
+    let mut used: HashSet<String> = HashSet::new();
+    let args = wanted
+        .into_iter()
+        .map(|n| {
+            (crate::util::is_valid_identifier(&n)
+                && !crate::ir::placeholder::is_slot_placeholder(&n)
+                && !crate::ir::placeholder::has_prefix(&n)
+                && used.insert(n.clone()))
+            .then_some(n)
+        })
+        .collect();
+    param_names.insert(helper, args);
+    all_ir.insert(helper, made);
+    if let Some(info) = info {
+        ctx.function_closures.insert(helper, info);
+    }
+    ctx.parent_function.insert(helper, place);
+    ctx.function_names.insert(helper, name.clone());
+    for f in fns {
+        ctx.shared_creations
+            .entry(*f)
+            .or_default()
+            .insert(helper, BTreeSet::from([here]));
+        if let Some(u) = ctx.shared_uppers.get_mut(f) {
+            if let Some(up) = u.get(&rep_ref).cloned() {
+                u.insert(here, up);
+            }
+        }
+    }
+    let shape = Expression::Function {
+        id: FunctionId(helper),
+        name: Some(name),
+        is_arrow: false,
+        is_async: false,
+        is_generator: false,
+        env: None,
+    };
+    let created = HashMap::from([(helper, (1, place, shape))]);
+    let orig = original_for(all_ir, ctx, &created, helper, helper, fns, false);
+    if orig.is_err() {
+        forget(all_ir, ctx, param_names, fns, helper);
+    }
+    orig
+}
+
+// Takes the function out of the program again.
+pub(super) fn forget(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    fns: &BTreeSet<u32>,
+    helper: u32,
+) {
+    let here = ctx.scope_ref(helper);
+    all_ir.remove(&helper);
+    param_names.remove(&helper);
+    ctx.function_closures.remove(&helper);
+    ctx.parent_function.remove(&helper);
+    ctx.function_names.remove(&helper);
+    for f in fns {
+        if let Some(c) = ctx.shared_creations.get_mut(f) {
+            c.remove(&helper);
+        }
+        if let Some(u) = ctx.shared_uppers.get_mut(f) {
+            u.remove(&here);
+        }
+    }
+}

@@ -254,7 +254,11 @@ impl PipelineContext {
         // values becomes a call to it, which W16g then declares once.
         let t = timing::start("B2 call surviving originals");
         if let Some(ctx) = closure_ctx.as_mut() {
-            let c = transforms::call_originals::call_surviving_originals(all_ir, ctx);
+            let c = transforms::call_originals::call_surviving_originals(
+                all_ir,
+                ctx,
+                &mut global_analysis.param_names,
+            );
             log::debug!(target: "planb", "B2: {c:?}");
         }
         t.end();
