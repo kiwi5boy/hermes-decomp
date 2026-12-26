@@ -377,23 +377,12 @@ impl PipelineContext {
                 taken.extend(bound_names(stmts));
             }
             let movable = movable_locals(&family, prepared);
-            // The slots of the creation scope the family itself stores into.
-            let stored: HashSet<u32> = {
-                let bodies: Vec<&[Statement]> =
-                    family.iter().map(|id| prepared[id].1.as_slice()).collect();
-                read.iter()
-                    .filter(|((tier, _), by_stamp)| {
-                        *tier == 0
-                            && by_stamp.values().any(|n| {
-                                let one = HashSet::from([n.clone()]);
-                                !crate::transforms::extra_writes_from_nested_bodies_of(
-                                    f, &one, &bodies,
-                                )
-                                .is_empty()
-                            })
-                    })
-                    .map(|((_, slot), _)| *slot)
-                    .collect()
+            // The slots of the creation scope the family itself stores into: by
+            // the slot, as one of the family's own can have its name.
+            let stored = {
+                let mut scopes = scopes.clone();
+                scopes.retain(|s| tier_of[s] == 0);
+                slots_stored(&family, prepared, &scopes)
             };
             // A slot no instruction stores into (an argument the call left
             // out) is `undefined`: the creator declares it for the body. By
@@ -932,6 +921,30 @@ fn descendants(
         }
     }
     seen
+}
+
+// The slots of `scopes` the family's bodies store into.
+fn slots_stored(
+    family: &BTreeSet<u32>,
+    prepared: &BTreeMap<u32, Body>,
+    scopes: &HashSet<u32>,
+) -> HashSet<u32> {
+    struct W<'s>(&'s HashSet<u32>, HashSet<u32>);
+    impl<'a> Visitor<'a> for W<'_> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                if let Some(s) = v.slot.filter(|s| self.0.contains(&s.owner)) {
+                    self.1.insert(s.slot);
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(scopes, HashSet::new());
+    for s in family.iter().flat_map(|id| &prepared[id].1) {
+        w.visit_statement(s);
+    }
+    w.1
 }
 
 pub(super) fn created(stmts: &[Statement]) -> Vec<u32> {
