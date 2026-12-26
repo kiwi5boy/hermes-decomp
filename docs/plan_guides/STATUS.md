@@ -11,7 +11,7 @@ Last updated 2026-12-25, `feat/s3` at `139a244` (the error lost in a nested `fin
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/swallowed-error` | A `finally` that throws or suspends lifts: the three raw async generators | gate, five-app run |
+| `wip/v96-finally` | Code after a `try` printed inside it (every version, not only v96), an error caught into a variable lost, reserved-word method names; plain functions fold a `finally` | gate, five-app run |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -68,8 +68,8 @@ Queued beside these, after the branches in flight are merged:
 | Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 868 (187) | 0 of 0 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 128 (914) | 0 | 996 (225) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 552 (137) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 0 | 3 | 325 (4,965) | 1 | 3,657 (720) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 3 | 747 (3,449) | 4 | 3,042 (494) | 389 of 757 |
+| Expensify 9.5.14-3 | 0 | 0 | 0 | 325 (4,965) | 1 | 3,654 (717) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 0 | 737 (3,449) | 4 | 3,039 (491) | 389 of 757 |
 
 ## Process rules
 
@@ -148,9 +148,8 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Raw machines: three async generators (`instrumentStream` and two like it, on Discord and Expensify) whose `.return` runs a `finally` that suspends and can throw; either alone keeps a machine raw (`finally { yield 2 }`, `finally { if (c) throw e }`) | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 open 1 | open, next on `wip/swallowed-error` | table above |
-| v96: a throw runs the inner `finally` of a nested `try`/`finally` twice (async functions) | none yet | open | seen in a sample, not counted |
-| v96: an async method named `return` prints without its name (a syntax error) | none yet | open, minor | seen in a sample; none on Equinox or CoachRX 230 |
+| v96: `.return()` on a generator whose `finally` yields runs none of it (the sides are not read; v98 and v99 read them) | GENERATOR_LIFT_PLAN.md G3 | open | sample `gen_finally_suspends` |
+| A global saved under its own name (`const cap = globalThis.cap`) is dropped as an alias of the global, though the code writes the global before reading the name back | none yet | open | seen in a sample, not counted |
 | Machines `feat/s3` already lifted with lost blocks (a reading that isn't whole). No machine that was raw lifts that way now, but these still do | GENERATOR_LIFT_PLAN.md G3 | open | machines / lost blocks: Discord 21 / 24, CoachRX 233 2 / 2 (F41747, F42179), Expensify 2 / 2 (F98851, F107728), Equinox and CoachRX 230 none |
 | `decompile --function` doesn't see the whole bundle, so not who awaits a machine: one that is only lifted because it is awaited (CoachRX 233 F46701) stays raw in that mode | GENERATOR_LIFT_PLAN.md G3 | open, minor | – |
 | A closure inlined in a loop prints its slots declared above the loop, so every round shares one | GENERATOR_LIFT_PLAN.md G3 | open, older than the lift work | seen in a hand-written snippet on v98 and v99, not counted |
@@ -184,6 +183,9 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **A `finally` that throws or suspends** (`wip/swallowed-error`): the last three raw generators, on
+  Discord and Expensify each, lift, so no bundle has one left. Its `.return` side is read as a machine of its
+  own. CoachRX 233's `streamedQuery` reads as its source.
 - **The error lost in a nested `finally`** (`wip/swallowed-error`, `139a244`): an `await` in a `finally`
   inside another wrote "no error" over the flag the catch had set, so a rejection ended normally
   (v98, v99). 42 lines change, on CoachRX 233 and Discord.

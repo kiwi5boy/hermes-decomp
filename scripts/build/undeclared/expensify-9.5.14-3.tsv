@@ -679,11 +679,8 @@
 8460	c1	1
 85	__DEV__	1
 8508603270711	requestAnimationFrame	2
-851	HermesBuiltin	1
 863	closure_unknown_0	2
 863	closure_unknown_1	2
-865	HermesBuiltin	1
-868	HermesBuiltin	1
 8694	_margins2	14
 8694	decrypt_agile	1
 8694	decrypt_std76	1

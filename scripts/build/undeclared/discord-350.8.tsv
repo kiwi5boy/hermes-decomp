@@ -434,9 +434,7 @@
 8289	window	13
 8303	location	2
 8303	window	1
-841	HermesBuiltin	1
 8420	window	1
-848	HermesBuiltin	1
 8488	location	2
 8488	window	7
 849	closure_unknown_0	8
@@ -444,7 +442,6 @@
 849	closure_unknown_2	2
 8492	location	1
 8518	tmp64	2
-852	HermesBuiltin	1
 8530	location	4
 863	window	2
 8689	location	2
