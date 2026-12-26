@@ -196,11 +196,23 @@ pub fn hoist_repeated_closures_checked(
         // The declaration goes outside the function itself and outside its
         // cycle; inside, the name is in scope through the declaring ancestor.
         let own = scc.component[&fid];
-        let holders: BTreeSet<u32> = found
+        let mut holders: BTreeSet<u32> = found
             .iter()
             .map(|s| s.holder)
             .filter(|h| *h != fid && scc.component.get(h) != Some(&own))
             .collect();
+        // Called only from inside the cycle, a factory or a helper is declared
+        // where the cycle is entered, beside the ones it calls: its own parent
+        // can be further out (Discord 5745's array `optional`).
+        if holders.is_empty() && CALLED_BY_NAME.contains(&fid) {
+            holders = scc
+                .members(own)
+                .filter_map(|m| sites.get(&m))
+                .flatten()
+                .map(|s| s.holder)
+                .filter(|h| scc.component.get(h) != Some(&own))
+                .collect();
+        }
         let scopes: Vec<u32> = match common_scope(&holders, parent_of, all_ir) {
             Some(scope) if scc.component.get(&scope) != Some(&own) => vec![scope],
             // No shared ancestor is known: declare in every holder. That keeps
