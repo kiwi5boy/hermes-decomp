@@ -60,7 +60,7 @@ Queued beside these, after the branches in flight are merged:
   Round trip 265 pass, one failure (`await_nested_finally`, v96: the inner `finally` runs twice), on the known list.
   At `1544990` (`wip/v96-finally`): passed, no exceptions, and the five apps have no new rows. Round trip 274
   pass, one failure (`gen_finally_suspends`, v96), on the known list; `await_nested_finally` passes.
-- **Snapshot:** the merge of `wip/v96-finally` (`feat-s3.latest` names it).
+- **Snapshot:** `126c746817e6`, with `wip/v96-finally`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Undeclared, unparsable and consts at `8c87efd`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -138,7 +138,7 @@ These print code that parses and does something else.
 | d3-interpolate `hue`: `let diff1` declared in both branches | INLINED_HELPERS_PLAN.md B2 | open | CoachRX, 1 name |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs re-measuring |
 | `separate_copy_names` (one creator holding several live copies) | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A3 5b | open | – |
-| Unplaced captures after W6: `closure_unknown_N` (environments in a parent's slots 0 and 1), and Equinox's generator wrappers whose creator is lifted away | IDENTITY_PLAN.md A3 5c | open | as of 2026-12-21: Equinox 397, CoachRX 129, Expensify 242 |
+| Unplaced captures after W6: `closure_unknown_N` (environments in a parent's slots 0 and 1), and Equinox's generator wrappers whose creator is lifted away | IDENTITY_PLAN.md A3 5c | open | reads of `closure_unknown_N` at `126c746`: Expensify 1,503 (1,221 of them in module 2471), Discord 265, CoachRX 233 232, Equinox and CoachRX 230 none |
 | A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, gated on the two rows above | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
 | A4: names at codegen (A4a–A4e), with A2d's shared-parent install (moved to A4d) | IDENTITY_PLAN.md A4 | open, starts with A4a | – |
