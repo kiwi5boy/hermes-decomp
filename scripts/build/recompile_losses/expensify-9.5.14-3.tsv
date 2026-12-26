@@ -54,7 +54,6 @@
 1545	str	'am'	1
 1545	str	'midnight'	1
 1545	str	'night'	1
-1690	re	'^(?:0|[1-9]\\\\d*)$'	1
 1690	re	'^\\\\s+|\\\\s+$'	1
 1700	str	'../nitro.js'	1
 1705	str	'../nitro.js'	1
