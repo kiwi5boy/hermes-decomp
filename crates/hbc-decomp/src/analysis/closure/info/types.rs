@@ -1,9 +1,23 @@
 use std::collections::BTreeMap;
 
+// A slot index in a key: Hermes encodes one in 16 bits.
+const SLOT_BITS: u32 = 20;
+// The highest level a key holds.
+pub const MAX_LEVEL: u32 = (1 << (32 - SLOT_BITS)) - 1;
+
 // Encode level and slot into a single u32 key for HashMap storage.
-// Uses high 8 bits for level, low 24 bits for slot.
 pub fn encode_level_slot(level: u32, slot: u32) -> u32 {
-    ((level & 0xFF) << 24) | (slot & 0xFFFFFF)
+    (level.min(MAX_LEVEL) << SLOT_BITS) | slot_of_key(slot)
+}
+
+// The slot index a key holds.
+pub fn slot_of_key(key: u32) -> u32 {
+    key & ((1 << SLOT_BITS) - 1)
+}
+
+// Whether a key is a slot of the function's own scope (level 0).
+pub fn is_own_slot(key: u32) -> bool {
+    key >> SLOT_BITS == 0
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

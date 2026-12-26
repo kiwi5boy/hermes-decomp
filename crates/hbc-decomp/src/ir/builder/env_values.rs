@@ -128,6 +128,9 @@ impl std::fmt::Display for Env {
 pub struct EnvFacts {
     // Environments created past the function's own: (site, parent).
     pub created: Vec<(u32, Option<Env>)>,
+    // How many slots each environment has, where its instruction says (v98
+    // on): by creation site, None for the function's own.
+    pub sizes: Vec<(Option<u32>, u32)>,
     // An environment value stored into a slot: (through, slot, value).
     pub parked: Vec<(Env, u32, Env)>,
     // The offset of each `parked` store, at the same index.
@@ -250,6 +253,15 @@ impl Step<'_> {
                 child,
                 env: Box::new(env),
             });
+        }
+        let size = match name {
+            "CreateFunctionEnvironment" | "CreateTopLevelEnvironment" => imm(inst, 1),
+            "CreateEnvironment" => imm(inst, 2),
+            _ => None,
+        };
+        if let (Some(size), Some(f)) = (size, facts.as_deref_mut()) {
+            let own = name == "CreateFunctionEnvironment" && !self.own_seen;
+            f.sizes.push(((!own).then_some(inst.offset), size));
         }
         let value = match name {
             "CreateFunctionEnvironment" | "CreateEnvironment" if inst.operands.len() < 3 => {

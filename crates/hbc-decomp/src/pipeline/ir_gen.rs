@@ -1619,6 +1619,10 @@ fn plan_env_levels(
         }
     }
     ctx.shared_uppers = uppers;
+    ctx.scope_sizes = env
+        .iter()
+        .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
+        .collect();
     ctx.made_under_shared = follows.keys().copied().collect();
     for (g, e) in env {
         for (child, _) in &e.facts.closures {

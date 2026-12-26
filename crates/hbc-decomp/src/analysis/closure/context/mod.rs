@@ -164,6 +164,9 @@ pub struct ClosureContext {
     // scope's names for the slots (`PipelineContext::shared_body_variants`).
     #[serde(default)]
     pub shared_creations: BTreeMap<u32, BTreeMap<u32, BTreeSet<ScopeRef>>>,
+    // How many slots a scope has, where its bytecode says.
+    #[serde(default)]
+    pub scope_sizes: BTreeMap<ScopeRef, u32>,
     // For a shared function that reads a scope above the one it was created on,
     // where that is a different scope per creator (d3's `range`, inlined into
     // every scale): creation scope -> levels above it -> the scope there. The
@@ -740,7 +743,7 @@ impl ClosureContext {
                 .slots
                 .keys()
                 .copied()
-                .filter(|s| s >> 24 == 0)
+                .filter(|&s| super::info::is_own_slot(s))
                 .collect();
             // Names the scope's slots have of their own: a recovered name
             // numbered only for the bundler's sake does not take one of these
