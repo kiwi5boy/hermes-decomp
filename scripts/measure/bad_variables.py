@@ -14,6 +14,11 @@ analysis/closure/bindings.rs); it says which variable a name stands for:
 `reg F<function>:<register>`, `made F<function>` (a binding a pass created).
 None of these depends on names. A reference without one (a global, text
 recovered from a worklet's source) keeps its name as its key: `name <name>`.
+
+A name nothing declares is no fault where the bytecode reads it off the global
+object (`window`, `document`): the decompiler says so for each reference
+(`global`), so no list of names decides it, and a lost variable called
+`location` still counts. A global that a local of its name hides is a fault.
 """
 
 import sys
@@ -49,9 +54,10 @@ def bad_variables(pairs, variables):
         # The decompiler counts a function once per place it prints it for, so it
         # can hold more references than the text; what it cannot read, fewer.
         left = int(n)
-        for variable, have in sorted(free[module, name]):
+        # Globals last: where the text holds fewer, they hide no lost variable.
+        for variable, have in sorted(free[module, name], key=lambda v: (v[0] == "global", v)):
             take = min(left, have)
-            if take:
+            if take and variable != "global":
                 add(module, name, "undeclared", variable, take)
             left -= take
         if left:

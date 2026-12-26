@@ -32,6 +32,10 @@ rows are "the same under another name". A total would hide a trade (ten fixed, t
 broken); this names each new one the run it appears. A reference with no variable (a global,
 a worklet's own source) is listed by name. `scripts/measure/bad_variables.py` makes the rows.
 
+An undeclared name is no row where the bytecode reads it off the global object (`window`, `document`,
+`__DEV__`): the decompiler marks each such reference, so no list of names decides it. A lost variable
+called `location` is still one, and so is a global hidden by a local of its name.
+
 ```bash
 bash scripts/build/bad_variables.sh lower  <label>                       # rows went away: shrink the list
 bash scripts/build/bad_variables.sh accept <label> <module> '<variable>' # deliberate (say why in the commit)
