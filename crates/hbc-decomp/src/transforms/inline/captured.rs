@@ -232,6 +232,8 @@ fn keep_shared_family_slots(
             continue;
         }
         let mut read: BTreeSet<(u32, u32)> = BTreeSet::new();
+        // Those read in a scope the reader does not make itself.
+        let mut captured: BTreeSet<(u32, u32)> = BTreeSet::new();
         let mut stack = vec![f];
         let mut seen: HashSet<u32> = HashSet::new();
         while let Some(m) = stack.pop() {
@@ -245,6 +247,9 @@ fn keep_shared_family_slots(
                 if let Some(SlotRef { owner, slot }) = slot {
                     if let Some(&tier) = scopes.get(&owner) {
                         read.insert((tier, slot));
+                        if ctx.scope_function(owner) != m {
+                            captured.insert((tier, slot));
+                        }
                     }
                 }
             }
@@ -268,10 +273,12 @@ fn keep_shared_family_slots(
         for (g, owners) in by_creator {
             // A creator in the family (a function that creates itself) reads
             // its own scope's slots in its own body: no evidence that a copy
-            // needs them.
-            if seen.contains(&g) {
-                continue;
-            }
+            // needs them. A block it builds for the copy it creates is filled
+            // for that copy (ts-pattern's `optional`, from the inlined
+            // `arrayChainable(obj)`), where the family reads the slot captured.
+            let family = seen.contains(&g);
+            let filled = |id: u32| !family || ctx.is_block_scope(id) && ctx.scope_function(id) == g;
+            let read = if family { &captured } else { &read };
             let Some(body) = all_ir.get(&g) else {
                 continue;
             };
@@ -279,7 +286,7 @@ fn keep_shared_family_slots(
                 .into_iter()
                 .filter_map(|(name, slot)| {
                     let s = slot?;
-                    let tier = *owners.get(&s.owner)?;
+                    let tier = *owners.get(&s.owner).filter(|_| filled(s.owner))?;
                     read.contains(&(tier, s.slot)).then(|| name.to_string())
                 })
                 .collect();

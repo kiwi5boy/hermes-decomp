@@ -673,7 +673,7 @@ impl ClosureContext {
                 // Blocks reached from off their chain are inlined helpers'
                 // scopes, printed flat in one body: siblings there are one
                 // namespace (two memo helpers, each with a slot 1). Other blocks
-                // keep their own JS block, where a sibling's name is free.
+                // may print flat too: see `siblings`.
                 if self.off_chain_blocks.contains(&function) {
                     for (block, names) in &decided {
                         if self.is_block_scope(*block) && self.scope_function(*block) == function {
@@ -694,12 +694,15 @@ impl ClosureContext {
                 .filter_map(|block| decided.get(block))
                 .flat_map(|names| names.values().cloned())
                 .collect();
-            // A name made distinct from a scope beside this one is not one a
-            // sibling block was given for the same reason: printed flat, the
-            // two would be one variable again.
+            // The names of the function's other blocks. A factory called on the
+            // spot is inlined by hermesc, and its scope then prints flat in the
+            // body (Reanimated's worklets): three of them, each with a
+            // `closure_0`, were one variable, and all but the last one's stores
+            // dropped as overwritten. Generated names only, for the reason
+            // `off_chain` gives; and no name is numbered into one of these.
             let siblings: HashSet<String> = blocks_of
                 .get(&self.scope_function(scope))
-                .filter(|_| self.is_block_scope(scope) && beside.contains_key(&scope))
+                .filter(|_| self.is_block_scope(scope))
                 .into_iter()
                 .flatten()
                 .filter_map(|block| decided.get(block))
@@ -738,7 +741,7 @@ impl ClosureContext {
                 let is_taken = |n: &String| {
                     visible.contains(n)
                         || placeholder && in_blocks.contains(n)
-                        || generated && off_chain.contains(n)
+                        || generated && (off_chain.contains(n) || siblings.contains(n))
                 };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
