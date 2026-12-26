@@ -831,6 +831,11 @@ impl PipelineContext {
                 super::shared_bodies::relax_written_consts(stmts, writes);
             }
         }
+        for (g, names) in &variants.undeclared {
+            if let Some((_, stmts)) = prepared.get_mut(g) {
+                super::shared_bodies::declare_unsaid(stmts, names);
+            }
+        }
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }

@@ -249,6 +249,27 @@ pub fn hoist_repeated_closures_checked(
             // The same by identity: no slot the closure or a function nested
             // in it names may be one the declaring scope cannot see.
             if let Some(ctx) = ctx {
+                // Out of a shared function it would be declared by one of
+                // that function's creators and read by all of them.
+                // By where functions are made, not by the scope each closes
+                // over: a callback made in the shared one can close over the
+                // creator's scope, past it.
+                let leaves_shared = ctx.made_under_shared.contains(&fid) && {
+                    let mut open: Vec<u32> = holders.iter().copied().collect();
+                    let mut seen: BTreeSet<u32> = scopes.iter().copied().collect();
+                    let mut found = false;
+                    while let (false, Some(f)) = (found, open.pop()) {
+                        if seen.insert(f) {
+                            found = ctx.shared_creations.contains_key(&f);
+                            open.extend(sites.get(&f).into_iter().flatten().map(|s| s.holder));
+                        }
+                    }
+                    found
+                };
+                if leaves_shared {
+                    log::trace!(target: "slots", "W16g keeps F{fid} at its sites: {scopes:?} is outside a shared function");
+                    continue;
+                }
                 let lost = slots_lost_by_hoist(ctx, fid, &children, all_ir, &scopes);
                 if !lost.is_empty() {
                     refused_by_stamp += 1;

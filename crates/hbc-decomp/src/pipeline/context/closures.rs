@@ -29,6 +29,7 @@ impl PipelineContext {
         }
         // Names are final for this pass now: decide them so no function sees
         // two variables under one name.
+        closure_ctx.module_factories = registry.function_to_module.keys().copied().collect();
         closure_ctx.allocate_slot_names();
 
         let mut keys: Vec<_> = all_ir.keys().copied().collect();

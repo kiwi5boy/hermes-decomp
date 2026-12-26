@@ -399,19 +399,37 @@ impl CreationSites {
         let ctx = p.ctx;
         let creators = ctx.shared_creations.get(&id);
         let creators = creators.or_else(|| p.stores.creators.get(&id))?;
-        let chain = |scope: u32| {
-            let mut out = vec![scope];
-            while let Some(p) = ctx.parent_function.get(&out[out.len() - 1]) {
-                if out.contains(p) {
-                    break;
-                }
-                out.push(*p);
-            }
-            out
+        // A function on the way that is shared itself runs on each scope it is
+        // created on: one chain for each.
+        let above = |scope: u32| -> BTreeSet<u32> {
+            let shared = ctx.shared_creations.get(&scope);
+            let scopes = shared.into_iter().flat_map(|c| c.values().flatten());
+            let mut up: BTreeSet<u32> = scopes.filter_map(|r| ctx.known_scope_id(*r)).collect();
+            up.extend(ctx.parent_function.get(&scope));
+            up
         };
+        const MOST: usize = 64;
         let chains = |scopes: &BTreeSet<(u32, Option<u32>)>| -> Vec<Vec<u32>> {
             let ids = scopes.iter().filter_map(|r| ctx.known_scope_id(*r));
-            ids.map(chain).collect()
+            let mut open: Vec<Vec<u32>> = ids.map(|id| vec![id]).collect();
+            let mut done = Vec::new();
+            while let Some(c) = open.pop() {
+                let mut up = above(c[c.len() - 1]);
+                up.retain(|p| !c.contains(p));
+                if open.len() + done.len() + up.len() > MOST {
+                    up = up.into_iter().take(1).collect();
+                }
+                if up.is_empty() {
+                    done.push(c);
+                    continue;
+                }
+                for p in up {
+                    let mut c = c.clone();
+                    c.push(p);
+                    open.push(c);
+                }
+            }
+            done
         };
         let all: Vec<Vec<u32>> = creators.values().flat_map(chains).collect();
         // Printed above its creators (a factory all of them call), it runs on
