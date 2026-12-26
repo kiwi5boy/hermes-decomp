@@ -1,6 +1,7 @@
 pub mod arrays;
 mod builtins;
 pub mod call_originals;
+mod catch_store;
 pub mod chain_access;
 mod class_patterns;
 mod cleanup;
@@ -28,6 +29,7 @@ pub mod spread_rest;
 pub mod ssa;
 pub mod ternary_returns;
 mod uninline;
+pub use catch_store::store_caught_registers;
 pub use uninline::{uninline_closure_calls, UninlineInput, UninlineStats};
 mod var_kind;
 pub mod var_naming;

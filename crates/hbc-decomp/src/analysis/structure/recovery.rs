@@ -1553,8 +1553,8 @@ fn recover_switch_cases(
 // then gets wrongly absorbed into an `if` branch, producing infinite loops).
 // The block where the try body and the catch body reconverge: the single
 // block control falls into when it leaves the protected range by a normal
-// edge, provided the catch reaches it too. A block only the try flows into
-// (a `return` the compiler left just outside the range) is the tail of the
+// edge, provided the catch reaches it too or something past it can throw. A
+// `return` the compiler left just outside the range is the tail of the
 // try body and stays there. More than one exit (a `break` out of the try
 // next to its fallthrough, say) is ambiguous and yields nothing.
 fn try_region_exit(
@@ -1644,7 +1644,40 @@ fn try_region_exit(
             stack.extend(block.successors());
         }
     }
-    None
+    can_throw_from(cfg, exit, region).then_some(exit)
+}
+
+// Whether anything from `from` on can throw: printed inside the `try` that ends
+// before it, the throw would run a `catch` it does not run.
+fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
+    use crate::ir::{AssignTarget, Expression, Statement};
+    let quiet = |e: &Expression| matches!(e, Expression::Value(_));
+    let mut seen = HashSet::new();
+    let mut stack = vec![from];
+    while let Some(b) = stack.pop() {
+        if region.contains(&b) || !seen.insert(b) {
+            continue;
+        }
+        let Some(block) = cfg.get(b) else { continue };
+        let plain = block.statements.iter().all(|s| match s {
+            Statement::Comment(_) => true,
+            Statement::Assign {
+                target: AssignTarget::Binding(_),
+                value,
+            } => quiet(value),
+            _ => false,
+        });
+        let ends = match &block.terminator {
+            Terminator::Throw(_) => false,
+            Terminator::Return(Some(e)) => quiet(e),
+            _ => true,
+        };
+        if !plain || !ends {
+            return true;
+        }
+        stack.extend(block.successors());
+    }
+    false
 }
 
 // Whether a path leads from `from` to `to` without going on through `stops`.

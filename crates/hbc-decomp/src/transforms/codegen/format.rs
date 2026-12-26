@@ -87,33 +87,33 @@ impl Codegen {
                     // Strip "function name" or "async function name" prefix to get method shorthand
                     // e.g. "function get(arg0) { ... }" → "get(arg0) { ... }"
                     // e.g. "async function foo() { ... }" → "async foo() { ... }"
-                    let stripped = if *is_async {
+                    let method = if *is_async {
                         if let Some(rest) = rendered.strip_prefix("async function* ") {
-                            format!("async *{rest}")
-                        } else if let Some(rest) = rendered.strip_prefix("async function ") {
-                            format!("async {rest}")
+                            Some(format!("async *{rest}"))
                         } else {
                             rendered
+                                .strip_prefix("async function ")
+                                .map(|rest| format!("async {rest}"))
                         }
                     } else if *is_generator {
-                        if let Some(rest) = rendered.strip_prefix("function* ") {
-                            format!("*{rest}")
-                        } else {
-                            rendered
-                        }
-                    } else if let Some(rest) = rendered.strip_prefix("function ") {
-                        rest.to_string()
+                        rendered
+                            .strip_prefix("function* ")
+                            .map(|rest| format!("*{rest}"))
                     } else {
+                        rendered.strip_prefix("function ").map(str::to_string)
+                    };
+                    let Some(method) = method else {
                         // The inline body came out as an arrow or something
-                        // else that is not a declaration: no method shorthand,
-                        // and the key must not be lost.
+                        // else that is not a declaration, or without a name (a
+                        // reserved word, `return`): no method shorthand, and
+                        // the key must not be lost.
                         return format!(
                             "{}: {}",
                             self.format_key(&prop.key),
                             self.generate_expr(&prop.value)
                         );
                     };
-                    return stripped;
+                    return method;
                 }
             }
         }

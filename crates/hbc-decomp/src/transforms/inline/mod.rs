@@ -130,6 +130,12 @@ impl MutVisitor for ExpressionInliner {
                 // never or again (`got = yield x; if (c) { o.v = got }`).
                 if stmt_uses(&stmt, r) && expr.has_side_effects() && !runs_first(&stmt, r) {
                     result.push(s);
+                } else if used_past_try(&stmt, r)
+                    && (reads_state(&expr) || stmt_redefines_source(&stmt, &expr))
+                {
+                    // `prev = cap; try { cap = false; ... } finally { cap = prev }`:
+                    // read there, `cap` is what the `try` left in it.
+                    result.push(s);
                 } else if stores_into(&stmt, r) && is_literal_object(&expr) {
                     // `{}.a = v` stores into an object without a name. Kept, the
                     // store folds into the literal, which goes if nothing reads it.
@@ -250,6 +256,37 @@ fn runs_first(stmt: &Statement, reg: u32) -> bool {
         | Statement::Block(_) => false,
         _ => true,
     }
+}
+
+// `reg` is read in a `catch` or `finally` of `stmt`, after what its `try` did.
+fn used_past_try(stmt: &Statement, reg: u32) -> bool {
+    matches!(stmt, Statement::TryCatch { catch_body, finally_body, .. }
+        if catch_body.iter().chain(finally_body).any(|s| stmt_uses(s, reg)))
+}
+
+// Whether what `expr` gives can change between two reads of it: anything but
+// constants, parameters and registers, and operations on those.
+fn reads_state(expr: &Expression) -> bool {
+    struct State(bool);
+    impl<'a> Visitor<'a> for State {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= !matches!(
+                e,
+                Expression::Value(
+                    Value::Constant(_)
+                        | Value::Parameter(_)
+                        | Value::Global
+                        | Value::Binding(Binding::Register(_))
+                ) | Expression::Unary { .. }
+                    | Expression::Binary { .. }
+                    | Expression::Function { .. }
+            );
+            self.walk_expression(e);
+        }
+    }
+    let mut state = State(false);
+    state.visit_expression(expr);
+    state.0
 }
 
 fn stmt_uses(stmt: &Statement, reg: u32) -> bool {
