@@ -157,7 +157,12 @@ impl MutVisitor for Rename {
                 self.var(v);
                 return;
             }
-            Expression::Function { env, .. } => *env = None,
+            // One id is one function, whatever a pass named it for the
+            // property it is stored under.
+            Expression::Function { env, name, .. } => {
+                *env = None;
+                *name = None;
+            }
             _ => {}
         }
         self.walk_expression(e);
@@ -2865,6 +2870,28 @@ mod tests {
         made::name_apart(&mut all_ir, &mut ctx, 100);
         assert_eq!(all_ir, program("closure_0$2"));
         assert_eq!(ctx.function_closures[&100].names[&0], "closure_0$2");
+    }
+
+    // `obj.pause = function pause() {…}`: a pass named the closure for the
+    // property, and the original returns it without a name.
+    #[test]
+    fn a_closure_named_for_its_property_is_the_same_closure() {
+        let mut named = create(9, 0);
+        if let Expression::Function { name, .. } = &mut named {
+            *name = Some("pause".into());
+        }
+        let all_ir = program(vec![
+            assign(slot(50, 0), int(3)),
+            assign(slot(50, 1), int(4)),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: read("obj"),
+                    property: "pause".into(),
+                },
+                value: named,
+            },
+        ]);
+        assert!(plan(&all_ir).is_ok());
     }
 
     // The closure was stamped against a copy that is gone: it reads the
