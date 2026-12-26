@@ -335,3 +335,86 @@ pub(super) fn fold(
     }
     before
 }
+
+// A slot filled from an outer variable the copy also reads through a local
+// taken from it just before (`obj = closure_1; … s1 = closure_1; obj.get(…)`)
+// is filled from the local: the copy then reads one value, as the copy that
+// holds it in a local alone does.
+fn fill_from_local(
+    list: &mut Vec<Statement>,
+    owners: &BTreeSet<u32>,
+    uses: &HashMap<String, (usize, usize)>,
+) -> bool {
+    let mut hit = false;
+    for i in 0..list.len() {
+        map_nested_bodies_mut(&mut list[i], |mut l| {
+            hit |= fill_from_local(&mut l, owners, uses);
+            l
+        });
+        let Some(k) = filled_from(&list[i], owners) else {
+            continue;
+        };
+        let mut found = None;
+        for t in list[..i].iter().rev() {
+            if let Some((v, Expression::Value(Value::Binding(Binding::Variable(x))))) = local_of(t)
+            {
+                if key(x) == k && uses.get(&key(v)).is_some_and(|&(r, w)| w == 1 && r > 0) {
+                    found = Some(v.clone());
+                    break;
+                }
+            }
+            if has_effect(t) || binding_writes(t).contains(&k) {
+                break;
+            }
+        }
+        let read_later = |v: &Var| list[i + 1..].iter().any(|t| reads_of(t).contains(&key(v)));
+        if let Some(v) = found.filter(read_later) {
+            if let Statement::Assign { value, .. } = &mut list[i] {
+                *value = Expression::Value(Value::Binding(Binding::Variable(v)));
+                hit = true;
+            }
+        }
+    }
+    hit
+}
+
+// The outer variable that fills a slot of one of the copies' scopes.
+fn filled_from(s: &Statement, owners: &BTreeSet<u32>) -> Option<String> {
+    let Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(t)),
+        value: Expression::Value(Value::Binding(Binding::Variable(x))),
+    } = s
+    else {
+        return None;
+    };
+    let from = x.slot?.owner;
+    (owners.contains(&t.slot?.owner) && t.slot?.owner != from).then(|| key(x))
+}
+
+fn any_fill(list: &[Statement], owners: &BTreeSet<u32>) -> bool {
+    list.iter().any(|s| {
+        filled_from(s, owners).is_some() || nested_lists(s).iter().any(|l| any_fill(l, owners))
+    })
+}
+
+pub(super) fn fills_from_locals(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    sites: &[(u32, u32)],
+    before: &mut BTreeMap<u32, Vec<Statement>>,
+) {
+    let owners: BTreeSet<u32> = sites.iter().map(|&(_, o)| o).collect();
+    let creators: BTreeSet<u32> = sites.iter().map(|&(g, _)| g).collect();
+    for g in creators {
+        let Some(body) = all_ir.get_mut(&g).filter(|b| any_fill(b, &owners)) else {
+            continue;
+        };
+        let mut uses = Uses::default();
+        for s in body.iter() {
+            uses.visit_statement(s);
+        }
+        let whole = body.clone();
+        if fill_from_local(body, &owners, &uses.0) {
+            before.entry(g).or_insert(whole);
+        }
+    }
+}

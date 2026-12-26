@@ -12,6 +12,7 @@
 // reads something of its creator that is no plain variable (`arguments`); and
 // a function fewer than two copies end up calling.
 
+use super::super::inlined_slices::sets_out;
 use super::*;
 use crate::ir::{FunctionId, SlotRef};
 
@@ -270,11 +271,21 @@ pub(super) fn from_copies(
     let above = tiers(rep.g, rep.owner);
     let mut around: Option<Vec<u32>> = None;
     let mut alike = 0;
+    // A copy inside the closures is inside the helper once they are, so the
+    // copies outside say where that is. (Two closures that create each other
+    // each have the other above them, and nothing past it.)
+    let family = family_of(all_ir, fns);
+    let outside = group
+        .iter()
+        .any(|m| !family.contains(&m.g) && tiers(m.g, m.owner) == above);
     for m in &group {
         if tiers(m.g, m.owner) != above {
             continue;
         }
         alike += 1;
+        if outside && family.contains(&m.g) {
+            continue;
+        }
         // Above the copy's scope, which need not be the creator's: a block
         // can be built on the creator's own scope, or beside it.
         let c = ctx.ancestors_of(m.owner);
@@ -397,7 +408,15 @@ pub(super) fn from_copies(
             else {
                 return Err("the result is no value");
             };
-            s = Statement::Return(Some(value));
+            // A joined result keeps its statement: it is what marks the
+            // helper's own copy (`joined.rs`, which takes it out again).
+            if sets_out(&slice.stmts[i], rep.owner) {
+                let (set, out) = super::joined::result(helper, value);
+                made.push(set);
+                s = Statement::Return(Some(out));
+            } else {
+                s = Statement::Return(Some(value));
+            }
         }
         made.push(s);
     }

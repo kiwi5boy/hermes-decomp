@@ -51,7 +51,7 @@ fn creates_any(s: &Statement, fns: &BTreeSet<u32>) -> bool {
 }
 
 fn hit(s: &Statement, owner: u32, fns: &BTreeSet<u32>) -> bool {
-    touches(s, owner) || creates_any(s, fns)
+    touches(s, owner) || creates_any(s, fns) || sets_out(s, owner)
 }
 
 // The innermost statement list holding every statement that touches `owner`
@@ -527,8 +527,19 @@ pub(crate) fn creates_on(s: &Statement, on: &Creations) -> bool {
     c.1
 }
 
+// The local a trial body holds a copy's joined result in, with the copy's scope
+// after it (`call_originals/joined.rs`).
+pub(crate) const OUT: &str = "@out";
+
+pub(crate) fn sets_out(s: &Statement, owner: u32) -> bool {
+    matches!(s, Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(v)),
+        ..
+    } if v.name.strip_prefix(OUT).is_some_and(|n| n == owner.to_string()))
+}
+
 fn hit_on(s: &Statement, owner: u32, on: &Creations) -> bool {
-    touches(s, owner) || creates_on(s, on)
+    touches(s, owner) || creates_on(s, on) || sets_out(s, owner)
 }
 
 // `region`, counting only this site's creations.

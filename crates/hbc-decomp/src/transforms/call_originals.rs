@@ -32,6 +32,7 @@ use crate::ir::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+mod joined;
 mod made;
 mod one_use;
 pub use made::FIRST_HELPER_ID;
@@ -282,7 +283,8 @@ fn replace_reads(stmts: &mut [Statement], k: &str, with: &Expression) {
 // - a local that only aliases another variable (`v = x; if (v)`, where the
 //   other copy reads `if (x)`) is read as that variable;
 // - a variable stored into a slot of the scope and not written again is
-//   read as the slot (one copy reads `arg`, another the slot it filled).
+//   read as the slot (one copy reads `arg`, another the slot it filled);
+// - a register load nothing reads (`tmp = globalThis` in a branch) is dropped.
 fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
     let writes_after = |out: &[Statement], from: usize, k: &str| {
         out[from..].iter().any(|s| writes_of(s).contains(k))
@@ -327,6 +329,37 @@ fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
         let read = Expression::Value(Value::Binding(Binding::Variable(slot.clone())));
         replace_reads(&mut out[pos + 1..], &kx, &read);
     }
+    let read: HashSet<String> = out.iter().flat_map(reads_of).collect();
+    for s in out.iter_mut() {
+        map_nested_bodies_mut(s, |l| drop_unread_loads(l, &read));
+    }
+}
+
+// Inside branches only: a statement of the slice's own list has a place the
+// form counts by.
+fn drop_unread_loads(mut list: Vec<Statement>, read: &HashSet<String>) -> Vec<Statement> {
+    list.retain(|s| {
+        let (Statement::Let { name: v, value, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        }) = s
+        else {
+            return true;
+        };
+        let load = match value {
+            Expression::Value(v) => !matches!(v, Value::This | Value::Arguments),
+            Expression::Member { object, .. } => {
+                matches!(&**object, Expression::Value(Value::Global))
+            }
+            _ => false,
+        };
+        v.slot.is_some() || !load || read.contains(&key(v))
+    });
+    for s in list.iter_mut() {
+        map_nested_bodies_mut(s, |l| drop_unread_loads(l, read));
+    }
+    list
 }
 
 // The original's reads of its own parameters, as inputs a copy reads its
@@ -1924,7 +1957,9 @@ pub fn call_surviving_originals(
         // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
         // whose whole body is one inlined `chainable`).
         let helper = next;
-        let folded = one_use::fold(all_ir, &factories, fns, sites);
+        let mut folded = one_use::fold(all_ir, &factories, fns, sites);
+        one_use::fills_from_locals(all_ir, sites, &mut folded);
+        let mut joined = joined::split(all_ir, ctx, fns, sites, &scopes, &mut folded);
         let orig = match made::from_copies(
             all_ir,
             ctx,
@@ -1983,6 +2018,10 @@ pub fn call_surviving_originals(
                 .or_default() += 1;
             continue;
         }
+        if let Some(v) = joined::of_helper(all_ir, helper) {
+            joined.insert(helper, (helper, v));
+        }
+        joined::restore(all_ir, &joined);
         for (g, body) in folded {
             let called = |&(f, owner): &(u32, u32)| f == g && done.gone.contains(&owner);
             if sites.iter().any(called) {
