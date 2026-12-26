@@ -561,6 +561,32 @@ impl ClosureContext {
         }
         let mut order: Vec<u32> = depth.keys().copied().collect();
         order.sort_by_key(|s| (depth[s], *s));
+        // A scope a function reads off its chain (a call hermesc inlined) is
+        // in view for it as its ancestors are: of that scope and those only the
+        // reader is in, whichever is named second avoids the other's names.
+        let mut beside: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+        for (&reader, scopes) in &self.off_chain_reads {
+            let mut chain = self.ancestors_of(reader);
+            chain.push(reader);
+            // A block of a function around the reader can print flat in that
+            // function's body, and is then around the reader too.
+            let blocks: Vec<u32> = chain
+                .iter()
+                .filter_map(|scope| blocks_of.get(scope))
+                .flatten()
+                .copied()
+                .collect();
+            chain.extend(blocks);
+            for read in scopes.iter().filter_map(|&r| self.known_scope_id(r)) {
+                let above = self.ancestors_of(read);
+                for &on in &chain {
+                    if on != read && !above.contains(&on) {
+                        beside.entry(on).or_default().insert(read);
+                        beside.entry(read).or_default().insert(on);
+                    }
+                }
+            }
+        }
 
         let mut decided: BTreeMap<u32, BTreeMap<u32, String>> = BTreeMap::new();
         for scope in order {
@@ -571,6 +597,11 @@ impl ClosureContext {
             let mut visible: HashSet<String> = HashSet::new();
             for anc in self.ancestors_of(scope) {
                 if let Some(names) = decided.get(&anc) {
+                    visible.extend(names.values().cloned());
+                }
+            }
+            for read in beside.get(&scope).into_iter().flatten() {
+                if let Some(names) = decided.get(read) {
                     visible.extend(names.values().cloned());
                 }
             }
@@ -611,6 +642,17 @@ impl ClosureContext {
                 .filter_map(|block| decided.get(block))
                 .flat_map(|names| names.values().cloned())
                 .collect();
+            // A name made distinct from a scope beside this one is not one a
+            // sibling block was given for the same reason: printed flat, the
+            // two would be one variable again.
+            let siblings: HashSet<String> = blocks_of
+                .get(&self.scope_function(scope))
+                .filter(|_| self.is_block_scope(scope) && beside.contains_key(&scope))
+                .into_iter()
+                .flatten()
+                .filter_map(|block| decided.get(block))
+                .flat_map(|names| names.values().cloned())
+                .collect();
             let info = self.function_closures.get_mut(&scope).unwrap();
             let mut mine = BTreeMap::new();
             let slots: Vec<u32> = info
@@ -646,7 +688,7 @@ impl ClosureContext {
                         } else {
                             format!("{base}{k}")
                         };
-                        if !is_taken(&candidate) {
+                        if !is_taken(&candidate) && !siblings.contains(&candidate) {
                             break candidate;
                         }
                         k += 1;

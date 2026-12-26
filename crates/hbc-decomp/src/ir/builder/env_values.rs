@@ -66,7 +66,7 @@ impl Env {
                 ..
             } => parent.up(n - 1),
             Env::Up(inner, m) if m + n <= MAX_DEPTH => Env::Up(inner, m + n),
-            Env::InSlot(..) => Env::Up(Box::new(self), n),
+            Env::InSlot(..) | Env::OfClosure(_) => Env::Up(Box::new(self), n),
             _ => Env::Unknown,
         }
     }

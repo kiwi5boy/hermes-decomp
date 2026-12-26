@@ -62,6 +62,12 @@ pub struct ScopeGraph {
     built_on: BTreeMap<(u32, u32), Option<Env>>,
     // (scope, slot) -> the scopes parked there.
     parked: BTreeMap<(Scope, u32), Known>,
+    // (scope, slot) -> how many levels above that scope every environment
+    // parked there is, when each is on the scope's own chain and they agree
+    // (None: they do not). A generator parks the scope its wrapper was created
+    // with; where the wrapper is shared that is a different scope per creator,
+    // and still one answer from inside.
+    parked_up: BTreeMap<(Scope, u32), Option<u32>>,
     // (scope, slot) -> the environments of the closures stored there. One
     // compiled closure can sit in two slots over two blocks (a helper inlined
     // twice), so this is per slot, not the function's creation scopes.
@@ -101,6 +107,14 @@ fn learn<K: Ord>(map: &mut BTreeMap<K, Known>, key: K, value: Scope) -> bool {
 fn single(known: Option<&Known>) -> Option<Scope> {
     match known? {
         Known::Set(set) if set.len() == 1 => set.iter().next().copied(),
+        _ => None,
+    }
+}
+
+fn own_level(env: &Env) -> Option<u32> {
+    match env {
+        Env::Own => Some(0),
+        Env::Closure(n) => Some(*n),
         _ => None,
     }
 }
@@ -148,6 +162,26 @@ impl ScopeGraph {
             }
             if !changed {
                 break;
+            }
+        }
+        for (f, fx) in facts {
+            for (through, slot, value) in &fx.parked {
+                let Some(at) = graph.resolve(f, through) else {
+                    continue;
+                };
+                let up = match (own_level(through), own_level(value)) {
+                    (Some(at), Some(value)) => value.checked_sub(at),
+                    _ => None,
+                };
+                graph
+                    .parked_up
+                    .entry((at, *slot))
+                    .and_modify(|known| {
+                        if *known != up {
+                            *known = None;
+                        }
+                    })
+                    .or_insert(up);
             }
         }
         graph
@@ -235,7 +269,7 @@ impl ScopeGraph {
             Env::Up(inner, n) => self.up(self.resolve(f, inner)?, *n),
             Env::InSlot(inner, slot) => {
                 let at = self.resolve(f, inner)?;
-                single(self.parked.get(&(at, *slot)))
+                self.parked_in(at, *slot)
             }
             // The closure in a slot was created on the scope stored with it.
             Env::OfClosure(held) => {
@@ -243,13 +277,38 @@ impl ScopeGraph {
                     return None;
                 };
                 let at = self.resolve(f, inner)?;
-                if self.slot_mixed.contains(&(at, *slot)) {
-                    return None;
-                }
-                single(self.slot_closures.get(&(at, *slot)))
+                self.closure_scope_in(at, *slot)
             }
             Env::Function { .. } | Env::NoValue | Env::Unknown => None,
         }
+    }
+
+    // The level of `f`'s own chain `env` is, read through the slots that park
+    // a scope of that chain.
+    pub fn chain_level(&self, f: u32, env: &Env) -> Option<u32> {
+        match env {
+            Env::Up(inner, n) => Some(self.chain_level(f, inner)? + n),
+            Env::InSlot(inner, slot) => {
+                let at = self.resolve(f, inner)?;
+                let up = (*self.parked_up.get(&(at, *slot))?)?;
+                Some(self.chain_level(f, inner)? + up)
+            }
+            _ => own_level(env),
+        }
+    }
+
+    // The scope parked in `slot` of `at`, when there is one.
+    pub fn parked_in(&self, at: Scope, slot: u32) -> Option<Scope> {
+        single(self.parked.get(&(at, slot)))
+    }
+
+    // The scope of the closures stored in `slot` of `at`, when there is one
+    // and nothing else is stored there.
+    pub fn closure_scope_in(&self, at: Scope, slot: u32) -> Option<Scope> {
+        if self.slot_mixed.contains(&(at, slot)) {
+            return None;
+        }
+        single(self.slot_closures.get(&(at, slot)))
     }
 
     // (functions created with more than one scope, slots parked with more
@@ -279,6 +338,37 @@ impl ScopeGraph {
         match self.slot_closures.get(&(at, *slot)) {
             None => "no closure was stored in the slot",
             Some(_) => "the slot holds closures of several scopes",
+        }
+    }
+
+    // Why `resolve(f, env)` has no answer, down to the fact that is missing or
+    // disagrees, for the trace.
+    pub fn explain(&self, f: u32, env: &Env) -> String {
+        if self.resolve(f, env).is_some() {
+            return "resolved".to_string();
+        }
+        match env {
+            Env::Closure(n) => format!("closure{n} of F{f}: {}", self.why_unresolved(f, *n)),
+            Env::Up(inner, n) => match self.resolve(f, inner) {
+                Some(at) => format!("{n} up from {at}"),
+                None => self.explain(f, inner),
+            },
+            Env::InSlot(inner, slot) => match self.resolve(f, inner) {
+                Some(at) => match self.parked.get(&(at, *slot)) {
+                    None => format!("nothing parked in {at}[{slot}]"),
+                    Some(Known::TooMany) => format!("too many parked in {at}[{slot}]"),
+                    Some(Known::Set(set)) => {
+                        let set: Vec<String> = set.iter().map(Scope::to_string).collect();
+                        format!("{at}[{slot}] holds {}", set.join(" "))
+                    }
+                },
+                None => self.explain(f, inner),
+            },
+            Env::OfClosure(held) => match held.as_ref() {
+                Env::InSlot(inner, _) if self.resolve(f, inner).is_none() => self.explain(f, inner),
+                _ => self.why_closure_env(f, held).to_string(),
+            },
+            other => format!("{other}"),
         }
     }
 

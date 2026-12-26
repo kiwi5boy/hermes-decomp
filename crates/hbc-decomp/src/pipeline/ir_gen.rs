@@ -1102,6 +1102,73 @@ fn plan_env_levels(
             show(&inner)
         );
     }
+    // A function a shared one creates on a scope it was itself created with
+    // (an async function's generator: both closures get the outer
+    // environment) has as many creation scopes as its creator, and no single
+    // one. It goes where its creator goes: its chain is the creator's, and
+    // the copy of the creator's body for another scope renames it too.
+    let mut follows: HashMap<u32, (u32, u32)> = HashMap::new();
+    {
+        let mut sites: BTreeMap<u32, std::collections::BTreeSet<(u32, Option<u32>)>> =
+            BTreeMap::new();
+        for (g, e) in env {
+            for (child, through) in &e.facts.closures {
+                if graph.creations(*child).is_none() {
+                    let level = graph.chain_level(*g, through).filter(|n| *n > 0);
+                    sites.entry(*child).or_default().insert((*g, level));
+                }
+            }
+        }
+        sites.retain(|child, sites| {
+            sites.len() == 1 && sites.iter().all(|(g, level)| g != child && level.is_some())
+        });
+        loop {
+            let mut placed = Vec::new();
+            for (&child, sites) in &sites {
+                let Some(&(g, Some(level))) = sites.first() else {
+                    continue;
+                };
+                let up = |r: ScopeRef| match r {
+                    (f, None) => chain_parents.get(&f).copied(),
+                    (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),
+                };
+                let climb = |from: ScopeRef, n: u32| (0..n).try_fold(from, |r, _| up(r));
+                let mut cur: Option<ScopeRef> = Some((g, None));
+                for hop in 0..level {
+                    // Past a shared function, only where its creators agree:
+                    // a copy renames the scope it was created on, no scope
+                    // above it.
+                    if let Some((f, None)) = cur {
+                        let above = level - hop - 1;
+                        if let Some(creators) = ctx.shared_creations.get(&f).filter(|_| above > 0) {
+                            let reached: std::collections::BTreeSet<_> = creators
+                                .values()
+                                .flatten()
+                                .filter_map(|&s| climb(s, above))
+                                .collect();
+                            if reached.len() != 1 {
+                                cur = None;
+                            }
+                        }
+                    }
+                    cur = cur.and_then(up);
+                }
+                if let Some(at) = cur.filter(|at| at.0 != child) {
+                    placed.push((child, (g, level), at));
+                }
+            }
+            if placed.is_empty() {
+                break;
+            }
+            for (child, from, at) in placed {
+                sites.remove(&child);
+                follows.insert(child, from);
+                chain_parents.insert(child, at);
+                installed.push(child);
+                count("shared: functions placed with their creator");
+            }
+        }
+    }
     for g in &installed {
         if let Some(&r) = chain_parents.get(g) {
             ctx.shared_parents.insert(*g, r);
@@ -1155,7 +1222,21 @@ fn plan_env_levels(
     // lexical parents stays, being right more often than not.
     let chain_answer = |f: u32, n: u32| -> std::result::Result<ScopeRef, bool> {
         let mut cur: ScopeRef = (f, None);
-        for k in 0..n {
+        // How far `cur` is from the end, which a function placed with its
+        // creator moves: its level 1 is a level of the creator's.
+        let mut n = n;
+        let mut k = 0;
+        while k < n {
+            if let (g, None) = cur {
+                if let Some(&(creator, level)) = follows.get(&g) {
+                    cur = (creator, None);
+                    n += level - 1;
+                    if n > 64 {
+                        return Err(false);
+                    }
+                    continue;
+                }
+            }
             if let (g, None) = cur {
                 if let Some(creators) = ctx.shared_creations.get(&g) {
                     let rest = n - k - 1;
@@ -1201,13 +1282,103 @@ fn plan_env_levels(
                 }
             }
             cur = walk(cur, 1).ok_or(false)?;
+            k += 1;
         }
         Ok(cur)
     };
+    // The same as one scope: not the scope a shared function was created with,
+    // which each creator's copy reads for itself.
+    let one_scope = |mut f: u32, mut n: u32| -> Option<ScopeRef> {
+        loop {
+            let inner = chain_answer(f, n.checked_sub(1)?).ok()?;
+            if inner.1.is_none() {
+                if ctx.shared_creations.contains_key(&inner.0) {
+                    return None;
+                }
+                if let Some(&(creator, level)) = follows.get(&inner.0) {
+                    (f, n) = (creator, level);
+                    continue;
+                }
+            }
+            return chain_answer(f, n).ok();
+        }
+    };
+    // The scope an environment out of a slot is, where the graph has no answer
+    // for the scope that slot is in and every creator that has one agrees
+    // (`one_scope`): `un`, which creates a shared callback reading
+    // `fst`/`snd` out of the module's slots.
+    fn place(
+        graph: &crate::analysis::closure::scope_graph::ScopeGraph,
+        f: u32,
+        env: &crate::ir::env_values::Env,
+        chain: &dyn Fn(u32, u32) -> Option<ScopeRef>,
+        walk: &dyn Fn(ScopeRef, u32) -> Option<ScopeRef>,
+    ) -> Option<Scope> {
+        use crate::ir::env_values::Env;
+        let scope = |(f, site): ScopeRef| match site {
+            None => Scope::Fn(f),
+            Some(site) => Scope::Created(f, site),
+        };
+        let reference = |s: Scope| match s {
+            Scope::Fn(f) => (f, None),
+            Scope::Created(f, site) => (f, Some(site)),
+        };
+        if let Some(s) = graph.resolve(f, env) {
+            return Some(s);
+        }
+        match env {
+            Env::Closure(n) => chain(f, *n).map(scope),
+            Env::Up(inner, n) => {
+                let from = place(graph, f, inner, chain, walk)?;
+                walk(reference(from), *n).map(scope)
+            }
+            Env::InSlot(inner, slot) => {
+                graph.parked_in(place(graph, f, inner, chain, walk)?, *slot)
+            }
+            Env::OfClosure(held) => {
+                let Env::InSlot(inner, slot) = held.as_ref() else {
+                    return None;
+                };
+                graph.closure_scope_in(place(graph, f, inner, chain, walk)?, *slot)
+            }
+            _ => None,
+        }
+    }
     // S3 (S3_PARKED_ENV_PLAN.md S3.0): for each parked (scope, slot), how the
     // accesses through an environment loaded out of it resolved. A parking
     // store is safe to drop only when every read through it resolved.
     let mut parked_reads: HashMap<(Scope, u32), (u32, u32)> = HashMap::new();
+    if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
+        for (f, e) in env {
+            for (site, on) in &e.facts.created {
+                if let Some(on) = on.as_ref().filter(|on| graph.resolve(*f, on).is_none()) {
+                    log::trace!(
+                        target: "unknown_env",
+                        "F{f}@{site} is built on {on}: {}",
+                        graph.explain(*f, on)
+                    );
+                }
+            }
+            for (child, through) in &e.facts.closures {
+                if graph.resolve(*f, through).is_none() {
+                    log::trace!(
+                        target: "unknown_env",
+                        "F{f} creates F{child} with {through}: {}",
+                        graph.explain(*f, through)
+                    );
+                }
+            }
+            for (through, slot, value) in &e.facts.parked {
+                if graph.resolve(*f, value).is_none() {
+                    log::trace!(
+                        target: "unknown_env",
+                        "F{f} parks {value} in {through}[{slot}]: {}",
+                        graph.explain(*f, value)
+                    );
+                }
+            }
+        }
+    }
     let mut expected = BTreeMap::new();
     let mut scopes = AccessScopes::new();
     for (f, e) in env {
@@ -1232,7 +1403,28 @@ fn plan_env_levels(
                     }
                 }
             };
-            let Some(s) = graph.resolve(*f, through) else {
+            let mut found = graph.resolve(*f, through);
+            // A slot that parks a scope of this function's own chain is read
+            // as that level of it.
+            let level = match (&found, through) {
+                (None, crate::ir::env_values::Env::Closure(_)) => None,
+                (None, _) => graph.chain_level(*f, through),
+                _ => None,
+            };
+            let on_chain = level.map(crate::ir::env_values::Env::Closure);
+            let through = on_chain.as_ref().unwrap_or(through);
+            let mut placed = false;
+            if level.is_some() {
+                found = graph.resolve(*f, through);
+                count("access: out of a slot, on the chain");
+            } else if found.is_none() && !matches!(through, crate::ir::env_values::Env::Closure(_))
+            {
+                found = place(graph, *f, through, &one_scope, &walk);
+                if found.is_some() {
+                    count("access: out of a slot, every creator agrees");
+                }
+            }
+            let Some(s) = found else {
                 count(&format!("access: unresolved, {}", through.kind()));
                 // Why, for a closure access: the first link up its chain
                 // the graph does not have (S3.3).
@@ -1267,6 +1459,7 @@ fn plan_env_levels(
                             }
                             expected.insert((*f, *off), r);
                             scopes.insert((*f, *off), (r, l));
+                            placed = level.is_some();
                             count("unresolved closure: read on the chain");
                         }
                         Err(true) => {
@@ -1274,7 +1467,13 @@ fn plan_env_levels(
                             levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
                             count("unresolved closure: unknown, creation scopes disagree");
                         }
-                        Err(false) => count("unresolved closure: chain broken, level model"),
+                        Err(false) => {
+                            log::trace!(target: "unknown_env", "F{f} @{off}: chain broken, level {n}: {why}");
+                            if let Some(l) = level {
+                                levels.insert(*off, l);
+                            }
+                            count("unresolved closure: chain broken, level model");
+                        }
                     }
                 }
                 if let crate::ir::env_values::Env::OfClosure(held) = through {
@@ -1294,10 +1493,10 @@ fn plan_env_levels(
                         | crate::ir::env_values::Env::OfClosure(_)
                 ) {
                     levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
-                    log::trace!(target: "unknown_env", "F{f} @{off}: {}", through.kind());
+                    log::trace!(target: "unknown_env", "F{f} @{off}: {}, {through}: {}", through.kind(), graph.explain(*f, through));
                     count(&format!("access: unknown, {}", through.kind()));
                 }
-                tally(false);
+                tally(placed);
                 continue;
             };
             match (level_for(*f, s), to_ref(s)) {
