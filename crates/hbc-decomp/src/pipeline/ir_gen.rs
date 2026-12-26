@@ -231,8 +231,14 @@ pub fn generate_ir(
             }
         }
     }
-    // A v96 generator's `.return` sides: the `finally` copies (L3).
-    let statements = statements_from_cfg(&cfg, &inputs, Finally::Copies(&cfg.finally_copies))?;
+    // A v96 generator's `.return` sides: the `finally` copies (L3). A function
+    // that never suspends has none to miss.
+    let finally = if suspends(&cfg) {
+        Finally::Copies(&cfg.finally_copies)
+    } else {
+        Finally::Awaited
+    };
+    let statements = statements_from_cfg(&cfg, &inputs, finally)?;
     checkpoint(function_id, "after F4", &statements);
     Ok(statements)
 }
@@ -261,12 +267,29 @@ struct CfgInputs<'a> {
     perform_resolve: bool,
 }
 
+fn suspends(cfg: &CFG) -> bool {
+    use crate::ir::Visitor;
+    struct Yields(bool);
+    impl<'a> Visitor<'a> for Yields {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= matches!(e, Expression::Yield { .. });
+            self.walk_expression(e);
+        }
+    }
+    let mut yields = Yields(false);
+    for s in cfg.blocks().flat_map(|b| &b.statements) {
+        yields.visit_statement(s);
+    }
+    yields.0
+}
+
 // How `statements_from_cfg` folds a lowered `finally` back.
 #[derive(Clone, Copy)]
 enum Finally<'a> {
     // Against what the `.return` sides run.
     Copies(&'a [Vec<Statement>]),
-    // An awaited machine's (`machine_cfg::fold_awaited`).
+    // An awaited machine's, or a plain function's: there is no `.return` side to
+    // hold it to (`machine_cfg::fold_awaited`).
     Awaited,
 }
 
@@ -303,7 +326,8 @@ fn statements_from_cfg(
             }
             Finally::Awaited => transforms::generator::machine_cfg::fold_awaited(tree, &print),
         };
-        let tree = transforms::fold_builtin_guards(tree);
+        let mut tree = transforms::fold_builtin_guards(tree);
+        transforms::store_caught_registers(&mut tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests
         // the rest of the function under every inlined call; make it a guard clause.
         transforms::flatten_call_guards(tree)
