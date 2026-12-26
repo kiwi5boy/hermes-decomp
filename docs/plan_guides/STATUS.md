@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` with `wip/v96-finally` merged. Open work first; done work at the bottom.
+Last updated 2026-12-26, `feat/s3` with `wip/unplaced-captures` merged. Open work first; done work at the bottom.
 
 ## In flight
 
@@ -21,12 +21,22 @@ Closure naming is one subsystem, so these run one after another. Generators, out
 tooling may run beside them. Speed work waited for the name ranks (merged): queueing for the
 large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 
-1. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): B3c and the
-   parked level-two factories (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures
-   left on `env_model.rs`'s `KNOWN`), then B3b, naming through identities, not a new naming
-   pass. Exit: ts-pattern's matchers call one `chainable`.
-2. **B4:** placement, evaluation order, TDZ.
-3. **BINDING_MODEL.md §5 step 5:** A4a's shadow allocator, before deciding on A4b–A4e.
+Changed 2026-12-26 (agreed with the user): most time went to regressions found late, on the large
+apps, and to ratchet rows that only changed name. So the checks come first, then the allocator.
+
+1. **Match ratchet rows by variable, not by name.** A row whose variable was already wrong or
+   undeclared under another name is the same fault, not a new one. The wrong-variable check's
+   `.detail` has the slot and declaring function already; the undeclared list needs them.
+2. **A small sample for each large-app regression,** run by the quick check: Expensify 4819 and Discord 7386
+   first (1258 is `inlined_repeated_callback`). From here on: trace the cause before a fix, one
+   fix per commit.
+3. **A4a, the shadow allocator** (BINDING_MODEL.md §5 step 5), ahead of the rest of B3, before
+   deciding on A4b–A4e.
+4. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
+   matchers call one `chainable` (the exit), B3c and the parked level-two factories
+   (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures left on `env_model.rs`'s
+   `KNOWN`), then B3b, naming through identities, not a new naming pass.
+5. **B4:** placement, evaluation order, TDZ.
 
 Queued beside these, after the branches in flight are merged:
 
@@ -60,18 +70,20 @@ Queued beside these, after the branches in flight are merged:
   Round trip 265 pass, one failure (`await_nested_finally`, v96: the inner `finally` runs twice), on the known list.
   At `1544990` (`wip/v96-finally`): passed, no exceptions, and the five apps have no new rows. Round trip 274
   pass, one failure (`gen_finally_suspends`, v96), on the known list; `await_nested_finally` passes.
-- **Snapshot:** `126c746817e6`, with `wip/v96-finally`.
+  At `03b6c9b` (`wip/unplaced-captures`): passed, round trip the same; the large apps have 16 new or raised rows
+  (Expensify 14, Discord 2), accepted by the user on 2026-12-26.
+- **Snapshot:** `126c746817e6`, with `wip/v96-finally`; `wip/unplaced-captures` is not in it yet.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Numbers per bundle.** Undeclared, unparsable and consts at `8c87efd`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
+- **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
 
 | Bundle | Unparsable | Consts written | Raw machines | Lost blocks | Unrecovered for-in | Undeclared refs (pairs) | Copies called |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 868 (187) | 0 of 0 |
-| CoachRX 2.1.233 | 0 | 0 | 0 | 128 (914) | 0 | 996 (225) | 36 of 146 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 128 (914) | 0 | 806 (190) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 552 (137) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 0 | 0 | 325 (4,965) | 1 | 3,653 (717) | 100 of 401 |
-| Discord 350.8 | 0 | 0 | 0 | 737 (3,449) | 4 | 3,039 (491) | 389 of 757 |
+| Expensify 9.5.14-3 | 0 | 0 | 0 | 325 (4,965) | 1 | 2,186 (672) | 100 of 401 |
+| Discord 350.8 | 0 | 0 | 0 | 737 (3,449) | 4 | 2,792 (451) | 390 of 757 |
 
 ## Process rules
 
@@ -106,11 +118,12 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; step 4 and A4 should lower it | rows / references at `8c87efd`: Equinox 135 / 425, CoachRX 233 756 / 3,569, CoachRX 230 104 / 336, Expensify 372 / 4,403, Discord 545 / 3,003 |
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; A4 should lower it | rows / references at `03b6c9b`: Equinox 135 / 425, CoachRX 233 745 / 3,553, CoachRX 230 104 / 336, Expensify 358 / 4,071, Discord 512 / 2,735 |
 | A store is lost and its readers find another variable of the name: Equinox 1330 and CoachRX 233 1558, 1601 (`idleSpanOptions`: a captured slot and a local are both `obj`; printed again since `2811862`, still under the shared name), Equinox 3884 `obj4` (accepted by the user, 2026-12-25) | IDENTITY_PLAN.md A4 | open, waits on A4a | 4 modules |
 | Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
 | Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
 | Wrong and undeclared names the raw machine merge added, accepted by the user (2026-12-24): two variables of one function share a spelling, in code that was missing or already wrong. Expensify 122 `set`, `map3` (React's strict-mode warnings), 6252 `fn`, 3320 `flag2`; Discord 988 `fn` (Sentry's `sdkInfoIntegration`, which also calls itself). A leftover `const tmp2 = dependencyMap` in Expensify 5047 | IDENTITY_PLAN.md A4 | open | references: 6, 3, 4 more, 1 more, 1 more; 1 |
+| Rows of `wip/unplaced-captures`, accepted by the user (2026-12-26). The same fault under a new name: Expensify 324 `c1`, `map3`, 7080096045807 `map3`, 8460 `map`, 4409 `closure_1_2`, 6987 `closure_4`, Discord 7259 `map3`. Wrong before, undeclared or unknown now: Expensify 2143, 2394. Mostly unknown before, named but wrong now: Expensify 2471 `closure_3$2`, 930, Discord 849. Flagged but reads right: Expensify 248 `set2` | IDENTITY_PLAN.md A4 | open | 12 new rows, 4 raised |
 | A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
@@ -138,7 +151,7 @@ These print code that parses and does something else.
 | d3-interpolate `hue`: `let diff1` declared in both branches | INLINED_HELPERS_PLAN.md B2 | open | CoachRX, 1 name |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs re-measuring |
 | `separate_copy_names` (one creator holding several live copies) | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A3 5b | open | – |
-| Unplaced captures after W6: `closure_unknown_N` (environments in a parent's slots 0 and 1), and Equinox's generator wrappers whose creator is lifted away | IDENTITY_PLAN.md A3 5c | open | reads of `closure_unknown_N` at `126c746`: Expensify 1,503 (1,221 of them in module 2471), Discord 265, CoachRX 233 232, Equinox and CoachRX 230 none |
+| Unplaced captures after W6: `closure_unknown_N` (environments in a parent's slots 0 and 1), and Equinox's generator wrappers whose creator is lifted away | IDENTITY_PLAN.md A3 5c | open | reads of `closure_unknown_N` at `03b6c9b`: Expensify 28, Discord 5, the other three none |
 | A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, gated on the two rows above | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
 | A4: names at codegen (A4a–A4e), with A2d's shared-parent install (moved to A4d) | IDENTITY_PLAN.md A4 | open, starts with A4a | – |
@@ -182,6 +195,14 @@ Unchanged; each plan's own status line holds its state (see [README.md](README.m
 ## Done, most recent first
 
 One line each, with the merge on `feat/s3`. Details are in the plan doc named.
+
+**2026-12-26**
+
+- **Unplaced captures** (`wip/unplaced-captures`): a function shared by several creators is followed through
+  every scope they are made in, a function made at several sites under it is placed with it, and copies
+  are named per level. `closure_unknown_N` reads: CoachRX 233 232 -> 0, Expensify 1,503 -> 28, Discord
+  265 -> 5. Undeclared pairs 1,757 -> 1,637 on the five bundles. Fixtures `inlined_upper_scopes`,
+  `inlined_hoisted_temporary`, `inlined_repeated_callback`, `inlined_async_parks_scope`. 16 rows accepted.
 
 **2026-12-25**
 
