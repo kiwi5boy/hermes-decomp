@@ -149,6 +149,45 @@ fn reads_elsewhere(
     })
 }
 
+// The slots of the copies' scopes the closures, or what they create, read and
+// write.
+fn family_slots(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+) -> (BTreeSet<u32>, BTreeSet<u32>) {
+    struct S<'s>(&'s [(u32, u32)], BTreeSet<u32>, BTreeSet<u32>);
+    impl S<'_> {
+        fn slot(&self, v: &Var) -> Option<u32> {
+            let s = v.slot?;
+            self.0.iter().any(|(_, o)| *o == s.owner).then_some(s.slot)
+        }
+    }
+    impl<'a> Visitor<'a> for S<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.1.extend(self.slot(v));
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.2.extend(self.slot(v));
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut s = S(sites, BTreeSet::new(), BTreeSet::new());
+    for st in family_of(all_ir, fns)
+        .iter()
+        .filter_map(|f| all_ir.get(f))
+        .flatten()
+    {
+        s.visit_statement(st);
+    }
+    (s.1, s.2)
+}
+
 // The copies whose slice ends in a value of its own, by their form.
 fn groups(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
@@ -311,6 +350,23 @@ pub(super) fn from_copies(
     let body = &all_ir[&rep.g];
     let on = Creations::of_site(ctx, rep.g, rep.owner, fns, body, scopes_in(rep.g));
     let slice = find_slice_on(body, rep.owner, &on)?;
+    // A slot the creator fills elsewhere (a class's own scope, whose
+    // constructor is no part of d3's `cardinal` copy) would be a variable of
+    // the helper's that nothing sets, and hide the one that is.
+    let (reads, writes) = family_slots(all_ir, fns, sites);
+    let filled: BTreeSet<u32> = slice
+        .stmts
+        .iter()
+        .filter_map(|s| slot_of(s, rep.owner))
+        .collect();
+    if on
+        .stored
+        .iter()
+        .flatten()
+        .any(|k| reads.contains(k) && !writes.contains(k) && !filled.contains(k))
+    {
+        return Err("the closures read a slot filled outside the copy");
+    }
     let mut to = ToHelper {
         owner: rep.owner,
         helper,
