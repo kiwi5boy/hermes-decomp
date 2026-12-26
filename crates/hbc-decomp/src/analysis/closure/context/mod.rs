@@ -733,6 +733,10 @@ impl ClosureContext {
                         .cloned(),
                 )
                 .collect();
+            // Whatever a recovered name is numbered for, the number is not one
+            // the module's body has given a variable (`react2`, a second module
+            // named `react`, and the slot of the first one's interop).
+            let locals = self.module_locals.get(&scope);
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
@@ -767,6 +771,7 @@ impl ClosureContext {
                         if !is_taken(&candidate)
                             && !siblings.contains(&candidate)
                             && (generated || !bundler.contains(&base) || !own.contains(&candidate))
+                            && (generated || !locals.is_some_and(|l| l.contains(&candidate)))
                         {
                             break candidate;
                         }
