@@ -268,8 +268,13 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   not printed. On CoachRX 233 nearly all of those (1,636 of about 1,780 variables) are one shape: a
   function that creates several scopes, each with its own `c0`, `c1`, …, printed with one set of
   declarations and stores (module 2670 `useGestureHandler`: four worklets, only the last one's
-  values are stored). Which pass drops the others is not traced, nor is the shape counted on the
-  other apps.
+  values are stored).
+
+  **Traced and fixed** (`wip/several-scopes`): `allocate_slot_names` let sibling scopes share generated
+  names, as if each printed in a JS block of its own; the stores of all but the last were then
+  dropped as overwritten. Clashes after it (`clash` / `homeless`): CoachRX 233 101 / 126, Equinox
+  49 / 70, Expensify 129 / 823, Discord 276 / 325, CoachRX 230 32 / 74. Of Expensify's, about 520 are two
+  modules' imports under one name (3864, 3633).
 - **A4b — slots named by the allocator.** Locals keep theirs. Unparsable and undeclared counts
   must not rise on any bundle.
 - **A4c — locals named by the allocator.** Needs every local reference at codegen to carry an

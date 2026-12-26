@@ -28,8 +28,10 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
    the end of `output_baseline.tsv`, run by every quick ratchet (under 2 s). From here on: trace the
    cause before a fix, one fix per commit.
 2. **A4a, the shadow allocator:** built, measured and merged 2026-12-26 (counts in
-   IDENTITY_PLAN.md A4). Naming alone would fix 582 bad-variable rows; 1,922 lack a declaration.
-   To decide: trace the several-scopes shape (CoachRX 233 module 2670) before A4b–A4e.
+   IDENTITY_PLAN.md A4). At first naming alone would have fixed 582 bad-variable rows and 1,922
+   lacked a declaration; `wip/several-scopes` (2026-12-26) took 694 rows off the lists with two small
+   fixes. Next: Expensify 3864 and 3633 (every icon prints as one `AssetRegistry.default`; about 520 of the
+   823 clashes left there without a declaration). A4b–A4e are decided after that.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
    matchers call one `chainable` (the exit), B3c and the parked level-two factories
    (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures left on `env_model.rs`'s
@@ -75,6 +77,8 @@ Queued beside these, after the branches in flight are merged:
   row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
   At `5f7c3fc` (`wip/regression-samples`), with all five apps (`--bundles`): passed, no new or raised row.
   At `50d86e2` (`wip/a4a-shadow-names`), with `--bundles`: passed, no new or raised row.
+  At `1209842` (`wip/several-scopes`), with `--bundles`: passed but for one row, accepted by the user on
+  2026-12-26: lodash's `obj22`, undeclared 8 times instead of 7 (CoachRX 233 2366, Expensify 1348, Discord 12).
 - **Snapshot:** `fc8e3f67419d`, with every merge so far that changes output.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
