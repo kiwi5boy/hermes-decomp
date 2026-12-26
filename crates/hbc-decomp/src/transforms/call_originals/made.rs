@@ -205,6 +205,7 @@ fn groups(
         .any(|body| !created_by(body).is_disjoint(fns));
     let mut by_shape: BTreeMap<Vec<String>, Vec<Member>> = BTreeMap::new();
     let mut by_closure: BTreeMap<Vec<String>, Vec<Member>> = BTreeMap::new();
+    let mut unfolded: Vec<Member> = Vec::new();
     for &(g, owner) in sites {
         let Some(body) = all_ir.get(&g) else { continue };
         let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
@@ -212,6 +213,9 @@ fn groups(
             continue;
         };
         let own = own_closures(&slice, owner, &on);
+        if let Some(form) = form_unfolded(&slice, owner, &on, Want::Whole, &own) {
+            unfolded.push(Member { g, owner, form });
+        }
         if let Ok(form) = form(&slice, owner, &on, Want::Whole, &own, true, false) {
             by_shape
                 .entry(form.shape.clone())
@@ -227,6 +231,20 @@ fn groups(
             }
         }
     }
+    // A copy with a constant folded in joins those that read the argument,
+    // which come first: the helper is written from one of them.
+    for m in unfolded {
+        if by_shape
+            .get(&m.form.shape)
+            .is_some_and(|with| with.iter().all(|w| (w.g, w.owner) != (m.g, m.owner)))
+        {
+            for same in by_shape.values_mut() {
+                same.retain(|w| (w.g, w.owner) != (m.g, m.owner));
+            }
+            by_shape.entry(m.form.shape.clone()).or_default().push(m);
+        }
+    }
+    by_shape.retain(|_, m| !m.is_empty());
     let mut out: Vec<Vec<Member>> = by_shape.into_values().collect();
     out.extend(by_closure.into_values());
     // The most copies; of as many, those that leave out no argument.

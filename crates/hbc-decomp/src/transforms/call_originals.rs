@@ -522,9 +522,6 @@ impl MutVisitor for Params {
     }
 }
 
-// `literal`: slots whose fills are part of the body, compared as they are,
-// not arguments. `params`: the original's own slice, whose parameter reads
-// are inputs.
 fn form(
     slice: &Slice<'_>,
     owner: u32,
@@ -533,6 +530,92 @@ fn form(
     literal: &BTreeSet<u32>,
     params: bool,
     unread_result: bool,
+) -> Result<Form, &'static str> {
+    form_as(
+        slice,
+        owner,
+        on,
+        want,
+        literal,
+        params,
+        unread_result,
+        false,
+    )
+}
+
+// The form with a constant argument read back as its slot: hermesc folds
+// `{ n: n }` to `{ n: 0 }` where it inlined `node(0)`, and the copy for
+// `node(m)` keeps the read. None when no fill is such a constant.
+fn form_unfolded(
+    slice: &Slice<'_>,
+    owner: u32,
+    on: &Creations<'_>,
+    want: Want<'_>,
+    literal: &BTreeSet<u32>,
+) -> Option<Form> {
+    let constant = slice.stmts.iter().any(|s| {
+        slot_of(s, owner).is_some_and(|k| !literal.contains(&k))
+            && matches!(s, Statement::Assign { value, .. } if foldable(value).is_some())
+    });
+    constant
+        .then(|| form_as(slice, owner, on, want, literal, true, false, true).ok())
+        .flatten()
+}
+
+// A constant worth telling apart: `undefined`, `null` and booleans are
+// everywhere, and say nothing about where they came from.
+fn foldable(e: &Expression) -> Option<&crate::ir::Constant> {
+    use crate::ir::Constant;
+    match e {
+        Expression::Value(Value::Constant(
+            c @ (Constant::Number(_) | Constant::Integer(_) | Constant::String(_)),
+        )) => Some(c),
+        _ => None,
+    }
+}
+
+// Reads the constants the fills store as their slots, after each fill.
+fn unfold(out: &mut [Statement], fills: &[(usize, Var, Expression)]) {
+    struct C<'a>(&'a Expression, &'a Expression);
+    impl MutVisitor for C<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if e == self.0 {
+                *e = self.1.clone();
+                return;
+            }
+            if matches!(e, Expression::Function { .. }) {
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    for (pos, slot, x) in fills {
+        let one = fills.iter().filter(|(.., y)| y == x).count() == 1;
+        let k = key(slot);
+        if foldable(x).is_none() || !one || out[pos + 1..].iter().any(|s| writes_of(s).contains(&k))
+        {
+            continue;
+        }
+        let read = Expression::Value(Value::Binding(Binding::Variable(slot.clone())));
+        for s in &mut out[pos + 1..] {
+            C(x, &read).visit_statement(s);
+        }
+    }
+}
+
+// `literal`: slots whose fills are part of the body, compared as they are,
+// not arguments. `params`: the original's own slice, whose parameter reads
+// are inputs.
+#[allow(clippy::too_many_arguments)]
+fn form_as(
+    slice: &Slice<'_>,
+    owner: u32,
+    on: &Creations<'_>,
+    want: Want<'_>,
+    literal: &BTreeSet<u32>,
+    params: bool,
+    unread_result: bool,
+    unfolded: bool,
 ) -> Result<Form, &'static str> {
     if slice.caller_frame {
         return Err("reads this, arguments or new.target");
@@ -637,6 +720,9 @@ fn form(
                 *st = Statement::Expr(value);
             }
         }
+    }
+    if unfolded {
+        unfold(&mut out, &fill_at);
     }
     canon(&mut out, &mut fill_at, owner, on.fns);
     let written: HashSet<String> = out
@@ -1616,7 +1702,13 @@ fn plan_copy_in(
         ),
         None => None,
     };
-    let mut f = form(&slice, owner, on, want, &orig.literal, true, false)?;
+    let mut f = match form(&slice, owner, on, want, &orig.literal, true, false) {
+        Ok(f) if f.shape == orig.form.shape => f,
+        other => match form_unfolded(&slice, owner, on, want, &orig.literal) {
+            Some(g) if g.shape == orig.form.shape => g,
+            _ => other?,
+        },
+    };
     if unread && f.shape != orig.form.shape {
         if let Ok(g) = form(&slice, owner, on, want, &orig.literal, true, true) {
             if g.shape == orig.form.shape {
