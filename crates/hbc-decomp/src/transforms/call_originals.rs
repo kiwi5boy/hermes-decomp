@@ -32,6 +32,7 @@ use crate::ir::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+mod branches;
 mod joined;
 mod made;
 mod one_use;
@@ -44,6 +45,8 @@ pub struct CallCensus {
     pub copies: usize,
     // Copies replaced by a call.
     pub replaced: usize,
+    // Helpers whose original returns from its branches.
+    pub one_exit: usize,
     // Statements the replaced copies took, the calls not counted.
     pub statements_removed: usize,
     // Originals refused, and copies left, by reason.
@@ -349,6 +352,7 @@ fn canon(
             l
         });
     }
+    branches::settle(out);
     drop_first_undefined(out, owner, fns);
     order_fills(out);
 }
@@ -2263,6 +2267,37 @@ pub fn call_surviving_originals(
         } else if let Some(why) = why_not {
             *out.originals_refused.entry(why).or_default() += 1;
         }
+        // An original that returns from its branches, on trial bodies.
+        if let Some((done, orig, c)) = call_one_exit(
+            all_ir,
+            ctx,
+            &made,
+            &factories,
+            fns,
+            sites,
+            &scopes,
+            &mut slot_counts,
+            &users,
+        ) {
+            settle(all_ir, ctx, &orig, fns, &done);
+            let family = family_of(all_ir, fns);
+            users.entry(orig.owner).or_default().extend(family);
+            log::debug!(
+                target: "planb",
+                "B2   [{}]: original {} by its one exit, {} of {} copies called; {:?}",
+                fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                name(ctx, orig.id),
+                done.replaced,
+                sites.len() - 1,
+                c.left
+            );
+            out.one_exit += 1;
+            out.helpers += 1;
+            out.copies += sites.len() - 1;
+            out.replaced += done.replaced;
+            out.statements_removed += c.statements_removed;
+            continue;
+        }
         // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
         // whose whole body is one inlined `chainable`).
         let helper = next;
@@ -2351,6 +2386,132 @@ pub fn call_surviving_originals(
     }
     one_use::by_function(all_ir, &renamed);
     out
+}
+
+// Calls the copies of an original that returns from its branches. A copy in
+// another copy of it (it runs itself, inlined) goes first: the outer one then
+// holds the call the original does.
+#[allow(clippy::too_many_arguments)]
+fn call_one_exit(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    made: &HashMap<u32, (usize, u32, Expression)>,
+    factories: &HashMap<String, u32>,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes: &dyn Fn(u32) -> usize,
+    slot_counts: &mut Option<HashMap<String, usize>>,
+    users: &HashMap<u32, BTreeSet<u32>>,
+) -> Option<(Done, Original, CallCensus)> {
+    for &(g, owner) in sites {
+        if scopes(g) != 1 || made.get(&g).is_none_or(|m| m.0 != 1) {
+            continue;
+        }
+        let Some(body) = all_ir.get(&g) else { continue };
+        let Some(trial) = branches::one_exit(body, owner) else {
+            continue;
+        };
+        let body = std::mem::replace(all_ir.get_mut(&g).unwrap(), trial);
+        // The variable it is stored in, once, which it may call itself by.
+        let stored =
+            bound_to(all_ir.get(&made[&g].1).map_or(&[][..], Vec::as_slice), g).filter(|k| {
+                let counts = slot_counts.get_or_insert_with(|| slot_store_counts(all_ir));
+                k.split_once('#').and_then(|(_, at)| counts.get(at)) == Some(&1)
+            });
+        let mut by_name = None;
+        let bodies: BTreeSet<u32> = sites.iter().map(|s| s.0).collect();
+        if let Some(k) = &stored {
+            let mut n = branches::ByName {
+                id: g,
+                key: k,
+                var: None,
+            };
+            for s in all_ir.get_mut(&g).into_iter().flatten() {
+                n.visit_statement(s);
+            }
+            // Only where the original does: elsewhere there is nothing to match.
+            if n.var.is_some() {
+                for h in bodies.iter().filter(|&&h| h != g) {
+                    for s in all_ir.get_mut(h).into_iter().flatten() {
+                        n.visit_statement(s);
+                    }
+                }
+            }
+            by_name = n.var;
+        }
+        let unnamed = |all_ir: &mut BTreeMap<u32, Vec<Statement>>| {
+            let Some(v) = &by_name else { return };
+            for h in &bodies {
+                for s in all_ir.get_mut(h).into_iter().flatten() {
+                    branches::ToName(v).visit_statement(s);
+                }
+            }
+        };
+        let orig = match original_for(all_ir, ctx, made, g, owner, fns, false) {
+            Ok(o) => o,
+            Err(why) => {
+                log::trace!(target: "planb", "B2 original F{g} by its one exit: {why}");
+                unnamed(all_ir);
+                all_ir.insert(g, body);
+                continue;
+            }
+        };
+        let others: Vec<(u32, u32)> = sites.iter().copied().filter(|s| s.0 != g).collect();
+        let mut folded = one_use::fold(all_ir, factories, fns, &others);
+        one_use::fills_from_locals(all_ir, &others, &mut folded);
+        let mut joined = joined::split(all_ir, ctx, fns, &others, scopes, &mut folded);
+        let mut c = CallCensus::default();
+        let mut done = Done {
+            replaced: 0,
+            unguarded: 0,
+            gone: BTreeSet::new(),
+        };
+        loop {
+            let left: Vec<(u32, u32)> = others
+                .iter()
+                .copied()
+                .filter(|s| !done.gone.contains(&s.1))
+                .collect();
+            c.left.clear();
+            let d = call_copies(
+                all_ir,
+                ctx,
+                &orig,
+                fns,
+                &left,
+                scopes,
+                slot_counts,
+                users,
+                &mut c,
+            );
+            joined::restore_gone(all_ir, &mut joined, &d.gone);
+            done.replaced += d.replaced;
+            done.gone.extend(d.gone);
+            if d.replaced == 0 {
+                break;
+            }
+        }
+        joined::restore(all_ir, &joined);
+        for (h, body) in &mut folded {
+            std::mem::swap(all_ir.get_mut(h).unwrap(), body);
+        }
+        unnamed(all_ir);
+        for (h, body) in &mut folded {
+            std::mem::swap(all_ir.get_mut(h).unwrap(), body);
+        }
+        unnamed(all_ir);
+        all_ir.insert(g, body);
+        for (h, body) in folded {
+            let called = |&(f, owner): &(u32, u32)| f == h && done.gone.contains(&owner);
+            if !others.iter().any(called) {
+                all_ir.insert(h, body);
+            }
+        }
+        if done.replaced > 0 {
+            return Some((done, orig, c));
+        }
+    }
+    None
 }
 
 // The functions that read or write each scope's slots.

@@ -13,16 +13,16 @@ use crate::analysis::ClosureContext;
 use crate::ir::utils::map_nested_bodies_mut;
 use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, Visitor};
 
-fn out_name(owner: u32) -> String {
+pub(super) fn out_name(owner: u32) -> String {
     format!("{OUT}{owner}")
 }
 
-fn read(name: &Var) -> Expression {
+pub(super) fn read(name: &Var) -> Expression {
     Expression::Value(Value::Binding(Binding::Variable(name.clone())))
 }
 
 // How often `k` is read and written.
-struct Count<'k>(&'k str, usize, usize, Option<Var>);
+pub(super) struct Count<'k>(&'k str, pub usize, pub usize, Option<Var>);
 
 impl<'a> Visitor<'a> for Count<'_> {
     fn visit_statement(&mut self, s: &'a Statement) {
@@ -48,7 +48,7 @@ impl<'a> Visitor<'a> for Count<'_> {
     }
 }
 
-fn count<'k>(list: &[Statement], k: &'k str) -> Count<'k> {
+pub(super) fn count<'k>(list: &[Statement], k: &'k str) -> Count<'k> {
     let mut c = Count(k, 0, 0, None);
     for s in list {
         c.visit_statement(s);
@@ -56,7 +56,7 @@ fn count<'k>(list: &[Statement], k: &'k str) -> Count<'k> {
     c
 }
 
-struct Swap<'v>(&'v str, &'v Var);
+pub(super) struct Swap<'v>(pub &'v str, pub &'v Var);
 
 impl MutVisitor for Swap<'_> {
     fn visit_expression(&mut self, e: &mut Expression) {
@@ -201,6 +201,19 @@ pub(super) fn of_helper(all_ir: &BTreeMap<u32, Vec<Statement>>, helper: u32) -> 
         } if v.name == name => Some(w.clone()),
         _ => None,
     })
+}
+
+// Gives those of the replaced copies their names back.
+pub(super) fn restore_gone(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    joined: &mut Joined,
+    gone: &BTreeSet<u32>,
+) {
+    let (done, left) = std::mem::take(joined)
+        .into_iter()
+        .partition(|(o, _)| gone.contains(o));
+    *joined = left;
+    restore(all_ir, &done);
 }
 
 // Gives the variables their names back.
