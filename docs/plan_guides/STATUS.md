@@ -73,7 +73,9 @@ Queued beside these, after the branches in flight are merged:
   (Expensify 14, Discord 2), accepted by the user on 2026-12-26.
   At `e586658` (`wip/rows-by-variable`), with `--bundles`: passed on all five apps, but for one CoachRX 230
   row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
-- **Snapshot:** `126c746817e6`, with `wip/v96-finally`; `wip/unplaced-captures` is not in it yet.
+  At `5f7c3fc` (`wip/regression-samples`), with all five apps (`--bundles`): passed, no new or raised row.
+- **Snapshot:** `649abd17ec8a` (rows by variable). The next one adds `5f7c3fc`, which changes map names
+  on Discord only (5073 `InviteStore`: two maps no longer share a variable).
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
