@@ -4485,7 +4485,13 @@ mod tests {
         };
         let copy = |n| {
             vec![
-                store(n, Expression::constant(Constant::Integer(0))),
+                store(
+                    n,
+                    Expression::Call {
+                        callee: Box::new(Expression::Value(Value::Global)),
+                        arguments: vec![],
+                    },
+                ),
                 Statement::Expr(Expression::Call {
                     callee: Box::new(Expression::Value(Value::Global)),
                     arguments: vec![of(n)],
