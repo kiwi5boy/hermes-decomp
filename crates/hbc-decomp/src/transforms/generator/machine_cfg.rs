@@ -1622,13 +1622,16 @@ pub fn side_copy(
             }
         }
         let (tree, lost) = structure(&lifted);
-        let mut tree = fold_in(
-            throws_first(errors_kept_once(tree)),
+        let tree = throws_first(errors_kept_once(tree));
+        let scratch = Scratch::of(&tree, &[]);
+        let tree = fold_in(
+            scratch.as_registers(tree),
             &mut Vec::new(),
             &mut Vec::new(),
             body,
             true,
         );
+        let mut tree = scratch.as_slots(tree);
         drop_end(&mut tree);
         if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
             log::trace!(target: "genlift_finally", "side {side:?}, {lost} lost:\n{}", crate::pipeline::stage_dump::render(&tree));
@@ -2982,6 +2985,205 @@ fn errors_kept_once(mut stmts: Vec<Statement>) -> Vec<Statement> {
     stmts
 }
 
+// Slots of the machine's own environment that a statement list writes before it
+// reads and nothing around or inside it touches: where hermesc keeps a value
+// between two steps of one expression (the index `[...a, ...b]` has got to). Each
+// copy of a finally has its own, so for the comparison they are registers.
+struct Scratch {
+    level: u32,
+    slots: BTreeMap<u32, Binding>,
+}
+
+impl Scratch {
+    // Past every register of a function.
+    const BASE: u32 = 1 << 30;
+
+    fn of(stmts: &[Statement], copies: &[Vec<Statement>]) -> Scratch {
+        let mut level = None;
+        exception_level(stmts, &mut level);
+        let mut out = Scratch {
+            level: level.unwrap_or(0),
+            slots: BTreeMap::new(),
+        };
+        if level.is_none() {
+            return out;
+        }
+        // Slot -> the lists that touch it, each by the lists around it and
+        // itself, and whether the list starts by writing it.
+        let mut uses: BTreeMap<u32, Vec<(Vec<usize>, bool)>> = BTreeMap::new();
+        let mut lists = 0;
+        for list in std::iter::once(stmts).chain(copies.iter().map(Vec::as_slice)) {
+            out.uses(list, &mut Vec::new(), &mut lists, &mut uses);
+        }
+        out.slots.retain(|slot, _| {
+            uses.get(slot).is_some_and(|lists| {
+                lists.iter().all(|(at, first)| {
+                    let own = at.last();
+                    *first
+                        && !lists
+                            .iter()
+                            .any(|(other, _)| other != at && other.iter().any(|l| Some(l) == own))
+                })
+            })
+        });
+        out
+    }
+
+    fn uses(
+        &mut self,
+        list: &[Statement],
+        around: &mut Vec<usize>,
+        lists: &mut usize,
+        uses: &mut BTreeMap<u32, Vec<(Vec<usize>, bool)>>,
+    ) {
+        struct Touched<'s>(&'s mut Scratch, Vec<u32>);
+        impl Touched<'_> {
+            fn of(&mut self, b: &Binding) {
+                if let Binding::ClosureVar { level, slot, .. } = b {
+                    if *level == self.0.level {
+                        self.0.slots.entry(*slot).or_insert_with(|| b.clone());
+                        self.1.push(*slot);
+                    }
+                }
+            }
+        }
+        impl<'b> Visitor<'b> for Touched<'_> {
+            fn visit_expression(&mut self, e: &'b Expression) {
+                if let Expression::Value(Value::Binding(b)) = e {
+                    self.of(b);
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, t: &'b AssignTarget) {
+                if let AssignTarget::Binding(b) = t {
+                    self.of(b);
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        *lists += 1;
+        around.push(*lists);
+        for s in list {
+            let mut own = s.clone();
+            let mut nested = Vec::new();
+            crate::ir::map_nested_bodies_mut(&mut own, |b| {
+                nested.push(b);
+                Vec::new()
+            });
+            let written = match &own {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::ClosureVar { slot, .. }),
+                    ..
+                } => Some(*slot),
+                _ => None,
+            };
+            let mut touched = Touched(self, Vec::new());
+            touched.visit_statement(&own);
+            let touched = touched.1;
+            for &slot in &touched {
+                let seen = uses.entry(slot).or_default();
+                if !seen.iter().any(|(at, _)| at == around) {
+                    let once = touched.iter().filter(|&&t| t == slot).count() == 1;
+                    seen.push((around.clone(), written == Some(slot) && once));
+                }
+            }
+            for b in &nested {
+                self.uses(b, around, lists, uses);
+            }
+        }
+        around.pop();
+    }
+
+    fn as_registers(&self, stmts: Vec<Statement>) -> Vec<Statement> {
+        self.put(stmts, &|b| match b {
+            Binding::ClosureVar { level, slot, .. }
+                if *level == self.level && self.slots.contains_key(slot) =>
+            {
+                Some(Binding::Register(Self::BASE + slot))
+            }
+            _ => None,
+        })
+    }
+
+    fn as_slots(&self, stmts: Vec<Statement>) -> Vec<Statement> {
+        self.put(stmts, &|b| match b {
+            Binding::Register(r) => r
+                .checked_sub(Self::BASE)
+                .and_then(|slot| self.slots.get(&slot).cloned()),
+            _ => None,
+        })
+    }
+
+    fn put(
+        &self,
+        mut stmts: Vec<Statement>,
+        with: &dyn Fn(&Binding) -> Option<Binding>,
+    ) -> Vec<Statement> {
+        struct Put<'p>(&'p dyn Fn(&Binding) -> Option<Binding>);
+        impl MutVisitor for Put<'_> {
+            fn visit_expression(&mut self, e: &mut Expression) {
+                if let Expression::Value(Value::Binding(b)) = e {
+                    if let Some(new) = (self.0)(b) {
+                        *b = new;
+                    }
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+                if let AssignTarget::Binding(b) = t {
+                    if let Some(new) = (self.0)(b) {
+                        *b = new;
+                    }
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        if !self.slots.is_empty() {
+            let mut put = Put(with);
+            for s in &mut stmts {
+                put.visit_statement(s);
+            }
+        }
+        stmts
+    }
+}
+
+// The environment the machine keeps its state in: where a catch first puts its
+// exception.
+fn exception_level(list: &[Statement], level: &mut Option<u32>) {
+    for s in list {
+        if level.is_some() {
+            return;
+        }
+        if let Statement::TryCatch {
+            catch_param: Some(p),
+            catch_body,
+            ..
+        } = s
+        {
+            for s in catch_body {
+                match s {
+                    Statement::Assign {
+                        target,
+                        value: Expression::Value(Value::Binding(Binding::Register(r))),
+                    } if format!("r{r}") == *p => {
+                        if let AssignTarget::Binding(Binding::ClosureVar { level: l, .. }) = target
+                        {
+                            *level = Some(*l);
+                            return;
+                        }
+                    }
+                    _ => break,
+                }
+            }
+        }
+        crate::ir::map_nested_bodies_mut(&mut s.clone(), |b| {
+            exception_level(&b, level);
+            b
+        });
+    }
+}
+
 // A condition with its negations pushed down to what has no other form, so
 // `!(a && b != null)` and `!a || b == null` compare equal.
 fn settled(e: Expression, negate: bool) -> Expression {
@@ -3783,13 +3985,19 @@ pub fn fold_finally(
     } else {
         stmts
     };
+    let scratch = Scratch::of(&stmts, copies);
+    let stmts = scratch.as_registers(stmts);
+    let copies: Vec<Vec<Statement>> = copies
+        .iter()
+        .map(|c| scratch.as_registers(c.clone()))
+        .collect();
     let mut folded = Vec::new();
     if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
     let mut kepts = Vec::new();
     let mut out = fold_in(stmts, &mut folded, &mut kepts, body, true);
-    for copy in copies {
+    for copy in &copies {
         let copy = essential(copy);
         let want = canon(&copy, body);
         if !folded.contains(&want)
@@ -3799,7 +4007,7 @@ pub fn fold_finally(
             folded.push(want);
         }
     }
-    for copy in copies {
+    for copy in &copies {
         let copy = essential(copy);
         // A side inside nested `try`/`finally`s runs each finally in turn,
         // innermost first: a run of folded finallys, one after the other.
@@ -3821,7 +4029,7 @@ pub fn fold_finally(
             return Err("a finally: a `.return` side runs something else");
         }
     }
-    Ok(out)
+    Ok(scratch.as_slots(out))
 }
 
 // Whether a `.return` side runs finallys and nothing else, each one `one` knows:
@@ -4221,6 +4429,92 @@ mod tests {
     #[test]
     fn a_return_side_running_something_else_refuses() {
         assert!(fold_finally(lowered("f", "f"), &[vec![call("g")]], &|_| None).is_err());
+    }
+
+    // `if (c) throw` prints with what follows as its `else` in one copy and after
+    // it in the other.
+    #[test]
+    fn copies_of_a_finally_that_throws_fold() {
+        let reg = |r| Expression::Value(Value::Binding(Binding::Register(r)));
+        let test = |rest: Vec<Statement>, negated: bool| {
+            let throw = vec![Statement::Throw(reg(4))];
+            let (condition, then_body, else_body) = if negated {
+                (
+                    Expression::unary(crate::ir::UnaryOp::Not, reg(3)),
+                    rest,
+                    throw,
+                )
+            } else {
+                (reg(3), throw, rest)
+            };
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            }
+        };
+        let mut list = lowered("f", "f");
+        let Statement::TryCatch { catch_body, .. } = &mut list[0] else {
+            panic!("no try");
+        };
+        *catch_body = vec![test(vec![Statement::Throw(reg(7))], false)];
+        list.truncate(1);
+        list.push(test(vec![call("after")], true));
+        let out = fold_finally(list, &[vec![test(vec![], false)]], &|_| None).unwrap();
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(
+            matches!(&out[0], Statement::TryCatch { finally_body, .. } if finally_body == &vec![test(vec![], false)]),
+            "{out:?}"
+        );
+        assert_eq!(out[1], call("after"));
+    }
+
+    // The slot a copy keeps a half-built array's length in is its own; one read
+    // past the copy is a variable, and the copies differ.
+    #[test]
+    fn a_scratch_slot_differs_between_copies() {
+        let slot = |n| Binding::ClosureVar {
+            level: 1,
+            slot: n,
+            scope: Default::default(),
+        };
+        let of = |n| Expression::Value(Value::Binding(slot(n)));
+        let store = |n, value| Statement::Assign {
+            target: AssignTarget::Binding(slot(n)),
+            value,
+        };
+        let copy = |n| {
+            vec![
+                store(n, Expression::constant(Constant::Integer(0))),
+                Statement::Expr(Expression::Call {
+                    callee: Box::new(Expression::Value(Value::Global)),
+                    arguments: vec![of(n)],
+                }),
+            ]
+        };
+        let tree = |after: Statement| {
+            let reg = Expression::Value(Value::Binding(Binding::Register(7)));
+            let mut catch_body = vec![store(9, reg.clone())];
+            catch_body.extend(copy(2));
+            catch_body.push(Statement::Throw(reg));
+            let mut list = vec![Statement::TryCatch {
+                try_body: vec![call("body")],
+                catch_param: Some("r7".into()),
+                catch_body,
+                finally_body: vec![],
+            }];
+            list.extend(copy(3));
+            list.push(after);
+            list
+        };
+        let out = fold_finally(tree(call("after")), &[copy(4)], &|_| None).unwrap();
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(
+            matches!(&out[0], Statement::TryCatch { finally_body, .. } if finally_body == &copy(2)),
+            "{out:?}"
+        );
+        let read = Statement::Return(Some(of(3)));
+        assert!(fold_finally(tree(read), &[copy(4)], &|_| None).is_err());
     }
 
     #[test]

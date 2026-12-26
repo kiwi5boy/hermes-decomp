@@ -12,3 +12,4 @@ v60	nested_destr	same as v59
 v62	nested_destr	same as v59
 v71	nested_destr	same as v59
 v96	await_nested_finally	a throw runs the inner finally of a nested try/finally twice; found with the v98/v99 fix, not caused by it
+v96	gen_finally_suspends	the copy of a finally on the normal way out is printed inside its own try, so a throw in it runs it twice, and .return() runs none
