@@ -70,6 +70,8 @@ Queued beside these, after the branches in flight are merged:
   Rows named by name below and before 2026-12-26 are from the two lists `bad_variables` replaced.
   At `03b6c9b` (`wip/unplaced-captures`): passed, round trip the same; the large apps have 16 new or raised rows
   (Expensify 14, Discord 2), accepted by the user on 2026-12-26.
+  At `e586658` (`wip/rows-by-variable`), with `--bundles`: passed on all five apps, but for one CoachRX 230
+  row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
 - **Snapshot:** `126c746817e6`, with `wip/v96-finally`; `wip/unplaced-captures` is not in it yet.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
