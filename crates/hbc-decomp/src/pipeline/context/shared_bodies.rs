@@ -1300,6 +1300,15 @@ pub(super) fn point_at_copies(
         n: usize,
     }
     impl MutVisitor for Point<'_> {
+        // A class creates its methods; the walker does not visit them.
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Class { methods, .. } = s {
+                for m in methods.iter_mut() {
+                    self.visit_expression(&mut m.value);
+                }
+            }
+            self.walk_statement(s);
+        }
         fn visit_expression(&mut self, e: &mut Expression) {
             if let Expression::Function { id, env, .. } = e {
                 let v = site_owner(self.ctx, id.0, self.g, *env)
