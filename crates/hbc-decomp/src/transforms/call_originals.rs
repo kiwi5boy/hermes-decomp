@@ -562,6 +562,37 @@ fn form_unfolded(
         .flatten()
 }
 
+// Whether `feeder` sets a local, `fill` stores just that local, and nothing
+// after the feeder writes the local, nor after the fill its slot.
+fn filled_by_local(
+    feeder: &Statement,
+    fill: &Statement,
+    after: &[usize],
+    stmts: &[Statement],
+) -> bool {
+    let (
+        Statement::Let { name: x, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(x)),
+            ..
+        },
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(slot)),
+            value: Expression::Value(Value::Binding(Binding::Variable(y))),
+        },
+    ) = (feeder, fill)
+    else {
+        return false;
+    };
+    let writes = |k: &str| {
+        after
+            .iter()
+            .filter(|&&j| writes_of(&stmts[j]).contains(k))
+            .count()
+    };
+    x.slot.is_none() && key(x) == key(y) && writes(&key(x)) == 0 && writes(&key(slot)) == 1
+}
+
 // A constant worth telling apart: `undefined`, `null` and booleans are
 // everywhere, and say nothing about where they came from.
 fn foldable(e: &Expression) -> Option<&crate::ir::Constant> {
@@ -636,11 +667,23 @@ fn form_as(
             .copied()
             .filter(|&j| reads_of(&slice.stmts[j]).iter().any(|r| w.contains(r)))
             .collect();
+        // `map = new Map(); s1 = map; … map.get(x)`: the body reads the slot
+        // the local fills first (`canon`), so the local is the caller's too.
+        let fills_first = readers.first().is_some_and(|&j| {
+            slot_of(&slice.stmts[j], owner).is_some_and(|k| !literal.contains(&k))
+                && filled_by_local(
+                    &slice.stmts[i],
+                    &slice.stmts[j],
+                    &kept[n + 1..],
+                    slice.stmts,
+                )
+        });
         if !readers.is_empty()
-            && readers.iter().all(|j| {
-                left_out.contains(j)
-                    || slot_of(&slice.stmts[*j], owner).is_some_and(|k| !literal.contains(&k))
-            })
+            && (fills_first
+                || readers.iter().all(|j| {
+                    left_out.contains(j)
+                        || slot_of(&slice.stmts[*j], owner).is_some_and(|k| !literal.contains(&k))
+                }))
         {
             left_out.insert(i);
         }
@@ -2239,6 +2282,7 @@ pub fn call_surviving_originals(
             Ok(o) => o,
             Err(why) => {
                 all_ir.extend(folded);
+                log::trace!(target: "planb", "B3   {fns:?} in {sites:?}: no helper: {why}");
                 *out.made_refused.entry(why).or_default() += 1;
                 continue;
             }

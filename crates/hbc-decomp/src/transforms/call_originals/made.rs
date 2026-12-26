@@ -209,8 +209,12 @@ fn groups(
     for &(g, owner) in sites {
         let Some(body) = all_ir.get(&g) else { continue };
         let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
-        let Ok(slice) = find_slice_on(body, owner, &on) else {
-            continue;
+        let slice = match find_slice_on(body, owner, &on) {
+            Ok(s) => s,
+            Err(why) => {
+                log::trace!(target: "planb", "B3   {fns:?} in F{g}: no slice: {why}");
+                continue;
+            }
         };
         let own = own_closures(&slice, owner, &on);
         if let Some(form) = form_unfolded(&slice, owner, &on, Want::Whole, &own) {
@@ -313,6 +317,15 @@ pub(super) fn from_copies(
         });
     }
     if alike < 2 {
+        log::trace!(
+            target: "planb",
+            "B3   {fns:?}: {} alike, above {:?}",
+            group.len(),
+            group.iter().map(|m| (m.g, tiers(m.g, m.owner))).collect::<Vec<_>>()
+        );
+        if let [m] = group.as_slice() {
+            log::trace!(target: "planb", "B3 shape of F{}\n{}", m.g, m.form.shape.join("\n"));
+        }
         return Err("no two copies alike");
     }
     let around = around.unwrap_or_default();
