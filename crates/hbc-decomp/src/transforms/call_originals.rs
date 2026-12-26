@@ -1800,7 +1800,7 @@ pub fn call_surviving_originals(
     let mut out = CallCensus::default();
     let mut sites: BTreeMap<(u32, u32), BTreeSet<u32>> = BTreeMap::new();
     for (&f, creators) in &ctx.shared_creations {
-        if creators.values().map(BTreeSet::len).sum::<usize>() < 2 || creators.contains_key(&f) {
+        if creators.values().map(BTreeSet::len).sum::<usize>() < 2 {
             continue;
         }
         for (&g, scopes) in creators {
