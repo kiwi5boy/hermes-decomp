@@ -24,9 +24,9 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 Changed 2026-12-26 (agreed with the user): most time went to regressions found late, on the large
 apps, and to ratchet rows that only changed name. So the checks come first, then the allocator.
 
-1. **A small sample for each large-app regression,** run by the quick check: Expensify 4819 and Discord 7386
-   first (1258 is `inlined_repeated_callback`). From here on: trace the cause before a fix, one
-   fix per commit.
+1. **A small sample for each large-app regression,** as it comes up: `tests/fixtures/bundles/`, listed at
+   the end of `output_baseline.tsv`, run by every quick ratchet (under 2 s). From here on: trace the
+   cause before a fix, one fix per commit.
 2. **A4a, the shadow allocator** (BINDING_MODEL.md §5 step 5), ahead of the rest of B3, before
    deciding on A4b–A4e.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
@@ -72,7 +72,9 @@ Queued beside these, after the branches in flight are merged:
   (Expensify 14, Discord 2), accepted by the user on 2026-12-26.
   At `e586658` (`wip/rows-by-variable`), with `--bundles`: passed on all five apps, but for one CoachRX 230
   row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
-- **Snapshot:** `126c746817e6`, with `wip/v96-finally`; `wip/unplaced-captures` is not in it yet.
+  At `5f7c3fc` (`wip/regression-samples`), with all five apps (`--bundles`): passed, no new or raised row.
+- **Snapshot:** `649abd17ec8a` (rows by variable). The next one adds `5f7c3fc`, which changes map names
+  on Discord only (5073 `InviteStore`: two maps no longer share a variable).
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -196,6 +198,10 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-26**
 
+- **Samples for large-app regressions** (`wip/regression-samples`): `module_maps` (Expensify 4819),
+  `module_maps_set_again` and `module_maps_set_by_init` (the shape of Discord 7386). The last two showed
+  a fault still in the output: numbered to avoid a name of Metro's, a module's captured variable took
+  the name of another value the module's body holds. Fixed; CoachRX 233 and Equinox unchanged.
 - **Ratchet rows by variable** (`wip/rows-by-variable`, docs/GATES.md): one list per bundle keyed by the
   slot, parameter or register the bytecode reads, in place of the undeclared and wrong-variable
   lists keyed by name. Replayed on `wip/unplaced-captures`: its 16 new or raised rows are 6 (Expensify 2143, 2471, 248,

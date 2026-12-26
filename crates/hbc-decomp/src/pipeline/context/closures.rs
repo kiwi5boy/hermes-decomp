@@ -2,7 +2,45 @@
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::ir::Statement;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+
+// The names a body gives variables that are not slots.
+fn local_names(body: &[Statement]) -> HashSet<String> {
+    use crate::ir::{AssignTarget, Binding, Expression, Value, Var, Visitor};
+    struct Names(HashSet<String>);
+    impl Names {
+        fn add(&mut self, v: &Var) {
+            if v.slot.is_none() && !self.0.contains(&v.name) {
+                self.0.insert(v.name.clone());
+            }
+        }
+    }
+    impl Visitor<'_> for Names {
+        fn visit_statement(&mut self, s: &Statement) {
+            if let Statement::Let { name, .. } | Statement::Class { name, .. } = s {
+                self.add(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.add(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.add(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut names = Names(HashSet::new());
+    for s in body {
+        names.visit_statement(s);
+    }
+    names.0
+}
 
 impl PipelineContext {
     /// Resolve `ClosureVar` nodes using the closure context slot maps.
@@ -30,6 +68,11 @@ impl PipelineContext {
         // Names are final for this pass now: decide them so no function sees
         // two variables under one name.
         closure_ctx.module_factories = registry.function_to_module.keys().copied().collect();
+        closure_ctx.module_locals = closure_ctx
+            .module_factories
+            .iter()
+            .filter_map(|f| Some((*f, local_names(all_ir.get(f)?))))
+            .collect();
         closure_ctx.allocate_slot_names();
 
         let mut keys: Vec<_> = all_ir.keys().copied().collect();
