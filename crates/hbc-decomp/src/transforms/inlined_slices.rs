@@ -609,6 +609,10 @@ pub(crate) fn has_effect(s: &Statement) -> bool {
             match e {
                 // A closure's body is not run where it is created.
                 Expression::Function { .. } => return,
+                // A factory SC2c made creates a closure and nothing more.
+                Expression::Call { callee, .. }
+                    if matches!(&**callee, Expression::Function { id, .. }
+                        if super::creation_factory::is_factory(id.0)) => {}
                 Expression::Call { .. }
                 | Expression::New { .. }
                 | Expression::Unary {

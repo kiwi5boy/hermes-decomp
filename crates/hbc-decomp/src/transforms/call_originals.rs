@@ -33,6 +33,7 @@ use crate::ir::{
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod made;
+pub use made::FIRST_HELPER_ID;
 
 #[derive(Debug, Default)]
 pub struct CallCensus {
