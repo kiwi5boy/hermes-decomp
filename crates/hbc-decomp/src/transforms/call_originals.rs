@@ -725,6 +725,19 @@ fn form(
                 k += 1;
             }
             let (k, st, probe) = found.ok_or("the original's result is not in the copy")?;
+            // The rest of the statement stays: `{ go: R, val: F }` with only
+            // `R` from the call leaves `F` on a scope that is gone.
+            let mut rest = lastst.clone();
+            if swap_at(
+                &mut rest,
+                k,
+                Expression::constant(crate::ir::Constant::Undefined),
+            )
+            .is_some()
+                && creates_on(&rest, on)
+            {
+                return Err("a closure on the copy's scope stays outside the result");
+            }
             result_at = k;
             r = probe;
             out[n - 1] = st;
