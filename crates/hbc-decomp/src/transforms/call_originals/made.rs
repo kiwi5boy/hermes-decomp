@@ -315,6 +315,9 @@ pub(super) fn from_copies(
     if let Some(info) = info {
         ctx.function_closures.insert(helper, info);
     }
+    if let Some(&n) = ctx.scope_sizes.get(&rep_ref) {
+        ctx.scope_sizes.insert(here, n);
+    }
     ctx.parent_function.insert(helper, place);
     ctx.function_names.insert(helper, name.clone());
     for f in fns {
@@ -356,6 +359,7 @@ pub(super) fn forget(
     all_ir.remove(&helper);
     param_names.remove(&helper);
     ctx.function_closures.remove(&helper);
+    ctx.scope_sizes.remove(&here);
     ctx.parent_function.remove(&helper);
     ctx.function_names.remove(&helper);
     for f in fns {
