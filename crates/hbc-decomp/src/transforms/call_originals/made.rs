@@ -25,13 +25,6 @@ struct Member {
     form: Form,
 }
 
-// The functions `g` sits in, itself first.
-fn chain(ctx: &ClosureContext, g: u32) -> Vec<u32> {
-    let mut out = vec![g];
-    out.extend(ctx.ancestors_of(g));
-    out
-}
-
 // Whether a variable the slice reads is seen from where the helper goes, and
 // so read there as it is: a slot of a scope around every copy, or a factory
 // called by its name (SC2c). Anything else is the site's: an argument.
@@ -182,8 +175,9 @@ pub(super) fn from_copies(
             continue;
         }
         alike += 1;
-        // Not the creator itself: the helper is declared around the copies.
-        let c = chain(ctx, m.g).split_off(1);
+        // Above the copy's scope, which need not be the creator's: a block
+        // can be built on the creator's own scope, or beside it.
+        let c = ctx.ancestors_of(m.owner);
         around = Some(match around {
             None => c,
             Some(x) => x.into_iter().filter(|a| c.contains(a)).collect(),
