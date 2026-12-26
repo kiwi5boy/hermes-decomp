@@ -1,5 +1,5 @@
 // Merge ancestor slot maps, reanalyze whole-program, IPA/Metro name hooks.
-use super::super::info::{encode_level_slot, ClosureInfo, ClosureSlotValue};
+use super::super::info::{encode_level_slot, is_own_slot, ClosureInfo, ClosureSlotValue};
 use super::walk::is_parameter_placeholder;
 use super::{ClosureContext, ScopeRef};
 use crate::ir::Statement;
@@ -56,7 +56,7 @@ impl ClosureContext {
                 let ir_level = (depth as u32) + 1;
                 for (&slot, value) in &ancestor_info.slots {
                     // A block scope of the ancestor is not one of its slots.
-                    if slot >> 24 != 0 {
+                    if !is_own_slot(slot) {
                         continue;
                     }
                     let key = encode_level_slot(ir_level, slot);

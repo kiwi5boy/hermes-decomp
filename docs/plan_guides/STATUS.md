@@ -83,7 +83,10 @@ Queued beside these, after the branches in flight are merged:
   on 2026-12-26: 20 keep their fault and count under the register that is read, and 5966 `guild_id`, already
   undeclared, is read 9 times instead of 8.
   At `723c2df` (`wip/known-globals`), with `--bundles`: passed, no new or raised row.
-- **Snapshot:** `15c9a6b2232e`, before `wip/known-globals`.
+  At `dfeaf4a` (`wip/many-scopes`), with `--bundles`: passed, no new or raised row, 54 fewer (905 in all:
+  Expensify 327, Discord 272, CoachRX 233 182, Equinox 71, CoachRX 230 53). A function's scopes past the
+  127th shared one level and read each other's variables, with declared names, so no check had seen it.
+- **Snapshot:** `5a34c4b0b3d9`, before `wip/many-scopes`.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.

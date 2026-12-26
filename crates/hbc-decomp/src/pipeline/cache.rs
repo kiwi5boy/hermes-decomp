@@ -45,7 +45,8 @@ use super::DecompileOptionsV2;
 // 23: a `Var` carries the register it was named from (`local`);
 // `ClosureContext.closure_reached`. 24: `ClosureContext.private_methods`.
 // 25: `ClosureContext.shared_uppers`, `made_under_shared`, `module_factories`.
-pub const CACHE_VERSION: u32 = 25;
+// 26: twelve bits of level in a slot key; `ClosureContext.scope_sizes`.
+pub const CACHE_VERSION: u32 = 26;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

@@ -55,7 +55,7 @@ impl ClosureInfo {
         use NameSource::*;
         let named = |text: String, source| SlotName { text, source };
         // The raw slot index (the key may be level-encoded for ancestor scopes).
-        let raw_slot = slot & 0x00FF_FFFF;
+        let raw_slot = super::types::slot_of_key(slot);
         let unresolved = named(crate::ir::Value::closure_var_name(0, raw_slot), Placeholder);
         match self.slots.get(&slot) {
             Some(ClosureSlotValue::Function { id, name }) => {

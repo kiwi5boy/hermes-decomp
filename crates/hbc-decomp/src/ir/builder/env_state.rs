@@ -14,10 +14,12 @@ use std::collections::{BTreeMap, HashSet};
 // Levels from this value up denote a nested environment, one that was loaded out
 // of a slot rather than reached by walking up the parent chain. The level encodes
 // which slot it came from, so two different nested environments never share one.
-// `encode_level_slot` keeps 8 bits of level and real nesting is a handful deep,
-// so the upper half of the range is free.
+// Real nesting is a handful deep; the rest, up to what `encode_level_slot`
+// keeps, is free. A function hermesc inlined a small helper into over and over
+// builds hundreds of environments (moment's factory, more than 127): two of
+// them on one level read each other's variables.
 pub const NESTED_ENV_LEVEL_BASE: u32 = 128;
-const MAX_LEVEL: u32 = 255;
+const MAX_LEVEL: u32 = crate::analysis::closure::info::MAX_LEVEL;
 
 // The level of an access the scope graph cannot answer and the installed chain
 // gives no single answer for (S3_PARKED_ENV_PLAN.md S3.4). No chain is this

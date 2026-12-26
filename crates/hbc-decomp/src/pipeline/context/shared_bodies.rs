@@ -49,7 +49,8 @@ pub(super) struct Variants {
     // body's parent, or that reads a copy under its own names, would
     // otherwise declare a slot the body assigns as `const`.
     pub writes: BTreeMap<u32, BTreeMap<String, usize>>,
-    // creator -> variables of its own that only its copies write and read
+    // creator -> variables of its own that nothing writes, or that only its
+    // copies write and read
     // (a temporary hoisted out of an `__awaiter` generator): nothing in its
     // body says them, so nothing there declared them.
     pub undeclared: BTreeMap<u32, BTreeMap<String, SlotRef>>,
@@ -376,6 +377,40 @@ impl PipelineContext {
                 taken.extend(bound_names(stmts));
             }
             let movable = movable_locals(&family, prepared);
+            // The slots of the creation scope the family itself stores into.
+            let stored: HashSet<u32> = {
+                let bodies: Vec<&[Statement]> =
+                    family.iter().map(|id| prepared[id].1.as_slice()).collect();
+                read.iter()
+                    .filter(|((tier, _), by_stamp)| {
+                        *tier == 0
+                            && by_stamp.values().any(|n| {
+                                let one = HashSet::from([n.clone()]);
+                                !crate::transforms::extra_writes_from_nested_bodies_of(
+                                    f, &one, &bodies,
+                                )
+                                .is_empty()
+                            })
+                    })
+                    .map(|((_, slot), _)| *slot)
+                    .collect()
+            };
+            // A slot no instruction stores into (an argument the call left
+            // out) is `undefined`: the creator declares it for the body. By
+            // the bytecode's stores, not the text's: a store a pass lost
+            // must stay an undeclared name, and so must a read placed on a
+            // scope that has no such slot.
+            let never_stored = |owner: u32, slot: u32| {
+                !stored.contains(&slot)
+                    && ctx
+                        .scope_sizes
+                        .get(&ctx.scope_ref(owner))
+                        .is_some_and(|&n| slot < n)
+                    && ctx
+                        .function_closures
+                        .get(&owner)
+                        .is_none_or(|i| !i.slots.contains_key(&slot))
+            };
             // The scopes each creator's body was named for, at any tier.
             let held: HashSet<(u32, u32)> = tiers
                 .iter()
@@ -388,6 +423,17 @@ impl PipelineContext {
                     .all(|(tier, s)| s.len() == 1 && s.first() == here.get(tier))
                 {
                     // Reads the body as named; it need not be its parent.
+                    for ((_, slot), by_stamp) in read.iter().filter(|((t, _), _)| *t == 0) {
+                        if let Some(name) =
+                            by_stamp.get(&owner).filter(|_| never_stored(owner, *slot))
+                        {
+                            let slot = SlotRef { owner, slot: *slot };
+                            out.undeclared
+                                .entry(g)
+                                .or_default()
+                                .insert(name.clone(), slot);
+                        }
+                    }
                     let bodies: Vec<&[Statement]> =
                         family.iter().map(|id| prepared[id].1.as_slice()).collect();
                     add_writes(&mut out.writes, g, &self.parent_slot_names(g), &bodies);
@@ -491,7 +537,7 @@ impl PipelineContext {
                     let held_elsewhere = by_stamp
                         .keys()
                         .any(|s| *s != owner && held.contains(&(g, *s)));
-                    let new = match names.get(key) {
+                    let mut new = match names.get(key) {
                         Some(set) if set.len() == 1 => {
                             let new = set.iter().next().unwrap();
                             if new != old && taken.contains(new) {
@@ -632,6 +678,18 @@ impl PipelineContext {
                             old.clone()
                         }
                     };
+                    if *tier == 0 && !names.contains_key(key) && never_stored(owner, *slot) {
+                        let slot = SlotRef { owner, slot: *slot };
+                        let to = out.undeclared.entry(g).or_default();
+                        if to.get(&new).is_some_and(|s| *s != slot) {
+                            // Another scope of this creator's has the name.
+                            let mut avoid = taken.clone();
+                            avoid.extend(others.iter().cloned());
+                            avoid.extend(to.keys().cloned());
+                            new = fresh_name(&new, &avoid);
+                        }
+                        to.insert(new.clone(), slot);
+                    }
                     for &s in by_stamp.keys() {
                         rename.insert(
                             SlotRef {

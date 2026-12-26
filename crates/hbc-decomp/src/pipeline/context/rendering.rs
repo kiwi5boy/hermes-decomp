@@ -1058,7 +1058,7 @@ impl PipelineContext {
         };
         info.slots
             .keys()
-            .filter(|k| *k >> 24 == 0)
+            .filter(|k| crate::analysis::closure::info::is_own_slot(**k))
             .map(|&k| info.get_slot_name(k))
             .collect()
     }
@@ -2049,7 +2049,7 @@ impl PipelineContext {
                     owner: fid,
                     slot: key,
                 };
-                let stale = key >> 24 == 0
+                let stale = crate::analysis::closure::info::is_own_slot(key)
                     && self
                         .slot_names
                         .get(&slot)
