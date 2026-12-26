@@ -44,7 +44,7 @@ use super::DecompileOptionsV2;
 // 21: machines lifted off the CFG. 22: `try` recovered inside a machine.
 // 23: a `Var` carries the register it was named from (`local`);
 // `ClosureContext.closure_reached`. 24: `ClosureContext.private_methods`.
-// 25: `ClosureContext.shared_uppers`, `placed_with_creator`, `module_factories`.
+// 25: `ClosureContext.shared_uppers`, `made_under_shared`, `module_factories`.
 pub const CACHE_VERSION: u32 = 25;
 const MAGIC: [u8; 4] = *b"HDC1";
 

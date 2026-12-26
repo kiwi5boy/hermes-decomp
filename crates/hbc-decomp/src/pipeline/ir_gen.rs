@@ -1598,7 +1598,35 @@ fn plan_env_levels(
         }
     }
     ctx.shared_uppers = uppers;
-    ctx.placed_with_creator = follows.keys().copied().collect();
+    ctx.made_under_shared = follows.keys().copied().collect();
+    for (g, e) in env {
+        for (child, _) in &e.facts.closures {
+            let Some(&at) = chain_parents.get(child) else {
+                continue;
+            };
+            let on = at.0;
+            let mut cur = *g;
+            for _ in 0..64 {
+                if cur == on {
+                    break;
+                }
+                // A scope every creator reaches is one variable: a single
+                // declaration there serves them all.
+                let own = ctx.shared_creations.get(&cur);
+                let above = ctx.shared_uppers.get(&cur);
+                if own.is_some_and(|c| c.values().any(|s| s.contains(&at)))
+                    || above.is_some_and(|u| u.values().any(|t| t.values().any(|s| *s == at)))
+                {
+                    ctx.made_under_shared.insert(*child);
+                    break;
+                }
+                let Some(&(up, _)) = chain_parents.get(&cur) else {
+                    break;
+                };
+                cur = up;
+            }
+        }
+    }
     // Each parking store, by whether the reads through what it parks
     // resolved. One whose reads all resolved, or that nobody reads, is
     // dropped from the output (S3.1); the parked scope must be the graph's
