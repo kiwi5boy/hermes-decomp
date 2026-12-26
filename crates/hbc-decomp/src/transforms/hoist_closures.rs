@@ -70,11 +70,12 @@ pub fn hoist_repeated_closures_checked(
     // recurse through the cycle without end.
     tt.end();
     let tt = timing::start("W16g/ strongly connected");
-    let scc = strongly_connected(&sites, all_ir, false);
+    let by_name = called_by_name(&sites);
+    let scc = strongly_connected(&sites, all_ir, &BTreeSet::new());
     // A built helper or a factory on a cycle is declared once and called by its name
     // (below), so what it creates is printed inside it: a function whose every
     // cycle goes through one is on none.
-    let embedded = strongly_connected(&sites, all_ir, true);
+    let embedded = strongly_connected(&sites, all_ir, &by_name);
     tt.end();
     let tt = timing::start("W16g/ bound and read names per function");
 
@@ -174,7 +175,7 @@ pub fn hoist_repeated_closures_checked(
         }
         let shape = &shapes[&fid];
         let named_iife = found.iter().any(|s| s.iife) && shape.name.is_some();
-        let scc = if CALLED_BY_NAME.contains(&fid) {
+        let scc = if by_name.contains(&fid) {
             &scc
         } else {
             &embedded
@@ -204,7 +205,7 @@ pub fn hoist_repeated_closures_checked(
         // Called only from inside the cycle, a factory or a helper is declared
         // where the cycle is entered, beside the ones it calls: its own parent
         // can be further out (Discord 5745's array `optional`).
-        if holders.is_empty() && CALLED_BY_NAME.contains(&fid) {
+        if holders.is_empty() && by_name.contains(&fid) {
             holders = scc
                 .members(own)
                 .filter_map(|m| sites.get(&m))
@@ -513,22 +514,34 @@ impl Components {
     }
 }
 
-// Tarjan's algorithm, iterative, over the graph whose edges go from a holder
-// to every function it creates.
 // SC2c's factories and B3's helpers. Those on one cycle are declared side by
 // side (ts-pattern's array `optional`, `select` and the helper of both).
 const CALLED_BY_NAME: std::ops::Range<u32> = super::creation_factory::FIRST_FACTORY_ID..0x4000_0000;
 
+// Those, and every function called at one of several places it is created: an
+// original B2 found the copies of (Discord's `containsMatchingNode`). It is
+// declared once, so a closure it creates that calls it back is no cycle.
+fn called_by_name(sites: &BTreeMap<u32, Vec<Site>>) -> BTreeSet<u32> {
+    sites
+        .iter()
+        .filter(|(fid, found)| {
+            CALLED_BY_NAME.contains(fid) || (found.len() > 1 && found.iter().any(|s| s.iife))
+        })
+        .map(|(&fid, _)| fid)
+        .collect()
+}
+
+// Tarjan's algorithm, iterative, over the graph whose edges go from a holder
+// to every function it creates, but those in `past`.
 fn strongly_connected(
     sites: &BTreeMap<u32, Vec<Site>>,
     all_ir: &BTreeMap<u32, Vec<Statement>>,
-    past_named: bool,
+    past: &BTreeSet<u32>,
 ) -> Components {
     let mut edges: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut self_edge: BTreeSet<u32> = BTreeSet::new();
-    let named = CALLED_BY_NAME;
     for (&fid, found) in sites {
-        if past_named && named.contains(&fid) {
+        if past.contains(&fid) {
             continue;
         }
         for s in found {
