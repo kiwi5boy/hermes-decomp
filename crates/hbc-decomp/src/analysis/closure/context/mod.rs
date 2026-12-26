@@ -183,6 +183,10 @@ pub struct ClosureContext {
     // Only `allocate_slot_names` reads it.
     #[serde(skip)]
     pub module_locals: BTreeMap<u32, HashMap<String, BTreeSet<u32>>>,
+    // Function -> the globals its own body reads by name (`Promise`). Only
+    // `allocate_slot_names` reads it.
+    #[serde(skip)]
+    pub globals_read: BTreeMap<u32, HashSet<String>>,
     // S3.2b: block scopes a raw machine builds on its first step and parks in
     // its wrapper (`keep_raw_machines`). They live as long as the generator,
     // so they are the wrapper's (`block_function`), and their slots are its
@@ -630,6 +634,23 @@ impl ClosureContext {
             }
         }
 
+        // Function -> the globals it or a function inside it reads.
+        let mut globals_below: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
+        for (&f, names) in &self.globals_read {
+            let mut holders: BTreeSet<u32> = self
+                .ancestors_of(f)
+                .into_iter()
+                .map(|a| self.scope_function(a))
+                .collect();
+            holders.insert(f);
+            for h in holders {
+                globals_below
+                    .entry(h)
+                    .or_default()
+                    .extend(names.iter().cloned());
+            }
+        }
+
         let mut decided: BTreeMap<u32, BTreeMap<u32, String>> = BTreeMap::new();
         for scope in order {
             let Some(info) = self.function_closures.get_mut(&scope) else {
@@ -709,6 +730,10 @@ impl ClosureContext {
                 .filter_map(|block| decided.get(block))
                 .flat_map(|names| names.values().cloned())
                 .collect();
+            // The globals read where the scope's names are in view: a slot of
+            // one's name hides it. TypeScript's `P || (P = Promise)`, `P` a
+            // slot named after what is stored there, read itself.
+            let globals = globals_below.get(&self.scope_function(scope));
             let info = self.function_closures.get_mut(&scope).unwrap();
             let mut mine = BTreeMap::new();
             let slots: Vec<u32> = info
@@ -751,6 +776,7 @@ impl ClosureContext {
                             .is_some_and(|to| !to.contains(&slot))
                     };
                     visible.contains(n)
+                        || globals.is_some_and(|g| g.contains(n))
                         || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
                         || generated && (off_chain.contains(n) || siblings.contains(n))

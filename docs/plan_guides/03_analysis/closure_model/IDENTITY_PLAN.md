@@ -275,6 +275,18 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   dropped as overwritten. Clashes after it (`clash` / `homeless`): CoachRX 233 101 / 126, Equinox
   49 / 70, Expensify 129 / 823, Discord 276 / 325, CoachRX 230 32 / 74. Of Expensify's, about 520 are two
   modules' imports under one name (3864, 3633).
+
+  **After `wip/one-import-name`** (`9b5364e`), clashes `clash` / `homeless`: CoachRX 233 51 / 56, Equinox
+  34 / 12, Expensify 92 / 174, Discord 101 / 89, CoachRX 230 14 / 7. The 2,179 bad-variable rows of the five
+  apps by what would fix them (rows / references):
+
+  | | a name | a declaration | already undeclared | no variable known | other |
+  |---|---|---|---|---|---|
+  | CoachRX 233 | 50 / 224 | 55 / 239 | 59 / 131 | 132 / 652 | 16 / 38 |
+  | Equinox | 34 / 100 | 12 / 53 | 2 / 2 | 170 / 766 | 5 / 9 |
+  | CoachRX 230 | 14 / 68 | 7 / 26 | 2 / 3 | 141 / 551 | 8 / 18 |
+  | Expensify | 83 / 1,067 | 109 / 664 | 77 / 183 | 523 / 1,771 | 43 / 754 |
+  | Discord | 86 / 300 | 85 / 316 | 43 / 304 | 405 / 2,474 | 18 / 27 |
 - **A4b — slots named by the allocator.** Locals keep theirs. Unparsable and undeclared counts
   must not rise on any bundle.
 - **A4c — locals named by the allocator.** Needs every local reference at codegen to carry an
