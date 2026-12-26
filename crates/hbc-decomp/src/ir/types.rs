@@ -214,7 +214,7 @@ impl Drop for InFunction {
 }
 
 // What a variable is: an environment slot or a function's register.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Identity {
     Slot(SlotRef),
     Local(LocalRef),
