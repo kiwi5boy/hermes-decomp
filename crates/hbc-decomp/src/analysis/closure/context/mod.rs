@@ -740,7 +740,7 @@ impl ClosureContext {
                 .slots
                 .keys()
                 .copied()
-                .filter(|s| s >> 24 == 0)
+                .filter(|&s| super::info::is_own_slot(s))
                 .collect();
             // Names the scope's slots have of their own: a recovered name
             // numbered only for the bundler's sake does not take one of these
