@@ -1486,7 +1486,7 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
     }
 }
 
-fn is_global_object(e: &Expression) -> bool {
+pub(crate) fn is_global_object(e: &Expression) -> bool {
     match e {
         Expression::Value(Value::Global) => true,
         Expression::Value(Value::Binding(Binding::Variable(v))) => v == "globalThis",

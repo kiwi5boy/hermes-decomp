@@ -2,7 +2,36 @@
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::ir::Statement;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+// The globals a body reads that print bare (`globalThis.Promise`).
+fn globals_read(body: &[Statement]) -> HashSet<String> {
+    use crate::ir::{Expression, PropertyKey, Visitor};
+    struct Globals(HashSet<String>);
+    impl Visitor<'_> for Globals {
+        fn visit_expression(&mut self, e: &Expression) {
+            if let Expression::Member {
+                object,
+                property: PropertyKey::Ident(p),
+                ..
+            } = e
+            {
+                if crate::analysis::closure::bindings::is_global_object(object)
+                    && crate::ir::expr::display::is_builtin_global(p)
+                    && !self.0.contains(p)
+                {
+                    self.0.insert(p.clone());
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut globals = Globals(HashSet::new());
+    for s in body {
+        globals.visit_statement(s);
+    }
+    globals.0
+}
 
 // The names a module body gives variables that are not slots, each with the
 // module's slots it is stored into as it is (`closure_3 = obj2`).
@@ -94,6 +123,11 @@ impl PipelineContext {
             .module_factories
             .iter()
             .filter_map(|f| Some((*f, local_names(*f, all_ir.get(f)?))))
+            .collect();
+        closure_ctx.globals_read = all_ir
+            .iter()
+            .map(|(f, body)| (*f, globals_read(body)))
+            .filter(|(_, names)| !names.is_empty())
             .collect();
         closure_ctx.allocate_slot_names();
 
