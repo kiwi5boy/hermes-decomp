@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `139a244` (the error lost in a nested `finally` merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` with `wip/v96-finally` merged. Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/v96-finally` | Code after a `try` printed inside it (every version, not only v96), an error caught into a variable lost, reserved-word method names; plain functions fold a `finally` | gate, five-app run |
+| none | | |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -58,7 +58,9 @@ Queued beside these, after the branches in flight are merged:
   263 pass, no failure.
   At `8ae044c` (the error lost in a nested `finally`): passed, and the five apps have the same rows as `8c87efd`.
   Round trip 265 pass, one failure (`await_nested_finally`, v96: the inner `finally` runs twice), on the known list.
-- **Snapshot:** `7a81336bd211`, with both naming branches.
+  At `1544990` (`wip/v96-finally`): passed, no exceptions, and the five apps have no new rows. Round trip 274
+  pass, one failure (`gen_finally_suspends`, v96), on the known list; `await_nested_finally` passes.
+- **Snapshot:** the merge of `wip/v96-finally` (`feat-s3.latest` names it).
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Undeclared, unparsable and consts at `8c87efd`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -68,7 +70,7 @@ Queued beside these, after the branches in flight are merged:
 | Equinox 11.48.0 | 0 | 1 | 0 | 4 (2,541) | 1 | 868 (187) | 0 of 0 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 128 (914) | 0 | 996 (225) | 36 of 146 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 2 (292) | 1 | 552 (137) | 0 of 0 |
-| Expensify 9.5.14-3 | 0 | 0 | 0 | 325 (4,965) | 1 | 3,654 (717) | 100 of 401 |
+| Expensify 9.5.14-3 | 0 | 0 | 0 | 325 (4,965) | 1 | 3,653 (717) | 100 of 401 |
 | Discord 350.8 | 0 | 0 | 0 | 737 (3,449) | 4 | 3,039 (491) | 389 of 757 |
 
 ## Process rules
@@ -183,6 +185,11 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **Code after a `try` printed inside it** (`wip/v96-finally`, found from two v96 rows, true of every version):
+  where the `catch` rethrows or returns, a throw after the `try` ran the `catch`, and a `finally` twice. Plain
+  functions fold a `finally` too. An error caught into a variable was lost after the handler (`throw undefined`:
+  77 on Equinox, 63 on CoachRX 230; the 5 left there follow a call to a function that always throws). An async or
+  generator method named by a reserved word keeps its key.
 - **A `finally` that throws or suspends** (`wip/swallowed-error`): the last three raw generators, on
   Discord and Expensify each, lift, so no bundle has one left. Its `.return` side is read as a machine of its
   own. CoachRX 233's `streamedQuery` reads as its source.
