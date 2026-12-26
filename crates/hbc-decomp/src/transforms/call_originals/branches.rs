@@ -261,7 +261,7 @@ fn drop_self_copies(list: &mut Vec<Statement>, r: &str, all: &mut Counts) {
 
 // `x = f(n); if (x != null) { r = x } else { … r = b }` is
 // `r = f(n); if (r == null) { … r = b }`.
-fn share_result(list: &mut Vec<Statement>, all: &mut Counts) {
+fn share_result(list: &mut [Statement], all: &mut Counts) {
     for i in 0..list.len() {
         let Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(x)),

@@ -341,7 +341,7 @@ pub(super) fn fold(
 // is filled from the local: the copy then reads one value, as the copy that
 // holds it in a local alone does.
 fn fill_from_local(
-    list: &mut Vec<Statement>,
+    list: &mut [Statement],
     owners: &BTreeSet<u32>,
     uses: &HashMap<String, (usize, usize)>,
 ) -> bool {
