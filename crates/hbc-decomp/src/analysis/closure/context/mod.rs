@@ -164,6 +164,21 @@ pub struct ClosureContext {
     // scope's names for the slots (`PipelineContext::shared_body_variants`).
     #[serde(default)]
     pub shared_creations: BTreeMap<u32, BTreeMap<u32, BTreeSet<ScopeRef>>>,
+    // For a shared function that reads a scope above the one it was created on,
+    // where that is a different scope per creator (d3's `range`, inlined into
+    // every scale): creation scope -> levels above it -> the scope there. The
+    // body is named against one creator's, and a copy renames these too.
+    #[serde(default)]
+    pub shared_uppers: BTreeMap<u32, BTreeMap<ScopeRef, BTreeMap<u32, ScopeRef>>>,
+    // A function a shared one creates on a level of its own chain, placed with
+    // that creator: under it, it reads each creator's scope, as the shared
+    // body does, though it has one creation scope itself.
+    #[serde(default)]
+    pub placed_with_creator: BTreeSet<u32>,
+    // The module factories: what is around one is the bundler's, which no
+    // module's code can name.
+    #[serde(default)]
+    pub module_factories: BTreeSet<u32>,
     // S3.2b: block scopes a raw machine builds on its first step and parks in
     // its wrapper (`keep_raw_machines`). They live as long as the generator,
     // so they are the wrapper's (`block_function`), and their slots are its
@@ -302,6 +317,29 @@ impl ClosureContext {
             Some(site) => self.block_scopes.get(&(function, site)).copied(),
             None => Some(function),
         }
+    }
+
+    // For each creation scope of the shared function `f`: its creator, and the
+    // scopes the body reads from there, by how many levels above it they are
+    // (0: the creation scope itself). Scopes that no longer exist are left out.
+    pub fn shared_tiers(&self, f: u32) -> Vec<(u32, BTreeMap<u32, u32>)> {
+        let uppers = self.shared_uppers.get(&f);
+        let mut out = Vec::new();
+        for (&g, scopes) in self.shared_creations.get(&f).into_iter().flatten() {
+            for r in scopes {
+                let Some(id) = self.known_scope_id(*r) else {
+                    continue;
+                };
+                let mut tiers = BTreeMap::from([(0, id)]);
+                for (&up, &at) in uppers.and_then(|u| u.get(r)).into_iter().flatten() {
+                    if let Some(id) = self.known_scope_id(at) {
+                        tiers.insert(up, id);
+                    }
+                }
+                out.push((g, tiers));
+            }
+        }
+        out
     }
 
     // The reverse of `scope_id`.
@@ -566,7 +604,7 @@ impl ClosureContext {
         // reader is in, whichever is named second avoids the other's names.
         let mut beside: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
         for (&reader, scopes) in &self.off_chain_reads {
-            let mut chain = self.ancestors_of(reader);
+            let mut chain = self.named_around(reader);
             chain.push(reader);
             // A block of a function around the reader can print flat in that
             // function's body, and is then around the reader too.
@@ -595,23 +633,28 @@ impl ClosureContext {
             };
             let previous = std::mem::take(&mut info.names);
             let mut visible: HashSet<String> = HashSet::new();
-            for anc in self.ancestors_of(scope) {
+            for anc in self.named_around(scope) {
                 if let Some(names) = decided.get(&anc) {
                     visible.extend(names.values().cloned());
                 }
             }
-            for read in beside.get(&scope).into_iter().flatten() {
-                if let Some(names) = decided.get(read) {
-                    visible.extend(names.values().cloned());
-                }
-            }
+            // Generated names only: a recovered one is in the bodies already, and
+            // numbering it can meet another variable's (`map` became the
+            // `map3` the module had, and two maps printed as one).
+            let off_chain: HashSet<String> = beside
+                .get(&scope)
+                .into_iter()
+                .flatten()
+                .filter_map(|read| decided.get(read))
+                .flat_map(|names| names.values().cloned())
+                .collect();
             if self.is_block_scope(scope) {
                 // A block renders in its creator's body, so what that body sees
                 // is in view even when the block's environment chain leaves it
                 // (an inlined call builds on the closure's environment; Sentry's
                 // `request` in slot 0 overwrote the enclosing `closure_0`).
                 let function = self.scope_function(scope);
-                let mut around = self.ancestors_of(function);
+                let mut around = self.named_around(function);
                 around.push(function);
                 for anc in around {
                     if let Some(names) = decided.get(&anc) {
@@ -665,8 +708,12 @@ impl ClosureContext {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
                 let placeholder = derived.source == NameSource::Placeholder;
-                let is_taken =
-                    |n: &String| visible.contains(n) || placeholder && in_blocks.contains(n);
+                let generated = placeholder || derived.source == NameSource::Synthesised;
+                let is_taken = |n: &String| {
+                    visible.contains(n)
+                        || placeholder && in_blocks.contains(n)
+                        || generated && off_chain.contains(n)
+                };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
                 // the body still says `closure_N$K`, and codegen declares the
@@ -704,6 +751,23 @@ impl ClosureContext {
             }
             decided.insert(scope, mine);
         }
+    }
+
+    // The scopes around `scope` whose names its code can meet: its ancestors, up
+    // to the module's own factory. Avoiding the bundler's names outside it
+    // numbered a module's `map` into the `map3` it also had.
+    fn named_around(&self, scope: u32) -> Vec<u32> {
+        let mut out = Vec::new();
+        if self.module_factories.contains(&scope) {
+            return out;
+        }
+        for anc in self.ancestors_of(scope) {
+            out.push(anc);
+            if self.module_factories.contains(&anc) {
+                break;
+            }
+        }
+        out
     }
 
     // `scope`'s ancestors, nearest first, stopping at a cycle.

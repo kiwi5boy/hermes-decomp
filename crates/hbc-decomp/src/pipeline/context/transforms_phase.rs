@@ -272,7 +272,8 @@ impl PipelineContext {
                 .unwrap_or(&empty);
             // Kept at their sites: a function created on a block environment,
             // and a shared function (S3.3), whose creators each render their
-            // own copy of the body; one declaration would read one creator's
+            // own copy of the body (and what that body creates on its chain):
+            // one declaration would read one creator's
             // scope from all of them.
             let stay: std::collections::BTreeSet<u32> = closure_ctx
                 .as_ref()
@@ -280,6 +281,7 @@ impl PipelineContext {
                     c.block_created
                         .iter()
                         .chain(c.shared_creations.keys())
+                        .chain(&c.placed_with_creator)
                         .copied()
                         .collect()
                 })

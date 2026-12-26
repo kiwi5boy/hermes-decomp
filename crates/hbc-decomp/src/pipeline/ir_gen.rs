@@ -1216,11 +1216,12 @@ fn plan_env_levels(
     // installed chain, when that reading holds for every creator: through a
     // shared function, the creation scope itself is renamed per copy, and a
     // scope past it must be the same from every creation scope.
-    // `Err(true)`: the creation scopes disagree, so there is no single answer
-    // and the access is an explicit unknown. `Err(false)`: the chain breaks
+    // `Err(Some((g, up)))`: the creation scopes of `g` disagree `up` levels
+    // above them, so there is no single answer (`shared_uppers`, or an
+    // explicit unknown). `Err(None)`: the chain breaks
     // (a link the graph does not have), and the level model's walk up the
     // lexical parents stays, being right more often than not.
-    let chain_answer = |f: u32, n: u32| -> std::result::Result<ScopeRef, bool> {
+    let chain_answer = |f: u32, n: u32| -> std::result::Result<ScopeRef, Option<(u32, u32)>> {
         let mut cur: ScopeRef = (f, None);
         // How far `cur` is from the end, which a function placed with its
         // creator moves: its level 1 is a level of the creator's.
@@ -1232,7 +1233,7 @@ fn plan_env_levels(
                     cur = (creator, None);
                     n += level - 1;
                     if n > 64 {
-                        return Err(false);
+                        return Err(None);
                     }
                     continue;
                 }
@@ -1255,7 +1256,7 @@ fn plan_env_levels(
                             .flatten()
                             .filter_map(|&s| walk(s, rest))
                             .collect();
-                        let first = *answers.first().ok_or(false)?;
+                        let first = *answers.first().ok_or(None)?;
                         if answers.iter().any(|a| *a != first) {
                             if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
                                 let all: Vec<_> = creators
@@ -1271,7 +1272,7 @@ fn plan_env_levels(
                                     .collect();
                                 log::trace!(target: "unknown_env", "F{f} via F{g} rest {rest}: {all:?}");
                             }
-                            return Err(true);
+                            return Err(Some((g, rest)));
                         }
                         // Every creator with an answer reaches `first` at
                         // level `n`: that is the read, whether or not `g`
@@ -1281,7 +1282,7 @@ fn plan_env_levels(
                     }
                 }
             }
-            cur = walk(cur, 1).ok_or(false)?;
+            cur = walk(cur, 1).ok_or(None)?;
             k += 1;
         }
         Ok(cur)
@@ -1303,6 +1304,32 @@ fn plan_env_levels(
             return chain_answer(f, n).ok();
         }
     };
+    // `up` levels above each creation scope of `g`, where every one has its
+    // own answer there, and never a scope `g` is itself created on. Not past
+    // another shared function on the way, whose first creator would speak for
+    // the rest; up to the scope that one was created on is fine, which its own
+    // copies rename in this body too.
+    let uppers_of = |g: u32, up: u32| -> Option<BTreeMap<ScopeRef, ScopeRef>> {
+        chain_parents.get(&g)?;
+        let creators = ctx.shared_creations.get(&g)?;
+        let mut out = BTreeMap::new();
+        for &s in creators.values().flatten() {
+            let mut cur = s;
+            for hop in 1..=up {
+                if hop < up
+                    && cur.1.is_none()
+                    && (ctx.shared_creations.contains_key(&cur.0) || follows.contains_key(&cur.0))
+                {
+                    return None;
+                }
+                cur = walk(cur, 1)?;
+            }
+            out.insert(s, cur);
+        }
+        let created: std::collections::BTreeSet<_> = creators.values().flatten().collect();
+        (!out.values().any(|at| created.contains(at))).then_some(out)
+    };
+    let mut uppers: BTreeMap<u32, BTreeMap<ScopeRef, BTreeMap<u32, ScopeRef>>> = BTreeMap::new();
     // The scope an environment out of a slot is, where the graph has no answer
     // for the scope that slot is in and every creator that has one agrees
     // (`one_scope`): `un`, which creates a shared callback reading
@@ -1462,12 +1489,32 @@ fn plan_env_levels(
                             placed = level.is_some();
                             count("unresolved closure: read on the chain");
                         }
-                        Err(true) => {
+                        Err(Some((g, up))) if uppers_of(g, up).is_some() => {
+                            let at = uppers_of(g, up).unwrap();
+                            let l = *n;
+                            let named = at[&chain_parents[&g]];
+                            for (s, above) in at {
+                                uppers
+                                    .entry(g)
+                                    .or_default()
+                                    .entry(s)
+                                    .or_default()
+                                    .insert(up, above);
+                            }
+                            if l != old {
+                                levels.insert(*off, l);
+                            }
+                            expected.insert((*f, *off), named);
+                            scopes.insert((*f, *off), (named, l));
+                            placed = level.is_some();
+                            count("unresolved closure: above the creation scope, per creator");
+                        }
+                        Err(Some(_)) => {
                             log::trace!(target: "unknown_env", "F{f} @{off}: creation scopes disagree, level {n}");
                             levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
                             count("unresolved closure: unknown, creation scopes disagree");
                         }
-                        Err(false) => {
+                        Err(None) => {
                             log::trace!(target: "unknown_env", "F{f} @{off}: chain broken, level {n}: {why}");
                             if let Some(l) = level {
                                 levels.insert(*off, l);
@@ -1550,6 +1597,8 @@ fn plan_env_levels(
             );
         }
     }
+    ctx.shared_uppers = uppers;
+    ctx.placed_with_creator = follows.keys().copied().collect();
     // Each parking store, by whether the reads through what it parks
     // resolved. One whose reads all resolved, or that nobody reads, is
     // dropped from the output (S3.1); the parked scope must be the graph's

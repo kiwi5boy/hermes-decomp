@@ -213,22 +213,25 @@ fn keep_shared_family_slots(
 ) {
     use crate::ir::SlotRef;
     use std::collections::BTreeSet;
-    for (&f, creators) in &ctx.shared_creations {
-        let by_creator: Vec<(u32, BTreeSet<u32>)> = creators
-            .iter()
-            .map(|(&g, refs)| {
-                let owners = refs.iter().filter_map(|r| ctx.known_scope_id(*r)).collect();
-                (g, owners)
-            })
-            .collect();
-        let scopes: BTreeSet<u32> = by_creator
-            .iter()
-            .flat_map(|(_, o)| o.iter().copied())
-            .collect();
+    for &f in ctx.shared_creations.keys() {
+        // The scopes a copy reads by the function that names them: a creator,
+        // or for a scope further out the function it belongs to as well.
+        let mut by_creator: BTreeMap<u32, BTreeMap<u32, u32>> = BTreeMap::new();
+        let mut scopes: BTreeMap<u32, u32> = BTreeMap::new();
+        for (g, tiers) in ctx.shared_tiers(f) {
+            for (tier, id) in tiers {
+                scopes.insert(id, tier);
+                by_creator.entry(g).or_default().insert(id, tier);
+                if tier > 0 {
+                    let around = ctx.scope_function(id);
+                    by_creator.entry(around).or_default().insert(id, tier);
+                }
+            }
+        }
         if scopes.is_empty() {
             continue;
         }
-        let mut read: BTreeSet<u32> = BTreeSet::new();
+        let mut read: BTreeSet<(u32, u32)> = BTreeSet::new();
         let mut stack = vec![f];
         let mut seen: HashSet<u32> = HashSet::new();
         while let Some(m) = stack.pop() {
@@ -240,8 +243,8 @@ fn keep_shared_family_slots(
             };
             for (_, slot) in crate::analysis::closure::stamps::var_refs(body) {
                 if let Some(SlotRef { owner, slot }) = slot {
-                    if scopes.contains(&owner) {
-                        read.insert(slot);
+                    if let Some(&tier) = scopes.get(&owner) {
+                        read.insert((tier, slot));
                     }
                 }
             }
@@ -276,7 +279,8 @@ fn keep_shared_family_slots(
                 .into_iter()
                 .filter_map(|(name, slot)| {
                     let s = slot?;
-                    (owners.contains(&s.owner) && read.contains(&s.slot)).then(|| name.to_string())
+                    let tier = *owners.get(&s.owner)?;
+                    read.contains(&(tier, s.slot)).then(|| name.to_string())
                 })
                 .collect();
             if !keep.is_empty() {
