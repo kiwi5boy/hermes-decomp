@@ -1119,15 +1119,36 @@ fn plan_env_levels(
                 }
             }
         }
-        sites.retain(|child, sites| {
-            sites.len() == 1 && sites.iter().all(|(g, level)| g != child && level.is_some())
-        });
+        sites.retain(|child, sites| sites.iter().all(|(g, level)| g != child && level.is_some()));
         loop {
             let mut placed = Vec::new();
             for (&child, sites) in &sites {
-                let Some(&(g, Some(level))) = sites.first() else {
+                // Made at several sites (a helper inlined into a handler and
+                // into the handler's own callbacks), all of them on one scope
+                // above one shared function: that many levels above it.
+                let from = |&(g, level): &(u32, Option<u32>)| {
+                    let (mut g, mut level) = (g, level?);
+                    if sites.len() == 1 {
+                        return Some((g, level));
+                    }
+                    for _ in 0..64 {
+                        if level == 0 || ctx.shared_creations.contains_key(&g) {
+                            break;
+                        }
+                        (g, level) = match (follows.get(&g), chain_parents.get(&g)) {
+                            (Some(&(creator, up)), _) => (creator, up + level - 1),
+                            (None, Some(&(up, None))) => (up, level - 1),
+                            _ => return None,
+                        };
+                    }
+                    (level > 0 && ctx.shared_creations.contains_key(&g)).then_some((g, level))
+                };
+                let Some((g, level)) = sites.first().and_then(from) else {
                     continue;
                 };
+                if g == child || sites.iter().any(|s| from(s) != Some((g, level))) {
+                    continue;
+                }
                 let up = |r: ScopeRef| match r {
                     (f, None) => chain_parents.get(&f).copied(),
                     (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),

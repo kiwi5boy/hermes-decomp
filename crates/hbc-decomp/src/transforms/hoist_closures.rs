@@ -251,15 +251,21 @@ pub fn hoist_repeated_closures_checked(
             if let Some(ctx) = ctx {
                 // Out of a shared function it would be declared by one of
                 // that function's creators and read by all of them.
-                let leaves_shared = ctx.made_under_shared.contains(&fid)
-                    && holders.iter().any(|&holder| {
-                        scopes.iter().any(|&scope| {
-                            std::iter::successors(Some(holder), |f| parent_of.get(f).copied())
-                                .take_while(|f| *f != scope)
-                                .take(64)
-                                .any(|f| ctx.shared_creations.contains_key(&f))
-                        })
-                    });
+                // By where functions are made, not by the scope each closes
+                // over: a callback made in the shared one can close over the
+                // creator's scope, past it.
+                let leaves_shared = ctx.made_under_shared.contains(&fid) && {
+                    let mut open: Vec<u32> = holders.iter().copied().collect();
+                    let mut seen: BTreeSet<u32> = scopes.iter().copied().collect();
+                    let mut found = false;
+                    while let (false, Some(f)) = (found, open.pop()) {
+                        if seen.insert(f) {
+                            found = ctx.shared_creations.contains_key(&f);
+                            open.extend(sites.get(&f).into_iter().flatten().map(|s| s.holder));
+                        }
+                    }
+                    found
+                };
                 if leaves_shared {
                     log::trace!(target: "slots", "W16g keeps F{fid} at its sites: {scopes:?} is outside a shared function");
                     continue;
