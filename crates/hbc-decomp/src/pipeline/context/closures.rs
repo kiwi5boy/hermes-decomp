@@ -2,16 +2,17 @@
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::ir::Statement;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-// The names a body gives variables that are not slots.
-fn local_names(body: &[Statement]) -> HashSet<String> {
+// The names a module body gives variables that are not slots, each with the
+// module's slots it is stored into as it is (`closure_3 = obj2`).
+fn local_names(factory: u32, body: &[Statement]) -> HashMap<String, BTreeSet<u32>> {
     use crate::ir::{AssignTarget, Binding, Expression, Value, Var, Visitor};
-    struct Names(HashSet<String>);
+    struct Names(HashMap<String, BTreeSet<u32>>, u32);
     impl Names {
         fn add(&mut self, v: &Var) {
-            if v.slot.is_none() && !self.0.contains(&v.name) {
-                self.0.insert(v.name.clone());
+            if v.slot.is_none() && !self.0.contains_key(&v.name) {
+                self.0.insert(v.name.clone(), BTreeSet::new());
             }
         }
     }
@@ -19,6 +20,27 @@ fn local_names(body: &[Statement]) -> HashSet<String> {
         fn visit_statement(&mut self, s: &Statement) {
             if let Statement::Let { name, .. } | Statement::Class { name, .. } = s {
                 self.add(name);
+            }
+            if let Statement::Assign {
+                target,
+                value: Expression::Value(Value::Binding(Binding::Variable(v))),
+            } = s
+            {
+                let to = match target {
+                    AssignTarget::Binding(Binding::Variable(t)) => match t.slot {
+                        Some(s) => (s.owner == self.1).then_some(s.slot),
+                        None => crate::ir::placeholder::parse(t)
+                            .filter(|p| p.variant.is_none() && p.level == 0)
+                            .map(|p| p.slot),
+                    },
+                    AssignTarget::Binding(Binding::ClosureVar { slot, level: 0, .. }) => {
+                        Some(*slot)
+                    }
+                    _ => None,
+                };
+                if let (Some(slot), None) = (to, v.slot) {
+                    self.0.entry(v.name.clone()).or_default().insert(slot);
+                }
             }
             self.walk_statement(s);
         }
@@ -35,7 +57,7 @@ fn local_names(body: &[Statement]) -> HashSet<String> {
             self.walk_assign_target(t);
         }
     }
-    let mut names = Names(HashSet::new());
+    let mut names = Names(HashMap::new(), factory);
     for s in body {
         names.visit_statement(s);
     }
@@ -71,7 +93,7 @@ impl PipelineContext {
         closure_ctx.module_locals = closure_ctx
             .module_factories
             .iter()
-            .filter_map(|f| Some((*f, local_names(all_ir.get(f)?))))
+            .filter_map(|f| Some((*f, local_names(*f, all_ir.get(f)?))))
             .collect();
         closure_ctx.allocate_slot_names();
 

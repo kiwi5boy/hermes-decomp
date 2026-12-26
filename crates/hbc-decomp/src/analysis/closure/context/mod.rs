@@ -8,7 +8,7 @@ mod merge;
 mod walk;
 
 use super::info::{ClosureInfo, ClosureSlotValue, NameSource};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ClosureContext {
@@ -178,10 +178,11 @@ pub struct ClosureContext {
     // The module factories: the names around one are the bundler's.
     #[serde(default)]
     pub module_factories: BTreeSet<u32>,
-    // Module factory -> the names its body gives variables that are not slots.
+    // Module factory -> the names its body gives variables that are not slots,
+    // with the module's slots each is stored into.
     // Only `allocate_slot_names` reads it.
     #[serde(skip)]
-    pub module_locals: BTreeMap<u32, HashSet<String>>,
+    pub module_locals: BTreeMap<u32, HashMap<String, BTreeSet<u32>>>,
     // S3.2b: block scopes a raw machine builds on its first step and parks in
     // its wrapper (`keep_raw_machines`). They live as long as the generator,
     // so they are the wrapper's (`block_function`), and their slots are its
@@ -729,13 +730,14 @@ impl ClosureContext {
                     self.module_locals
                         .get(&scope)
                         .into_iter()
-                        .flatten()
+                        .flat_map(|l| l.keys())
                         .cloned(),
                 )
                 .collect();
-            // Whatever a recovered name is numbered for, the number is not one
-            // the module's body has given a variable (`react2`, a second module
-            // named `react`, and the slot of the first one's interop).
+            // A recovered name, numbered or not, is not one the module's body
+            // has given another variable (`react2`, a second module named
+            // `react`, and the slot of the first one's interop). The variable
+            // stored into the slot holds the same value: they may share it.
             let locals = self.module_locals.get(&scope);
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
@@ -743,7 +745,13 @@ impl ClosureContext {
                 let placeholder = derived.source == NameSource::Placeholder;
                 let generated = placeholder || derived.source == NameSource::Synthesised;
                 let is_taken = |n: &String| {
+                    let of_a_local = || {
+                        locals
+                            .and_then(|l| l.get(n))
+                            .is_some_and(|to| !to.contains(&slot))
+                    };
                     visible.contains(n)
+                        || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
                         || generated && (off_chain.contains(n) || siblings.contains(n))
                 };
@@ -771,7 +779,6 @@ impl ClosureContext {
                         if !is_taken(&candidate)
                             && !siblings.contains(&candidate)
                             && (generated || !bundler.contains(&base) || !own.contains(&candidate))
-                            && (generated || !locals.is_some_and(|l| l.contains(&candidate)))
                         {
                             break candidate;
                         }
