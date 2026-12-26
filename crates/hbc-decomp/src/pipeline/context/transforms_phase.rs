@@ -254,7 +254,11 @@ impl PipelineContext {
         // values becomes a call to it, which W16g then declares once.
         let t = timing::start("B2 call surviving originals");
         if let Some(ctx) = closure_ctx.as_mut() {
-            let c = transforms::call_originals::call_surviving_originals(all_ir, ctx);
+            let c = transforms::call_originals::call_surviving_originals(
+                all_ir,
+                ctx,
+                &mut global_analysis.param_names,
+            );
             log::debug!(target: "planb", "B2: {c:?}");
         }
         t.end();
@@ -434,21 +438,26 @@ impl PipelineContext {
     }
 
     // The wrapper statements that must survive its body being replaced: the
-    // stores that hand a parameter, or the receiver, to an environment slot
-    // (an async method's `self = this`). Everything else a
+    // stores that hand a parameter, the receiver or `arguments` to an
+    // environment slot (an async method's `self = this`). Everything else a
     // wrapper does is bookkeeping (zeroing the status and label slots) or the
     // return of the generator object itself, both of which the replacement
     // supersedes.
     fn parameter_captures(body: &[Statement]) -> Vec<Statement> {
         use crate::ir::{AssignTarget, Expression, Value};
+        let from_caller = |e: &Expression| match e {
+            Expression::Value(Value::Parameter(_) | Value::This | Value::Arguments) => true,
+            Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => v == "arguments",
+            _ => false,
+        };
         body.iter()
             .filter(|stmt| {
                 matches!(
                     stmt,
                     Statement::Assign {
                         target: AssignTarget::Binding(_),
-                        value: Expression::Value(Value::Parameter(_) | Value::This),
-                    }
+                        value,
+                    } if from_caller(value)
                 )
             })
             .cloned()

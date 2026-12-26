@@ -470,6 +470,20 @@ impl ClosureContext {
                     }
                     _ => self.block_at_level(parent, level),
                 };
+            } else if let Some(&(_, Some(site))) = self
+                .shared_creations
+                .get(&child)
+                .and_then(|c| c.get(&parent))
+                .filter(|scopes| !scopes.contains(&(parent, None)))
+                .and_then(BTreeSet::first)
+            {
+                // `creation_scopes` keeps one creator: of a shared function,
+                // another one's block is in `shared_creations`. The function
+                // around it is a scope too high (jQuery's `resolve`, made on
+                // four blocks of `then` and again by the closure it returns).
+                if self.site_levels.contains_key(&(parent, site)) {
+                    scope = self.block_scope_at(parent, site);
+                }
             }
         }
         self.creators_seen

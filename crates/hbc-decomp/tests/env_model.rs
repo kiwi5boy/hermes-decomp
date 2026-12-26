@@ -30,8 +30,8 @@ const KNOWN: &[(&str, u32, &str)] = &[
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
-    ("inlined_mutual_pair", 98, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
-    ("inlined_mutual_pair", 99, "env: functions creating each other: their capture of `outer`'s `t` is unplaced (`closure_unknown_0`) and the shared `go` reads a `let` declared after the first call"),
+    ("inlined_mutual_pair", 98, "env: functions creating each other: one helper is called by every copy, but their capture of `outer`'s `t` is unplaced (`closure_unknown_0`)"),
+    ("inlined_mutual_pair", 99, "env: functions creating each other: one helper is called by every copy, but their capture of `outer`'s `t` is unplaced (`closure_unknown_0`)"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
 ];
@@ -222,5 +222,21 @@ fn tspattern_optional_is_one_factory_per_function() {
             factories, 2,
             "v{v}: {factories} of the two `optional`s are in a factory"
         );
+    }
+}
+
+// Plan B's exit on ts-pattern (INLINED_HELPERS_PLAN.md B3): the matchers call one
+// `chainable`. One copy of the 13 stays: its argument reads a property that a
+// call in between could change.
+#[test]
+fn tspattern_matchers_call_one_chainable() {
+    for v in [98, 99] {
+        let hbc = fixture_dir().join(format!("inlined_family_tspattern.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for tag in ["any", "unknown", "string", "number", "bool"] {
+            let call = format!("and_helper({{ tag: \"{tag}\" }})");
+            assert!(js.contains(&call), "v{v}: no `{call}`");
+        }
+        assert_eq!(js.matches("and_helper(").count(), 12, "v{v}");
     }
 }

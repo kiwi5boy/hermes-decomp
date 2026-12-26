@@ -30,6 +30,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 // (`0x4000_0000`) and the block-scope ids at the top of the range.
 pub const FIRST_FACTORY_ID: u32 = 0x3000_0000;
 
+pub fn is_factory(id: u32) -> bool {
+    (FIRST_FACTORY_ID..super::call_originals::FIRST_HELPER_ID).contains(&id)
+}
+
 // The scope a creation site of `f` in `g` creates it on.
 fn site_scope(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
     let scopes = ctx.shared_creations.get(&f)?.get(&g)?;

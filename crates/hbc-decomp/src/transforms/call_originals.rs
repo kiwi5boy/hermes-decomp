@@ -32,6 +32,12 @@ use crate::ir::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+mod branches;
+mod joined;
+mod made;
+mod one_use;
+pub use made::FIRST_HELPER_ID;
+
 #[derive(Debug, Default)]
 pub struct CallCensus {
     // Helpers with an original whose own slice qualifies, and their copies.
@@ -39,10 +45,17 @@ pub struct CallCensus {
     pub copies: usize,
     // Copies replaced by a call.
     pub replaced: usize,
+    // Helpers whose original returns from its branches.
+    pub one_exit: usize,
     // Statements the replaced copies took, the calls not counted.
     pub statements_removed: usize,
     // Originals refused, and copies left, by reason.
     pub originals_refused: BTreeMap<&'static str, usize>,
+    // Helpers built from their copies (B3a), the copies that call them, and
+    // the helpers refused, by reason.
+    pub made: usize,
+    pub made_called: usize,
+    pub made_refused: BTreeMap<&'static str, usize>,
     pub left: BTreeMap<&'static str, usize>,
 }
 
@@ -149,7 +162,12 @@ impl MutVisitor for Rename {
                 self.var(v);
                 return;
             }
-            Expression::Function { env, .. } => *env = None,
+            // One id is one function, whatever a pass named it for the
+            // property it is stored under.
+            Expression::Function { env, name, .. } => {
+                *env = None;
+                *name = None;
+            }
             _ => {}
         }
         self.walk_expression(e);
@@ -199,6 +217,8 @@ enum Want<'a> {
     // A copy of an original returning a value: the expression of the copy's
     // last statement that is the original's (renamed alike).
     Match(&'a str),
+    // A copy's creation of the closure and nothing around it (B3c).
+    Made,
     // The original returns no value of the slice's (nothing, a constant, a
     // parameter): the last statement is compared as it is, and the call
     // takes its place as a statement.
@@ -266,8 +286,21 @@ fn replace_reads(stmts: &mut [Statement], k: &str, with: &Expression) {
 // - a local that only aliases another variable (`v = x; if (v)`, where the
 //   other copy reads `if (x)`) is read as that variable;
 // - a variable stored into a slot of the scope and not written again is
-//   read as the slot (one copy reads `arg`, another the slot it filled).
-fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
+//   read as the slot (one copy reads `arg`, another the slot it filled);
+// - a register load nothing reads (`tmp = globalThis` in a branch) is dropped;
+// - in a branch, a value stored through a local (`x = []; s = x; f(x)`) is
+//   stored and read as the slot, and a plain copy (`v = arg`) stands before the
+//   statements it does not depend on;
+// - slots filled one after another from arguments or constants are filled in
+//   the slots' order. The last statement stays last: it holds the result;
+// - `undefined` stored into a slot of the scope before anything could read or
+//   fill it is dropped: a fresh scope's slots hold it already.
+fn canon(
+    out: &mut Vec<Statement>,
+    fills: &mut [(usize, Var, Expression)],
+    owner: u32,
+    fns: &BTreeSet<u32>,
+) {
     let writes_after = |out: &[Statement], from: usize, k: &str| {
         out[from..].iter().any(|s| writes_of(s).contains(k))
     };
@@ -311,6 +344,170 @@ fn canon(out: &mut Vec<Statement>, fills: &mut [(usize, Var, Expression)]) {
         let read = Expression::Value(Value::Binding(Binding::Variable(slot.clone())));
         replace_reads(&mut out[pos + 1..], &kx, &read);
     }
+    let read: HashSet<String> = out.iter().flat_map(reads_of).collect();
+    for s in out.iter_mut() {
+        map_nested_bodies_mut(s, |l| {
+            let mut l = drop_unread_loads(l, &read);
+            settle_branch(&mut l);
+            l
+        });
+    }
+    branches::settle(out);
+    drop_first_undefined(out, owner, fns);
+    order_fills(out);
+}
+
+fn drop_first_undefined(out: &mut Vec<Statement>, owner: u32, fns: &BTreeSet<u32>) {
+    let any = Creations::any(fns);
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut i = 0;
+    while i + 1 < out.len() {
+        let s = &out[i];
+        if has_effect(s) || creates_on(s, &any) || !matches!(s, Statement::Assign { .. }) {
+            break;
+        }
+        let unset = match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value: Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
+            } => v.slot.is_some_and(|r| r.owner == owner) && !seen.contains(&key(v)),
+            _ => false,
+        };
+        if unset {
+            out.remove(i);
+            continue;
+        }
+        seen.extend(reads_of(s));
+        seen.extend(writes_of(s));
+        i += 1;
+    }
+}
+
+fn order_fills(out: &mut [Statement]) {
+    let slot = |s: &Statement| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        } => {
+            let still = match value {
+                Expression::Value(Value::Constant(_)) => true,
+                Expression::Value(Value::Binding(Binding::Variable(x))) => {
+                    x.name.starts_with("@arg")
+                }
+                _ => false,
+            };
+            v.slot.filter(|_| still).map(|r| (r.owner, r.slot))
+        }
+        _ => None,
+    };
+    let n = out.len().saturating_sub(1);
+    for run in out[..n].chunk_by_mut(|a, b| slot(a).is_some() && slot(b).is_some()) {
+        let mut seen = HashSet::new();
+        if run.iter().all(|s| seen.insert(slot(s))) {
+            run.sort_by_key(slot);
+        }
+    }
+}
+
+fn settle_branch(list: &mut Vec<Statement>) {
+    for s in list.iter_mut() {
+        map_nested_bodies_mut(s, |mut l| {
+            settle_branch(&mut l);
+            l
+        });
+    }
+    let mut i = 0;
+    while i + 1 < list.len() {
+        let through = match (&list[i], &list[i + 1]) {
+            (
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(x)),
+                    value,
+                },
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(s)),
+                    value: Expression::Value(Value::Binding(Binding::Variable(y))),
+                },
+            ) if x.slot.is_none() && s.slot.is_some() && key(x) == key(y) => {
+                Some((key(x), s.clone(), value.clone()))
+            }
+            _ => None,
+        };
+        if let Some((x, s, value)) = through {
+            let written = |k: &str| list[i + 2..].iter().any(|t| writes_of(t).contains(k));
+            if !written(&x) && !written(&key(&s)) {
+                let read = Expression::Value(Value::Binding(Binding::Variable(s.clone())));
+                list[i] = Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(s)),
+                    value,
+                };
+                list.remove(i + 1);
+                replace_reads(&mut list[i + 1..], &x, &read);
+                continue;
+            }
+        }
+        i += 1;
+    }
+    let plain = |s: &Statement| {
+        matches!(s, Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value: Expression::Value(Value::Binding(_) | Value::Parameter(_) | Value::Constant(_)),
+        } if v.slot.is_none())
+    };
+    for i in 1..list.len() {
+        if !plain(&list[i]) {
+            continue;
+        }
+        let (w, r) = (writes_of(&list[i]), reads_of(&list[i]));
+        let mut j = i;
+        while j > 0 {
+            let above = &list[j - 1];
+            let pure_local = matches!(
+                above,
+                Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    ..
+                }
+            ) && !has_effect(above);
+            let (aw, ar) = (writes_of(above), reads_of(above));
+            if plain(above)
+                || !pure_local
+                || aw.iter().any(|k| w.contains(k) || r.contains(k))
+                || ar.iter().any(|k| w.contains(k))
+            {
+                break;
+            }
+            list.swap(j, j - 1);
+            j -= 1;
+        }
+    }
+}
+
+// Inside branches only: a statement of the slice's own list has a place the
+// form counts by.
+fn drop_unread_loads(mut list: Vec<Statement>, read: &HashSet<String>) -> Vec<Statement> {
+    list.retain(|s| {
+        let (Statement::Let { name: v, value, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            value,
+        }) = s
+        else {
+            return true;
+        };
+        let load = match value {
+            Expression::Value(v) => !matches!(v, Value::This | Value::Arguments),
+            Expression::Member { object, .. } => {
+                matches!(&**object, Expression::Value(Value::Global))
+            }
+            _ => false,
+        };
+        v.slot.is_some() || !load || read.contains(&key(v))
+    });
+    for s in list.iter_mut() {
+        map_nested_bodies_mut(s, |l| drop_unread_loads(l, read));
+    }
+    list
 }
 
 // The original's reads of its own parameters, as inputs a copy reads its
@@ -329,16 +526,131 @@ impl MutVisitor for Params {
     }
 }
 
-// `literal`: slots whose fills are part of the body, compared as they are,
-// not arguments. `params`: the original's own slice, whose parameter reads
-// are inputs.
 fn form(
     slice: &Slice<'_>,
     owner: u32,
+    on: &Creations<'_>,
     want: Want<'_>,
     literal: &BTreeSet<u32>,
     params: bool,
     unread_result: bool,
+) -> Result<Form, &'static str> {
+    form_as(
+        slice,
+        owner,
+        on,
+        want,
+        literal,
+        params,
+        unread_result,
+        false,
+    )
+}
+
+// The form with a constant argument read back as its slot: hermesc folds
+// `{ n: n }` to `{ n: 0 }` where it inlined `node(0)`, and the copy for
+// `node(m)` keeps the read. None when no fill is such a constant.
+fn form_unfolded(
+    slice: &Slice<'_>,
+    owner: u32,
+    on: &Creations<'_>,
+    want: Want<'_>,
+    literal: &BTreeSet<u32>,
+) -> Option<Form> {
+    let constant = slice.stmts.iter().any(|s| {
+        slot_of(s, owner).is_some_and(|k| !literal.contains(&k))
+            && matches!(s, Statement::Assign { value, .. } if foldable(value).is_some())
+    });
+    constant
+        .then(|| form_as(slice, owner, on, want, literal, true, false, true).ok())
+        .flatten()
+}
+
+// Whether `feeder` sets a local, `fill` stores just that local, and nothing
+// after the feeder writes the local, nor after the fill its slot.
+fn filled_by_local(
+    feeder: &Statement,
+    fill: &Statement,
+    after: &[usize],
+    stmts: &[Statement],
+) -> bool {
+    let (
+        Statement::Let { name: x, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(x)),
+            ..
+        },
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(slot)),
+            value: Expression::Value(Value::Binding(Binding::Variable(y))),
+        },
+    ) = (feeder, fill)
+    else {
+        return false;
+    };
+    let writes = |k: &str| {
+        after
+            .iter()
+            .filter(|&&j| writes_of(&stmts[j]).contains(k))
+            .count()
+    };
+    x.slot.is_none() && key(x) == key(y) && writes(&key(x)) == 0 && writes(&key(slot)) == 1
+}
+
+// A constant worth telling apart: `undefined`, `null` and booleans are
+// everywhere, and say nothing about where they came from.
+fn foldable(e: &Expression) -> Option<&crate::ir::Constant> {
+    use crate::ir::Constant;
+    match e {
+        Expression::Value(Value::Constant(
+            c @ (Constant::Number(_) | Constant::Integer(_) | Constant::String(_)),
+        )) => Some(c),
+        _ => None,
+    }
+}
+
+// Reads the constants the fills store as their slots, after each fill.
+fn unfold(out: &mut [Statement], fills: &[(usize, Var, Expression)]) {
+    struct C<'a>(&'a Expression, &'a Expression);
+    impl MutVisitor for C<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if e == self.0 {
+                *e = self.1.clone();
+                return;
+            }
+            if matches!(e, Expression::Function { .. }) {
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    for (pos, slot, x) in fills {
+        let one = fills.iter().filter(|(.., y)| y == x).count() == 1;
+        let k = key(slot);
+        if foldable(x).is_none() || !one || out[pos + 1..].iter().any(|s| writes_of(s).contains(&k))
+        {
+            continue;
+        }
+        let read = Expression::Value(Value::Binding(Binding::Variable(slot.clone())));
+        for s in &mut out[pos + 1..] {
+            C(x, &read).visit_statement(s);
+        }
+    }
+}
+
+// `literal`: slots whose fills are part of the body, compared as they are,
+// not arguments. `params`: the original's own slice, whose parameter reads
+// are inputs.
+#[allow(clippy::too_many_arguments)]
+fn form_as(
+    slice: &Slice<'_>,
+    owner: u32,
+    on: &Creations<'_>,
+    want: Want<'_>,
+    literal: &BTreeSet<u32>,
+    params: bool,
+    unread_result: bool,
+    unfolded: bool,
 ) -> Result<Form, &'static str> {
     if slice.caller_frame {
         return Err("reads this, arguments or new.target");
@@ -359,11 +671,23 @@ fn form(
             .copied()
             .filter(|&j| reads_of(&slice.stmts[j]).iter().any(|r| w.contains(r)))
             .collect();
+        // `map = new Map(); s1 = map; … map.get(x)`: the body reads the slot
+        // the local fills first (`canon`), so the local is the caller's too.
+        let fills_first = readers.first().is_some_and(|&j| {
+            slot_of(&slice.stmts[j], owner).is_some_and(|k| !literal.contains(&k))
+                && filled_by_local(
+                    &slice.stmts[i],
+                    &slice.stmts[j],
+                    &kept[n + 1..],
+                    slice.stmts,
+                )
+        });
         if !readers.is_empty()
-            && readers.iter().all(|j| {
-                left_out.contains(j)
-                    || slot_of(&slice.stmts[*j], owner).is_some_and(|k| !literal.contains(&k))
-            })
+            && (fills_first
+                || readers.iter().all(|j| {
+                    left_out.contains(j)
+                        || slot_of(&slice.stmts[*j], owner).is_some_and(|k| !literal.contains(&k))
+                }))
         {
             left_out.insert(i);
         }
@@ -444,7 +768,10 @@ fn form(
             }
         }
     }
-    canon(&mut out, &mut fill_at);
+    if unfolded {
+        unfold(&mut out, &fill_at);
+    }
+    canon(&mut out, &mut fill_at, owner, on.fns);
     let written: HashSet<String> = out
         .iter()
         .flat_map(writes_of)
@@ -485,14 +812,27 @@ fn form(
             }
             out[n - 1] = st;
         }
-        Want::Match(want_shape) => {
+        Want::Match(_) | Want::Made => {
+            let want_shape = match want {
+                Want::Match(s) => Some(s),
+                _ => None,
+            };
             for st in out[..n - 1].iter_mut() {
                 r.visit_statement(st);
             }
             let lastst = out[n - 1].clone();
             let mut found = None;
             let mut k = 0;
+            // One statement can create the closures for two copies
+            // (`then.call(p, resolve(a), resolve(b))`): this copy's is the one
+            // on its own scope.
+            let any = Creations::any(on.fns);
             while let Some(e) = expr_at(&lastst, k) {
+                let as_stmt = Statement::Expr(e.clone());
+                if creates_on(&as_stmt, &any) && !creates_on(&as_stmt, on) {
+                    k += 1;
+                    continue;
+                }
                 let mut probe = Rename {
                     owner,
                     written: r.written.clone(),
@@ -502,7 +842,15 @@ fn form(
                 let mut st = result_of(e);
                 probe.visit_statement(&mut st);
                 if let Statement::Assign { value, .. } = &st {
-                    if serde_json::to_string(value).unwrap_or_default() == want_shape {
+                    let shape = serde_json::to_string(value).unwrap_or_default();
+                    let is_it = match want_shape {
+                        Some(want) => shape == want,
+                        None => {
+                            matches!(value, Expression::Function { id, .. } if on.fns.contains(&id.0))
+                        }
+                    };
+                    if is_it {
+                        result_shape = Some(shape);
                         found = Some((k, st, probe));
                         break;
                     }
@@ -510,6 +858,19 @@ fn form(
                 k += 1;
             }
             let (k, st, probe) = found.ok_or("the original's result is not in the copy")?;
+            // The rest of the statement stays: `{ go: R, val: F }` with only
+            // `R` from the call leaves `F` on a scope that is gone.
+            let mut rest = lastst.clone();
+            if swap_at(
+                &mut rest,
+                k,
+                Expression::constant(crate::ir::Constant::Undefined),
+            )
+            .is_some()
+                && creates_on(&rest, on)
+            {
+                return Err("a closure on the copy's scope stays outside the result");
+            }
             result_at = k;
             r = probe;
             out[n - 1] = st;
@@ -528,6 +889,17 @@ fn form(
         result_at,
         result_shape,
     })
+}
+
+// How a form writes the fill of slot `k` from an argument.
+fn fill_line(k: u32) -> String {
+    let st = Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(Var::from(format!("s{k}").as_str()))),
+        value: Expression::Value(Value::Binding(Binding::Variable(Var::from(
+            format!("@arg{k}").as_str(),
+        )))),
+    };
+    serde_json::to_string(&st).unwrap_or_default()
 }
 
 // What a parameter of the original is fed by in its own slice.
@@ -704,7 +1076,8 @@ fn original_for(
     } else {
         BTreeSet::new()
     };
-    let first = form(&slice, owner, want, &twice, true, false)?;
+    let on = &Creations::any(fns);
+    let first = form(&slice, owner, on, want, &twice, true, false)?;
     // The parameter copies before the stretch: local -> parameter.
     let mut param_local: HashMap<String, u32> = HashMap::new();
     for s in body {
@@ -764,7 +1137,7 @@ fn original_for(
         .map(|(k, _)| *k)
         .chain(twice.iter().copied())
         .collect();
-    let f = form(&slice, owner, want, &literal, true, false)?;
+    let f = form(&slice, owner, on, want, &literal, true, false)?;
     if whole
         && slice
             .stmts
@@ -870,6 +1243,11 @@ fn call_guard_var(s: &Statement) -> Option<&Var> {
         }
     }
     find(condition)
+}
+
+fn is_inlined_call_guard(s: &Statement) -> bool {
+    call_guard_var(s).is_some()
+        && serde_json::to_string(s).is_ok_and(|t| t.contains("\"Trying to call a non-function\""))
 }
 
 const NO_GUARD: &str = "no call guard on the original's variable";
@@ -997,7 +1375,7 @@ fn reads_scope(e: &Expression, owner: u32) -> bool {
 // before it other than slot fills (the original's body runs after its
 // arguments), and the arguments are computed in parameter order (the call
 // evaluates them so, and one that runs code could change what another
-// reads).
+// reads; `None` for one no other code can change).
 fn running_args_hold(
     slice: &Slice<'_>,
     f: &Form,
@@ -1033,11 +1411,24 @@ fn running_args_hold(
                 && writes_of(&slice.stmts[j])
                     .iter()
                     .all(|w| !reads_of(&slice.stmts[at]).contains(w));
-            if between && !removed.contains(&j) && !harmless {
+            // hermesc's guard before the inlined call: the source computes
+            // the arguments first, then finds out whether it can call.
+            let guard = is_inlined_call_guard(&slice.stmts[j]);
+            if between && !removed.contains(&j) && !harmless && !guard {
                 log::trace!(target: "planb", "B2 running argument computed at {at} would move past {j}: {}", slice.stmts[j]);
                 return Err("an argument that runs code would move past a statement");
             }
-            if j < at && removed.contains(&j) && !fills.contains(&j) {
+            // The body's own `items = undefined`: the code cannot see it.
+            let constant = matches!(
+                &slice.stmts[j],
+                Statement::Assign {
+                    target: AssignTarget::Binding(_),
+                    value: Expression::Value(Value::Constant(_)),
+                }
+            ) && writes_of(&slice.stmts[j])
+                .iter()
+                .all(|w| !reads_of(&slice.stmts[at]).contains(w));
+            if j < at && removed.contains(&j) && !fills.contains(&j) && !constant {
                 return Err("an argument that runs code would move past the body");
             }
         }
@@ -1069,6 +1460,7 @@ struct Edit {
 fn built_after(
     slice: &Slice<'_>,
     owner: u32,
+    on: &Creations<'_>,
     want: Want<'_>,
     orig: &Original,
     f: &Form,
@@ -1107,7 +1499,7 @@ fn built_after(
             whole: slice.whole,
         };
         for drop_result in [false, unread] {
-            if let Ok(g) = form(&trial, owner, want, &orig.literal, true, drop_result) {
+            if let Ok(g) = form(&trial, owner, on, want, &orig.literal, true, drop_result) {
                 if g.shape == orig.form.shape {
                     return Some((g, candidates[..=n].to_vec(), read));
                 }
@@ -1357,9 +1749,15 @@ fn plan_copy_in(
         ),
         None => None,
     };
-    let mut f = form(&slice, owner, want, &orig.literal, true, false)?;
+    let mut f = match form(&slice, owner, on, want, &orig.literal, true, false) {
+        Ok(f) if f.shape == orig.form.shape => f,
+        other => match form_unfolded(&slice, owner, on, want, &orig.literal) {
+            Some(g) if g.shape == orig.form.shape => g,
+            _ => other?,
+        },
+    };
     if unread && f.shape != orig.form.shape {
-        if let Ok(g) = form(&slice, owner, want, &orig.literal, true, true) {
+        if let Ok(g) = form(&slice, owner, on, want, &orig.literal, true, true) {
             if g.shape == orig.form.shape {
                 f = g;
             }
@@ -1367,8 +1765,23 @@ fn plan_copy_in(
     }
     let mut built: Vec<usize> = Vec::new();
     let mut localized: BTreeMap<u32, Var> = BTreeMap::new();
-    if f.shape != orig.form.shape {
-        match built_after(&slice, owner, want, orig, &f, unread) {
+    // A call that left an argument out: the slot is never filled, by the
+    // bytecode's stores, and the argument is `undefined`.
+    let absent: BTreeSet<u32> = orig
+        .form
+        .fills
+        .keys()
+        .filter(|k| !f.fills.contains_key(k))
+        .copied()
+        .collect();
+    let left_out =
+        !absent.is_empty() && on.stored.as_ref().is_some_and(|s| absent.is_disjoint(s)) && {
+            let gone: HashSet<String> = absent.iter().map(|&k| fill_line(k)).collect();
+            let rest = orig.form.shape.iter().filter(|l| !gone.contains(*l));
+            rest.eq(f.shape.iter())
+        };
+    if f.shape != orig.form.shape && !left_out {
+        match built_after(&slice, owner, on, want, orig, &f, unread) {
             Some((g, run, read)) => {
                 for k in read {
                     let i = f.fill_index[&k];
@@ -1432,6 +1845,9 @@ fn plan_copy_in(
                 Feed::Slot(k) if localized.contains_key(k) => {
                     Expression::Value(Value::Binding(Binding::Variable(localized[k].clone())))
                 }
+                Feed::Slot(k) if left_out && absent.contains(k) => {
+                    Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+                }
                 Feed::Slot(k) => f.fills.get(k).cloned().ok_or("a slot is not filled")?,
                 Feed::Input(j) => {
                     let v = &f.inputs.get(*j).ok_or("an input is missing")?.1;
@@ -1464,7 +1880,14 @@ fn plan_copy_in(
         if reads_scope(&arg, owner) {
             return Err("an argument reads the copy's scope");
         }
-        computed.push((at, !is_quiet(&arg)));
+        // A parameter, a constant or a register no code but this function's
+        // can change: where it is read does not matter to the others.
+        let still = match &arg {
+            Expression::Value(Value::Parameter(_) | Value::Constant(_)) => true,
+            Expression::Value(Value::Binding(Binding::Variable(v))) => v.slot.is_none(),
+            _ => false,
+        };
+        computed.push((at.filter(|_| !still), !is_quiet(&arg)));
         args.push(arg);
     }
     if let Some(g) = guard_at {
@@ -1719,11 +2142,12 @@ fn apply(list: &mut Vec<Statement>, edit: &mut Option<Edit>) {
 pub fn call_surviving_originals(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
 ) -> CallCensus {
     let mut out = CallCensus::default();
     let mut sites: BTreeMap<(u32, u32), BTreeSet<u32>> = BTreeMap::new();
     for (&f, creators) in &ctx.shared_creations {
-        if creators.values().map(BTreeSet::len).sum::<usize>() < 2 || creators.contains_key(&f) {
+        if creators.values().map(BTreeSet::len).sum::<usize>() < 2 {
             continue;
         }
         for (&g, scopes) in creators {
@@ -1745,6 +2169,15 @@ pub fn call_surviving_originals(
     helpers.retain(|_, s| s.len() >= 2);
     let made = creations(all_ir);
     let mut slot_counts: Option<HashMap<String, usize>> = None;
+    let mut next = made::FIRST_HELPER_ID;
+    let mut helper_names: HashSet<String> = HashSet::new();
+    let mut renamed: HashMap<String, u32> = HashMap::new();
+    let factories: HashMap<String, u32> = ctx
+        .function_names
+        .range(super::creation_factory::FIRST_FACTORY_ID..made::FIRST_HELPER_ID)
+        .map(|(&id, n)| (n.clone(), id))
+        .collect();
+    let mut users = scope_users(all_ir);
     let name = |ctx: &ClosureContext, f: u32| {
         format!(
             "F{f} {}",
@@ -1797,99 +2230,507 @@ pub fn call_surviving_originals(
                 }
             }
         }
-        let Some(orig) = orig else {
-            if let Some(why) = why_not {
-                *out.originals_refused.entry(why).or_default() += 1;
+        let scopes = |g: u32| scopes_in.get(&(g, fns.clone())).copied().unwrap_or(1);
+        if let Some(orig) = orig {
+            out.helpers += 1;
+            let done = call_copies(
+                all_ir,
+                ctx,
+                &orig,
+                fns,
+                sites,
+                &scopes,
+                &mut slot_counts,
+                &users,
+                &mut out,
+            );
+            settle(all_ir, ctx, &orig, fns, &done);
+            // The closures read the original's scope from here on.
+            let family = family_of(all_ir, fns);
+            users.entry(orig.owner).or_default().extend(family);
+            // A named original with no copy behind its guard is no helper.
+            if orig.named.is_some() && sites.len() - 1 == done.unguarded {
+                out.helpers -= 1;
+            } else {
+                log::debug!(
+                    target: "planb",
+                    "B2   [{}]: original {}, {} of {} copies called",
+                    fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                    name(ctx, orig.id),
+                    done.replaced,
+                    sites.len() - 1 - done.unguarded
+                );
             }
-            continue;
-        };
-        out.helpers += 1;
-        let mut replaced = 0;
-        // A named original's copies are those behind its guard; the rest
-        // are no copies of it (they are not counted).
-        let mut unguarded = 0;
-        let mut gone: BTreeSet<u32> = BTreeSet::new();
-        for &(g, owner) in sites {
-            if g == orig.id {
+            if done.replaced > 0 {
                 continue;
             }
-            out.copies += 1;
-            let edit = {
-                let Some(body) = all_ir.get(&g) else {
-                    *out.left.entry("the creator has no body").or_default() += 1;
-                    continue;
-                };
-                let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in[&(g, fns.clone())]);
-                let counts = &mut slot_counts;
-                let ir = &*all_ir;
-                plan_copy(body, &on, owner, &orig, &mut |k| {
-                    counts
-                        .get_or_insert_with(|| slot_store_counts(ir))
-                        .get(k)
-                        .copied()
-                        .unwrap_or(0)
-                })
-            };
-            match edit {
-                Ok(e) => {
-                    let removed = e.taken;
-                    let mut e = Some(e);
-                    let saved = all_ir[&g].clone();
-                    apply(all_ir.get_mut(&g).unwrap(), &mut e);
-                    if e.is_some() {
-                        *out.left
-                            .entry("the stretch was not found again")
-                            .or_default() += 1;
-                        continue;
-                    }
-                    // Nothing else in the creator may still use the copy's
-                    // scope: the call does not build it.
-                    if all_ir[&g].iter().any(|s| reads_scope_stmt(s, owner)) {
-                        all_ir.insert(g, saved);
-                        *out.left
-                            .entry("the creator uses the copy's scope elsewhere")
-                            .or_default() += 1;
-                        continue;
-                    }
-                    out.statements_removed += removed;
-                    forget_site(ctx, fns, g, owner);
-                    gone.insert(owner);
-                    out.replaced += 1;
-                    replaced += 1;
-                }
-                Err(NO_GUARD) if orig.named.is_some() => {
-                    out.copies -= 1;
-                    unguarded += 1;
-                }
-                Err(why) => {
-                    log::trace!(target: "planb", "B2 {} in F{g}: {why}", name(ctx, orig.id));
-                    *out.left.entry(why).or_default() += 1;
-                }
-            }
+        } else if let Some(why) = why_not {
+            *out.originals_refused.entry(why).or_default() += 1;
         }
-        if !gone.is_empty() && restamp(all_ir, fns, &gone, orig.id, orig.owner) {
-            // The closures now read the original's scope as theirs: it is
-            // their place in the tree, as the slots their writes reach.
-            let place = ctx.scope_ref(orig.owner);
-            for &f in fns {
-                ctx.parent_function.insert(f, orig.id);
-                ctx.shared_parents.insert(f, place);
-            }
-        }
-        // A named original with no copy behind its guard is no helper.
-        if orig.named.is_some() && sites.len() - 1 == unguarded {
-            out.helpers -= 1;
+        // An original that returns from its branches, on trial bodies.
+        if let Some((done, orig, c)) = call_one_exit(
+            all_ir,
+            ctx,
+            &made,
+            &factories,
+            fns,
+            sites,
+            &scopes,
+            &mut slot_counts,
+            &users,
+        ) {
+            settle(all_ir, ctx, &orig, fns, &done);
+            let family = family_of(all_ir, fns);
+            users.entry(orig.owner).or_default().extend(family);
+            log::debug!(
+                target: "planb",
+                "B2   [{}]: original {} by its one exit, {} of {} copies called; {:?}",
+                fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                name(ctx, orig.id),
+                done.replaced,
+                sites.len() - 1,
+                c.left
+            );
+            out.one_exit += 1;
+            out.helpers += 1;
+            out.copies += sites.len() - 1;
+            out.replaced += done.replaced;
+            out.statements_removed += c.statements_removed;
             continue;
         }
+        // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
+        // whose whole body is one inlined `chainable`).
+        let helper = next;
+        let mut folded = one_use::fold(all_ir, &factories, fns, sites);
+        one_use::fills_from_locals(all_ir, sites, &mut folded);
+        let mut joined = joined::split(all_ir, ctx, fns, sites, &scopes, &mut folded);
+        let orig = match made::from_copies(
+            all_ir,
+            ctx,
+            param_names,
+            fns,
+            sites,
+            &scopes,
+            helper,
+            &mut helper_names,
+        ) {
+            Ok(o) => o,
+            Err(why) => {
+                all_ir.extend(folded);
+                log::trace!(target: "planb", "B3   {fns:?} in {sites:?}: no helper: {why}");
+                *out.made_refused.entry(why).or_default() += 1;
+                continue;
+            }
+        };
+        next += 1;
+        let before: Vec<(u32, Vec<Statement>)> = sites
+            .iter()
+            .filter_map(|(g, _)| Some((*g, all_ir.get(g)?.clone())))
+            .collect();
+        let creations_before: Vec<_> = fns
+            .iter()
+            .filter_map(|f| Some((*f, ctx.shared_creations.get(f)?.clone())))
+            .collect();
+        let mut c = CallCensus::default();
+        let done = call_copies(
+            all_ir,
+            ctx,
+            &orig,
+            fns,
+            sites,
+            &scopes,
+            &mut slot_counts,
+            &users,
+            &mut c,
+        );
         log::debug!(
             target: "planb",
-            "B2   [{}]: original {}, {replaced} of {} copies called",
+            "B3   [{}]: made F{helper}, {} of {} copies call it; {:?}",
             fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
-            name(ctx, orig.id),
-            sites.len() - 1 - unguarded
+            done.replaced,
+            sites.len(),
+            c.left
         );
+        if done.replaced < 2 {
+            for (g, body) in before {
+                all_ir.insert(g, body);
+            }
+            all_ir.extend(folded);
+            ctx.shared_creations.extend(creations_before);
+            made::forget(all_ir, ctx, param_names, fns, helper);
+            *out.made_refused
+                .entry("fewer than two copies call it")
+                .or_default() += 1;
+            continue;
+        }
+        if let Some(v) = joined::of_helper(all_ir, helper) {
+            joined.insert(helper, (helper, v));
+        }
+        joined::restore(all_ir, &joined);
+        for (g, body) in folded {
+            let called = |&(f, owner): &(u32, u32)| f == g && done.gone.contains(&owner);
+            if sites.iter().any(called) {
+                one_use::named_in(&body, &factories, &mut renamed);
+            } else {
+                all_ir.insert(g, body);
+            }
+        }
+        settle(all_ir, ctx, &orig, fns, &done);
+        // The closures read the original's scope from here on.
+        let family = family_of(all_ir, fns);
+        users.entry(orig.owner).or_default().extend(family);
+        made::name_apart(all_ir, ctx, helper);
+        out.made += 1;
+        out.made_called += done.replaced;
+        out.statements_removed += c.statements_removed;
+    }
+    one_use::by_function(all_ir, &renamed);
+    out
+}
+
+// Calls the copies of an original that returns from its branches. A copy in
+// another copy of it (it runs itself, inlined) goes first: the outer one then
+// holds the call the original does.
+#[allow(clippy::too_many_arguments)]
+fn call_one_exit(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    made: &HashMap<u32, (usize, u32, Expression)>,
+    factories: &HashMap<String, u32>,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes: &dyn Fn(u32) -> usize,
+    slot_counts: &mut Option<HashMap<String, usize>>,
+    users: &HashMap<u32, BTreeSet<u32>>,
+) -> Option<(Done, Original, CallCensus)> {
+    for &(g, owner) in sites {
+        if scopes(g) != 1 || made.get(&g).is_none_or(|m| m.0 != 1) {
+            continue;
+        }
+        let Some(body) = all_ir.get(&g) else { continue };
+        let Some(trial) = branches::one_exit(body, owner) else {
+            continue;
+        };
+        let body = std::mem::replace(all_ir.get_mut(&g).unwrap(), trial);
+        // The variable it is stored in, once, which it may call itself by.
+        let stored =
+            bound_to(all_ir.get(&made[&g].1).map_or(&[][..], Vec::as_slice), g).filter(|k| {
+                let counts = slot_counts.get_or_insert_with(|| slot_store_counts(all_ir));
+                k.split_once('#').and_then(|(_, at)| counts.get(at)) == Some(&1)
+            });
+        let mut by_name = None;
+        let bodies: BTreeSet<u32> = sites.iter().map(|s| s.0).collect();
+        if let Some(k) = &stored {
+            let mut n = branches::ByName {
+                id: g,
+                key: k,
+                var: None,
+            };
+            for s in all_ir.get_mut(&g).into_iter().flatten() {
+                n.visit_statement(s);
+            }
+            // Only where the original does: elsewhere there is nothing to match.
+            if n.var.is_some() {
+                for h in bodies.iter().filter(|&&h| h != g) {
+                    for s in all_ir.get_mut(h).into_iter().flatten() {
+                        n.visit_statement(s);
+                    }
+                }
+            }
+            by_name = n.var;
+        }
+        let unnamed = |all_ir: &mut BTreeMap<u32, Vec<Statement>>| {
+            let Some(v) = &by_name else { return };
+            for h in &bodies {
+                for s in all_ir.get_mut(h).into_iter().flatten() {
+                    branches::ToName(v).visit_statement(s);
+                }
+            }
+        };
+        let orig = match original_for(all_ir, ctx, made, g, owner, fns, false) {
+            Ok(o) => o,
+            Err(why) => {
+                log::trace!(target: "planb", "B2 original F{g} by its one exit: {why}");
+                unnamed(all_ir);
+                all_ir.insert(g, body);
+                continue;
+            }
+        };
+        let others: Vec<(u32, u32)> = sites.iter().copied().filter(|s| s.0 != g).collect();
+        let mut folded = one_use::fold(all_ir, factories, fns, &others);
+        one_use::fills_from_locals(all_ir, &others, &mut folded);
+        let mut joined = joined::split(all_ir, ctx, fns, &others, scopes, &mut folded);
+        let mut c = CallCensus::default();
+        let mut done = Done {
+            replaced: 0,
+            unguarded: 0,
+            gone: BTreeSet::new(),
+        };
+        loop {
+            let left: Vec<(u32, u32)> = others
+                .iter()
+                .copied()
+                .filter(|s| !done.gone.contains(&s.1))
+                .collect();
+            c.left.clear();
+            let d = call_copies(
+                all_ir,
+                ctx,
+                &orig,
+                fns,
+                &left,
+                scopes,
+                slot_counts,
+                users,
+                &mut c,
+            );
+            joined::restore_gone(all_ir, &mut joined, &d.gone);
+            done.replaced += d.replaced;
+            done.gone.extend(d.gone);
+            if d.replaced == 0 {
+                break;
+            }
+        }
+        joined::restore(all_ir, &joined);
+        for (h, body) in &mut folded {
+            std::mem::swap(all_ir.get_mut(h).unwrap(), body);
+        }
+        unnamed(all_ir);
+        for (h, body) in &mut folded {
+            std::mem::swap(all_ir.get_mut(h).unwrap(), body);
+        }
+        unnamed(all_ir);
+        all_ir.insert(g, body);
+        for (h, body) in folded {
+            let called = |&(f, owner): &(u32, u32)| f == h && done.gone.contains(&owner);
+            if !others.iter().any(called) {
+                all_ir.insert(h, body);
+            }
+        }
+        if done.replaced > 0 {
+            return Some((done, orig, c));
+        }
+    }
+    None
+}
+
+// The functions that read or write each scope's slots.
+fn scope_users(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<u32, BTreeSet<u32>> {
+    struct U<'m>(u32, &'m mut HashMap<u32, BTreeSet<u32>>);
+    impl U<'_> {
+        fn var(&mut self, v: &Var) {
+            if let Some(s) = v.slot {
+                self.1.entry(s.owner).or_default().insert(self.0);
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for U<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut out = HashMap::new();
+    for (&f, body) in all_ir {
+        let mut u = U(f, &mut out);
+        for s in body {
+            u.visit_statement(s);
+        }
     }
     out
+}
+
+// What replacing an original's copies did.
+struct Done {
+    replaced: usize,
+    // A named original's copies are those behind its guard; the rest are no
+    // copies of it (they are not counted).
+    unguarded: usize,
+    // The replaced copies' scopes.
+    gone: BTreeSet<u32>,
+}
+
+// Replaces each copy that is `orig`'s body with a call to it.
+#[allow(clippy::too_many_arguments)]
+fn call_copies(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    orig: &Original,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes_in: &dyn Fn(u32) -> usize,
+    slot_counts: &mut Option<HashMap<String, usize>>,
+    users: &HashMap<u32, BTreeSet<u32>>,
+    out: &mut CallCensus,
+) -> Done {
+    let family = family_of(all_ir, fns);
+    let mut replaced = 0;
+    // A named original's copies are those behind its guard; the rest
+    // are no copies of it (they are not counted).
+    let mut unguarded = 0;
+    let mut gone: BTreeSet<u32> = BTreeSet::new();
+    for &(g, owner) in sites {
+        if g == orig.id {
+            continue;
+        }
+        out.copies += 1;
+        // hermesc inlined a call to one of the closures too (lodash's
+        // `baseLength`, `property("length")`): that function reads the copy's
+        // variables where they are, and a call would take them away.
+        if users
+            .get(&owner)
+            .is_some_and(|u| u.iter().any(|f| *f != g && !family.contains(f)))
+        {
+            *out.left
+                .entry("another function reads the copy's scope")
+                .or_default() += 1;
+            continue;
+        }
+        let edit = {
+            let Some(body) = all_ir.get(&g) else {
+                *out.left.entry("the creator has no body").or_default() += 1;
+                continue;
+            };
+            let on = Creations::of_site(ctx, g, owner, fns, body, scopes_in(g));
+            let counts = &mut *slot_counts;
+            let ir = &*all_ir;
+            plan_copy(body, &on, owner, orig, &mut |k| {
+                counts
+                    .get_or_insert_with(|| slot_store_counts(ir))
+                    .get(k)
+                    .copied()
+                    .unwrap_or(0)
+            })
+        };
+        match edit {
+            Ok(e) => {
+                let removed = e.taken;
+                let mut e = Some(e);
+                let saved = all_ir[&g].clone();
+                apply(all_ir.get_mut(&g).unwrap(), &mut e);
+                if e.is_some() {
+                    *out.left
+                        .entry("the stretch was not found again")
+                        .or_default() += 1;
+                    continue;
+                }
+                // Nothing else in the creator may still use the copy's
+                // scope: the call does not build it.
+                if all_ir[&g].iter().any(|s| reads_scope_stmt(s, owner)) {
+                    all_ir.insert(g, saved);
+                    *out.left
+                        .entry("the creator uses the copy's scope elsewhere")
+                        .or_default() += 1;
+                    continue;
+                }
+                out.statements_removed += removed;
+                forget_site(ctx, fns, g, owner);
+                gone.insert(owner);
+                out.replaced += 1;
+                replaced += 1;
+            }
+            Err(NO_GUARD) if orig.named.is_some() => {
+                out.copies -= 1;
+                unguarded += 1;
+            }
+            Err(why) => {
+                log::trace!(target: "planb", "B2 F{} in F{g}: {why}", orig.id);
+                *out.left.entry(why).or_default() += 1;
+            }
+        }
+    }
+    Done {
+        replaced,
+        unguarded,
+        gone,
+    }
+}
+
+fn settle(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    orig: &Original,
+    fns: &BTreeSet<u32>,
+    Done { gone, .. }: &Done,
+) {
+    if gone.is_empty() {
+        return;
+    }
+    let family = family_of(all_ir, fns);
+    move_scopes(ctx, &family, gone, orig.owner);
+    if restamp(all_ir, &family, gone, orig.id, orig.owner) {
+        // The closures now read the original's scope as theirs: it is
+        // their place in the tree, as the slots their writes reach.
+        let place = ctx.scope_ref(orig.owner);
+        for &f in fns {
+            ctx.parent_function.insert(f, orig.id);
+            ctx.shared_parents.insert(f, place);
+        }
+    }
+}
+
+// The closures and every function they create, down.
+fn family_of(all_ir: &BTreeMap<u32, Vec<Statement>>, fns: &BTreeSet<u32>) -> BTreeSet<u32> {
+    let mut family: BTreeSet<u32> = fns.clone();
+    let mut work: Vec<u32> = fns.iter().copied().collect();
+    while let Some(f) = work.pop() {
+        if let Some(body) = all_ir.get(&f) {
+            for c in created_by(body) {
+                if family.insert(c) {
+                    work.push(c);
+                }
+            }
+        }
+    }
+    family
+}
+
+// A function of the family can be created on the copy's scope itself, not on
+// one of the family's (hermesc inlined `stop` into the handler, and the
+// callback `stop` makes closes over the scope `stop` did): where that scope is
+// gone, the original's is its place too.
+fn move_scopes(ctx: &mut ClosureContext, family: &BTreeSet<u32>, gone: &BTreeSet<u32>, to: u32) {
+    let refs: BTreeSet<_> = gone.iter().map(|&g| ctx.scope_ref(g)).collect();
+    let here = ctx.scope_ref(to);
+    for f in family {
+        if let Some(p) = ctx.parent_function.get_mut(f).filter(|p| gone.contains(p)) {
+            *p = to;
+        }
+        for map in [&mut ctx.scope_parents, &mut ctx.shared_parents] {
+            if let Some(r) = map.get_mut(f).filter(|r| refs.contains(r)) {
+                *r = here;
+            }
+        }
+        for ups in ctx
+            .shared_uppers
+            .get_mut(f)
+            .into_iter()
+            .flat_map(BTreeMap::values_mut)
+        {
+            for r in ups.values_mut().filter(|r| refs.contains(r)) {
+                *r = here;
+            }
+        }
+    }
+    for ((f, _), r) in &mut ctx.block_parents {
+        if family.contains(f) && refs.contains(r) {
+            *r = here;
+        }
+    }
 }
 
 // The site's scope stops being a creation scope of the closures: the call
@@ -1923,7 +2764,7 @@ fn forget_site(ctx: &mut ClosureContext, fns: &BTreeSet<u32>, g: u32, owner: u32
 // original's names for its slots.
 fn restamp(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
-    fns: &BTreeSet<u32>,
+    family: &BTreeSet<u32>,
     gone: &BTreeSet<u32>,
     orig: u32,
     owner: u32,
@@ -1955,18 +2796,6 @@ fn restamp(
         let mut n = N(owner, &mut names);
         for s in body {
             n.visit_statement(s);
-        }
-    }
-    // The family: the closures and every function they create, down.
-    let mut family: BTreeSet<u32> = fns.clone();
-    let mut work: Vec<u32> = fns.iter().copied().collect();
-    while let Some(f) = work.pop() {
-        if let Some(body) = all_ir.get(&f) {
-            for c in created_by(body) {
-                if family.insert(c) {
-                    work.push(c);
-                }
-            }
         }
     }
     struct R<'a> {
@@ -2016,7 +2845,7 @@ fn restamp(
         hit: false,
     };
     for f in family {
-        if let Some(body) = all_ir.get_mut(&f) {
+        if let Some(body) = all_ir.get_mut(f) {
             r.visit_statement_list(body);
         }
     }
@@ -2590,6 +3419,71 @@ mod tests {
             original_for(&all_ir, &ctx, &made, 1, 1, &BTreeSet::from([9]), false).err(),
             Some("created more than once, or in a loop")
         );
+    }
+
+    // The helper's slot 0 has the name of its closure's own slot 0, which the
+    // closure inside that one reads it past.
+    #[test]
+    fn a_built_helpers_slot_is_named_apart_from_its_closures_slots() {
+        let var = |owner: u32, name: &str| {
+            let mut v = slot(owner, 0);
+            v.name = name.into();
+            v
+        };
+        let value = |v: Var| Expression::Value(Value::Binding(Binding::Variable(v)));
+        let program = |helpers: &str| {
+            BTreeMap::from([
+                (
+                    100,
+                    vec![
+                        assign(var(100, helpers), param(0)),
+                        Statement::Return(Some(create(5, 0))),
+                    ],
+                ),
+                (
+                    5,
+                    vec![
+                        assign(var(5, "closure_0"), param(0)),
+                        Statement::Return(Some(create(6, 0))),
+                    ],
+                ),
+                (
+                    6,
+                    vec![Statement::Return(Some(call(
+                        value(var(100, helpers)),
+                        vec![value(var(5, "closure_0"))],
+                    )))],
+                ),
+            ])
+        };
+        let mut all_ir = program("closure_0");
+        let mut ctx = ClosureContext::default();
+        ctx.function_closures.insert(100, Default::default());
+        made::name_apart(&mut all_ir, &mut ctx, 100);
+        assert_eq!(all_ir, program("closure_0$2"));
+        assert_eq!(ctx.function_closures[&100].names[&0], "closure_0$2");
+    }
+
+    // `obj.pause = function pause() {…}`: a pass named the closure for the
+    // property, and the original returns it without a name.
+    #[test]
+    fn a_closure_named_for_its_property_is_the_same_closure() {
+        let mut named = create(9, 0);
+        if let Expression::Function { name, .. } = &mut named {
+            *name = Some("pause".into());
+        }
+        let all_ir = program(vec![
+            assign(slot(50, 0), int(3)),
+            assign(slot(50, 1), int(4)),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: read("obj"),
+                    property: "pause".into(),
+                },
+                value: named,
+            },
+        ]);
+        assert!(plan(&all_ir).is_ok());
     }
 
     // The closure was stamped against a copy that is gone: it reads the

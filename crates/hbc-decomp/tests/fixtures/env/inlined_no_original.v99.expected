@@ -1,0 +1,3 @@
+starts x&ends yy ends yy|starts x p&q sel:q k:p 1 -2
+yes
+m1|none false z:starts x
