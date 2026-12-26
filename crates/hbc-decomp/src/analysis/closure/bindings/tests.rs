@@ -80,6 +80,10 @@ impl Default for Case<'_> {
 
 // The rows of function 7 printed on its own, as (name, kind).
 fn rows(c: Case) -> Vec<(String, String)> {
+    findings(c).rows.into_keys().collect()
+}
+
+fn findings(c: Case) -> Findings {
     let own = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let ctx = c.ctx;
     let bodies: Bodies = [(INNER, (own(c.inner.0), c.inner.2))].into();
@@ -107,7 +111,7 @@ fn rows(c: Case) -> Vec<(String, String)> {
         module: None,
         merged: Vec::new(),
     };
-    check_root(&program, &root).rows.into_keys().collect()
+    check_root(&program, &root)
 }
 
 fn row(name: &str, kind: &str) -> Vec<(String, String)> {
@@ -139,6 +143,33 @@ fn a_function_expressions_own_name_hides_a_capture() {
         ..case("function onPress() {}")
     };
     assert!(rows(unnamed).is_empty());
+}
+
+// The variable behind a bad reference is the same whatever it prints as: hidden
+// by a function's own name, under another name, or declared by nothing.
+#[test]
+fn a_bad_reference_keeps_its_variable_under_any_name() {
+    let vars = |name: &str, declared: bool| {
+        let v = slot(name, 3);
+        let mut body = vec![declare(&reg("props", 1), function(Some(name)))];
+        if declared {
+            body.insert(0, declare(&v, num(1)));
+        }
+        let text = format!("function {}() {{}}", if declared { name } else { "f" });
+        let found = findings(Case {
+            body,
+            inner: (&[], &text, vec![call(&v)]),
+            ..Case::default()
+        });
+        found.vars.into_iter().collect::<Vec<_>>()
+    };
+    let one = |name: &str, how: &str| {
+        let key = (name.to_string(), how.to_string(), "slot F7:3".to_string());
+        vec![(key, 1)]
+    };
+    assert_eq!(vars("onPress", true), one("onPress", "self<-capture"));
+    assert_eq!(vars("closure_3", true), one("closure_3", "self<-capture"));
+    assert_eq!(vars("closure_3", false), one("closure_3", "free"));
 }
 
 // `const f = function f() { f(); }`: the variable holds that function.

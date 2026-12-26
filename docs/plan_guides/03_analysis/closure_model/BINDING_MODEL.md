@@ -93,7 +93,7 @@ first (done 2026-12-23, docs/GATES.md).
    parameter named from evidence or left generic. Acceptance: `mergeVoiceState` gets neither
    `item10010` nor `userId` unless the evidence supports it. **Merge condition:** no new or
    raised row in the wrong-variable ratchet on any of the five bundles
-   (`scripts/build/wrong_variables.sh`, docs/GATES.md). This step renames parameters and locals
+   (now `scripts/build/bad_variables.sh`, docs/GATES.md). This step renames parameters and locals
    everywhere, and a name that lands on another variable in scope is one the undeclared-name
    ratchet cannot see. **Done, with 18 rows accepted by the user: §9.**
 5. **A4a shadow allocator.** Read its difference counts by class before deciding whether

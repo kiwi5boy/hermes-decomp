@@ -39,8 +39,9 @@ use flow::Ev;
 pub const TARGET: &str = "bindcheck";
 
 // `RUST_LOG=bindcheck=debug`. `HD_BINDCHECK_DUMP=<path>` also writes the rows
-// (`module<TAB>name<TAB>kind<TAB>count`) there, and at trace level what each
-// is made of beside it (`<path>.detail`).
+// (`module<TAB>name<TAB>kind<TAB>count`) there, beside it which variable each
+// reference stands for, the ones nothing printed declares too (`<path>.vars`),
+// and at trace level what each row is made of (`<path>.detail`).
 pub fn enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| log::log_enabled!(target: TARGET, log::Level::Debug))
@@ -546,6 +547,9 @@ pub struct Findings {
     pub rows: BTreeMap<(String, String), u64>,
     pub coverage: Coverage,
     pub detail: Vec<Detail>,
+    // (name, the row's kind or `free`, the variable, `variable_key`) -> references.
+    // `free`: nothing printed declares the name, a global or an undeclared one.
+    pub vars: BTreeMap<(String, String, String), u64>,
 }
 
 pub fn check_root(program: &Program, root: &Root) -> Findings {
@@ -590,6 +594,10 @@ pub fn check_root(program: &Program, root: &Root) -> Findings {
     }
     let left = std::mem::take(&mut w.free);
     w.out.coverage.unresolved += left.values().map(|(_, u)| u.reads + u.writes).sum::<u64>();
+    for ((name, id), (_, u)) in left {
+        let key = (name, "free".to_string(), variable_key(&id, program.ctx));
+        *w.out.vars.entry(key).or_default() += u.reads + u.writes;
+    }
     w.out.detail.sort();
     w.out
 }
@@ -932,6 +940,8 @@ impl<'a, 'p> Walk<'a, 'p> {
             reference: show(&id),
             count: n,
         });
+        let key = (name.clone(), kind.clone(), variable_key(&id, ctx));
+        *self.out.vars.entry(key).or_default() += n;
         *self.out.rows.entry((name, kind)).or_default() += n;
     }
 
@@ -1125,6 +1135,26 @@ fn show(id: &Ident) -> String {
         out.push("none".to_string());
     }
     out.join(" ")
+}
+
+// A variable by where the bytecode keeps it, which no naming pass changes: a
+// slot by the function that makes its scope, a local by its register. Not by the
+// site that makes the scope: a function that makes one scope at several (a loop
+// body, an inlined helper) prints one variable for all, and which of them a
+// reference in a shared body is counted under moves between builds. The function
+// is the bytecode's, not the wrapper an async body prints in (`scope_function`).
+fn variable_key(id: &Ident, ctx: &ClosureContext) -> String {
+    match id.identity() {
+        Some(Identity::Slot(s)) => format!("slot F{}:{}", ctx.scope_ref(s.owner).0, s.slot),
+        Some(Identity::Local(l)) => match l.param_index() {
+            Some(i) => format!("param F{}#{i}", l.function),
+            // `LocalRef::made` numbers differ from run to run.
+            None if l.is_made() => format!("made F{}", l.function),
+            None => format!("reg F{}:{}", l.function, l.reg),
+        },
+        None if id.global => "global".to_string(),
+        None => "none".to_string(),
+    }
 }
 
 // The name a printed function carries: `async function* name(`.
@@ -1432,6 +1462,7 @@ pub struct Report {
     rows: BTreeMap<(String, String, String), u64>,
     coverage: Coverage,
     detail: Vec<(String, Detail)>,
+    vars: BTreeMap<(String, String, String, String), u64>,
 }
 
 impl Report {
@@ -1442,6 +1473,10 @@ impl Report {
                 .rows
                 .entry((module.to_string(), name, kind))
                 .or_default() += n;
+        }
+        for ((name, how, var), n) in f.vars {
+            let key = (module.to_string(), name, how, var);
+            *self.vars.entry(key).or_default() += n;
         }
         self.coverage.add(&f.coverage);
         self.detail
@@ -1487,6 +1522,9 @@ impl Report {
             }
         };
         write(&path, self.to_tsv());
+        let vars = self.vars.iter();
+        let vars = vars.map(|((m, name, how, var), n)| format!("{m}\t{name}\t{how}\t{var}\t{n}\n"));
+        write(&format!("{path}.vars"), vars.collect());
         if log::log_enabled!(target: TARGET, log::Level::Trace) {
             self.detail.sort();
             let detail = self

@@ -35,8 +35,8 @@
 // class body, its function nesting depth, whether the module writes the name
 // anywhere, and whether it is inside a Reanimated worklet (`__workletHash`).
 // --module-dump writes `module<TAB>name<TAB>count` for every undeclared name in
-// every module, sorted (LC_ALL=C order): what the per-name ratchet compares
-// (scripts/build/undeclared_names.sh). The module is the Metro id from the
+// every module, sorted (LC_ALL=C order): what the bad-variable ratchet starts from
+// (scripts/measure/bad_variables.py). The module is the Metro id from the
 // `// === Module N:` marker (the name after it changes between builds); every
 // orphan function counts as module `orphan`, and text before the first marker
 // as `prelude`. Use it with --per-module, or a name some other module declares
@@ -158,6 +158,10 @@ chunks.forEach((text, i) => {
   }
   const manager = eslintScope.analyze(ast, {
     ecmaVersion: 2022, sourceType: 'module', fallback: 'iteration',
+    // A direct eval() may declare names, so by default nothing in a function that
+    // calls one resolves, its own parameters included. Module code is strict: an
+    // eval there declares nothing outside itself.
+    ignoreEval: true,
   });
   const lineOf = (node) => starts[i] + node.loc.start.line - 1;
   // --rows: where an undeclared reference sits, from its scope chain

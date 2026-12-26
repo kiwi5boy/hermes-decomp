@@ -18,26 +18,37 @@ whole-program (most of Discord's run, about 6 minutes at `f35e2eb`, was 58 minut
 before the 2026-12-24 speed fixes), and
 `--function N` skips it, so its output is not what the bundle run prints.
 
-## The per-name ratchet
+## The bad-variable ratchet
 
-`output_ratchets.sh` fails on any `(module, name)` pair of undeclared references
-that `scripts/build/undeclared/<label>.tsv` does not list, and on any pair whose
-count rose. A total hides a trade (ten names fixed, three new ones broken); this
-names each new one the run it appears.
+`output_ratchets.sh` fails on any variable of a module that prints badly and that
+`scripts/build/bad_variables/<label>.tsv` does not list, and on any whose count of bad
+references rose. Badly is one of two things: nothing declares the name it prints as
+(`undeclared.mjs`), or JavaScript scoping resolves that name to another variable (below).
+
+A row is `module, variable, count, printed as`. The variable is where the bytecode keeps it,
+`slot F1258:4` (slot 4 of function 1258's scope), `param F12#1`, `reg F12:30`, so a naming
+change that moves an old fault to another name is not a new row: the check only says how many
+rows are "the same under another name". A total would hide a trade (ten fixed, three new ones
+broken); this names each new one the run it appears. A reference with no variable (a global,
+a worklet's own source) is listed by name. `scripts/measure/bad_variables.py` makes the rows.
 
 ```bash
-bash scripts/build/undeclared_names.sh lower  <label>                 # names went away: shrink the list
-bash scripts/build/undeclared_names.sh accept <label> <module> <name> # a new name is deliberate (say why in the commit)
-bash scripts/build/undeclared_names.sh init   <label> [pairs.tsv]     # rebuild a list wholesale (say why)
+bash scripts/build/bad_variables.sh lower  <label>                       # rows went away: shrink the list
+bash scripts/build/bad_variables.sh accept <label> <module> '<variable>' # deliberate (say why in the commit)
+bash scripts/build/bad_variables.sh init   <label> [rows.tsv]            # rebuild a list wholesale (say why)
 ```
 
-Each ratchet run keeps its pairs in `target/ratchets/<label>.undeclared.tsv`, which
-`lower` and `accept` read. A module is its Metro id; all orphan functions are
-module `orphan`.
+Each ratchet run keeps its rows in `target/ratchets/<label>.bad.tsv`, which `lower` and
+`accept` read. A module is its Metro id; all orphan functions are module `orphan`.
 
-## The wrong-variable ratchet
+What it does not say: a variable that printed undeclared (the line throws) and now prints as
+another variable (it runs, and is wrong) is the same row. "printed as" shows which. A function
+that makes a scope at several sites (a loop body, an inlined helper) has one row per slot for
+all of them, so one site fixed and another broken by as many references cancel out.
 
-The per-name ratchet cannot see a name that is declared and means another variable:
+### Names that mean another variable
+
+A name can be declared and mean another variable:
 `onPress={function onPress() { onPress(); }}` calls itself, where the bytecode calls the
 captured `onPress`. The decompiler checks for that itself (`analysis/closure/bindings.rs`,
 on under `RUST_LOG=bindcheck=debug`; output does not change). It walks the bodies as they
@@ -46,16 +57,9 @@ printed, resolves every reference to the declaration JavaScript scoping picks (p
 module-level names and imports) and compares the variable each one carries (`Var.slot`,
 `Var.local`) with the declaration's.
 
-`output_ratchets.sh` fails on any `(module, name, kind)` that
-`scripts/build/wrong_variables/<label>.tsv` does not list, and on any count that rose. The kind
-is `<declaration><-<variable>`: `self<-capture` is the case above, `param<-param` a second
-parameter printed as the first, `local<-global` a local that hides `Promise`.
-
-```bash
-bash scripts/build/wrong_variables.sh lower  <label>                          # rows went away: shrink the list
-bash scripts/build/wrong_variables.sh accept <label> <module> <name> '<kind>' # deliberate (say why in the commit)
-bash scripts/build/wrong_variables.sh init   <label> [rows.tsv]               # rebuild a list wholesale (say why)
-```
+The kind in "printed as" is `<declaration><-<variable>`: `self<-capture` is the case above,
+`param<-param` a second parameter printed as the first, `local<-global` a local that hides
+`Promise`.
 
 To see which function and which two variables a row is, run the bundle with
 `HD_BINDCHECK_DUMP=rows.tsv RUST_LOG=bindcheck=trace ... --no-cache` and read `rows.tsv.detail`
@@ -106,7 +110,7 @@ After each merge to `feat/s3` that changes decompiler code (not docs or scripts)
 (843 s at `2604dd7`, lock waits included), so when several branches merge together, take one
 snapshot after the last of them. On a branch,
 use the env fixtures and the normal gate with `--sample` (about 5 minutes), and run the large
-bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the undeclared pairs, the wrong-variable rows, the B2 copy
+bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the bad variables, the B2 copy
 census (copies called in all and per original) and the ratchet line, under
 `$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
 `C:/src/hd-snapshots` here), and points `feat-s3.latest` at it.
