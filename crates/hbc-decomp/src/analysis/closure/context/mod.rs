@@ -178,6 +178,10 @@ pub struct ClosureContext {
     // The module factories: the names around one are the bundler's.
     #[serde(default)]
     pub module_factories: BTreeSet<u32>,
+    // Module factory -> the names its body gives variables that are not slots.
+    // Only `allocate_slot_names` reads it.
+    #[serde(skip)]
+    pub module_locals: BTreeMap<u32, HashSet<String>>,
     // S3.2b: block scopes a raw machine builds on its first step and parks in
     // its wrapper (`keep_raw_machines`). They live as long as the generator,
     // so they are the wrapper's (`block_function`), and their slots are its
@@ -712,10 +716,19 @@ impl ClosureContext {
             // Names the scope's slots have of their own: a recovered name
             // numbered only for the bundler's sake does not take one of these
             // (`map`, avoiding Metro's `map`, became the `map3` beside it, and
-            // two maps printed as one).
+            // two maps printed as one), nor one the module's body gives another
+            // value (`map4`, a map made there and kept in a slot since named
+            // `map`): nothing splits those apart later (`split_temporaries`).
             let own: HashSet<String> = slots
                 .iter()
                 .map(|&slot| info.derived_slot_name(slot).text)
+                .chain(
+                    self.module_locals
+                        .get(&scope)
+                        .into_iter()
+                        .flatten()
+                        .cloned(),
+                )
                 .collect();
             for slot in slots {
                 let derived = info.derived_slot_name(slot);

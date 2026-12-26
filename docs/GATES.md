@@ -46,6 +46,14 @@ another variable (it runs, and is wrong) is the same row. "printed as" shows whi
 that makes a scope at several sites (a loop body, an inlined helper) has one row per slot for
 all of them, so one site fixed and another broken by as many references cancel out.
 
+### Samples of large-app regressions
+
+When a fault shows only on a large app, cut its shape down to a small bundle:
+`crates/hbc-decomp/tests/fixtures/bundles/<name>.js` with its `__d(...)` modules, compiled with
+`hermesc -O -emit-binary -out <name>.vNN.hbc` for v98 and v99, a `sample-<name>-vNN` row in
+`output_baseline.tsv`, and a list per row in `bad_variables/` and `recompile_losses/` (empty once
+fixed). Check that it fails on the build that had the fault. Every quick ratchet then runs it.
+
 ### Names that mean another variable
 
 A name can be declared and mean another variable:
