@@ -108,6 +108,47 @@ fn own_closures(slice: &Slice<'_>, owner: u32, on: &Creations<'_>) -> BTreeSet<u
         .collect()
 }
 
+// Whether the closures, or what they create, use a slot of a scope that is
+// neither around the helper, nor one of the copies', nor their own.
+fn reads_elsewhere(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    around: &BTreeSet<u32>,
+) -> bool {
+    struct Owners(BTreeSet<u32>);
+    impl Owners {
+        fn var(&mut self, v: &Var) {
+            self.0.extend(v.slot.map(|s| s.owner));
+        }
+    }
+    impl<'a> Visitor<'a> for Owners {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let family = family_of(all_ir, fns);
+    let mut owners = Owners(BTreeSet::new());
+    for s in family.iter().filter_map(|f| all_ir.get(f)).flatten() {
+        owners.visit_statement(s);
+    }
+    owners.0.iter().any(|o| {
+        !around.contains(o)
+            && !family.contains(&ctx.scope_function(*o))
+            && !sites.iter().any(|(_, site)| site == o)
+    })
+}
+
 // The copies whose slice ends in a value of its own, by their form.
 fn groups(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
@@ -196,6 +237,12 @@ pub(super) fn from_copies(
         .any(|s| !around.contains(s))
     {
         return Err("the closures read a scope of the creator's");
+    }
+    // Where the tiers are not known, the slots' own stamps say it: the `step`
+    // TypeScript's `verb(n)` closes over reads the `f`, `y` and `t` of the
+    // `__generator` around that copy.
+    if reads_elsewhere(all_ir, ctx, fns, sites, &around) {
+        return Err("the closures read a scope the helper is not in");
     }
 
     // A slot every copy fills with the same constant is the helper's own.
