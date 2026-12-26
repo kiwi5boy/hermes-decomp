@@ -27,7 +27,7 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
 1. **A small sample for each large-app regression,** as it comes up: `tests/fixtures/bundles/`, listed at
    the end of `output_baseline.tsv`, run by every quick ratchet (under 2 s). From here on: trace the
    cause before a fix, one fix per commit.
-2. **A4a, the shadow allocator:** built and measured 2026-12-26 (`wip/a4a-shadow-names`; counts in
+2. **A4a, the shadow allocator:** built, measured and merged 2026-12-26 (counts in
    IDENTITY_PLAN.md A4). Naming alone would fix 582 bad-variable rows; 1,922 lack a declaration.
    To decide: trace the several-scopes shape (CoachRX 233 module 2670) before A4b–A4e.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
@@ -74,8 +74,8 @@ Queued beside these, after the branches in flight are merged:
   At `e586658` (`wip/rows-by-variable`), with `--bundles`: passed on all five apps, but for one CoachRX 230
   row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
   At `5f7c3fc` (`wip/regression-samples`), with all five apps (`--bundles`): passed, no new or raised row.
-- **Snapshot:** `649abd17ec8a` (rows by variable). The next one adds `5f7c3fc`, which changes map names
-  on Discord only (5073 `InviteStore`: two maps no longer share a variable).
+  At `50d86e2` (`wip/a4a-shadow-names`), with `--bundles`: passed, no new or raised row.
+- **Snapshot:** `fc8e3f67419d`, with every merge so far that changes output.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
