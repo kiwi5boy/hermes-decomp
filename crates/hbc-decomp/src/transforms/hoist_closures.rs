@@ -71,7 +71,7 @@ pub fn hoist_repeated_closures_checked(
     tt.end();
     let tt = timing::start("W16g/ strongly connected");
     let scc = strongly_connected(&sites, all_ir, false);
-    // A built helper on a cycle is declared once and called by its name
+    // A built helper or a factory on a cycle is declared once and called by its name
     // (below), so what it creates is printed inside it: a function whose every
     // cycle goes through one is on none.
     let embedded = strongly_connected(&sites, all_ir, true);
@@ -174,8 +174,7 @@ pub fn hoist_repeated_closures_checked(
         }
         let shape = &shapes[&fid];
         let named_iife = found.iter().any(|s| s.iife) && shape.name.is_some();
-        let helper = super::call_originals::FIRST_HELPER_ID..0x4000_0000;
-        let scc = if helper.contains(&fid) {
+        let scc = if CALLED_BY_NAME.contains(&fid) {
             &scc
         } else {
             &embedded
@@ -504,16 +503,20 @@ impl Components {
 
 // Tarjan's algorithm, iterative, over the graph whose edges go from a holder
 // to every function it creates.
+// SC2c's factories and B3's helpers. Those on one cycle are declared side by
+// side (ts-pattern's array `optional`, `select` and the helper of both).
+const CALLED_BY_NAME: std::ops::Range<u32> = super::creation_factory::FIRST_FACTORY_ID..0x4000_0000;
+
 fn strongly_connected(
     sites: &BTreeMap<u32, Vec<Site>>,
     all_ir: &BTreeMap<u32, Vec<Statement>>,
-    past_helpers: bool,
+    past_named: bool,
 ) -> Components {
     let mut edges: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut self_edge: BTreeSet<u32> = BTreeSet::new();
-    let helper = super::call_originals::FIRST_HELPER_ID..0x4000_0000;
+    let named = CALLED_BY_NAME;
     for (&fid, found) in sites {
-        if past_helpers && helper.contains(&fid) {
+        if past_named && named.contains(&fid) {
             continue;
         }
         for s in found {

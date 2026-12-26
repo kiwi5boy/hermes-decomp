@@ -240,6 +240,50 @@ fn apply(list: &mut Vec<Statement>, folds: &[Fold]) {
     }
 }
 
+// The factories a body calls by their names.
+pub(super) fn named_in(
+    body: &[Statement],
+    factories: &HashMap<String, u32>,
+    out: &mut HashMap<String, u32>,
+) {
+    struct C<'x, 'n>(Named<'n>, &'x mut HashMap<String, u32>);
+    impl<'a> Visitor<'a> for C<'_, '_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Call { callee, .. } = e {
+                self.1
+                    .extend(self.0.factory(callee).map(|(id, name)| (name, id)));
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut c = C(Named(factories), out);
+    for s in body {
+        c.visit_statement(s);
+    }
+}
+
+// Makes every call of these factories by name one of the factory itself. A
+// name is in scope while the factory is on a cycle and declared once (W16g);
+// a call that replaced a copy can take it off the cycle, and it is then
+// printed where it is created, out of reach of the names left (ts-pattern's
+// array `optional`, still named in `select`).
+pub(super) fn by_function(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    factories: &HashMap<String, u32>,
+) {
+    if factories.is_empty() {
+        return;
+    }
+    let mut named = Named(factories);
+    for body in all_ir.values_mut() {
+        if named.any(body) {
+            for s in body.iter_mut() {
+                named.visit_statement(s);
+            }
+        }
+    }
+}
+
 // Folds in each creator's body; returns the bodies it changed, as they were.
 pub(super) fn fold(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,

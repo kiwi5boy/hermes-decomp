@@ -1825,6 +1825,7 @@ pub fn call_surviving_originals(
     let mut slot_counts: Option<HashMap<String, usize>> = None;
     let mut next = made::FIRST_HELPER_ID;
     let mut helper_names: HashSet<String> = HashSet::new();
+    let mut renamed: HashMap<String, u32> = HashMap::new();
     let factories: HashMap<String, u32> = ctx
         .function_names
         .range(super::creation_factory::FIRST_FACTORY_ID..made::FIRST_HELPER_ID)
@@ -1984,7 +1985,9 @@ pub fn call_surviving_originals(
         }
         for (g, body) in folded {
             let called = |&(f, owner): &(u32, u32)| f == g && done.gone.contains(&owner);
-            if !sites.iter().any(called) {
+            if sites.iter().any(called) {
+                one_use::named_in(&body, &factories, &mut renamed);
+            } else {
                 all_ir.insert(g, body);
             }
         }
@@ -1997,6 +2000,7 @@ pub fn call_surviving_originals(
         out.made_called += done.replaced;
         out.statements_removed += c.statements_removed;
     }
+    one_use::by_function(all_ir, &renamed);
     out
 }
 
