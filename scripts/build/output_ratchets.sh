@@ -6,14 +6,12 @@
 # reached again with no structured form (`structure` trace, "lost block"; an
 # overcount, some are held by a merge further out, so read it as a trend), and for-in
 # loops left unrecovered (`__forInKeys(`, LATER_FIXES_PLAN.md L1c). Fails on the way up.
-# Also the per-name ratchet: each (module, undeclared name) pair against
-# scripts/build/undeclared/<label>.tsv (undeclared_names.sh), so a new broken
-# reference fails even when the total falls. Each run's pairs are kept in
-# target/ratchets/<label>.undeclared.tsv, which `undeclared_names.sh lower` reads.
-# And the wrong-variable ratchet: each (module, name, kind) that resolves to
-# another variable than the bytecode's, against scripts/build/wrong_variables/
-# <label>.tsv (wrong_variables.sh), from the decompiler's own check of the same run
-# (`bindcheck`); its rows are kept in target/ratchets/<label>.wrong.tsv.
+# Also the bad-variable ratchet: each variable of a module that prints undeclared
+# (undeclared.mjs) or as another variable (the decompiler's own check of the same
+# run, `bindcheck`), against scripts/build/bad_variables/<label>.tsv
+# (bad_variables.sh), so a new broken one fails even when the total falls. Each run's
+# rows are kept in target/ratchets/<label>.bad.tsv, which `bad_variables.sh lower`
+# reads, and what they are made of beside it (.undeclared.tsv, .wrong.tsv).
 #
 # And the lost-text ratchet: the output compiled again with the bundle's own hermesc
 # (scripts/measure/recompile_check.py), each text of the app's bytecode that its
@@ -22,7 +20,7 @@
 # bytecode version.
 #
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
-# (out.js), its pairs (pairs.tsv), its wrong variables (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
+# (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
 # compare_snapshot.sh read these. Large rows take the large-run lock
 # (scripts/measure/large_lock.sh) for their decompile.
@@ -84,12 +82,13 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" size="$9"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost parse consts raw enum status names wrong covered losses recompiled keep=
+  local lost parse consts raw enum status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
   wrong="$ROOT/target/ratchets/$label.wrong.tsv"
-  rm -f "$wrong"
+  bad="$ROOT/target/ratchets/$label.bad.tsv"
+  rm -f "$wrong" "$wrong.vars" "$bad"
   HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   [ "$size" = large ] && large_lock_release
   lost=$(grep -ac 'lost block' "$trace")
@@ -115,17 +114,18 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
   [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
-  rm -f "$pairs"
-  if [ -z "$parse" ] || [ -z "$consts" ] || [ ! -f "$wrong" ]; then
+  [ -f "$pairs" ] && [ -f "$wrong.vars" ] && python -I "$MEASURE/bad_variables.py" "$pairs" "$wrong.vars" "$bad"
+  [ -n "$keep" ] && [ -f "$bad" ] && cp "$bad" "$keep/bad.tsv"
+  rm -f "$pairs" "$wrong.vars"
+  if [ -z "$parse" ] || [ -z "$consts" ] || [ ! -f "$wrong" ] || [ ! -f "$bad" ]; then
     printf 'FAIL %s: could not measure\n' "$label" > "$res"
     : > "$WORK/$n.fail"
     return
   fi
   status=OK
-  names="$(bash "$ROOT/scripts/build/undeclared_names.sh" check "$label" "$ROOT/target/ratchets/$label.undeclared.tsv")" || status=FAIL
+  names="$(bash "$ROOT/scripts/build/bad_variables.sh" check "$label" "$bad")" || status=FAIL
   names="$names
-$(bash "$ROOT/scripts/build/wrong_variables.sh" check "$label" "$wrong")
-     $covered" || status=FAIL
+     $covered"
   if [ -f "$losses" ]; then
     names="$names
 $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")

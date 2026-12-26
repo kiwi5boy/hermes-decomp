@@ -24,19 +24,16 @@ large-bundle lock costs more than any remaining pass (decided 2026-12-24).
 Changed 2026-12-26 (agreed with the user): most time went to regressions found late, on the large
 apps, and to ratchet rows that only changed name. So the checks come first, then the allocator.
 
-1. **Match ratchet rows by variable, not by name.** A row whose variable was already wrong or
-   undeclared under another name is the same fault, not a new one. The wrong-variable check's
-   `.detail` has the slot and declaring function already; the undeclared list needs them.
-2. **A small sample for each large-app regression,** run by the quick check: Expensify 4819 and Discord 7386
+1. **A small sample for each large-app regression,** run by the quick check: Expensify 4819 and Discord 7386
    first (1258 is `inlined_repeated_callback`). From here on: trace the cause before a fix, one
    fix per commit.
-3. **A4a, the shadow allocator** (BINDING_MODEL.md §5 step 5), ahead of the rest of B3, before
+2. **A4a, the shadow allocator** (BINDING_MODEL.md §5 step 5), ahead of the rest of B3, before
    deciding on A4b–A4e.
-4. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
+3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): ts-pattern's
    matchers call one `chainable` (the exit), B3c and the parked level-two factories
    (`inlined_mutual_pair`, `inlined_self_node`, the only fixtures left on `env_model.rs`'s
    `KNOWN`), then B3b, naming through identities, not a new naming pass.
-5. **B4:** placement, evaluation order, TDZ.
+4. **B4:** placement, evaluation order, TDZ.
 
 Queued beside these, after the branches in flight are merged:
 
@@ -70,8 +67,11 @@ Queued beside these, after the branches in flight are merged:
   Round trip 265 pass, one failure (`await_nested_finally`, v96: the inner `finally` runs twice), on the known list.
   At `1544990` (`wip/v96-finally`): passed, no exceptions, and the five apps have no new rows. Round trip 274
   pass, one failure (`gen_finally_suspends`, v96), on the known list; `await_nested_finally` passes.
+  Rows named by name below and before 2026-12-26 are from the two lists `bad_variables` replaced.
   At `03b6c9b` (`wip/unplaced-captures`): passed, round trip the same; the large apps have 16 new or raised rows
   (Expensify 14, Discord 2), accepted by the user on 2026-12-26.
+  At `e586658` (`wip/rows-by-variable`), with `--bundles`: passed on all five apps, but for one CoachRX 230
+  row its list had under an async body's wrapper (the list was made before the fix). Output unchanged.
 - **Snapshot:** `126c746817e6`, with `wip/v96-finally`; `wip/unplaced-captures` is not in it yet.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** At `03b6c9b`. Ceilings are
@@ -96,12 +96,11 @@ Queued beside these, after the branches in flight are merged:
   commit it was measured on. A number taken on an older build says "as of <commit>" and isn't
   used to attribute a change.
 - **A new undeclared name counts, even when the total falls.** A fix that removes some names
-  and adds others is a trade; the per-name gate fails on it. Fix the trade or stop and report;
+  and adds others is a trade; the bad-variable check fails on it. Fix the trade or stop and report;
   don't `accept` it to get a merge through.
-- **Tooling** ([docs/GATES.md](../GATES.md)): the per-name check runs in every ratchet
-  (`scripts/build/undeclared_names.sh check|lower|accept|init`), and beside it the
-  wrong-variable check (`scripts/build/wrong_variables.sh`, same commands): a printed name that
-  resolves to another variable than the one the bytecode reads; `snapshot.sh` takes a
+- **Tooling** ([docs/GATES.md](../GATES.md)): the bad-variable check runs in every ratchet
+  (`scripts/build/bad_variables.sh check|lower|accept|init`): a variable that prints under a name
+  nothing declares, or one that resolves to another variable; `snapshot.sh` takes a
   `feat/s3` baseline once per batch of merges that change output; `compare_snapshot.sh` diffs a
   branch against it; `gates.sh --sample` checks the modules in `scripts/build/sample_modules.tsv`.
   Large runs go through `scripts/measure/large_lock.sh`. Speed fixes are checked byte for byte
@@ -118,7 +117,7 @@ These print code that parses and does something else.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/wrong_variables/*.tsv`; docs/GATES.md "The wrong-variable ratchet" | open; A4 should lower it | rows / references at `03b6c9b`: Equinox 135 / 425, CoachRX 233 745 / 3,553, CoachRX 230 104 / 336, Expensify 358 / 4,071, Discord 512 / 2,735 |
+| Names that print as another variable: a second parameter printed as the first, a lost store whose readers find another variable of the name (Expensify 3633: one asset for 228), a block's `let` read from outside it (`_isNativeReflectConstruct`), a local over a global (`Promise`) | the lists `scripts/build/bad_variables/*.tsv`; docs/GATES.md "The bad-variable ratchet" | open; A4 should lower it | rows / references, undeclared ones included, at `wip/rows-by-variable`: Equinox 296 / 1,144, CoachRX 233 952 / 4,315, CoachRX 230 256 / 867, Expensify 1,617 / 6,009, Discord 1,128 / 5,468 |
 | A store is lost and its readers find another variable of the name: Equinox 1330 and CoachRX 233 1558, 1601 (`idleSpanOptions`: a captured slot and a local are both `obj`; printed again since `2811862`, still under the shared name), Equinox 3884 `obj4` (accepted by the user, 2026-12-25) | IDENTITY_PLAN.md A4 | open, waits on A4a | 4 modules |
 | Lost blocks labelled blocks don't reach | GENERATOR_LIFT_PLAN.md G3 open 4 | open, causes not sampled yet | at `2b87463`: 4 / 128 / 2 / 325 / 747 (Equinox, CoachRX 233, CoachRX 230, Expensify, Discord) |
 | Two variables under one name, in code labelled blocks brought back, accepted by the user (2026-12-25): Equinox 1808 and 5004, CoachRX 230 2137 (`isFunction`, `items1`, `obj`, `obj2` and others), Expensify 11543 `ERROR`, 3421 `authToken2`. Names already wrong or unresolved that it reads again: Equinox 5240, Expensify 10274, 2143, 8570, 8694, Discord 18220 | IDENTITY_PLAN.md A4 | open | 15 new rows, 6 raised |
@@ -139,7 +138,6 @@ These print code that parses and does something else.
 |---|---|---|---|
 | Parameter names given up in a clash with a capture, local or slot | A4c ([IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md)); BINDING_MODEL.md §9 "Follow-up" | open, waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
 | A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
-| The undeclared check resolves nothing inside a function with a direct `eval()`, so it lists declared parameters | BINDING_MODEL.md §9 | open | Equinox about 150 references, CoachRX 233 44 |
 | A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
 | B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked | level-2 reads unknown: CoachRX 12, Expensify 15, as of 2026-12-22 |
 | B3b naming, B3c self-creating families, B4 placement and order | INLINED_HELPERS_PLAN.md | open | – |
@@ -198,6 +196,12 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-26**
 
+- **Ratchet rows by variable** (`wip/rows-by-variable`, docs/GATES.md): one list per bundle keyed by the
+  slot, parameter or register the bytecode reads, in place of the undeclared and wrong-variable
+  lists keyed by name. Replayed on `wip/unplaced-captures`: its 16 new or raised rows are 6 (Expensify 2143, 2471, 248,
+  6987, 930, Discord 849), and `e8c0fa1`'s real breaks (Discord 7386, Expensify 1258) still fail.
+  The undeclared check resolves names in a function that calls `eval()` now, so it no longer
+  lists declared variables there (Expensify 324 and 7080096045807 were such): undeclared pairs 1,637 -> 1,455.
 - **Unplaced captures** (`wip/unplaced-captures`): a function shared by several creators is followed through
   every scope they are made in, a function made at several sites under it is placed with it, and copies
   are named per level. `closure_unknown_N` reads: CoachRX 233 232 -> 0, Expensify 1,503 -> 28, Discord

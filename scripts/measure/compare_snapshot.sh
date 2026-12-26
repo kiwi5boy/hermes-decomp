@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compare this checkout's build against the latest snapshot of a branch: per
-# bundle, the ratchet numbers, every undeclared name and every name that prints as
-# another variable (wrong_variables.sh) added or removed per module,
+# bundle, the ratchet numbers, every variable that prints undeclared or as
+# another one (bad_variables.sh) added or removed per module,
 # the B2 copies called (in all and per original), and the sample modules' text.
 #
 # Usage:
@@ -12,7 +12,7 @@
 #   bash scripts/measure/compare_snapshot.sh --dirs <base dir> <new dir>
 #       compare two kept runs (snapshot or runs/ directories) without decompiling.
 #
-# Read it in this order: `NEW`/`MORE` names first (each a reference the branch
+# Read it in this order: `NEW`/`MORE` variables first (each a reference the branch
 # broke), then the copies an original lost, then the ratchet lines, then the
 # sample diffs. Large bundles take the large-run lock.
 set -uo pipefail
@@ -54,18 +54,19 @@ if [ -z "$base_dir" ]; then
 fi
 
 # Rows added, raised, lowered and gone between two row files.
-compare_rows() { # <key columns> <what the total counts> <row prefix> <base rows> <new rows>
-  [ -f "$4" ] && [ -f "$5" ] || return 0
+compare_rows() { # <what the total counts> <base rows> <new rows>
+  [ -f "$2" ] && [ -f "$3" ] || return 0
   awk -F'\t' '
-    function key(  i, k) { k = $2; for (i = 3; i <= K; i++) k = k " " $i; return P "module " $1 ": " k }
-    FILENAME == BASE { b[key()] = $(K + 1) + 0; tb += $(K + 1); next }
-    { k = key(); n = $(K + 1) + 0; tn += n
-      if (!(k in b)) print "  NEW   " k " x" n
-      else { if (n > b[k]) print "  MORE  " k " " b[k] " -> " n
-             else if (n < b[k]) print "  fewer " k " " b[k] " -> " n
+    function key() { return "module " $1 ": " $2 }
+    FILENAME == BASE { b[key()] = $3 + 0; as[key()] = $4; tb += $3; next }
+    { k = key(); n = $3 + 0; tn += n
+      if (!(k in b)) print "  NEW   " k " x" n ": " $4
+      else { if (n > b[k]) print "  MORE  " k " " b[k] " -> " n ": " $4
+             else if (n < b[k]) print "  fewer " k " " b[k] " -> " n ": " $4
+             else if (as[k] != $4) other++
              delete b[k] } }
-    END { for (k in b) print "  gone  " k " x" b[k]
-          printf "  %s: %d -> %d\n", T, tb, tn }' K="$1" T="$2" P="$3" BASE="$4" "$4" "$5" \
+    END { for (k in b) print "  gone  " k " x" b[k] ": " as[k]
+          printf "  %s: %d -> %d references, %d variables as bad under another name\n", T, tb, tn, other }' T="$1" BASE="$2" "$2" "$3" \
     | LC_ALL=C sort -k1,1 -s
 }
 
@@ -74,14 +75,13 @@ for nd in "$new_dir"/*/; do
   bd="$base_dir/$label"
   printf '\n=== %s\n' "$label"
   [ -d "$bd" ] || { echo "  (not in the base)"; continue; }
-  # Undeclared names, and names that print as another variable, per module.
-  compare_rows 2 'undeclared references' '' "$bd/pairs.tsv" "$nd/pairs.tsv"
-  if [ -f "$bd/wrong.tsv" ]; then
-    compare_rows 3 'wrong variables' 'wrong ' "$bd/wrong.tsv" "$nd/wrong.tsv"
-  elif [ -f "$nd/wrong.tsv" ]; then
-    # A snapshot older than the check: the committed list stands in.
-    compare_rows 3 'wrong variables (against the committed list)' 'wrong ' \
-      "$ROOT/scripts/build/wrong_variables/$label.tsv" "$nd/wrong.tsv"
+  # Variables that print undeclared or as another one, per module.
+  if [ -f "$bd/bad.tsv" ]; then
+    compare_rows 'bad variables' "$bd/bad.tsv" "$nd/bad.tsv"
+  elif [ -f "$nd/bad.tsv" ]; then
+    # A snapshot older than the list: the committed one stands in.
+    compare_rows 'bad variables (against the committed list)' \
+      "$ROOT/scripts/build/bad_variables/$label.tsv" "$nd/bad.tsv"
   fi
   # B2 copies called.
   if [ -f "$bd/census.tsv" ] && [ -f "$nd/census.tsv" ]; then

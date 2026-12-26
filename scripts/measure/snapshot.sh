@@ -16,6 +16,7 @@
 # e.g. C:/src/hd-snapshots, outside every worktree):
 #   <commit12>/meta.txt              commit, branch, date, bundles, binary
 #   <commit12>/<label>/out.js        the output
+#   <commit12>/<label>/bad.tsv       variables that print undeclared or as another (module, variable, count, names)
 #   <commit12>/<label>/pairs.tsv     undeclared names per module (module, name, count)
 #   <commit12>/<label>/wrong.tsv     names that print as another variable (module, name, kind, count)
 #   <commit12>/<label>/census.tsv    B2 copies called: the total, then per original

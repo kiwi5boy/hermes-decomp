@@ -11,7 +11,7 @@
 #
 # Prints one line per module: `same`, or how many lines changed, and the
 # module's undeclared names. With --save, read the .diff files for the detail.
-# Reports only; the gate that fails on names is the per-name ratchet.
+# Reports only; the gate that fails on names is the bad-variable ratchet.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
