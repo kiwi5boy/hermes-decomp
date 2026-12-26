@@ -4,7 +4,7 @@
 use crate::analysis::{resolve_closures_recording, ClosureContext, StructureAnalysis};
 use crate::error::Result;
 use crate::file::BytecodeFile;
-use crate::ir::{BinaryOp, Expression, IRBuilder, IRBuilderOptions, Statement, Terminator};
+use crate::ir::{BinaryOp, Expression, IRBuilder, IRBuilderOptions, Statement, Terminator, CFG};
 use crate::opcode::BytecodeFormat;
 use crate::transforms::{
     self, cleanup_statements, detect_class_patterns, detect_patterns, inline_expressions,
@@ -117,16 +117,8 @@ pub fn generate_ir(
             }
         }
         let print = |f: u32| body_print(file, f);
-        // The lifted CFG, the `finally` copies, and how many ways through it the
-        // structurer prints as nothing.
-        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape| {
-            let mut lifted = cfg.clone();
-            let mut copies = machine.finally_copies.clone();
-            let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
-            copies.extend(rewritten.copies);
-            let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
-                StructureAnalysis::analyze(&lifted).root
-            });
+        // The blocks of a lifted CFG its structured form leaves out.
+        let unprinted = |lifted: &CFG, tree: &crate::analysis::structure::Structure| {
             let mut printed = std::collections::HashSet::new();
             tree.blocks(&mut printed);
             // A block of register loads alone may have gone into a
@@ -143,10 +135,33 @@ pub fn generate_ir(
                         }
                 )
             };
-            lost += lifted
+            lifted
                 .blocks_with_ids()
                 .filter(|(id, b)| !printed.contains(id) && b.statements.iter().any(does))
-                .count();
+                .count()
+        };
+        // The lifted CFG, the `finally` copies, and how many ways through it the
+        // structurer prints as nothing.
+        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape| {
+            let mut lifted = cfg.clone();
+            let mut copies = machine.finally_copies.clone();
+            let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
+            copies.extend(rewritten.copies);
+            for &side in &machine.sides {
+                let structure = |side: &CFG| {
+                    let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
+                        StructureAnalysis::analyze(side).root
+                    });
+                    lost += unprinted(side, &tree);
+                    let tree = crate::analysis::structure::probe(|| tree.to_statements(side));
+                    (tree, lost)
+                };
+                copies.push(machine_cfg::side_copy(cfg, side, &print, &structure)?);
+            }
+            let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
+                StructureAnalysis::analyze(&lifted).root
+            });
+            lost += unprinted(&lifted, &tree);
             if !copies.is_empty() {
                 // Checked before the passes run: a refusal keeps the raw machine.
                 let tree = crate::analysis::structure::probe(|| tree.to_statements(&lifted));
