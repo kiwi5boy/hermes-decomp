@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-25, `feat/s3` at `60a6afb` (`wip/own-name-clash` merged). Open work first; done work at the bottom.
+Last updated 2026-12-25, `feat/s3` at `139a244` (the error lost in a nested `finally` merged). Open work first; done work at the bottom.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/swallowed-error` | An `await` in a nested `finally` lost the error (v98, v99); then the three raw async generators | five-app run |
+| `wip/swallowed-error` | A `finally` that throws or suspends lifts: the three raw async generators | gate, five-app run |
 
 Next snapshot of `feat/s3`: with the next batch of merges that change output.
 
@@ -56,7 +56,9 @@ Queued beside these, after the branches in flight are merged:
   At `c364741` (`wip/boolean-values`) and `b949b0c` (`wip/recompile-finds`): passed, no exceptions.
   At `8c87efd` (`wip/own-name-clash`): passed but for the accepted row Equinox 909 `window`. Round trip
   263 pass, no failure.
-- **Snapshot:** `382f3460e729`, with `wip/lost-exports`.
+  At `8ae044c` (the error lost in a nested `finally`): passed, and the five apps have the same rows as `8c87efd`.
+  Round trip 265 pass, one failure (`await_nested_finally`, v96: the inner `finally` runs twice), on the known list.
+- **Snapshot:** `7a81336bd211`, with both naming branches.
 - **Run time:** Discord ~6 min, a snapshot ~12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Numbers per bundle.** Undeclared, unparsable and consts at `8c87efd`, copies at `04a7850`, the rest unchanged since `2b87463`; copies called from the snapshot. Ceilings are
   `scripts/build/output_baseline.tsv`. In brackets: before labelled blocks.
@@ -182,6 +184,9 @@ One line each, with the merge on `feat/s3`. Details are in the plan doc named.
 
 **2026-12-25**
 
+- **The error lost in a nested `finally`** (`wip/swallowed-error`, `139a244`): an `await` in a `finally`
+  inside another wrote "no error" over the flag the catch had set, so a rejection ended normally
+  (v98, v99). 42 lines change, on CoachRX 233 and Discord.
 - **Two variables of one name** (`wip/module-branch-values`, `wip/own-name-clash`, `60a6afb`), found by
   reading the recompile check's rows. A function's own temporary spelled like a slot it owns, or
   like a variable a function created in it reads, takes a name of its own (`closure/apart.rs`,
