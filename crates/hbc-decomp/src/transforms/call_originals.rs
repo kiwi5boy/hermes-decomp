@@ -1908,6 +1908,7 @@ pub fn call_surviving_originals(
         // The closures read the original's scope from here on.
         let family = family_of(all_ir, fns);
         users.entry(orig.owner).or_default().extend(family);
+        made::name_apart(all_ir, ctx, helper);
         out.made += 1;
         out.made_called += done.replaced;
         out.statements_removed += c.statements_removed;
@@ -2820,6 +2821,49 @@ mod tests {
             original_for(&all_ir, &ctx, &made, 1, 1, &BTreeSet::from([9]), false).err(),
             Some("created more than once, or in a loop")
         );
+    }
+
+    // The helper's slot 0 has the name of its closure's own slot 0, which the
+    // closure inside that one reads it past.
+    #[test]
+    fn a_built_helpers_slot_is_named_apart_from_its_closures_slots() {
+        let var = |owner: u32, name: &str| {
+            let mut v = slot(owner, 0);
+            v.name = name.into();
+            v
+        };
+        let value = |v: Var| Expression::Value(Value::Binding(Binding::Variable(v)));
+        let program = |helpers: &str| {
+            BTreeMap::from([
+                (
+                    100,
+                    vec![
+                        assign(var(100, helpers), param(0)),
+                        Statement::Return(Some(create(5, 0))),
+                    ],
+                ),
+                (
+                    5,
+                    vec![
+                        assign(var(5, "closure_0"), param(0)),
+                        Statement::Return(Some(create(6, 0))),
+                    ],
+                ),
+                (
+                    6,
+                    vec![Statement::Return(Some(call(
+                        value(var(100, helpers)),
+                        vec![value(var(5, "closure_0"))],
+                    )))],
+                ),
+            ])
+        };
+        let mut all_ir = program("closure_0");
+        let mut ctx = ClosureContext::default();
+        ctx.function_closures.insert(100, Default::default());
+        made::name_apart(&mut all_ir, &mut ctx, 100);
+        assert_eq!(all_ir, program("closure_0$2"));
+        assert_eq!(ctx.function_closures[&100].names[&0], "closure_0$2");
     }
 
     // The closure was stamped against a copy that is gone: it reads the

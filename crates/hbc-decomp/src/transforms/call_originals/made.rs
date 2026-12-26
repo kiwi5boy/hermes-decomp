@@ -341,6 +341,89 @@ pub(super) fn from_copies(
     orig
 }
 
+// The slots were named before the helper was made, for scopes elsewhere: one
+// that has the name of another slot the helper's closures use (their own
+// `closure_0 = [...arguments]`, or one further out) gets a name nothing in
+// them has.
+pub(super) fn name_apart(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    helper: u32,
+) {
+    struct Names<F>(F);
+    impl<F: FnMut(&mut Var)> MutVisitor for Names<F> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                (self.0)(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                (self.0)(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                (self.0)(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let family = family_of(all_ir, &BTreeSet::from([helper]));
+    let mut mine: BTreeMap<u32, String> = BTreeMap::new();
+    let mut slots: HashSet<String> = HashSet::new();
+    let mut all: HashSet<String> = HashSet::new();
+    let mut collect = Names(|v: &mut Var| {
+        all.insert(v.name.clone());
+        match v.slot {
+            Some(s) if s.owner == helper => {
+                mine.entry(s.slot).or_insert_with(|| v.name.clone());
+            }
+            Some(_) => {
+                slots.insert(v.name.clone());
+            }
+            None => {}
+        }
+    });
+    for f in &family {
+        if let Some(body) = all_ir.get_mut(f) {
+            collect.visit_statement_list(body);
+        }
+    }
+    let mut to: BTreeMap<u32, String> = BTreeMap::new();
+    for (slot, name) in mine.into_iter().filter(|(_, n)| slots.contains(n)) {
+        let base = name.split('$').next().filter(|b| !b.is_empty());
+        let base = base.unwrap_or(&name);
+        let new = (2u32..)
+            .map(|k| format!("{base}${k}"))
+            .find(|n| !all.contains(n));
+        if let Some(new) = new {
+            all.insert(new.clone());
+            to.insert(slot, new);
+        }
+    }
+    if to.is_empty() {
+        return;
+    }
+    let mut rename = Names(|v: &mut Var| {
+        if let Some(n) = v.slot.filter(|s| s.owner == helper) {
+            if let Some(n) = to.get(&n.slot) {
+                v.name = n.clone();
+            }
+        }
+    });
+    for f in &family {
+        if let Some(body) = all_ir.get_mut(f) {
+            rename.visit_statement_list(body);
+        }
+    }
+    if let Some(info) = ctx.function_closures.get_mut(&helper) {
+        info.names.extend(to);
+    }
+}
+
 // Takes the function out of the program again.
 pub(super) fn forget(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
