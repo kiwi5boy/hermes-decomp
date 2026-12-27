@@ -75,6 +75,7 @@ This code parses and does something else, or may.
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
+| A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open | v96, seen in a snippet, not counted |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
 ### Closure model and naming (one branch at a time)

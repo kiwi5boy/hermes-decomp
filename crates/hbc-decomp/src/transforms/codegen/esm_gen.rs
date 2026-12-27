@@ -1629,6 +1629,11 @@ pub(super) fn top_level_bound_names<'a>(
                     out.insert(m.as_str());
                 }
             }
+            let pattern = super::pattern_decls::declared_names(line);
+            if !pattern.is_empty() {
+                out.extend(pattern);
+                continue;
+            }
             if let Some(c) = list.captures(line) {
                 if let Some(m) = c.get(1) {
                     for part in m.as_str().split(',') {

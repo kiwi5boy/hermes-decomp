@@ -82,7 +82,27 @@ pub(super) fn declare_module_patterns(lines: &mut [String], after: &[String]) {
 // `({ a, "b-c": d } = value);` or `[a, , b] = value;`: names only, no default
 // and nothing nested.
 fn plain_pattern(line: &str) -> Option<Pattern> {
-    let text = unwrapped(line)?;
+    let (pattern, names, value) = split_pattern(unwrapped(line)?)?;
+    Some(Pattern {
+        names: names.into_iter().map(str::to_string).collect(),
+        defaults: Vec::new(),
+        text: pattern.to_string(),
+        value: value.to_string(),
+    })
+}
+
+// The names a module-level line `const { a, b } = x;` binds.
+pub(super) fn declared_names(line: &str) -> Vec<&str> {
+    ["const ", "let "]
+        .iter()
+        .find_map(|kind| line.strip_prefix(kind))
+        .and_then(split_pattern)
+        .map(|(_, names, _)| names)
+        .unwrap_or_default()
+}
+
+// The pattern of `{ a, "b-c": d } = value`, its names and the value.
+fn split_pattern(text: &str) -> Option<(&str, Vec<&str>, &str)> {
     let close = match text.as_bytes().first()? {
         b'{' => "} = ",
         b'[' => "] = ",
@@ -100,14 +120,9 @@ fn plain_pattern(line: &str) -> Option<Pattern> {
         if !crate::util::is_valid_identifier(name) {
             return None;
         }
-        names.push(name.to_string());
+        names.push(name);
     }
-    Some(Pattern {
-        names,
-        defaults: Vec::new(),
-        text: pattern.to_string(),
-        value: value.strip_prefix(" = ")?.to_string(),
-    })
+    Some((pattern, names, value.strip_prefix(" = ")?))
 }
 
 // An assignment statement without its `;`, and without the parentheses an
@@ -350,6 +365,13 @@ mod tests {
         for kept in ["({ b: a.c } = x);", "({ a = 1 } = x);", "({ b: [a] } = x);"] {
             assert_eq!(run(&["let a;", kept], &[]), format!("let a;\n{kept}\n"));
         }
+    }
+
+    #[test]
+    fn what_a_modules_pattern_binds() {
+        assert_eq!(declared_names("const { a, \"b-c\": d } = x;"), ["a", "d"]);
+        assert_eq!(declared_names("let [, a, ...b] = x;"), ["a", "b"]);
+        assert!(declared_names("const a = { b } = x;").is_empty());
     }
 
     #[test]
