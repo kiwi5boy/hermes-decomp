@@ -37,7 +37,9 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
    done 2026-12-26, and B3b's names. The level-two factories (`inlined_mutual_pair`,
    `inlined_self_node`, the only fixtures on `env_model.rs`'s `KNOWN`) stay parked: no unplaced read
    in the five apps has their shape.
-4. **B4:** placement, evaluation order, TDZ.
+4. **B4:** placement, evaluation order and use before declaration are done 2026-12-26 (`wip/b4-placement`)
+   but for one part of the order: a call printed below a read it may change. Next: a new measurement,
+   then the decision on A4b–A4e.
 
 Queued beside these, after the branches in flight are merged:
 
@@ -144,8 +146,7 @@ These print code that parses and does something else.
 | A store `debug = globalThis.debug` is dropped as redundant where a local of that name shadows the global, and its reader then reads the local. Seen with script-level variables only | none yet | open, minor | not counted; the first version of the fixture `shared_ending`, without its function wrapper, showed it |
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
-| A store into an outer scope printed before the call it follows (Discord's Preact `Dialog`: `useMemo(…); currentHook = 1; useReducer(…)`, so `useReducer` reads 7) | INLINED_HELPERS_PLAN.md B4b | open | seen once (F21771), not counted |
-| A property read moved past a later write of it (`o.walk = f; const walk = o.walk; o.walk = null` prints `const walk = { walk: null }.walk`) | none yet; next to B4b | open, not investigated | seen in a fixture, not counted |
+| A call printed below a read it may change (`x = f(); n = o.count` with `x` used once prints `n = o.count` first) | INLINED_HELPERS_PLAN.md B4b | open, tried and taken back | Equinox 1,460 places, CoachRX 233 426; every sampled one harmless (`react_native.View`, `Fragment.jsx`) |
 | An object rest's pattern reads the omitted keys once more than the bytecode (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | table above |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md "No plan needed here" | skipped unless those versions matter | 4 known round-trip rows |
@@ -158,7 +159,7 @@ These print code that parses and does something else.
 | A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
 | A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
 | B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked | level-2 reads unknown: CoachRX 12, Expensify 15, as of 2026-12-22 |
-| B4 placement and order | INLINED_HELPERS_PLAN.md | next | – |
+| B4 placement and order | INLINED_HELPERS_PLAN.md | done but for a call below a read it may change | – |
 | Reads with no known variable, four causes left | INLINED_HELPERS_PLAN.md B3 | open | Expensify 248, 6959, 7875, Discord 1947 |
 | Levels one off in an async function with no environment of its own (`spanId.debug` for the logger) | INLINED_HELPERS_PLAN.md B3 | open, with A4b–A4e | CoachRX 233 1563; not counted |
 | `closure_N` slot/slot pairs merged at render; renaming the slot side leaks into copies that take slot names by spelling | BINDING_MODEL.md §7, §8 | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 (§6) |

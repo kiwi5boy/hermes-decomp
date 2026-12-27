@@ -216,16 +216,30 @@ passing its own, and the shared-body copies renaming level-2 reads per creation 
   parent (printed twice, hoisted, wrong); reading a self-creating function's creation scope as its
   first one broke ts-pattern's declaration order.
 
-### B4 — Placement and order (open)
+### B4 — Placement and order (done 2026-12-26 but for one part of B4b)
 
 - **B4a — where it is declared.** The nearest scope every creator sees, never above a binding it
   reads (W16g's common scope, under the relocation check).
-  Known case: Discord 1752, where `f86403` is printed at module level and calls a helper declared
-  inside `hasInlineStyles`.
+  Done 2026-12-26 for cycles. Functions that create each other and are entered from two places: one
+  member is declared where both entries see it (`cycle_two_entries`, CoachRX 233 3609, Expensify
+  1946), and a helper on a cycle where every entry to the whole cycle does (`cycle_through_helper`,
+  Discord 1752: `f86403` at module level called a helper declared inside `hasInlineStyles`). Both
+  stay nearer when moving out would lose a slot.
 - **B4b — evaluation order.** A call evaluates its arguments first; a slice that interleaves an
   input's evaluation with its own effects stays as copies, counted.
-- **B4c — TDZ and hoisting.** No read moved above its `let`; the module oracle and the undeclared
-  counts are the check.
+  Done 2026-12-26, two faults in passes older than plan B: a call used once was carried past a store
+  into a captured variable (`call_before_captured_store`; Preact's `currentHook = 1` above the
+  `useMemo` it follows, lodash's `lastCallTime = time` above `shouldInvoke(time)`; Equinox 120
+  places, CoachRX 233 131), and a store folded into a literal above a read of the same property
+  (`property_read_before_store`; React's `startTransition`).
+  Open: a call carried past a *read* of what it may change. Refusing that too moved 1,460 places in
+  Equinox, all sampled ones reads of an import's member, and split stylesheets and JSX. It needs to
+  know which captured variables and objects are ever written again.
+- **B4c — TDZ and hoisting.** No read moved above its `let`. Done 2026-12-26: `tdz.mjs` counts them
+  (docs/GATES.md) and is a gate column. At `4f4da22` it found 27 in CoachRX 230, 367 in CoachRX 233,
+  20 in Equinox (5 modules did not parse for it then), 27 in Expensify and 973 in Discord, none from
+  hoisted closures: an `export const` took the name of an import the module still read (nearly all),
+  or of a global it read. None are left.
 
 Exit: no new undeclared or TDZ reads (module oracle), the fixtures pass.
 

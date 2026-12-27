@@ -47,7 +47,9 @@ function global() {
               closure_2$2 = undefined;
               c7 = 1;
               closure_3 = closure_0;
-              closure_2 = closure_0[Symbol.iterator]();
+              const tmp35 = closure_0[Symbol.iterator]();
+              closure_3 = closure_0;
+              closure_2 = tmp35;
             }
           } else if (1 === c5) {
             c7 = 0;
@@ -118,8 +120,9 @@ function global() {
     let closure_3$2;
     closure_1$2 = 0;
     try {
+      const tmp21 = closure_0[Symbol.iterator]();
       let closure_3 = closure_0;
-      let closure_2 = closure_0[Symbol.iterator]();
+      let closure_2 = tmp21;
       while (true) {
         let tmp14 = closure_2;
         iter = closure_2.next();

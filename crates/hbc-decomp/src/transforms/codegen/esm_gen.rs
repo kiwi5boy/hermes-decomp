@@ -557,7 +557,9 @@ impl Codegen {
         // either; rewrite longhand re-exports to `export … from` clauses and
         // demote the remaining collisions to side-effect imports.
         resolve_import_declaration_collisions(&mut imports, &body_stmts, &mut exports);
+        assign_classes_over_a_value(&mut body_stmts);
         demote_alias_lines_shadowed_by_declarations(&mut body_stmts);
+        raise_alias_lines_over_their_reads(&mut body_stmts);
 
         // `const X = ...` in the body plus `export const X = ...` binds X twice at
         // module level, which a parser rejects and the whole module is lost. The
@@ -915,7 +917,9 @@ fn format_reexport(prop: &str, name: &str, module: &str) -> String {
 /// removes the local declaration, so the collision goes with it, and the line
 /// says what it means. Where the initializer cannot be expressed as a re-export
 /// the declaration keeps the name and the import is demoted to a side-effect
-/// import, the same policy `dedupe_import_bindings` uses.
+/// import, the same policy `dedupe_import_bindings` uses. Not one the module
+/// still reads: that read would find the export below it, not set yet. The
+/// import keeps the name and `dedupe_const_export_collisions` moves the export.
 fn resolve_import_declaration_collisions(
     imports: &mut [String],
     body_stmts: &[String],
@@ -936,7 +940,18 @@ fn resolve_import_declaration_collisions(
 
     let mut demote: Vec<usize> = Vec::new();
 
-    for exp in exports.iter_mut() {
+    let read_by_an_export: Vec<bool> = exports
+        .iter()
+        .map(|exp| {
+            declared_name(exp).is_some_and(|name| {
+                exports.iter().any(|other| {
+                    let value = other.split_once(" = ").map(|(_, value)| value);
+                    value.is_some_and(|v| super::replace_whole_word(v, name, "\0") != v)
+                })
+            })
+        })
+        .collect();
+    for (exp, read_by_an_export) in exports.iter_mut().zip(read_by_an_export) {
         let Some(name) = declared_name(exp) else {
             continue;
         };
@@ -971,6 +986,9 @@ fn resolve_import_declaration_collisions(
 
         match rewritten {
             Some(line) => *exp = line,
+            None if exp.starts_with("export const ")
+                && (read_by_an_export
+                    || super::esm_imports::contains_whole_word_in(body_stmts, name)) => {}
             None => demote.push(import_idx),
         }
     }
@@ -1294,6 +1312,67 @@ mod tests {
         // The declaration keeps the name, the dependency stays visible.
         assert_eq!(exports, ["export const Button = require(3003).ShareAsset;"]);
         assert_eq!(imports, ["import \"Facebook\";"]);
+    }
+
+    #[test]
+    fn a_class_over_a_value_is_assigned() {
+        let mut body = vec![
+            "const D = obj;\n".to_string(),
+            "class D {\n  m() {\n  }\n}\n".to_string(),
+            "class E {\n}\n".to_string(),
+        ];
+        super::assign_classes_over_a_value(&mut body);
+        assert_eq!(body[0], "let D = obj;\n");
+        assert_eq!(body[1], "D = class D {\n  m() {\n  }\n};\n");
+        assert_eq!(body[2], "class E {\n}\n");
+
+        let mut body = vec![
+            "let D;\n".to_string(),
+            "D = obj;\n".to_string(),
+            "class D {\n}\n".to_string(),
+        ];
+        super::assign_classes_over_a_value(&mut body);
+        assert_eq!(body, ["let D;\n", "D = obj;\n", "D = class D {\n};\n"]);
+    }
+
+    #[test]
+    fn an_import_alias_stands_above_its_first_read() {
+        let lines = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut body = lines(&[
+            "function f() {\n  return rn;\n}\n",
+            "let a = 1;\n",
+            "const b = rn.x;\n",
+            "let rn = rn_mod;\n",
+        ]);
+        super::raise_alias_lines_over_their_reads(&mut body);
+        assert_eq!(
+            body[2..],
+            lines(&["let rn = rn_mod;\n", "const b = rn.x;\n"])
+        );
+    }
+
+    // Expo's `if (!Circle || !Circle.__esModule) ...; exports.Circle = ...`: the
+    // import went, and the test above the export read the export.
+    #[test]
+    fn an_import_the_module_reads_keeps_its_name() {
+        let before = vec!["import Circle from \"Circle\";".to_string()];
+        let mut imports = before.clone();
+        let mut body = vec!["const Circle2 = Circle.__esModule ? Circle : {};\n".to_string()];
+        let mut exports = vec!["export const Circle = Circle2.default;".to_string()];
+        resolve_import_declaration_collisions(&mut imports, &body, &mut exports);
+        super::dedupe_const_export_collisions(&imports, &mut body, &mut exports);
+        assert_eq!(imports, before);
+        assert_eq!(body[1], "const Circle_export = Circle2.default;\n");
+        assert_eq!(exports, ["export { Circle_export as Circle };"]);
+    }
+
+    #[test]
+    fn an_export_of_a_global_does_not_hide_it() {
+        let mut body = Vec::new();
+        let mut exports = vec!["export const NaN = NaN;".to_string()];
+        super::dedupe_const_export_collisions(&[], &mut body, &mut exports);
+        assert_eq!(body, ["const NaN_export = NaN;\n"]);
+        assert_eq!(exports, ["export { NaN_export as NaN };"]);
     }
 
     #[test]
@@ -1880,6 +1959,70 @@ fn alias_line_once(line: String, declared: &mut std::collections::HashSet<String
 // declares `X` at the top level in another form (a function, a class, a load
 // through an alias the import pass did not recognise), the alias line is a
 // second binding of the name; it becomes a plain assignment instead.
+/// `const Decimal = obj;` with a `class Decimal` below it: one variable that held
+/// a value first (decimal.js's defaults, then the constructor). The class cannot
+/// declare it, a write above a class declaration throws, so the class is assigned.
+fn assign_classes_over_a_value(body: &mut [String]) {
+    let name_of = |rest: &str| -> String {
+        rest.chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+            .collect()
+    };
+    let mut valued: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for ci in 0..body.len() {
+        if let Some(rest) = body[ci].strip_prefix("class ") {
+            let name = name_of(rest);
+            let end = body[ci].find("\n}").map(|at| at + 2);
+            if let (Some(&at), Some(end)) = (valued.get(&name), end) {
+                body[ci].insert(end, ';');
+                body[ci].insert_str(0, &format!("{name} = "));
+                let hoist = format!("let {name};");
+                let hoisted = body[..at]
+                    .iter()
+                    .any(|chunk| chunk.lines().any(|line| line == hoist));
+                if let Some(rest) = body[at].strip_prefix("const ") {
+                    body[at] = format!("let {rest}");
+                } else if !hoisted && !body[at].starts_with("let ") {
+                    body[at].insert_str(0, "let ");
+                }
+            }
+            continue;
+        }
+        let rest = body[ci]
+            .strip_prefix("const ")
+            .or_else(|| body[ci].strip_prefix("let "))
+            .unwrap_or(&body[ci]);
+        let name = name_of(rest);
+        if !name.is_empty() && rest[name.len()..].starts_with(" = ") {
+            valued.entry(name).or_insert(ci);
+        }
+    }
+}
+
+/// An import's alias (`let X = X_mod;`) stands where the module loads it into a
+/// variable, and another use of the same load can come first. The import is
+/// there from the start, so the alias moves above the first statement that reads it.
+fn raise_alias_lines_over_their_reads(body: &mut [String]) {
+    for at in 1..body.len() {
+        let Some(name) = body[at]
+            .strip_prefix("let ")
+            .and_then(|rest| rest.split_once(" = "))
+            .filter(|(name, value)| value.trim_end() == format!("{name}_mod;"))
+            .map(|(name, _)| name.to_string())
+        else {
+            continue;
+        };
+        let first = body[..at].iter().position(|chunk| {
+            let declares = ["function", "async function", "class "];
+            !declares.iter().any(|kw| chunk.starts_with(kw))
+                && super::replace_whole_word(chunk, &name, "\0") != *chunk
+        });
+        if let Some(first) = first {
+            body[first..=at].rotate_right(1);
+        }
+    }
+}
+
 fn demote_alias_lines_shadowed_by_declarations(body: &mut [String]) {
     use std::collections::HashMap;
     let mut declared: HashMap<String, usize> = HashMap::new();
@@ -2125,10 +2268,6 @@ fn dedupe_const_export_collisions(
             }
         }
     }
-    if declared.is_empty() {
-        return;
-    }
-
     let mut extra: Vec<String> = Vec::new();
     for exp in exports.iter_mut() {
         let Some(rest) = exp.strip_prefix("export const ") else {
@@ -2138,10 +2277,12 @@ fn dedupe_const_export_collisions(
             continue;
         };
         let name = name.trim().to_string();
-        if !declared.contains(&name) {
+        let value = value.trim_end().trim_end_matches(';');
+        // `export const NaN = NaN`: with no local of that name, the value is the
+        // global, which the export would hide from its own initialiser.
+        if !declared.contains(&name) && value != name {
             continue;
         }
-        let value = value.trim_end().trim_end_matches(';');
         let mut alias = format!("{name}_export");
         let mut n = 2u32;
         while declared.contains(&alias) {

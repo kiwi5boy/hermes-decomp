@@ -70,12 +70,12 @@ pub fn hoist_repeated_closures_checked(
     // recurse through the cycle without end.
     tt.end();
     let tt = timing::start("W16g/ strongly connected");
-    let by_name = called_by_name(&sites);
+    let mut by_name = called_by_name(&sites);
     let scc = strongly_connected(&sites, all_ir, &BTreeSet::new());
     // A built helper or a factory on a cycle is declared once and called by its name
     // (below), so what it creates is printed inside it: a function whose every
     // cycle goes through one is on none.
-    let embedded = strongly_connected(&sites, all_ir, &by_name);
+    let mut embedded = strongly_connected(&sites, all_ir, &by_name);
     tt.end();
     let tt = timing::start("W16g/ bound and read names per function");
 
@@ -88,6 +88,14 @@ pub fn hoist_repeated_closures_checked(
         if all_ir.contains_key(&child) && all_ir.contains_key(&parent) {
             children.entry(parent).or_default().push(child);
         }
+    }
+    let entered = match ctx {
+        Some(ctx) => declared_for_entries(&sites, &embedded, all_ir, parent_of, &children, ctx),
+        None => BTreeMap::new(),
+    };
+    if !entered.is_empty() {
+        by_name.extend(entered.keys().copied());
+        embedded = strongly_connected(&sites, all_ir, &by_name);
     }
     // For the capture check, by name only where there is no stamp (IDENTITY_PLAN.md
     // A3 step 3c): a stamped reference is a slot, which `slots_lost_by_hoist`
@@ -202,17 +210,34 @@ pub fn hoist_repeated_closures_checked(
             .map(|s| s.holder)
             .filter(|h| *h != fid && scc.component.get(h) != Some(&own))
             .collect();
-        // Called only from inside the cycle, a factory or a helper is declared
-        // where the cycle is entered, beside the ones it calls: its own parent
-        // can be further out (Discord 5745's array `optional`).
-        if holders.is_empty() && by_name.contains(&fid) {
-            holders = scc
+        if let Some(all) = entered.get(&fid) {
+            holders.extend(all.iter().copied());
+        }
+        // Another member of a factory's or a helper's cycle can be created
+        // outside it, and has to see the name it calls: declared where every
+        // entry to the cycle sees it, when nothing it reads is lost there.
+        // Called only from inside the cycle, it is declared where the cycle is
+        // entered, beside the ones it calls: its own parent can be further out
+        // (Discord 5745's array `optional`).
+        if by_name.contains(&fid) && cyclic {
+            let entries: BTreeSet<u32> = scc
                 .members(own)
                 .filter_map(|m| sites.get(&m))
                 .flatten()
                 .map(|s| s.holder)
                 .filter(|h| scc.component.get(h) != Some(&own))
                 .collect();
+            let wide = common_scope(&entries, parent_of, all_ir);
+            let seen_from_all = || {
+                let (Some(scope), Some(ctx)) = (wide, ctx) else {
+                    return false;
+                };
+                wide != common_scope(&holders, parent_of, all_ir)
+                    && slots_lost_by_hoist(ctx, fid, &children, all_ir, &[scope]).is_empty()
+            };
+            if holders.is_empty() || seen_from_all() {
+                holders = entries;
+            }
         }
         let scopes: Vec<u32> = match common_scope(&holders, parent_of, all_ir) {
             Some(scope) if scc.component.get(&scope) != Some(&own) => vec![scope],
@@ -529,6 +554,80 @@ fn called_by_name(sites: &BTreeMap<u32, Vec<Site>>) -> BTreeSet<u32> {
         })
         .map(|(&fid, _)| fid)
         .collect()
+}
+
+// B4a: a cycle entered at several members, from functions that do not see each
+// other's declarations (Reanimated's `isInlineStyleTransform` and
+// `hasInlineStyles`, one creating each of two callbacks). Each member declared
+// where it is entered, the others would not be in scope there. One member that
+// reads nothing of its creators and breaks the cycle is declared where every
+// entry sees it; the rest are printed at their sites, inside it too.
+// Member -> the functions outside the cycle that create any of its members.
+fn declared_for_entries(
+    sites: &BTreeMap<u32, Vec<Site>>,
+    embedded: &Components,
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    parent_of: &BTreeMap<u32, u32>,
+    children: &BTreeMap<u32, Vec<u32>>,
+    ctx: &crate::analysis::closure::ClosureContext,
+) -> BTreeMap<u32, BTreeSet<u32>> {
+    let mut out = BTreeMap::new();
+    for &c in &embedded.cyclic {
+        let group: BTreeSet<u32> = embedded.members(c).collect();
+        let outside = |m: u32| -> BTreeSet<u32> {
+            let found = sites.get(&m).into_iter().flatten().map(|s| s.holder);
+            found.filter(|h| !group.contains(h)).collect()
+        };
+        let entries: Vec<BTreeSet<u32>> = group
+            .iter()
+            .map(|&m| outside(m))
+            .filter(|h| !h.is_empty())
+            .collect();
+        let scopes: BTreeSet<Option<u32>> = entries
+            .iter()
+            .map(|h| common_scope(h, parent_of, all_ir))
+            .collect();
+        if scopes.len() < 2 {
+            continue;
+        }
+        let all: BTreeSet<u32> = entries.into_iter().flatten().collect();
+        let Some(scope) = common_scope(&all, parent_of, all_ir) else {
+            continue;
+        };
+        let chosen = group.iter().copied().find(|&m| {
+            !group.contains(&scope)
+                && breaks_cycle(&group, m, sites)
+                && slots_lost_by_hoist(ctx, m, children, all_ir, &[scope]).is_empty()
+        });
+        log::trace!(target: "slots", "W16g cycle {group:?} entered from {all:?}: {chosen:?} declared in F{scope}");
+        if let Some(m) = chosen {
+            out.insert(m, all);
+        }
+    }
+    out
+}
+
+// Whether no cycle is left in `group` without `gone`.
+fn breaks_cycle(group: &BTreeSet<u32>, gone: u32, sites: &BTreeMap<u32, Vec<Site>>) -> bool {
+    let mut left: BTreeSet<u32> = group.iter().copied().filter(|&m| m != gone).collect();
+    // Take away whatever nothing left creates, until nothing is or none can be.
+    while !left.is_empty() {
+        let free: Vec<u32> = left
+            .iter()
+            .copied()
+            .filter(|m| {
+                let found = sites.get(m).into_iter().flatten();
+                !found.into_iter().any(|s| left.contains(&s.holder))
+            })
+            .collect();
+        if free.is_empty() {
+            return false;
+        }
+        for m in free {
+            left.remove(&m);
+        }
+    }
+    true
 }
 
 // Tarjan's algorithm, iterative, over the graph whose edges go from a holder

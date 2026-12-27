@@ -101,6 +101,14 @@ What it cannot see:
   is accepted;
 - functions printed from recovered worklet source ("functions unread").
 
+## Used before declared
+
+A name can be declared and still throw: `const get = ArrayBuffer.prototype…` above `export const
+ArrayBuffer`. `scripts/measure/tdz.mjs <out.js> [<rows.tsv>]` counts uses of a `let`, `const` or
+`class` above its declaration in the same function, and the last column of `output_baseline.tsv`
+is its ceiling. A use in a nested function is not counted: it may run later. The rows of the last
+gate run are in `target/ratchets/<label>.early.tsv`.
+
 ## The lost-text ratchet
 
 The two above see a name that is wrong, not code that is missing. `output_ratchets.sh` also

@@ -246,7 +246,7 @@ impl Codegen {
                                 )) if v == "globalThis" => true,
                                 _ => false,
                             };
-                        if is_global && crate::ir::expr::display::is_builtin_global(name) {
+                        if is_global && self.is_plain_global(name) {
                             return name.clone();
                         }
                     }
@@ -276,8 +276,7 @@ impl Codegen {
                 // (e.g. from nested Member like scope.globalThis), also simplify builtins
                 if opt.is_empty() {
                     if let crate::ir::PropertyKey::Ident(name) = property {
-                        if obj == "globalThis" && crate::ir::expr::display::is_builtin_global(name)
-                        {
+                        if obj == "globalThis" && self.is_plain_global(name) {
                             return name.clone();
                         }
                     }
