@@ -191,7 +191,13 @@ fn hoist_one_module(
 
     let mut bindings: BTreeMap<HoistKey, String> = BTreeMap::new();
     let mut inject: Vec<(HoistKey, Expression)> = Vec::new();
-    let mut used: HashSet<String> = existing_names;
+    // A variable named after its module can be `react-native` still, which prints
+    // as `react_native`: that is the name to keep clear of.
+    let mut used: HashSet<String> = existing_names
+        .iter()
+        .map(|n| sanitize_identifier(n))
+        .collect();
+    used.extend(existing_names);
     for (key, callee) in &hoist {
         if let Some(name) = existing.get(key) {
             bindings.insert(*key, name.clone());
