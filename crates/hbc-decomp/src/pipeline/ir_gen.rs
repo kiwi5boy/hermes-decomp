@@ -1354,7 +1354,40 @@ fn plan_env_levels(
         }
     }
     type Answer = std::result::Result<ScopeRef, Option<(u32, u32)>>;
-    type Asked = std::collections::BTreeSet<(ScopeRef, u32)>;
+    type Question = (ScopeRef, u32);
+    // An answer, with what it rests on: the questions met on the way to it, and
+    // of those the ones already open, which gave none. Asked again, it is the
+    // same wherever just those are open.
+    #[derive(Clone)]
+    struct Known {
+        met: std::collections::BTreeSet<Question>,
+        cut: std::collections::BTreeSet<Question>,
+        answer: Answer,
+    }
+    // The questions open, and the answers known. Creators share creators of
+    // their own, round circles too, and each path to one asked it again:
+    // fifteen Discord functions made 120 million calls.
+    #[derive(Default)]
+    struct Asked {
+        open: std::collections::BTreeSet<Question>,
+        known: HashMap<Question, Vec<Known>>,
+        // What the question being answered has met so far.
+        met: std::collections::BTreeSet<Question>,
+        cut: std::collections::BTreeSet<Question>,
+    }
+    impl Asked {
+        fn recall(&self, q: &Question) -> Option<Known> {
+            self.known
+                .get(q)?
+                .iter()
+                .find(|k| {
+                    k.met
+                        .iter()
+                        .all(|m| self.open.contains(m) == k.cut.contains(m))
+                })
+                .cloned()
+        }
+    }
     // What the walk reads, by reference: the plan is written meanwhile.
     struct Chains<'a> {
         shared: &'a BTreeMap<u32, BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>>,
@@ -1362,6 +1395,25 @@ fn plan_env_levels(
         blocks: &'a BTreeMap<(u32, u32), ScopeRef>,
         follows: &'a HashMap<u32, (u32, u32)>,
         built_on: &'a HashMap<ScopeRef, u32>,
+    }
+    // What the creators of `g` say together, each asked `rest` levels up.
+    fn agree(from: ScopeRef, g: u32, rest: u32, each: &[(ScopeRef, Answer)]) -> Answer {
+        if let Some(e) = each.iter().find_map(|(_, a)| a.err().flatten()) {
+            return Err(Some(e));
+        }
+        let answers: Vec<ScopeRef> = each.iter().filter_map(|(_, a)| a.ok()).collect();
+        let first = *answers.first().ok_or(None)?;
+        if answers.iter().any(|a| *a != first) {
+            if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
+                log::trace!(target: "unknown_env", "{from:?} via F{g} rest {rest}: {each:?}");
+            }
+            return Err(Some((g, rest)));
+        }
+        // Every creator with an answer reaches `first` at
+        // level `n`: that is the read, whether or not `g`
+        // keeps a parent of its own (a function that
+        // creates itself keeps none).
+        Ok(first)
     }
     fn answer(from: ScopeRef, n: u32, asked: &mut Asked, on: &Chains) -> Answer {
         let mut cur = from;
@@ -1401,32 +1453,38 @@ fn plan_env_levels(
                         // copy, the closure reads the scopes the callee's
                         // own creation reaches, so the creators with an
                         // answer decide; they still have to agree.
-                        if !asked.insert((cur, rest)) {
+                        let q = (cur, rest);
+                        if asked.open.contains(&q) {
+                            asked.met.insert(q);
+                            asked.cut.insert(q);
                             return Err(None);
                         }
+                        if let Some(known) = asked.recall(&q) {
+                            asked.met.extend(known.met);
+                            asked.cut.extend(known.cut);
+                            return known.answer;
+                        }
+                        let met = std::mem::replace(&mut asked.met, [q].into());
+                        let cut = std::mem::take(&mut asked.cut);
+                        asked.open.insert(q);
                         let mut each = Vec::new();
                         for &s in creators.values().flatten() {
                             let a = answer(s, rest, asked, on);
                             each.push((s, a));
                         }
-                        asked.remove(&(cur, rest));
-                        if let Some(e) = each.iter().find_map(|(_, a)| a.err().flatten()) {
-                            return Err(Some(e));
-                        }
-                        let answers: Vec<ScopeRef> =
-                            each.iter().filter_map(|(_, a)| a.ok()).collect();
-                        let first = *answers.first().ok_or(None)?;
-                        if answers.iter().any(|a| *a != first) {
-                            if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
-                                log::trace!(target: "unknown_env", "{from:?} via F{g} rest {rest}: {each:?}");
-                            }
-                            return Err(Some((g, rest)));
-                        }
-                        // Every creator with an answer reaches `first` at
-                        // level `n`: that is the read, whether or not `g`
-                        // keeps a parent of its own (a function that
-                        // creates itself keeps none).
-                        return Ok(first);
+                        asked.open.remove(&q);
+                        // Open for what it asked, whoever asks it.
+                        asked.cut.remove(&q);
+                        let known = Known {
+                            met: std::mem::replace(&mut asked.met, met),
+                            cut: std::mem::replace(&mut asked.cut, cut),
+                            answer: agree(from, g, rest, &each),
+                        };
+                        asked.met.extend(known.met.iter().copied());
+                        asked.cut.extend(known.cut.iter().copied());
+                        let agreed = known.answer;
+                        asked.known.entry(q).or_default().push(known);
+                        return agreed;
                     }
                 }
             }
@@ -1445,8 +1503,10 @@ fn plan_env_levels(
         follows: &follows,
         built_on: &built_on,
     };
+    // The chains stay as they are from here on, so what is known is kept.
+    let asked = std::cell::RefCell::new(Asked::default());
     let chain_answer =
-        |f: u32, n: u32| -> Answer { answer((f, None), n, &mut Asked::new(), &chains) };
+        |f: u32, n: u32| -> Answer { answer((f, None), n, &mut asked.borrow_mut(), &chains) };
     // The same as one scope: not the scope a shared function was created with,
     // which each creator's copy reads for itself.
     let one_scope = |mut f: u32, mut n: u32| -> Option<ScopeRef> {
