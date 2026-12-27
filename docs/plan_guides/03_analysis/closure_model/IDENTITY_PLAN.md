@@ -324,7 +324,13 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
     resolved and then left to the level walk. Sample `above_a_closure`.
   - **A4d-ii — functions that create each other (done, `c7e5c06`; sample `mutual_callbacks_above`):** the parent every way out of the circle agrees on
     (177). SELF_CREATING_SHARED_PLAN.md SC1 is the part of this that reads its own creation scope.
-  - **A4d-iii — no guess:** a slot past the size of the scope the level walk names is not that scope's.
+  - **A4d-iii — no guess (done, `b174f36`; sample `timer_from_generator`).** Measured after i and ii (log
+    target `guess`): one access of the five apps was left to a scope too small for its slot, Sentry's
+    time-to-display timer, a callback made one up from a block its generator parks (CoachRX 233 1563,
+    and by the same fix Expensify 1279 and Discord 1064). It is placed now, and none is too small. The
+    guesses left (CoachRX 233 82, Expensify 121, Discord 158) reach a scope that has the slot, but three
+    of Expensify's, whose size is not known; on CoachRX 233 nearly all are in a function several
+    creators share, which the render copies per creator. So no size rule was added.
   - **A4d-iv — the late `let` carries its variable,** which also clears slots nothing ever stores (an
     inlined call given fewer arguments: `undefined` is right there; 1677, 2366). Done in part: the slots
     nothing stores (`c801da7`, sample `argument_left_out`), for the copies of a shared body too
