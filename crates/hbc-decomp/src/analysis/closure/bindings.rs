@@ -1476,6 +1476,19 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 let name = self.printed(p);
                 self.reference(name, id, self.func, READ, false);
             }
+            // `typeof globalThis.window` prints `typeof window`.
+            Expression::Unary { op, operand } => {
+                if let Some(p) = crate::ir::expr::display::global_under_typeof(*op, operand) {
+                    let id = Ident {
+                        global: true,
+                        ..Ident::default()
+                    };
+                    let name = self.printed(p);
+                    self.reference(name, id, self.func, READ, false);
+                } else {
+                    self.visit_expression(operand);
+                }
+            }
             Expression::Assignment { target, value } => {
                 self.visit_expression(value);
                 self.visit_assign_target(target);
