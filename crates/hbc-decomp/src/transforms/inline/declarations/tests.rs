@@ -783,3 +783,38 @@ fn a_saved_builtin_with_no_write_left_is_not_declared() {
         .collect();
     assert_eq!(names, ["cache"]);
 }
+
+// `if (c) { k = 0; } else { k = 1; } ({ year: a[k] } = date)`: the pattern
+// reads `k`, so the arms do not each declare one (moment's `checkWeek`).
+#[test]
+fn a_key_in_a_pattern_is_a_read() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let set = |n: i32| {
+        vec![Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("k".into())),
+            value: Expression::constant(Constant::Integer(n)),
+        }]
+    };
+    let arms = Statement::If {
+        condition: var("c"),
+        then_body: set(0),
+        else_body: set(1),
+    };
+    let mut stmts = vec![
+        arms.clone(),
+        Statement::Assign {
+            target: AssignTarget::DestructuringObject(vec![(
+                "year".into(),
+                AssignTarget::Index {
+                    object: var("a"),
+                    key: var("k"),
+                },
+                None,
+            )]),
+            value: var("date"),
+        },
+    ];
+    insert_declarations(&mut stmts, &["a".into(), "c".into(), "date".into()]);
+    assert_eq!(stmts[0].declared_var().map(|v| v.name.as_str()), Some("k"));
+    assert_eq!(stmts[1], arms);
+}

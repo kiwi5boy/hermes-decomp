@@ -146,15 +146,10 @@ fn expr_var_reads(expr: &Expression) -> Vec<String> {
 }
 
 fn target_var_reads(target: &AssignTarget) -> Vec<String> {
-    match target {
-        AssignTarget::Member { object, .. } => expr_var_reads(object),
-        AssignTarget::Index { object, key } => {
-            let mut v = expr_var_reads(object);
-            v.extend(expr_var_reads(key));
-            v
-        }
-        _ => Vec::new(),
-    }
+    // A pattern's too: `({ year: a[k] } = date)` reads `a` and `k`.
+    let mut v = Vec::new();
+    crate::ir::for_each_target_expression(target, &mut |e| v.extend(expr_var_reads(e)));
+    v
 }
 
 // Collect, split by whether the statement is inside a loop body:
