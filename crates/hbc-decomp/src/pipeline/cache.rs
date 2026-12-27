@@ -46,7 +46,8 @@ use super::DecompileOptionsV2;
 // `ClosureContext.closure_reached`. 24: `ClosureContext.private_methods`.
 // 25: `ClosureContext.shared_uppers`, `made_under_shared`, `module_factories`.
 // 26: twelve bits of level in a slot key; `ClosureContext.scope_sizes`.
-pub const CACHE_VERSION: u32 = 27;
+// 28: `ClosureContext.never_stored`.
+pub const CACHE_VERSION: u32 = 28;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

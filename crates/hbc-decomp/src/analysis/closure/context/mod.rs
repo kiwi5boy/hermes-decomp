@@ -167,6 +167,10 @@ pub struct ClosureContext {
     // How many slots a scope has, where its bytecode says.
     #[serde(default)]
     pub scope_sizes: BTreeMap<ScopeRef, u32>,
+    // Slots some function reads and no bytecode stores: `undefined` for good (a
+    // parameter of an inlined call that was given fewer arguments).
+    #[serde(default)]
+    pub never_stored: BTreeSet<(ScopeRef, u32)>,
     // For a shared function that reads a scope above the one it was created on,
     // where that is a different scope per creator (d3's `range`, inlined into
     // every scale): creation scope -> levels above it -> the scope there. The

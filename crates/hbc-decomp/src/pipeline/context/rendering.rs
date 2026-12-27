@@ -1238,6 +1238,67 @@ impl PipelineContext {
         transforms::insert_declarations_with_slots(
             stmts, params, &extra, &outer, &own_slots, &own_used, &read_by,
         );
+        self.identify_unset_lets(func_id, stmts, scopes);
+    }
+
+    // The `let name;` above the body for a slot of this function, or of a block
+    // it builds, that only its closures name: the declaration takes the slot's
+    // identity where no bytecode stores the slot, since `undefined` is then
+    // what every reader gets. One that is stored somewhere keeps none: its
+    // value went to another name, a fault the wrong-variable check must see
+    // (IDENTITY_PLAN.md A4d-iv).
+    fn identify_unset_lets(
+        &self,
+        func_id: u32,
+        stmts: &mut [Statement],
+        scopes: Option<&ScopeIndex>,
+    ) {
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return;
+        };
+        let unset = |s: &Statement| {
+            matches!(
+                s,
+                Statement::Let { name, value: crate::ir::Expression::Value(crate::ir::Value::Constant(
+                    crate::ir::Constant::Undefined,
+                )), .. } if name.slot.is_none()
+            )
+        };
+        if ctx.never_stored.is_empty() || !stmts.first().is_some_and(unset) {
+            return;
+        }
+        let mut named: HashMap<&str, Option<crate::ir::SlotRef>> = HashMap::new();
+        let blocks = self.blocks_built(func_id, scopes);
+        // (The last slot number is the names of all its blocks, no slot.)
+        for owner in std::iter::once(func_id).chain(blocks) {
+            let at = |slot| crate::ir::SlotRef { owner, slot };
+            for (&slot, names) in self.slot_names.range(at(0)..at(u32::MAX)) {
+                for n in &names.all {
+                    // A name two slots go by says neither.
+                    named
+                        .entry(n)
+                        .and_modify(|have| *have = have.filter(|h| *h == slot))
+                        .or_insert(Some(slot));
+                }
+            }
+        }
+        for s in stmts.iter_mut().take_while(|s| s.declared_var().is_some()) {
+            if !unset(s) {
+                continue;
+            }
+            let Some(v) = s.declared_var_mut() else {
+                continue;
+            };
+            if let Some(Some(slot)) = named.get(v.name.as_str()) {
+                if ctx
+                    .never_stored
+                    .contains(&(ctx.scope_ref(slot.owner), slot.slot))
+                {
+                    v.slot = Some(*slot);
+                    v.local = None;
+                }
+            }
+        }
     }
 
     // Declare the variables of every class method body in `stmts`, each as the

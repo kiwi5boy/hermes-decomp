@@ -1670,6 +1670,7 @@ fn plan_env_levels(
         }
     }
     ctx.shared_uppers = uppers;
+    ctx.never_stored = never_stored(env, graph, &scopes, to_ref);
     ctx.scope_sizes = env
         .iter()
         .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
@@ -1752,6 +1753,58 @@ fn plan_env_levels(
     census.insert("conflicts: functions".to_string(), creation as u32);
     census.insert("conflicts: slots".to_string(), parked as u32);
     (census, expected, scopes)
+}
+
+// The slots read somewhere and stored nowhere. A store whose scope the graph
+// does not have counts against that slot number in every scope whose function
+// makes the storing one, directly or below.
+fn never_stored(
+    env: &[(u32, FunctionEnv)],
+    graph: &crate::analysis::closure::scope_graph::ScopeGraph,
+    scopes: &AccessScopes,
+    to_ref: impl Fn(crate::analysis::closure::scope_graph::Scope) -> Option<ScopeRef>,
+) -> std::collections::BTreeSet<(ScopeRef, u32)> {
+    let mut read = std::collections::BTreeSet::new();
+    let mut stored = std::collections::BTreeSet::new();
+    let mut loose: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for (f, e) in env {
+        for (off, through, slot, store) in &e.facts.accesses {
+            if !store {
+                if let Some((r, _)) = scopes.get(&(*f, *off)) {
+                    read.insert((*r, *slot));
+                }
+                continue;
+            }
+            match graph.resolve(*f, through).and_then(&to_ref) {
+                Some(r) => {
+                    stored.insert((r, *slot));
+                }
+                None => loose.entry(*slot).or_default().push(*f),
+            }
+        }
+    }
+    let made: std::collections::HashMap<u32, &[(u32, crate::ir::env_values::Env)]> = env
+        .iter()
+        .map(|(f, e)| (*f, e.facts.closures.as_slice()))
+        .collect();
+    let below = |from: u32, any: &[u32]| {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut work = vec![from];
+        while let Some(g) = work.pop() {
+            if !seen.insert(g) {
+                continue;
+            }
+            if any.contains(&g) {
+                return true;
+            }
+            work.extend(made.get(&g).into_iter().flat_map(|c| c.iter().map(|c| c.0)));
+        }
+        false
+    };
+    read.retain(|key| {
+        !stored.contains(key) && !loose.get(&key.1).is_some_and(|any| below(key.0 .0, any))
+    });
+    read
 }
 
 // The scope each planned level should reach, by (function, offset)
