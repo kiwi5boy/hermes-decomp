@@ -422,7 +422,7 @@ fn inline_named_with_candidates(
                 substitute_vars_in_expr(&mut value, &pending);
                 remove_used_from_pending(&consumed, &mut pending);
                 substitute_vars_in_expr(&mut value, &multi_use_defs);
-                if is_simple_pure_expr(&value) {
+                if is_simple_pure_expr(&value) && !is_property_with_fallback(&value) {
                     def_pos.insert(name.name.clone(), result.len());
                     def_var.insert(name.name.clone(), name.clone());
                     multi_use_defs.insert(name.name.clone(), value);
@@ -1029,6 +1029,19 @@ fn names_read_in_loops(stmts: &[Statement]) -> std::collections::HashSet<String>
 
 fn is_simple_pure_expr(expr: &Expression) -> bool {
     is_simple_pure_expr_depth(expr, 0)
+}
+
+// `o.message || ""` read in several places stays in its variable: written out at
+// each, it asks the object again every time, and reads as a new question.
+fn is_property_with_fallback(expr: &Expression) -> bool {
+    use crate::ir::BinaryOp;
+    matches!(
+        expr,
+        Expression::Binary {
+            op: BinaryOp::LogicalOr | BinaryOp::LogicalAnd | BinaryOp::NullishCoalesce,
+            ..
+        }
+    ) && reads_property(expr)
 }
 
 fn is_simple_pure_expr_depth(expr: &Expression, depth: u8) -> bool {
