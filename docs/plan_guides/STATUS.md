@@ -11,7 +11,7 @@ Last updated 2026-12-26, with `wip/esmodule-values` merged into `feat/s3`.
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | | |
+| `wip/retry-loops` | Loops that go round only from a `catch` ran once; code after a `switch` or a shared body skipped; lost blocks counted in printed code only | Full gate |
 
 ## Order of work
 
@@ -37,11 +37,11 @@ more naming work, since most time went to regressions found late on the large ap
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 4 | 1 | 68 (254) | 9 | 116 |
-| CoachRX 2.1.233 | 0 | 128 | 0 | 146 (559) | 23 | 44 |
-| CoachRX 2.1.230 | 0 | 2 | 1 | 49 (155) | 7 | 53 |
-| Expensify 9.5.14-3 | 0 | 325 | 1 | 264 (2,187) | 59 | 167 |
-| Discord 350.8 | 0 | 737 | 4 | 234 (842) | 48 | 239 |
+| Equinox 11.48.0 | 1 | 0 | 1 | 68 (254) | 9 | 116 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 146 (559) | 23 | 44 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 49 (155) | 7 | 53 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 264 (2,187) | 59 | 167 |
+| Discord 350.8 | 0 | 6 | 4 | 234 (842) | 48 | 239 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
@@ -117,8 +117,7 @@ The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 un
 
 | Item | State | Latest numbers |
 |---|---|---|
-| Lost blocks that labelled blocks don't reach (G3 open 4) | open, causes not sampled | table above |
-| Machines lifted long ago with lost blocks | open | machines / blocks: Discord 21 / 24, CoachRX 233 2 / 2, Expensify 2 / 2 |
+| Lost blocks that labelled blocks don't reach (G3 open 4) | open, minor | one jump in zlib's `inflate_fast`, Expensify F60260 |
 | v96: `.return()` on a generator whose `finally` yields runs none of it | open | sample `gen_finally_suspends` |
 | A closure inlined in a loop has its slots declared above the loop, so every round shares one | open | seen in a snippet, not counted |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`) (G3 open 3) | open, needs snippets | – |
