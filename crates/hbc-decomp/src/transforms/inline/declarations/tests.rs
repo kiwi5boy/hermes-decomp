@@ -215,6 +215,7 @@ fn an_own_slot_read_first_is_declared_by_its_stamp() {
         &none,
         &none,
         &Default::default(),
+        &Default::default(),
     );
     assert!(matches!(unstamped[0], Statement::Expr(_)), "{unstamped:?}");
 
@@ -227,6 +228,7 @@ fn an_own_slot_read_first_is_declared_by_its_stamp() {
         &none,
         &none,
         &own_used,
+        &Default::default(),
         &Default::default(),
     );
     match &stamped[0] {
@@ -260,6 +262,7 @@ fn an_own_slot_named_like_an_ancestor_slot_is_declared() {
         &none,
         &none,
         &Default::default(),
+        &Default::default(),
     );
     assert!(
         matches!(by_name[0], Statement::Assign { .. }),
@@ -275,6 +278,7 @@ fn an_own_slot_named_like_an_ancestor_slot_is_declared() {
         &outer,
         &none,
         &own_used,
+        &Default::default(),
         &Default::default(),
     );
     assert!(
@@ -309,7 +313,7 @@ fn an_own_slot_written_in_a_block_is_hoisted_for_a_closure_outside() {
     };
     let none = HashSet::new();
     let own_used = HashSet::from(["seen".to_string()]);
-    let no_reads = std::collections::HashMap::new();
+    let no_reads = SlotReads::default();
 
     let mut local = body();
     insert_declarations_with_slots(
@@ -319,11 +323,12 @@ fn an_own_slot_written_in_a_block_is_hoisted_for_a_closure_outside() {
         &none,
         &none,
         &own_used,
+        &Default::default(),
         &no_reads,
     );
     assert!(matches!(local[0], Statement::Expr(_)), "{local:?}");
 
-    let read_by = std::collections::HashMap::from([(9u32, own_used.clone())]);
+    let read_by = SlotReads::from([(9u32, own_used.clone())]);
     let mut stmts = body();
     insert_declarations_with_slots(
         &mut stmts,
@@ -332,6 +337,7 @@ fn an_own_slot_written_in_a_block_is_hoisted_for_a_closure_outside() {
         &none,
         &none,
         &own_used,
+        &Default::default(),
         &read_by,
     );
     assert!(
@@ -419,6 +425,7 @@ fn an_own_slot_written_only_below_is_declared() {
         &none,
         &own_slots,
         &none,
+        &Default::default(),
         &Default::default(),
     );
     assert!(
@@ -566,7 +573,7 @@ fn a_slot_a_closure_reads_after_a_nested_block_is_declared_above_it() {
         }]
     };
     let own = HashSet::from(["x".to_string()]);
-    let read_by = std::collections::HashMap::from([(9u32, own.clone())]);
+    let read_by = SlotReads::from([(9u32, own.clone())]);
     let run = |mut stmts: Vec<Statement>| {
         insert_declarations_with_slots(
             &mut stmts,
@@ -575,6 +582,7 @@ fn a_slot_a_closure_reads_after_a_nested_block_is_declared_above_it() {
             &HashSet::new(),
             &own,
             &own,
+            &Default::default(),
             &read_by,
         );
         stmts
@@ -662,7 +670,7 @@ fn a_name_set_only_in_blocks_is_declared_above_them_for_a_closure() {
     let names = assigned_only_in_blocks(&stmts);
     assert_eq!(names, HashSet::from(["h".to_string()]));
     let none = HashSet::new();
-    let read_by = HashMap::from([(7, names.clone())]);
+    let read_by = SlotReads::from([(7, names.clone())]);
     insert_declarations_with_slots(
         &mut stmts,
         &[],
@@ -670,6 +678,7 @@ fn a_name_set_only_in_blocks_is_declared_above_them_for_a_closure() {
         &none,
         &none,
         &names,
+        &Default::default(),
         &read_by,
     );
     assert!(
@@ -703,7 +712,7 @@ fn a_loop_variable_a_closure_outside_reads_is_stored_for_it() {
     };
     let slot = |_: &str| crate::ir::SlotRef { owner: 1, slot: 0 };
     let names = HashSet::from(["k".to_string()]);
-    let read_by = HashMap::from([(7, names.clone())]);
+    let read_by = SlotReads::from([(7, names.clone())]);
 
     let mut stmts = vec![closure(), over(vec![Statement::Expr(var("k"))])];
     let stored = store_shared_loop_variables(&mut stmts, &names, &read_by, slot);
@@ -774,7 +783,8 @@ fn a_saved_builtin_with_no_write_left_is_not_declared() {
         &none,
         &own,
         &none,
-        &HashMap::new(),
+        &Default::default(),
+        &Default::default(),
     );
     let names: Vec<&str> = stmts
         .iter()

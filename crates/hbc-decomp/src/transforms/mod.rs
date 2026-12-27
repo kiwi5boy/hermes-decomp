@@ -63,7 +63,7 @@ pub use inline::{
     insert_declarations_with_outer, insert_declarations_with_slots, loop_variables,
     make_sanitized_names_distinct, name_private_method_callees, rename_reserved_words,
     separate_slots_from_reused_locals, simplify_arguments_copy, store_shared_loop_variables,
-    strip_hermes_this, written_first_vars, NestedWrites,
+    strip_hermes_this, written_first_vars, NestedWrites, SlotReads,
 };
 pub use inline::{
     names_used_by_descendants, names_used_by_descendants_in, one_slot_names,

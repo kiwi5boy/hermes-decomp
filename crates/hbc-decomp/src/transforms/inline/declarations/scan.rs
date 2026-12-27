@@ -486,20 +486,23 @@ fn visit_nested_bodies(stmt: &Statement, f: &mut dyn FnMut(&[Statement])) {
 
 // The own slots (K4.4a) a nested body assigns that are used outside it, where
 // creating a closure counts as a use of every slot its functions read
-// (`read_by`, by function id): a `let` at that write would not reach them.
+// (`read_by`): a `let` at that write would not reach them.
 // Mirrors `names_assigned_in_nested_bodies_and_used_outside`, which cannot see
 // a read that happens inside a closure body.
 pub(super) fn own_slots_escaping_their_block(
     stmts: &[Statement],
     names: &std::collections::HashSet<String>,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+    fresh: &std::collections::HashSet<String>,
+    read_by: &SlotReads,
 ) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for name in names {
         if slot_uses(stmts, name, read_by) == 0 {
             continue;
         }
-        if escapes_a_body(stmts, name, read_by) || shared_across_iterations(stmts, name, read_by) {
+        if escapes_a_body(stmts, name, read_by)
+            || (!fresh.contains(name) && shared_across_iterations(stmts, name, read_by))
+        {
             out.push(name.clone());
         }
     }
@@ -508,11 +511,7 @@ pub(super) fn own_slots_escaping_their_block(
 }
 
 // A body of one of `stmts` assigns the slot, and a use of it is outside that body.
-fn escapes_a_body(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> bool {
+fn escapes_a_body(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
     let all = slot_uses(stmts, name, read_by);
     all > 0
         && stmts.iter().any(|stmt| {
@@ -533,11 +532,7 @@ fn escapes_a_body(
 // Bodies of `stmts` assign the slot, and a use of it is outside them all. Two that
 // each use what they assign (one function's block, inlined twice) need no shared
 // declaration, and may hold two variables of one name.
-fn used_beside_its_bodies(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> bool {
+fn used_beside_its_bodies(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
     let (mut found, mut inside) = (false, 0);
     for stmt in stmts {
         visit_nested_bodies(stmt, &mut |body| {
@@ -589,7 +584,7 @@ pub fn loop_variables(stmts: &[Statement]) -> std::collections::HashSet<String> 
 pub fn store_shared_loop_variables(
     stmts: &mut [Statement],
     names: &std::collections::HashSet<String>,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+    read_by: &SlotReads,
     slot_of: impl Fn(&str) -> crate::ir::SlotRef,
 ) -> std::collections::HashSet<String> {
     let shared: std::collections::HashSet<String> = names
@@ -610,11 +605,7 @@ pub fn store_shared_loop_variables(
     shared
 }
 
-fn uses_inside_loops_of(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> usize {
+fn uses_inside_loops_of(stmts: &[Statement], name: &str, read_by: &SlotReads) -> usize {
     let mut n = 0;
     for stmt in stmts {
         match stmt {
@@ -853,7 +844,7 @@ pub fn assigned_only_in_blocks(stmts: &[Statement]) -> std::collections::HashSet
 pub(super) fn own_slots_escaping_a_body(
     stmts: &[Statement],
     names: &std::collections::HashSet<String>,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
+    read_by: &SlotReads,
 ) -> Vec<String> {
     let mut out: Vec<String> = names
         .iter()
@@ -869,12 +860,9 @@ pub(super) fn own_slots_escaping_a_body(
 // gives such a scope a fresh environment each time it is entered), so every
 // iteration and every closure share one binding; a `let` at the write would
 // give each iteration its own (block_scopes: `() => tag + i + "/" + sq`
-// printed `t20/0` where the bytecode prints `t22/1`).
-fn shared_across_iterations(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> bool {
+// printed `t20/0` where the bytecode prints `t22/1`). Not where the function's
+// environment is itself built in the loop (`fresh` in the caller).
+fn shared_across_iterations(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
     stmts.iter().any(|stmt| {
         let body = match stmt {
             _ if labelled_block(stmt).is_some() => None,
@@ -901,23 +889,19 @@ fn shared_across_iterations(
 }
 
 // `stmts` create a closure whose functions read `name`.
-fn creates_reader(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> bool {
+fn creates_reader(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
     use crate::ir::Visitor;
     struct C<'n> {
         name: &'n str,
-        read_by: &'n std::collections::HashMap<u32, std::collections::HashSet<String>>,
+        read_by: &'n SlotReads,
         found: bool,
     }
     impl<'a> Visitor<'a> for C<'_> {
         fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Function { id, .. } = e {
+            if let Expression::Function { id, env, .. } = e {
                 self.found |= self
                     .read_by
-                    .get(&id.0)
+                    .at(id.0, *env)
                     .is_some_and(|r| r.contains(self.name));
             }
             self.walk_expression(e);
@@ -944,15 +928,11 @@ fn creates_reader(
 
 // Reads of `name` in `stmts`, counting each closure created there whose
 // functions read it.
-fn slot_uses(
-    stmts: &[Statement],
-    name: &str,
-    read_by: &std::collections::HashMap<u32, std::collections::HashSet<String>>,
-) -> usize {
+fn slot_uses(stmts: &[Statement], name: &str, read_by: &SlotReads) -> usize {
     use crate::ir::Visitor;
     struct U<'n> {
         name: &'n str,
-        read_by: &'n std::collections::HashMap<u32, std::collections::HashSet<String>>,
+        read_by: &'n SlotReads,
         n: usize,
     }
     impl<'a> Visitor<'a> for U<'_> {
@@ -961,10 +941,10 @@ fn slot_uses(
                 Expression::Value(Value::Binding(Binding::Variable(v))) if v.name == self.name => {
                     self.n += 1
                 }
-                Expression::Function { id, .. }
+                Expression::Function { id, env, .. }
                     if self
                         .read_by
-                        .get(&id.0)
+                        .at(id.0, *env)
                         .is_some_and(|r| r.contains(self.name)) =>
                 {
                     self.n += 1

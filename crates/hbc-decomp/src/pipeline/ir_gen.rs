@@ -1827,6 +1827,10 @@ fn plan_env_levels(
         .iter()
         .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
         .collect();
+    ctx.fresh_slots = env
+        .iter()
+        .flat_map(|(f, e)| e.facts.fresh_slots.iter().map(|&slot| (*f, slot)))
+        .collect();
     let (never, unfilled) = never_stored(env, graph, &scopes, to_ref, ctx);
     ctx.never_stored = never;
     ctx.changing_slots.clear();

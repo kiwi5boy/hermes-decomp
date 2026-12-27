@@ -63,7 +63,7 @@ fn owner_of(ctx: &ClosureContext, r: (u32, Option<u32>)) -> Option<u32> {
 
 // The scope a creation site in `g` creates `f` on: its only one there, or the
 // one its environment tag names.
-fn site_owner(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
+pub(super) fn site_owner(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
     let Some(scopes) = ctx.shared_creations.get(&f).and_then(|c| c.get(&g)) else {
         // A family member `g` also creates directly (not a shared function
         // of its own: one of its creations is unplaced): the scope its
