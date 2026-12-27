@@ -345,7 +345,7 @@ pub fn propagate_module_names(
         // Two modules can have one name (Metro's image assets are all
         // `AssetRegistry`): the first a function loads keeps it, the others are
         // numbered, or their variables would become one.
-        let mut names = ModuleNames::new(&effective_names, class_names);
+        let mut names = ModuleNames::new(&effective_names, class_names, members_read(stmts));
 
         // Track register/variable sources for simple constant propagation
         // Map Name -> Parameter Index
@@ -521,21 +521,51 @@ pub fn propagate_module_names(
     tt.end();
 }
 
+// The locals a function names after the property they hold. A module can have
+// the name of an export it has: `createStyles = require(5)` beside
+// `createStyles = tmp.createStyles` was one variable, and the module was lost.
+fn members_read(stmts: &[Statement]) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for stmt in stmts {
+        if let Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(Binding::Variable(v)),
+            value:
+                Expression::Member {
+                    property: crate::ir::PropertyKey::Ident(key),
+                    ..
+                },
+        } = stmt
+        {
+            if v.local.is_some() && v.name == *key {
+                out.insert(key.clone());
+            }
+        }
+    }
+    out
+}
+
 // The names one function's variables take from the modules they hold.
 struct ModuleNames<'a> {
     names: &'a BTreeMap<u32, String>,
     // Not given: the classes the function declares.
     classes: HashSet<String>,
+    // The function's locals named after the property they hold.
+    members: HashSet<String>,
     given: BTreeMap<u32, String>,
     // The function's own variables, read when a name has to be numbered.
     spelled: Option<HashSet<String>>,
 }
 
 impl<'a> ModuleNames<'a> {
-    fn new(names: &'a BTreeMap<u32, String>, classes: HashSet<String>) -> Self {
+    fn new(
+        names: &'a BTreeMap<u32, String>,
+        classes: HashSet<String>,
+        members: HashSet<String>,
+    ) -> Self {
         ModuleNames {
             names,
             classes,
+            members,
             given: BTreeMap::new(),
             spelled: None,
         }
@@ -551,7 +581,7 @@ impl<'a> ModuleNames<'a> {
         }
         let given = |n: &String| self.given.values().any(|g| g == n);
         let mut name = base.clone();
-        if given(&name) {
+        if given(&name) || self.members.contains(&name) {
             let spelled = self.spelled.get_or_insert_with(|| {
                 crate::analysis::closure::stamps::var_refs(stmts)
                     .into_iter()
