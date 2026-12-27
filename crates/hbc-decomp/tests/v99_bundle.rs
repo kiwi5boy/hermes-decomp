@@ -139,7 +139,7 @@ fn whole_program_topbar_reads_what_it_wrote() {
     let Some(js) = topbar_module_js() else { return };
     // The slot is written under the name its nested reader uses.
     assert!(
-        js.contains("({ navigation, leftText, rightIcon } = arg0);"),
+        js.contains("let { navigation, leftText, rightIcon } = arg0;"),
         "{js}"
     );
     assert!(js.contains("navigation.goBack()"), "{js}");
@@ -180,7 +180,7 @@ fn whole_program_a_parameter_prologue_lifts_without_its_suspend() {
         .expect("the thunk is an async arrow");
     let body = &js[thunk..];
     // Each slot the pattern fills has its key's name, there and where it is read.
-    assert!(body.contains("({ getState, dispatch } = "), "{js}");
+    assert!(body.contains("const { getState, dispatch } = "), "{js}");
     assert!(body.contains("= getState().auth.token;"), "{js}");
     assert!(body.contains("= await get.call("), "{js}");
     let first_await = body.find("await ").unwrap();
