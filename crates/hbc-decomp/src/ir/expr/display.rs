@@ -1,4 +1,4 @@
-use super::{BinaryOp, Expression, PropertyKey};
+use super::{BinaryOp, Expression, PropertyKey, UnaryOp};
 use std::fmt;
 
 impl fmt::Display for PropertyKey {
@@ -267,7 +267,10 @@ pub fn format_expr(expr: &Expression) -> String {
             Expression::Binary { .. } | Expression::Conditional { .. } => {
                 format!("{op}({})", format_expr(operand))
             }
-            _ => format!("{op}{}", format_expr(operand)),
+            _ => match global_under_typeof(*op, operand) {
+                Some(name) => format!("{op}{name}"),
+                None => format!("{op}{}", format_expr(operand)),
+            },
         },
         Expression::Conditional {
             condition,
@@ -300,7 +303,7 @@ pub fn format_expr(expr: &Expression) -> String {
                 {
                     if v == "globalThis" {
                         if let PropertyKey::Ident(name) = property {
-                            if is_builtin_global(name) {
+                            if is_standard_builtin(name) {
                                 return name.clone();
                             }
                         }
@@ -311,7 +314,7 @@ pub fn format_expr(expr: &Expression) -> String {
             let opt = if *optional { "?" } else { "" };
             if opt.is_empty() {
                 if let PropertyKey::Ident(name) = property {
-                    if obj == "globalThis" && is_builtin_global(name) {
+                    if obj == "globalThis" && is_standard_builtin(name) {
                         return name.clone();
                     }
                 }
@@ -434,6 +437,27 @@ pub fn format_expr(expr: &Expression) -> String {
             format!("/* {} {} */", opcode, operands.join(", "))
         }
     }
+}
+
+// The global a `typeof` asks about, which is safe to name bare whether it is
+// there or not: `typeof globalThis.window` as `typeof window`.
+//
+// Elsewhere only a read off `Value::Global` itself prints bare. That is the
+// source's bare `fetch` (`TryGetById`, which throws when there is none);
+// `globalThis.fetch` reads `globalThis` first and is `undefined` then, so it
+// keeps the longer form for all but the globals every engine has
+// (`is_standard_builtin`).
+pub(crate) fn global_under_typeof(op: UnaryOp, operand: &Expression) -> Option<&str> {
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(name),
+        optional: false,
+    } = operand
+    else {
+        return None;
+    };
+    (op == UnaryOp::TypeOf && is_builtin_global(name) && format_expr(object) == "globalThis")
+        .then_some(name)
 }
 
 // Globals every ECMAScript engine this bytecode ran on has, so loading one does

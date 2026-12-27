@@ -1464,13 +1464,30 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 object,
                 property: PropertyKey::Ident(p),
                 optional: false,
-            } if is_global_object(object) && crate::ir::expr::display::is_builtin_global(p) => {
+            } if (matches!(**object, Expression::Value(Value::Global))
+                && crate::ir::expr::display::is_builtin_global(p))
+                || (is_global_object(object)
+                    && crate::ir::expr::display::is_standard_builtin(p)) =>
+            {
                 let id = Ident {
                     global: true,
                     ..Ident::default()
                 };
                 let name = self.printed(p);
                 self.reference(name, id, self.func, READ, false);
+            }
+            // `typeof globalThis.window` prints `typeof window`.
+            Expression::Unary { op, operand } => {
+                if let Some(p) = crate::ir::expr::display::global_under_typeof(*op, operand) {
+                    let id = Ident {
+                        global: true,
+                        ..Ident::default()
+                    };
+                    let name = self.printed(p);
+                    self.reference(name, id, self.func, READ, false);
+                } else {
+                    self.visit_expression(operand);
+                }
             }
             Expression::Assignment { target, value } => {
                 self.visit_expression(value);

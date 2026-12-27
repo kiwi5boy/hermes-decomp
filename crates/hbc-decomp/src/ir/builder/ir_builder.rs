@@ -216,6 +216,16 @@ impl<'a> IRBuilder<'a> {
         env_map.scopes = self.env_scopes.clone();
         let this_placeholders = constructed_this_offsets(instructions, self.format);
         let mut objects = ObjectRegs::default();
+        let host_reads = if self.options.resolve_strings {
+            super::global_reads::property_reads(
+                instructions,
+                self.format,
+                self.file,
+                &offset_to_block,
+            )
+        } else {
+            HashSet::new()
+        };
 
         for inst in instructions {
             if let Some(&block_id) = offset_to_block.get(&inst.offset) {
@@ -262,7 +272,12 @@ impl<'a> IRBuilder<'a> {
                 }
                 other => other,
             };
-            let result = objects.step(stores_numeric_key(self.format, inst), result);
+            let mut result = objects.step(stores_numeric_key(self.format, inst), result);
+            if let FlowResult::Statement(stmt) = &mut result {
+                if host_reads.contains(&inst.offset) {
+                    super::global_reads::as_property(stmt);
+                }
+            }
             if let Some((child, env_reg)) = created_function_and_env(self.format, inst) {
                 let level = env_map.level_of(env_reg);
                 if level >= super::env_state::NESTED_ENV_LEVEL_BASE {

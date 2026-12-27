@@ -37,7 +37,7 @@ function global() {
         do {
           let tmp9 = globalThis;
           let _globalThis = globalThis;
-          let _Promise = Promise;
+          let _Promise = globalThis.Promise;
           closure_0 = await _Promise.resolve(closure_3 * 10);
           let arr = closure_2.push(() => closure_4.base + ":" + closure_0 + ":" + closure_3 + ":" + closure_1$2);
           closure_3 = closure_3 + 1;

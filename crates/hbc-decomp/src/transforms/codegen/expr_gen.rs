@@ -154,6 +154,11 @@ impl Codegen {
                         return "undefined".to_string();
                     }
                 }
+                if let Some(name) = crate::ir::expr::display::global_under_typeof(*op, operand)
+                    .filter(|n| self.is_plain_global(n))
+                {
+                    return format!("{op}{name}");
+                }
                 // For unary applied to non-binary expressions, check if parens needed
                 match operand.as_ref() {
                     // A binary operand binds looser than the unary: `-(a ** b)`
@@ -238,15 +243,8 @@ impl Codegen {
                 // Simplify globalThis.X → X for well-known built-in globals
                 if !*optional {
                     if let crate::ir::PropertyKey::Ident(name) = property {
-                        let is_global =
-                            match &**object {
-                                Expression::Value(Value::Global) => true,
-                                Expression::Value(Value::Binding(
-                                    crate::ir::Binding::Variable(v),
-                                )) if v == "globalThis" => true,
-                                _ => false,
-                            };
-                        if is_global && self.is_plain_global(name) {
+                        let bare = matches!(&**object, Expression::Value(Value::Global));
+                        if bare && self.is_plain_global(name) {
                             return name.clone();
                         }
                     }
@@ -276,7 +274,10 @@ impl Codegen {
                 // (e.g. from nested Member like scope.globalThis), also simplify builtins
                 if opt.is_empty() {
                     if let crate::ir::PropertyKey::Ident(name) = property {
-                        if obj == "globalThis" && self.is_plain_global(name) {
+                        if obj == "globalThis"
+                            && crate::ir::expr::display::is_standard_builtin(name)
+                            && self.is_plain_global(name)
+                        {
                             return name.clone();
                         }
                     }
