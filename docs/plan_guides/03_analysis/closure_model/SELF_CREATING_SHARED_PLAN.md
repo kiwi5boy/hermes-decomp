@@ -59,6 +59,11 @@ shared-body copies skipped the function (a copy would have to create a copy of i
   `mutual_recursive_inlined` round-trips. Factories: CoachRX 233 7, Expensify 8, Equinox 0. Still
   refused then: slots written after the creation (7 / 6), families reading several creation
   scopes (8 / 10). Plan B B3a later gave ts-pattern's family its factory.
+- **SC4 two more shapes** (landed 2026-12-27, `creation_factory/filled.rs`, `creation_factory/lowered.rs`): a slot the
+  function writes only under `if (!slot)`, handed over full to the inner creation (lodash's `merge`; fixture
+  `self_creating_fills_stack`), and a function made ahead of the slots it reads, moved down to its first use when
+  nothing on the way runs code, the slot holding it a `const` of the factory (`createHybrid`; fixture
+  `self_creating_before_its_slots`). Neither proof holding, it stays loud.
 
 ## 3. Not in scope
 
