@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-26, `feat/s3` with `wip/b3-mutual` merged (B3a, B3c). Open work first; done work at the bottom.
+Last updated 2026-12-26, `feat/s3` with `wip/helper-row-names` merged (B3 done but for level two). Open work first; done work at the bottom.
 
 ## In flight
 
@@ -34,9 +34,9 @@ apps, and to ratchet rows that only changed name. So the checks come first, then
    2026-12-26): they would reach 535 rows. The rows with no variable known were mostly real globals.
 3. **The rest of B3** ([INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md)): the
    exit (ts-pattern's matchers call one `chainable`), B3c, and closures that create each other are
-   done 2026-12-26. Left: the parked level-two factories (`inlined_mutual_pair`,
-   `inlined_self_node`, the only fixtures on `env_model.rs`'s `KNOWN`), then B3b, naming through
-   identities, not a new naming pass (`make_helper33` says nothing).
+   done 2026-12-26, and B3b's names. The level-two factories (`inlined_mutual_pair`,
+   `inlined_self_node`, the only fixtures on `env_model.rs`'s `KNOWN`) stay parked: no unplaced read
+   in the five apps has their shape.
 4. **B4:** placement, evaluation order, TDZ.
 
 Queued beside these, after the branches in flight are merged:
@@ -60,6 +60,7 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
+- At `956c529` (`wip/helper-row-names`, with `--bundles`): passed, no exceptions; 836 rows in the lists.
 - At `9cef29a` (`wip/b3-mutual`, with `--bundles`): passed but for nine accepted rows (old faults under a
   helper's name) and two clippy errors, fixed in `00622e3` with the same output. 841 rows in the lists.
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `851fdda` (labelled blocks):
@@ -157,7 +158,8 @@ These print code that parses and does something else.
 | A captured parameter's slot named after a member read off it (`const channelId = arg1; channelId.channelId`) | BINDING_MODEL.md §9 | open | copies at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
 | A captured variable compared with its own default folds to the default (`"" !== name` prints `"" !== ""`) | none yet | open, not investigated | Discord 7760; not counted |
 | B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked | level-2 reads unknown: CoachRX 12, Expensify 15, as of 2026-12-22 |
-| B3b naming, B4 placement and order | INLINED_HELPERS_PLAN.md | open | – |
+| B4 placement and order | INLINED_HELPERS_PLAN.md | next | – |
+| Reads with no known variable, four causes left | INLINED_HELPERS_PLAN.md B3 | open | Expensify 248, 6959, 7875, Discord 1947 |
 | Levels one off in an async function with no environment of its own (`spanId.debug` for the logger) | INLINED_HELPERS_PLAN.md B3 | open, with A4b–A4e | CoachRX 233 1563; not counted |
 | `closure_N` slot/slot pairs merged at render; renaming the slot side leaks into copies that take slot names by spelling | BINDING_MODEL.md §7, §8 | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 (§6) |
 | Class method bodies still drop same-spelled stores (no visitor reaches them) | BINDING_MODEL.md §7 | open | Equinox 51 pairs, most of CoachRX's 82 |

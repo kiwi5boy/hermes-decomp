@@ -34,7 +34,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Synthetic function ids for the copies. Real ids are far below; block-scope
 // ids count down from the top of the range.
-pub(super) const FIRST_VARIANT_ID: u32 = 0x4000_0000;
+pub(crate) const FIRST_VARIANT_ID: u32 = 0x4000_0000;
 
 type Body = (Vec<String>, Vec<Statement>);
 

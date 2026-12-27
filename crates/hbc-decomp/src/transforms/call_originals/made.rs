@@ -14,7 +14,9 @@
 
 use super::super::inlined_slices::sets_out;
 use super::*;
-use crate::ir::{FunctionId, SlotRef};
+use crate::analysis::ipa::inference::is_generic_name;
+use crate::ir::expr::display::is_builtin_global;
+use crate::ir::{FunctionId, PropertyKey, SlotRef};
 
 // Below the shared-body copies (`0x4000_0000`), above SC2c's factories.
 pub const FIRST_HELPER_ID: u32 = 0x3800_0000;
@@ -455,13 +457,7 @@ pub(super) fn from_copies(
         return Err("creates a closure on the creator's scope");
     }
 
-    // Named for the closures it makes until B3b.
-    let first = fns
-        .iter()
-        .find_map(|f| ctx.function_names.get(f))
-        .filter(|n| crate::util::is_valid_identifier(n))
-        .map_or("make", String::as_str);
-    let base = format!("{first}_helper");
+    let base = base_name(&made, fns, ctx);
     let name = std::iter::once(base.clone())
         .chain((2u32..).map(|k| format!("{base}{k}")))
         .find(|n| names.insert(n.clone()))
@@ -516,6 +512,99 @@ pub(super) fn from_copies(
         forget(all_ir, ctx, param_names, fns, helper);
     }
     orig
+}
+
+// B3b: a helper is named for the closure it makes, or for what it hands that
+// closure to (`list.map(...)`, `new Promise(...)`). Babel's import wrapper is
+// known by the flag it tests and the property it sets.
+fn base_name(body: &[Statement], fns: &BTreeSet<u32>, ctx: &ClosureContext) -> String {
+    #[derive(Default)]
+    struct Uses<'a> {
+        fns: Option<&'a BTreeSet<u32>>,
+        // Locals and slots that hold one of the closures.
+        held: BTreeSet<&'a str>,
+        taken_by: Option<&'a str>,
+        tests_es_module: bool,
+        sets_default: bool,
+    }
+    fn called(e: &Expression) -> Option<&str> {
+        match e {
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(p),
+                ..
+            } if p == "call" || p == "apply" => called(object),
+            Expression::Member {
+                property: PropertyKey::Ident(p),
+                ..
+            } => Some(p),
+            // A property's name is the source's; a variable's can be made up.
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                Some(v.name.as_str()).filter(|n| is_builtin_global(n) || !is_generic_name(n))
+            }
+            _ => None,
+        }
+    }
+    impl<'a> Uses<'a> {
+        fn is_closure(&self, e: &Expression) -> bool {
+            match e {
+                Expression::Function { id, .. } => self.fns.is_some_and(|f| f.contains(&id.0)),
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    self.held.contains(v.name.as_str())
+                }
+                _ => false,
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Uses<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Let { name: v, value, .. }
+                | Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } if self.is_closure(value) => {
+                    self.held.insert(&v.name);
+                }
+                Statement::Assign {
+                    target: AssignTarget::Member { property: p, .. },
+                    ..
+                } => self.sets_default |= p == "default",
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            match e {
+                Expression::Member {
+                    property: PropertyKey::Ident(p),
+                    ..
+                } => self.tests_es_module |= p == "__esModule",
+                Expression::Call { callee, arguments } | Expression::New { callee, arguments }
+                    if self.taken_by.is_none() && arguments.iter().any(|a| self.is_closure(a)) =>
+                {
+                    self.taken_by = called(callee).filter(|n| crate::util::is_valid_identifier(n));
+                }
+                _ => {}
+            }
+            self.walk_expression(e);
+        }
+    }
+    let named = fns.iter().find_map(|f| ctx.function_names.get(f));
+    if let Some(n) = named.filter(|n| crate::util::is_valid_identifier(n)) {
+        return format!("{n}_helper");
+    }
+    let mut uses = Uses {
+        fns: Some(fns),
+        ..Uses::default()
+    };
+    for s in body {
+        uses.visit_statement(s);
+    }
+    if uses.tests_es_module && uses.sets_default {
+        return "interopRequireWildcard".to_string();
+    }
+    format!("{}_helper", uses.taken_by.unwrap_or("make"))
 }
 
 // The slots were named before the helper was made, for scopes elsewhere: one

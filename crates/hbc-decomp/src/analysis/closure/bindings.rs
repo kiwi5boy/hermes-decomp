@@ -1183,15 +1183,41 @@ fn show(id: &Ident) -> String {
 // is the bytecode's, not the wrapper an async body prints in (`scope_function`).
 fn variable_key(id: &Ident, ctx: &ClosureContext) -> String {
     match id.identity() {
-        Some(Identity::Slot(s)) => format!("slot F{}:{}", ctx.scope_ref(s.owner).0, s.slot),
-        Some(Identity::Local(l)) => match l.param_index() {
-            Some(i) => format!("param F{}#{i}", l.function),
-            // `LocalRef::made` numbers differ from run to run.
-            None if l.is_made() => format!("made F{}", l.function),
-            None => format!("reg F{}:{}", l.function, l.reg),
-        },
+        Some(Identity::Slot(s)) => {
+            let owner = function_key(ctx.scope_ref(s.owner).0, ctx);
+            format!("slot {owner}:{}", s.slot)
+        }
+        Some(Identity::Local(l)) => {
+            let function = function_key(l.function, ctx);
+            match l.param_index() {
+                Some(i) => format!("param {function}#{i}"),
+                // `LocalRef::made` numbers differ from run to run.
+                None if l.is_made() => format!("made {function}"),
+                None => format!("reg {function}:{}", l.reg),
+            }
+        }
         None if id.global => "global".to_string(),
         None => "none".to_string(),
+    }
+}
+
+// `F12`; for a factory or a helper, which the bytecode does not have, `around
+// F12`, the first function it makes. Its own number is the order it was made in,
+// so one more helper anywhere would list every later one's faults as new.
+fn function_key(f: u32, ctx: &ClosureContext) -> String {
+    use crate::transforms::creation_factory::FIRST_FACTORY_ID;
+    if !(FIRST_FACTORY_ID..crate::pipeline::context::FIRST_VARIANT_ID).contains(&f) {
+        return format!("F{f}");
+    }
+    let shared = ctx.shared_creations.iter();
+    let made = shared
+        .filter(|(_, by)| by.contains_key(&f))
+        .map(|(g, _)| *g);
+    let inside = ctx.parent_function.iter();
+    let inside = inside.filter(|(_, p)| **p == f).map(|(g, _)| *g);
+    match made.chain(inside).filter(|g| *g < FIRST_FACTORY_ID).min() {
+        Some(g) => format!("around F{g}"),
+        None => format!("F{f}"),
     }
 }
 

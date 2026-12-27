@@ -40,8 +40,9 @@ pub enum Env {
     // The environment of the closure in a register, loaded out of a slot
     // (`GetClosureEnvironment`, where hermesc inlined a call to that closure).
     OfClosure(Box<Env>),
-    // `undefined` or the empty value: the initial value of a slot that later
-    // holds a closure, which says nothing about which closure.
+    // A constant: what a slot holds before its closure, or once it is cleared
+    // (`teardown = null`). It cannot be called, so it says nothing about which
+    // closure an inlined call read the environment of.
     NoValue,
     // Paths that disagree, a closure this pass cannot follow, or nesting past
     // the bound.
@@ -139,7 +140,7 @@ pub struct EnvFacts {
     pub closures: Vec<(u32, Env)>,
     // Every store into a slot, for what `GetClosureEnvironment` reads back:
     // (through, slot, the environment of the closure stored), None for a value
-    // that is not a closure created here. `undefined` and empty are left out.
+    // that is not a closure created here. Constants are left out.
     pub slot_closures: Vec<(Env, u32, Option<Env>)>,
     // Loads and stores: (offset, through, slot, is_store).
     pub accesses: Vec<(u32, Env, u32, bool)>,
@@ -312,7 +313,7 @@ impl Step<'_> {
                 Env::Function { env, .. } => Some(*env),
                 held => Some(Env::OfClosure(Box::new(held))),
             },
-            "LoadConstUndefined" | "LoadConstEmpty" => Some(Env::NoValue),
+            _ if name.starts_with("LoadConst") => Some(Env::NoValue),
             "LoadFromEnvironment" | "LoadFromEnvironmentL" => {
                 let through = Self::env_of(state, reg(inst, 1));
                 let slot = imm(inst, 2).unwrap_or(0);

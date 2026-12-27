@@ -5,7 +5,8 @@
 # `module<TAB>variable<TAB>count<TAB>printed as`).
 #
 # A row is a variable, not a name: `slot F1258:4` is slot 4 of function 1258's
-# scope, whatever it prints as (scripts/measure/bad_variables.py). A total hides
+# scope, whatever it prints as (scripts/measure/bad_variables.py); `slot around F9:4`
+# is one of the helper or factory made around function 9. A total hides
 # trades (ten fixed, three new ones broken), and a list of names calls an old fault
 # new each time naming moves. This fails on a variable the list does not have, and
 # on one with more bad references; one that is as bad under another name is only

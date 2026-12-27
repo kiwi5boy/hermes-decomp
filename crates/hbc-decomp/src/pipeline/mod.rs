@@ -1,6 +1,6 @@
 mod batch;
 mod cache;
-mod context;
+pub(crate) mod context;
 mod decompiler;
 mod ir_gen;
 mod progress;
