@@ -1,0 +1,7 @@
+until ok a after 3 0:try 1,1:try 2
+until null null 0:try 1,1:try 2,2:try 3,3:try 4,4:try 5
+forever ok b after 4 try 1,try 2,try 3
+forever throws threw try 4 try 1,try 2,try 3,try 4
+cleanup ok c after 2 left 3,done,done
+cleanup gave up gave up left 3,done,left 2,done,left 1,done
+nested d after 2| 0:try 1,0:try 1,1:try 2,2:try 3,3:try 4,4:try 5

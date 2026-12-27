@@ -8,6 +8,7 @@ function global() {
   let g;
   let h;
   globalThis.walk = function walk(arg0, arg1) {
+    let closure_1_4;
     let closure_2;
     let closure_3;
     let closure_6;
@@ -32,81 +33,95 @@ function global() {
           return { value: undefined, done: true };
         }
       } else {
-        try {
-          c8 = 2;
-          if (0 === c5) {
-            if (arg0 === 1) {
+        while (true) {
+          try {
+            c8 = 2;
+            let tmp = c5;
+            if (0 === c5) {
+              if (arg0 === 1) {
+                c8 = 3;
+                throw value;
+              } else if (arg0 === 2) {
+                c8 = 3;
+                let obj3 = { value, done: true };
+                return obj3;
+              } else {
+                closure_0$2 = closure_1;
+                c1 = undefined;
+                closure_2$2 = undefined;
+                c7 = 1;
+                closure_3 = closure_0;
+                let tmp35 = closure_0[Symbol.iterator]();
+                closure_3 = closure_0;
+                closure_2 = tmp35;
+              }
+            } else if (1 === tmp) {
+              let tmp14 = closure_6;
+              c7 = 0;
+              let out3 = globalThis.out;
+              let arr = globalThis.out.push("done:" + closure_0$2);
+              throw tmp14;
+            } else if (2 === tmp) {
+              let tmp10 = closure_6;
+              c7 = 1;
+              if (closure_2?.return != null) {
+                closure_2.return();
+              }
+              throw tmp10;
+            } else if (arg0 === 1) {
               c8 = 3;
               throw value;
             } else if (arg0 === 2) {
-              c8 = 3;
-              return { value, done: true };
-            } else {
-              closure_0$2 = closure_1;
-              c1 = undefined;
-              closure_2$2 = undefined;
               c7 = 1;
-              closure_3 = closure_0;
-              const tmp35 = closure_0[Symbol.iterator]();
-              closure_3 = closure_0;
-              closure_2 = tmp35;
+              if (closure_2?.return != null) {
+                closure_2.return();
+              }
+              c7 = 0;
+              let out2 = globalThis.out;
+              let arr4 = globalThis.out.push("done:" + closure_0$2);
+              c8 = 3;
+              break;
+            } else {
+              closure_2$2 = value;
+              let arr5 = globalThis.out.push(((arg0) => closure_0$2 + arg0)(c1) + ":" + closure_2$2);
+              c7 = 1;
             }
-          } else if (1 === c5) {
-            c7 = 0;
-            const out3 = globalThis.out;
-            globalThis.out.push("done:" + closure_0$2);
-            throw closure_6;
-          } else if (2 === c5) {
-            c7 = 1;
-            const tmp10 = closure_6;
-            if (closure_2?.return != null) {
-              closure_2.return();
+            let tmp19 = closure_2;
+            let nextResult = closure_2.next();
+            closure_2 = tmp19;
+            if (tmp19 === undefined) {
+              c7 = 0;
+              let out4 = globalThis.out;
+              let arr6 = globalThis.out.push("done:" + closure_0$2);
+              c8 = 3;
+              return { value: undefined, done: true };
+            } else {
+              c7 = 2;
+              c1 = nextResult;
+              let tmp22 = c1;
+              c5 = 3;
+              c8 = 1;
+              let obj4 = { value: tmp22, done: false };
+              return obj4;
             }
-            throw tmp10;
-          } else if (arg0 === 1) {
-            c8 = 3;
-            throw value;
-          } else if (arg0 === 2) {
-            c7 = 1;
-            if (closure_2?.return != null) {
-              closure_2.return();
+          } catch (tmp26) {
+            closure_6 = tmp26;
+            if (0 === c7) {
+              c8 = 3;
+              throw tmp26;
+            } else {
+              if (1 === c7) {
+                c5 = 1;
+                continue;
+              } else {
+                c5 = 2;
+                continue;
+              }
+              continue;
             }
-            c7 = 0;
-            const out2 = globalThis.out;
-            globalThis.out.push("done:" + closure_0$2);
-            c8 = 3;
-            return { value, done: true };
-          } else {
-            closure_2$2 = value;
-            globalThis.out.push(((arg0) => closure_0$2 + arg0)(c1) + ":" + closure_2$2);
-            c7 = 1;
-          }
-          const nextResult = closure_2.next();
-          const tmp19 = closure_2;
-          if (tmp19 === undefined) {
-            c7 = 0;
-            const out4 = globalThis.out;
-            globalThis.out.push("done:" + closure_0$2);
-            c8 = 3;
-            return { value: undefined, done: true };
-          } else {
-            c7 = 2;
-            c1 = nextResult;
-            c5 = 3;
-            c8 = 1;
-            return { value: c1, done: false };
-          }
-        } catch (tmp26) {
-          closure_6 = tmp26;
-          if (0 === c7) {
-            c8 = 3;
-            throw tmp26;
-          } else if (1 === c7) {
-            c5 = 1;
-          } else {
-            c5 = 2;
           }
         }
+        return { value, done: true };
       }
     });
   };

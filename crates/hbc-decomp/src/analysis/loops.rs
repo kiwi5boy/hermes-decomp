@@ -78,7 +78,14 @@ fn collect_loop_body(cfg: &CFG, node: BlockId, header: BlockId, body: &mut BTree
         return;
     }
     body.insert(node);
-    for pred in cfg.predecessors(node) {
+    let mut preds = cfg.predecessors(node);
+    // A catch is entered from the blocks it protects, as for the dominators: in
+    // `while (true) { try { return f(); } catch { } }` it is the only way back to the
+    // header, and without them the `try` was no part of its loop.
+    if cfg.exception_handlers.iter().any(|h| h.catch_block == node) {
+        preds.extend(cfg.exception_edge_sources(node));
+    }
+    for pred in preds {
         if pred != header {
             collect_loop_body(cfg, pred, header, body);
         }
