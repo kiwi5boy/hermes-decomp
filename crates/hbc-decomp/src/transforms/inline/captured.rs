@@ -7,6 +7,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use rayon::prelude::*;
+
 use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Visitor};
 
 pub fn names_used_by_descendants(
@@ -14,14 +16,19 @@ pub fn names_used_by_descendants(
     parent_of: &BTreeMap<u32, u32>,
 ) -> BTreeMap<u32, HashSet<String>> {
     let mut out: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
-    for (&fid, stmts) in all_ir {
+    let refs_of = |stmts: &[Statement]| {
         let mut refs: HashSet<String> = HashSet::new();
-        {
-            let mut r = Refs(&mut refs);
-            for s in stmts {
-                r.visit_statement(s);
-            }
+        let mut r = Refs(&mut refs);
+        for s in stmts {
+            r.visit_statement(s);
         }
+        refs
+    };
+    let refs: Vec<(u32, HashSet<String>)> = all_ir
+        .par_iter()
+        .map(|(&fid, stmts)| (fid, refs_of(stmts)))
+        .collect();
+    for (fid, refs) in refs {
         if refs.is_empty() {
             continue;
         }
@@ -61,7 +68,7 @@ fn keep_shared_creation_slots(
             children.entry(p).or_default().push(c);
         }
     }
-    for (&creator, stmts) in all_ir {
+    let keep_of = |stmts: &[Statement]| -> Vec<String> {
         let mut created: BTreeMap<u32, usize> = BTreeMap::new();
         {
             struct Ids<'m>(&'m mut BTreeMap<u32, usize>);
@@ -84,7 +91,7 @@ fn keep_shared_creation_slots(
             .map(|(f, _)| f)
             .collect();
         if shared.is_empty() {
-            continue;
+            return Vec::new();
         }
         // The creator's own stamped names, by slot index.
         let mut mine: BTreeMap<u32, BTreeSet<(u32, String)>> = BTreeMap::new();
@@ -120,6 +127,13 @@ fn keep_shared_creation_slots(
                 stack.extend(children.get(&g).into_iter().flatten().copied());
             }
         }
+        keep
+    };
+    let kept: Vec<(u32, Vec<String>)> = all_ir
+        .par_iter()
+        .map(|(&creator, stmts)| (creator, keep_of(stmts)))
+        .collect();
+    for (creator, keep) in kept {
         if !keep.is_empty() {
             out.entry(creator).or_default().extend(keep);
         }
@@ -161,36 +175,53 @@ pub fn names_used_by_descendants_in(
         // the two is read, and a dead store of the other one would then print
         // over the slot (React DOM's `str3 = "selector.role"`).
         let mut spelled: HashMap<u32, HashMap<String, Option<SlotRef>>> = HashMap::new();
-        for (&fid, body) in all_ir {
-            for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
-                let Some(owner) = slot.map(|s| s.owner) else {
-                    continue;
-                };
-                let builder = ctx.scope_function(owner);
-                if builder == owner || builder == fid {
-                    continue;
-                }
-                let one = spelled.entry(builder).or_insert_with(|| {
-                    all_ir
-                        .get(&builder)
-                        .map_or_else(HashMap::new, |b| one_slot_names(b))
-                });
-                if one.get(name).is_none_or(|s| *s == slot) {
-                    out.entry(builder).or_default().insert(name.to_string());
-                }
+        // Each body's references to a block's slots, built by another function.
+        let in_blocks: Vec<Vec<(u32, &str, Option<SlotRef>)>> = all_ir
+            .par_iter()
+            .map(|(&fid, body)| {
+                crate::analysis::closure::stamps::var_refs(body)
+                    .into_iter()
+                    .filter_map(|(name, slot)| {
+                        let owner = slot?.owner;
+                        let builder = ctx.scope_function(owner);
+                        (builder != owner && builder != fid).then_some((builder, name, slot))
+                    })
+                    .collect()
+            })
+            .collect();
+        for (builder, name, slot) in in_blocks.into_iter().flatten() {
+            let one = spelled.entry(builder).or_insert_with(|| {
+                all_ir
+                    .get(&builder)
+                    .map_or_else(HashMap::new, |b| one_slot_names(b))
+            });
+            if one.get(name).is_none_or(|s| *s == slot) {
+                out.entry(builder).or_default().insert(name.to_string());
             }
         }
         keep_shared_family_slots(all_ir, ctx, &mut out);
         // An enclosing function's variable is read by others: a function that
         // sets it once and reads it too (`if (n < 0) n = now()`) had the store
         // dropped as a temporary folded into its reads.
-        for (&fid, body) in all_ir {
-            for (name, slot) in one_slot_names(body) {
-                let Some(slot) = slot else { continue };
-                let home = ctx.scope_function(slot.owner);
-                if home != fid && all_ir.contains_key(&home) {
-                    out.entry(fid).or_default().insert(name);
-                }
+        let outer: Vec<(u32, Vec<String>)> = all_ir
+            .par_iter()
+            .map(|(&fid, body)| {
+                let names = one_slot_names(body)
+                    .into_iter()
+                    .filter(|(_, slot)| {
+                        slot.is_some_and(|slot| {
+                            let home = ctx.scope_function(slot.owner);
+                            home != fid && all_ir.contains_key(&home)
+                        })
+                    })
+                    .map(|(name, _)| name)
+                    .collect();
+                (fid, names)
+            })
+            .collect();
+        for (fid, names) in outer {
+            if !names.is_empty() {
+                out.entry(fid).or_default().extend(names);
             }
         }
     }
@@ -325,11 +356,7 @@ pub fn outer_names_used_by_descendants(
             made.visit_statement(s);
         }
     }
-    for (&fid, stmts) in all_ir {
-        let mut uses = Uses::default();
-        for s in stmts {
-            uses.visit_statement(s);
-        }
+    for (fid, uses) in uses_of_all(all_ir) {
         // (name, the function owning the slot it is stamped with)
         let stamped: Vec<(String, u32)> = uses
             .stamped
@@ -384,11 +411,7 @@ pub fn outer_names_read_below(
     scope_function: impl Fn(u32) -> u32,
 ) -> BTreeMap<u32, HashSet<String>> {
     let mut out: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
-    for (&fid, stmts) in all_ir {
-        let mut uses = Uses::default();
-        for s in stmts {
-            uses.visit_statement(s);
-        }
+    for (fid, uses) in uses_of_all(all_ir) {
         let mut names = uses.stamped_reads;
         names.extend(
             (uses.unstamped_reads.into_iter()).filter(|n| !uses.unstamped_writes.contains(n)),
@@ -446,6 +469,20 @@ struct Uses {
     stamped_reads: HashSet<String>,
     unstamped_reads: HashSet<String>,
     unstamped_writes: HashSet<String>,
+}
+
+// Each function's uses, in the order of the functions.
+fn uses_of_all(all_ir: &BTreeMap<u32, Vec<Statement>>) -> Vec<(u32, Uses)> {
+    all_ir
+        .par_iter()
+        .map(|(&fid, stmts)| {
+            let mut uses = Uses::default();
+            for s in stmts {
+                uses.visit_statement(s);
+            }
+            (fid, uses)
+        })
+        .collect()
 }
 
 impl Uses {

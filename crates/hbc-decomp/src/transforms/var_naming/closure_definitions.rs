@@ -7,6 +7,7 @@ use super::closure_usage::{
 use crate::analysis::metro::FactoryRoles;
 use crate::analysis::{ClosureContext, ClosureSlotValue};
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Visitor};
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 
 // Cross-function closure naming: aggregates usage of `closure_N` across sibling functions
@@ -35,11 +36,13 @@ pub fn rename_closure_variables_cross_function(
     let mut slot_usage: BTreeMap<(u32, u32), ClosureUsageInfo> = BTreeMap::new();
     // Track which (func_id, closure_name) maps to which (parent_id, slot)
     let mut func_closure_to_slot: Vec<(u32, String, u32, u32)> = Vec::new(); // (func_id, closure_name, parent_id, slot)
+                                                                             // The slot the function's own stamps give each of those names, if one.
+    let mut stamp_of: Vec<Option<crate::ir::SlotRef>> = Vec::new();
 
-    let mut all_ir_keys: Vec<_> = all_ir.keys().copied().collect();
-    all_ir_keys.sort();
-    for func_id in all_ir_keys {
-        let stmts = &all_ir[&func_id];
+    let ctx = &*closure_ctx;
+    // One function's names, each with its usage, its key and its stamp.
+    let collect = |func_id: u32, stmts: &[Statement]| {
+        let mut found = Vec::new();
         let stamps = stamped_slots(stmts);
         // Collect usage in this function
         let mut usage_map: BTreeMap<String, ClosureUsageInfo> = BTreeMap::new();
@@ -48,12 +51,12 @@ pub fn rename_closure_variables_cross_function(
         }
 
         // Map each closure_N to its parent slot
-        let parent_id = closure_ctx.parent_function.get(&func_id).copied();
+        let parent_id = ctx.parent_function.get(&func_id).copied();
 
         let mut usage_items: Vec<_> = usage_map.into_iter().collect();
         usage_items.sort_by(|a, b| a.0.cmp(&b.0));
         for (closure_name, info) in usage_items {
-            let recorded = closure_ctx.resolve_baked(func_id, &closure_name);
+            let recorded = ctx.resolve_baked(func_id, &closure_name);
             let parsed = parse_closure_capture(&closure_name);
             if recorded.is_none() && parsed.is_none() {
                 continue;
@@ -77,7 +80,7 @@ pub fn rename_closure_variables_cross_function(
                 // `obj.limit = <setup's limit>` named the module's slot 0
                 // `limit`, the one `setup` stores `Queue` in.
                 let stamped_slot = stamps.get(closure_name.as_str()).and_then(only_slot);
-                if stamped_slot.is_some_and(|s| closure_ctx.is_block_scope(s.owner)) {
+                if stamped_slot.is_some_and(|s| ctx.is_block_scope(s.owner)) {
                     continue;
                 }
                 let stamped = stamped_slot;
@@ -85,29 +88,37 @@ pub fn rename_closure_variables_cross_function(
                     (Some(s), _, _) => (Some(s.owner), s.slot),
                     (None, Some((owner, slot)), _) => (Some(owner), slot),
                     (None, None, Some((0, slot))) => (parent_id, slot),
-                    (None, None, Some((level, slot))) => {
-                        (closure_ctx.slot_owner(func_id, level), slot)
-                    }
+                    (None, None, Some((level, slot))) => (ctx.slot_owner(func_id, level), slot),
                     (None, None, None) => continue,
                 };
 
                 if let Some(pid) = pid {
-                    let key = (pid, slot);
-                    func_closure_to_slot.push((func_id, closure_name.clone(), pid, slot));
-
-                    // Merge usage into the aggregated slot info
-                    let agg = slot_usage.entry(key).or_default();
-                    agg.properties.extend(info.properties);
-                    agg.methods.extend(info.methods);
-                    agg.object_keys.extend(info.object_keys);
-                    if info.called_as_function {
-                        agg.called_as_function = true;
-                    }
-                    agg.indexed_accesses += info.indexed_accesses;
-                    if info.spread {
-                        agg.spread = true;
-                    }
+                    found.push((closure_name, info, (pid, slot), stamped));
                 }
+            }
+        }
+        found
+    };
+    let found: Vec<(u32, Vec<_>)> = all_ir
+        .par_iter()
+        .map(|(&f, stmts)| (f, collect(f, stmts)))
+        .collect();
+    for (func_id, names) in found {
+        for (closure_name, info, key, stamped) in names {
+            func_closure_to_slot.push((func_id, closure_name, key.0, key.1));
+            stamp_of.push(stamped);
+
+            // Merge usage into the aggregated slot info
+            let agg = slot_usage.entry(key).or_default();
+            agg.properties.extend(info.properties);
+            agg.methods.extend(info.methods);
+            agg.object_keys.extend(info.object_keys);
+            if info.called_as_function {
+                agg.called_as_function = true;
+            }
+            agg.indexed_accesses += info.indexed_accesses;
+            if info.spread {
+                agg.spread = true;
             }
         }
     }
@@ -176,9 +187,8 @@ pub fn rename_closure_variables_cross_function(
         // a block scope's slot is keyed on another id, and its index can
         // coincide with a slot of the function holding it.
         let mut key_of: BTreeMap<crate::ir::SlotRef, Option<(u32, u32)>> = BTreeMap::new();
-        for (f, n, pid, slot) in &func_closure_to_slot {
-            let Some(stmts) = all_ir.get(f) else { continue };
-            if let Some(s) = stamped_slots(stmts).get(n.as_str()).and_then(only_slot) {
+        for ((_, _, pid, slot), stamped) in func_closure_to_slot.iter().zip(&stamp_of) {
+            if let Some(s) = *stamped {
                 key_of
                     .entry(s)
                     .and_modify(|k| {
@@ -189,8 +199,9 @@ pub fn rename_closure_variables_cross_function(
                     .or_insert(Some((*pid, *slot)));
             }
         }
-        let mut extra = Vec::new();
-        for (&func_id, stmts) in all_ir.iter() {
+        let ctx = &*closure_ctx;
+        let writers = |func_id: u32, stmts: &[Statement]| {
+            let mut extra = Vec::new();
             let written = stamped_writes(stmts);
             for (name, slots) in stamped_slots(stmts) {
                 // Writers only: a plain read (`tmp = c2`) of a slot the owner
@@ -205,14 +216,19 @@ pub fn rename_closure_variables_cross_function(
                 if !slot_names.contains_key(&(owner, slot))
                     || !is_closure_name(name)
                     || listed.contains(&(func_id, name.to_string()))
-                    || func_id == closure_ctx.scope_function(s.owner)
+                    || func_id == ctx.scope_function(s.owner)
                 {
                     continue;
                 }
                 extra.push((func_id, name.to_string(), owner, slot));
             }
-        }
-        func_closure_to_slot.extend(extra);
+            extra
+        };
+        let extra: Vec<Vec<_>> = all_ir
+            .par_iter()
+            .map(|(&f, stmts)| writers(f, stmts))
+            .collect();
+        func_closure_to_slot.extend(extra.into_iter().flatten());
     }
 
     // Phase 3a: refuse a name that already means something else anywhere from
@@ -220,7 +236,7 @@ pub fn rename_closure_variables_cross_function(
     // another variable -- or a parameter of that name -- would shadow the slot,
     // or have the slot shadow it, and two variables would print as one.
     let mut in_use: BTreeMap<u32, HashSet<String>> =
-        all_ir.iter().map(|(&f, s)| (f, names_in(s))).collect();
+        all_ir.par_iter().map(|(&f, s)| (f, names_in(s))).collect();
     for (f, ps) in param_names.iter() {
         in_use
             .entry(*f)
@@ -316,18 +332,22 @@ pub fn rename_closure_variables_cross_function(
         .map(|(&(owner, slot), n)| (crate::ir::SlotRef { owner, slot }, n.clone()))
         .collect();
     let mut real: BTreeMap<crate::ir::SlotRef, BTreeMap<String, u32>> = BTreeMap::new();
-    for stmts in all_ir.values() {
-        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
-            let Some(s) = s.filter(|s| by_slot.contains_key(s)) else {
-                continue;
-            };
-            if !crate::ir::placeholder::is_slot_placeholder(n)
-                && !crate::ir::placeholder::has_prefix(n)
-                && !is_weak_usage_name(n)
-            {
-                *real.entry(s).or_default().entry(n.to_string()).or_default() += 1;
-            }
-        }
+    let named: Vec<Vec<(crate::ir::SlotRef, &str)>> = all_ir
+        .par_iter()
+        .map(|(_, stmts)| {
+            crate::analysis::closure::stamps::var_refs(stmts)
+                .into_iter()
+                .filter_map(|(n, s)| Some((s.filter(|s| by_slot.contains_key(s))?, n)))
+                .filter(|(_, n)| {
+                    !crate::ir::placeholder::is_slot_placeholder(n)
+                        && !crate::ir::placeholder::has_prefix(n)
+                        && !is_weak_usage_name(n)
+                })
+                .collect()
+        })
+        .collect();
+    for (s, n) in named.into_iter().flatten() {
+        *real.entry(s).or_default().entry(n.to_string()).or_default() += 1;
     }
     for (s, names) in real {
         let Some(new) = by_slot.get_mut(&s) else {
@@ -416,11 +436,16 @@ pub(super) fn owner_slot_names(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
     closure_ctx: &ClosureContext,
 ) -> OwnerSlotNames {
-    let mut out = OwnerSlotNames::new();
-    for (&func, stmts) in all_ir {
-        add_owner_slot_names(func, stmts, closure_ctx, &mut out);
-    }
-    out
+    // A slot is its owner's, one function: no two maps share one.
+    let parts: Vec<OwnerSlotNames> = all_ir
+        .par_iter()
+        .map(|(&func, stmts)| {
+            let mut out = OwnerSlotNames::new();
+            add_owner_slot_names(func, stmts, closure_ctx, &mut out);
+            out
+        })
+        .collect();
+    parts.into_iter().flatten().collect()
 }
 
 // The names `func`'s body references its own slots by. A name the body also
@@ -466,12 +491,11 @@ fn stamped_slot_refs(
 ) -> BTreeMap<crate::ir::SlotRef, std::collections::BTreeSet<(u32, String)>> {
     let mut out: BTreeMap<crate::ir::SlotRef, std::collections::BTreeSet<(u32, String)>> =
         BTreeMap::new();
-    for (&func, stmts) in all_ir {
+    let refs_of = |func: u32, stmts: &[Statement]| {
+        let mut refs = std::collections::HashSet::new();
         for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
             if let Some(slot) = slot {
-                out.entry(slot)
-                    .or_default()
-                    .insert((func, name.to_string()));
+                refs.insert((slot, func, name.to_string()));
             }
         }
         // A class method's copy that renders from its own IR lives inside the
@@ -479,9 +503,17 @@ fn stamped_slot_refs(
         // there never follows.
         for (name, slot) in class_method_refs(stmts, all_ir) {
             if let Some(slot) = slot {
-                out.entry(slot).or_default().insert((IN_CLASS, name));
+                refs.insert((slot, IN_CLASS, name));
             }
         }
+        refs
+    };
+    let refs: Vec<_> = all_ir
+        .par_iter()
+        .map(|(&func, stmts)| refs_of(func, stmts))
+        .collect();
+    for (slot, func, name) in refs.into_iter().flatten() {
+        out.entry(slot).or_default().insert((func, name));
     }
     out
 }
@@ -799,29 +831,31 @@ fn apply_object_key_literals(
     closure_ctx: &mut ClosureContext,
     param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
 ) -> usize {
-    let fids: Vec<u32> = all_ir.keys().copied().collect();
     // (owner, slot) -> unique key, or None if ambiguous
     let mut slot_keys: BTreeMap<(u32, u32), Option<String>> = BTreeMap::new();
     // Same-function `{ login: arg0 }` / Parameter
     let mut direct_params: Vec<(u32, u32, String)> = Vec::new();
 
-    for fid in &fids {
-        let Some(stmts) = all_ir.get(fid) else {
-            continue;
-        };
-        let mut hits = ObjectKeyHits::default();
-        for s in stmts {
-            hits.visit_statement(s);
-        }
-        for hit in hits.0 {
+    let found: Vec<(u32, ObjectKeyHits)> = all_ir
+        .par_iter()
+        .map(|(&fid, stmts)| {
+            let mut hits = ObjectKeyHits::default();
+            for s in stmts {
+                hits.visit_statement(s);
+            }
+            (fid, hits)
+        })
+        .collect();
+    for (fid, hits) in &found {
+        for hit in &hits.0 {
             if !is_usable_object_key(&hit.key) {
                 continue;
             }
             if let Some(idx) = hit.param {
                 direct_params.push((*fid, idx, hit.key.clone()));
             }
-            let Some(var) = hit.var else { continue };
-            if !is_renamable_from_object_key(&var) {
+            let Some(var) = &hit.var else { continue };
+            if !is_renamable_from_object_key(var) {
                 continue;
             }
             // A block scope's slot, which the name's level does not find
@@ -832,10 +866,10 @@ fn apply_object_key_literals(
             {
                 continue;
             }
-            if let Some(idx) = FactoryRoles::extract_param_index(&var) {
+            if let Some(idx) = FactoryRoles::extract_param_index(var) {
                 direct_params.push((*fid, idx, hit.key.clone()));
             }
-            if let Some((owner, slot)) = resolve_var_to_slot(*fid, &var, closure_ctx) {
+            if let Some((owner, slot)) = resolve_var_to_slot(*fid, var, closure_ctx) {
                 if slot_is_metro_role(closure_ctx, owner, slot) {
                     continue;
                 }

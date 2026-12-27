@@ -2052,9 +2052,20 @@ impl PipelineContext {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return out;
         };
-        for (&func, stmts) in &self.all_ir {
-            for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
-                let Some(slot) = slot else { continue };
+        use rayon::prelude::*;
+        let refs: Vec<(u32, HashSet<(crate::ir::SlotRef, &str)>)> = self
+            .all_ir
+            .par_iter()
+            .map(|(&func, stmts)| {
+                let refs = crate::analysis::closure::stamps::var_refs(stmts)
+                    .into_iter()
+                    .filter_map(|(name, slot)| Some((slot?, name)))
+                    .collect();
+                (func, refs)
+            })
+            .collect();
+        for (func, refs) in refs {
+            for (slot, name) in refs {
                 let names = out.entry(slot).or_default();
                 if !names.all.contains(name) {
                     names.all.insert(name.to_string());
@@ -2123,13 +2134,24 @@ impl PipelineContext {
                 self.walk_statement(s);
             }
         }
-        let mut ids = Ids(HashSet::new());
-        for stmts in self.all_ir.values() {
-            for s in stmts {
-                ids.visit_statement(s);
-            }
-        }
-        ids.0
+        use rayon::prelude::*;
+        let bodies: Vec<&Vec<Statement>> = self.all_ir.values().collect();
+        bodies
+            .par_iter()
+            .fold(
+                || Ids(HashSet::new()),
+                |mut ids, stmts| {
+                    for s in stmts.iter() {
+                        ids.visit_statement(s);
+                    }
+                    ids
+                },
+            )
+            .map(|ids| ids.0)
+            .reduce(HashSet::new, |mut a, b| {
+                a.extend(b);
+                a
+            })
     }
 
     // Top-down: names(fn) = names(parent) ∪ slot names of parent. One pass, O(n).

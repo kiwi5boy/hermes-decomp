@@ -50,21 +50,35 @@ fn spellings(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) -> Sp
         read_elsewhere: HashMap::new(),
         bodies: HashMap::new(),
     };
-    for (&fid, stmts) in all_ir {
-        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
-            let Some(s) = s else { continue };
+    use rayon::prelude::*;
+    // How often each body gives each slot each name.
+    type Counts<'a> = HashMap<(SlotRef, &'a str), u32>;
+    let counts: Vec<(u32, Counts)> = all_ir
+        .par_iter()
+        .map(|(&fid, stmts)| {
+            let mut n = HashMap::new();
+            for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
+                if let Some(slot) = slot {
+                    *n.entry((slot, name)).or_default() += 1;
+                }
+            }
+            (fid, n)
+        })
+        .collect();
+    for (fid, counts) in counts {
+        for ((s, n), count) in counts {
             out.bodies.entry(s).or_default().insert(fid);
             *out.all
                 .entry(s)
                 .or_default()
                 .entry(n.to_string())
-                .or_default() += 1;
+                .or_default() += count;
             if ctx.scope_function(s.owner) == fid {
                 *out.home
                     .entry(s)
                     .or_default()
                     .entry(n.to_string())
-                    .or_default() += 1;
+                    .or_default() += count;
             } else {
                 out.read_elsewhere.insert(s, true);
             }

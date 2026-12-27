@@ -236,8 +236,9 @@ pub fn separate_own_slots_from_captures(
     let Some(ctx) = ctx else {
         return BTreeMap::new();
     };
-    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
-    for (&fid, stmts) in all_ir.iter() {
+    let known = &*ctx;
+    let apart = |fid: u32, stmts: &[Statement]| -> Vec<(SlotRef, String)> {
+        let mut split = Vec::new();
         let mut by_name: BTreeMap<&str, BTreeSet<SlotRef>> = BTreeMap::new();
         for (name, slot) in var_refs(stmts) {
             if let Some(slot) = slot {
@@ -245,18 +246,18 @@ pub fn separate_own_slots_from_captures(
             }
         }
         if by_name.values().all(|s| s.len() < 2) {
-            continue;
+            return split;
         }
-        let own = own_scopes(ctx, fid);
+        let own = own_scopes(known, fid);
         // Only a slot of a function enclosing this one is a capture the own
         // slot can shadow: one of any other function is unreachable here
         // under any name (Expensify's SequentialQueue `flush`, reading the
         // `resolve` an inlined `resolveIsReadyPromise` captured).
-        let above = crate::analysis::closure::rename::enclosing(ctx, fid);
+        let above = crate::analysis::closure::rename::enclosing(known, fid);
         for (name, slots) in by_name {
             if slots.len() < 2
                 || !slots.iter().any(|s| {
-                    !own.contains(&s.owner) && above.contains(&ctx.scope_function(s.owner))
+                    !own.contains(&s.owner) && above.contains(&known.scope_function(s.owner))
                 })
             {
                 continue;
@@ -268,9 +269,21 @@ pub fn separate_own_slots_from_captures(
                     s.owner,
                     s.slot
                 );
-                split.entry(*s).or_insert_with(|| name.to_string());
+                split.push((*s, name.to_string()));
             }
         }
+        split
+    };
+    let found: Vec<Vec<(SlotRef, String)>> = {
+        use rayon::prelude::*;
+        all_ir
+            .par_iter()
+            .map(|(&fid, stmts)| apart(fid, stmts))
+            .collect()
+    };
+    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
+    for (slot, name) in found.into_iter().flatten() {
+        split.entry(slot).or_insert(name);
     }
     rename_slots_apart(all_ir, param_names, Some(ctx), split)
 }

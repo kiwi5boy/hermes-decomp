@@ -1,5 +1,6 @@
 // Per-module hoist orchestration: collect, inject, rewrite.
 
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::analysis::closure::ClosureContext;
@@ -36,23 +37,47 @@ pub fn hoist_module_loaders_checked(
     param_names: &BTreeMap<u32, Vec<String>>,
     ctx: Option<&ClosureContext>,
 ) {
-    let mut refused = 0usize;
-    let factory_ids: Vec<u32> = registry.function_to_module.keys().copied().collect();
-    for factory_id in factory_ids {
+    let modules: Vec<(u32, Vec<u32>)> = registry
+        .function_to_module
+        .par_iter()
+        .map(|(&f, _)| (f, descendants(f, child_functions, registry)))
+        .collect();
+    let hoist = |factory_id: u32, members: &[u32], ir: &mut BTreeMap<u32, Vec<Statement>>| {
         let deps = registry
             .get_module_for_function(factory_id)
             .map(|m| m.indexed_dependencies())
             .unwrap_or_default();
-        let members = descendants(factory_id, child_functions, registry);
-        refused += hoist_one_module(
-            factory_id,
-            &members,
-            &deps,
-            all_ir,
-            registry,
-            param_names,
-            ctx,
-        );
+        hoist_one_module(factory_id, members, &deps, ir, registry, param_names, ctx)
+    };
+    // A module reads and writes its own functions only, so the modules go side
+    // by side, each with its functions taken out of the map. One that shares a
+    // function with another (none should) waits, and goes in order.
+    let mut holders: HashMap<u32, u32> = HashMap::new();
+    for m in modules.iter().flat_map(|(_, members)| members) {
+        *holders.entry(*m).or_default() += 1;
+    }
+    let (alone, sharing): (Vec<_>, Vec<_>) = modules
+        .into_iter()
+        .partition(|(_, members)| members.iter().all(|m| holders[m] == 1));
+    let mut parts: Vec<_> = alone
+        .into_iter()
+        .map(|(f, members)| {
+            let ir: BTreeMap<u32, Vec<Statement>> = members
+                .iter()
+                .filter_map(|m| all_ir.remove(m).map(|s| (*m, s)))
+                .collect();
+            (f, members, ir)
+        })
+        .collect();
+    let mut refused: usize = parts
+        .par_iter_mut()
+        .map(|(f, members, ir)| hoist(*f, members, ir))
+        .sum();
+    for (_, _, ir) in parts {
+        all_ir.extend(ir);
+    }
+    for (f, members) in &sharing {
+        refused += hoist(*f, members, all_ir);
     }
     if ctx.is_some() {
         log::debug!(target: "slots", "W16h relocation check: {refused} loaders refused by stamp");

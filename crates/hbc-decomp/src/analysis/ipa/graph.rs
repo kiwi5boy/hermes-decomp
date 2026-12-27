@@ -26,6 +26,16 @@ impl CallGraph {
         self.callers.entry(callee).or_default().push(caller);
     }
 
+    // Add another graph's calls after this one's.
+    pub fn append(&mut self, other: CallGraph) {
+        for (caller, callees) in other.calls {
+            self.calls.entry(caller).or_default().extend(callees);
+        }
+        for (callee, callers) in other.callers {
+            self.callers.entry(callee).or_default().extend(callers);
+        }
+    }
+
     // Compute a post-order traversal of the call graph (Bottom-Up).
     // Leaf functions (no callees) appear first.
     // This handles cycles by visiting nodes only once.
