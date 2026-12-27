@@ -1381,12 +1381,18 @@ impl PipelineContext {
         // A slot of a function's block scope that only closures touch is in no
         // list and has no name but the placeholder they all read it by. The
         // function declares that one (sentry's page-load span, `closure_1_1`,
-        // set by one listener and read by two others).
+        // set by one listener and read by two others). One renamed since (moved
+        // aside for the function's own slot of the name, `closure_52`) has that
+        // name on record, which `get_slot_name` answers with the slot's number:
+        // undeclared here, the setter's store was printed as its own `let`.
         if owner != slot.owner
             && ctx
                 .function_closures
                 .get(&slot.owner)
-                .is_none_or(|info| !info.slots.contains_key(&slot.slot))
+                .and_then(|info| info.slots.get(&slot.slot))
+                .is_none_or(
+                    |v| matches!(v, crate::analysis::closure::ClosureSlotValue::Variable(n) if n == name),
+                )
             && crate::ir::placeholder::parse(name).is_some()
             && self
                 .slot_names
