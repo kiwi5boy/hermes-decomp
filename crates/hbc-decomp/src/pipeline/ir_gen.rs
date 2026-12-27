@@ -1242,15 +1242,55 @@ fn plan_env_levels(
     // explicit unknown). `Err(None)`: the chain breaks
     // (a link the graph does not have), and the level model's walk up the
     // lexical parents stays, being right more often than not.
-    let chain_answer = |f: u32, n: u32| -> std::result::Result<ScopeRef, Option<(u32, u32)>> {
-        let mut cur: ScopeRef = (f, None);
+    //
+    // A block the graph has no parent for (its function is shared, or in a
+    // circle of functions that create each other) was still built on some
+    // level of its own function's chain, so the walk goes on from there
+    // (`built_on`). Round a circle it comes back to a question already being
+    // asked, which adds nothing to the ways out of the circle: regenerator's
+    // async iterator, whose callbacks create each other (CoachRX module 177).
+    let mut built_on: HashMap<ScopeRef, u32> = HashMap::new();
+    for (g, e) in env {
+        for (site, on) in &e.facts.created {
+            if ctx.block_parents.contains_key(&(*g, *site)) {
+                continue;
+            }
+            let level = on.as_ref().and_then(|on| match on {
+                crate::ir::env_values::Env::Closure(m) => Some(*m),
+                on => graph.chain_level(*g, on),
+            });
+            if let Some(m) = level.filter(|m| *m > 0) {
+                built_on.insert((*g, Some(*site)), m);
+            }
+        }
+    }
+    type Answer = std::result::Result<ScopeRef, Option<(u32, u32)>>;
+    type Asked = std::collections::BTreeSet<(ScopeRef, u32)>;
+    // What the walk reads, by reference: the plan is written meanwhile.
+    struct Chains<'a> {
+        shared: &'a BTreeMap<u32, BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>>,
+        parents: &'a BTreeMap<u32, ScopeRef>,
+        blocks: &'a BTreeMap<(u32, u32), ScopeRef>,
+        follows: &'a HashMap<u32, (u32, u32)>,
+        built_on: &'a HashMap<ScopeRef, u32>,
+    }
+    fn answer(from: ScopeRef, n: u32, asked: &mut Asked, on: &Chains) -> Answer {
+        let mut cur = from;
         // How far `cur` is from the end, which a function placed with its
         // creator moves: its level 1 is a level of the creator's.
         let mut n = n;
         let mut k = 0;
         while k < n {
+            if let Some(&m) = on.built_on.get(&cur) {
+                cur = (cur.0, None);
+                n += m - 1;
+                if n > 64 {
+                    return Err(None);
+                }
+                continue;
+            }
             if let (g, None) = cur {
-                if let Some(&(creator, level)) = follows.get(&g) {
+                if let Some(&(creator, level)) = on.follows.get(&g) {
                     cur = (creator, None);
                     n += level - 1;
                     if n > 64 {
@@ -1260,7 +1300,7 @@ fn plan_env_levels(
                 }
             }
             if let (g, None) = cur {
-                if let Some(creators) = ctx.shared_creations.get(&g) {
+                if let Some(creators) = on.shared.get(&g) {
                     let rest = n - k - 1;
                     if rest > 0 {
                         // A creator whose scope the walk cannot leave is
@@ -1272,26 +1312,24 @@ fn plan_env_levels(
                         // copy, the closure reads the scopes the callee's
                         // own creation reaches, so the creators with an
                         // answer decide; they still have to agree.
-                        let answers: Vec<ScopeRef> = creators
-                            .values()
-                            .flatten()
-                            .filter_map(|&s| walk(s, rest))
-                            .collect();
+                        if !asked.insert((cur, rest)) {
+                            return Err(None);
+                        }
+                        let mut each = Vec::new();
+                        for &s in creators.values().flatten() {
+                            let a = answer(s, rest, asked, on);
+                            each.push((s, a));
+                        }
+                        asked.remove(&(cur, rest));
+                        if let Some(e) = each.iter().find_map(|(_, a)| a.err().flatten()) {
+                            return Err(Some(e));
+                        }
+                        let answers: Vec<ScopeRef> =
+                            each.iter().filter_map(|(_, a)| a.ok()).collect();
                         let first = *answers.first().ok_or(None)?;
                         if answers.iter().any(|a| *a != first) {
                             if log::log_enabled!(target: "unknown_env", log::Level::Trace) {
-                                let all: Vec<_> = creators
-                                    .iter()
-                                    .map(|(c, ss)| {
-                                        (
-                                            c,
-                                            ss.iter()
-                                                .map(|&s| (s, walk(s, rest)))
-                                                .collect::<Vec<_>>(),
-                                        )
-                                    })
-                                    .collect();
-                                log::trace!(target: "unknown_env", "F{f} via F{g} rest {rest}: {all:?}");
+                                log::trace!(target: "unknown_env", "{from:?} via F{g} rest {rest}: {each:?}");
                             }
                             return Err(Some((g, rest)));
                         }
@@ -1303,11 +1341,23 @@ fn plan_env_levels(
                     }
                 }
             }
-            cur = walk(cur, 1).ok_or(None)?;
+            cur = match cur {
+                (g, None) => *on.parents.get(&g).ok_or(None)?,
+                (g, Some(site)) => *on.blocks.get(&(g, site)).ok_or(None)?,
+            };
             k += 1;
         }
         Ok(cur)
+    }
+    let chains = Chains {
+        shared: &ctx.shared_creations,
+        parents: &chain_parents,
+        blocks: &ctx.block_parents,
+        follows: &follows,
+        built_on: &built_on,
     };
+    let chain_answer =
+        |f: u32, n: u32| -> Answer { answer((f, None), n, &mut Asked::new(), &chains) };
     // The same as one scope: not the scope a shared function was created with,
     // which each creator's copy reads for itself.
     let one_scope = |mut f: u32, mut n: u32| -> Option<ScopeRef> {
