@@ -831,8 +831,13 @@ impl PipelineContext {
                 super::shared_bodies::relax_written_consts(stmts, writes);
             }
         }
-        for (g, names) in &variants.undeclared {
-            if let Some((_, stmts)) = prepared.get_mut(g) {
+        // A copy of the creator creates the same functions.
+        let copies = self.variant_origin.iter().map(|(&id, &of)| (id, of));
+        let creators = variants.undeclared.keys().map(|&g| (g, g));
+        for (id, g) in creators.chain(copies) {
+            if let (Some(names), Some((_, stmts))) =
+                (variants.undeclared.get(&g), prepared.get_mut(&id))
+            {
                 super::shared_bodies::declare_unsaid(stmts, names);
             }
         }

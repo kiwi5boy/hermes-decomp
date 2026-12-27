@@ -739,6 +739,19 @@ pub fn build_closure_context_from_file(
     ctx.break_parent_cycles();
     verify_env_plans(&ctx, &expected, &mut census);
     record_access_scopes(&mut ctx, &scopes, &mut census);
+    // A block a shared function is created on, which no access names (all it
+    // holds is an argument the inlined call left out): its creator still
+    // renders the shared body for it.
+    let created_on: Vec<ScopeRef> = ctx
+        .shared_creations
+        .values()
+        .flat_map(|c| c.values().flatten().copied())
+        .collect();
+    for r in created_on {
+        if ctx.known_scope_id(r).is_none() {
+            ctx.scope_id(r);
+        }
+    }
     ctx.scope_graph_stats = census;
     if let Ok(path) = std::env::var("HD_ENV_DUMP") {
         dump_env_facts(

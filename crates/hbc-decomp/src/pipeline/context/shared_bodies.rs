@@ -294,7 +294,7 @@ impl PipelineContext {
         for f in shared_order(ctx, prepared, &self.registry.function_to_module) {
             let creators = &ctx.shared_creations[&f];
             if !prepared.contains_key(&f) {
-                log::trace!(target: "slots", "shared body F{f}: no body");
+                log::trace!(target: "shared_body", "shared body F{f}: no body");
                 *census.entry("no body").or_default() += 1;
                 continue;
             }
@@ -305,7 +305,7 @@ impl PipelineContext {
                 .filter_map(|(g, r)| Some((g, owner_of(ctx, r)?)))
                 .collect();
             if owners.len() != wanted_count {
-                log::trace!(target: "slots", "shared body F{f}: a creation scope is gone ({creators:?})");
+                log::trace!(target: "shared_body", "shared body F{f}: a creation scope is gone ({creators:?})");
                 *census.entry("a creation scope is gone").or_default() += 1;
                 continue;
             }
@@ -342,7 +342,7 @@ impl PipelineContext {
                     }
                 }
             }
-            log::trace!(target: "slots", "shared body F{f}: family {family:?}, creators {owners:?}, reads {read:?}");
+            log::trace!(target: "shared_body", "shared body F{f}: family {family:?}, creators {owners:?}, reads {read:?}");
             if read.is_empty() {
                 *census.entry("reads no creation scope").or_default() += 1;
                 continue;
@@ -462,7 +462,7 @@ impl PipelineContext {
                 let mut unreadable =
                     |old: &str, why: &'static str, census: &mut BTreeMap<&'static str, usize>| {
                         *census.entry(why).or_default() += 1;
-                        log::trace!(target: "slots", "shared body F{f} in F{g} (scope {owner}): `{old}` unreadable: {why}");
+                        log::trace!(target: "shared_body", "shared body F{f} in F{g} (scope {owner}): `{old}` unreadable: {why}");
                         let avoid = avoid.get_or_insert_with(|| {
                             let mut a = taken.clone();
                             a.extend(others.iter().cloned());
