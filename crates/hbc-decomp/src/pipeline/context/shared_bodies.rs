@@ -806,9 +806,37 @@ impl PipelineContext {
     }
 }
 
-// Declares in `stmts` the variables only the body's copies use.
+// Declares in `stmts` the variables only the body's copies use. An earlier pass
+// can have declared one for its nested readers, by name alone (`let closure_1_0;`
+// for lodash's `createHybrid` with its function left out): that `let` is the
+// variable's, unless the creator uses the name itself.
 pub(super) fn declare_unsaid(stmts: &mut Vec<Statement>, names: &BTreeMap<String, SlotRef>) {
     let bound = bound_names(stmts);
+    let mut uses: HashMap<String, usize> = HashMap::new();
+    for (n, _) in slot_refs(stmts) {
+        if names.contains_key(n) {
+            *uses.entry(n.to_string()).or_default() += 1;
+        }
+    }
+    // Only its own `let` says it.
+    for s in stmts.iter_mut() {
+        if let Statement::Let { name, value, .. } = s {
+            if let Some(slot) = names.get(name.name.as_str()) {
+                let bare = name.slot.is_none()
+                    && name.local.is_none_or(|l| l.is_made())
+                    && matches!(
+                        value,
+                        Expression::Value(crate::ir::Value::Constant(
+                            crate::ir::Constant::Undefined
+                        ))
+                    );
+                if bare && uses.get(name.name.as_str()).is_none_or(|&n| n <= 1) {
+                    name.slot = Some(*slot);
+                    name.local = None;
+                }
+            }
+        }
+    }
     let decls = names
         .iter()
         .filter(|(n, _)| !bound.contains(*n))
@@ -1414,6 +1442,36 @@ mod tests {
             slot: Some(SlotRef { owner, slot }),
             local: None,
         })))
+    }
+
+    // A `let` a pass made for the nested readers is the unset slot's; one whose
+    // name the creator reads for something else is not.
+    #[test]
+    fn a_let_made_by_name_becomes_the_unset_slots() {
+        let made = || Statement::Let {
+            name: Var::with_local("closure_1_0", crate::ir::LocalRef::made(1)),
+            value: Expression::constant(crate::ir::Constant::Undefined),
+            kind: crate::ir::VarKind::Let,
+        };
+        let slot = SlotRef { owner: 9, slot: 0 };
+        let names = BTreeMap::from([("closure_1_0".to_string(), slot)]);
+        let declared = |mut stmts: Vec<Statement>| {
+            declare_unsaid(&mut stmts, &names);
+            let lets: Vec<_> = stmts
+                .iter()
+                .filter_map(|s| match s {
+                    Statement::Let { name, .. } => Some(name.slot),
+                    _ => None,
+                })
+                .collect();
+            lets
+        };
+        assert_eq!(declared(vec![made()]), vec![Some(slot)]);
+        assert_eq!(declared(vec![]), vec![Some(slot)]);
+        let used = Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(
+            Var::new("closure_1_0"),
+        ))));
+        assert_eq!(declared(vec![made(), used]), vec![None]);
     }
 
     fn func(id: u32) -> Expression {
