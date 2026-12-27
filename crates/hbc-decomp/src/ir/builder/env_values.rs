@@ -193,7 +193,7 @@ fn imm(inst: &Instruction, i: usize) -> Option<u32> {
 // The registers an instruction writes, by Hermes' convention: a leading
 // register operand is the destination, except for the families that only
 // read it.
-fn written(name: &str, inst: &Instruction) -> Vec<u32> {
+pub(super) fn written(name: &str, inst: &Instruction) -> Vec<u32> {
     let reads_first = name.starts_with("Put")
         || name.starts_with("Store")
         || name.starts_with("Define")

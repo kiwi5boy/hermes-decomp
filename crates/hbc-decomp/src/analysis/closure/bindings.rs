@@ -1464,7 +1464,11 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 object,
                 property: PropertyKey::Ident(p),
                 optional: false,
-            } if is_global_object(object) && crate::ir::expr::display::is_builtin_global(p) => {
+            } if (matches!(**object, Expression::Value(Value::Global))
+                && crate::ir::expr::display::is_builtin_global(p))
+                || (is_global_object(object)
+                    && crate::ir::expr::display::is_standard_builtin(p)) =>
+            {
                 let id = Ident {
                     global: true,
                     ..Ident::default()
