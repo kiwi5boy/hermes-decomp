@@ -1,0 +1,16 @@
+a next arg0
+a next 1
+a throw refused
+a next 2
+0 got x false
+b next arg1
+b throw refused
+b throw refused
+1 failed over refused
+a next arg2
+a throw refused
+2 got undefined true
+b next arg3
+3 got undefined true
+a next arg4
+4 got undefined true

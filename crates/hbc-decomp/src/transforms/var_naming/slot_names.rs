@@ -181,7 +181,7 @@ pub fn sync_slot_names(
             let Some(name) = wanted.get(&slot) else {
                 continue;
             };
-            if !is_placeholder(name) || ctx.scope_function(slot.owner) == body {
+            if !is_placeholder(name) {
                 kept += 1;
                 continue;
             }
@@ -191,7 +191,19 @@ pub fn sync_slot_names(
                 name,
                 Identity::Slot(slot),
             );
-            if others.is_empty() || others.iter().any(Option::is_none) {
+            // In the slot's own function, only for a slot of another scope the
+            // function builds (an inlined helper's first variable, `closure_0`
+            // like the function's own): a local of the name there can be the
+            // slot itself.
+            let at_home = ctx.scope_function(slot.owner) == body;
+            let movable = |o: &Option<Identity>| match o {
+                Some(Identity::Slot(t)) => {
+                    !at_home || t.owner != slot.owner && ctx.scope_function(t.owner) == body
+                }
+                Some(Identity::Local(_)) => !at_home,
+                None => false,
+            };
+            if others.is_empty() || !others.iter().all(movable) {
                 kept += 1;
                 continue;
             }
@@ -393,6 +405,41 @@ mod tests {
         let mut all_ir = owner_and_reader(Some(local));
         assert_eq!(sync(&mut all_ir), 0);
         assert_eq!(all_ir[&1][0].to_string(), "closure_0 = arg0;");
+    }
+
+    // A block the owner builds (an inlined helper's scope) has a slot of the
+    // same placeholder: the block's moves aside, and the reader finds its slot.
+    // An enclosing function's slot of the name stays where it is.
+    #[test]
+    fn a_blocks_slot_of_the_owners_name_moves_aside() {
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let run = |other: u32| {
+            let held = Var::with_slot(
+                "closure_0",
+                Some(SlotRef {
+                    owner: other,
+                    slot: 0,
+                }),
+            );
+            let mut all_ir = BTreeMap::from([
+                (1, vec![read(slot_var("closure_0")), read(held)]),
+                (2, vec![read(slot_var("closure_1_0"))]),
+            ]);
+            let mut ctx = ClosureContext::default();
+            ctx.parent_function.insert(2, 1);
+            ctx.parent_function.insert(1, 7);
+            ctx.block_function.insert(9, 1);
+            sync_slot_names(&mut all_ir, &mut ctx, &BTreeMap::new());
+            let text = |f: u32, i: usize| all_ir[&f][i].to_string();
+            (text(1, 0), text(1, 1), text(2, 0))
+        };
+        let (own, block, reader) = run(9);
+        assert_eq!(own, reader);
+        assert_ne!(own, block);
+        let (own, outer, reader) = run(7);
+        assert_eq!((own.as_str(), outer.as_str()), ("closure_0;", "closure_0;"));
+        assert_eq!(reader, "closure_1_0;");
     }
 
     // Two callbacks of one hook each hold a variable of the owner's name for

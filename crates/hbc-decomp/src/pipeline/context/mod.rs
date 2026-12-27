@@ -85,6 +85,9 @@ pub struct PipelineContext {
     pub(super) holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     // creator -> what the shared bodies it renders write (shared_bodies.rs).
     pub(super) copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    // module factory -> the slots nothing sets that only its shared bodies read
+    // (`build_all_inline_bodies` declares the other creators').
+    pub(super) copy_unset: BTreeMap<u32, BTreeMap<String, crate::ir::SlotRef>>,
     // The registry's `wide_ids`, shared with every printer.
     pub(super) wide_ids: std::sync::OnceLock<Arc<BTreeMap<u32, i64>>>,
     // Module factory -> the runtime's globals it exports a value of its own under
@@ -281,6 +284,7 @@ impl PipelineContext {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            copy_unset: BTreeMap::new(),
             printed_bodies: None,
         };
         // Precompute the ancestor env-slot names once (top-down, O(n)); both the

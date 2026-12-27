@@ -1,0 +1,6 @@
+start {"args":["one"],"start":true}
+start {"args":["one"],"response":"got one"}
+start {"args":["bad"],"start":true}
+start {"args":["bad"],"error":"got bad","data":{"args":["bad"]}}
+end {"end":"got two"}
+own got three

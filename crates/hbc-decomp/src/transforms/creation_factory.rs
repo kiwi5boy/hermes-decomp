@@ -262,14 +262,15 @@ fn runs_before(w: &Path, c: &Path) -> bool {
 // (or of a block it builds) under one of those names would hide the outer one
 // (ts-pattern's `optional` reads the module's `closure_0`, its matcher symbol,
 // and its own block's `closure_0`, the pattern). The own slot takes another
-// name, in every body and in the context.
+// name, in every body and in the context. Returns the new names, for what is
+// still to be written into those bodies.
 fn unshadow(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     ctx: &mut ClosureContext,
     f: u32,
     param_names: &BTreeMap<u32, Vec<Option<String>>>,
     renamer: &mut crate::analysis::closure::rename::SlotRenamer,
-) {
+) -> BTreeMap<SlotRef, String> {
     let own = |o: u32| o == f || ctx.block_function.get(&o) == Some(&f);
     let mut bodies = vec![f];
     bodies.extend(all_ir.get(&f).map(|b| created(b)).unwrap_or_default());
@@ -307,10 +308,13 @@ fn unshadow(
         taken.insert(fresh.clone());
         renames.push((s, fresh));
     }
-    if !renames.is_empty() {
-        let r = renamer.rename_slots(all_ir, ctx, &renames, param_names);
-        log::debug!(target: "slots", "SC2c F{f}: unshadowed {} slots, refused {}", r.slots.len(), r.refused.len());
+    if renames.is_empty() {
+        return BTreeMap::new();
     }
+    let r = renamer.rename_slots(all_ir, ctx, &renames, param_names);
+    log::debug!(target: "slots", "SC2c F{f}: unshadowed {} slots, refused {}", r.slots.len(), r.refused.len());
+    renames.retain(|(s, _)| r.slots.contains(s));
+    renames.into_iter().collect()
 }
 
 // Whether a family's factories can see each other where W16g declares them.
@@ -1013,7 +1017,16 @@ pub fn make_creation_factories(
         census.made += 1;
         census.outcome.insert(f, "factory");
         lap(3, &mut at);
-        unshadow(all_ir, ctx, f, param_names, &mut renamer);
+        // A partner's sites in this body are written later, with the variables
+        // their plans hold.
+        let renamed = unshadow(all_ir, ctx, f, param_names, &mut renamer);
+        for plan in plans.values_mut().flatten() {
+            for v in plan.sites.iter_mut().flat_map(|(_, _, held)| held) {
+                if let Some(name) = v.slot.and_then(|s| renamed.get(&s)) {
+                    v.name = name.clone();
+                }
+            }
+        }
         lap(4, &mut at);
         log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
