@@ -16,7 +16,6 @@
 4614	slot F27984:1	1	first (local<-slot)
 4728	slot F28616:10	6	timeout (local<-slot)
 4728	slot F28616:12	5	timeout (local<-slot)
-4796	slot F4803:4	10	self (undeclared)
 orphan	name global	18	global (self<-global)
 orphan	reg F5062:10005	1	tmp2 (undeclared)
 orphan	slot F40507:2	2	closure_1_2 (local<-slot)

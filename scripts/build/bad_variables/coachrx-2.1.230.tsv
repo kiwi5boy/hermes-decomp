@@ -9,7 +9,6 @@
 4358	slot F47724:10	6	timeout (local<-slot)
 4358	slot F47724:12	5	timeout (local<-slot)
 436	reg F5900:10028	2	VirtualViewRenderState (undeclared)
-4458	slot F48422:4	11	self (undeclared)
 511	name WorkletsError	2	WorkletsError (undeclared)
 542	name ReanimatedError	2	ReanimatedError (undeclared)
 547	name ReanimatedError	1	ReanimatedError (undeclared)

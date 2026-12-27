@@ -27,7 +27,6 @@
 597	reg F97786:10013	4	VirtualViewRenderState (undeclared)
 6122	slot F45598:10	6	timeout (local<-slot)
 6122	slot F45598:12	5	timeout (local<-slot)
-6220	slot F6222:4	10	self (undeclared)
 6336	slot F46242:1	1	first (local<-slot)
 6774	reg F47940:10616	2	item10616 (local<-local)
 6959	name closure_unknown_2	1	closure_unknown_2 (undeclared)
