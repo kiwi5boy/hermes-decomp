@@ -3,8 +3,8 @@
 # (scripts/build/output_baseline.tsv, IDENTITY_PLAN.md §3): modules that do not
 # parse, `const`s the program assigns, and generator state machines left raw
 # (GENERATOR_LIFT_PLAN.md G0: each keeps its executing-generator guard), and blocks
-# reached again with no structured form (`structure` trace, "lost block"; an
-# overcount, some are held by a merge further out, so read it as a trend), and for-in
+# reached again with no structured form (`structure` trace, "lost block"; printed code
+# only, the first pass is reported without a ceiling), and for-in
 # loops left unrecovered (`__forInKeys(`, LATER_FIXES_PLAN.md L1c). Fails on the way up.
 # Also the bad-variable ratchet: each variable of a module that prints undeclared
 # (undeclared.mjs) or as another variable (the decompiler's own check of the same
@@ -82,7 +82,7 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" size="${12}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost parse consts raw enum early never order status names wrong bad covered losses recompiled keep=
+  local lost unprinted parse consts raw enum early never order status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
@@ -91,7 +91,10 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   rm -f "$wrong" "$wrong.vars" "$bad"
   HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   [ "$size" = large ] && large_lock_release
-  lost=$(grep -ac 'lost block' "$trace")
+  # `F?` is the first pass, which reads each function for its closure variables and
+  # prints nothing: reported on its own line, with no ceiling.
+  unprinted=$(grep -a 'lost block' "$trace" | grep -ac ': F?: ')
+  lost=$(grep -a 'lost block' "$trace" | grep -avc ': F?: ')
   covered=$(sed -n 's/.*bindcheck\] wrong variables: //p' "$trace" | head -1)
   if [ -n "$keep" ]; then
     [ -f "$wrong" ] && cp "$wrong" "$keep/wrong.tsv"
@@ -161,6 +164,7 @@ $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
       [ "$never" -lt "$never_max" ] || [ "${order:-$order_max}" -lt "$order_max" ]; }; then
       printf '     below the ceiling: lower it in %s\n' "$BASELINE"
     fi
+    [ "$unprinted" -gt 0 ] && printf '     lost blocks in the first pass, not printed: %s\n' "$unprinted"
     [ -n "$names" ] && printf '%s\n' "$names"
   } > "$res"
   [ -n "$keep" ] && cp "$res" "$keep/ratchet.txt"

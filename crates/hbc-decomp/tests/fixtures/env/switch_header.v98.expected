@@ -1,0 +1,6 @@
+resume n0 0 0 context n3,up from n3,pop n2,up from n2,up from n1,host n0
+end up from n2,up from n1
+resume n0 35 7 up from n2,boundary,reset,up from n1
+resume n0 4 0 other,up from n2,up from n1,other
+resume n1 0 8 boundary,reset
+resume n1 4 1 portal,up from n5,list n4,up from n4,resource n3,up from n3,cache -1,up from n2

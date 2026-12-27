@@ -88,20 +88,20 @@ pub fn analyze(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
     crate::pipeline::timing::stage_mark("F5/ analyze: split try headers");
     let split = split_try_headers(cfg);
     let cfg = split.as_ref().unwrap_or(cfg);
-    let (mut root, mut loops, mut ways) = analyze_split(cfg);
+    let (mut root, mut loops, mut ways, mut met) = analyze_split(cfg);
     // The endings that run in a loop from its header on need a header apart from
     // what it tests, twice for a loop in a loop.
     let mut apart: Option<CFG> = None;
     for _ in 0..2 {
         let now = apart.as_ref().unwrap_or(cfg);
-        let Some(next) = super::labels::headers_apart(now, &loops, &ways) else {
+        let Some(next) = super::labels::headers_apart(now, &loops, &met) else {
             break;
         };
         let read = analyze_split(&next);
         if read.2.len() >= ways.len() {
             break;
         }
-        (root, loops, ways) = read;
+        (root, loops, ways, met) = read;
         apart = Some(next);
     }
     report_lost(apart.as_ref().unwrap_or(cfg), &root, &ways);
@@ -522,7 +522,15 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
     }
 }
 
-fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>, Vec<super::LostWay>) {
+// Also answers the ways lost while labelling, those of the answer first.
+fn analyze_split(
+    cfg: &CFG,
+) -> (
+    Structure,
+    Vec<LoopInfo>,
+    Vec<super::LostWay>,
+    Vec<super::LostWay>,
+) {
     crate::pipeline::timing::stage_mark("F5/ analyze: loops");
     let loops = detect_loops(cfg);
     crate::pipeline::timing::stage_mark("F5/ analyze: recover");
@@ -620,12 +628,14 @@ fn analyze_split(cfg: &CFG) -> (Structure, Vec<LoopInfo>, Vec<super::LostWay>) {
         }
     };
     let mut read = attempt(BTreeMap::new());
+    let mut met = Vec::new();
     if !raw_machine && !(read.lost.is_empty() && read.copies.is_empty()) {
-        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &read, attempt) {
+        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &read, attempt, &mut met) {
             read = better;
         }
     }
-    (read.root, loops, read.lost)
+    met.splice(0..0, read.lost.iter().cloned());
+    (read.root, loops, read.lost, met)
 }
 
 // A `return` or `throw` tail (a block, or a straight run of jumps ending in

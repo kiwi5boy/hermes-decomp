@@ -331,11 +331,15 @@ fn stores_captured(stmts: &[Statement]) -> bool {
 
 // Reads the function again with the lost endings labelled, until nothing is lost
 // or labelling more does not help. None where no reading loses less than the first.
+// `met` gets every way a labelled reading lost: labelling one ending can leave its
+// merge as the next, which only a loop header of its own gives a place
+// (`headers_apart`).
 pub(super) fn print_the_rest(
     cfg: &CFG,
     loops: &[LoopInfo],
     first: &Reading,
     attempt: impl Fn(BTreeMap<BlockId, Vec<BlockId>>) -> Reading,
+    met: &mut Vec<LostWay>,
 ) -> Option<Reading> {
     let order = Order::new(cfg);
     let mut endings: BTreeSet<BlockId> = BTreeSet::new();
@@ -362,6 +366,13 @@ pub(super) fn print_the_rest(
         let read = attempt(label_at);
         ways = read.lost.clone();
         copies = read.copies.clone();
+        met.extend(ways.iter().cloned());
+        log::trace!(
+            target: "structure_label",
+            "{}: labelled {endings:?}: lost {:?}, copied {copies:?}",
+            super::traced_function(),
+            ways.iter().map(|w| (w.block, &w.why)).collect::<Vec<_>>()
+        );
         if read.cost() < best.as_ref().unwrap_or(first).cost() {
             best = Some(read);
         }
@@ -388,8 +399,9 @@ pub(super) fn print_the_rest(
 
 // `cfg` with an empty header for each loop whose header dominates a lost ending in
 // that loop: a labelled block there would go around the whole loop. Only a header
-// that stays in the loop either way; one that tests for the loop's end dominates
-// nothing in it that the block it leads to does not.
+// that stays in the loop either way, or a `switch` on more than one block in it; one
+// that tests for the loop's end dominates nothing in it that the block it leads to
+// does not.
 pub(super) fn headers_apart(cfg: &CFG, loops: &[LoopInfo], lost: &[LostWay]) -> Option<CFG> {
     if lost.is_empty() || super::recovery::is_raw_machine(cfg) {
         return None;
@@ -406,6 +418,12 @@ pub(super) fn headers_apart(cfg: &CFG, loops: &[LoopInfo], lost: &[LostWay]) -> 
                     false_target,
                     ..
                 } => l.body.contains(true_target) && l.body.contains(false_target),
+                // Its cases can leave the loop as well, with a `return` or a `throw`.
+                Terminator::Switch { .. } => {
+                    let targets: BTreeSet<BlockId> =
+                        cfg.get(at)?.successors().into_iter().collect();
+                    targets.intersection(&l.body).count() > 1
+                }
                 _ => false,
             };
             (inside && w.block != at && l.body.contains(&w.block)).then_some(at)
