@@ -1582,11 +1582,12 @@ fn plan_env_levels(
                     count(&format!("access: resolved, {}", through.kind()));
                     tally(true);
                 }
-                // The closure's scope may be off this function's chain (a
-                // sibling block, `make("left")` inlined beside it): it has no
-                // level to reach it, but the access is that scope's, and takes
-                // its name and stamp from it.
-                (None, Some(r)) if matches!(through, crate::ir::env_values::Env::OfClosure(_)) => {
+                // The scope may be off this function's chain (a closure's, a
+                // sibling block, `make("left")` inlined beside it, or one above
+                // either: Sentry's click handler reads the module through the
+                // callback it is given): it has no level to reach it, but the
+                // access is that scope's, and takes its name and stamp from it.
+                (None, Some(r)) => {
                     scopes.insert((*f, *off), (r, old));
                     if r.1.is_some() {
                         ctx.off_chain_blocks.insert(r.0);
@@ -1594,7 +1595,7 @@ fn plan_env_levels(
                     ctx.closure_reached.insert(r);
                     ctx.off_chain_reads.entry(*f).or_default().insert(r);
                     log::trace!(target: "slots", "closure env off the chain: F{f} @{off} {through} -> {r:?}");
-                    count("access: closure's environment, off the chain");
+                    count(&format!("access: off the chain, {}", through.kind()));
                     tally(true);
                 }
                 _ => {
