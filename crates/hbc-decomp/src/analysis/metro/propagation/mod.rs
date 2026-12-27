@@ -458,13 +458,11 @@ pub fn propagate_module_names(
                             update_written_slot(*func_id, target, closure_ctx, &name);
                         }
                     }
-                } else if let Expression::Call {
-                    callee: _,
-                    arguments,
-                } = value
-                {
+                } else if let Expression::Call { callee, arguments } = value {
                     // Case 3: Wrapper call (x = _interopDefault(y))
-                    let arg = if arguments.len() == 1 {
+                    let arg = if has_receiver(callee, arguments) {
+                        None
+                    } else if arguments.len() == 1 {
                         Some(&arguments[0])
                     } else if arguments.len() == 2 {
                         Some(&arguments[1])
@@ -542,6 +540,25 @@ fn members_read(stmts: &[Statement]) -> HashSet<String> {
         }
     }
     out
+}
+
+// `isAndroid.call(PlatformUtils)`: a method of the module, whose result is not
+// the module. Named after it, `IS_ANDROID` was exported as `PlatformUtils`.
+fn has_receiver(callee: &Expression, arguments: &[Expression]) -> bool {
+    let Expression::Member {
+        property: crate::ir::PropertyKey::Ident(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    p == "call"
+        && !matches!(
+            arguments.first(),
+            None | Some(Expression::Value(Value::Constant(
+                crate::ir::Constant::Undefined | crate::ir::Constant::Null
+            )))
+        )
 }
 
 // The names one function's variables take from the modules they hold.
@@ -633,4 +650,24 @@ fn declared_class_names(stmts: &[Statement]) -> std::collections::HashSet<String
         c.visit_statement(s);
     }
     c.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{Constant, PropertyKey};
+
+    #[test]
+    fn a_methods_receiver_is_not_what_a_wrapper_wraps() {
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let method = Expression::Member {
+            object: Box::new(var("isAndroid")),
+            property: PropertyKey::Ident("call".into()),
+            optional: false,
+        };
+        let undefined = Expression::Value(Value::Constant(Constant::Undefined));
+        assert!(has_receiver(&method, &[var("PlatformUtils")]));
+        assert!(!has_receiver(&method, &[undefined, var("PlatformUtils")]));
+        assert!(!has_receiver(&var("interop"), &[var("PlatformUtils")]));
+    }
 }
