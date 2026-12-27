@@ -1,6 +1,6 @@
 use crate::ir::{
     expr_uses_register, stmt_has_side_effects, AssignTarget, Binding, Expression, ObjectProperty,
-    PropertyKey, Statement, Value,
+    PropertyKey, Statement, Value, Var,
 };
 use std::collections::HashSet;
 
@@ -14,6 +14,85 @@ pub use slot_fills::{fold_slot_index_fills, fold_slot_index_fills_nested};
 
 #[cfg(test)]
 mod tests;
+
+// Whether two variables of one spelling are known to be two: another slot,
+// another register, or a slot of another function's scope beside a local.
+fn are_apart(a: &Var, b: &Var) -> bool {
+    let outer = |x: &Var, y: &Var| match (x.slot, x.local, y.slot, y.local) {
+        (None, Some(l), Some(s), None) => {
+            s.owner != l.function && s.owner < crate::transforms::creation_factory::FIRST_FACTORY_ID
+        }
+        _ => false,
+    };
+    (a.slot.is_some() && b.slot.is_some() && a.slot != b.slot)
+        || (a.local.is_some() && b.local.is_some() && a.local != b.local)
+        || outer(a, b)
+        || outer(b, a)
+}
+
+fn literal_variable(def: &Statement) -> Option<&Var> {
+    match def {
+        Statement::Let { name, .. } => Some(name),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            ..
+        } => Some(name),
+        _ => None,
+    }
+}
+
+// Whether a store into `target` is into another variable than the one `def`
+// binds, spelled the same so far (`hook.memoizedState = ref`, both `obj`).
+pub(super) fn stores_elsewhere(def: &Statement, target: &AssignTarget) -> bool {
+    let (AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. }) = target else {
+        return false;
+    };
+    match (literal_variable(def), object) {
+        (Some(o), Expression::Value(Value::Binding(Binding::Variable(v)))) => are_apart(o, v),
+        _ => false,
+    }
+}
+
+// Whether `value`, stored into the literal `def` binds, reads that object
+// itself (`context.Provider = context`): in the literal it would be what the
+// variable held before. Two variables of one spelling are told apart by their
+// slot or their register.
+pub(super) fn reads_own_object(def: &Statement, value: &Expression) -> bool {
+    use crate::ir::Visitor;
+    enum Object<'a> {
+        Register(u32),
+        Variable(&'a Var),
+    }
+    struct R<'a>(Object<'a>, bool);
+    impl<'a> Visitor<'a> for R<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                self.1 |= match (&self.0, b) {
+                    (Object::Register(r), Binding::Register(x)) => r == x,
+                    (Object::Variable(o), Binding::Variable(v)) => {
+                        o.name == v.name && !are_apart(o, v)
+                    }
+                    _ => false,
+                };
+            }
+            self.walk_expression(e);
+        }
+    }
+    let object = match (def, literal_variable(def)) {
+        (_, Some(name)) => Object::Variable(name),
+        (
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                ..
+            },
+            _,
+        ) => Object::Register(*r),
+        _ => return false,
+    };
+    let mut r = R(object, false);
+    r.visit_expression(value);
+    r.1
+}
 
 pub fn transform_object_literals(statements: &mut Vec<Statement>) {
     // HBC ≥97 emits a shape-table object literal with placeholder values for
@@ -49,7 +128,8 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
             // A literal, constant, parameter or global is exempt: it reads nothing that
             // changes, and is moved to its use afterwards. Blocking those unfolded
             // nested literals (`{ mechanism: { data: { function: "x" } } }`).
-            let mut set_between: Vec<u32> = Vec::new();
+            // The object itself is one: `o.self = o`.
+            let mut set_between: Vec<u32> = vec![obj_reg];
             let mut exempt_between: Vec<u32> = Vec::new();
 
             while j < statements.len() {

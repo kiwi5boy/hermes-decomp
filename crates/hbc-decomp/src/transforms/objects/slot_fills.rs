@@ -96,9 +96,13 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
 
         let mut j = i + 1;
         while j < statements.len() {
-            if let Some((slot, val)) = slot_index_fill(&statements[j], &obj, prop_count) {
+            if let Some((slot, val)) = slot_index_fill(&statements[j], &obj, prop_count)
+                .filter(|_| !elsewhere(&statements[i], &statements[j]))
+            {
                 count_other_identity(&statements[i], &statements[j]);
-                if val_refs_forward(&val, &defined_after_regs, &defined_after_vars) {
+                if val_refs_forward(&val, &defined_after_regs, &defined_after_vars)
+                    || super::reads_own_object(&statements[i], &val)
+                {
                     // Forward reference: leave this one fill in place (it assigns the
                     // slot after its value exists) but keep folding the object's other
                     // slots, whose clean literal values can still be hoisted safely.
@@ -195,9 +199,13 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
         let mut defined_after_regs: Vec<u32> = Vec::new();
         let mut j = i + 1;
         while j < statements.len() {
-            if let Some((prop, val)) = named_member_fill(&statements[j], &obj) {
+            if let Some((prop, val)) = named_member_fill(&statements[j], &obj)
+                .filter(|_| !elsewhere(&statements[i], &statements[j]))
+            {
                 count_other_identity(&statements[i], &statements[j]);
-                if val_refs_forward(&val, &defined_after_regs, &defined_after_vars) {
+                if val_refs_forward(&val, &defined_after_regs, &defined_after_vars)
+                    || super::reads_own_object(&statements[i], &val)
+                {
                     j += 1;
                     continue;
                 }
@@ -549,6 +557,11 @@ fn slot_index_fill(
     } else {
         None
     }
+}
+
+// Whether `fill` stores into another variable of the literal's spelling.
+fn elsewhere(def: &Statement, fill: &Statement) -> bool {
+    matches!(fill, Statement::Assign { target, .. } if super::stores_elsewhere(def, target))
 }
 
 // Whether `e` creates a closure.

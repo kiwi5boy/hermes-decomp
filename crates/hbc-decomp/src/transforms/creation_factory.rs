@@ -19,6 +19,9 @@
 // parameters are the slots read; the function's reads of the slots become
 // reads of those parameters. Anything else stays as it is.
 
+mod filled;
+mod lowered;
+
 use crate::analysis::ClosureContext;
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, FunctionId, LocalRef, MutVisitor, SlotRef,
@@ -461,6 +464,11 @@ struct Plan {
     // Each site: holder, env, the variables holding the block's slots there
     // (none for a slot nothing fills: `undefined`).
     sites: Vec<(u32, Option<u32>, Vec<Option<Var>>)>,
+    // The slot that holds the function itself, no parameter.
+    itself: Option<u32>,
+    // The sites whose creation moves down to its first use, past the slots
+    // filled after it.
+    lowered: BTreeSet<(u32, Option<u32>)>,
     name: String,
 }
 
@@ -651,8 +659,10 @@ fn plan_for(
         inner.insert(c);
         work.extend(created(b));
     }
-    let slots: Vec<u32> = slots.into_iter().collect();
+    let mut slots: Vec<u32> = slots.into_iter().collect();
     let mut out = Vec::new();
+    let mut itself: Option<Option<u32>> = None;
+    let mut moved = BTreeSet::new();
     // The holders' creation sites, by path, in the order `sites` finds them.
     let mut site_paths: BTreeMap<u32, std::vec::IntoIter<Path>> = BTreeMap::new();
     for (g, env, _) in lookup.sites(f) {
@@ -668,6 +678,44 @@ fn plan_for(
             })
             .next()
             .ok_or("a site has no path")?;
+        // Made ahead of a slot it reads: it is as if made where it is first
+        // used, unless something in between could call it. A slot given the
+        // function holds the function itself.
+        let filled_at = |k: u32| {
+            let slot = SlotRef {
+                owner: scope,
+                slot: k,
+            };
+            paths(holder, &|s| {
+                vars(std::slice::from_ref(s))
+                    .iter()
+                    .any(|(v, wr)| *wr && v.slot == Some(slot))
+            })
+        };
+        let mut at = at;
+        let mut me = None;
+        if slots
+            .iter()
+            .any(|k| filled_at(*k).iter().any(|w| !comes_before(w, &at)))
+        {
+            let Some((to, given)) = lowered::lowered(holder, &at, f, env) else {
+                return Err("a slot is not filled before the site");
+            };
+            me = given.iter().find_map(|(p, v)| {
+                v.slot
+                    .filter(|s| s.owner == scope && slots.contains(&s.slot))
+                    .map(|s| s.slot)
+                    .filter(|k| filled_at(*k) == std::slice::from_ref(p))
+            });
+            if !stored.is_empty() {
+                return Err("made before its slots, and writes one");
+            }
+            moved.insert((g, env));
+            at = to;
+        }
+        if itself.replace(me).is_some_and(|other| other != me) {
+            return Err("holds itself at some sites only");
+        }
         let mut held = Vec::new();
         for &k in &slots {
             let slot = SlotRef {
@@ -678,16 +726,37 @@ fn plan_for(
             // once is as good: hermesc clears a `var` of an inlined helper
             // first (`closure_10 = undefined; … closure_10 = scale`), and the
             // creation sees what the last store left.
-            let w = paths(holder, &|s| {
-                vars(std::slice::from_ref(s))
-                    .iter()
-                    .any(|(v, wr)| *wr && v.slot == Some(slot))
-            });
+            let w = filled_at(k);
+            if me == Some(k) {
+                if lookup
+                    .writers
+                    .get(&slot)
+                    .is_some_and(|w| w.iter().any(|&h| h != g))
+                {
+                    return Err("another function writes a slot");
+                }
+                continue;
+            }
             if w.is_empty() && ctx.unfilled.contains(&(f, ctx.scope_ref(scope), k)) {
                 let named = lookup.users.get(&slot);
                 if named.is_some_and(|u| u.iter().any(|h| *h != f && !inner.contains(h))) {
                     return Err("a slot nothing fills is named by something else");
                 }
+                held.push(None);
+                continue;
+            }
+            // The holder's own block, whose slot the function alone fills in: it
+            // starts `undefined`, as a parameter given nothing does.
+            let holders = scope == g || ctx.block_function.get(&scope) == Some(&g);
+            if w.is_empty()
+                && holders
+                && stored.contains(&k)
+                && lookup
+                    .users
+                    .get(&slot)
+                    .is_none_or(|u| u.iter().all(|h| *h == f && g != f || inner.contains(h)))
+                && filled::made_once(holder, f, env)
+            {
                 held.push(None);
                 continue;
             }
@@ -715,7 +784,24 @@ fn plan_for(
                 })
                 .iter()
                 .any(|u| *u != at && !comes_before(u, &at));
-                if elsewhere || (g != f && after) || (g == f && scope != read_owner && after) {
+                // Read again after an inner creation (`stack.delete(value)`), it is
+                // still one variable where the function made never writes it.
+                let kept = || {
+                    let own = SlotRef {
+                        owner: read_owner,
+                        slot: k,
+                    };
+                    vars(holder)
+                        .iter()
+                        .find(|(v, w)| *w && v.slot == Some(slot))
+                        .is_some_and(|(v, _)| {
+                            filled::Filling::new(holder, own).handed_over_full(v, &at)
+                        })
+                };
+                if elsewhere
+                    || (g != f && after)
+                    || (g == f && scope != read_owner && after && !kept())
+                {
                     return Err("writes a slot something else reads");
                 }
             }
@@ -735,11 +821,15 @@ fn plan_for(
         .get_function_name(f)
         .map(str::to_string)
         .unwrap_or_else(|| format!("fn{f}"));
+    let itself = itself.flatten();
+    slots.retain(|k| Some(*k) != itself);
     Ok(Plan {
         read_owner,
         slots,
         inner,
         sites: out,
+        itself,
+        lowered: moved,
         name,
     })
 }
@@ -796,15 +886,14 @@ impl MutVisitor for ReplaceSites<'_> {
 // parameters.
 struct ReadParams<'a> {
     owner: u32,
-    params: &'a BTreeMap<u32, (u32, String)>,
-    fac: u32,
+    params: &'a BTreeMap<u32, (LocalRef, String)>,
 }
 
 impl ReadParams<'_> {
     fn point(&self, v: &mut Var) {
         if let Some(s) = v.slot.filter(|s| s.owner == self.owner) {
-            if let Some((i, name)) = self.params.get(&s.slot) {
-                *v = Var::with_local(name.clone(), LocalRef::param(self.fac, *i));
+            if let Some((local, name)) = self.params.get(&s.slot) {
+                *v = Var::with_local(name.clone(), *local);
             }
         }
     }
@@ -978,13 +1067,13 @@ pub fn make_creation_factories(
                 })
                 .map(|(v, _)| v.name)
         };
-        let mut params: BTreeMap<u32, (u32, String)> = BTreeMap::new();
-        for (i, &k) in plan.slots.iter().enumerate() {
+        let mut params: BTreeMap<u32, (LocalRef, String)> = BTreeMap::new();
+        for (i, k) in plan.slots.iter().copied().chain(plan.itself).enumerate() {
             let outside_name = plan
                 .sites
                 .iter()
                 .filter(|(g, ..)| !group.contains(g))
-                .find_map(|(_, _, held)| held[i].as_ref())
+                .find_map(|(_, _, held)| held.get(i)?.as_ref())
                 .map_or_else(|| format!("closure_{k}"), |v| v.name.clone());
             let name = [own_name(k), Some(outside_name.clone())]
                 .into_iter()
@@ -1011,7 +1100,12 @@ pub fn make_creation_factories(
                         .unwrap()
                 });
             used.insert(name.clone());
-            params.insert(k, (i as u32, name));
+            let local = if plan.itself == Some(k) {
+                LocalRef::made(fac)
+            } else {
+                LocalRef::param(fac, i as u32)
+            };
+            params.insert(k, (local, name));
         }
         param_names.insert(
             fac,
@@ -1029,7 +1123,11 @@ pub fn make_creation_factories(
             env: None,
         };
         // The factory: `return function f() { … }`, created afresh per call.
-        all_ir.insert(fac, vec![Statement::Return(Some(shape(f, &plan.name)))]);
+        let body = match plan.itself.map(|k| &params[&k]) {
+            Some((local, name)) => lowered::named_body(f, &plan.name, name, *local),
+            None => vec![Statement::Return(Some(shape(f, &plan.name)))],
+        };
+        all_ir.insert(fac, body);
         renamer.changed(fac);
         renamer.changed(f);
         let call = |callee: Expression, args: &[Option<Var>]| Expression::Call {
@@ -1065,6 +1163,9 @@ pub fn make_creation_factories(
             };
             renamer.changed(*g);
             if let Some(stmts) = all_ir.get_mut(g) {
+                if plan.lowered.contains(&(*g, *env)) {
+                    lowered::lower(stmts, f, *env);
+                }
                 let mut r = ReplaceSites {
                     f,
                     make: &make,
@@ -1080,7 +1181,6 @@ pub fn make_creation_factories(
                 let mut r = ReadParams {
                     owner: plan.read_owner,
                     params: &params,
-                    fac,
                 };
                 r.visit_statement_list(stmts);
             }

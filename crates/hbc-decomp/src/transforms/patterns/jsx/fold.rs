@@ -23,6 +23,12 @@ use std::collections::{BTreeMap, HashMap};
 //
 // Nor may anything in between read that property: `walk = obj.walk; obj.walk =
 // null` folded made `walk` null. And a value with an effect is not overwritten.
+//
+// The store is matched by spelling, so one into another variable of that name
+// is left alone (React's `hook.memoizedState = ref`, both `obj` so far).
+//
+// Nor may the value read the object itself (`context.Provider = context`): in
+// the literal it is what the variable held before.
 pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     // An object literal in progress: the index in `out` of the statement that
     // holds it, and the step that wrote it. What ran since is read off `seen`.
@@ -53,7 +59,9 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         let mut folded = false;
         if let Statement::Assign { target, value } = &stmt {
             if let (Some(obj_name), Some(key)) = (member_var_target(target), ident_key(target)) {
-                if let Some(o) = objects.get(&obj_name) {
+                let own =
+                    |o: &&Open| !crate::transforms::objects::stores_elsewhere(&out[o.at], target);
+                if let Some(o) = objects.get(&obj_name).filter(own) {
                     let since = o.step;
                     let reads = variables_read(value);
                     let effects = seen.effect > since;
@@ -70,9 +78,10 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                             .iter()
                             .any(|p| prop_key_eq(&p.key, &key) && p.value.has_side_effects())
                     );
-                    let blocked = reads
-                        .iter()
-                        .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
+                    let blocked = crate::transforms::objects::reads_own_object(&out[o.at], value)
+                        || reads
+                            .iter()
+                            .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
                         || (effects
                             && (value.has_side_effects() || reads_property(value) || escaped))
                         || property_read
