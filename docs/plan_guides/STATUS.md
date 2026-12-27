@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/self-creating` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/conditional-stores` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/conditional-stores` | An outer variable stored in one branch only (CoachRX 4796, d3-timer's list head) | gate next |
+| none | | |
 
 ## Order of work
 
@@ -28,22 +28,22 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/self-creating` (`e7fdf51`), with `--bundles`: clean, 32 bad-variable rows gone.
+- **Last full gate:** `wip/conditional-stores` (`f14dcd0`), with `--bundles`: clean, 3 bad-variable rows gone.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 13 (33) | 0 | 86 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 23 (91) | 5 | 32 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 20 (61) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 42 (160) | 4 | 131 |
-| Discord 350.8 | 0 | 6 | 4 | 36 (214) | 3 | 221 |
+| Equinox 11.48.0 | 1 | 0 | 1 | 13 (33) | 0 | 85 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 22 (81) | 5 | 32 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 19 (50) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 41 (150) | 4 | 131 |
+| Discord 350.8 | 0 | 6 | 4 | 36 (214) | 3 | 220 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-134 in all.
+131 in all.
 
 ## Process rules
 
@@ -151,6 +151,8 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **An outer variable stored in one branch only** (`wip/conditional-stores`) stays apart from the local it is spelled
+  like: d3-timer's list head was overwritten by every timer, an `else` lost. 134 → 131 rows, 559 → 528 references.
 - **Two more factories for functions that create themselves** (`wip/self-creating`): a slot only filled in where it is
   empty (lodash's `merge`), and a function made ahead of its slots, one of them itself (`createHybrid`). And a store
   that reads its own object is not folded into it (React's `context.Provider = context`, `hook.memoizedState = ref`).
