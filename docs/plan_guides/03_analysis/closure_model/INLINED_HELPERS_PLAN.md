@@ -102,7 +102,7 @@ Discord 351 of 758 (STATUS.md has the latest). **Open in B2:**
 - d3-interpolate's `hue` declares the inlined `linear`'s slot `diff1` in both branches of an `if`
   (`let diff1` twice, read after); predates B2 (CoachRX 1 name).
 
-### B3 — Synthesize the helper (B3a and B3c done; B3b and level two open)
+### B3 — Synthesize the helper (done; level two parked)
 
 - **B3a — the synthetic function.** Reuse SC2c's machinery: an id from the factory range,
   parameters through `param_names`, body the slice with inputs turned into parameter reads, result
@@ -183,6 +183,20 @@ up its parents finds them, and `closure_3_0`, the logger, prints as `spanId`. Pl
 B3 by the walk reached one name in the app; the levels have to be right first (with A4b–A4e).
 The `closure_3_N` rows of Expensify 1279 and Discord 1064 look the same, not traced.
 
+**B3b (2026-12-26).** A helper is named for the closure it makes, else for what it hands that closure
+to (`map_helper`, `Promise_helper`), and Babel's import wrapper `interopRequireWildcard`
+(`base_name` in `made.rs`, where the name is given). `make_helper` is left for closures it returns.
+
+**Reads with no known variable (2026-12-26).** All of them in the five apps were read: 9 rows, in
+Expensify and Discord, and none has the shape of the two parked samples. Most are a call to a stored
+function that hermesc inlined, reading the callee's scope through its closure:
+- **Fixed:** a slot that also held a constant (`teardown = null`) told nothing about its closure
+  (Expensify 2143 and 2357, Discord 506), and the copy was compared only up to its last read of the
+  callee's scope (`uninline.rs`). Sample `inlined_cleanup_call`.
+- **Open, one cause each:** Discord 1947 (F26090: the slot holds closures of several scopes),
+  Expensify 7875 (F83951: it also holds another value), 248 (F69369: the slot's own scope is not
+  known), 6959 (F102508: a `setTimeout` callback, not through a closure).
+
 **Level two (parked, 2026-12-22).** In both fixtures every copy calls one helper since 2026-12-26;
 what is missing is only `t`, two scopes up. In `inlined_self_node` and `inlined_mutual_pair` the helper's
 outer function (`make`, `outer`) is inlined twice into `global`, so the level-2 scope (`t`)
@@ -208,6 +222,8 @@ passing its own, and the shared-body copies renaming level-2 reads per creation 
   reads (W16g's common scope, under the relocation check).
 - **B4b — evaluation order.** A call evaluates its arguments first; a slice that interleaves an
   input's evaluation with its own effects stays as copies, counted.
+  Known case: Discord 1752, where `f86403` is printed at module level and calls a helper declared
+  inside `hasInlineStyles`.
 - **B4c — TDZ and hoisting.** No read moved above its `let`; the module oracle and the undeclared
   counts are the check.
 
