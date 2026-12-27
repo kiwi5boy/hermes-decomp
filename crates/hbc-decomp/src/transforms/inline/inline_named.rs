@@ -857,7 +857,7 @@ impl FreshLiterals {
 
 // Whether a statement assigns a variable that closures share: any call may
 // read or write it.
-fn stores_captured_variable(stmt: &Statement) -> bool {
+pub(super) fn stores_captured_variable(stmt: &Statement) -> bool {
     use crate::ir::Visitor;
     struct C(bool);
     impl<'a> Visitor<'a> for C {

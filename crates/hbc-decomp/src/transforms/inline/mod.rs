@@ -122,6 +122,10 @@ impl MutVisitor for ExpressionInliner {
             let has_side_effects =
                 crate::ir::stmt_has_side_effects(&stmt) || fresh.stores_to_shared(&stmt);
             fresh.step(&stmt);
+            // A call held back past this one reads what it stores, or
+            // overwrites it (`useCallback(f)` before the next callback's
+            // variables are set).
+            let stores_captured = inline_named::stores_captured_variable(&stmt);
 
             let mut kept_pending = Vec::new();
             for (r, s, expr) in pending {
@@ -143,7 +147,10 @@ impl MutVisitor for ExpressionInliner {
                 } else if stmt_uses(&stmt, r) {
                     // Activate inline for this statement!
                     self.definitions.insert(r, expr);
-                } else if has_side_effects || stmt_redefines_source(&stmt, &expr) {
+                } else if has_side_effects
+                    || (stores_captured && expr.has_side_effects())
+                    || stmt_redefines_source(&stmt, &expr)
+                {
                     // Flush to output: either this statement has side effects
                     // (ordering must be preserved), or it redefines a register
                     // that the pending value reads, inlining the value at a
