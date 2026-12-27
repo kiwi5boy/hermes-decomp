@@ -10,6 +10,12 @@ mod tui;
 use cli_args::{Cli, Command};
 use helpers::{load_file, load_format, parse_globs, parse_id_ranges, write_output};
 
+// The passes make and drop small pieces of the tree on every core at once, which
+// Windows' own heap is slow at.
+#[cfg(windows)]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 // `run` is one large `match` over every subcommand, and a debug build gives every
 // arm's locals their own slot in a single stack frame rather than reusing them.
 // That total exceeds Windows' 1 MiB default main-thread stack, so an unoptimized
