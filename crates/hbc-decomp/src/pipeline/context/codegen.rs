@@ -260,6 +260,9 @@ impl PipelineContext {
         // Same collision as prepare_render_bodies: the parameter rename is
         // what makes `kind = kind.kind` clobber the object.
         statements = transforms::repair_switch_clobbers(statements);
+        if let Some(names) = self.copy_unset.get(&function_id) {
+            super::shared_bodies::declare_unsaid(&mut statements, names);
+        }
         // A local stored to or from another variable of its spelling is named
         // apart, so the store renders (BINDING_MODEL.md §5 step 2).
         transforms::split_same_spelled_locals(&mut statements, keep);

@@ -841,6 +841,8 @@ impl PipelineContext {
                 super::shared_bodies::declare_unsaid(stmts, names);
             }
         }
+        self.copy_unset = variants.undeclared;
+        self.copy_unset.retain(|g, _| !prepared.contains_key(g));
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }

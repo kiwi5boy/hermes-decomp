@@ -46,8 +46,8 @@ use super::DecompileOptionsV2;
 // `ClosureContext.closure_reached`. 24: `ClosureContext.private_methods`.
 // 25: `ClosureContext.shared_uppers`, `made_under_shared`, `module_factories`.
 // 26: twelve bits of level in a slot key; `ClosureContext.scope_sizes`.
-// 28: `ClosureContext.never_stored`.
-pub const CACHE_VERSION: u32 = 28;
+// 28: `ClosureContext.never_stored`. 29: `copy_unset`.
+pub const CACHE_VERSION: u32 = 29;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.
@@ -172,6 +172,7 @@ struct PipelineSnapshot {
     variant_origin: BTreeMap<u32, u32>,
     holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    copy_unset: BTreeMap<u32, BTreeMap<String, crate::ir::SlotRef>>,
 }
 
 // The same shape, borrowed. Serialising through it writes the cache without
@@ -189,6 +190,7 @@ struct PipelineSnapshotRef<'a> {
     variant_origin: &'a BTreeMap<u32, u32>,
     holder_variants: &'a BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     copy_writes: &'a BTreeMap<u32, BTreeMap<String, usize>>,
+    copy_unset: &'a BTreeMap<u32, BTreeMap<String, crate::ir::SlotRef>>,
 }
 
 impl PipelineContext {
@@ -294,6 +296,7 @@ impl PipelineContext {
             variant_origin: snap.variant_origin,
             holder_variants: snap.holder_variants,
             copy_writes: snap.copy_writes,
+            copy_unset: snap.copy_unset,
             printed_bodies: None,
         };
         // Also derived from closure_ctx; recompute rather than serialize.
@@ -318,6 +321,7 @@ impl PipelineContext {
             variant_origin: &self.variant_origin,
             holder_variants: &self.holder_variants,
             copy_writes: &self.copy_writes,
+            copy_unset: &self.copy_unset,
         }
     }
 }
@@ -476,6 +480,7 @@ mod tests {
             variant_origin: BTreeMap::new(),
             holder_variants: BTreeMap::new(),
             copy_writes: BTreeMap::new(),
+            copy_unset: BTreeMap::new(),
             printed_bodies: None,
         };
 
