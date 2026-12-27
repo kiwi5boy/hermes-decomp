@@ -137,11 +137,18 @@ impl MutVisitor for Rename {
 // the slots the enclosing scopes own, asked only when something is split: a
 // fresh name must not hide one from a function nested here, nor meet one when
 // this body is inlined into its parent.
+//
+// In a module's body (`module`) an import is recognised by a temporary and a
+// slot of one name, so a name the body gives a slot is left alone. A slot it
+// never mentions is no import: React's stack-frame `prefix`, stored by the one
+// function that reads it, was `str3` like a temporary of the module's, taken
+// for declared, and had no declaration.
 pub fn split_temporaries(
     func: u32,
     stmts: &mut [Statement],
     scopes: &ScopeIndex,
     owned: HashSet<String>,
+    module: bool,
     above: impl FnOnce() -> HashSet<String>,
 ) -> usize {
     let own = scopes.own_scopes(func);
@@ -153,7 +160,12 @@ pub fn split_temporaries(
         scan.visit_statement(s);
     }
     let mut names = scan.names;
-    names.own_slot.extend(owned);
+    if module {
+        let mentioned = std::mem::take(&mut names.own_slot);
+        names.own_slot = owned.difference(&mentioned).cloned().collect();
+    } else {
+        names.own_slot.extend(owned);
+    }
     let mut clash: Vec<&String> = names
         .own_slot
         .iter()
@@ -230,11 +242,15 @@ mod tests {
         Expression::constant(Constant::Integer(1))
     }
     fn split(stmts: &mut [Statement]) -> usize {
+        split_in(stmts, false)
+    }
+    fn split_in(stmts: &mut [Statement], module: bool) -> usize {
         split_temporaries(
             7,
             stmts,
             &ScopeIndex::new(&ClosureContext::default()),
             HashSet::from(["push".to_string()]),
+            module,
             || HashSet::from(["obj2".to_string()]),
         )
     }
@@ -264,6 +280,19 @@ mod tests {
         let mut stmts = vec![set(local("push"), one())];
         assert_eq!(split(&mut stmts), 1);
         assert_eq!(stmts[0], set(local("push2"), one()));
+    }
+
+    // An import is a temporary and a slot of one name; `push` is none.
+    #[test]
+    fn a_module_body_splits_only_from_slots_it_does_not_mention() {
+        let mut stmts = vec![
+            set(slot("num"), one()),
+            set(local("num"), one()),
+            set(local("push"), one()),
+        ];
+        assert_eq!(split_in(&mut stmts, true), 1);
+        assert_eq!(stmts[1], set(local("num"), one()));
+        assert_eq!(stmts[2], set(local("push2"), one()));
     }
 
     // `obj2` is a variable of an enclosing function.

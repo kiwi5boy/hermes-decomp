@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/conditional-stores` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/small-undeclared` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | | |
+| `wip/small-undeclared-2` | Copies of a shared body that move their own captured variable (CoachRX 281, Expensify 407); `X = globalThis.X` dropped for names that are no built-in | sample, gate |
 
 ## Order of work
 
@@ -28,7 +28,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/conditional-stores` (`f14dcd0`), with `--bundles`: clean, 3 bad-variable rows gone.
+- **Last full gate:** `wip/small-undeclared` (`ff54e20`), with `--bundles`: clean, 19 bad-variable rows gone.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -36,14 +36,14 @@ more naming work, since most time went to regressions found late on the large ap
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 1 | 13 (33) | 0 | 85 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 22 (81) | 5 | 32 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 19 (50) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 41 (150) | 4 | 131 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 15 (49) | 5 | 32 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 17 (39) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 31 (94) | 4 | 131 |
 | Discord 350.8 | 0 | 6 | 4 | 36 (214) | 3 | 220 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-131 in all.
+112 in all.
 
 ## Process rules
 
@@ -74,12 +74,8 @@ This code parses and does something else, or may.
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user on 2026-12-24, 25 and 26; those still listed include Equinox 1808 and 5004, CoachRX 230 2137, Expensify 122, 2143, 2394 and 2471, Discord 849 | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
-| Undeclared slots of functions that create themselves and read their own scope | SELF_CREATING_SHARED_PLAN.md | research | Expensify 1690 15 rows, CoachRX 233 2366 |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
-| A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
 | A store `debug = globalThis.debug`, or `const cap = globalThis.cap`, is dropped as redundant, and a later read finds something else | none yet | open, minor | seen in samples, not counted |
-| A value folded into its first read is also written out for a later one, so its property is read twice in a row (`sum = o.message \|\| ""; tmp = o.message \|\| ""`, W13). Seen only through a getter | none yet | open, minor; traced | one place in each small app |
-| hermesc refuses Discord 17450: 590 inlined `instanceof` guards nest too deep. Printing `if (!ok) throw …;` first would flatten it | none yet | open | 1 module |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
 ### Closure model and naming (one branch at a time)
@@ -151,6 +147,12 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **Small fixes** (`wip/small-undeclared`): two slots of one owner never take one name (d3-zoom's two timers); an
+  inlined call's slot used between uses of another of its name takes its own (d3-scale divided by a function); a
+  temporary moves aside for a block's slot the body never mentions (reselect's `lastResult`, React's stack-frame
+  `prefix`); `o.message || ""` read several times stays in its variable; throwing arms become guard clauses in a
+  function nested past 200 levels, so Discord 17450 compiles. 131 → 112 rows, 528 → 429 references. The functions
+  that called themselves through a second slot of their name (lodash's `join`) are 0 on CoachRX 233 and Expensify.
 - **An outer variable stored in one branch only** (`wip/conditional-stores`) stays apart from the local it is spelled
   like: d3-timer's list head was overwritten by every timer, an `else` lost. 134 → 131 rows, 559 → 528 references.
 - **Two more factories for functions that create themselves** (`wip/self-creating`): a slot only filled in where it is

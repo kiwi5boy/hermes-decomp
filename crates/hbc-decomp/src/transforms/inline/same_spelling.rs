@@ -227,6 +227,12 @@ pub fn separate_same_spelled_slot_stores(
 // Discord's `loadImage` retry). The own slot takes a fresh name `{name}_{k}`;
 // the captured one keeps its name, which its owner and its other readers
 // share. Returns the names given.
+//
+// Two of its own slots clash too where one is used between uses of the other:
+// calls hermesc inlined print flat, each with its scope (d3-scale's `bimap`:
+// its `d0` and the divisor of the `normalize` it calls, both `first`, so the
+// scale divided by a function). The one in between takes the fresh name. Used
+// one after the other, as blocks are, they may share it.
 pub fn separate_own_slots_from_captures(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     param_names: &BTreeMap<u32, Vec<Option<String>>>,
@@ -240,9 +246,14 @@ pub fn separate_own_slots_from_captures(
     let apart = |fid: u32, stmts: &[Statement]| -> Vec<(SlotRef, String)> {
         let mut split = Vec::new();
         let mut by_name: BTreeMap<&str, BTreeSet<SlotRef>> = BTreeMap::new();
+        let mut in_order: BTreeMap<&str, Vec<SlotRef>> = BTreeMap::new();
         for (name, slot) in var_refs(stmts) {
             if let Some(slot) = slot {
                 by_name.entry(name).or_default().insert(slot);
+                let order = in_order.entry(name).or_default();
+                if order.last() != Some(&slot) {
+                    order.push(slot);
+                }
             }
         }
         if by_name.values().all(|s| s.len() < 2) {
@@ -255,10 +266,29 @@ pub fn separate_own_slots_from_captures(
         // `resolve` an inlined `resolveIsReadyPromise` captured).
         let above = crate::analysis::closure::rename::enclosing(known, fid);
         for (name, slots) in by_name {
-            if slots.len() < 2
-                || !slots.iter().any(|s| {
-                    !own.contains(&s.owner) && above.contains(&known.scope_function(s.owner))
-                })
+            if slots.len() < 2 {
+                continue;
+            }
+            let order = &in_order[name];
+            let mut between: BTreeSet<SlotRef> = BTreeSet::new();
+            for (i, s) in order.iter().enumerate() {
+                if own.contains(&s.owner)
+                    && order[..i].iter().any(|o| {
+                        o != s
+                            && own.contains(&o.owner)
+                            && !between.contains(o)
+                            && order[i..].contains(o)
+                    })
+                {
+                    between.insert(*s);
+                }
+            }
+            for s in between {
+                split.push((s, name.to_string()));
+            }
+            if !slots
+                .iter()
+                .any(|s| !own.contains(&s.owner) && above.contains(&known.scope_function(s.owner)))
             {
                 continue;
             }

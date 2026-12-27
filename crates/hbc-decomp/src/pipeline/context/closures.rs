@@ -151,26 +151,20 @@ impl PipelineContext {
                         Some((ctx, i)),
                     );
                 *stmts = resolved;
-                let mut split = 0;
-                // Not in a module's body: its imports are recognised by a
-                // temporary and a slot of one name.
-                if !registry.function_to_module.contains_key(&i) {
-                    let names_of = |owners: Vec<u32>| -> HashSet<String> {
-                        (owners.into_iter())
-                            .filter_map(|s| ctx.function_closures.get(&s))
-                            .flat_map(|info| {
-                                info.slots.keys().map(|&slot| info.get_slot_name(slot))
-                            })
-                            .collect()
-                    };
-                    split = crate::analysis::closure::apart::split_temporaries(
-                        i,
-                        stmts,
-                        &scopes,
-                        names_of(vec![i]),
-                        || names_of(ctx.ancestors_of(i)),
-                    );
-                }
+                let names_of = |owners: Vec<u32>| -> HashSet<String> {
+                    (owners.into_iter())
+                        .filter_map(|s| ctx.function_closures.get(&s))
+                        .flat_map(|info| info.slots.keys().map(|&slot| info.get_slot_name(slot)))
+                        .collect()
+                };
+                let split = crate::analysis::closure::apart::split_temporaries(
+                    i,
+                    stmts,
+                    &scopes,
+                    names_of(scopes.own_scopes(i).into_iter().collect()),
+                    registry.function_to_module.contains_key(&i),
+                    || names_of(ctx.ancestors_of(i)),
+                );
                 Some((i, baked, owners, split))
             })
             .collect();

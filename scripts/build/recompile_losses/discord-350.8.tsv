@@ -12,7 +12,6 @@
 1668	str	'createReactDOMStyle'	1
 1668	str	'createTextShadowValue'	1
 1668	str	'createTransformValue'	1
-17450	refused	'Too many nested expressions/statements/declarations'	1
 17583	str	'rows'	1
 17809	str	'Platform'	1
 17900	str	'Platform'	1

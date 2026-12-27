@@ -100,11 +100,15 @@ pub fn rename_closures_from_definitions(
         }
     }
     let mut chosen: BTreeMap<SlotRef, String> = BTreeMap::new();
+    // One owner's slots are declared side by side, whether or not a body uses
+    // both of them.
+    let mut of_owner: HashMap<u32, HashSet<String>> = HashMap::new();
     for (slot, (_, _, base)) in &slot_names {
         let Some(bodies) = bodies_of.get(slot) else {
             continue;
         };
-        let taken = |n: &str| bodies.iter().any(|f| names_in[f].contains(n));
+        let beside = of_owner.entry(slot.owner).or_default();
+        let taken = |n: &str| beside.contains(n) || bodies.iter().any(|f| names_in[f].contains(n));
         let mut name = base.clone();
         let mut k = 2;
         while taken(&name) {
@@ -114,6 +118,7 @@ pub fn rename_closures_from_definitions(
         for f in bodies {
             names_in.get_mut(f).unwrap().insert(name.clone());
         }
+        beside.insert(name.clone());
         chosen.insert(*slot, name);
     }
     // With the context, each slot is renamed by its stamps and the context
