@@ -5,9 +5,7 @@ use crate::ir::{
 use std::collections::{BTreeMap, HashMap};
 
 // Fold a straight-line run of `obj.prop = value` into the object `obj` holds,
-// so `jsx(Tag, obj)` sees a literal. A later write of a `jsx(...)` call onto a
-// key that already has a value is the slot-reuse overwrite (`children = real`
-// then `children = jsx(View, {})`); the earlier value stays.
+// so `jsx(Tag, obj)` sees a literal. A key written twice has the later value.
 //
 // The store's value moves up to the literal, so nothing between the two may
 // change what it reads: a statement in between that writes a variable the
@@ -71,7 +69,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                         Some(Expression::Object { properties }) if properties
                             .iter()
                             .any(|p| prop_key_eq(&p.key, &key) && p.value.has_side_effects())
-                    ) && !matches!(value, Expression::Call { callee, .. } if super::is_jsx_call(callee));
+                    );
                     let blocked = reads
                         .iter()
                         .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
@@ -83,24 +81,15 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                     } else if let Some(Expression::Object { properties }) =
                         binding_value_mut(&mut out[o.at])
                     {
-                        let later_is_jsx = matches!(value, Expression::Call { callee, .. } if super::is_jsx_call(callee));
-                        // From HBC 97 a literal is created whole, `{ style, children:
-                        // null }`, and its `null` is the place the child goes, not an
-                        // earlier value: kept, the icon in a button was gone.
-                        let already = properties
-                            .iter()
-                            .any(|p| prop_key_eq(&p.key, &key) && !is_null(&p.value));
-                        if !(already && later_is_jsx) {
-                            if let Some(existing) =
-                                properties.iter_mut().find(|p| prop_key_eq(&p.key, &key))
-                            {
-                                existing.value = value.clone();
-                            } else {
-                                properties.push(ObjectProperty {
-                                    key,
-                                    value: value.clone(),
-                                });
-                            }
+                        if let Some(existing) =
+                            properties.iter_mut().find(|p| prop_key_eq(&p.key, &key))
+                        {
+                            existing.value = value.clone();
+                        } else {
+                            properties.push(ObjectProperty {
+                                key,
+                                value: value.clone(),
+                            });
                         }
                         folded = true;
                     }
@@ -273,13 +262,6 @@ fn ident_key(target: &AssignTarget) -> Option<PropertyKey> {
         return Some(PropertyKey::Ident(property.clone()));
     }
     None
-}
-
-fn is_null(e: &Expression) -> bool {
-    matches!(
-        e,
-        Expression::Value(Value::Constant(crate::ir::Constant::Null))
-    )
 }
 
 fn prop_key_eq(a: &PropertyKey, b: &PropertyKey) -> bool {

@@ -641,3 +641,54 @@ fn an_element_fills_a_null_placeholder() {
     };
     assert_eq!(properties[0].value, element);
 }
+
+// `obj = { children: "first" }; obj.children = jsx(View, {})`: the later value
+// is the one the element gets, in the fold and of a literal that has both.
+#[test]
+fn the_later_children_are_the_elements() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let children = |value: Expression| crate::ir::ObjectProperty {
+        key: PropertyKey::Ident("children".into()),
+        value,
+    };
+    let element = Expression::call(
+        var("jsx"),
+        vec![var("View"), Expression::Object { properties: vec![] }],
+    );
+    let out = fold::fold_prop_assignments(vec![
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("obj".into())),
+            value: Expression::Object {
+                properties: vec![children(var("first"))],
+            },
+        },
+        Statement::Assign {
+            target: AssignTarget::Member {
+                object: var("obj"),
+                property: "children".into(),
+            },
+            value: element.clone(),
+        },
+    ]);
+    let [Statement::Assign {
+        value: Expression::Object { properties },
+        ..
+    }] = out.as_slice()
+    else {
+        panic!("{out:?}");
+    };
+    assert_eq!(properties, &vec![children(element)]);
+
+    let outer = |first: Expression| {
+        let properties = vec![children(first), children(var("later"))];
+        build_jsx_element(
+            &var("jsx"),
+            &[var("Outer"), Expression::Object { properties }],
+        )
+    };
+    let Some(Expression::JSXElement { children, .. }) = outer(var("first")) else {
+        panic!("no element");
+    };
+    assert_eq!(children, vec![var("later")]);
+    assert!(outer(Expression::call(var("make"), vec![])).is_none());
+}
