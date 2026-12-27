@@ -557,7 +557,9 @@ impl Codegen {
         // either; rewrite longhand re-exports to `export … from` clauses and
         // demote the remaining collisions to side-effect imports.
         resolve_import_declaration_collisions(&mut imports, &body_stmts, &mut exports);
+        assign_classes_over_a_value(&mut body_stmts);
         demote_alias_lines_shadowed_by_declarations(&mut body_stmts);
+        raise_alias_lines_over_their_reads(&mut body_stmts);
 
         // `const X = ...` in the body plus `export const X = ...` binds X twice at
         // module level, which a parser rejects and the whole module is lost. The
@@ -1312,6 +1314,35 @@ mod tests {
         assert_eq!(imports, ["import \"Facebook\";"]);
     }
 
+    #[test]
+    fn a_class_over_a_value_is_assigned() {
+        let mut body = vec![
+            "const D = obj;\n".to_string(),
+            "class D {\n  m() {\n  }\n}\n".to_string(),
+            "class E {\n}\n".to_string(),
+        ];
+        super::assign_classes_over_a_value(&mut body);
+        assert_eq!(body[0], "let D = obj;\n");
+        assert_eq!(body[1], "D = class D {\n  m() {\n  }\n};\n");
+        assert_eq!(body[2], "class E {\n}\n");
+    }
+
+    #[test]
+    fn an_import_alias_stands_above_its_first_read() {
+        let lines = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut body = lines(&[
+            "function f() {\n  return rn;\n}\n",
+            "let a = 1;\n",
+            "const b = rn.x;\n",
+            "let rn = rn_mod;\n",
+        ]);
+        super::raise_alias_lines_over_their_reads(&mut body);
+        assert_eq!(
+            body[2..],
+            lines(&["let rn = rn_mod;\n", "const b = rn.x;\n"])
+        );
+    }
+
     // Expo's `if (!Circle || !Circle.__esModule) ...; exports.Circle = ...`: the
     // import went, and the test above the export read the export.
     #[test]
@@ -1920,6 +1951,65 @@ fn alias_line_once(line: String, declared: &mut std::collections::HashSet<String
 // declares `X` at the top level in another form (a function, a class, a load
 // through an alias the import pass did not recognise), the alias line is a
 // second binding of the name; it becomes a plain assignment instead.
+/// `const Decimal = obj;` with a `class Decimal` below it: one variable that held
+/// a value first (decimal.js's defaults, then the constructor). The class cannot
+/// declare it, a write above a class declaration throws, so the class is assigned.
+fn assign_classes_over_a_value(body: &mut [String]) {
+    let name_of = |rest: &str| -> String {
+        rest.chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+            .collect()
+    };
+    let mut valued: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for ci in 0..body.len() {
+        if let Some(rest) = body[ci].strip_prefix("class ") {
+            let name = name_of(rest);
+            let end = body[ci].find("\n}").map(|at| at + 2);
+            if let (Some(&at), Some(end)) = (valued.get(&name), end) {
+                body[ci].insert(end, ';');
+                body[ci].insert_str(0, &format!("{name} = "));
+                if let Some(rest) = body[at].strip_prefix("const ") {
+                    body[at] = format!("let {rest}");
+                }
+            }
+            continue;
+        }
+        let value = body[ci]
+            .strip_prefix("const ")
+            .or_else(|| body[ci].strip_prefix("let "));
+        if let Some(rest) = value {
+            let name = name_of(rest);
+            if !name.is_empty() && rest[name.len()..].starts_with(" = ") {
+                valued.insert(name, ci);
+            }
+        }
+    }
+}
+
+/// An import's alias (`let X = X_mod;`) stands where the module loads it into a
+/// variable, and another use of the same load can come first. The import is
+/// there from the start, so the alias moves above the first statement that reads it.
+fn raise_alias_lines_over_their_reads(body: &mut [String]) {
+    for at in 1..body.len() {
+        let Some(name) = body[at]
+            .strip_prefix("let ")
+            .and_then(|rest| rest.split_once(" = "))
+            .filter(|(name, value)| value.trim_end() == format!("{name}_mod;"))
+            .map(|(name, _)| name.to_string())
+        else {
+            continue;
+        };
+        let first = body[..at].iter().position(|chunk| {
+            let declares = ["function", "async function", "class "];
+            !declares.iter().any(|kw| chunk.starts_with(kw))
+                && super::replace_whole_word(chunk, &name, "\0") != *chunk
+        });
+        if let Some(first) = first {
+            body[first..=at].rotate_right(1);
+        }
+    }
+}
+
 fn demote_alias_lines_shadowed_by_declarations(body: &mut [String]) {
     use std::collections::HashMap;
     let mut declared: HashMap<String, usize> = HashMap::new();
