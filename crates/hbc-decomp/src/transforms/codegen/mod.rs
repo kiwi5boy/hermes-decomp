@@ -301,6 +301,10 @@ pub struct Codegen {
     // (closure model K4.4b). Each one the module's top level does not bind is
     // declared there, whatever the rendered bodies declare for themselves.
     pub(super) module_slot_names: std::collections::BTreeSet<String>,
+    // Globals that a declaration of the module, or the one being printed, hides:
+    // these print as `globalThis.fetch`. `export const setTimeout = (f) =>
+    // setTimeout(f)` would call itself.
+    pub(super) hidden_globals: Arc<std::collections::BTreeSet<String>>,
     // The static private members of the class statement being rendered, taken
     // from the writes right after it (`class_statics`).
     pub(super) class_statics: Option<class_statics::ClassStatics>,
@@ -323,6 +327,7 @@ impl Codegen {
             unnamed_functions: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
+            hidden_globals: Arc::default(),
             class_statics: None,
             super_home: None,
         }
@@ -369,6 +374,17 @@ impl Codegen {
     pub fn with_nested_writes(mut self, writes: BTreeMap<String, usize>) -> Self {
         self.nested_writes = writes;
         self
+    }
+
+    // The globals this module exports a value of its own under.
+    pub fn with_hidden_globals(mut self, names: Arc<std::collections::BTreeSet<String>>) -> Self {
+        self.hidden_globals = names;
+        self
+    }
+
+    // Whether `globalThis.name` can print as `name`.
+    pub(super) fn is_plain_global(&self, name: &str) -> bool {
+        crate::ir::expr::display::is_builtin_global(name) && !self.hidden_globals.contains(name)
     }
 
     // The names the module factory's own slots carry (`module_slot_names`).

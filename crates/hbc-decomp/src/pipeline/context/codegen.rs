@@ -71,6 +71,9 @@ impl PipelineContext {
                 }
             }
         }
+        if let Some(names) = self.hidden_globals_of(module.function_id) {
+            codegen = codegen.with_hidden_globals(names);
+        }
         codegen
             .with_esm_mode(dep_names)
             .with_esm_module_meta(dep_ids)
@@ -440,6 +443,9 @@ impl PipelineContext {
                         dep_names.insert(idx as u32, format!("module_{dep_id}"));
                     }
                 }
+            }
+            if let Some(names) = self.hidden_globals_of(function_id) {
+                codegen = codegen.with_hidden_globals(names);
             }
             codegen = codegen
                 .with_esm_mode(dep_names)

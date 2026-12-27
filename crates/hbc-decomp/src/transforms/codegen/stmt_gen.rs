@@ -106,10 +106,15 @@ impl Codegen {
                         return format!("{indent}{kind} {name} = {rendered};\n");
                     }
                 }
-                let mut value = self.generate_expr(value);
                 // A global read or a number that prints as the name being
                 // declared would read the declaration, which is not set yet
-                // (`const Infinity = Infinity`).
+                // (`const Infinity = Infinity`, `let self = typeof self`).
+                let outer = self.hidden_globals.clone();
+                if crate::ir::expr::display::is_builtin_global(&name) {
+                    std::sync::Arc::make_mut(&mut self.hidden_globals).insert(name.clone());
+                }
+                let mut value = self.generate_expr(value);
+                self.hidden_globals = outer;
                 if value == name {
                     value = match name.as_str() {
                         "Infinity" => "1 / 0".to_string(),

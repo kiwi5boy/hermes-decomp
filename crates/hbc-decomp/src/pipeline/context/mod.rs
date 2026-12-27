@@ -6,6 +6,7 @@ mod awaited;
 mod closures;
 mod codegen;
 mod generator_wrapper;
+mod hidden_globals;
 mod ir_build;
 mod naming;
 mod rendering;
@@ -84,6 +85,10 @@ pub struct PipelineContext {
     pub(super) holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     // creator -> what the shared bodies it renders write (shared_bodies.rs).
     pub(super) copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    // Module factory -> the runtime's globals it exports a value of its own under
+    // (`hidden_globals`), filled when a body is first rendered.
+    pub(super) hidden_globals:
+        std::sync::OnceLock<BTreeMap<u32, Arc<std::collections::BTreeSet<String>>>>,
     // The nested bodies as they rendered, kept for the wrong-variable check
     // (analysis/closure/bindings.rs) and only when it is on.
     pub(super) printed_bodies: Option<crate::analysis::closure::bindings::Bodies>,
@@ -260,6 +265,7 @@ impl PipelineContext {
             global_analysis,
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
+            hidden_globals: std::sync::OnceLock::new(),
             child_functions,
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),
