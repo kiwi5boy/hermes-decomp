@@ -379,6 +379,18 @@ fn sum(list: &[Event]) -> Nature {
     })
 }
 
+// Stands where a deferred value was assigned. Written out after all, it goes back there:
+// where the pass gave up on it may be past statements it ran before.
+const HELD: &str = "\0held";
+
+pub(crate) fn held() -> Statement {
+    Statement::Comment(HELD.to_string())
+}
+
+pub(crate) fn drop_held(stmts: &mut Vec<Statement>) {
+    stmts.retain(|s| !matches!(s, Statement::Comment(c) if c == HELD));
+}
+
 // `o.x = v`, `o[k] = v`.
 pub(crate) fn is_store(stmt: &Statement) -> bool {
     matches!(

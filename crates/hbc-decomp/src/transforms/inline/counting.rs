@@ -152,20 +152,18 @@ fn apply_pending_to_target(target: &mut AssignTarget, pending: &mut BTreeMap<Var
     crate::ir::for_each_target_expression_mut(target, &mut |e| substitute_vars_in_expr(e, pending));
 }
 
-// Write out every deferred value, in the order they were deferred (`order`), which
-// is the order they ran in. The map's own order is by name.
+// Write out every deferred value where it was assigned (`places`, indexes in `result`).
 pub(super) fn flush_pending(
     pending: &mut BTreeMap<Var, Expression>,
-    order: &BTreeMap<String, usize>,
-    result: &mut Vec<Statement>,
+    places: &BTreeMap<String, usize>,
+    result: &mut [Statement],
 ) {
-    let mut items: Vec<(Var, Expression)> = std::mem::take(pending).into_iter().collect();
-    items.sort_by_key(|(name, _)| order.get(name.as_str()).copied());
-    for (name, value) in items {
-        result.push(Statement::Assign {
+    for (name, value) in std::mem::take(pending) {
+        let at = places[name.as_str()];
+        result[at] = Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(name)),
             value,
-        });
+        };
     }
 }
 

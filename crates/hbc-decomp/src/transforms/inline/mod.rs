@@ -114,8 +114,9 @@ impl<'c> ExpressionInliner<'c> {
 impl MutVisitor for ExpressionInliner<'_> {
     fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
         let mut result = Vec::new();
-        // Pending assignments with side effects: (register, statement, expression value)
-        let mut pending: Vec<(u32, Statement, Expression)> = Vec::new();
+        // Deferred assignments: (register, statement, value, the place of its `held`
+        // statement in `result`)
+        let mut pending: Vec<(u32, Statement, Expression, usize)> = Vec::new();
         let mut fresh = crate::ir::FreshObjects::default();
 
         // We drain the original statements and build them back
@@ -144,7 +145,7 @@ impl MutVisitor for ExpressionInliner<'_> {
                 && !super::builtins::is_object_rest(value));
             let mut out: Vec<bool> = pending
                 .iter()
-                .map(|(r, _, expr)| {
+                .map(|(r, _, expr, _)| {
                     // A value with effects goes only where it still runs, once and
                     // first: not into a branch or a loop body, which might run it
                     // never or again (`got = yield x; if (c) { o.v = got }`).
@@ -177,7 +178,7 @@ impl MutVisitor for ExpressionInliner<'_> {
                 .collect();
             let waiting: Vec<_> = pending
                 .iter()
-                .map(|(r, _, expr)| (eval_order::Key::Register(*r), expr))
+                .map(|(r, _, expr, _)| (eval_order::Key::Register(*r), expr))
                 .collect();
             let place = eval_order::Place {
                 defers,
@@ -186,15 +187,15 @@ impl MutVisitor for ExpressionInliner<'_> {
             eval_order::mark_written_out(&stmt, &waiting, place, self.changing, &mut out);
 
             let mut kept_pending = Vec::new();
-            for ((r, s, expr), out) in pending.into_iter().zip(out) {
+            for ((r, s, expr, at), out) in pending.into_iter().zip(out) {
                 if out {
-                    result.push(s);
+                    result[at] = s;
                 } else if stmt_uses(&stmt, r) {
                     // Activate inline for this statement!
                     self.definitions.insert(r, expr);
                 } else {
                     // Keep waiting
-                    kept_pending.push((r, s, expr));
+                    kept_pending.push((r, s, expr, at));
                 }
             }
             pending = kept_pending;
@@ -219,16 +220,18 @@ impl MutVisitor for ExpressionInliner<'_> {
                 // is unsound, this is what silently broke counting loops.
                 if uses == 1 && defs == 1 && !super::builtins::is_object_rest(value) {
                     // Candidate for pending (chaining)
-                    pending.push((*r, stmt.clone(), value.clone()));
+                    pending.push((*r, stmt.clone(), value.clone(), result.len()));
+                    result.push(eval_order::held());
                     continue; // Do not emit yet
                 }
             }
             result.push(stmt);
         }
 
-        for (_, s, _) in pending {
-            result.push(s);
+        for (_, s, _, at) in pending {
+            result[at] = s;
         }
+        eval_order::drop_held(&mut result);
 
         self.definitions = outer;
         *stmts = result;

@@ -11,7 +11,7 @@ use super::counting::{
     apply_pending_to_stmt, count_var_defs_uses, flush_pending, remove_used_from_pending,
     substitute_vars_in_expr,
 };
-use super::eval_order::{is_store, mark_written_out, Changing, Key, Place};
+use super::eval_order::{drop_held, held, is_store, mark_written_out, Changing, Key, Place};
 
 // Inline named variables (tmp*, closure_*, etc.) that are assigned once and used once,
 // AND eliminate dead assignments (assigned but never read).
@@ -282,11 +282,11 @@ fn inline_named_with_candidates(
     let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
-    // When each was deferred.
+    // Where each was assigned: its `held` statement in `result`.
     let mut order: BTreeMap<String, usize> = BTreeMap::new();
     let mut fresh = FreshLiterals::default();
 
-    for (at, stmt) in stmts.into_iter().enumerate() {
+    for stmt in stmts {
         let defers = matches!(&stmt,
             Statement::Assign {
                 target: AssignTarget::Binding(Binding::Variable(name)),
@@ -326,7 +326,11 @@ fn inline_named_with_candidates(
         for name in read_now {
             if let Some((value, pos)) = stale.remove(&name) {
                 result.insert(pos, assign_of(&name, &value));
-                for p in def_pos.values_mut().filter(|p| **p >= pos) {
+                for p in def_pos
+                    .values_mut()
+                    .chain(order.values_mut())
+                    .filter(|p| **p >= pos)
+                {
                     *p += 1;
                 }
                 for (_, end) in retired.values_mut().filter(|(_, e)| *e > pos) {
@@ -407,7 +411,8 @@ fn inline_named_with_candidates(
                     if value.has_side_effects() && pending.values().any(|e| e.has_side_effects()) {
                         flush_pending(&mut pending, &order, &mut result);
                     }
-                    order.insert(name.name.clone(), at);
+                    order.insert(name.name.clone(), result.len());
+                    result.push(held());
                     pending.insert(name.clone(), value);
                 }
             } else if multi_use_candidates.contains(name.as_str()) {
@@ -517,6 +522,7 @@ fn inline_named_with_candidates(
         );
     }
 
+    drop_held(&mut result);
     result
 }
 
@@ -719,7 +725,7 @@ fn flush_pending_blocked_by(
     changing: Changing<'_>,
     pending: &mut BTreeMap<crate::ir::Var, Expression>,
     order: &BTreeMap<String, usize>,
-    result: &mut Vec<Statement>,
+    result: &mut [Statement],
 ) {
     if pending.is_empty() {
         return;
@@ -785,10 +791,11 @@ fn flush_pending_blocked_by(
         .collect();
     for name in blocked {
         if let Some((name, value)) = pending.remove_entry(name.as_str()) {
-            result.push(Statement::Assign {
+            let at = order[name.as_str()];
+            result[at] = Statement::Assign {
                 target: AssignTarget::Binding(Binding::Variable(name)),
                 value,
-            });
+            };
         }
     }
 }
