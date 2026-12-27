@@ -581,7 +581,7 @@ loggerCallback = ...; }`) was lost, or throws in strict code.
   step 4).
 - **Counts** (expressions changed, at `f7a701d`): Equinox 20, CoachRX 230 14, CoachRX 233 24,
   Expensify 37, Discord 38. Fixture `fn_expr_self_name` (v96, v98, v99).
-- **Not fixed, 7 of those:** the variable the function is stored in and the one it reads are two
+- **Not fixed then, 7 of those, and 0 on CoachRX 233 and Expensify since 2026-12-27:** the variable the function is stored in and the one it reads are two
   slots with one name, so the read still lands on the function: lodash's `join`, `isFinite` and
   `random` (CoachRX 233 and Expensify: `join = function(a, s) { … join.call(a, s) }`, the inner
   one is `Array.prototype.join`) and Expensify's `defineProperty`. A slot naming clash, tagged
