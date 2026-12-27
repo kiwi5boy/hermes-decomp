@@ -57,6 +57,7 @@ pub fn generate_ir(
     // values, and an un-resolved read would force the SSA merge-freeze to
     // collapse the two live ranges under one name.
     transforms::resolve_global_reads(&mut cfg);
+    transforms::drop_set_globals(&mut cfg);
     crate::pipeline::timing::stage_mark("F2/ ssa");
     transforms::transform_to_ssa(&mut cfg);
 

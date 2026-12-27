@@ -10,7 +10,8 @@
 // `const obj = { __proto__: base, name: "obj", greet() { … } };`. The defines run
 // in order on the new object, which is what the literal does too; a value that
 // reads the object itself outside a function would see it unbound in the literal,
-// so it ends the run.
+// so it ends the run. A second name the run gives the object (`const lit = obj;`,
+// which the methods read it by) goes after the literal.
 
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor,
@@ -134,8 +135,37 @@ fn text_reads_super(text: &str) -> bool {
     })
 }
 
-// The literal statement and how many statements after the first it takes.
-pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Statement, usize)> {
+// The variable a statement binds.
+pub(super) fn bound_name(stmt: &Statement) -> Option<String> {
+    match stmt {
+        Statement::Let { name, .. } => Some(name.name.clone()),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => Some(v.name.clone()),
+        _ => None,
+    }
+}
+
+// The name a statement binds to `object` itself.
+fn second_name(stmt: &Statement, object: &str) -> Option<String> {
+    match stmt {
+        Statement::Let { value, .. } | Statement::Assign { value, .. } => match value {
+            Expression::Value(Value::Binding(Binding::Variable(v))) if v.name == object => {
+                bound_name(stmt)
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+// The literal statement, the ones that give the object another name (they go
+// after it), and how many statements after the first both take.
+pub(crate) fn fold(
+    cg: &super::Codegen,
+    statements: &[Statement],
+) -> Option<(Statement, Vec<Statement>, usize)> {
     let first = statements.first()?;
     let (object, parent) = create_with_parent(cg, first)?;
     if reads(parent, &object) {
@@ -145,24 +175,33 @@ pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Sta
         key: PropertyKey::Ident("__proto__".into()),
         value: parent.clone(),
     }];
+    // Where the last such function is, with the properties and names before it.
     let mut last_super = None;
+    let mut names = vec![object.clone()];
+    let mut renames: Vec<Statement> = Vec::new();
     for (i, stmt) in statements.iter().enumerate().skip(1) {
-        let Some((key, value)) = define_on(stmt, &object) else {
+        if let Some(name) = second_name(stmt, &object).filter(|n| !reads(parent, n)) {
+            names.push(name);
+            renames.push(stmt.clone());
+            continue;
+        }
+        let Some((key, value)) = names.iter().find_map(|n| define_on(stmt, n)) else {
             break;
         };
-        if !matches!(value, Expression::Function { .. }) && reads(value, &object) {
+        if !matches!(value, Expression::Function { .. }) && names.iter().any(|n| reads(value, n)) {
             break;
         }
         props.push(crate::ir::ObjectProperty {
             key,
             value: value.clone(),
         });
-        if is_method_of(cg, value, &object) {
-            last_super = Some(i);
+        if names.iter().any(|n| is_method_of(cg, value, n)) {
+            last_super = Some((i, props.len(), renames.len()));
         }
     }
-    let last = last_super?;
-    props.truncate(last + 1);
+    let (last, kept, renamed) = last_super?;
+    props.truncate(kept);
+    renames.truncate(renamed);
     let literal = Expression::Object { properties: props };
     let stmt = match first {
         Statement::Let { name, kind, .. } => Statement::Let {
@@ -176,7 +215,7 @@ pub(crate) fn fold(cg: &super::Codegen, statements: &[Statement]) -> Option<(Sta
         },
         _ => return None,
     };
-    Some((stmt, last))
+    Some((stmt, renames, last))
 }
 
 #[cfg(test)]

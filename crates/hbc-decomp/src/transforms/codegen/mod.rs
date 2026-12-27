@@ -314,7 +314,7 @@ pub struct Codegen {
     pub(super) class_statics: Option<class_statics::ClassStatics>,
     // The variable the object literal being printed is bound to: the home object
     // of its methods that read `super` (`proto_literal`).
-    pub(super) super_home: Option<String>,
+    pub(super) super_home: Vec<String>,
 }
 
 impl Codegen {
@@ -335,7 +335,7 @@ impl Codegen {
             dependency_list: None,
             hidden_globals: Arc::default(),
             class_statics: None,
-            super_home: None,
+            super_home: Vec::new(),
         }
     }
 
@@ -446,9 +446,16 @@ impl Codegen {
             if is_private_name_store(stmt, &statements[i + 1..]) {
                 continue;
             }
-            if let Some((literal, took)) = proto_literal::fold(self, &statements[i..]) {
+            if let Some((literal, names, took)) = proto_literal::fold(self, &statements[i..]) {
                 taken.extend((1..=took).map(|r| i + r));
-                output.push_str(&self.generate_with_home(&literal));
+                let homes = proto_literal::literal_home(&literal)
+                    .into_iter()
+                    .chain(names.iter().filter_map(proto_literal::bound_name))
+                    .collect();
+                output.push_str(&self.generate_with_homes(&literal, homes));
+                for name in &names {
+                    output.push_str(&self.generate_stmt(name));
+                }
                 continue;
             }
             if matches!(stmt, Statement::Class { .. }) {
@@ -490,7 +497,13 @@ impl Codegen {
     // `stmt`, with the variable it binds an object literal to as the home object
     // of that literal's methods.
     fn generate_with_home(&mut self, stmt: &Statement) -> String {
-        let outer = std::mem::replace(&mut self.super_home, proto_literal::literal_home(stmt));
+        let home = proto_literal::literal_home(stmt).into_iter().collect();
+        self.generate_with_homes(stmt, home)
+    }
+
+    // The same, the object going by several names.
+    fn generate_with_homes(&mut self, stmt: &Statement, homes: Vec<String>) -> String {
+        let outer = std::mem::replace(&mut self.super_home, homes);
         let text = self.generate_stmt(stmt);
         self.super_home = outer;
         text

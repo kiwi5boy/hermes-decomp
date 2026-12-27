@@ -2,8 +2,6 @@
 // === Orphan Functions ===
 
 function global() {
-  let log;
-  let outer;
   globalThis.outer = function outer(arg0) {
     let closure_0 = arg0;
     let closure_1 = `o:${arg0}`;

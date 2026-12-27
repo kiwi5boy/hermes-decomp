@@ -123,11 +123,18 @@ pub fn handle_declare_global(
         format!("var{idx}")
     };
 
-    // A top-level `var` is a property of the global object: a free name.
-    Some(Statement::Let {
-        name: crate::ir::Var::free(name),
-        value: Expression::constant(Constant::Undefined),
-        kind: crate::ir::VarKind::Var,
+    // A script's top-level `var` or function is a property of the global
+    // object, made if it is not there and left alone if it is. The script
+    // prints as a function, where a `var` would be that function's own and
+    // hide the global from every bare read. `drop_set_globals` takes out the
+    // ones the script sets itself.
+    let value = Expression::member(Expression::Value(Value::Global), name.as_str());
+    Some(Statement::Assign {
+        target: AssignTarget::Member {
+            object: Expression::Value(Value::Global),
+            property: name,
+        },
+        value,
     })
 }
 
