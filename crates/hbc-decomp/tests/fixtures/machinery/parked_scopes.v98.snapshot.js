@@ -14,6 +14,7 @@ function global() {
       do {
         closure_3 = yield closure_2;
         let tmp2 = globalThis;
+        let out = globalThis.out;
         let arr = globalThis.out.push(((arg0) => closure_0$2 + arg0 + ":" + closure_3 + ":" + closure_2)(closure_2));
         closure_2 = closure_2 + 1;
       } while (closure_2 < closure_1$2);

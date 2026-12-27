@@ -31,7 +31,10 @@ function global() {
   globalThis.r = iter;
   if (!iter.done) {
     do {
+      let out = globalThis.out;
+      let r = globalThis.r;
       let arr = globalThis.out.push(globalThis.r.value);
+      let g = globalThis.g;
       let iter2 = globalThis.g.next();
       globalThis.r = iter2;
       done = iter2.done;

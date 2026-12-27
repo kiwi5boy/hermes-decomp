@@ -213,13 +213,16 @@ pub fn inline_named_variables_keeping(
         .map(|(name, _)| name.clone())
         .collect();
 
+    // A global loaded into a local of its name, and every read of it printed as
+    // the global: the load says nothing.
+    let global_loads = loads_of_its_own_global(&stmts);
     let dead_candidates: std::collections::HashSet<String> = def_count
         .iter()
         .filter(|(name, &defs)| {
             defs >= 1
                 && (use_count.get(*name).copied().unwrap_or(0) == 0
                     || two_variables.get(*name) == Some(&false))
-                && is_dead_inlinable_name(name)
+                && (is_dead_inlinable_name(name) || global_loads.get(*name) == Some(&defs))
                 && !keep.contains(*name)
         })
         .map(|(name, _)| name.clone())
@@ -620,6 +623,69 @@ fn names_also_read_as_a_capture(stmts: &[Statement]) -> BTreeMap<String, bool> {
         .filter(|n| scan.locals.contains(n) && !scan.slots_written.contains(n))
         .map(|n| (n.to_string(), scan.locals_read.contains(n)))
         .collect()
+}
+
+// How often each local is given the global of its own name (`define =
+// globalThis.define`). Not one that is all an `if` arm holds: the app tests for
+// it, and the test would go with the arm.
+fn loads_of_its_own_global(stmts: &[Statement]) -> BTreeMap<String, usize> {
+    use crate::ir::{PropertyKey, Visitor};
+    fn loaded(s: &Statement) -> Option<&str> {
+        let (Statement::Let { name, value, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value,
+        }) = s
+        else {
+            return None;
+        };
+        let Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } = value
+        else {
+            return None;
+        };
+        (name.slot.is_none()
+            && *p == name.name
+            && matches!(**object, Expression::Value(Value::Global)))
+        .then_some(p)
+    }
+    #[derive(Default)]
+    struct Loads {
+        count: BTreeMap<String, usize>,
+        whole_arm: Vec<String>,
+    }
+    impl<'a> Visitor<'a> for Loads {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Some(p) = loaded(s) {
+                *self.count.entry(p.to_string()).or_default() += 1;
+            }
+            if let Statement::If {
+                then_body,
+                else_body,
+                ..
+            } = s
+            {
+                for arm in [then_body, else_body] {
+                    if arm.iter().all(|s| loaded(s).is_some()) {
+                        self.whole_arm
+                            .extend(arm.iter().filter_map(loaded).map(String::from));
+                    }
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut l = Loads::default();
+    for s in stmts {
+        l.visit_statement(s);
+    }
+    for name in &l.whole_arm {
+        l.count.remove(name);
+    }
+    l.count
 }
 
 // Names defined inside a nested block and read outside the statement holding it.
@@ -1206,6 +1272,28 @@ mod pending_order_tests {
             callee: Box::new(var(callee)),
             arguments: vec![],
         }
+    }
+
+    // An unread load of a global goes, but not when an `if` tests for it alone.
+    #[test]
+    fn an_unread_global_load_goes_unless_it_is_a_whole_arm() {
+        let load = || {
+            assign(
+                "define",
+                Expression::Member {
+                    object: Box::new(Expression::Value(Value::Global)),
+                    property: crate::ir::PropertyKey::Ident("define".into()),
+                    optional: false,
+                },
+            )
+        };
+        assert!(inline_named_variables(vec![load()]).is_empty());
+        let tested = vec![Statement::If {
+            condition: var("a"),
+            then_body: vec![load()],
+            else_body: vec![],
+        }];
+        assert_eq!(inline_named_variables(tested.clone()), tested);
     }
 
     #[test]
