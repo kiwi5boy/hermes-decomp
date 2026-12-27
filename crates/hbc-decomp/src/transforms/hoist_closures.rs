@@ -213,17 +213,31 @@ pub fn hoist_repeated_closures_checked(
         if let Some(all) = entered.get(&fid) {
             holders.extend(all.iter().copied());
         }
-        // Called only from inside the cycle, a factory or a helper is declared
-        // where the cycle is entered, beside the ones it calls: its own parent
-        // can be further out (Discord 5745's array `optional`).
-        if holders.is_empty() && by_name.contains(&fid) {
-            holders = scc
+        // Another member of a factory's or a helper's cycle can be created
+        // outside it, and has to see the name it calls: declared where every
+        // entry to the cycle sees it, when nothing it reads is lost there.
+        // Called only from inside the cycle, it is declared where the cycle is
+        // entered, beside the ones it calls: its own parent can be further out
+        // (Discord 5745's array `optional`).
+        if by_name.contains(&fid) && cyclic {
+            let entries: BTreeSet<u32> = scc
                 .members(own)
                 .filter_map(|m| sites.get(&m))
                 .flatten()
                 .map(|s| s.holder)
                 .filter(|h| scc.component.get(h) != Some(&own))
                 .collect();
+            let wide = common_scope(&entries, parent_of, all_ir);
+            let seen_from_all = || {
+                let (Some(scope), Some(ctx)) = (wide, ctx) else {
+                    return false;
+                };
+                wide != common_scope(&holders, parent_of, all_ir)
+                    && slots_lost_by_hoist(ctx, fid, &children, all_ir, &[scope]).is_empty()
+            };
+            if holders.is_empty() || seen_from_all() {
+                holders = entries;
+            }
         }
         let scopes: Vec<u32> = match common_scope(&holders, parent_of, all_ir) {
             Some(scope) if scc.component.get(&scope) != Some(&own) => vec![scope],
