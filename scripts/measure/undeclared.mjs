@@ -20,6 +20,10 @@
 // `<require/>`) is the decompiler printing a component as a string; those
 // are counted as `lowercaseTags`.
 //
+// A function marked `worklet (recovered source)` is the app's own text, copied from the
+// bundle's string: what it leaves unbound (`_WORKLET`, `ReanimatedError`) is a global of the
+// UI runtime it runs in, and is not counted.
+//
 // --dump writes `name<TAB>count` for every undeclared name, sorted, so two runs
 // can be compared by name (compare.sh); a total can fall while a new name
 // appears. --show prints the line of each undeclared reference to <name>.
@@ -192,9 +196,15 @@ chunks.forEach((text, i) => {
     }
     refRows.push([n, header, line, raw, cls, depth, written.has(n) ? 1 : 0, worklet].join('\t'));
   };
+  const appText = (scope) => {
+    for (let sc = scope; sc; sc = sc.upper) {
+      if (sc.type === 'function' && text.slice(Math.max(0, sc.block.range[0] - 40), sc.block.range[0]).endsWith('/* worklet (recovered source) */ ')) return true;
+    }
+    return false;
+  };
   for (const ref of manager.globalScope.through) {
     const n = ref.identifier.name;
-    if (known.has(n) || topDecl.has(n)) continue;
+    if (known.has(n) || topDecl.has(n) || appText(ref.from)) continue;
     count(n, lineOf(ref.identifier));
     if (rowsOut) {
       const chain = [];

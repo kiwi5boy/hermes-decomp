@@ -285,6 +285,9 @@ pub struct TextEdits {
     pub second_import: HashSet<String>,
     // Indices of the factory's top-level statements that do not print.
     pub skipped: HashSet<usize>,
+    // Globals that print in full in this module (`globalThis.fetch`), as it
+    // declares or exports something of the name: no bare name to resolve.
+    pub hidden_globals: std::sync::Arc<std::collections::BTreeSet<String>>,
     // The whole body became one `export * from`.
     pub nothing_printed: bool,
 }
@@ -656,6 +659,19 @@ impl<'a, 'p> Walk<'a, 'p> {
 
     fn origin(&self, f: u32) -> u32 {
         self.p.origin.get(&f).copied().unwrap_or(f)
+    }
+
+    // A property of the global object read under its own name.
+    fn bare_global(&mut self, name: &str) {
+        if self.edits.is_some_and(|e| e.hidden_globals.contains(name)) {
+            return;
+        }
+        let id = Ident {
+            global: true,
+            ..Ident::default()
+        };
+        let name = self.printed(name);
+        self.reference(name, id, self.func, READ, false);
     }
 
     // A name as the output spells it.
@@ -1469,22 +1485,12 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                 || (is_global_object(object)
                     && crate::ir::expr::display::is_standard_builtin(p)) =>
             {
-                let id = Ident {
-                    global: true,
-                    ..Ident::default()
-                };
-                let name = self.printed(p);
-                self.reference(name, id, self.func, READ, false);
+                self.bare_global(p);
             }
             // `typeof globalThis.window` prints `typeof window`.
             Expression::Unary { op, operand } => {
                 if let Some(p) = crate::ir::expr::display::global_under_typeof(*op, operand) {
-                    let id = Ident {
-                        global: true,
-                        ..Ident::default()
-                    };
-                    let name = self.printed(p);
-                    self.reference(name, id, self.func, READ, false);
+                    self.bare_global(p);
                 } else {
                     self.visit_expression(operand);
                 }

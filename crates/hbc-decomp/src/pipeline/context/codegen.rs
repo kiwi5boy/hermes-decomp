@@ -362,7 +362,8 @@ impl PipelineContext {
             program.map(|_| &mut printed),
         ));
         let found = program.map(|p| {
-            let edits = text_edits::take();
+            let mut edits = text_edits::take();
+            edits.hidden_globals = self.hidden_globals_of(function_id).unwrap_or_default();
             let merged = crate::ir::merges::take_here();
             let Some((params, stmts)) = &printed else {
                 return bindings::Findings::default();
