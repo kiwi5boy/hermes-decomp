@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-26: `feat/s3` is at `777932c`; numbers marked "branch" are from `wip/esmodule-values`.
+Last updated 2026-12-26, with `wip/esmodule-values` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/esmodule-values` (holds `wip/order-check` and `wip/order-gate`) | Two new checks in the gate (variables never set, code out of order) and the fixes they led to | The full gate with `--bundles` |
+| none | | |
 
 ## Order of work
 
@@ -19,7 +19,7 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 defects and tooling may run beside them. Agreed 2026-12-26: checks and small samples come before
 more naming work, since most time went to regressions found late on the large apps.
 
-1. **Merge the branch in flight,** then take a new measurement on all five apps.
+1. **A new measurement** on all five apps.
 2. **Decide on A4b–A4e** (on hold since 2026-12-26, [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4).
    When put on hold they would have reached 535 bad-variable rows. Most of the never-set variables
    traced since read a slot one scope off, which is the same work.
@@ -29,22 +29,23 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** B4, merged as `777932c`, with `--bundles`: passed on all five apps, no new or raised row.
+- **Last full gate:** `wip/esmodule-values` (`ebd8bc1`), with `--bundles`: passed on all five apps but for three
+  lost-text rows in Expensify (650, 5620), accepted by the user: the path in a `require`'s second argument.
 - **Snapshot:** `777932c8490f`. The next one comes with the next merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
-| Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws (branch) | Out of order (branch) |
+| Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 4 | 1 | 71 (264) | 9 | 116 |
-| CoachRX 2.1.233 | 0 | 128 | 0 | 164 (635) | 23 | 44 |
-| CoachRX 2.1.230 | 0 | 2 | 1 | 53 (160) | 7 | 53 |
-| Expensify 9.5.14-3 | 0 | 325 | 1 | 288 (2,231) | 59 | 167 |
-| Discord 350.8 | 0 | 737 | 4 | 250 (879) | 48 | 239 |
+| Equinox 11.48.0 | 1 | 4 | 1 | 68 (254) | 9 | 116 |
+| CoachRX 2.1.233 | 0 | 128 | 0 | 146 (559) | 23 | 44 |
+| CoachRX 2.1.230 | 0 | 2 | 1 | 49 (155) | 7 | 53 |
+| Expensify 9.5.14-3 | 0 | 325 | 1 | 264 (2,187) | 59 | 167 |
+| Discord 350.8 | 0 | 737 | 4 | 234 (842) | 48 | 239 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
-five. The first three number columns are limits. The bad-variable rows are the lists on `feat/s3`,
-826 in all; the branch removes more.
+five. The first three number columns are limits. The bad-variable rows are the lists,
+761 in all.
 
 ## Process rules
 
@@ -80,9 +81,9 @@ This code parses and does something else, or may.
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
 | A store `debug = globalThis.debug`, or `const cap = globalThis.cap`, is dropped as redundant, and a later read finds something else | none yet | open, minor | seen in samples, not counted |
-| A value read off an object is copied into its first use while its variable stays, so it is read twice (W13) | none yet | open, minor | branch: one place in each small app |
+| A value read off an object is copied into its first use while its variable stays, so it is read twice (W13) | none yet | open, minor | one place in each small app |
 | `defineProperty(exports, "__esModule", …).default = f` doesn't print as the default export | none yet | open, minor | CoachRX 233 1015, one in CoachRX 230 |
-| `require("module_4026531840")`: our own number for a wide module id, not the bundle's | none yet | open, cosmetic | branch: Expensify 208 places |
+| `require("module_4026531840")`: our own number for a wide module id, not the bundle's | none yet | open, cosmetic | Expensify 208 places |
 | hermesc refuses Discord 17450: 590 inlined `instanceof` guards nest too deep. Printing `if (!ok) throw …;` first would flatten it | none yet | open | 1 module |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
@@ -95,7 +96,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | A4b–A4e: names chosen at codegen, with A2d's shared-parent install (A4d) | IDENTITY_PLAN.md A4 | on hold, to be decided | IDENTITY_PLAN.md A4 |
 | Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c; BINDING_MODEL.md §9 | open, waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
 | A captured parameter's slot named after a member read off it (`channelId.channelId`) | BINDING_MODEL.md §9 | open | at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
-| Captures with no known variable, and `closure_unknown_N` | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A3 5c | open, four causes left | Expensify 248, 6959, 7875, Discord 1947; `closure_unknown_N` printed (branch): Expensify 19, Discord 3 |
+| Captures with no known variable, and `closure_unknown_N` | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A3 5c | open, four causes left | Expensify 248, 6959, 7875, Discord 1947; `closure_unknown_N` printed: Expensify 19, Discord 3 |
 | A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, waits on the row above and the next | – |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
@@ -157,6 +158,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-26**
 
+- **Variables never set, code out of order** (`wip/esmodule-values`): two checks in the gate, and their fixes:
+  Metro's own values, module id `-2`, the `__esModule` mark, a slot's name in every reader, calls held
+  past a store. Never set 366 → 146, out of order 723 → 619, 65 rows gone.
 - **B4** (`777932c`, `wip/b4-placement`): placement, evaluation order, use before declaration (0 on all five).
 - **B3b's names** (`4f4da22`, `wip/helper-row-names`): inlined cleanup calls are put back too.
 - **B3c and closures that create each other** (`8bb2391`, `wip/b3-mutual`, with `wip/b3-chainable`):
