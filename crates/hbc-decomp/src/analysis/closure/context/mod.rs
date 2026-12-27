@@ -202,6 +202,13 @@ pub struct ClosureContext {
     // The module factories: the names around one are the bundler's.
     #[serde(default)]
     pub module_factories: BTreeSet<u32>,
+    // Slots a pattern assigns (`[a, slot] = pair`). Its names are declared once, at the top
+    // of the function it prints in, not in the block it stands in.
+    #[serde(default)]
+    pub pattern_slots: BTreeSet<(u32, u32)>,
+    // While `analyze_stmt_context` records one of those.
+    #[serde(skip)]
+    in_pattern: bool,
     // Module factory -> the names its body gives variables that are not slots,
     // with the module's slots each is stored into.
     // Only `allocate_slot_names` reads it.
@@ -825,23 +832,28 @@ impl ClosureContext {
             // has given another variable (`react2`, a second module named
             // `react`, and the slot of the first one's interop). The variable
             // stored into the slot holds the same value: they may share it.
-            let locals = self.module_locals.get(&scope);
+            // A block of the module's body prints in it too.
+            let locals = self.module_locals.get(&self.scope_function(scope));
+            let in_block = self.is_block_scope(scope);
+            let info = self.function_closures.get_mut(&scope).unwrap();
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
                 let placeholder = derived.source == NameSource::Placeholder;
                 let generated = placeholder || derived.source == NameSource::Synthesised;
+                let by_pattern = self.pattern_slots.contains(&(scope, slot));
                 let is_taken = |n: &String| {
                     let of_a_local = || {
                         locals
                             .and_then(|l| l.get(n))
-                            .is_some_and(|to| !to.contains(&slot))
+                            .is_some_and(|to| in_block || !to.contains(&slot))
                     };
                     visible.contains(n)
                         || globals.is_some_and(|g| g.contains(n))
                         || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
                         || generated && (off_chain.contains(n) || siblings.contains(n))
+                        || by_pattern && siblings.contains(n)
                 };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
