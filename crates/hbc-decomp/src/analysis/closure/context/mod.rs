@@ -789,8 +789,10 @@ impl ClosureContext {
             // spot is inlined by hermesc, and its scope then prints flat in the
             // body (Reanimated's worklets): three of them, each with a
             // `closure_0`, were one variable, and all but the last one's stores
-            // dropped as overwritten. Generated names only, for the reason
-            // `off_chain` gives; and no name is numbered into one of these.
+            // dropped as overwritten. Generated names and those of slots a
+            // pattern assigns only: copies of one inlined function are told by
+            // their slots' names (`inlined_direct_self`). And no name is
+            // numbered into one of these.
             let siblings: HashSet<String> = blocks_of
                 .get(&self.scope_function(scope))
                 .filter(|_| self.is_block_scope(scope))

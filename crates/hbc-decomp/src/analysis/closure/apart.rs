@@ -131,7 +131,9 @@ impl MutVisitor for Rename {
 }
 
 // Splits the temporaries of `func`'s body from the slots of its own they are
-// spelled like. Returns how many names were split. `above` gives the names of
+// spelled like. Returns how many names were split. `owned` are the names of all
+// its own slots: one only a nested function stores is not in the body, and is
+// declared in it all the same. `above` gives the names of
 // the slots the enclosing scopes own, asked only when something is split: a
 // fresh name must not hide one from a function nested here, nor meet one when
 // this body is inlined into its parent.
@@ -139,6 +141,7 @@ pub fn split_temporaries(
     func: u32,
     stmts: &mut [Statement],
     scopes: &ScopeIndex,
+    owned: HashSet<String>,
     above: impl FnOnce() -> HashSet<String>,
 ) -> usize {
     let own = scopes.own_scopes(func);
@@ -149,7 +152,8 @@ pub fn split_temporaries(
     for s in stmts.iter() {
         scan.visit_statement(s);
     }
-    let names = scan.names;
+    let mut names = scan.names;
+    names.own_slot.extend(owned);
     let mut clash: Vec<&String> = names
         .own_slot
         .iter()
@@ -230,6 +234,7 @@ mod tests {
             7,
             stmts,
             &ScopeIndex::new(&ClosureContext::default()),
+            HashSet::from(["push".to_string()]),
             || HashSet::from(["obj2".to_string()]),
         )
     }
@@ -251,6 +256,14 @@ mod tests {
                 Statement::Return(Some(read(local("num2")))),
             ]
         );
+    }
+
+    // Only a nested function stores the slot `push`.
+    #[test]
+    fn a_slot_the_body_does_not_mention_keeps_its_name_too() {
+        let mut stmts = vec![set(local("push"), one())];
+        assert_eq!(split(&mut stmts), 1);
+        assert_eq!(stmts[0], set(local("push2"), one()));
     }
 
     // `obj2` is a variable of an enclosing function.
