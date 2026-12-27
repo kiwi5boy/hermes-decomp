@@ -171,6 +171,11 @@ pub struct ClosureContext {
     // parameter of an inlined call that was given fewer arguments).
     #[serde(default)]
     pub never_stored: BTreeSet<(ScopeRef, u32)>,
+    // For a function that creates itself: the slots of each scope it is created
+    // on that no bytecode but its own stores (an argument the call left out),
+    // by function, scope, slot. Read by the factories only (SC2c).
+    #[serde(skip)]
+    pub unfilled: BTreeSet<(u32, ScopeRef, u32)>,
     // Accesses left to the level walk: function, offset, level, slot.
     #[serde(skip)]
     pub guessed: Vec<(u32, u32, u32, u32)>,

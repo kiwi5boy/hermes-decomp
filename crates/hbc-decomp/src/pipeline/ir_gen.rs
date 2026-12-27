@@ -1733,11 +1733,13 @@ fn plan_env_levels(
         }
     }
     ctx.shared_uppers = uppers;
-    ctx.never_stored = never_stored(env, graph, &scopes, to_ref);
     ctx.scope_sizes = env
         .iter()
         .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
         .collect();
+    let (never, unfilled) = never_stored(env, graph, &scopes, to_ref, ctx);
+    ctx.never_stored = never;
+    ctx.unfilled = unfilled;
     ctx.made_under_shared = follows.keys().copied().collect();
     for (g, e) in env {
         for (child, _) in &e.facts.closures {
@@ -1820,13 +1822,17 @@ fn plan_env_levels(
 
 // The slots read somewhere and stored nowhere. A store whose scope the graph
 // does not have counts against that slot number in every scope whose function
-// makes the storing one, directly or below.
+// makes the storing one, directly or below. And `ClosureContext::unfilled`.
 fn never_stored(
     env: &[(u32, FunctionEnv)],
     graph: &crate::analysis::closure::scope_graph::ScopeGraph,
     scopes: &AccessScopes,
     to_ref: impl Fn(crate::analysis::closure::scope_graph::Scope) -> Option<ScopeRef>,
-) -> std::collections::BTreeSet<(ScopeRef, u32)> {
+    ctx: &ClosureContext,
+) -> (
+    std::collections::BTreeSet<(ScopeRef, u32)>,
+    std::collections::BTreeSet<(u32, ScopeRef, u32)>,
+) {
     let mut read = std::collections::BTreeSet::new();
     let mut stored = std::collections::BTreeSet::new();
     let mut loose: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
@@ -1867,7 +1873,28 @@ fn never_stored(
     read.retain(|key| {
         !stored.contains(key) && !loose.get(&key.1).is_some_and(|any| below(key.0 .0, any))
     });
-    read
+    let mut unfilled = std::collections::BTreeSet::new();
+    for (&f, creators) in ctx
+        .shared_creations
+        .iter()
+        .filter(|(f, c)| c.contains_key(f))
+    {
+        for &r in creators.values().flatten() {
+            for slot in 0..ctx.scope_sizes.get(&r).copied().unwrap_or(0) {
+                let others: Vec<u32> = loose
+                    .get(&slot)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&g| g != f)
+                    .collect();
+                if !stored.contains(&(r, slot)) && (others.is_empty() || !below(r.0, &others)) {
+                    unfilled.insert((f, r, slot));
+                }
+            }
+        }
+    }
+    (read, unfilled)
 }
 
 // The scope each planned level should reach, by (function, offset)
