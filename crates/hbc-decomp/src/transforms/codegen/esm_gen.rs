@@ -651,6 +651,8 @@ impl Codegen {
             extra_consts.push(format!("let {};", dangling.join(", ")));
         }
 
+        super::pattern_decls::declare_module_patterns(&mut body_stmts, &exports);
+
         // Build output
         let mut output = String::new();
 
@@ -1626,6 +1628,11 @@ pub(super) fn top_level_bound_names<'a>(
                 if let Some(m) = c.get(1) {
                     out.insert(m.as_str());
                 }
+            }
+            let pattern = super::pattern_decls::declared_names(line);
+            if !pattern.is_empty() {
+                out.extend(pattern);
+                continue;
             }
             if let Some(c) = list.captures(line) {
                 if let Some(m) = c.get(1) {

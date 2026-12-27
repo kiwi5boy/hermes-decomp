@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared` and `wip/small-undeclared-2` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared`, `wip/small-undeclared-2` and `wip/patterns-in-place` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/patterns-in-place` | `let a; let b; ({ a, b } = x)` printed as `const { a, b } = x` | gate |
+| none | | |
 
 ## Order of work
 
@@ -28,7 +28,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/small-undeclared-2` (`7d2c2d7`), with `--bundles`: clean, 25 bad-variable rows gone.
+- **Last full gate:** `wip/patterns-in-place` (`59a2f27`), with `--bundles`: clean, no row moved.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -75,6 +75,7 @@ This code parses and does something else, or may.
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
+| A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open | v96, seen in a snippet, not counted |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
 ### Closure model and naming (one branch at a time)
@@ -146,6 +147,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **Patterns declared in place** (`wip/patterns-in-place`): `let a; let b; ({ a, b } = x)` prints as
+  `const { a, b } = x`, 4,600 of 6,100 on CoachRX 233 and 17,000 fewer lines. About 760 of the rest sit in a block
+  inside the one that declares their names; they stay, as a loop's rounds may share the variable.
 - **Small fixes, second batch** (`wip/small-undeclared-2`): calls hermesc inlined are put back when the copy holds
   another copy or writes a shared variable (TanStack's `createRetryer`, Onyx's `resolveIsReadyPromise`); a load of the
   app's own global into a local of its name prints; a copy of a shared body moves its own captured variable; a private
