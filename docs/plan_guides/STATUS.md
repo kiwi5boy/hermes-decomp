@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-26, `feat/s3` with `wip/b3-mutual` merged (B3a, B3c). Open work first; done work at the bottom.
+Last updated 2026-12-26, `feat/s3` with `wip/helper-row-names` merged (B3 done but for level two). Open work first; done work at the bottom.
 
 ## In flight
 
@@ -60,6 +60,7 @@ Queued beside these, after the branches in flight are merged:
 
 ## Gate state
 
+- At `956c529` (`wip/helper-row-names`, with `--bundles`): passed, no exceptions; 836 rows in the lists.
 - At `9cef29a` (`wip/b3-mutual`, with `--bundles`): passed but for nine accepted rows (old faults under a
   helper's name) and two clippy errors, fixed in `00622e3` with the same output. 841 rows in the lists.
 - **Gate** (`RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest --sample`) at `851fdda` (labelled blocks):
