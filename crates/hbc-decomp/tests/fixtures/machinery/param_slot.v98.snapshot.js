@@ -6,9 +6,9 @@ function global() {
     const action_type = open;
     let closure_1 = arg1;
     const closure_0$3 = action_type;
+    const tmp2 = closure_1;
     let closure_1$2;
     const obj = { action_type };
-    const tmp2 = closure_1;
     if (closure_1 != null) {
       obj.metadata = tmp2;
     }

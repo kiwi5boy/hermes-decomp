@@ -4,11 +4,12 @@ mod cleanup;
 mod counting;
 mod declarations;
 mod esm_cleanup;
+pub(crate) mod eval_order;
 mod folding;
 mod inline_named;
 mod reserved_words;
 mod same_spelling;
-mod strip_this;
+pub(crate) mod strip_this;
 
 pub use arguments::simplify_arguments_copy;
 pub use captured::{
@@ -23,6 +24,7 @@ pub use declarations::{
     insert_declarations_with_outer, insert_declarations_with_slots, loop_variables,
     store_shared_loop_variables, written_first_vars, NestedWrites,
 };
+pub use eval_order::Changing;
 pub use folding::{fold_array_literals, fold_object_literals};
 pub use inline_named::{
     eliminate_immutable_aliases, inline_named_variables, inline_named_variables_keeping,
@@ -38,11 +40,11 @@ pub use strip_this::{name_private_method_callees, strip_hermes_this};
 use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Visitor};
 use std::collections::{BTreeMap, HashSet};
 
-pub fn inline_expressions(mut stmts: Vec<Statement>) -> Vec<Statement> {
+pub fn inline_expressions(mut stmts: Vec<Statement>, changing: Changing<'_>) -> Vec<Statement> {
     let mut counter = UseCounter::new();
     counter.count_uses(&stmts);
 
-    let mut inliner = ExpressionInliner::new(counter.use_count, counter.def_count);
+    let mut inliner = ExpressionInliner::new(counter.use_count, counter.def_count, changing);
     inliner.visit_statement_list(&mut stmts);
 
     stmts
@@ -84,7 +86,8 @@ impl<'a> Visitor<'a> for UseCounter {
     }
 }
 
-struct ExpressionInliner {
+struct ExpressionInliner<'c> {
+    changing: Changing<'c>,
     // Map from register to its defining expression
     definitions: BTreeMap<u32, Expression>,
     // Count of uses for each register
@@ -93,9 +96,14 @@ struct ExpressionInliner {
     def_count: BTreeMap<u32, usize>,
 }
 
-impl ExpressionInliner {
-    fn new(use_count: BTreeMap<u32, usize>, def_count: BTreeMap<u32, usize>) -> Self {
+impl<'c> ExpressionInliner<'c> {
+    fn new(
+        use_count: BTreeMap<u32, usize>,
+        def_count: BTreeMap<u32, usize>,
+        changing: Changing<'c>,
+    ) -> Self {
         Self {
+            changing,
             definitions: BTreeMap::new(),
             use_count,
             def_count,
@@ -103,7 +111,7 @@ impl ExpressionInliner {
     }
 }
 
-impl MutVisitor for ExpressionInliner {
+impl MutVisitor for ExpressionInliner<'_> {
     fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
         let mut result = Vec::new();
         // Pending assignments with side effects: (register, statement, expression value)
@@ -119,44 +127,71 @@ impl MutVisitor for ExpressionInliner {
         let outer = self.definitions.clone();
 
         for mut stmt in old_stmts {
-            let has_side_effects =
-                crate::ir::stmt_has_side_effects(&stmt) || fresh.stores_to_shared(&stmt);
+            let stores_to_shared = fresh.stores_to_shared(&stmt);
+            let has_side_effects = crate::ir::stmt_has_side_effects(&stmt) || stores_to_shared;
             fresh.step(&stmt);
             // A call held back past this one reads what it stores, or
             // overwrites it (`useCallback(f)` before the next callback's
             // variables are set).
             let stores_captured = inline_named::stores_captured_variable(&stmt);
 
+            // Deferred in its turn below, unless what is put in it says otherwise.
+            let defers = matches!(&stmt, Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } if self.use_count.get(r) == Some(&1)
+                && self.def_count.get(r) == Some(&1)
+                && !super::builtins::is_object_rest(value));
+            let mut out: Vec<bool> = pending
+                .iter()
+                .map(|(r, _, expr)| {
+                    // A value with effects goes only where it still runs, once and
+                    // first: not into a branch or a loop body, which might run it
+                    // never or again (`got = yield x; if (c) { o.v = got }`).
+                    let r = *r;
+                    if stmt_uses(&stmt, r) && expr.has_side_effects() && !runs_first(&stmt, r) {
+                        return true;
+                    }
+                    if used_past_try(&stmt, r)
+                        && (reads_state(expr) || stmt_redefines_source(&stmt, expr))
+                    {
+                        // `prev = cap; try { cap = false; ... } finally { cap = prev }`:
+                        // read there, `cap` is what the `try` left in it.
+                        return true;
+                    }
+                    if stores_into(&stmt, r) && is_literal_object(expr) {
+                        // `{}.a = v` stores into an object without a name. Kept, the
+                        // store folds into the literal, which goes if nothing reads it.
+                        return true;
+                    }
+                    // Either this statement has side effects (ordering must be
+                    // preserved), or it redefines a register that the pending
+                    // value reads, inlining the value at a later use would then
+                    // capture the NEW value, not the value at the copy site
+                    // (`tmp = sum; sum = undefined; print(tmp)`).
+                    !stmt_uses(&stmt, r)
+                        && (has_side_effects
+                            || (stores_captured && expr.has_side_effects())
+                            || stmt_redefines_source(&stmt, expr))
+                })
+                .collect();
+            let waiting: Vec<_> = pending
+                .iter()
+                .map(|(r, _, expr)| (eval_order::Key::Register(*r), expr))
+                .collect();
+            let place = eval_order::Place {
+                defers,
+                fills_fresh: eval_order::is_store(&stmt) && !stores_to_shared,
+            };
+            eval_order::mark_written_out(&stmt, &waiting, place, self.changing, &mut out);
+
             let mut kept_pending = Vec::new();
-            for (r, s, expr) in pending {
-                // A value with effects goes only where it still runs, once and
-                // first: not into a branch or a loop body, which might run it
-                // never or again (`got = yield x; if (c) { o.v = got }`).
-                if stmt_uses(&stmt, r) && expr.has_side_effects() && !runs_first(&stmt, r) {
-                    result.push(s);
-                } else if used_past_try(&stmt, r)
-                    && (reads_state(&expr) || stmt_redefines_source(&stmt, &expr))
-                {
-                    // `prev = cap; try { cap = false; ... } finally { cap = prev }`:
-                    // read there, `cap` is what the `try` left in it.
-                    result.push(s);
-                } else if stores_into(&stmt, r) && is_literal_object(&expr) {
-                    // `{}.a = v` stores into an object without a name. Kept, the
-                    // store folds into the literal, which goes if nothing reads it.
+            for ((r, s, expr), out) in pending.into_iter().zip(out) {
+                if out {
                     result.push(s);
                 } else if stmt_uses(&stmt, r) {
                     // Activate inline for this statement!
                     self.definitions.insert(r, expr);
-                } else if has_side_effects
-                    || (stores_captured && expr.has_side_effects())
-                    || stmt_redefines_source(&stmt, &expr)
-                {
-                    // Flush to output: either this statement has side effects
-                    // (ordering must be preserved), or it redefines a register
-                    // that the pending value reads, inlining the value at a
-                    // later use would then capture the NEW value, not the value
-                    // at the copy site (`tmp = sum; sum = undefined; print(tmp)`).
-                    result.push(s);
                 } else {
                     // Keep waiting
                     kept_pending.push((r, s, expr));
@@ -415,7 +450,7 @@ mod tests {
                 value: Expression::Value(Value::Binding(Binding::Variable("m".into()))),
             },
         ];
-        let result = inline_expressions(stmts);
+        let result = inline_expressions(stmts, &|_| false);
         assert_eq!(result.len(), 2, "{result:?}");
         assert!(matches!(
             &result[1],
@@ -440,7 +475,7 @@ mod tests {
             ),
         ];
 
-        let result = inline_expressions(stmts);
+        let result = inline_expressions(stmts, &|_| false);
 
         // r0 should be inlined into r1's expression
         assert!(result.len() <= 2);

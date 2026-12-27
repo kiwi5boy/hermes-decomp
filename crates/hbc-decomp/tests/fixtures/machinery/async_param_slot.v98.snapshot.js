@@ -16,7 +16,9 @@ function global() {
       return closure_0$3 + ":" + closure_1$2;
     }
     if (closure_2.ok || !(closure_1$2 > 0)) {
-      closure_0.push(`${describe()}=${closure_2.text}`);
+      const push = closure_0.push;
+      const tmp10 = describe();
+      push.call(closure_0, `${tmp10}=${closure_2.text}`);
       return closure_2;
     } else {
       return fetchJson(closure_0$3 + "/again", closure_1$2 - 1);

@@ -171,6 +171,15 @@ pub struct ClosureContext {
     // parameter of an inlined call that was given fewer arguments).
     #[serde(default)]
     pub never_stored: BTreeSet<(ScopeRef, u32)>,
+    // The slots some function other than the one whose scope it is stores, and those
+    // functions: a call may change them. The owner's own stores cannot run while what
+    // it called does.
+    #[serde(default)]
+    pub changing_slots: BTreeMap<(ScopeRef, u32), BTreeSet<u32>>,
+    // Those each function reads or stores: whether the scope is its own, the slot's
+    // number, and whether a function other than this one stores it.
+    #[serde(default)]
+    pub changing_seen: BTreeMap<u32, BTreeMap<(bool, u32), bool>>,
     // For a function that creates itself: the slots of each scope it is created
     // on that no bytecode but its own stores (an argument the call left out),
     // by function, scope, slot. Read by the factories only (SC2c).
@@ -366,6 +375,30 @@ impl ClosureContext {
     }
 
     // The reverse of `scope_id`.
+    // Whether a call in `body`, the body of `f`, may change the slot `b` stands for. A
+    // generator is not entered again while it runs, so what only it stores stays.
+    pub fn may_change<'a>(
+        &'a self,
+        f: u32,
+        body: &[crate::ir::Statement],
+    ) -> impl Fn(&crate::ir::Binding) -> bool + Sync + 'a {
+        let machine = suspends(body);
+        let seen = self.changing_seen.get(&f);
+        move |b| match b {
+            crate::ir::Binding::Variable(v) => v.slot.is_some_and(|s| {
+                self.changing_slots
+                    .get(&(self.scope_ref(s.owner), s.slot))
+                    .is_some_and(|by| !machine || by.iter().any(|g| *g != f))
+            }),
+            crate::ir::Binding::ClosureVar { level, slot, .. } => {
+                let own = *level == 0 || *level >= crate::ir::NESTED_ENV_LEVEL_BASE;
+                seen.and_then(|s| s.get(&(own, *slot)))
+                    .is_some_and(|others| !machine || *others)
+            }
+            crate::ir::Binding::Register(_) => false,
+        }
+    }
+
     pub fn scope_ref(&self, id: u32) -> (u32, Option<u32>) {
         match self.block_key.get(&id) {
             Some(&(creator, site)) => (creator, Some(site)),
@@ -1232,4 +1265,21 @@ mod slot_name_tests {
         assert_eq!(ctx.get_closure_info_for(1).get_slot_name(0), "bridge");
         assert_eq!(ctx.get_closure_info_for(2).get_slot_name(0), "closure_0$2");
     }
+}
+
+// Whether a body yields or awaits anywhere.
+fn suspends(body: &[crate::ir::Statement]) -> bool {
+    use crate::ir::{Expression, Visitor};
+    struct Suspends(bool);
+    impl<'a> Visitor<'a> for Suspends {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= matches!(e, Expression::Yield { .. } | Expression::Await(_));
+            if !self.0 {
+                self.walk_expression(e);
+            }
+        }
+    }
+    let mut s = Suspends(false);
+    body.iter().for_each(|stmt| s.visit_statement(stmt));
+    s.0
 }

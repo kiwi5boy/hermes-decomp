@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, HashMap};
 //
 // The store's value moves up to the literal, so nothing between the two may
 // change what it reads: a statement in between that writes a variable the
-// value reads, or one with an effect when the value has one too, ends the run
-// for that object. A raw generator step built its result as `obj5 = { value:
+// value reads, or one with an effect when the value has one too or reads a
+// property, ends the run for that object (W16i moves the literal down instead). A raw generator step built its result as `obj5 = { value:
 // null }; _Promise = globalThis.Promise; obj5.value = _Promise.resolve(…)`, and
 // the fold read `_Promise` before it was assigned (then the dead store went).
 //
@@ -73,7 +73,8 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                     let blocked = reads
                         .iter()
                         .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
-                        || (effects && (value.has_side_effects() || escaped))
+                        || (effects
+                            && (value.has_side_effects() || reads_property(value) || escaped))
                         || property_read
                         || overwrites_effect;
                     if blocked {
@@ -200,6 +201,12 @@ fn statement_reads(s: &Statement) -> Reads {
     let mut r = Reads::default();
     crate::ir::Visitor::visit_statement(&mut r, s);
     r
+}
+
+fn reads_property(e: &Expression) -> bool {
+    let mut r = Reads::default();
+    crate::ir::Visitor::visit_expression(&mut r, e);
+    r.any_property || !r.properties.is_empty()
 }
 
 fn property_name(key: &PropertyKey) -> Option<&str> {

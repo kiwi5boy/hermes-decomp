@@ -75,7 +75,10 @@ impl PipelineContext {
                 let old = std::mem::take(stmts);
                 let keep = captured.get(id).unwrap_or(&none);
                 *stmts = timing::each("W13 variable inlining", *id, old, |old| {
-                    transforms::inline_named_variables_keeping(old, keep)
+                    let changing = closure_ctx.as_ref().map(|c| c.may_change(*id, &old));
+                    transforms::inline_named_variables_keeping(old, keep, &|b| {
+                        changing.as_ref().is_some_and(|c| c(b))
+                    })
                 });
             });
             for (id, stmts) in entries {
@@ -1105,9 +1108,11 @@ impl PipelineContext {
                 // leftover state-machine temps (`c1 = tmp3`, `dependencyMap = 0`).
                 let none = std::collections::HashSet::new();
                 let keep = captured.get(&fid).unwrap_or(&none);
-                body = transforms::inline_named_variables_keeping(body, keep);
+                let changing = closure_ctx.may_change(fid, &body);
+                body = transforms::inline_named_variables_keeping(body, keep, &changing);
                 transforms::fold_slot_index_fills(&mut body);
-                body = transforms::inline_named_variables_keeping(body, keep);
+                let changing = closure_ctx.may_change(fid, &body);
+                body = transforms::inline_named_variables_keeping(body, keep, &changing);
                 transforms::fold_slot_index_fills(&mut body);
                 body = transforms::remove_dead_temp_bindings_keeping(body, keep, keep);
                 body = transforms::eliminate_dead_stores(body, keep);
@@ -1269,7 +1274,8 @@ impl PipelineContext {
             entries.par_iter_mut().for_each(|(id, stmts)| {
                 let old = std::mem::take(stmts);
                 let keep = captured.get(id).unwrap_or(&none);
-                *stmts = transforms::inline_named_variables_keeping(old, keep);
+                let changing = closure_ctx.may_change(*id, &old);
+                *stmts = transforms::inline_named_variables_keeping(old, keep, &changing);
             });
             for (id, stmts) in entries {
                 all_ir.insert(id, stmts);

@@ -12,14 +12,22 @@ use substitute::{substitute_stmt, substitute_terminator};
 #[cfg(test)]
 mod tests;
 
+pub type ChangingSlots = BTreeMap<(bool, u32), bool>;
+
 #[derive(Debug, Clone, Default)]
 pub struct PropagationConfig {
     pub max_iterations: usize,
+    // The slots a function called from this one may store
+    // (`ClosureContext::changing_seen`).
+    pub changing: ChangingSlots,
 }
 
 impl PropagationConfig {
     pub fn new() -> Self {
-        Self { max_iterations: 10 }
+        Self {
+            max_iterations: 10,
+            ..Default::default()
+        }
     }
 }
 
@@ -53,7 +61,7 @@ pub fn propagate(cfg: &mut CFG, config: &PropagationConfig) {
         let mut changed = false;
 
         for block_id in cfg.block_ids().collect::<Vec<_>>() {
-            if propagate_block(cfg, block_id, &written) {
+            if propagate_block(cfg, block_id, &written, &config.changing) {
                 changed = true;
             }
         }
@@ -157,7 +165,12 @@ fn written_bindings(cfg: &CFG) -> Vec<Binding> {
     out
 }
 
-fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> bool {
+fn propagate_block(
+    cfg: &mut CFG,
+    block_id: BlockId,
+    written: &[Binding],
+    changing: &ChangingSlots,
+) -> bool {
     let block = match cfg.get_mut(block_id) {
         Some(b) => b,
         None => return false,
@@ -182,9 +195,9 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
         // A copy of a variable or a captured slot holds the value it had when read.
         // A store to it ends that: `r0 = n; n = r0 + 1; use(r0)` printed `use(n)`, the
         // new value, for `n++` on v98. A call ends it too when this function writes that
-        // binding somewhere. One it never writes stays: the module loader read before
-        // a call (`r = importDefault; f(); r(381)`) is still an import. A nested function
-        // writing it during the call is not seen (open).
+        // binding somewhere, or another one it may run does (`a = n; bump(); use(a)`).
+        // One nothing but its owner writes stays: the module loader read before a call
+        // (`r = importDefault; f(); r(381)`) is still an import.
         if let Statement::Assign {
             target: AssignTarget::Binding(b),
             ..
@@ -194,7 +207,7 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
                 copies.forget_reads_of(b);
             }
         }
-        if crate::ir::stmt_has_side_effects(&substituted) {
+        if crate::ir::stmt_has_side_effects(&substituted) && !creates_object(&substituted) {
             copies.forget_written();
         }
 
@@ -211,7 +224,7 @@ fn propagate_block(cfg: &mut CFG, block_id: BlockId, written: &[Binding]) -> boo
             // rather than a snapshot of the value.
             copies.forget_users_of(*r);
             if is_propagatable(value) {
-                copies.insert(*r, value.clone(), written);
+                copies.insert(*r, value.clone(), written, changing);
             } else {
                 copies.remove(*r);
             }
@@ -254,12 +267,12 @@ struct BlockCopies {
     users: std::collections::HashMap<u32, std::collections::BTreeSet<u32>>,
     // The copies whose value is a variable or slot.
     bound: std::collections::BTreeSet<u32>,
-    // Those of them the function writes somewhere, which a call ends.
+    // Those of them written somewhere a call may reach, which a call ends.
     written: std::collections::BTreeSet<u32>,
 }
 
 impl BlockCopies {
-    fn insert(&mut self, r: u32, value: Expression, written: &[Binding]) {
+    fn insert(&mut self, r: u32, value: Expression, written: &[Binding], changing: &ChangingSlots) {
         self.remove(r);
         match &value {
             Expression::Value(Value::Binding(Binding::Register(x))) => {
@@ -267,7 +280,13 @@ impl BlockCopies {
             }
             Expression::Value(Value::Binding(c)) => {
                 self.bound.insert(r);
-                if written.iter().any(|w| same_binding(w, c)) {
+                if written.iter().any(|w| same_binding(w, c))
+                    || matches!(c, Binding::ClosureVar { level, slot, .. }
+                    if changing.contains_key(&(
+                        *level == 0 || *level >= crate::ir::NESTED_ENV_LEVEL_BASE,
+                        *slot,
+                    )))
+                {
                     self.written.insert(r);
                 }
             }
@@ -320,6 +339,13 @@ impl BlockCopies {
             self.remove(r);
         }
     }
+}
+
+// `r = Object.create(p)`, a constructor's new object: runs no code that could store.
+fn creates_object(stmt: &Statement) -> bool {
+    matches!(stmt, Statement::Assign { value: Expression::Call { callee, arguments }, .. }
+        if crate::transforms::inline::strip_this::is_object_create(callee)
+            && arguments.iter().all(|a| !a.has_side_effects()))
 }
 
 fn is_propagatable(expr: &Expression) -> bool {

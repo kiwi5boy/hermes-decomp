@@ -110,11 +110,14 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
     let info = |k: usize| infos[k].as_ref().expect("scanned");
     // Candidate targets, latest first: a fill with something other than a fill
     // between it and the literal. For an object, only a fill the slot fold
-    // cannot take as it stands (its value reads a binding written in between),
-    // so objects it already folds are left exactly as they are.
+    // cannot take as it stands (its value reads a binding written in between, or a
+    // property with something that may store it in between), so objects it already
+    // folds are left exactly as they are.
     let mut candidates: Vec<usize> = Vec::new();
     let mut written: HashSet<&Key> = HashSet::new();
     let mut next_fill = 0;
+    let mut barrier = false;
+    let nothing = HashSet::new();
     // Past the last fill there is no candidate; an array never asks `written`.
     let last = fills.last().map_or(i, |&f| f + 1);
     for (k, stmt) in stmts.iter().enumerate().take(last).skip(i + 1) {
@@ -124,12 +127,14 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
             if other_between
                 && (kind == Kind::Array || {
                     let v = fill_value(stmt, &obj, kind).expect("a fill");
-                    reads_any(v, &written)
+                    reads_any(v, &written) || (barrier && !is_plain(v))
                 })
             {
                 candidates.push(k);
             }
             next_fill += 1;
+        } else if kind == Kind::Object {
+            barrier |= info(k).is_barrier(&nothing);
         }
         if kind == Kind::Object {
             written.extend(info(k).writes.iter());
