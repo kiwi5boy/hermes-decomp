@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-26, with `wip/esmodule-values` merged into `feat/s3`.
+Last updated 2026-12-26, with `wip/object-rest` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | | |
+| `wip/retry-loops` | Loops that go round only from a `catch` ran once; lost blocks counted in printed code only | In progress |
 
 ## Order of work
 
@@ -29,8 +29,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/esmodule-values` (`ebd8bc1`), with `--bundles`: passed on all five apps but for three
-  lost-text rows in Expensify (650, 5620), accepted by the user: the path in a `require`'s second argument.
+- **Last full gate:** `wip/object-rest` (`58b082a`), with `--bundles`: passed on all five apps, no new or raised row.
 - **Snapshot:** `777932c8490f`. The next one comes with the next merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -77,13 +76,10 @@ This code parses and does something else, or may.
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 | A call printed below a read it may change (`x = f(); n = o.count`, with `x` used once) | INLINED_HELPERS_PLAN.md B4b | open, tried and taken back | Equinox 1,460 places, CoachRX 233 426; every sampled one harmless |
-| An object rest inside a larger expression gains the keys it leaves out | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
 | A store `debug = globalThis.debug`, or `const cap = globalThis.cap`, is dropped as redundant, and a later read finds something else | none yet | open, minor | seen in samples, not counted |
-| A value read off an object is copied into its first use while its variable stays, so it is read twice (W13) | none yet | open, minor | one place in each small app |
-| `defineProperty(exports, "__esModule", …).default = f` doesn't print as the default export | none yet | open, minor | CoachRX 233 1015, one in CoachRX 230 |
-| `require("module_4026531840")`: our own number for a wide module id, not the bundle's | none yet | open, cosmetic | Expensify 208 places |
+| A value folded into its first read is also written out for a later one, so its property is read twice in a row (`sum = o.message \|\| ""; tmp = o.message \|\| ""`, W13). Seen only through a getter | none yet | open, minor; traced | one place in each small app |
 | hermesc refuses Discord 17450: 590 inlined `instanceof` guards nest too deep. Printing `if (!ok) throw …;` first would flatten it | none yet | open | 1 module |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
@@ -158,6 +154,8 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-26**
 
+- **Object rest** (`wip/object-rest`): one inside a larger expression keeps its omitted keys out (162 lines); a
+  default export set on the marked exports; wide module ids as the bundle writes them.
 - **Variables never set, code out of order** (`wip/esmodule-values`): two checks in the gate, and their fixes:
   Metro's own values, module id `-2`, the `__esModule` mark, a slot's name in every reader, calls held
   past a store. Never set 366 → 146, out of order 723 → 619, 65 rows gone.

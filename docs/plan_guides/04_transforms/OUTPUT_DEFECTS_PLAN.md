@@ -633,12 +633,11 @@ protocol sampled restores an element the old output read from an unset variable,
 with a plain default. Beside these the diffs are renames (`merged` → `rest`) and declarations
 moved to the top of the function; Discord also prints six more `tmpN(id)` requires unresolved.
 
+**A rest inside a larger expression** (2026-12-26, `wip/object-rest`): the inliners leave the call a
+statement (`is_object_rest`), so it becomes the pattern too. Sample `rest_spread_on`.
+
 Open:
 
-- **A rest inside a larger expression is still wrong**: `Object.assign(obj, Object.assign({},
-  props, { ref: 0, __proto__: null }))` adds `ref: 0`. It is inlined before W16, and moving it
-  out again needs the order of evaluation checked. Keeping such a call from being inlined in the
-  first place is likely the simpler fix.
 - **The pattern reads the omitted keys again.** The builtin skips them unread, so a getter or
   proxy on the source runs once more than in the bytecode. Folding the pattern's own earlier
   reads (`a = src.a`) into it would remove the second read and the `_omitted_` variables.

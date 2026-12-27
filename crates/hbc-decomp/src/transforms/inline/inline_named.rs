@@ -361,7 +361,9 @@ fn inline_named_with_candidates(
                     apply_multi_use_to_stmt(&mut stmt, &multi_use_defs);
                 }
                 result.push(stmt);
-            } else if inline_candidates.contains(name.as_str()) {
+            } else if inline_candidates.contains(name.as_str())
+                && !crate::transforms::builtins::is_object_rest(&value)
+            {
                 // Single-use inline candidate: defer until usage
                 let mut value = value;
                 let consumed = value.clone();

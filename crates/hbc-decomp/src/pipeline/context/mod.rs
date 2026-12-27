@@ -85,6 +85,8 @@ pub struct PipelineContext {
     pub(super) holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     // creator -> what the shared bodies it renders write (shared_bodies.rs).
     pub(super) copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
+    // The registry's `wide_ids`, shared with every printer.
+    pub(super) wide_ids: std::sync::OnceLock<Arc<BTreeMap<u32, i64>>>,
     // Module factory -> the runtime's globals it exports a value of its own under
     // (`hidden_globals`), filled when a body is first rendered.
     pub(super) hidden_globals:
@@ -266,6 +268,7 @@ impl PipelineContext {
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
             hidden_globals: std::sync::OnceLock::new(),
+            wide_ids: std::sync::OnceLock::new(),
             child_functions,
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),

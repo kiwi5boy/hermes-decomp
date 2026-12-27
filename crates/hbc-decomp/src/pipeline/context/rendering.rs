@@ -1859,7 +1859,8 @@ impl PipelineContext {
             // Render the body with existing inline bodies for nested functions
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline))
-                .with_unnamed_functions(Arc::clone(&self.unnamed_functions));
+                .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+                .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }

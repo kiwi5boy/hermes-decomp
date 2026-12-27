@@ -308,6 +308,16 @@ impl MutVisitor for Lower {
 }
 
 // The builtin's name and arguments, for a call of `HermesBuiltin.<name>`.
+// `copyDataProperties(target, source, excluded)`, an object rest: only as a
+// statement of its own can it be written as the pattern it is (`object_rest`),
+// so the inliners leave it one. Before W12 the call's `this` comes first.
+pub(super) fn is_object_rest(e: &Expression) -> bool {
+    matches!(
+        builtin(e),
+        Some(("copyDataProperties", [_, _, _] | [_, _, _, _]))
+    )
+}
+
 fn builtin(e: &Expression) -> Option<(&str, &[Expression])> {
     let Expression::Call { callee, arguments } = e else {
         return None;
