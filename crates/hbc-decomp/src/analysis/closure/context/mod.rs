@@ -857,6 +857,7 @@ impl ClosureContext {
                 let base = derived.text;
                 let placeholder = derived.source == NameSource::Placeholder;
                 let generated = placeholder || derived.source == NameSource::Synthesised;
+                let of_a_type = crate::analysis::naming::is_role_name(&base);
                 let by_pattern = self.pattern_slots.contains(&(scope, slot));
                 let is_taken = |n: &String| {
                     let of_a_local = || {
@@ -869,7 +870,7 @@ impl ClosureContext {
                         || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
                         || generated && (off_chain.contains(n) || siblings.contains(n))
-                        || by_pattern && siblings.contains(n)
+                        || (by_pattern || of_a_type) && siblings.contains(n)
                 };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
