@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with `wip/a4d-writes` merged into `feat/s3`.
+Last updated 2026-12-27, with `wip/a4d-writes` and `wip/speed-serial-passes` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | Speed is next: is `wip/a4d-writes` slower, then Discord's slowest passes | measuring |
+| `wip/speed-allocator` | Speed: `mimalloc` in place of Windows' heap | measuring; Windows builds only |
 
 ## Order of work
 
@@ -28,8 +28,8 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/a4d-writes` (`2f1401c`), with `--bundles`: one raised count, accepted by the user
-  2026-12-27 (Expensify 1690, an undeclared variable read in 5 places, not 4).
+- **Last full gate:** `wip/speed-serial-passes` (`f03a3a9`), with `--bundles`: clean, and the five apps' output is
+  the same byte for byte as `6d37806`'s.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -154,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **Speed** (`wip/speed-serial-passes`), output unchanged: about twenty passes read the bodies one at a time on one
+  core, now side by side; a shared function's creators asked the same questions over and over (Discord, 9.7 s to
+  0.7 s). CoachRX 233 28.5 s to 18.1 s, Discord 188 s to about 117 s.
 - **A4d-v, most of it** (`wip/a4d-writes`): names a pattern assigns, names of blocks and functions printed in one
   body, module names against exports and method results; reads and calls in order (B4b); an array
   element used twice; a class made twice; top-level `var`; unread temps. 553 → 211 rows, out of order 617 → 500.
