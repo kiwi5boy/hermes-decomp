@@ -109,6 +109,17 @@ ArrayBuffer`. `scripts/measure/tdz.mjs <out.js> [<rows.tsv>]` counts uses of a `
 is its ceiling. A use in a nested function is not counted: it may run later. The rows of the last
 gate run are in `target/ratchets/<label>.early.tsv`.
 
+## Two measurements that are not gates yet
+
+- **Never set:** `scripts/measure/never.mjs <out.js> [<rows.tsv>]` counts a `let` that is read but
+  never given a value. The declaration check passes it, and every read is `undefined`. `called` and
+  `property` rows throw if they run; `tested` rows are mostly the app's own optional arguments, and
+  `unused` ones are leftover copies.
+- **Order:** `recompile_check.py --order <rows.tsv>` lists straight-line stretches of code that hold
+  the same calls, stores and property reads as the app's in another order. About 40-46% of the
+  stretches can be compared; the rest differ in content. Placement
+  `hermesc` is free to choose shows too, so a row is a place to read and not a bug by itself.
+
 ## The lost-text ratchet
 
 The two above see a name that is wrong, not code that is missing. `output_ratchets.sh` also
