@@ -113,10 +113,14 @@ class Block:
     calls is a bag. What hermesc or our printer places freely is left out: a store of
     `undefined`, a closure or a parameter (declarations and prologues), object literals,
     reads off the global object.
+
+    `undefined` is the function's registers that last got `undefined`: hermesc loads it once and
+    fills the slots of every later scope from there, often right after an unrelated call.
     """
 
-    def __init__(self):
-        self.calls, self.gaps, self.value = [], [[]], {}
+    def __init__(self, undefined):
+        self.calls, self.gaps, self.undefined = [], [[]], undefined
+        self.value = dict.fromkeys(undefined, "")
 
     def step(self, op, line, held):
         m = STORE.match(line)
@@ -132,6 +136,10 @@ class Block:
         m = CALL.match(line)
         w = WRITES.match(line)
         reg = w[1] if w else None
+        if op == "LoadConstUndefined":
+            self.undefined.add(reg)
+        else:
+            self.undefined.discard(reg)
         if m and not op.startswith("CallBuiltin"):
             f = call_fact(m, held)
             count = m[1] if m[1] in ("1", "2", "3", "4") else (re.findall(r", (\d+)", m[3]) or "?")[0]
@@ -199,17 +207,20 @@ def facts(lines, root):
     own = defaultdict(Counter)
     parent, module = {}, {}
     cur, held = None, {}
-    block = Block()
+    undefined = set()
+    block = Block(undefined)
 
     def close():
         seq = block.end()
         if seq and cur is not None:
             own[cur][("order", seq)] += 1
-        return Block()
+        return Block(undefined)
 
     for line in lines:
         if line.startswith("function "):
-            block = close()
+            close()
+            undefined = set()
+            block = Block(undefined)
             cur = int(line.split()[1].rstrip(":"))
             held = {}
             r = root(cur, line)
