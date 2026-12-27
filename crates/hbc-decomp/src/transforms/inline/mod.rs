@@ -182,7 +182,7 @@ impl MutVisitor for ExpressionInliner {
                 // multiple defs is loop-carried or reassigned; inlining one of its
                 // definitions into a use elsewhere (e.g. across a loop back-edge)
                 // is unsound, this is what silently broke counting loops.
-                if uses == 1 && defs == 1 {
+                if uses == 1 && defs == 1 && !super::builtins::is_object_rest(value) {
                     // Candidate for pending (chaining)
                     pending.push((*r, stmt.clone(), value.clone()));
                     continue; // Do not emit yet

@@ -67,10 +67,16 @@ impl PipelineContext {
                     if crate::analysis::metro::is_usable_module_specifier(name) {
                         dep_names.insert(idx as u32, name.clone());
                     } else {
-                        dep_names.insert(idx as u32, format!("module_{dep_id}"));
+                        dep_names.insert(
+                            idx as u32,
+                            format!("module_{}", self.registry.display_id(dep_id)),
+                        );
                     }
                 } else {
-                    dep_names.insert(idx as u32, format!("module_{dep_id}"));
+                    dep_names.insert(
+                        idx as u32,
+                        format!("module_{}", self.registry.display_id(dep_id)),
+                    );
                 }
             }
         }
@@ -120,6 +126,14 @@ impl PipelineContext {
                 crate::analysis::metro::is_usable_module_specifier(name).then(|| (id, name.clone()))
             })
             .collect()
+    }
+
+    // The registry's `wide_ids`, shared by every printer.
+    pub(super) fn wide_ids(&self) -> Arc<BTreeMap<u32, i64>> {
+        Arc::clone(
+            self.wide_ids
+                .get_or_init(|| Arc::new(self.registry.wide_ids.clone())),
+        )
     }
 
     fn named_specifier(&self, id: u32) -> Option<String> {
@@ -414,7 +428,8 @@ impl PipelineContext {
         let codegen_options = CodegenOptions::default();
         let mut codegen = Codegen::new(codegen_options)
             .with_inline_bodies(Arc::clone(&self.inline_bodies))
-            .with_unnamed_functions(Arc::clone(&self.unnamed_functions));
+            .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+            .with_wide_ids(self.wide_ids());
         if let Some(imports) = import_map {
             codegen = codegen.with_imports(imports);
         }
@@ -443,10 +458,16 @@ impl PipelineContext {
                         if crate::analysis::metro::is_usable_module_specifier(name) {
                             dep_names.insert(idx as u32, name.clone());
                         } else {
-                            dep_names.insert(idx as u32, format!("module_{dep_id}"));
+                            dep_names.insert(
+                                idx as u32,
+                                format!("module_{}", self.registry.display_id(dep_id)),
+                            );
                         }
                     } else {
-                        dep_names.insert(idx as u32, format!("module_{dep_id}"));
+                        dep_names.insert(
+                            idx as u32,
+                            format!("module_{}", self.registry.display_id(dep_id)),
+                        );
                     }
                 }
             }

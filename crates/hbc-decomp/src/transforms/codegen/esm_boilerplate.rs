@@ -121,7 +121,7 @@ impl Codegen {
     pub(super) fn resolve_require_module_id(
         &self,
         expr: &crate::ir::Expression,
-    ) -> Option<(String, u32)> {
+    ) -> Option<(String, i64)> {
         use crate::ir::{Constant, Expression, Value};
 
         let (callee, arguments) = match expr {
@@ -138,7 +138,9 @@ impl Codegen {
 
         if let Expression::Value(Value::Constant(Constant::Integer(id))) = id_arg {
             let id = *id as u32;
-            return self.lookup_module_name(id, true).map(|name| (name, id));
+            return self
+                .lookup_module_name(id, true)
+                .map(|name| (name, self.shown_id(id)));
         }
 
         if let Some(idx) = Self::extract_array_index(id_arg) {
@@ -149,7 +151,7 @@ impl Codegen {
                 .unwrap_or(idx);
             return self
                 .lookup_module_name(idx, false)
-                .map(|name| (name, abs_id));
+                .map(|name| (name, self.shown_id(abs_id)));
         }
 
         None
@@ -207,7 +209,7 @@ impl Codegen {
         }
 
         // Honest fallback: not a recovered name.
-        Some(format!("module_{id}"))
+        Some(format!("module_{}", self.shown_id(id)))
     }
 
     // Check if an expression is __esModule boilerplate that should be skipped.

@@ -172,7 +172,7 @@ impl Codegen {
 // Format the stable module-id annotation appended to an import, e.g. ` /* 530 */`.
 // The user re-maps modules to real file paths by this id (Metro strips paths), so
 // it is the reliable key kept alongside the readable inferred name.
-pub(super) fn id_comment(id: u32) -> String {
+pub(super) fn id_comment(id: i64) -> String {
     format!(" /* {id} */")
 }
 
@@ -184,7 +184,7 @@ pub(super) fn format_named_import(
     prop: &str,
     local: &str,
     mod_name: &str,
-    id: Option<u32>,
+    id: Option<i64>,
 ) -> String {
     let comment = id.map(id_comment).unwrap_or_default();
     if is_valid_identifier(prop) {

@@ -1,0 +1,6 @@
+button color=red,last=1,size=3
+passOn id=7,x=2
+onlyRest y=2
+each n=2,z=3
+each n=2,z=4
+before a2=1,b=2
