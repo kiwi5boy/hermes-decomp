@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-26, with `wip/esmodule-values` merged into `feat/s3`.
+Last updated 2026-12-26, with `wip/object-rest` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/object-rest` | An object rest inside a larger expression keeps its omitted keys out (162 lines); a default export set on the marked exports; wide module ids as the bundle writes them | The full gate with `--bundles` |
+| `wip/retry-loops` | Loops that go round only from a `catch` ran once; lost blocks counted in printed code only | In progress |
 
 ## Order of work
 
@@ -29,8 +29,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/esmodule-values` (`ebd8bc1`), with `--bundles`: passed on all five apps but for three
-  lost-text rows in Expensify (650, 5620), accepted by the user: the path in a `require`'s second argument.
+- **Last full gate:** `wip/object-rest` (`58b082a`), with `--bundles`: passed on all five apps, no new or raised row.
 - **Snapshot:** `777932c8490f`. The next one comes with the next merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -155,6 +154,8 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-26**
 
+- **Object rest** (`wip/object-rest`): one inside a larger expression keeps its omitted keys out (162 lines); a
+  default export set on the marked exports; wide module ids as the bundle writes them.
 - **Variables never set, code out of order** (`wip/esmodule-values`): two checks in the gate, and their fixes:
   Metro's own values, module id `-2`, the `__esModule` mark, a slot's name in every reader, calls held
   past a store. Never set 366 → 146, out of order 723 → 619, 65 rows gone.
