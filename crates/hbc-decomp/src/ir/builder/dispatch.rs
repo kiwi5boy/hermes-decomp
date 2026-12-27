@@ -219,7 +219,9 @@ fn try_prop_handlers(
         "DelByVal" | "DelByValLoose" | "DelByValStrict" => {
             handle_del_by_val(inst).map(FlowResult::Statement)
         }
-        "DelById" => handle_del_by_id(inst, file, resolve_strings).map(FlowResult::Statement),
+        "DelById" | "DelByIdLong" => {
+            handle_del_by_id(inst, file, resolve_strings).map(FlowResult::Statement)
+        }
         "TypeOfIs" => handle_typeof_is(inst, file, resolve_strings).map(FlowResult::Statement),
         "TypeOfIsNot" => {
             // The inverse of TypeOfIs. The decoded condition may be any boolean

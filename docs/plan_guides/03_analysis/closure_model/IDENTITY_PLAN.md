@@ -324,7 +324,13 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
     resolved and then left to the level walk. Sample `above_a_closure`.
   - **A4d-ii — functions that create each other (done, `c7e5c06`; sample `mutual_callbacks_above`):** the parent every way out of the circle agrees on
     (177). SELF_CREATING_SHARED_PLAN.md SC1 is the part of this that reads its own creation scope.
-  - **A4d-iii — no guess:** a slot past the size of the scope the level walk names is not that scope's.
+  - **A4d-iii — no guess (done, `b174f36`; sample `timer_from_generator`).** Measured after i and ii (log
+    target `guess`): one access of the five apps was left to a scope too small for its slot, Sentry's
+    time-to-display timer, a callback made one up from a block its generator parks (CoachRX 233 1563,
+    and by the same fix Expensify 1279 and Discord 1064). It is placed now, and none is too small. The
+    guesses left (CoachRX 233 82, Expensify 121, Discord 158) reach a scope that has the slot, but three
+    of Expensify's, whose size is not known; on CoachRX 233 nearly all are in a function several
+    creators share, which the render copies per creator. So no size rule was added.
   - **A4d-iv — the late `let` carries its variable,** which also clears slots nothing ever stores (an
     inlined call given fewer arguments: `undefined` is right there; 1677, 2366). Done in part: the slots
     nothing stores (`c801da7`, sample `argument_left_out`), for the copies of a shared body too
@@ -334,6 +340,9 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
     earlier; a block's slot of the owner's name moves aside. Left: an outer function's slot holding
     the name, where the reader keeps `closure_1_3` (CoachRX 233 module 4073). Renaming the owner's
     slot in every body was tried and dropped: more names changed than rows were fixed.
+    **Measured again (2026-12-27, build `b174f36`, 591 rows / 3,344 references on the five apps):** a
+    bare `let` whose slot is stored elsewhere is 44 of the lates' 52 (207 before A4d): 23 stored by other
+    functions, 18 in a block's scope, 3 by the owner under another name. Never stored: 8.
   - **A4d-v — declarations from writes per identity,** and the passes above go.
 - **A4d2 — enforce I1/I2** (was K4.7). A closing pass; the identity check's counts go to zero and
   its ceiling becomes zero. With the allocator in place it is the invariant's proof, not a repair.

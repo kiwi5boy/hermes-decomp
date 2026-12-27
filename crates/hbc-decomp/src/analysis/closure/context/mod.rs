@@ -171,6 +171,9 @@ pub struct ClosureContext {
     // parameter of an inlined call that was given fewer arguments).
     #[serde(default)]
     pub never_stored: BTreeSet<(ScopeRef, u32)>,
+    // Accesses left to the level walk: function, offset, level, slot.
+    #[serde(skip)]
+    pub guessed: Vec<(u32, u32, u32, u32)>,
     // For a shared function that reads a scope above the one it was created on,
     // where that is a different scope per creator (d3's `range`, inlined into
     // every scale): creation scope -> levels above it -> the scope there. The
