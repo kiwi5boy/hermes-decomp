@@ -10,6 +10,11 @@ bytecode uses are compared with the facts the recompiled module uses:
     call  `name/argument count` for each call of a property or global just read
     op    whether anything throws
 
+--order writes the straight-line stretches of code that hold the same calls, stores and reads
+as the app's, but in another order (`Block`): a call printed on the wrong side of a store or of
+another call. `effect` rows are about calls and stores; a `read` row moved only a property read
+past a call, which matters when the call changes that property.
+
 A fact is there or not: how often is not compared, since inlined and shared code print a
 different number of times. So a swapped branch or a wrong local variable doesn't show.
 Nothing is run, only compiled.
@@ -21,6 +26,7 @@ refuses is reported as `refused` with its message; it isn't compared.
 usage: python -I scripts/measure/recompile_check.py <bundle.hbc> <decompiled.js> --report <out.tsv>
            [--decomp <hermes-decomp>] [--hermesc <hermesc.exe>] [--work <dir>] [--jobs N]
            [--base <earlier report.tsv>]    list only the rows that report lacks
+           [--order <rows.tsv>]             the stretches in another order, and how many were comparable
            [--losses <rows.tsv>]            the gone and refused rows, as recompile_losses.sh reads them
 
 hermesc is --hermesc, else $HERMESC_V<version>, else beside $HERMES_VM_V<version>, else
@@ -67,6 +73,10 @@ NUMBER = re.compile(r"LoadConst(?:Int|Double)\w* r\d+, (\S+)")
 READ = re.compile(r'(?:Try)?GetById\w* (r\d+), (r\d+), .*?"((?:[^"\\]|\\.)*)"')
 CALL = re.compile(r"(?:Call|Construct)(\w*) r\d+, (r\d+)(.*)")
 WRITES = re.compile(r"\w+ (r\d+)\b")
+STORE = re.compile(r"Store(?:NP)?ToEnvironmentL? r\d+, \d+, (r\d+)")
+PUT = re.compile(r'(?:Try)?(Put|Del)ById\w* (r\d+), (?:r\d+, )?.*?"((?:[^"\\]|\\.)*)"')
+CONST = re.compile(r"LoadConst(\w+) r\d+(?:, (.*))?")
+ENDS = re.compile(r"J|Ret|Throw$|Switch|Catch|SaveGen|ResumeGen|StartGen")
 
 
 def unescape(s):
@@ -96,13 +106,110 @@ def call_fact(m, held):
     return ("call", f"{name}/{count}") if count >= 0 else None
 
 
+class Block:
+    """The calls, stores and reads of one straight-line stretch, in order.
+
+    Between two calls a store and a read of different names can swap, so each gap between
+    calls is a bag. What hermesc or our printer places freely is left out: a store of
+    `undefined`, a closure or a parameter (declarations and prologues), object literals,
+    reads off the global object.
+    """
+
+    def __init__(self):
+        self.calls, self.gaps, self.value = [], [[]], {}
+
+    def step(self, op, line, held):
+        m = STORE.match(line)
+        if m:
+            what = self.value.get(m[1], "?")
+            if what:
+                self.gaps[-1].append(f"store {what}")
+            return
+        m = PUT.match(line)
+        if m:
+            self.gaps[-1].append(f"{m[1].lower()} .{m[3]}")
+            return
+        m = CALL.match(line)
+        w = WRITES.match(line)
+        reg = w[1] if w else None
+        if m and not op.startswith("CallBuiltin"):
+            f = call_fact(m, held)
+            count = m[1] if m[1] in ("1", "2", "3", "4") else (re.findall(r", (\d+)", m[3]) or "?")[0]
+            name = f[1] if f else f"{held.get(m[2], '?')}#{count}"
+            self.calls.append(name)
+            self.gaps.append([])
+            self.value[reg] = "the result of " + name
+            return
+        m = READ.match(line)
+        if m:
+            name = unescape(m[3])
+            if self.value.get(m[2]) != "global" and name not in IDIOM:
+                self.gaps[-1].append(f"read .{name}")
+            self.value[reg] = "." + name
+        elif op == "GetGlobalObject":
+            self.value[reg] = "global"
+        elif op.startswith("LoadConst"):
+            m = CONST.match(line)
+            self.value[reg] = "" if m[1] == "Undefined" else m[2] or m[1].lower()
+        elif re.match("Create.*Closure|LoadParam", op):
+            self.value[reg] = ""
+        elif reg:
+            self.value.pop(reg, None)
+
+    def end(self):
+        """`(events in order, with each gap sorted)`, or None with nothing to compare."""
+        if not self.calls or len(self.calls) + sum(map(len, self.gaps)) < 2:
+            return None
+        out = []
+        for i, gap in enumerate(self.gaps):
+            out += sorted(gap)
+            if i < len(self.calls):
+                out.append("call " + self.calls[i])
+        return tuple(out)
+
+
+def reordered(app, ours):
+    """The stretches of two modules with the same events in another order."""
+    def effects(seq):
+        return tuple(e for e in seq if not e.startswith("read "))
+
+    rows, same = [], 0
+    for kind, view in (("effect", effects), ("read", lambda s: s)):
+        by_key = [defaultdict(set), defaultdict(set)]
+        for side, blocks in zip(by_key, (app, ours), strict=True):
+            for seq in blocks:
+                seq = view(seq)
+                if len(seq) > 1:
+                    side[tuple(sorted(seq))].add(seq)
+        both = by_key[0].keys() & by_key[1].keys()
+        same += len(both) if kind == "effect" else 0
+        for k in sorted(both):
+            a, b = by_key[0][k] - by_key[1][k], by_key[1][k] - by_key[0][k]
+            if not a or not b:
+                continue
+            a, b = min(a), min(b)
+            if kind == "read" and effects(a) != effects(b):
+                continue
+            rows.append((kind, "; ".join(a), "; ".join(b)))
+    return rows, same, len({tuple(sorted(effects(s))) for s in app if len(effects(s)) > 1})
+
+
 def facts(lines, root):
     """Facts per module: each function's own, summed over the module that creates it."""
     own = defaultdict(Counter)
     parent, module = {}, {}
     cur, held = None, {}
+    block = Block()
+
+    def close():
+        seq = block.end()
+        if seq and cur is not None:
+            own[cur][("order", seq)] += 1
+        return Block()
+
     for line in lines:
         if line.startswith("function "):
+            block = close()
             cur = int(line.split()[1].rstrip(":"))
             held = {}
             r = root(cur, line)
@@ -114,6 +221,7 @@ def facts(lines, root):
             continue
         op = line.split(None, 1)[0]
         if op.endswith(":"):
+            block = close()
             held = {}
             continue
         c = own[cur]
@@ -131,6 +239,9 @@ def facts(lines, root):
         m = NUMBER.match(line)
         if m:
             c[("num", m[1])] += 1
+        block.step(op, line, held)
+        if ENDS.match(op):
+            block = close()
         m = CALL.match(line)
         if m:
             f = call_fact(m, held)
@@ -144,6 +255,7 @@ def facts(lines, root):
             held[m[1]] = f"call of {of}" if name == "call" and of else name
         elif w:
             held.pop(w[1], None)
+    close()
     out = defaultdict(Counter)
     for f, c in own.items():
         seen = set()
@@ -169,8 +281,8 @@ def disassemble(decomp, hbc, out):
 
 
 def wrapped_root(_, line):
-    m = re.search(r'\("__m_(\d+)"\)', line)
-    return int(m[1]) if m else None
+    m = re.search(r'\("__m_(n?\d+)"\)', line)
+    return int(m[1].replace("n", "-")) if m else None
 
 
 def at_line(part, line):
@@ -245,6 +357,7 @@ def main():
     ap.add_argument("--work")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--base")
+    ap.add_argument("--order", help="write the stretches of code in another order here")
     ap.add_argument("--losses", help="write the gone and refused rows here, for recompile_losses.sh")
     a = ap.parse_args()
 
@@ -287,12 +400,22 @@ def main():
             refused += bad
 
     with open(a.js, encoding="utf-8", errors="replace") as f:
-        parts = re.split(r"(?m)^(?=// === Module \d+)", f.read())[1:]
-    printed = {int(re.match(r"// === Module (\d+)", p)[1]): p for p in parts}
+        parts = re.split(r"(?m)^(?=// === Module -?\d+)", f.read())[1:]
+    printed = {int(re.match(r"// === Module (-?\d+)", p)[1]): p for p in parts}
     rows = [("refused", m, "-", e, "") for m, e in refused]
     compared = sorted(app.keys() & ours.keys())
     clean = 0
+    moved, comparable, stretches = [], 0, 0
     for m in compared:
+        blocks = []
+        for side in (app[m], ours[m]):
+            blocks.append([x for k, x in side if k == "order"])
+            for x in blocks[-1]:
+                del side[("order", x)]
+        found, same, total = reordered(*blocks)
+        moved += [(kind, m, a_, b_) for kind, a_, b_ in found]
+        comparable += same
+        stretches += total
         text = plain = None
         before = len(rows)
         for kind, x in sorted(app[m].keys() - ours[m].keys()):
@@ -316,6 +439,10 @@ def main():
     with open(a.report, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(x + "\n" for x in lines)
 
+    if a.order:
+        with open(a.order, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines("\t".join(map(str, r)).replace("\n", " ") + "\n" for r in sorted(moved))
+
     if a.losses:
         lost = sorted({
             (str(m), "refused" if s == "refused" else k, repr(x[:200]))
@@ -331,6 +458,9 @@ def main():
     for side in ("lost", "new"):
         print(f"  {side}: " + ", ".join(f"{k} {n}" for (s, k), n in sorted(count.items()) if s == side))
     print(f"  gone from the text: {len(gone)} in {len({r[1] for r in gone})} modules")
+    kinds = Counter(r[0] for r in moved)
+    print(f"  in another order: {kinds['effect']} stretches of code by calls and stores, "
+          f"{kinds['read']} by reads only; {comparable} of {stretches} could be compared")
     if a.base:
         with open(a.base, encoding="utf-8") as f:
             old = set(f.read().splitlines())

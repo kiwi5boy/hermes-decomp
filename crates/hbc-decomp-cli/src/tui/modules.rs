@@ -6,7 +6,7 @@ use std::collections::HashMap;
 #[derive(Debug, Clone)]
 pub struct ModuleRow {
     // As the bundle registered it, which may be wider than a u32.
-    pub module_id: u64,
+    pub module_id: i64,
     pub function_id: u32,
     pub name: String,
     pub export_count: usize,
@@ -21,7 +21,7 @@ pub struct ModulesState {
     pub scroll: usize,
     pub query: String,
     /// Lazy cache of decompiled module source.
-    pub cache: HashMap<u64, String>,
+    pub cache: HashMap<i64, String>,
 }
 
 impl ModulesState {

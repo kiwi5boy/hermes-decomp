@@ -174,7 +174,7 @@ fn loose_dep_index(expr: &Expression, deps: &[u32], loose: &HashSet<String>) -> 
         },
         _ => return None,
     };
-    deps.get(idx as usize).copied()
+    crate::analysis::metro::dependency_at(deps, idx as usize)
 }
 
 // Names from `aliases` that are assigned a value which is not the dependency

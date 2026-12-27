@@ -229,7 +229,7 @@ struct FunctionJson<'a> {
     id: u32,
     name: Option<String>,
     // As the bundle registered it.
-    module: Option<u64>,
+    module: Option<i64>,
     body: &'a [Statement],
 }
 

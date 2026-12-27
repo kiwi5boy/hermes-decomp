@@ -15,7 +15,7 @@ const Parser = req('acorn').Parser.extend(req('acorn-jsx')());
 
 const [, , input, work, size, flag] = process.argv;
 const lower = flag === '--lower';
-const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module \d+)/m).slice(1);
+const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module -?\d+)/m).slice(1);
 
 function wrap(p) {
   const ast = Parser.parse(p, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true });
@@ -177,9 +177,9 @@ const flush = () => {
   batch = [];
 };
 for (const p of parts) {
-  const id = Number(p.match(/^\/\/ === Module (\d+)/)[1]);
+  const id = Number(p.match(/^\/\/ === Module (-?\d+)/)[1]);
   try {
-    batch.push([id, `globalThis.m${id} = function __m_${id}(__load, __exports, __deps) {\n${wrap(p)}\n};\n`]);
+    batch.push([id, `globalThis["m${id}"] = function __m_${String(id).replace("-", "n")}(__load, __exports, __deps) {\n${wrap(p)}\n};\n`]);
   } catch (e) {
     failed.push([id, String(e.message).slice(0, 120)]);
   }

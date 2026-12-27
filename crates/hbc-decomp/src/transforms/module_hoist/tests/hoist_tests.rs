@@ -401,6 +401,7 @@ fn does_not_treat_sibling_factory_as_descendant() {
         function_id: factory_b,
         name: Some("Sibling".into()),
         dependencies: vec![99],
+        dependency_slots: None,
         exports: HashMap::new(),
         roles: FactoryRoles::from_param_count(7),
         name_from_default_export: false,

@@ -14,13 +14,13 @@ use super::{build_function_name_index, generate_ir, DecompileOptionsV2, Pipeline
 pub struct ModuleFilter {
     // Inclusive module-id ranges from `--modules` (e.g. `100-150,200`), in the
     // ids the bundle registered, which may be wider than a u32.
-    pub id_ranges: Vec<(u64, u64)>,
+    pub id_ranges: Vec<(i64, i64)>,
     // Name globs from `--module-name` (e.g. `Login*`). `*` is a wildcard.
     pub name_globs: Vec<String>,
     // Name globs from `--exclude-module-name` (e.g. `react*,lodash*`).
     pub exclude_globs: Vec<String>,
     // Dependency-subtree root from `--from-module`, as registered.
-    pub from: Option<u64>,
+    pub from: Option<i64>,
     // Max depth for the `--from-module` subtree (0 = the root only).
     pub depth: usize,
 }
@@ -515,7 +515,7 @@ mod tests {
     #[test]
     fn filters_select_modules_by_the_id_the_bundle_registered() {
         let mut registry = MetroRegistry::new();
-        for (func, id) in [(10, 7u64), (11, 4_739_766_416)] {
+        for (func, id) in [(10, 7i64), (11, 4_739_766_416)] {
             let filed = registry.intern_module_id(id);
             registry.modules.insert(
                 filed,
@@ -524,6 +524,7 @@ mod tests {
                     function_id: func,
                     name: None,
                     dependencies: vec![],
+                    dependency_slots: None,
                     exports: Default::default(),
                     roles: Default::default(),
                     name_from_default_export: false,

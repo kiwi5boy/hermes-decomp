@@ -47,7 +47,7 @@ pub fn run_extract(
 
     for module in &modules {
         let shown_id = ctx.registry.display_id(module.module_id);
-        let shown_deps: Vec<u64> = module
+        let shown_deps: Vec<i64> = module
             .dependencies
             .iter()
             .map(|&d| ctx.registry.display_id(d))
@@ -165,7 +165,7 @@ pub fn print_module_deps(
     bytes: &[u8],
     cache_path: &Path,
     // As the bundle registered it, which may be wider than a u32.
-    shown_id: u64,
+    shown_id: i64,
     depth: usize,
     json: bool,
 ) -> Result<(), Box<dyn Error>> {
@@ -236,7 +236,7 @@ pub fn modules_json(registry: &MetroRegistry, limit: Option<usize>) -> Value {
         .take(limit.unwrap_or(usize::MAX))
         .map(|m| {
             let exports: BTreeMap<&String, &u32> = m.exports.iter().collect();
-            let dependencies: Vec<u64> = m
+            let dependencies: Vec<i64> = m
                 .dependencies
                 .iter()
                 .map(|&d| registry.display_id(d))
@@ -266,7 +266,7 @@ fn tree_json(tree: &DependencyTree) -> Value {
 // An unknown module is an error here: a machine consumer needs a clear failure.
 pub fn deps_json(
     registry: &MetroRegistry,
-    shown_id: u64,
+    shown_id: i64,
     depth: usize,
 ) -> Result<Value, Box<dyn Error>> {
     let found = registry
@@ -311,6 +311,7 @@ mod tests {
             function_id: id * 10,
             name: Some(name.to_string()),
             dependencies: deps,
+            dependency_slots: None,
             exports: exports
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))

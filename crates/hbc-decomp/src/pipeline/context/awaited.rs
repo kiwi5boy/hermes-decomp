@@ -325,8 +325,12 @@ fn dependency(module: &MetroModule, value: &Expression) -> Option<u32> {
                         },
                         _ => None,
                     };
-                    self.found
-                        .push(k.and_then(|k| self.module.dependencies.get(k).copied()));
+                    self.found.push(k.and_then(|k| {
+                        crate::analysis::metro::dependency_at(
+                            &self.module.indexed_dependencies(),
+                            k,
+                        )
+                    }));
                 }
             }
             self.walk_expression(e);

@@ -137,7 +137,7 @@ const count = (n, line) => {
 let inOrphanPart = false;
 chunks.forEach((text, i) => {
   const first = text.split('\n', 1)[0];
-  const mm = /^\/\/ === Module (\d+)/.exec(first);
+  const mm = /^\/\/ === Module (-?\d+)/.exec(first);
   if (mm) { curModule = mm[1]; inOrphanPart = false; }
   else if (first.startsWith('// === Orphan') || inOrphanPart) { curModule = 'orphan'; inOrphanPart = true; }
   let ast;

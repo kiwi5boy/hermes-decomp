@@ -31,7 +31,7 @@ pub struct DecompileAllParams {
     )]
     pub exclude_module_name: Option<String>,
     #[schemars(description = "Emit only the dependency subtree rooted at this Metro module id")]
-    pub from_module: Option<u64>,
+    pub from_module: Option<i64>,
     #[schemars(
         description = "Max depth of the from_module subtree, 0 is the root only (default: 3)"
     )]
@@ -126,7 +126,7 @@ fn default_string() -> String {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct ModuleDepsParams {
     #[schemars(description = "Metro module ID")]
-    pub module_id: u64,
+    pub module_id: i64,
     #[schemars(description = "Dependency tree depth (default: 2)")]
     #[serde(default = "default_depth")]
     pub depth: usize,
@@ -225,7 +225,7 @@ pub struct CreateHbcParams {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct FridaHooksParams {
     #[schemars(description = "Metro module id whose exports to hook")]
-    pub module_id: u64,
+    pub module_id: i64,
     #[schemars(description = "Comma separated export names to hook. Default is all known exports")]
     pub exports: Option<String>,
     #[schemars(description = "Output directory for before.js / after.js / agent.js / run.sh")]
@@ -258,11 +258,11 @@ pub struct CallgraphParams {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct DecompileModuleParams {
     #[schemars(description = "Metro module ID")]
-    pub module_id: u64,
+    pub module_id: i64,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct ModuleExportsParams {
     #[schemars(description = "Metro module ID")]
-    pub module_id: u64,
+    pub module_id: i64,
 }

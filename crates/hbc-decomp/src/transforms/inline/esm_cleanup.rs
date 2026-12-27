@@ -1,5 +1,6 @@
 // ESM boilerplate removal and hoisted parameter alias inlining.
 
+use crate::analysis::metro::FactoryRoles;
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
 use std::collections::BTreeMap;
 
@@ -7,7 +8,7 @@ use super::inline_named::is_inlinable_name;
 
 // Remove ESM boilerplate patterns:
 // 1. `x = { value: true }` followed by overwrite of x -> dead __esModule marker
-// 2. `defineProperty(target, "__esModule", ...)` -> skip
+// 2. `defineProperty(exports, "__esModule", ...)` -> skip
 // 3. `Object.defineProperty(target, "default", { enumerable: true, get: () => val })` -> skip (getter boilerplate)
 pub(super) fn remove_esm_boilerplate(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut result = Vec::new();
@@ -94,10 +95,12 @@ fn is_define_property_esmodule(stmt: &Statement) -> bool {
             _ => false,
         };
         if is_define_prop && arguments.len() >= 3 {
-            // Check for "__esModule" string in args (may be at index 1 or 2 depending on this-binding)
-            for arg in arguments.iter().take(4) {
-                if let Expression::Value(Value::Constant(crate::ir::Constant::String(s))) = arg {
-                    if s == "__esModule" {
+            // The string is at index 1 or 2 depending on this-binding, after the
+            // object. Any other object than the module's exports is a value.
+            for pair in arguments.windows(2).take(3) {
+                if let Expression::Value(Value::Constant(crate::ir::Constant::String(s))) = &pair[1]
+                {
+                    if s == "__esModule" && FactoryRoles::is_exports_value(&pair[0]) {
                         return true;
                     }
                 }

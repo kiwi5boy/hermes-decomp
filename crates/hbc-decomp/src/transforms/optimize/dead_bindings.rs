@@ -127,7 +127,8 @@ fn strip_list(stmts: Vec<Statement>, reads: &Reads) -> (Vec<Statement>, Option<S
             if is_dead_binding(name, value, reads) {
                 continue;
             }
-            if is_dead_builtin_alias(name, value, reads) {
+            if is_dead_builtin_alias(name, value, reads) || is_dead_loader_copy(name, value, reads)
+            {
                 alias = Some(stmt);
                 continue;
             }
@@ -163,6 +164,21 @@ fn is_dead_builtin_alias(name: &Var, value: &Expression, reads: &Reads) -> bool 
         _ => return false,
     };
     is_standard_builtin(builtin) && name.slot.is_none() && !reads.alias(name)
+}
+
+// An unread copy of a module's loader or dependency array, left where the call
+// it fed became an import. `reads.temp` keeps it when a nested function has a
+// `tmp2` of its own, so what counts here is whether that function may read this one.
+fn is_dead_loader_copy(name: &Var, value: &Expression, reads: &Reads) -> bool {
+    let Expression::Value(Value::Binding(Binding::Variable(v))) = value else {
+        return false;
+    };
+    matches!(
+        v.as_str(),
+        "require" | "importDefault" | "importAll" | "dependencyMap"
+    ) && is_generic_temp(name)
+        && name.slot.is_none()
+        && !reads.alias(name)
 }
 
 // A value that carries no data worth preserving: a copy of another binding or a

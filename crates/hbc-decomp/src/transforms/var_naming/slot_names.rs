@@ -167,63 +167,78 @@ pub fn sync_slot_names(
     // useState(null)` in the owner).
     let wanted: HashMap<SlotRef, String> = renames.into_iter().collect();
     let mut moved = 0;
-    let mut retry: Vec<(SlotRef, String)> = Vec::new();
+    let mut retried = 0;
     let mut kept = 0;
-    let mut renamer: Option<crate::analysis::closure::rename::Renamer> = None;
-    for (slot, body) in std::mem::take(&mut done.refused) {
-        let Some(name) = wanted.get(&slot) else {
-            continue;
-        };
-        if !is_placeholder(name) || ctx.scope_function(slot.owner) == body {
-            kept += 1;
-            continue;
-        }
-        let others = crate::analysis::closure::rename::others_named(
-            all_ir,
-            body,
-            name,
-            Identity::Slot(slot),
-        );
-        if others.is_empty() || others.iter().any(Option::is_none) {
-            kept += 1;
-            continue;
-        }
-        let mut taken = crate::analysis::closure::rename::names_in_bodies(all_ir, [&body]);
-        let fresh = super::closure_definitions::make_unique_name(name, &mut taken);
-        let r = renamer.get_or_insert_with(|| {
-            fresh_walks += 1;
-            crate::analysis::closure::rename::Renamer::new(all_ir)
-        });
-        for other in others.into_iter().flatten() {
-            match other {
-                Identity::Local(l) => {
-                    moved += r.rename_local(all_ir, l, &fresh);
-                }
-                Identity::Slot(t) => {
-                    moved += r
-                        .rename_slots(all_ir, ctx, &[(t, fresh.clone())], params)
-                        .refs;
+    let mut again = crate::analysis::closure::rename::Renamed::default();
+    let mut refused = std::mem::take(&mut done.refused);
+    // A refusal names one body. The name may be held in several (two callbacks
+    // of one hook, each with a catch variable of the setter's name), and each
+    // is found only once the one before it is out of the way.
+    while !refused.is_empty() {
+        let mut retry: Vec<(SlotRef, String)> = Vec::new();
+        let mut renamer: Option<crate::analysis::closure::rename::Renamer> = None;
+        for (slot, body) in refused {
+            let Some(name) = wanted.get(&slot) else {
+                continue;
+            };
+            if !is_placeholder(name) || ctx.scope_function(slot.owner) == body {
+                kept += 1;
+                continue;
+            }
+            let others = crate::analysis::closure::rename::others_named(
+                all_ir,
+                body,
+                name,
+                Identity::Slot(slot),
+            );
+            if others.is_empty() || others.iter().any(Option::is_none) {
+                kept += 1;
+                continue;
+            }
+            let mut taken = crate::analysis::closure::rename::names_in_bodies(all_ir, [&body]);
+            let fresh = super::closure_definitions::make_unique_name(name, &mut taken);
+            let r = renamer.get_or_insert_with(|| {
+                fresh_walks += 1;
+                crate::analysis::closure::rename::Renamer::new(all_ir)
+            });
+            let before = moved;
+            for other in others.into_iter().flatten() {
+                match other {
+                    Identity::Local(l) => {
+                        moved += r.rename_local(all_ir, l, &fresh);
+                    }
+                    Identity::Slot(t) => {
+                        moved += r
+                            .rename_slots(all_ir, ctx, &[(t, fresh.clone())], params)
+                            .refs;
+                    }
                 }
             }
+            // Nothing moved: asking again would be refused the same way.
+            if moved == before {
+                kept += 1;
+                continue;
+            }
+            retry.push((slot, name.clone()));
         }
-        retry.push((slot, name.clone()));
+        retried += retry.len();
+        let round = rename_slots(all_ir, ctx, &retry, params);
+        again.refs += round.refs;
+        again.slots.extend(round.slots);
+        refused = round.refused;
     }
     tt.end();
     log::debug!(
         target: "timing",
-        "[timing] W11c: {} renames, {} refused, {fresh_walks} whole-program walks moving the reader's own",
+        "[timing] W11c: {} renames, {retried} retried, {kept} kept, {fresh_walks} whole-program walks moving the reader's own",
         wanted.len(),
-        retry.len() + kept
     );
-    let tt = timing::start("W11c/ rename slots again");
-    let again = rename_slots(all_ir, ctx, &retry, params);
-    tt.end();
     log::debug!(
         target: "slots",
         "capture sync by identity: {} slots ({} references), refused {}; {} after moving {} references of the reader's own",
         done.slots.len(),
         done.refs,
-        kept + again.refused.len(),
+        kept,
         again.slots.len(),
         moved
     );
@@ -378,6 +393,31 @@ mod tests {
         let mut all_ir = owner_and_reader(Some(local));
         assert_eq!(sync(&mut all_ir), 0);
         assert_eq!(all_ir[&1][0].to_string(), "closure_0 = arg0;");
+    }
+
+    // Two callbacks of one hook each hold a variable of the owner's name for
+    // the slot: both move aside, not only the first one found.
+    #[test]
+    fn the_slot_takes_its_name_in_every_reader_that_held_it() {
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let reader = |function: u32| {
+            let own = Var::with_local("closure_0", crate::ir::LocalRef { function, reg: 3 });
+            vec![read(slot_var("closure_1_0")), read(own)]
+        };
+        let mut all_ir = BTreeMap::from([
+            (1, vec![read(slot_var("closure_0"))]),
+            (2, reader(2)),
+            (3, reader(3)),
+        ]);
+        let mut ctx = ClosureContext::default();
+        ctx.parent_function.insert(2, 1);
+        ctx.parent_function.insert(3, 1);
+        sync_slot_names(&mut all_ir, &mut ctx, &BTreeMap::new());
+        for b in [2, 3] {
+            assert_eq!(all_ir[&b][0].to_string(), "closure_0;");
+            assert_ne!(all_ir[&b][1].to_string(), "closure_0;");
+        }
     }
 
     // The owner also holds the import `react_native`: the slot takes the next

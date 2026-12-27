@@ -152,8 +152,8 @@ pub enum Command {
         #[arg(long)]
         exclude_module_name: Option<String>,
         /// Emit a module and its dependency subtree (use with --module-depth).
-        #[arg(long)]
-        from_module: Option<u64>,
+        #[arg(long, allow_negative_numbers = true)]
+        from_module: Option<i64>,
         /// Max dependency depth for --from-module.
         #[arg(long, default_value = "3")]
         module_depth: usize,
@@ -184,8 +184,8 @@ pub enum Command {
         /// Path to the .hbc file or .bundle.
         input: PathBuf,
         /// Metro module ID (not the function ID).
-        #[arg(long)]
-        module: u64,
+        #[arg(long, allow_negative_numbers = true)]
+        module: i64,
         #[command(flatten)]
         format: FormatArgs,
         /// Dependency-tree depth to display.
@@ -360,8 +360,8 @@ pub enum Command {
     FridaHooks {
         input: PathBuf,
         /// Metro module id to hook.
-        #[arg(long)]
-        module: u64,
+        #[arg(long, allow_negative_numbers = true)]
+        module: i64,
         /// Comma-separated export names (default: all known exports).
         #[arg(long)]
         export: Option<String>,

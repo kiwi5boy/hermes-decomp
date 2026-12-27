@@ -30,14 +30,14 @@ pub fn rewrite_dependency_map_indices(
     for module in registry.modules.values() {
         factory_roles.insert(module.function_id, module.roles.clone());
         if !module.dependencies.is_empty() {
-            factory_deps.insert(module.function_id, module.dependencies.clone());
+            factory_deps.insert(module.function_id, module.indexed_dependencies());
         }
     }
     for (func_id, mod_id) in &registry.function_to_module {
         if !factory_deps.contains_key(func_id) {
             if let Some(module) = registry.modules.get(mod_id) {
                 if !module.dependencies.is_empty() {
-                    factory_deps.insert(*func_id, module.dependencies.clone());
+                    factory_deps.insert(*func_id, module.indexed_dependencies());
                 }
             }
         }

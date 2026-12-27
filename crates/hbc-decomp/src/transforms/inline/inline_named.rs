@@ -276,9 +276,11 @@ fn inline_named_with_candidates(
     let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
+    let mut fresh = FreshLiterals::default();
 
     for stmt in stmts {
-        flush_pending_blocked_by(&stmt, &mut pending, &mut result);
+        flush_pending_blocked_by(&stmt, &fresh, &mut pending, &mut result);
+        fresh.step(&stmt);
         let written = assigned_variable_names(&stmt);
         let writes_memory = stmt_may_write_memory(&stmt);
         let assign_of = |name: &str, value: &Expression| Statement::Assign {
@@ -675,6 +677,7 @@ fn is_constant_expr(expr: &Expression) -> bool {
 // try/catch this way and came out after it.
 fn flush_pending_blocked_by(
     stmt: &Statement,
+    fresh: &FreshLiterals,
     pending: &mut BTreeMap<crate::ir::Var, Expression>,
     result: &mut Vec<Statement>,
 ) {
@@ -698,8 +701,10 @@ fn flush_pending_blocked_by(
     let written = assigned_variable_names(stmt);
     // `currentHook = 1` before `useReducer(...)`: a call carried past the store
     // of a captured variable reads the new value, or overwrites it. The store
-    // that takes the call's own result (`seen = new Set()`) runs it first.
-    let stores_captured = stores_captured_variable(stmt);
+    // that takes the call's own result (`seen = new Set()`) runs it first. A
+    // property is as open to the call, unless its object is a literal still
+    // being filled in: `p.x = x` before `lineTo(p.x, x)`.
+    let stores_shared = stores_captured_variable(stmt) || fresh.stores_to_shared(stmt);
     let blocked: Vec<crate::ir::Var> = pending
         .iter()
         .filter(|(name, value)| {
@@ -713,7 +718,7 @@ fn flush_pending_blocked_by(
             // value that only reads memory (`a.b.c`) may cross a literal or a
             // plain copy, but not a call or a store, which could change it.
             if value.has_side_effects() {
-                effects || (stores_captured && !stmt_reads_variable(stmt, name.as_str()))
+                effects || (stores_shared && !stmt_reads_variable(stmt, name.as_str()))
             } else {
                 writes_memory
             }
@@ -790,9 +795,69 @@ fn assigned_variable_names(stmt: &Statement) -> Vec<String> {
     c.0
 }
 
+// Variables holding an object or array literal that nothing else has seen yet
+// (`crate::ir::FreshObjects`, for names).
+#[derive(Default)]
+struct FreshLiterals(std::collections::HashSet<String>);
+
+impl FreshLiterals {
+    fn stores_to_shared(&self, stmt: &Statement) -> bool {
+        let Statement::Assign {
+            target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+            ..
+        } = stmt
+        else {
+            return matches!(stmt, Statement::Delete { .. });
+        };
+        !matches!(object, Expression::Value(Value::Binding(Binding::Variable(v))) if self.0.contains(&v.name))
+    }
+
+    fn step(&mut self, stmt: &Statement) {
+        use crate::ir::Visitor;
+        struct Escapes<'f>(&'f mut std::collections::HashSet<String>);
+        impl<'a> Visitor<'a> for Escapes<'_> {
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                    self.0.remove(&v.name);
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, target: &'a AssignTarget) {
+                if let AssignTarget::Binding(Binding::Variable(v)) = target {
+                    self.0.remove(&v.name);
+                }
+                self.walk_assign_target(target);
+            }
+        }
+        let (name, value) = match stmt {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value,
+            } => (v, value),
+            Statement::Let { name, value, .. } => (name, value),
+            Statement::Assign { target, value } if !self.stores_to_shared(stmt) => {
+                let mut escapes = Escapes(&mut self.0);
+                escapes.visit_expression(value);
+                if let AssignTarget::Index { key, .. } = target {
+                    escapes.visit_expression(key);
+                }
+                return;
+            }
+            other => return Escapes(&mut self.0).visit_statement(other),
+        };
+        Escapes(&mut self.0).visit_expression(value);
+        let literal = matches!(value, Expression::Object { .. } | Expression::Array { .. });
+        if literal && name.slot.is_none() {
+            self.0.insert(name.name.clone());
+        } else {
+            self.0.remove(&name.name);
+        }
+    }
+}
+
 // Whether a statement assigns a variable that closures share: any call may
 // read or write it.
-fn stores_captured_variable(stmt: &Statement) -> bool {
+pub(super) fn stores_captured_variable(stmt: &Statement) -> bool {
     use crate::ir::Visitor;
     struct C(bool);
     impl<'a> Visitor<'a> for C {

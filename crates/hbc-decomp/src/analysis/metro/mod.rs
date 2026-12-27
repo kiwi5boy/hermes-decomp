@@ -581,6 +581,7 @@ pub use detection::MetroDetector;
 pub use graph::{DependencyGraph, DependencyTree};
 pub(crate) use propagation::propagate_module_names_to_closures;
 pub use propagation::{propagate_module_names, rewrite_dependency_maps_late};
+pub(crate) use registry::dependency_at;
 pub use registry::{FactoryRoles, MetroModule, MetroRegistry};
 
 // Helper to expose analyze as a static method on MetroRegistry for compatibility
@@ -704,6 +705,7 @@ mod generic_specifier_tests {
             function_id: id,
             name: name.map(str::to_string),
             dependencies: Vec::new(),
+            dependency_slots: None,
             exports: Default::default(),
             roles: FactoryRoles::standard(),
             name_from_default_export: false,
@@ -758,6 +760,7 @@ mod generic_specifier_tests {
             function_id: id,
             name: Some(name.to_string()),
             dependencies: Vec::new(),
+            dependency_slots: None,
             exports: Default::default(),
             roles: FactoryRoles::standard(),
             name_from_default_export: false,
@@ -821,6 +824,7 @@ mod generic_specifier_tests {
             function_id: id,
             name: name.map(str::to_string),
             dependencies: Vec::new(),
+            dependency_slots: None,
             exports: Default::default(),
             roles: FactoryRoles::standard(),
             name_from_default_export: false,

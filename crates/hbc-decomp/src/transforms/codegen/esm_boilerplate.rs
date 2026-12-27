@@ -212,15 +212,17 @@ impl Codegen {
 
     // Check if an expression is __esModule boilerplate that should be skipped.
     pub(super) fn is_esmodule_boilerplate_expr(&self, expr: &crate::ir::Expression) -> bool {
+        use crate::analysis::metro::registry::FactoryRoles;
         use crate::ir::{Constant, Expression, Value};
 
         // Pattern 1: Object.defineProperty(exports, "__esModule", ...)
         if let Expression::Call { callee, arguments } = expr {
             let callee_str = self.generate_expr(callee);
             if callee_str.contains("defineProperty") && arguments.len() >= 2 {
-                // Check if second arg is the string "__esModule"
+                // On the module's exports only: esbuild's `__toModule` marks the
+                // object it returns, `x = defineProperty(copy, "__esModule", ..)`.
                 if let Expression::Value(Value::Constant(Constant::String(s))) = &arguments[1] {
-                    if s == "__esModule" {
+                    if s == "__esModule" && FactoryRoles::is_exports_value(&arguments[0]) {
                         return true;
                     }
                 }

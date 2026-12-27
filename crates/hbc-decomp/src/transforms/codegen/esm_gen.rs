@@ -13,7 +13,7 @@ impl Codegen {
         &mut self,
         statements: &[Statement],
         // As the bundle registered it, which may be wider than a u32.
-        module_id: u64,
+        module_id: i64,
         module_name: Option<&str>,
     ) -> String {
         use std::collections::{HashMap, HashSet};
@@ -598,16 +598,24 @@ impl Codegen {
         // instead of quietly making a global. The module is the only scope that
         // sees every rendered body, so the binding is declared here.
         let mut dangling = undeclared_assignments(&imports, &body_stmts, &exports);
+        let written = dangling.clone();
         // So is every slot the module owns: closures read and write it by name,
         // and a function elsewhere in the module declaring the same name for
         // itself hides it from the scan above, which takes a binding anywhere
         // in the text as one for the whole module (React's current fiber,
         // `_null2`, unbound in every hook once one helper had a `_null2`).
-        if !self.module_slot_names.is_empty() {
+        // What Metro passes the module counts too, read by no closure: it is a
+        // parameter of the factory, and the factory is not printed.
+        let mut owned: Vec<String> = self.module_slot_names.iter().cloned().collect();
+        owned.extend(["importDefault", "importAll"].map(String::from));
+        if self.dependency_list.is_some() {
+            owned.push("dependencyMap".to_string());
+        }
+        {
             // The import aliases (`const X = X2;`) sit in `extra_consts`.
             let top_lines: Vec<String> = body_stmts.iter().chain(&extra_consts).cloned().collect();
             let top = top_level_bound_names(&imports, &top_lines, &exports);
-            for name in &self.module_slot_names {
+            for name in &owned {
                 let name = crate::util::sanitize_identifier(name);
                 // Only a name the module still uses: a slot whose statements
                 // were folded away (a re-export's copy of the module) binds
@@ -625,6 +633,20 @@ impl Codegen {
             dangling.sort();
             dangling.dedup();
         }
+        // What the module gets from Metro and still reads has a value: the loaders
+        // are on the global as `require` is, and the dependencies are known.
+        let mut from_metro = Vec::new();
+        dangling.retain(|name| {
+            let value = match name.as_str() {
+                _ if written.contains(name) => None,
+                "importDefault" | "importAll" => Some(format!("globalThis.__r.{name}")),
+                "dependencyMap" => self.dependency_list.clone(),
+                _ => None,
+            };
+            from_metro.extend(value.as_ref().map(|v| format!("const {name} = {v};")));
+            value.is_none()
+        });
+        extra_consts.splice(0..0, from_metro);
         if !dangling.is_empty() {
             extra_consts.push(format!("let {};", dangling.join(", ")));
         }

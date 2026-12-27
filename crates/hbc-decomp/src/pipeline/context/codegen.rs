@@ -57,7 +57,10 @@ impl PipelineContext {
         };
         let mut dep_names = BTreeMap::new();
         let mut dep_ids = BTreeMap::new();
-        for (idx, &dep_id) in module.dependencies.iter().enumerate() {
+        for (idx, &dep_id) in module.indexed_dependencies().iter().enumerate() {
+            if crate::analysis::metro::dependency_at(&[dep_id], 0).is_none() {
+                continue;
+            }
             dep_ids.insert(idx as u32, dep_id);
             if let Some(dep_mod) = self.registry.modules.get(&dep_id) {
                 if let Some(name) = &dep_mod.name {
@@ -430,7 +433,10 @@ impl PipelineContext {
             };
             let mut dep_names = BTreeMap::new();
             let mut dep_ids = BTreeMap::new();
-            for (idx, &dep_id) in module.dependencies.iter().enumerate() {
+            for (idx, &dep_id) in module.indexed_dependencies().iter().enumerate() {
+                if crate::analysis::metro::dependency_at(&[dep_id], 0).is_none() {
+                    continue;
+                }
                 dep_ids.insert(idx as u32, dep_id);
                 if let Some(dep_mod) = self.registry.modules.get(&dep_id) {
                     if let Some(name) = &dep_mod.name {
@@ -447,7 +453,15 @@ impl PipelineContext {
             if let Some(names) = self.hidden_globals_of(function_id) {
                 codegen = codegen.with_hidden_globals(names);
             }
+            let dependency_list = module.dependency_slots.as_ref().map(|slots| {
+                let ids: Vec<String> = slots
+                    .iter()
+                    .map(|d| d.map_or("null".into(), |d| self.registry.display_id(d).to_string()))
+                    .collect();
+                format!("[{}]", ids.join(", "))
+            });
             codegen = codegen
+                .with_dependency_list(dependency_list)
                 .with_esm_mode(dep_names)
                 .with_esm_module_meta(dep_ids)
                 .with_module_slot_names(self.slot_names_of(function_id).into_iter().collect());
