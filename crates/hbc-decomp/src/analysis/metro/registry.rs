@@ -158,6 +158,22 @@ impl FactoryRoles {
         Self::standard().is_exports_param(name) || Self::from_param_count(7).is_exports_param(name)
     }
 
+    // True for the module's own exports, and for `module.exports`.
+    pub fn is_exports_value(expr: &crate::ir::Expression) -> bool {
+        use crate::ir::{Binding, Expression, PropertyKey, Value};
+        match expr {
+            Expression::Value(Value::Binding(Binding::Variable(name))) => {
+                Self::matches_exports_name(name)
+            }
+            Expression::Value(Value::Parameter(idx)) => Self::is_exports_idx(*idx),
+            Expression::Member {
+                property: PropertyKey::Ident(p),
+                ..
+            } => p == "exports",
+            _ => false,
+        }
+    }
+
     // True for `module` / `_module` / `arg2` (classic) / `arg4` (modern).
     pub fn matches_module_name(name: &str) -> bool {
         Self::standard().is_module_param(name) || Self::from_param_count(7).is_module_param(name)
