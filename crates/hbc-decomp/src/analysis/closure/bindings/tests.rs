@@ -430,3 +430,25 @@ fn a_shared_body_reads_the_scope_of_the_creator_printing_it() {
     let hidden = rows(case(true, 0, &["navigation"]));
     assert_eq!(hidden, row("navigation", "param<-capture"));
 }
+
+// A helper is counted under the function it makes, whatever number it got.
+#[test]
+fn a_helper_has_the_same_key_under_another_number() {
+    let key = |helper: u32| {
+        let mut ctx = ClosureContext::default();
+        for f in [INNER, INNER + 1] {
+            let made = ctx.shared_creations.entry(f).or_default();
+            made.insert(helper, Default::default());
+        }
+        let v = Var::with_slot(
+            "x",
+            Some(SlotRef {
+                owner: helper,
+                slot: 3,
+            }),
+        );
+        variable_key(&Ident::of(&v), &ctx)
+    };
+    assert_eq!(key(0x3800_0000), "slot around F8:3");
+    assert_eq!(key(0x3800_0007), "slot around F8:3");
+}

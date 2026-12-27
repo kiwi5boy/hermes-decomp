@@ -10,6 +10,7 @@ mod ir_build;
 mod naming;
 mod rendering;
 mod shared_bodies;
+pub(crate) use shared_bodies::FIRST_VARIANT_ID;
 mod transforms_phase;
 
 use crate::analysis::ClosureContext;

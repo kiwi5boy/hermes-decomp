@@ -12,6 +12,8 @@ reads: `module<TAB>variable<TAB>count<TAB>printed as`, sorted.
 analysis/closure/bindings.rs); it says which variable a name stands for:
 `slot F<function>:<slot>`, `param F<function>#<index>`,
 `reg F<function>:<register>`, `made F<function>` (a binding a pass created).
+A function the decompiler made itself is `around F<function>`, the first one it
+creates: its own number changes with every other one that is made.
 None of these depends on names. A reference without one (a global, text
 recovered from a worklet's source) keeps its name as its key: `name <name>`.
 
