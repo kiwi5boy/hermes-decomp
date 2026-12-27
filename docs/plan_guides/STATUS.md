@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-26, with `wip/object-rest` merged into `feat/s3`.
+Last updated 2026-12-26, with `wip/retry-loops` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/retry-loops` | Loops that go round only from a `catch` ran once; code after a `switch` or a shared body skipped; lost blocks counted in printed code only | Full gate |
+| none | | |
 
 ## Order of work
 
@@ -29,7 +29,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/object-rest` (`58b082a`), with `--bundles`: passed on all five apps, no new or raised row.
+- **Last full gate:** `wip/retry-loops` (`67c7b27`), with `--bundles`: passed on all five apps, no new or raised row.
 - **Snapshot:** `b45703ea07a4`. The next one comes with the next merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -37,8 +37,8 @@ more naming work, since most time went to regressions found late on the large ap
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 1 | 68 (254) | 9 | 116 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 146 (559) | 23 | 44 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 49 (155) | 7 | 53 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 146 (559) | 23 | 43 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 49 (155) | 7 | 52 |
 | Expensify 9.5.14-3 | 0 | 3 | 1 | 264 (2,187) | 59 | 167 |
 | Discord 350.8 | 0 | 6 | 4 | 234 (842) | 48 | 239 |
 
@@ -150,6 +150,11 @@ Each says at its top where its open items went. Finished closure-model plans are
 ## Done, most recent first
 
 One line each. Details are in the merge on `feat/s3` and the plan doc named.
+
+**2026-12-27**
+
+- **Retry loops and skipped code** (`wip/retry-loops`): a loop that goes round only from a `catch`, a body two tests
+  share, code after a `switch` that starts a loop. Lost blocks are counted in printed code only: 12 on all five apps.
 
 **2026-12-26**
 
