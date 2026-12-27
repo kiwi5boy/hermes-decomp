@@ -180,12 +180,19 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
             // Check for any call with a generator function as first argument
             // In Babel async, this is the _asyncToGenerator(function*() {...}) pattern
             let helper = is_async_helper_callee(callee);
+            // A method of another name (`Array.from(function* () {...}())`,
+            // `sizes.of(function* () {...})`) takes the generator as one. A plain
+            // name or a module's `default` may be a helper whose name is lost.
+            let method = matches!(callee.as_ref(), Expression::Member {
+                property: crate::ir::PropertyKey::Ident(p) | crate::ir::PropertyKey::String(p),
+                ..
+            } if p != "default");
             for arg in arguments {
                 if let Expression::Function {
                     id, is_generator, ..
                 } = arg
                 {
-                    if *is_generator || helper {
+                    if helper || *is_generator && !method {
                         results.push(id.0);
                     }
                 }
