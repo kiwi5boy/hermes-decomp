@@ -153,7 +153,8 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
             }
         }
     }
-    cfg.finally_copies = finally_copies(cfg, &sides);
+    cfg.finally_copies = finally_copies(cfg, &sides, true);
+    cfg.finally_copies_open = finally_copies(cfg, &sides, false);
 
     // Clean up the StartGenerator comment and initial resume check
     // The entry block typically has: StartGenerator, arg setup, ResumeGenerator, Branch
@@ -199,14 +200,19 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
 // copies of the `finally`s around that `yield`, for `fold_finally`. Nothing for
 // a side that only returns. hermesc hoists constants and parameter copies to
 // the entry, so a register every write of which loads the same one reads as
-// that (and `globalThis` likewise). A side that is not one straight run to a `return` (a branch in the
-// `finally`, a `yield` in it) gives a copy no `finally` matches, so the
-// function keeps its catch-and-rethrow rather than fold half its sides.
+// that (and `globalThis` likewise). A side `side_region` cannot read gives a
+// copy no `finally` matches, so the function keeps its catch-and-rethrow rather
+// than fold half its sides.
 // Where the registers of a `.return` side's copy are numbered from: past any
 // the body uses.
 const FRESH: u32 = 1 << 24;
 
-fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>> {
+//
+// A register written more than once can also be a variable of the function's,
+// which the `finally` reads as one (`finally { if (failed) throw error }`, where
+// nothing has failed on the way to this `yield`): with `held` off, one that
+// holds a constant there stays the register it is.
+fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Vec<Statement>> {
     use crate::ir::{MutVisitor, Value};
     let mut loads: BTreeMap<u32, Option<Expression>> = BTreeMap::new();
     for b in cfg.blocks() {
@@ -232,12 +238,18 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
     // blocks with one way in: a constant or a parameter, or nothing known.
     // A register copied from another (`Mov r3, r0`) reads through to that
     // one's load, at the copy. Where paths join, every way in must agree.
-    fn before(cfg: &CFG, r: u32, at: BlockId, budget: &mut u32) -> Option<Expression> {
-        if *budget == 0 {
-            return None;
+    // Ok(None): only ways already walked, round a loop.
+    fn before(
+        cfg: &CFG,
+        sides: &[(BlockId, BlockId)],
+        r: u32,
+        at: BlockId,
+        seen: &mut std::collections::HashSet<(u32, BlockId)>,
+    ) -> Result<Option<Expression>, ()> {
+        if !seen.insert((r, at)) {
+            return Ok(None);
         }
-        *budget -= 1;
-        let b = cfg.get(at)?;
+        let b = cfg.get(at).ok_or(())?;
         let mut r = r;
         for s in b.statements.iter().rev() {
             if let Statement::Assign {
@@ -250,30 +262,65 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
                 }
                 match value {
                     Expression::Value(Value::Constant(_) | Value::Parameter(_) | Value::Global) => {
-                        return Some(value.clone())
+                        return Ok(Some(value.clone()))
                     }
                     Expression::Value(Value::Binding(Binding::Register(src))) => r = *src,
-                    _ => return None,
+                    _ => return Err(()),
                 }
             }
         }
-        let preds = cfg.predecessors(at);
+        let mut preds = cfg.predecessors(at);
+        // A side, for a `yield` in it: from the `yield` it is the side of, the
+        // branch to it being cut by now.
+        preds.extend(sides.iter().filter(|(s, _)| *s == at).map(|&(_, y)| y));
+        if preds.is_empty() {
+            // A catch: from anywhere in what it protects, so where nothing in
+            // there writes `r`, from the ways in.
+            let protected = cfg.exception_edge_sources(at);
+            for &p in &protected {
+                let writes = |s: &Statement| {
+                    matches!(s, Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(t)), ..
+                    } if *t == r)
+                };
+                if cfg.get(p).ok_or(())?.statements.iter().any(writes) {
+                    return Err(());
+                }
+                let ins = cfg.predecessors(p);
+                preds.extend(ins.into_iter().filter(|b| !protected.contains(b)));
+            }
+            preds.sort_unstable();
+            preds.dedup();
+        }
+        if preds.is_empty() {
+            return Err(());
+        }
         let mut found: Option<Expression> = None;
-        for p in preds.iter().filter(|&&p| p != at) {
-            let v = before(cfg, r, *p, budget)?;
+        for p in preds {
+            let Some(v) = before(cfg, sides, r, p, seen)? else {
+                continue;
+            };
             if found.as_ref().is_some_and(|f| *f != v) {
-                return None;
+                return Err(());
             }
             found = Some(v);
         }
-        found
+        Ok(found)
     }
-    let before = |r: u32, from: BlockId| before(cfg, r, from, &mut 32);
+    let before = |r: u32, from: BlockId| {
+        before(cfg, sides, r, from, &mut Default::default())
+            .ok()
+            .flatten()
+            .filter(|v| held || !matches!(v, Expression::Value(Value::Constant(_))))
+    };
     struct Subst<'m> {
         loads: &'m BTreeMap<u32, Option<Expression>>,
         // Registers written on the side, each write numbered afresh as the
         // SSA'd body has it: two copies differ in reuse, not in what they do.
         defined: &'m BTreeMap<u32, u32>,
+        // Of those, the plain copies of this block: read as what they copy, as
+        // the body's are by now.
+        copied: &'m BTreeMap<u32, Expression>,
         before: &'m dyn Fn(u32) -> Option<Expression>,
     }
     impl MutVisitor for Subst<'_> {
@@ -281,6 +328,9 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
             if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
                 if let Some(&n) = self.defined.get(r) {
                     *r = n;
+                    if let Some(v) = self.copied.get(&n) {
+                        *e = v.clone();
+                    }
                     return;
                 } else {
                     if let Some(v) = self
@@ -312,10 +362,12 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
                 let Some(b) = region.get_mut(id) else {
                     continue;
                 };
+                let mut copied: BTreeMap<u32, Expression> = BTreeMap::new();
                 for s in b.statements.iter_mut() {
                     let mut subst = Subst {
                         loads: &loads,
                         defined: &defined,
+                        copied: &copied,
                         before: &back,
                     };
                     match s {
@@ -324,6 +376,16 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
                             value,
                         } => {
                             subst.visit_expression(value);
+                            if matches!(
+                                value,
+                                Expression::Value(
+                                    Value::Parameter(_)
+                                        | Value::Global
+                                        | Value::Binding(Binding::Register(_))
+                                )
+                            ) {
+                                copied.insert(FRESH + n, value.clone());
+                            }
                             defined.insert(*r, FRESH + n);
                             *r = FRESH + n;
                             n += 1;
@@ -331,10 +393,13 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
                         other => subst.visit_statement(other),
                     }
                 }
-                if let Terminator::Branch { condition, .. } = &mut b.terminator {
+                if let Terminator::Branch { condition, .. } | Terminator::Throw(condition) =
+                    &mut b.terminator
+                {
                     Subst {
                         loads: &loads,
                         defined: &defined,
+                        copied: &copied,
                         before: &back,
                     }
                     .visit_expression(condition);
@@ -348,6 +413,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
                     .root
                     .to_statements(&region)
             });
+            out = crate::transforms::generator::machine_cfg::throws_first(out);
             matches!(out.pop(), Some(Statement::Return(None))).then_some(out)
         });
         match copy {
@@ -359,19 +425,35 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Vec<Vec<Statement>
     copies
 }
 
-// The blocks a `.return` side runs, on their own: no `yield`, no throw, one
-// `return` they all reach, made `return;`, comments gone. None otherwise.
+// The blocks a `.return` side runs, on their own: one `return`, made `return;`,
+// comments gone. None otherwise. A `yield` in it (a `finally` that suspends)
+// runs on to what follows it, as in the body: the side of its own that a
+// `.return()` there takes is one more of `finally_copies`. A `try` in it is the
+// side's own where all it protects is: a `try` around the `yield` protects the
+// body too, and its catch is not this side's to run.
 fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
-    struct Yields(bool);
-    impl<'a> crate::ir::Visitor<'a> for Yields {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            self.0 |= matches!(e, Expression::Yield { .. } | Expression::Await(_));
-            self.walk_expression(e);
-        }
-    }
     let mut region = cfg.clone();
     region.entry = side;
     region.exception_handlers.clear();
+    // A catch can hold a `try` of its own: until nothing is added.
+    loop {
+        let live: std::collections::HashSet<BlockId> =
+            region.reverse_postorder().into_iter().collect();
+        let known = region.exception_handlers.len();
+        let own = |catch: BlockId| {
+            let from = cfg.exception_edge_sources(catch);
+            !from.is_empty() && from.iter().all(|b| live.contains(b))
+        };
+        region.exception_handlers = cfg
+            .exception_handlers
+            .iter()
+            .filter(|h| own(h.catch_block))
+            .cloned()
+            .collect();
+        if region.exception_handlers.len() == known {
+            break;
+        }
+    }
     region.retain_reachable();
     if region.block_count() > 32 {
         return None;
@@ -381,15 +463,9 @@ fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
     for id in ids {
         let b = region.get_mut(id)?;
         b.statements.retain(|s| !matches!(s, Statement::Comment(_)));
-        let mut y = Yields(false);
-        for s in &b.statements {
-            crate::ir::Visitor::visit_statement(&mut y, s);
-        }
-        if y.0 {
-            return None;
-        }
         match &b.terminator {
-            Terminator::Jump(_) | Terminator::Branch { .. } => {}
+            // Thrown from the `finally`, on this side as on the others.
+            Terminator::Jump(_) | Terminator::Branch { .. } | Terminator::Throw(_) => {}
             Terminator::Return(_) => {
                 returns += 1;
                 b.set_terminator(Terminator::Return(None));

@@ -114,7 +114,6 @@ The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 un
 | Item | State | Latest numbers |
 |---|---|---|
 | Lost blocks that labelled blocks don't reach (G3 open 4) | open, minor | one jump in zlib's `inflate_fast`, Expensify F60260 |
-| v96: `.return()` on a generator whose `finally` yields runs none of it | open | sample `gen_finally_suspends` |
 | A closure inlined in a loop has its slots declared above the loop, so every round shares one | open | seen in a snippet, not counted |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`) (G3 open 3) | open, needs snippets | – |
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |

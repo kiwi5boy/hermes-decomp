@@ -2800,7 +2800,7 @@ fn exit_through_finally(
 // depth: the copies of one finally that throws come out of the structurer both
 // ways, by what follows each. And `try { B } catch (e) { throw e }`, what is
 // left of a `try` whose finally compiled to nothing, as `B`.
-fn throws_first(list: Vec<Statement>) -> Vec<Statement> {
+pub(crate) fn throws_first(list: Vec<Statement>) -> Vec<Statement> {
     let mut out = Vec::new();
     for mut s in list {
         crate::ir::map_nested_bodies_mut(&mut s, throws_first);
@@ -3989,7 +3989,12 @@ pub fn fold_finally(
     let stmts = scratch.as_registers(stmts);
     let copies: Vec<Vec<Statement>> = copies
         .iter()
-        .map(|c| scratch.as_registers(c.clone()))
+        // A `finally` inside the copy folds as the body's own does. What a
+        // `.return()` in there runs is a copy of its own, checked below.
+        .map(|c| {
+            let c = scratch.as_registers(c.clone());
+            fold_in(c, &mut Vec::new(), &mut Vec::new(), body, true)
+        })
         .collect();
     let mut folded = Vec::new();
     if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
