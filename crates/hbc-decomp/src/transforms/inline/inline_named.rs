@@ -696,9 +696,13 @@ fn flush_pending_blocked_by(
     let effects = crate::ir::stmt_has_side_effects(stmt);
     let writes_memory = stmt_may_write_memory(stmt);
     let written = assigned_variable_names(stmt);
+    // `currentHook = 1` before `useReducer(...)`: a call carried past the store
+    // of a captured variable reads the new value, or overwrites it. The store
+    // that takes the call's own result (`seen = new Set()`) runs it first.
+    let stores_captured = stores_captured_variable(stmt);
     let blocked: Vec<crate::ir::Var> = pending
         .iter()
-        .filter(|(_, value)| {
+        .filter(|(name, value)| {
             if structured || written.iter().any(|w| expr_reads_variable(value, w)) {
                 return true;
             }
@@ -709,7 +713,7 @@ fn flush_pending_blocked_by(
             // value that only reads memory (`a.b.c`) may cross a literal or a
             // plain copy, but not a call or a store, which could change it.
             if value.has_side_effects() {
-                effects
+                effects || (stores_captured && !stmt_reads_variable(stmt, name.as_str()))
             } else {
                 writes_memory
             }
@@ -782,6 +786,28 @@ fn assigned_variable_names(stmt: &Statement) -> Vec<String> {
         }
     }
     let mut c = C(Vec::new());
+    c.visit_statement(stmt);
+    c.0
+}
+
+// Whether a statement assigns a variable that closures share: any call may
+// read or write it.
+fn stores_captured_variable(stmt: &Statement) -> bool {
+    use crate::ir::Visitor;
+    struct C(bool);
+    impl<'a> Visitor<'a> for C {
+        fn visit_assign_target(&mut self, target: &'a AssignTarget) {
+            if let AssignTarget::Binding(b) = target {
+                self.0 |= match b {
+                    Binding::Variable(v) => v.slot.is_some(),
+                    Binding::ClosureVar { .. } => true,
+                    Binding::Register(_) => false,
+                };
+            }
+            self.walk_assign_target(target);
+        }
+    }
+    let mut c = C(matches!(stmt, Statement::Let { name, .. } if name.slot.is_some()));
     c.visit_statement(stmt);
     c.0
 }
