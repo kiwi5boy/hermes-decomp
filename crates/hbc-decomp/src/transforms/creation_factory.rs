@@ -312,7 +312,7 @@ fn unshadow(
         return BTreeMap::new();
     }
     let r = renamer.rename_slots(all_ir, ctx, &renames, param_names);
-    log::debug!(target: "slots", "SC2c F{f}: unshadowed {} slots, refused {}", r.slots.len(), r.refused.len());
+    log::debug!(target: "sc2c", "SC2c F{f}: unshadowed {} slots, refused {}", r.slots.len(), r.refused.len());
     renames.retain(|(s, _)| r.slots.contains(s));
     renames.into_iter().collect()
 }
@@ -577,7 +577,7 @@ fn plan_for(
             return Err("writes a captured slot");
         }
         if read_owner.is_some_and(|o| o != s.owner) {
-            log::trace!(target: "slots", "SC2c F{f}: reads {:?} and {s:?} ({:?}, `{}`); creators {:?}", read_owner, ctx.scope_ref(s.owner), v.name, creators.keys().collect::<Vec<_>>());
+            log::trace!(target: "sc2c", "SC2c F{f}: reads {:?} and {s:?} ({:?}, `{}`); creators {:?}", read_owner, ctx.scope_ref(s.owner), v.name, creators.keys().collect::<Vec<_>>());
         }
         if read_owner.replace(s.owner).is_some_and(|o| o != s.owner) {
             return Err("reads several scopes");
@@ -630,15 +630,18 @@ fn plan_for(
                 owner: scope,
                 slot: k,
             };
-            // Filled once, before the creation, and by the holder only.
+            // Filled before the creation, and by the holder only. More than
+            // once is as good: hermesc clears a `var` of an inlined helper
+            // first (`closure_10 = undefined; … closure_10 = scale`), and the
+            // creation sees what the last store left.
             let w = paths(holder, &|s| {
                 vars(std::slice::from_ref(s))
                     .iter()
                     .any(|(v, wr)| *wr && v.slot == Some(slot))
             });
-            if w.len() != 1 || !runs_before(&w[0], &at) {
-                log::trace!(target: "slots", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at:?}");
-                return Err("a slot is not filled once before the site");
+            if w.is_empty() || !w.iter().all(|w| runs_before(w, &at)) {
+                log::trace!(target: "sc2c", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at:?}");
+                return Err("a slot is not filled before the site");
             }
             if lookup
                 .writers
@@ -832,7 +835,7 @@ pub fn make_creation_factories(
         let plan = match plans.remove(&f).unwrap() {
             Ok(p) => p,
             Err(why) => {
-                log::debug!(target: "slots", "SC2c F{f}: {why}");
+                log::debug!(target: "sc2c", "SC2c F{f}: {why}");
                 *census.refused.entry(why).or_default() += 1;
                 census.outcome.insert(f, why);
                 continue;
@@ -1028,7 +1031,7 @@ pub fn make_creation_factories(
             }
         }
         lap(4, &mut at);
-        log::debug!(target: "slots", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
+        log::debug!(target: "sc2c", "SC2c F{f}: factory F{fac} `{fac_name}` over {} slots, {} sites", plan.slots.len(), plan.sites.len());
     }
     tt.end();
     for (i, step) in ["parameters", "sites", "reads", "placement", "unshadow"]
