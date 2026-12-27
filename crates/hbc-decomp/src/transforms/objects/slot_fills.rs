@@ -89,7 +89,9 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
         // variable it captures (`obj = { a: () => tag }; let tag = "A"`). That is
         // correct, a closure reads its slot when called, but it reads backwards,
         // so such a literal moves down to its last fill instead when nothing in
-        // between keeps it from moving (`sinkable`).
+        // between keeps it from moving (`sinkable`). A value that also calls
+        // something may call the closure at once (`xs.reduce((a, x) => a + f(x))`
+        // after `f = ...`): that one folds only into a literal that moves.
         let mut env_write_seen = false;
         let mut skipped_fill = false;
         let mut sink_to: Option<usize> = None;
@@ -110,11 +112,22 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                     j += 1;
                     continue;
                 }
+                if env_write_seen && has_closure(&val) {
+                    if !skipped_fill
+                        && sinkable(
+                            &statements[i],
+                            &val,
+                            &statements[i + 1..j],
+                            &consumed[i + 1..j],
+                        )
+                    {
+                        sink_to = Some(j);
+                    } else if calls_with_closure(&val) {
+                        break;
+                    }
+                }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if is_placeholder(&properties[slot].value) {
-                        if env_write_seen && !skipped_fill && has_closure(&val) {
-                            sink_to = Some(j);
-                        }
                         properties[slot].value = val;
                         consumed[j] = true;
                         record_defs(
@@ -145,13 +158,22 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
             );
             j += 1;
         }
-        if let Some(k) = sink_to {
-            if sinkable(&statements[i], &statements[i + 1..k], &consumed[i + 1..k]) {
-                sinks.insert(k, i);
-            }
+        if let Some(k) = sink_to.filter(|&k| consumed[k]) {
+            sinks.insert(k, i);
         }
         i += 1;
     }
+    drop_consumed(statements, consumed, sinks);
+    fold_named_placeholder_fills_here(statements);
+}
+
+// Drop the fills folded away, and put each sunk literal in the place of its last
+// one.
+fn drop_consumed(
+    statements: &mut Vec<Statement>,
+    mut consumed: Vec<bool>,
+    sinks: HashMap<usize, usize>,
+) {
     if !sinks.is_empty() {
         // A sunk literal takes the place of its last fill, which is consumed.
         let mut moved: HashMap<usize, Statement> = HashMap::new();
@@ -176,13 +198,13 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
             keep
         });
     }
-    fold_named_placeholder_fills_here(statements);
 }
 
 // `obj = { url: null, body: null }; obj.body = val` after slot-index fills have
 // already become named members. Fold the placeholder property into the literal.
 fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
     let mut consumed = vec![false; statements.len()];
+    let mut sinks: HashMap<usize, usize> = HashMap::new();
     let mut i = 0;
     while i < statements.len() {
         let Some((obj, _)) = object_literal_def(&statements[i]) else {
@@ -197,6 +219,8 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
         }
         let mut defined_after_vars: Vec<String> = Vec::new();
         let mut defined_after_regs: Vec<u32> = Vec::new();
+        let mut env_write_seen = false;
+        let mut sink_to: Option<usize> = None;
         let mut j = i + 1;
         while j < statements.len() {
             if let Some((prop, val)) = named_member_fill(&statements[j], &obj)
@@ -208,6 +232,17 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                 {
                     j += 1;
                     continue;
+                }
+                if env_write_seen && calls_with_closure(&val) {
+                    if !sinkable(
+                        &statements[i],
+                        &val,
+                        &statements[i + 1..j],
+                        &consumed[i + 1..j],
+                    ) {
+                        break;
+                    }
+                    sink_to = Some(j);
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if let Some(slot) = properties.iter().position(|p| p.key.is_named(&prop)) {
@@ -235,6 +270,7 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
             {
                 break;
             }
+            env_write_seen |= writes_env_slot(&statements[j]);
             record_defs(
                 &statements[j],
                 &mut defined_after_regs,
@@ -242,16 +278,12 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
             );
             j += 1;
         }
+        if let Some(k) = sink_to.filter(|&k| consumed[k]) {
+            sinks.insert(k, i);
+        }
         i += 1;
     }
-    if consumed.iter().any(|&c| c) {
-        let mut idx = 0;
-        statements.retain(|_| {
-            let keep = !consumed[idx];
-            idx += 1;
-            keep
-        });
-    }
+    drop_consumed(statements, consumed, sinks);
 }
 
 fn named_member_fill(stmt: &Statement, obj: &ObjRef) -> Option<(String, Expression)> {
@@ -582,6 +614,23 @@ fn has_closure(e: &Expression) -> bool {
     c.0
 }
 
+// Whether `e` creates a closure and calls something, which may be the closure.
+fn calls_with_closure(e: &Expression) -> bool {
+    use crate::ir::Visitor;
+    struct C(bool);
+    impl Visitor<'_> for C {
+        fn visit_expression(&mut self, e: &Expression) {
+            self.0 |= matches!(e, Expression::Call { .. } | Expression::New { .. });
+            if !self.0 {
+                self.walk_expression(e);
+            }
+        }
+    }
+    let mut c = C(false);
+    c.visit_expression(e);
+    c.0 && has_closure(e)
+}
+
 // Whether `stmt` stores to an environment slot: a closure variable, or a name
 // stamped with its slot.
 fn writes_env_slot(stmt: &Statement) -> bool {
@@ -599,12 +648,12 @@ fn writes_env_slot(stmt: &Statement) -> bool {
     }
 }
 
-// Whether the literal `lit` can move below `between`, the statements up to its
+// Whether the literal `lit`, with `value` folded in, can move below `between`, the statements up to its
 // last fill (`consumed` marks those folded away). Its values are then evaluated
 // later, so each statement left in between must only bind a name, and the
 // values must read none of those names. What a closure captures is not read
 // here: the closure reads it when called, after the stores, which is the point.
-fn sinkable(lit: &Statement, between: &[Statement], consumed: &[bool]) -> bool {
+fn sinkable(lit: &Statement, value: &Expression, between: &[Statement], consumed: &[bool]) -> bool {
     use crate::ir::Visitor;
     let mut bound: Vec<&Binding> = Vec::new();
     let mut lets: Vec<&str> = Vec::new();
@@ -663,6 +712,7 @@ fn sinkable(lit: &Statement, between: &[Statement], consumed: &[bool]) -> bool {
     for p in properties {
         r.visit_expression(&p.value);
     }
+    r.visit_expression(value);
     !r.found
 }
 

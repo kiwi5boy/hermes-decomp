@@ -82,7 +82,7 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" size="${12}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost unprinted parse consts raw enum early never order status names wrong bad covered losses recompiled keep=
+  local lost unprinted parse consts raw enum early called never order status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
@@ -112,6 +112,10 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   early_max=${early_max:-0}
   early=$(node --max-old-space-size=12000 "$MEASURE/tdz.mjs" "$out" "$ROOT/target/ratchets/$label.early.tsv" \
     | sed -n 's/.*"uses":\([0-9]*\).*/\1/p')
+  # And those a call reaches: a nested function that reads the name, run above it.
+  called=$(node --max-old-space-size=12000 "$MEASURE/early_calls.mjs" "$out" "$ROOT/target/ratchets/$label.early_calls.tsv" \
+    | sed -n 's/.*"variables":\([0-9]*\).*/\1/p')
+  if [ -n "$early" ] && [ -n "$called" ]; then early=$((early + called)); else early=; fi
   never_max=${never_max:-0}
   order_max=${order_max:-0}
   # Only the reads that throw: the rest are often the app's own `undefined`.
