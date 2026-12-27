@@ -289,6 +289,11 @@ impl PipelineContext {
         let mut others_of: HashMap<(u32, u32), HashSet<String>> = HashMap::new();
         let mut stamps_of: HashMap<u32, HashMap<String, BTreeSet<SlotRef>>> = HashMap::new();
         let mut next = FIRST_VARIANT_ID;
+        // The names invented for a creator's slots it never names itself: one
+        // per slot, whichever shared body asks. effector's store is inlined 24
+        // times into one function, and its `on` and `un` write the listeners
+        // its `emit` reads.
+        let mut given: BTreeMap<u32, BTreeMap<String, SlotRef>> = BTreeMap::new();
         // How many creation sites each creator's body was pointed at a copy.
         let mut pointed: BTreeMap<u32, usize> = BTreeMap::new();
         for f in shared_order(ctx, prepared, &self.registry.function_to_module) {
@@ -389,17 +394,17 @@ impl PipelineContext {
             // the bytecode's stores, not the text's: a store a pass lost
             // must stay an undeclared name, and so must a read placed on a
             // scope that has no such slot.
-            let never_stored = |owner: u32, slot: u32| {
-                !stored.contains(&slot)
-                    && ctx
-                        .scope_sizes
-                        .get(&ctx.scope_ref(owner))
-                        .is_some_and(|&n| slot < n)
+            let unset = |owner: u32, slot: u32| {
+                ctx.scope_sizes
+                    .get(&ctx.scope_ref(owner))
+                    .is_some_and(|&n| slot < n)
                     && ctx
                         .function_closures
                         .get(&owner)
                         .is_none_or(|i| !i.slots.contains_key(&slot))
             };
+            let never_stored =
+                |owner: u32, slot: u32| !stored.contains(&slot) && unset(owner, slot);
             // The scopes each creator's body was named for, at any tier.
             let held: HashSet<(u32, u32)> = tiers
                 .iter()
@@ -526,6 +531,7 @@ impl PipelineContext {
                     let held_elsewhere = by_stamp
                         .keys()
                         .any(|s| *s != owner && held.contains(&(g, *s)));
+                    let mut invented = false;
                     let mut new = match names.get(key) {
                         Some(set) if set.len() == 1 => {
                             let new = set.iter().next().unwrap();
@@ -596,6 +602,7 @@ impl PipelineContext {
                             set.iter().any(|s| !(s.owner == owner && s.slot == *slot))
                         }) || held_elsewhere =>
                         {
+                            invented = true;
                             if let Some(n) = decided(owner, *slot).filter(|n| n != old) {
                                 *census
                                     .entry("slot: never named by the creator, its decided name")
@@ -641,6 +648,8 @@ impl PipelineContext {
                             }
                         }
                         None => {
+                            // Kept for the first of the creator's scopes only.
+                            invented = true;
                             let slots = ctx.function_closures.get(&owner).map(|i| &i.slots);
                             let empty = match slots.and_then(|s| s.get(slot)) {
                                 None | Some(crate::ClosureSlotValue::Unknown) => true,
@@ -667,6 +676,30 @@ impl PipelineContext {
                             old.clone()
                         }
                     };
+                    if *tier == 0 && invented {
+                        let slot = SlotRef { owner, slot: *slot };
+                        let given = given.entry(g).or_default();
+                        let usable =
+                            |n: &str| !taken.contains(n) && (n == new || !others.contains(n));
+                        if let Some((n, _)) = given.iter().find(|(n, s)| **s == slot && usable(n)) {
+                            new.clone_from(n);
+                        } else if given.get(&new).is_some_and(|s| *s != slot) {
+                            let mut avoid = taken.clone();
+                            avoid.extend(others.iter().cloned());
+                            avoid.extend(given.keys().cloned());
+                            new = fresh_name(&new, &avoid);
+                        }
+                        given.insert(new.clone(), slot);
+                        // Only the closures write it: no store of the
+                        // creator's is there to declare it.
+                        if unset(owner, slot.slot)
+                            && !others.contains(&new)
+                            && !creator_params.contains(&new)
+                        {
+                            let to = out.undeclared.entry(g).or_default();
+                            to.entry(new.clone()).or_insert(slot);
+                        }
+                    }
                     if *tier == 0 && !names.contains_key(key) && never_stored(owner, *slot) {
                         let slot = SlotRef { owner, slot: *slot };
                         let to = out.undeclared.entry(g).or_default();

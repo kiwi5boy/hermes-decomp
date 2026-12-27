@@ -747,6 +747,12 @@ impl PipelineContext {
     // `obj = {}` replaced the console's level table it reads as `obj.info`.
     // The local is the body's alone (a nested function reaches a variable of
     // this body through a slot, stamped), so it takes a fresh name.
+    //
+    // A local stored into the slot of its spelling is left to merge with it
+    // (`items = [..]; <slot items> = items`), but for one the slot is read
+    // beside: `rest = [f, rest]` is `items[1] = <slot items>` before that
+    // store, and merged the list held itself. That is settled in the first
+    // call, before W13 drops the store.
     fn separate_locals_from_captures(
         all_ir: &mut BTreeMap<u32, Vec<Statement>>,
         ctx: &ClosureContext,
@@ -818,6 +824,46 @@ impl PipelineContext {
                 self.walk_assign_target(t);
             }
         }
+        // The locals written, then a slot of the name read, then stored there.
+        #[derive(Default)]
+        struct Beside {
+            written: HashSet<String>,
+            read: HashSet<String>,
+            found: HashSet<String>,
+        }
+        impl<'a> Visitor<'a> for Beside {
+            fn visit_statement(&mut self, s: &'a Statement) {
+                let (target, value) = match s {
+                    Statement::Let { name, value, .. } => (name, value),
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Variable(v)),
+                        value,
+                    } => (v, value),
+                    _ => return self.walk_statement(s),
+                };
+                self.visit_expression(value);
+                if target.slot.is_none() {
+                    self.written.insert(target.name.clone());
+                    self.read.remove(&target.name);
+                    return;
+                }
+                let own = matches!(value, Expression::Value(Value::Binding(Binding::Variable(v)))
+                    if v.slot.is_none() && v.name == target.name);
+                if own && self.read.contains(&target.name) {
+                    self.found.insert(target.name.clone());
+                }
+                self.written.remove(&target.name);
+                self.read.remove(&target.name);
+            }
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                    if v.slot.is_some() && self.written.contains(&v.name) {
+                        self.read.insert(v.name.clone());
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
         struct Rename<'r>(&'r HashMap<String, String>);
         impl Rename<'_> {
             fn var(&self, v: &mut Var) {
@@ -858,8 +904,14 @@ impl PipelineContext {
                 .flatten()
                 .filter_map(|&r| ctx.known_scope_id(r))
                 .collect();
-            if off_chain_only && off_chain.is_empty() {
-                return;
+            let mut beside = Beside::default();
+            if off_chain_only {
+                for s in body.iter() {
+                    beside.visit_statement(s);
+                }
+                if off_chain.is_empty() && beside.found.is_empty() {
+                    return;
+                }
             }
             let mut scan = Scan {
                 ctx,
@@ -878,7 +930,9 @@ impl PipelineContext {
             let mut clashing: Vec<String> = scan
                 .uses
                 .iter()
-                .filter(|(_, u)| u.captured && u.plain && u.plain_write)
+                .filter(|(n, u)| {
+                    u.captured && u.plain && u.plain_write || beside.found.contains(*n)
+                })
                 .map(|(n, _)| n.clone())
                 .collect();
             clashing.sort();
