@@ -267,5 +267,5 @@ fn try_resolve_depmap_index(
         _ => return None,
     };
 
-    deps.get(idx as usize).copied()
+    crate::analysis::metro::dependency_at(deps, idx as usize)
 }

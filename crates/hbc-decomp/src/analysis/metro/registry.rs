@@ -264,6 +264,25 @@ pub struct MetroModule {
     pub name_from_default_export: bool,
 }
 
+// What `indexed_dependencies` has where the module has no dependency.
+const NO_MODULE: u32 = u32::MAX;
+
+impl MetroModule {
+    // The dependencies by their place in the bundle's array, for `dependency_at`.
+    // `dependencies` leaves out the empty places, so an index past one is off.
+    pub fn indexed_dependencies(&self) -> Vec<u32> {
+        match &self.dependency_slots {
+            Some(slots) => slots.iter().map(|d| d.unwrap_or(NO_MODULE)).collect(),
+            None => self.dependencies.clone(),
+        }
+    }
+}
+
+// The module `dependencyMap[index]` names.
+pub fn dependency_at(indexed: &[u32], index: usize) -> Option<u32> {
+    indexed.get(index).copied().filter(|&d| d != NO_MODULE)
+}
+
 // Registry of all Metro modules in a bundle.
 //
 // Helps traversing the dependency graph.
@@ -284,9 +303,9 @@ pub struct MetroRegistry {
     // Synthetic id -> the module id the bundle registered, for ids past u32
     // (react-native-worklets keys a worklet factory's module by its hash).
     #[serde(default)]
-    pub wide_ids: BTreeMap<u32, u64>,
+    pub wide_ids: BTreeMap<u32, i64>,
     #[serde(default)]
-    wide_lookup: BTreeMap<u64, u32>,
+    wide_lookup: BTreeMap<i64, u32>,
 }
 
 // Where synthetic ids for wide module ids start; Metro's own ids are dense
@@ -300,7 +319,7 @@ impl MetroRegistry {
 
     // The u32 id the registry files a module id under: itself when it fits,
     // otherwise a synthetic one, the same each time for the same id.
-    pub fn intern_module_id(&mut self, id: u64) -> u32 {
+    pub fn intern_module_id(&mut self, id: i64) -> u32 {
         if let Ok(small) = u32::try_from(id) {
             if small < WIDE_ID_BASE {
                 return small;
@@ -317,7 +336,7 @@ impl MetroRegistry {
 
     // The id a module the bundle registered as `id` is filed under, for an id
     // typed by a user (`--modules`, `deps --module`).
-    pub fn filed_id(&self, id: u64) -> Option<u32> {
+    pub fn filed_id(&self, id: i64) -> Option<u32> {
         if let Some(&synthetic) = self.wide_lookup.get(&id) {
             return Some(synthetic);
         }
@@ -325,11 +344,11 @@ impl MetroRegistry {
     }
 
     // The id the bundle registered a module under, for printing.
-    pub fn display_id(&self, module_id: u32) -> u64 {
+    pub fn display_id(&self, module_id: u32) -> i64 {
         self.wide_ids
             .get(&module_id)
             .copied()
-            .unwrap_or(module_id as u64)
+            .unwrap_or(i64::from(module_id))
     }
 
     // Get a module by its ID.
@@ -376,6 +395,10 @@ mod tests {
         assert_eq!(r.display_id(a), 4_739_766_416);
         assert_eq!(r.display_id(b), 15_714_428_054);
         assert_eq!(r.display_id(530), 530);
+        // Expensify registers a module as -2.
+        let n = r.intern_module_id(-2);
+        assert_eq!(r.display_id(n), -2);
+        assert_eq!(r.filed_id(-2), Some(n));
     }
 
     #[test]

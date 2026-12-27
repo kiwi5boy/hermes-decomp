@@ -84,7 +84,7 @@ function check(moduleId, body) {
 }
 
 for await (const line of rl) {
-  const header = /^\/\/ === Module (\d+)/.exec(line);
+  const header = /^\/\/ === Module (-?\d+)/.exec(line);
   if (header) {
     check(id, lines);
     id = header[1];

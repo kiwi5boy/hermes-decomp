@@ -44,7 +44,7 @@ let reads = 0;
 const kinds = {};
 let inOrphans = false;
 for (const { line, text } of parts) {
-  const m = /^\/\/ === Module (\d+)/.exec(text[0]);
+  const m = /^\/\/ === Module (-?\d+)/.exec(text[0]);
   if (m) inOrphans = false;
   else if (text[0].startsWith('// === Orphan')) inOrphans = true;
   const module = m ? m[1] : inOrphans ? 'orphan' : 'prelude';

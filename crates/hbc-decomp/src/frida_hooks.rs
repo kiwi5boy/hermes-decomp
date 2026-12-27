@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 pub struct FridaHookOptions {
     /// As the bundle registered it: the id the Metro runtime knows the module
     /// by, which a worklet module's hash makes wider than a u32.
-    pub module_id: u64,
+    pub module_id: i64,
     /// Export names to wrap. Empty = all known exports from the registry.
     pub exports: Vec<String>,
     pub on_access: bool,
@@ -53,7 +53,7 @@ pub struct FridaBundle {
     pub after_js: String,
     pub agent_js: String,
     pub run_sh: String,
-    pub module_id: u64,
+    pub module_id: i64,
     pub exports: Vec<String>,
 }
 
@@ -89,7 +89,7 @@ pub fn build_metro_registry(file: &BytecodeFile, format: &BytecodeFormat) -> Res
 }
 
 // Resolve export list for a module.
-pub fn resolve_exports(registry: &MetroRegistry, module_id: u64) -> Result<Vec<String>> {
+pub fn resolve_exports(registry: &MetroRegistry, module_id: i64) -> Result<Vec<String>> {
     let m = registry
         .filed_id(module_id)
         .and_then(|id| registry.modules.get(&id))

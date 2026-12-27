@@ -4,7 +4,7 @@ use std::collections::HashSet;
 #[derive(Debug, Clone)]
 pub struct DependencyTree {
     // As the bundle registered it (`MetroRegistry::display_id`).
-    pub module_id: u64,
+    pub module_id: i64,
     pub function_id: Option<u32>,
     pub name: Option<String>,
     pub children: Vec<DependencyTree>,

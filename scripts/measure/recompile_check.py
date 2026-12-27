@@ -281,8 +281,8 @@ def disassemble(decomp, hbc, out):
 
 
 def wrapped_root(_, line):
-    m = re.search(r'\("__m_(\d+)"\)', line)
-    return int(m[1]) if m else None
+    m = re.search(r'\("__m_(n?\d+)"\)', line)
+    return int(m[1].replace("n", "-")) if m else None
 
 
 def at_line(part, line):
@@ -400,8 +400,8 @@ def main():
             refused += bad
 
     with open(a.js, encoding="utf-8", errors="replace") as f:
-        parts = re.split(r"(?m)^(?=// === Module \d+)", f.read())[1:]
-    printed = {int(re.match(r"// === Module (\d+)", p)[1]): p for p in parts}
+        parts = re.split(r"(?m)^(?=// === Module -?\d+)", f.read())[1:]
+    printed = {int(re.match(r"// === Module (-?\d+)", p)[1]): p for p in parts}
     rows = [("refused", m, "-", e, "") for m, e in refused]
     compared = sorted(app.keys() & ours.keys())
     clean = 0

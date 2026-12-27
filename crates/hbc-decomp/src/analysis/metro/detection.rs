@@ -14,7 +14,7 @@ impl MetroDetector {
     ) {
         let mut reg_functions: HashMap<String, u32> = HashMap::new();
         let mut reg_arrays: HashMap<String, DepList> = HashMap::new();
-        let mut reg_integers: HashMap<String, u64> = HashMap::new();
+        let mut reg_integers: HashMap<String, i64> = HashMap::new();
 
         for stmt in statements {
             Self::analyze_stmt(
@@ -32,7 +32,7 @@ impl MetroDetector {
         stmt: &Statement,
         reg_functions: &mut HashMap<String, u32>,
         reg_arrays: &mut HashMap<String, DepList>,
-        reg_integers: &mut HashMap<String, u64>,
+        reg_integers: &mut HashMap<String, i64>,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
@@ -145,7 +145,7 @@ impl MetroDetector {
         expr: &Expression,
         reg_functions: &HashMap<String, u32>,
         reg_arrays: &HashMap<String, DepList>,
-        reg_integers: &HashMap<String, u64>,
+        reg_integers: &HashMap<String, i64>,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
@@ -260,15 +260,13 @@ impl MetroDetector {
 // A module id, exactly. Most fit a u32, but react-native-worklets registers
 // each worklet factory as a module keyed by its hash, which does not: cast to
 // u32, all 1,447 of Expensify's saturated to one id and overwrote each other.
-fn extract_integer(expr: &Expression) -> Option<u64> {
+fn extract_integer(expr: &Expression) -> Option<i64> {
     match expr {
-        Expression::Value(Value::Constant(crate::ir::Constant::Integer(n))) => {
-            u64::try_from(*n).ok()
-        }
+        Expression::Value(Value::Constant(crate::ir::Constant::Integer(n))) => i64::from(*n).into(),
         Expression::Value(Value::Constant(crate::ir::Constant::Number(n)))
-            if n.fract() == 0.0 && *n >= 0.0 && *n <= 9_007_199_254_740_992.0 =>
+            if n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_992.0 =>
         {
-            Some(*n as u64)
+            Some(*n as i64)
         }
         _ => None,
     }
@@ -277,15 +275,15 @@ fn extract_integer(expr: &Expression) -> Option<u64> {
 // A module's dependency array as the bundle gives it.
 #[derive(Clone, Default)]
 struct DepList {
-    ids: Vec<u64>,
+    ids: Vec<i64>,
     // Every entry, `None` for the `null` Metro leaves where an optional package
     // is not installed. `None` as a whole when an entry could not be read.
-    slots: Option<Vec<Option<u64>>>,
+    slots: Option<Vec<Option<i64>>>,
 }
 
 fn extract_dep_list(
     expr: &Expression,
-    reg_integers: Option<&HashMap<String, u64>>,
+    reg_integers: Option<&HashMap<String, i64>>,
 ) -> Option<DepList> {
     let Expression::Array { elements } = expr else {
         return None;
@@ -378,7 +376,7 @@ mod tests {
         let mut registry = MetroRegistry::new();
         MetroDetector::analyze_statements(&stmts, &mut registry, &HashMap::new());
         assert_eq!(registry.modules.len(), 3);
-        let shown: Vec<u64> = [10, 11, 12]
+        let shown: Vec<i64> = [10, 11, 12]
             .iter()
             .map(|f| registry.display_id(registry.function_to_module[f]))
             .collect();
@@ -432,9 +430,9 @@ mod tests {
         let int = |n| Some(Expression::Value(Value::Constant(Constant::Integer(n))));
         let null = Some(Expression::Value(Value::Constant(Constant::Null)));
         let list = |elements| extract_dep_list(&Expression::Array { elements }, None).unwrap();
-        let got = list(vec![int(4), null.clone(), int(9)]);
-        assert_eq!(got.ids, vec![4, 9]);
-        assert_eq!(got.slots, Some(vec![Some(4), None, Some(9)]));
+        let got = list(vec![int(4), null.clone(), int(-2), int(9)]);
+        assert_eq!(got.ids, vec![4, -2, 9]);
+        assert_eq!(got.slots, Some(vec![Some(4), None, Some(-2), Some(9)]));
         let text = Some(Expression::Value(Value::Constant(Constant::String(
             "a".into(),
         ))));

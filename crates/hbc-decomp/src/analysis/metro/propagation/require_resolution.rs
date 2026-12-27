@@ -61,9 +61,11 @@ pub(super) fn resolve_require_module(
 
                         if is_dep || param_idx.is_some_and(FactoryRoles::is_deps_idx) {
                             if let Some(module) = registry.get_module_for_function(func_id) {
-                                if (*idx as usize) < module.dependencies.len() {
-                                    let mod_id = module.dependencies[*idx as usize];
-                                    return Some(mod_id);
+                                let deps = module.indexed_dependencies();
+                                if let Some(id) =
+                                    crate::analysis::metro::dependency_at(&deps, *idx as usize)
+                                {
+                                    return Some(id);
                                 }
                             }
                         }
@@ -95,8 +97,11 @@ pub(super) fn resolve_require_module(
                             .or_else(|| reg_params.get(&base).copied());
                         if is_dep_array || param_idx.is_some_and(FactoryRoles::is_deps_idx) {
                             if let Some(module) = registry.get_module_for_function(func_id) {
-                                if (*idx as usize) < module.dependencies.len() {
-                                    return Some(module.dependencies[*idx as usize]);
+                                let deps = module.indexed_dependencies();
+                                if let Some(id) =
+                                    crate::analysis::metro::dependency_at(&deps, *idx as usize)
+                                {
+                                    return Some(id);
                                 }
                             }
                         }

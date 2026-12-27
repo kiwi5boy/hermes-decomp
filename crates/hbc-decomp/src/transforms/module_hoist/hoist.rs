@@ -41,7 +41,7 @@ pub fn hoist_module_loaders_checked(
     for factory_id in factory_ids {
         let deps = registry
             .get_module_for_function(factory_id)
-            .map(|m| m.dependencies.clone())
+            .map(|m| m.indexed_dependencies())
             .unwrap_or_default();
         let members = descendants(factory_id, child_functions, registry);
         refused += hoist_one_module(

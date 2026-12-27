@@ -41,7 +41,7 @@ extract() { # <out.js> <dir>
   awk -v ids=",$ids," -v dir="$2" '
     /^\/\/ === (Module|Orphan)/ {
       if (f) close(f); f = ""
-      if (match($0, /^\/\/ === Module [0-9]+:/)) {
+      if (match($0, /^\/\/ === Module -?[0-9]+:/)) {
         id = substr($0, 15, RLENGTH - 15)
         if (index(ids, "," id ",")) f = dir "/" id ".js"
       }

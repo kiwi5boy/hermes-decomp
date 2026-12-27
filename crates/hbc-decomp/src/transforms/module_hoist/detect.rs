@@ -69,7 +69,7 @@ pub(super) fn resolve_module_id(arg: &Expression, deps: &[u32]) -> Option<u32> {
             ..
         } if *i >= 0 => {
             if is_depmap_object(object) {
-                deps.get(*i as usize).copied()
+                crate::analysis::metro::dependency_at(deps, *i as usize)
             } else {
                 None
             }
@@ -84,7 +84,7 @@ pub(super) fn resolve_module_id(arg: &Expression, deps: &[u32]) -> Option<u32> {
             }
             if let Expression::Value(Value::Constant(Constant::Integer(i))) = k.as_ref() {
                 if *i >= 0 {
-                    return deps.get(*i as usize).copied();
+                    return crate::analysis::metro::dependency_at(deps, *i as usize);
                 }
             }
             None

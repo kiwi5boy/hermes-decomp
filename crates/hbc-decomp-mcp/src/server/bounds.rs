@@ -3,7 +3,7 @@
 
 // Parse "100-150,200" into inclusive id ranges. Malformed parts are skipped,
 // a reversed range is normalized. Same grammar as the CLI `--modules` flag.
-pub fn parse_id_ranges(spec: Option<&str>) -> Vec<(u64, u64)> {
+pub fn parse_id_ranges(spec: Option<&str>) -> Vec<(i64, i64)> {
     let spec = match spec {
         Some(s) => s,
         None => return Vec::new(),
@@ -14,12 +14,12 @@ pub fn parse_id_ranges(spec: Option<&str>) -> Vec<(u64, u64)> {
         if part.is_empty() {
             continue;
         }
-        if let Some((lo, hi)) = part.split_once('-') {
-            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<u64>(), hi.trim().parse::<u64>()) {
+        if let Ok(n) = part.parse::<i64>() {
+            ranges.push((n, n));
+        } else if let Some((lo, hi)) = part.split_once('-') {
+            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<i64>(), hi.trim().parse::<i64>()) {
                 ranges.push((lo.min(hi), lo.max(hi)));
             }
-        } else if let Ok(n) = part.parse::<u64>() {
-            ranges.push((n, n));
         }
     }
     ranges
@@ -91,6 +91,7 @@ mod tests {
         );
         // A reversed span is normalized, a malformed part is skipped.
         assert_eq!(parse_id_ranges(Some("9-3,abc,4-x")), vec![(3, 9)]);
+        assert_eq!(parse_id_ranges(Some("-2")), vec![(-2, -2)]);
     }
 
     #[test]

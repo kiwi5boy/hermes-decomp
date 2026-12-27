@@ -57,7 +57,10 @@ impl PipelineContext {
         };
         let mut dep_names = BTreeMap::new();
         let mut dep_ids = BTreeMap::new();
-        for (idx, &dep_id) in module.dependencies.iter().enumerate() {
+        for (idx, &dep_id) in module.indexed_dependencies().iter().enumerate() {
+            if crate::analysis::metro::dependency_at(&[dep_id], 0).is_none() {
+                continue;
+            }
             dep_ids.insert(idx as u32, dep_id);
             if let Some(dep_mod) = self.registry.modules.get(&dep_id) {
                 if let Some(name) = &dep_mod.name {
@@ -430,7 +433,10 @@ impl PipelineContext {
             };
             let mut dep_names = BTreeMap::new();
             let mut dep_ids = BTreeMap::new();
-            for (idx, &dep_id) in module.dependencies.iter().enumerate() {
+            for (idx, &dep_id) in module.indexed_dependencies().iter().enumerate() {
+                if crate::analysis::metro::dependency_at(&[dep_id], 0).is_none() {
+                    continue;
+                }
                 dep_ids.insert(idx as u32, dep_id);
                 if let Some(dep_mod) = self.registry.modules.get(&dep_id) {
                     if let Some(name) = &dep_mod.name {

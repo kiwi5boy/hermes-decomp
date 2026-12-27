@@ -327,7 +327,7 @@ impl HermesService {
                     .map(|n| format!(" - {n}"))
                     .unwrap_or_default();
                 let export_count = m.exports.len();
-                let deps: Vec<u64> = m
+                let deps: Vec<i64> = m
                     .dependencies
                     .iter()
                     .map(|&d| registry.display_id(d))
