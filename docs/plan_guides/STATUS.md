@@ -11,7 +11,7 @@ Last updated 2026-12-26, with `wip/retry-loops` merged into `feat/s3`.
 
 | Branch | What | Left before merge |
 |---|---|---|
-| none | | |
+| `wip/a4d-declarations` | A4d, scopes first: [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d-i to A4d-v | A4d-i done; ii next |
 
 ## Order of work
 
@@ -19,10 +19,9 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 defects and tooling may run beside them. Agreed 2026-12-26: checks and small samples come before
 more naming work, since most time went to regressions found late on the large apps.
 
-1. **A new measurement** on all five apps.
-2. **Decide on A4b–A4e** (on hold since 2026-12-26, [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4).
-   When put on hold they would have reached 535 bad-variable rows. Most of the never-set variables
-   traced since read a slot one scope off, which is the same work.
+1. **A4d, declarations by identity** (decided 2026-12-27, measured in IDENTITY_PLAN.md A4). Most of its rows come from a
+   read given the wrong scope, so scopes go first.
+2. **A4b, A4c and A4e** after it, on a new measurement.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.

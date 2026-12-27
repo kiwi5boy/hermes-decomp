@@ -287,6 +287,24 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   | CoachRX 230 | 14 / 68 | 7 / 26 | 2 / 3 | 141 / 551 | 8 / 18 |
   | Expensify | 83 / 1,067 | 109 / 664 | 77 / 183 | 523 / 1,771 | 43 / 754 |
   | Discord | 86 / 300 | 85 / 316 | 43 / 304 | 405 / 2,474 | 18 / 27 |
+
+  **Measured again 2026-12-27** (`d0838c9`), rows / references by what would fix them:
+
+  | | a name | a declaration | undeclared slot, register or parameter | no variable known (globals) | all |
+  |---|---|---|---|---|---|
+  | Equinox | 33 / 92 | 12 / 53 | 3 / 3 | 20 / 106 | 68 / 254 |
+  | CoachRX 233 | 35 / 124 | 51 / 230 | 55 / 183 | 5 / 22 | 146 / 559 |
+  | CoachRX 230 | 13 / 66 | 7 / 26 | 7 / 18 | 22 / 45 | 49 / 155 |
+  | Expensify | 79 / 1,543 | 98 / 380 | 63 / 213 | 24 / 51 | 264 / 2,187 |
+  | Discord | 76 / 244 | 82 / 301 | 26 / 207 | 50 / 90 | 234 / 842 |
+  | all | 236 / 2,069 | 250 / 990 | 154 / 624 | 121 / 314 | 761 / 3,997 |
+
+  **Reading, and the order (A4d first, the user's decision 2026-12-27).** Most of the declaration rows do
+  print one: a `let` a late pass adds for a name nothing declares, tied to no variable. So the fault
+  is before it. The wrong-variable rows (595, as the check prints them) by the reader's scope: found
+  386, not found 165, in a circle of functions that create each other 44. A scope not found is
+  guessed by level, and the guess can be a scope too small to have the slot (177 reads slot 6 of a scope
+  of 2). A wrong scope can also go unseen by the check, which compares names with these identities.
 - **A4b — slots named by the allocator.** Locals keep theirs. Unparsable and undeclared counts
   must not rise on any bundle.
 - **A4c — locals named by the allocator.** Needs every local reference at codegen to carry an
@@ -301,6 +319,15 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   `split_capture_and_local`, `drop_slot_lets_of_params` and the outer `written_first_vars` go,
   each with its fixture (`capture_local`, `param_slot`, `loop_reassign`, `shared_creators`,
   `inlined_counter`) passing and the codegen-side duplicate converted with it.
+  Steps (2026-12-27), scopes before declarations, since a declaration follows its variable:
+  - **A4d-i — a scope the graph finds is kept (`711e39a`).** An access above a closure's own scope was
+    resolved and then left to the level walk. Sample `above_a_closure`.
+  - **A4d-ii — functions that create each other:** the parent every way out of the circle agrees on
+    (177). SELF_CREATING_SHARED_PLAN.md SC1 is the part of this that reads its own creation scope.
+  - **A4d-iii — no guess:** a slot past the size of the scope the level walk names is not that scope's.
+  - **A4d-iv — the late `let` carries its variable,** which also clears slots nothing ever stores (an
+    inlined call given fewer arguments: `undefined` is right there; 1677, 2366).
+  - **A4d-v — declarations from writes per identity,** and the passes above go.
 - **A4d2 — enforce I1/I2** (was K4.7). A closing pass; the identity check's counts go to zero and
   its ceiling becomes zero. With the allocator in place it is the invariant's proof, not a repair.
 - **A4d3 — retire the spelling** (was K4.8). The placeholder parsers are no longer consulted where
