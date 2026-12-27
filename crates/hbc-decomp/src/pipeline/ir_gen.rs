@@ -739,6 +739,18 @@ pub fn build_closure_context_from_file(
     ctx.break_parent_cycles();
     verify_env_plans(&ctx, &expected, &mut census);
     record_access_scopes(&mut ctx, &scopes, &mut census);
+    for &(f, off, level, slot) in &std::mem::take(&mut ctx.guessed) {
+        let at = ctx.slot_owner(f, level);
+        let size = at.and_then(|id| ctx.scope_sizes.get(&ctx.scope_ref(id)).copied());
+        let class = match (at, size) {
+            (None, _) => "guess: reaches nothing",
+            (_, None) => "guess: a scope of unknown size",
+            (_, Some(n)) if slot >= n => "guess: a scope too small",
+            _ => "guess: a scope with the slot",
+        };
+        log::trace!(target: "guess", "{class}: F{f} @{off} level {level} slot {slot} -> {:?} size {size:?}", at.map(|id| ctx.scope_ref(id)));
+        *census.entry(class.to_string()).or_default() += 1;
+    }
     // A block a shared function is created on, which no access names (all it
     // holds is an argument the inlined call left out): its creator still
     // renders the shared body for it.
@@ -1121,13 +1133,44 @@ fn plan_env_levels(
     // one. It goes where its creator goes: its chain is the creator's, and
     // the copy of the creator's body for another scope renames it too.
     let mut follows: HashMap<u32, (u32, u32)> = HashMap::new();
+    // The level of `g`'s own chain `through` is. One up from a block `g` built
+    // is the level it built the block on, also where that level is another
+    // scope for each creator: a generator's block, parked in a slot over a
+    // `yield`, with a callback made one up from it (CoachRX module 1563).
+    fn level_on_chain(
+        graph: &crate::analysis::closure::scope_graph::ScopeGraph,
+        g: u32,
+        e: &FunctionEnv,
+        through: &crate::ir::env_values::Env,
+    ) -> Option<u32> {
+        use crate::ir::env_values::Env;
+        if let Some(n) = graph.chain_level(g, through) {
+            return Some(n);
+        }
+        let Env::Up(inner, n) = through else {
+            return None;
+        };
+        let Some(Scope::Created(at, site)) = graph.resolve(g, inner) else {
+            return None;
+        };
+        let (_, on) = e
+            .facts
+            .created
+            .iter()
+            .find(|(s, _)| at == g && *s == site)?;
+        let on = match on.as_ref()? {
+            Env::Closure(m) => *m,
+            on => graph.chain_level(g, on)?,
+        };
+        Some(on + n.checked_sub(1)?)
+    }
     {
         let mut sites: BTreeMap<u32, std::collections::BTreeSet<(u32, Option<u32>)>> =
             BTreeMap::new();
         for (g, e) in env {
             for (child, through) in &e.facts.closures {
                 if graph.creations(*child).is_none() {
-                    let level = graph.chain_level(*g, through).filter(|n| *n > 0);
+                    let level = level_on_chain(graph, *g, e, through).filter(|n| *n > 0);
                     sites.entry(*child).or_default().insert((*g, level));
                 }
             }
@@ -1496,7 +1539,7 @@ fn plan_env_levels(
         let raw: HashMap<u32, u32> = e.access_levels.iter().copied().collect();
         let shift = ctx.env_offset(*f);
         let mut levels = BTreeMap::new();
-        for (off, through, _, _) in &e.facts.accesses {
+        for (off, through, slot, _) in &e.facts.accesses {
             let Some(&raw_level) = raw.get(off) else {
                 count("access: the builder made none");
                 continue;
@@ -1519,7 +1562,7 @@ fn plan_env_levels(
             // as that level of it.
             let level = match (&found, through) {
                 (None, crate::ir::env_values::Env::Closure(_)) => None,
-                (None, _) => graph.chain_level(*f, through),
+                (None, _) => level_on_chain(graph, *f, e, through),
                 _ => None,
             };
             let on_chain = level.map(crate::ir::env_values::Env::Closure);
@@ -1603,6 +1646,7 @@ fn plan_env_levels(
                             if let Some(l) = level {
                                 levels.insert(*off, l);
                             }
+                            ctx.guessed.push((*f, *off, level.unwrap_or(old), *slot));
                             count("unresolved closure: chain broken, level model");
                         }
                     }
