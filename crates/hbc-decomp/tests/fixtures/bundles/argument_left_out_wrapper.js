@@ -22,7 +22,7 @@ __d(function (g, r, i, a, m, e, d) {
     return {
       best: best,
       noConflict: function () {
-        if (root.IPv6 === this) { root.IPv6 = _IPv6; }
+        if (root && root.IPv6 === this) { root.IPv6 = _IPv6; }
         return this;
       }
     };
