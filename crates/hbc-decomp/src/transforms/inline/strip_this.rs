@@ -222,9 +222,13 @@ fn put_private_names_back(stmts: &mut [Statement], is_method: &dyn Fn(&crate::ir
     let mut names = HashMap::new();
     let mut methods = HashMap::new();
     for (b, values) in defs.0 {
-        let [Some(value)] = values.as_slice() else {
+        // Loaded again in another arm, it is the same name.
+        let [Some(value), rest @ ..] = values.as_slice() else {
             continue;
         };
+        if rest.iter().any(|v| v.as_ref() != Some(value)) {
+            continue;
+        }
         // A slot's own store stays: other bodies read the slot.
         if matches!(&b, Binding::Variable(v) if v.slot.is_some()) {
             continue;
@@ -845,6 +849,22 @@ mod tests {
         put_private_names_back(&mut stmts, &|v| v.name == "closure_1_15");
         assert_eq!(stmts[1], assign("a", read(var("#retryer"))));
         assert_eq!(parts(&stmts[3]).0, var("closure_1_15"));
+
+        // Loaded in two arms, it is one name; given two, neither.
+        let arms = |second: &str| {
+            let mut stmts = vec![
+                Statement::If {
+                    condition: var("c"),
+                    then_body: vec![assign("tmp", var("#retryer"))],
+                    else_body: vec![assign("tmp", var(second))],
+                },
+                assign("a", read(var("tmp"))),
+            ];
+            put_private_names_back(&mut stmts, &|_| false);
+            stmts.pop()
+        };
+        assert_eq!(arms("#retryer"), Some(assign("a", read(var("#retryer")))));
+        assert_eq!(arms("#other"), Some(assign("a", read(var("tmp")))));
     }
 
     // `#updateTimers(self, a)`: a private method's closure, called with the
