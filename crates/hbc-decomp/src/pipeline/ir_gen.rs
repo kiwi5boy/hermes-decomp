@@ -345,7 +345,7 @@ fn statements_from_cfg(
         transforms::store_caught_registers(&mut tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests
         // the rest of the function under every inlined call; make it a guard clause.
-        transforms::flatten_call_guards(tree)
+        transforms::flatten_deep_throws(transforms::flatten_call_guards(tree))
     } else {
         // Flatten blocks without structure recovery
         let mut stmts = Vec::new();

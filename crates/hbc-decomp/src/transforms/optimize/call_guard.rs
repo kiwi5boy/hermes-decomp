@@ -26,6 +26,8 @@ use crate::ir::{
     Statement, UnaryOp, Value,
 };
 
+use crate::transforms::helper_census::nested_lists;
+
 const MESSAGE: &str = "Trying to call a non-function";
 
 pub fn flatten_call_guards(stmts: Vec<Statement>) -> Vec<Statement> {
@@ -66,6 +68,67 @@ pub fn flatten_call_guards(stmts: Vec<Statement>) -> Vec<Statement> {
                 then_body,
                 else_body,
             }),
+        }
+    }
+    out
+}
+
+// Past this many levels a function's throwing arms all become guard clauses.
+const DEEP: usize = 200;
+
+// A long table of inlined constructors nests as inlined calls do: a class of
+// Babel's checks `this instanceof C` or throws, and every entry of Discord's
+// stemmer tables (module 17450) put the rest of the function one level deeper,
+// 590 in all, more than hermesc takes. Only in a function nested past `DEEP`:
+// elsewhere the arms stay as the source most likely had them.
+pub fn flatten_deep_throws(stmts: Vec<Statement>) -> Vec<Statement> {
+    if !deeper_than(&stmts, DEEP) {
+        return stmts;
+    }
+    flatten_throws(stmts)
+}
+
+fn deeper_than(stmts: &[Statement], levels: usize) -> bool {
+    stmts.iter().any(|s| {
+        let bodies = nested_lists(s);
+        !bodies.is_empty()
+            && (levels == 0 || bodies.into_iter().any(|b| deeper_than(b, levels - 1)))
+    })
+}
+
+fn flatten_throws(stmts: Vec<Statement>) -> Vec<Statement> {
+    let only_throws = |body: &[Statement]| {
+        matches!(body.last(), Some(Statement::Throw(_)))
+            && body.iter().all(|s| nested_lists(s).is_empty())
+    };
+    let mut out = Vec::with_capacity(stmts.len());
+    for stmt in stmts {
+        match map_nested_bodies(stmt, flatten_throws) {
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } if !then_body.is_empty() && only_throws(&else_body) => {
+                out.push(Statement::If {
+                    condition: negate_typeof_test(condition),
+                    then_body: else_body,
+                    else_body: Vec::new(),
+                });
+                out.extend(then_body);
+            }
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } if !else_body.is_empty() && only_throws(&then_body) => {
+                out.push(Statement::If {
+                    condition,
+                    then_body,
+                    else_body: Vec::new(),
+                });
+                out.extend(else_body);
+            }
+            other => out.push(other),
         }
     }
     out
@@ -263,6 +326,26 @@ mod tests {
             assert!(else_body.is_empty());
         }
         assert!(matches!(out[2], Statement::Return(_)));
+    }
+
+    #[test]
+    fn only_a_deep_function_has_its_throwing_arms_flattened() {
+        let throw = || vec![Statement::Throw(Expression::Value(Value::This))];
+        let nest = |levels: usize| {
+            (0..levels).fold(vec![work(1)], |inner, _| {
+                vec![Statement::If {
+                    condition: Expression::Value(Value::This),
+                    then_body: inner,
+                    else_body: throw(),
+                }]
+            })
+        };
+        let shallow = nest(DEEP);
+        assert_eq!(flatten_deep_throws(shallow.clone()), shallow);
+        let flat = flatten_deep_throws(nest(DEEP + 1));
+        assert_eq!(flat.len(), DEEP + 2);
+        assert!(!deeper_than(&flat, 1));
+        assert!(matches!(flat.last(), Some(Statement::Return(_))));
     }
 
     #[test]

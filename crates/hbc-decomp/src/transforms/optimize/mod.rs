@@ -20,8 +20,8 @@ use ternary::detect_ternaries;
 // where a reused slot's dead stores are consecutive and named. Drops a store whose
 // value is never read before the next store, keeping a side-effecting call.
 pub use builtin_guard::fold_builtin_guards;
-pub use call_guard::flatten_call_guards;
 pub(crate) use call_guard::non_function_guard;
+pub use call_guard::{flatten_call_guards, flatten_deep_throws};
 pub use dead_bindings::{remove_dead_temp_bindings, remove_dead_temp_bindings_keeping};
 pub use switch_clobber::repair_switch_clobbers;
 
