@@ -322,11 +322,18 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   Steps (2026-12-27), scopes before declarations, since a declaration follows its variable:
   - **A4d-i — a scope the graph finds is kept (`711e39a`).** An access above a closure's own scope was
     resolved and then left to the level walk. Sample `above_a_closure`.
-  - **A4d-ii — functions that create each other:** the parent every way out of the circle agrees on
+  - **A4d-ii — functions that create each other (done, `c7e5c06`; sample `mutual_callbacks_above`):** the parent every way out of the circle agrees on
     (177). SELF_CREATING_SHARED_PLAN.md SC1 is the part of this that reads its own creation scope.
   - **A4d-iii — no guess:** a slot past the size of the scope the level walk names is not that scope's.
   - **A4d-iv — the late `let` carries its variable,** which also clears slots nothing ever stores (an
-    inlined call given fewer arguments: `undefined` is right there; 1677, 2366).
+    inlined call given fewer arguments: `undefined` is right there; 1677, 2366). Done in part: the slots
+    nothing stores (`c801da7`, sample `argument_left_out`), for the copies of a shared body too
+    (`8658240`, `18c388e`; samples `argument_left_out_block`, `_umd`, `_wrapper`). Left: a bare `let`
+    whose slot is stored elsewhere under another name.
+  - **Names found on the way (`197cb54`, `7d42b08`):** a factory's partner calls take the names given
+    earlier; a block's slot of the owner's name moves aside. Left: an outer function's slot holding
+    the name, where the reader keeps `closure_1_3` (CoachRX 233 module 4073). Renaming the owner's
+    slot in every body was tried and dropped: more names changed than rows were fixed.
   - **A4d-v — declarations from writes per identity,** and the passes above go.
 - **A4d2 — enforce I1/I2** (was K4.7). A closing pass; the identity check's counts go to zero and
   its ceiling becomes zero. With the allocator in place it is the invariant's proof, not a repair.

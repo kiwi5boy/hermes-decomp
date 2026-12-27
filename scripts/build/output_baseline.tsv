@@ -62,10 +62,10 @@
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	1	0	9	116
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	3	0	0	23	43
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	3	0	0	10	43
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	1	0	7	52
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	3	1	0	59	167
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	6	4	0	48	239
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	3	1	0	33	167
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	6	4	0	8	239
 # 2026-12-26: small Metro-style bundles, each the shape of a fault that only a large app had shown, so
 # every quick run checks it (tests/fixtures/bundles/<name>.js says which; hermesc -O -emit-binary -out).
 sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0	0	0	0
