@@ -11,4 +11,3 @@ v59	nested_destr	nested array destructuring on the legacy iterator protocol: the
 v60	nested_destr	same as v59
 v62	nested_destr	same as v59
 v71	nested_destr	same as v59
-v96	gen_finally_suspends	.return() runs no finally that yields: its copy is not read, so the function keeps its catch-and-rethrow

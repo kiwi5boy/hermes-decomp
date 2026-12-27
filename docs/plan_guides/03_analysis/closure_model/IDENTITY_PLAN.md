@@ -334,16 +334,21 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
   - **A4d-iv — the late `let` carries its variable,** which also clears slots nothing ever stores (an
     inlined call given fewer arguments: `undefined` is right there; 1677, 2366). Done in part: the slots
     nothing stores (`c801da7`, sample `argument_left_out`), for the copies of a shared body too
-    (`8658240`, `18c388e`; samples `argument_left_out_block`, `_umd`, `_wrapper`). Left: a bare `let`
-    whose slot is stored elsewhere under another name.
+    (`8658240`, `18c388e`; samples `argument_left_out_block`, `_umd`, `_wrapper`). The other half,
+    a bare `let` whose slot is stored under another name (done but for the case under v): a slot its
+    owner never says has one name in every body (`8fe46c9`, sample `set_by_one_read_by_another`), a name
+    freed after it was refused is asked for again (`7fe883f`), and a `let` made by name for an unset slot
+    carries the slot (`9c082ea`).
   - **Names found on the way (`197cb54`, `7d42b08`):** a factory's partner calls take the names given
-    earlier; a block's slot of the owner's name moves aside. Left: an outer function's slot holding
-    the name, where the reader keeps `closure_1_3` (CoachRX 233 module 4073). Renaming the owner's
-    slot in every body was tried and dropped: more names changed than rows were fixed.
+    earlier; a block's slot of the owner's name moves aside. Module 4073 of CoachRX 233,
+    where the reader kept `closure_1_3`, was a name refused for a slot that gave it up right after (iv).
     **Measured again (2026-12-27, build `b174f36`, 591 rows / 3,344 references on the five apps):** a
     bare `let` whose slot is stored elsewhere is 44 of the lates' 52 (207 before A4d): 23 stored by other
     functions, 18 in a block's scope, 3 by the owner under another name. Never stored: 8.
-  - **A4d-v — declarations from writes per identity,** and the passes above go.
+  - **A4d-v — declarations from writes per identity,** and the passes above go. First case: a store to an
+    enclosing scope's slot printed as a declaration of the storing function's own. A Promise executor
+    prints `let closure_52 = arg0`, and the `closure_52(undefined)` around it calls nothing (CoachRX 233
+    `tee`, F48280, slot 5 of the block F40507@661).
 - **A4d2 — enforce I1/I2** (was K4.7). A closing pass; the identity check's counts go to zero and
   its ceiling becomes zero. With the allocator in place it is the invariant's proof, not a repair.
 - **A4d3 — retire the spelling** (was K4.8). The placeholder parsers are no longer consulted where
