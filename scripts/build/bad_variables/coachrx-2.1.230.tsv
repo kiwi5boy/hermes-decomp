@@ -6,8 +6,6 @@
 1691	reg F21132:9	1	tmp (undeclared)
 4295	reg F46851:10018	1	__REACT_DEVTOOLS_GLOBAL_HOOK__ (undeclared)
 4339	name _WORKLET	2	_WORKLET (undeclared)
-4358	slot F47724:10	6	timeout (local<-slot)
-4358	slot F47724:12	5	timeout (local<-slot)
 436	reg F5900:10028	2	VirtualViewRenderState (undeclared)
 511	name WorkletsError	2	WorkletsError (undeclared)
 542	name ReanimatedError	2	ReanimatedError (undeclared)
