@@ -758,14 +758,17 @@ pub fn build_closure_context_from_file(
     }
     t.end();
     let t = crate::pipeline::timing::start("W1/ analyze functions");
-    for item in results.into_iter().flatten() {
-        if let Some(name) = item.name {
+    results.par_iter_mut().flatten().for_each(|item| {
+        crate::ir::shift_env_levels(&mut item.statements, ctx.env_offset(item.id));
+    });
+    // In order: what one function says of another is there for the next.
+    for item in results.iter_mut().flatten() {
+        if let Some(name) = item.name.take() {
             ctx.add_function_name(item.id, name);
         }
-        let mut statements = item.statements;
-        crate::ir::shift_env_levels(&mut statements, ctx.env_offset(item.id));
-        ctx.analyze_function(item.id, &statements);
+        ctx.analyze_function(item.id, &item.statements);
     }
+    results.into_par_iter().for_each(drop);
     t.end();
     let t = crate::pipeline::timing::start("W1/ verify and record");
     ctx.break_parent_cycles();

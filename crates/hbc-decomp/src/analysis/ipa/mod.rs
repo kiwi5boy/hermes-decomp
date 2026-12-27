@@ -62,20 +62,50 @@ pub fn run_ipa(
     let mut builtins = traversal::BuiltinUse::default();
 
     // Pass 1: Collect initial structural names and links
-    let mut collect_ctx = traversal::CollectContext {
-        graph: &mut analysis.graph,
-        call_sites: &mut call_sites,
-        self_param_names: &mut self_param_names,
-        param_links: &mut analysis.param_links,
-        metro_registry,
-        func_name_index,
-        builtins: &mut builtins,
-    };
-    for (&func_id, stmts) in functions {
-        traversal::collect_info(func_id, stmts, &mut collect_ctx);
+    // Each function writes a record of its own, joined in the functions' order:
+    // the walk only ever adds to it.
+    #[derive(Default)]
+    struct Part {
+        graph: CallGraph,
+        call_sites: BTreeMap<u32, Vec<HintSite>>,
+        self_param_names: BTreeMap<u32, Vec<HintSite>>,
+        param_links: Vec<structs::ParamLink>,
+        builtins: traversal::BuiltinUse,
     }
-    // Explicitly end borrow of `analysis` fields through `collect_ctx`
-    let _ = collect_ctx;
+    let parts: Vec<Part> = {
+        use rayon::prelude::*;
+        functions
+            .par_iter()
+            .map(|(&func_id, stmts)| {
+                let mut part = Part::default();
+                let mut collect_ctx = traversal::CollectContext {
+                    graph: &mut part.graph,
+                    call_sites: &mut part.call_sites,
+                    self_param_names: &mut part.self_param_names,
+                    param_links: &mut part.param_links,
+                    metro_registry,
+                    func_name_index,
+                    builtins: &mut part.builtins,
+                };
+                traversal::collect_info(func_id, stmts, &mut collect_ctx);
+                part
+            })
+            .collect()
+    };
+    for part in parts {
+        analysis.graph.append(part.graph);
+        for (f, sites) in part.call_sites {
+            call_sites.entry(f).or_default().extend(sites);
+        }
+        for (f, sites) in part.self_param_names {
+            self_param_names.entry(f).or_default().extend(sites);
+        }
+        analysis.param_links.extend(part.param_links);
+        for (at, names) in part.builtins.params {
+            builtins.params.entry(at).or_default().extend(names);
+        }
+        builtins.globals.extend(part.builtins.globals);
+    }
 
     // Type-only fallbacks (str/num/obj/...): voting rejects these as generic, but
     // a typed name still reads better than `argN`, so apply them last for params
@@ -83,8 +113,21 @@ pub fn run_ipa(
     let mut type_fallback: BTreeMap<u32, BTreeMap<usize, String>> = BTreeMap::new();
 
     // Pass 1b: Infer parameter names from body usage patterns
-    for (&func_id, stmts) in functions {
-        for (idx, hint) in body_hints::infer_param_names_from_body(stmts) {
+    let hints: Vec<_> = {
+        use rayon::prelude::*;
+        functions
+            .par_iter()
+            .map(|(&func_id, stmts)| {
+                (
+                    func_id,
+                    body_hints::infer_param_names_from_body(stmts),
+                    error_string_hints::hints_from_error_strings(stmts),
+                )
+            })
+            .collect()
+    };
+    for (func_id, body_hints, err_hints) in hints {
+        for (idx, hint) in body_hints {
             let idx = idx as usize;
             if idx > MAX_PARAM_SLOTS {
                 continue;
@@ -101,7 +144,6 @@ pub fn run_ipa(
             self_param_names.entry(func_id).or_default().push(site);
         }
         // Pass 1c: Error-string hints (`throw new Error("… email …")` + param)
-        let err_hints = error_string_hints::hints_from_error_strings(stmts);
         if !err_hints.is_empty() {
             let max_idx = err_hints.keys().copied().max().unwrap_or(0) as usize;
             if max_idx < MAX_PARAM_SLOTS {
