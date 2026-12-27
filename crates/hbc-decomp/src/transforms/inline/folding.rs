@@ -58,6 +58,14 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                         if properties[at..].iter().any(|p| p.key.computed().is_some()) {
                             break;
                         }
+                        // The overwritten value ran, and the new one runs after
+                        // the values that follow it.
+                        if properties[at].value.has_side_effects()
+                            || (value.has_side_effects()
+                                && properties[at..].iter().any(|p| p.value.has_side_effects()))
+                        {
+                            break;
+                        }
                         properties[at].value = value.clone();
                     } else {
                         properties.push(ObjectProperty {

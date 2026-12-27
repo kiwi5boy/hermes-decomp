@@ -22,6 +22,9 @@ use std::collections::{BTreeMap, HashMap};
 // `_interopRequireWildcard` builds `n = {}`, copies the module's keys onto it
 // in a `forEach`, then sets `n.default`: folded, `default` came first in
 // `Object.keys(n)`.
+//
+// Nor may anything in between read that property: `walk = obj.walk; obj.walk =
+// null` folded made `walk` null. And a value with an effect is not overwritten.
 pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     // An object literal in progress: the index in `out` of the statement that
     // holds it, and the step that wrote it. What ran since is read off `seen`.
@@ -38,6 +41,10 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         read: HashMap<String, usize>,
         effect: usize,
         function: usize,
+        // The last step that read each property, of any object, and the last
+        // that read one by a computed key or copied an object's properties.
+        property: HashMap<String, usize>,
+        any_property: usize,
     }
     let mut objects: BTreeMap<String, Open> = BTreeMap::new();
     let mut seen = Seen::default();
@@ -52,12 +59,25 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                     let since = o.step;
                     let reads = variables_read(value);
                     let effects = seen.effect > since;
-                    let escaped = seen.function > since
-                        || seen.read.get(&obj_name).is_some_and(|&s| s > since);
+                    let read = seen.read.get(&obj_name).is_some_and(|&s| s > since);
+                    let escaped = seen.function > since || read;
+                    let property_read = read
+                        && (seen.any_property > since
+                            || property_name(&key)
+                                .and_then(|k| seen.property.get(k))
+                                .is_some_and(|&s| s > since));
+                    let overwrites_effect = matches!(
+                        binding_value_mut(&mut out[o.at]),
+                        Some(Expression::Object { properties }) if properties
+                            .iter()
+                            .any(|p| prop_key_eq(&p.key, &key) && p.value.has_side_effects())
+                    ) && !matches!(value, Expression::Call { callee, .. } if super::is_jsx_call(callee));
                     let blocked = reads
                         .iter()
                         .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
-                        || (effects && (value.has_side_effects() || escaped));
+                        || (effects && (value.has_side_effects() || escaped))
+                        || property_read
+                        || overwrites_effect;
                     if blocked {
                         objects.remove(&obj_name);
                     } else if let Some(Expression::Object { properties }) =
@@ -114,12 +134,18 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             if crate::ir::stmt_has_side_effects(&stmt) {
                 seen.effect = step;
             }
-            let (reads, makes_function) = statement_reads(&stmt);
-            if makes_function {
+            let reads = statement_reads(&stmt);
+            if reads.function {
                 seen.function = step;
             }
-            for r in reads {
+            for r in reads.variables {
                 seen.read.insert(r, step);
+            }
+            for p in reads.properties {
+                seen.property.insert(p, step);
+            }
+            if reads.any_property {
+                seen.any_property = step;
             }
         }
         let open = |at: usize| Open { at, step };
@@ -152,25 +178,46 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     out
 }
 
-// The variables a statement reads anywhere in it, and whether it creates a
-// function.
-fn statement_reads(s: &Statement) -> (std::collections::HashSet<String>, bool) {
-    struct R(std::collections::HashSet<String>, bool);
-    impl<'a> crate::ir::Visitor<'a> for R {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            match e {
-                Expression::Value(Value::Binding(Binding::Variable(v))) => {
-                    self.0.insert(v.name.clone());
-                }
-                Expression::Function { .. } => self.1 = true,
-                _ => {}
+// What a statement reads anywhere in it, and whether it creates a function.
+#[derive(Default)]
+struct Reads {
+    variables: std::collections::HashSet<String>,
+    properties: std::collections::HashSet<String>,
+    any_property: bool,
+    function: bool,
+}
+
+impl<'a> crate::ir::Visitor<'a> for Reads {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        match e {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                self.variables.insert(v.name.clone());
             }
-            self.walk_expression(e);
+            Expression::Member { property, .. } => match property_name(property) {
+                Some(name) => {
+                    self.properties.insert(name.to_string());
+                }
+                None => self.any_property = true,
+            },
+            Expression::Spread(_) => self.any_property = true,
+            Expression::Function { .. } => self.function = true,
+            _ => {}
         }
+        self.walk_expression(e);
     }
-    let mut r = R(Default::default(), false);
+}
+
+fn statement_reads(s: &Statement) -> Reads {
+    let mut r = Reads::default();
     crate::ir::Visitor::visit_statement(&mut r, s);
-    (r.0, r.1)
+    r
+}
+
+fn property_name(key: &PropertyKey) -> Option<&str> {
+    match key {
+        PropertyKey::Ident(name) | PropertyKey::String(name) => Some(name),
+        _ => None,
+    }
 }
 
 fn variables_read(e: &Expression) -> std::collections::HashSet<String> {
