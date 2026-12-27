@@ -53,7 +53,9 @@ pub fn hoist_repeated_closures_checked(
     let mut refused_by_stamp = 0usize;
     let mut sites: BTreeMap<u32, Vec<Site>> = BTreeMap::new();
     let mut shapes: BTreeMap<u32, Shape> = BTreeMap::new();
+    let mut own_objects: BTreeSet<u32> = BTreeSet::new();
     for (&holder, stmts) in all_ir.iter() {
+        given_properties(stmts, &mut own_objects);
         let mut c = Collect {
             holder,
             sites: &mut sites,
@@ -200,6 +202,13 @@ pub fn hoist_repeated_closures_checked(
         // function, each of whose creators renders its own copy.
         if stay_at_sites.contains(&fid) && !cyclic {
             log::trace!(target: "slots", "W16g leaves F{fid}: stays at its sites");
+            continue;
+        }
+        // Each creation is an object of its own, which the holder sets
+        // properties on (d3's `function scale(x) { … }; scale.domain = …`):
+        // declared once, every call would fill the same one.
+        if own_objects.contains(&fid) && !cyclic {
+            log::trace!(target: "slots", "W16g leaves F{fid}: its creations get properties");
             continue;
         }
         // The declaration goes outside the function itself and outside its
@@ -870,6 +879,66 @@ impl<'b> Visitor<'b> for Bound<'_> {
         // A function id is fine to see again; its body is separate IR.
         self.walk_expression(e);
     }
+}
+
+// The functions `stmts` create into a variable whose properties they then set
+// (`f.a = 1`, `f.prototype.b = …`).
+fn given_properties(stmts: &[Statement], out: &mut BTreeSet<u32>) {
+    use crate::ir::{AssignTarget, Var};
+    #[derive(Default)]
+    struct V {
+        made: Vec<(Var, u32)>,
+        filled: Vec<Var>,
+    }
+    impl V {
+        fn bind(&mut self, v: &Var, value: &Expression) {
+            if let Expression::Function { id, .. } = value {
+                self.made.push((v.clone(), id.0));
+            }
+        }
+    }
+    impl<'b> Visitor<'b> for V {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            match s {
+                Statement::Let { name, value, .. } => self.bind(name, value),
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } => self.bind(v, value),
+                Statement::Assign {
+                    target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+                    ..
+                } => {
+                    let mut root = object;
+                    while let Expression::Member { object, .. } = root {
+                        root = object;
+                    }
+                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = root {
+                        self.filled.push(v.clone());
+                    }
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut v = V::default();
+    for s in stmts {
+        v.visit_statement(s);
+    }
+    if v.filled.is_empty() {
+        return;
+    }
+    out.extend(
+        v.made
+            .iter()
+            .filter(|(m, _)| {
+                v.filled
+                    .iter()
+                    .any(|f| f.name == m.name && f.slot == m.slot)
+            })
+            .map(|(_, id)| *id),
+    );
 }
 
 struct Collect<'a> {
