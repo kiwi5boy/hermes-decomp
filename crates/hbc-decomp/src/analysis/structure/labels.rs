@@ -331,11 +331,15 @@ fn stores_captured(stmts: &[Statement]) -> bool {
 
 // Reads the function again with the lost endings labelled, until nothing is lost
 // or labelling more does not help. None where no reading loses less than the first.
+// `met` gets every way a labelled reading lost: labelling one ending can leave its
+// merge as the next, which only a loop header of its own gives a place
+// (`headers_apart`).
 pub(super) fn print_the_rest(
     cfg: &CFG,
     loops: &[LoopInfo],
     first: &Reading,
     attempt: impl Fn(BTreeMap<BlockId, Vec<BlockId>>) -> Reading,
+    met: &mut Vec<LostWay>,
 ) -> Option<Reading> {
     let order = Order::new(cfg);
     let mut endings: BTreeSet<BlockId> = BTreeSet::new();
@@ -362,6 +366,13 @@ pub(super) fn print_the_rest(
         let read = attempt(label_at);
         ways = read.lost.clone();
         copies = read.copies.clone();
+        met.extend(ways.iter().cloned());
+        log::trace!(
+            target: "structure_label",
+            "{}: labelled {endings:?}: lost {:?}, copied {copies:?}",
+            super::traced_function(),
+            ways.iter().map(|w| (w.block, &w.why)).collect::<Vec<_>>()
+        );
         if read.cost() < best.as_ref().unwrap_or(first).cost() {
             best = Some(read);
         }
