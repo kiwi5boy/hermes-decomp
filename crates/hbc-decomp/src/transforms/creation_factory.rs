@@ -456,6 +456,8 @@ struct Plan {
     // owner its references are stamped with.
     read_owner: u32,
     slots: Vec<u32>,
+    // The functions made in it, which may read them too.
+    inner: BTreeSet<u32>,
     // Each site: holder, env, the variables holding the block's slots there
     // (none for a slot nothing fills: `undefined`).
     sites: Vec<(u32, Option<u32>, Vec<Option<Var>>)>,
@@ -615,10 +617,11 @@ fn plan_for(
         slots.insert(s.slot);
     }
     let read_owner = read_owner.ok_or("reads no captured slot")?;
-    let slots: Vec<u32> = slots.into_iter().collect();
-    // The functions it creates must not read that scope: they would need the
-    // factory's parameters too.
-    for c in created(body) {
+    // The functions made in it alone read the factory's parameters as it does
+    // (gesture-handler's `(item) => items.push(item)`).
+    let mut inner = BTreeSet::new();
+    let mut work: Vec<u32> = made.iter().copied().collect();
+    while let Some(c) = work.pop() {
         // A shared function it creates gets a copy for each creation scope
         // at codegen, its own block's here (`shared_bodies`).
         if c == f
@@ -629,15 +632,26 @@ fn plan_for(
         {
             continue;
         }
-        if let Some(b) = all_ir.get(&c) {
-            if vars(b)
-                .iter()
-                .any(|(v, _)| v.slot.is_some_and(|s| s.owner == read_owner))
-            {
-                return Err("a function it creates reads the scope");
-            }
+        let Some(b) = all_ir.get(&c) else { continue };
+        if inner.contains(&c) {
+            continue;
         }
+        for (v, written) in vars(b) {
+            let Some(s) = v.slot.filter(|s| s.owner == read_owner) else {
+                continue;
+            };
+            if ctx.shared_creations.contains_key(&c) {
+                return Err("a shared function it creates reads the scope");
+            }
+            if written {
+                return Err("a function it creates writes the scope");
+            }
+            slots.insert(s.slot);
+        }
+        inner.insert(c);
+        work.extend(created(b));
     }
+    let slots: Vec<u32> = slots.into_iter().collect();
     let mut out = Vec::new();
     // The holders' creation sites, by path, in the order `sites` finds them.
     let mut site_paths: BTreeMap<u32, std::vec::IntoIter<Path>> = BTreeMap::new();
@@ -671,7 +685,7 @@ fn plan_for(
             });
             if w.is_empty() && ctx.unfilled.contains(&(f, ctx.scope_ref(scope), k)) {
                 let named = lookup.users.get(&slot);
-                if named.is_some_and(|u| u.iter().any(|&h| h != f)) {
+                if named.is_some_and(|u| u.iter().any(|h| *h != f && !inner.contains(h))) {
                     return Err("a slot nothing fills is named by something else");
                 }
                 held.push(None);
@@ -693,7 +707,7 @@ fn plan_for(
                 let elsewhere = lookup
                     .users
                     .get(&slot)
-                    .is_some_and(|u| u.iter().any(|&h| h != g && h != f));
+                    .is_some_and(|u| u.iter().any(|h| *h != g && *h != f && !inner.contains(h)));
                 let after = paths(holder, &|s| {
                     vars(std::slice::from_ref(s))
                         .iter()
@@ -724,6 +738,7 @@ fn plan_for(
     Ok(Plan {
         read_owner,
         slots,
+        inner,
         sites: out,
         name,
     })
@@ -933,20 +948,23 @@ pub fn make_creation_factories(
             census.outcome.insert(f, "no site outside its family");
             continue;
         }
-        let mut used: BTreeSet<String> = all_ir[&f]
-            .iter()
+        let mut used: BTreeSet<String> = std::iter::once(&f)
+            .chain(&plan.inner)
+            .flat_map(|g| &all_ir[g])
             .flat_map(|s| vars(std::slice::from_ref(s)))
             .filter(|(v, _)| v.slot.is_none_or(|s| s.owner != plan.read_owner))
             .map(|(v, _)| v.name)
             .collect();
         used.insert(fac_name.clone());
         // Its parameters, as the renderer will name them.
-        let declared = param_names.get(&f).cloned().unwrap_or_default();
-        for i in 0..declared.len().max(8) {
-            match declared.get(i).cloned().flatten() {
-                Some(n) => used.insert(n),
-                None => used.insert(format!("arg{i}")),
-            };
+        for g in std::iter::once(&f).chain(&plan.inner) {
+            let declared = param_names.get(g).cloned().unwrap_or_default();
+            for i in 0..declared.len().max(8) {
+                match declared.get(i).cloned().flatten() {
+                    Some(n) => used.insert(n),
+                    None => used.insert(format!("arg{i}")),
+                };
+            }
         }
         let own_name = |k: u32| {
             vars(&all_ir[&f])
@@ -1056,13 +1074,16 @@ pub fn make_creation_factories(
             }
         }
         lap(1, &mut at);
-        if let Some(stmts) = all_ir.get_mut(&f) {
-            let mut r = ReadParams {
-                owner: plan.read_owner,
-                params: &params,
-                fac,
-            };
-            r.visit_statement_list(stmts);
+        for g in std::iter::once(&f).chain(&plan.inner) {
+            renamer.changed(*g);
+            if let Some(stmts) = all_ir.get_mut(g) {
+                let mut r = ReadParams {
+                    owner: plan.read_owner,
+                    params: &params,
+                    fac,
+                };
+                r.visit_statement_list(stmts);
+            }
         }
         lap(2, &mut at);
         // The tree: the factory sits where the function did; the function
