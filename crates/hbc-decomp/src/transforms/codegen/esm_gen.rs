@@ -598,6 +598,7 @@ impl Codegen {
         // instead of quietly making a global. The module is the only scope that
         // sees every rendered body, so the binding is declared here.
         let mut dangling = undeclared_assignments(&imports, &body_stmts, &exports);
+        let written = dangling.clone();
         // So is every slot the module owns: closures read and write it by name,
         // and a function elsewhere in the module declaring the same name for
         // itself hides it from the scan above, which takes a binding anywhere
@@ -625,6 +626,20 @@ impl Codegen {
             dangling.sort();
             dangling.dedup();
         }
+        // What the module gets from Metro and still reads has a value: the loaders
+        // are on the global as `require` is, and the dependencies are known.
+        let mut from_metro = Vec::new();
+        dangling.retain(|name| {
+            let value = match name.as_str() {
+                _ if written.contains(name) => None,
+                "importDefault" | "importAll" => Some(format!("globalThis.__r.{name}")),
+                "dependencyMap" => self.dependency_list.clone(),
+                _ => None,
+            };
+            from_metro.extend(value.as_ref().map(|v| format!("const {name} = {v};")));
+            value.is_none()
+        });
+        extra_consts.splice(0..0, from_metro);
         if !dangling.is_empty() {
             extra_consts.push(format!("let {};", dangling.join(", ")));
         }

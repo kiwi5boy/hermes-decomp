@@ -524,6 +524,7 @@ mod tests {
                     function_id: func,
                     name: None,
                     dependencies: vec![],
+                    dependency_slots: None,
                     exports: Default::default(),
                     roles: Default::default(),
                     name_from_default_export: false,

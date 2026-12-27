@@ -249,6 +249,10 @@ pub struct MetroModule {
     pub name: Option<String>,
     // Dependencies (module IDs this module requires)
     pub dependencies: Vec<u32>,
+    // The array those came from, `None` for a `null` entry (an optional package
+    // that is not installed); `None` when it could not be read whole.
+    #[serde(default)]
+    pub dependency_slots: Option<Vec<Option<u32>>>,
     // Exported functions (property name -> function ID)
     pub exports: HashMap<String, u32>,
     // Factory parameter roles (inferred from parameter count)

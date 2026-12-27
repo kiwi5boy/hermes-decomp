@@ -301,6 +301,7 @@ pub struct Codegen {
     // (closure model K4.4b). Each one the module's top level does not bind is
     // declared there, whatever the rendered bodies declare for themselves.
     pub(super) module_slot_names: std::collections::BTreeSet<String>,
+    pub(super) dependency_list: Option<String>,
     // Globals that a declaration of the module, or the one being printed, hides:
     // these print as `globalThis.fetch`. `export const setTimeout = (f) =>
     // setTimeout(f)` would call itself.
@@ -327,6 +328,7 @@ impl Codegen {
             unnamed_functions: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
+            dependency_list: None,
             hidden_globals: Arc::default(),
             class_statics: None,
             super_home: None,
@@ -385,6 +387,12 @@ impl Codegen {
     // Whether `globalThis.name` can print as `name`.
     pub(super) fn is_plain_global(&self, name: &str) -> bool {
         crate::ir::expr::display::is_builtin_global(name) && !self.hidden_globals.contains(name)
+    }
+
+    // The module's dependency array as printed, when all of it is known.
+    pub fn with_dependency_list(mut self, list: Option<String>) -> Self {
+        self.dependency_list = list;
+        self
     }
 
     // The names the module factory's own slots carry (`module_slot_names`).

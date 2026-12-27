@@ -46,7 +46,7 @@ use super::DecompileOptionsV2;
 // `ClosureContext.closure_reached`. 24: `ClosureContext.private_methods`.
 // 25: `ClosureContext.shared_uppers`, `made_under_shared`, `module_factories`.
 // 26: twelve bits of level in a slot key; `ClosureContext.scope_sizes`.
-pub const CACHE_VERSION: u32 = 26;
+pub const CACHE_VERSION: u32 = 27;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.
@@ -442,6 +442,7 @@ mod tests {
                 function_id: 42,
                 name: Some("login".into()),
                 dependencies: vec![1, 2],
+                dependency_slots: None,
                 exports: std::collections::HashMap::from([("default".to_string(), 42)]),
                 roles: FactoryRoles::from_param_count(7),
                 name_from_default_export: false,

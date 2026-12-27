@@ -424,6 +424,7 @@ mod tests {
                 function_id: 11977,
                 name: None,
                 dependencies: vec![],
+                dependency_slots: None,
                 exports: [("default".to_string(), 63042)].into_iter().collect(),
                 roles: Default::default(),
                 name_from_default_export: false,

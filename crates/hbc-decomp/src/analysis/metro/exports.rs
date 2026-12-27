@@ -349,6 +349,7 @@ mod tests {
             function_id: 100,
             name: None,
             dependencies: vec![],
+            dependency_slots: None,
             exports: HashMap::new(),
             roles: crate::analysis::metro::registry::FactoryRoles::standard(),
             name_from_default_export: false,

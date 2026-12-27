@@ -447,7 +447,15 @@ impl PipelineContext {
             if let Some(names) = self.hidden_globals_of(function_id) {
                 codegen = codegen.with_hidden_globals(names);
             }
+            let dependency_list = module.dependency_slots.as_ref().map(|slots| {
+                let ids: Vec<String> = slots
+                    .iter()
+                    .map(|d| d.map_or("null".into(), |d| self.registry.display_id(d).to_string()))
+                    .collect();
+                format!("[{}]", ids.join(", "))
+            });
             codegen = codegen
+                .with_dependency_list(dependency_list)
                 .with_esm_mode(dep_names)
                 .with_esm_module_meta(dep_ids)
                 .with_module_slot_names(self.slot_names_of(function_id).into_iter().collect());

@@ -739,3 +739,35 @@ fn a_loop_over_a_modules_keys_is_no_export_star() {
     assert!(!out.contains("export *"), "{out}");
     assert!(out.contains("forEach"), "{out}");
 }
+
+#[test]
+fn what_a_module_still_reads_from_metro_has_a_value() {
+    let read = |n: &str| Expression::call(var("use"), vec![var(n)]);
+    let render = |stmts: Vec<Statement>, list: Option<&str>| {
+        Codegen::new(CodegenOptions::new())
+            .with_esm_mode(BTreeMap::new())
+            .with_dependency_list(list.map(str::to_string))
+            .with_module_slot_names(
+                ["dependencyMap", "importDefault"]
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect(),
+            )
+            .generate_esm_module(&stmts, 1, None)
+    };
+    let reads = || {
+        vec![
+            Statement::Expr(read("dependencyMap")),
+            Statement::Expr(read("importDefault")),
+        ]
+    };
+    let text = render(reads(), Some("[4, null]"));
+    assert!(text.contains("const dependencyMap = [4, null];"), "{text}");
+    assert!(
+        text.contains("const importDefault = globalThis.__r.importDefault;"),
+        "{text}"
+    );
+    // A list that could not be read stays unset rather than wrong.
+    let text = render(reads(), None);
+    assert!(text.contains("let dependencyMap;"), "{text}");
+}

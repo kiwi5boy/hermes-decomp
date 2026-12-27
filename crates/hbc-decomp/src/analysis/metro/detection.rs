@@ -13,7 +13,7 @@ impl MetroDetector {
         param_counts: &HashMap<u32, u32>,
     ) {
         let mut reg_functions: HashMap<String, u32> = HashMap::new();
-        let mut reg_arrays: HashMap<String, Vec<u64>> = HashMap::new();
+        let mut reg_arrays: HashMap<String, DepList> = HashMap::new();
         let mut reg_integers: HashMap<String, u64> = HashMap::new();
 
         for stmt in statements {
@@ -31,7 +31,7 @@ impl MetroDetector {
     fn analyze_stmt(
         stmt: &Statement,
         reg_functions: &mut HashMap<String, u32>,
-        reg_arrays: &mut HashMap<String, Vec<u64>>,
+        reg_arrays: &mut HashMap<String, DepList>,
         reg_integers: &mut HashMap<String, u64>,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
@@ -48,7 +48,7 @@ impl MetroDetector {
                     if let Expression::Function { id, .. } = value {
                         reg_functions.insert(name.clone(), id.0);
                     }
-                    if let Some(deps) = extract_array_of_integers(value, Some(reg_integers)) {
+                    if let Some(deps) = extract_dep_list(value, Some(reg_integers)) {
                         reg_arrays.insert(name.clone(), deps);
                     }
                     if let Some(n) = extract_integer(value) {
@@ -144,7 +144,7 @@ impl MetroDetector {
     fn check_for_d_call(
         expr: &Expression,
         reg_functions: &HashMap<String, u32>,
-        reg_arrays: &HashMap<String, Vec<u64>>,
+        reg_arrays: &HashMap<String, DepList>,
         reg_integers: &HashMap<String, u64>,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
@@ -185,7 +185,7 @@ impl MetroDetector {
                 // Get dependencies - either directly or via register/variable lookup
                 let dependencies = match arguments.get(3) {
                     Some(deps @ Expression::Array { .. }) => {
-                        extract_array_of_integers(deps, Some(reg_integers)).unwrap_or_default()
+                        extract_dep_list(deps, Some(reg_integers)).unwrap_or_default()
                     }
                     Some(Expression::Value(Value::Binding(Binding::Register(r)))) => reg_arrays
                         .get(&format!("r{r}"))
@@ -194,13 +194,30 @@ impl MetroDetector {
                     Some(Expression::Value(Value::Binding(Binding::Variable(n)))) => {
                         reg_arrays.get(n.as_str()).cloned().unwrap_or_default()
                     }
-                    _ => Vec::new(),
+                    _ => DepList::default(),
                 };
 
                 // Register the module if we have function and module IDs
                 if let (Some(func_id), Some(mod_id)) = (function_id, module_id) {
                     let mod_id = registry.intern_module_id(mod_id);
+                    let dependency_slots = dependencies.slots.map(|slots| {
+                        slots
+                            .into_iter()
+                            .map(|d| d.map(|d| registry.intern_module_id(d)))
+                            .collect::<Vec<_>>()
+                    });
+                    if let Some(slots) = &dependency_slots {
+                        let hole = slots.iter().position(Option::is_none);
+                        if let Some(at) = hole {
+                            log::debug!(
+                                target: "depmap",
+                                "module {mod_id}: null at {at}, {} entries after it",
+                                slots[at..].iter().flatten().count()
+                            );
+                        }
+                    }
                     let dependencies = dependencies
+                        .ids
                         .into_iter()
                         .map(|d| registry.intern_module_id(d))
                         .collect();
@@ -216,6 +233,7 @@ impl MetroDetector {
                         function_id: func_id,
                         name: inferred_name,
                         dependencies,
+                        dependency_slots,
                         exports: HashMap::new(),
                         // The factory's declared parameter count (this-excluded)
                         // determines the Metro convention (classic 4-param vs
@@ -256,44 +274,54 @@ fn extract_integer(expr: &Expression) -> Option<u64> {
     }
 }
 
-fn extract_array_of_integers(
+// A module's dependency array as the bundle gives it.
+#[derive(Clone, Default)]
+struct DepList {
+    ids: Vec<u64>,
+    // Every entry, `None` for the `null` Metro leaves where an optional package
+    // is not installed. `None` as a whole when an entry could not be read.
+    slots: Option<Vec<Option<u64>>>,
+}
+
+fn extract_dep_list(
     expr: &Expression,
     reg_integers: Option<&HashMap<String, u64>>,
-) -> Option<Vec<u64>> {
-    if let Expression::Array { elements } = expr {
-        let values: Vec<u64> = elements
-            .iter()
-            .flatten()
-            .filter_map(|e| {
-                if let Some(n) = extract_integer(e) {
-                    return Some(n);
+) -> Option<DepList> {
+    let Expression::Array { elements } = expr else {
+        return None;
+    };
+    let mut list = DepList {
+        ids: Vec::new(),
+        slots: Some(Vec::with_capacity(elements.len())),
+    };
+    for e in elements {
+        let id = e.as_ref().and_then(|e| {
+            extract_integer(e).or_else(|| match e {
+                Expression::Value(Value::Binding(Binding::Register(r))) => {
+                    reg_integers?.get(&format!("r{r}")).copied()
                 }
-                // Try resolving register/variable
-                if let Some(map) = reg_integers {
-                    match e {
-                        Expression::Value(Value::Binding(Binding::Register(r))) => {
-                            let key = format!("r{r}");
-                            let val = map.get(&key).copied();
-                            val
-                        }
-                        Expression::Value(Value::Binding(Binding::Variable(n))) => {
-                            map.get(n.as_str()).copied()
-                        }
-                        _ => None,
-                    }
-                } else {
-                    None
+                Expression::Value(Value::Binding(Binding::Variable(n))) => {
+                    reg_integers?.get(n.as_str()).copied()
                 }
+                _ => None,
             })
-            .collect();
-        // Return explicit empty vector if array is empty but valid (though Metro Usually has deps)
-        // But the original logic returned None if parsed values were empty.
-        // If the array had elements but we failed to parse them, we get empty.
-        // If array was empty [] -> we get empty.
-        // Metro deps [] is valid.
-        return Some(values);
+        });
+        let null = matches!(
+            e,
+            Some(Expression::Value(Value::Constant(
+                crate::ir::Constant::Null
+            )))
+        );
+        list.ids.extend(id);
+        if id.is_some() || null {
+            if let Some(slots) = &mut list.slots {
+                slots.push(id);
+            }
+        } else {
+            list.slots = None;
+        }
     }
-    None
+    Some(list)
 }
 
 pub(crate) fn is_meaningful_name(name: &str) -> bool {
@@ -397,5 +425,19 @@ mod tests {
         let module = &registry.modules[&registry.function_to_module[&11]];
         assert_eq!(registry.display_id(module.module_id), 8);
         assert!(module.dependencies.is_empty());
+    }
+
+    #[test]
+    fn a_dependency_that_is_not_installed_keeps_its_place() {
+        let int = |n| Some(Expression::Value(Value::Constant(Constant::Integer(n))));
+        let null = Some(Expression::Value(Value::Constant(Constant::Null)));
+        let list = |elements| extract_dep_list(&Expression::Array { elements }, None).unwrap();
+        let got = list(vec![int(4), null.clone(), int(9)]);
+        assert_eq!(got.ids, vec![4, 9]);
+        assert_eq!(got.slots, Some(vec![Some(4), None, Some(9)]));
+        let text = Some(Expression::Value(Value::Constant(Constant::String(
+            "a".into(),
+        ))));
+        assert_eq!(list(vec![int(4), text]).slots, None);
     }
 }
