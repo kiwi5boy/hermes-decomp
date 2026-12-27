@@ -1176,9 +1176,11 @@ impl PipelineContext {
         // src[Symbol.iterator](); ...advances/binds...; iter.return()` block.
         tt.end();
         let tt = crate::pipeline::timing::start("W16b/ W16d destructuring, short circuits");
-        let fids: Vec<u32> = all_ir.keys().copied().collect();
-        for fid in &fids {
-            if let Some(body) = all_ir.remove(fid) {
+        {
+            use rayon::prelude::*;
+            let mut bodies: Vec<&mut Vec<Statement>> = all_ir.values_mut().collect();
+            bodies.par_iter_mut().for_each(|stmts| {
+                let body = std::mem::take(*stmts);
                 // Two lowerings reach here. Hermes emits the flat iterator protocol
                 // for source that still had `[a, b] = src`, while Babel had already
                 // rewritten its own inputs into a runtime helper call. A bundle
@@ -1189,8 +1191,8 @@ impl PipelineContext {
                 // is still spelled in registers. Naming and the later transforms
                 // introduce it again on named bindings, so it runs a second time
                 // here, once every body is in its final form.
-                all_ir.insert(*fid, transforms::detect_short_circuit_logic(body));
-            }
+                **stmts = transforms::detect_short_circuit_logic(body);
+            });
         }
 
         tt.end();
@@ -1199,8 +1201,8 @@ impl PipelineContext {
         // fills it as each value is computed, often inside a branch. Move each
         // literal down to the fills that complete it and fold them, in every
         // nested body, now that no generator machine is left to hide.
-        let mut steps = [std::time::Duration::ZERO; 4];
-        for (&fid, stmts) in all_ir.iter_mut() {
+        let literals = |fid: u32, stmts: &mut Vec<Statement>| {
+            let mut steps = [std::time::Duration::ZERO; 4];
             let old = std::mem::take(stmts);
             *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
                 let at = std::time::Instant::now();
@@ -1217,12 +1219,23 @@ impl PipelineContext {
                 steps[3] += at.elapsed();
                 s
             });
-        }
+            steps
+        };
+        let steps = {
+            use rayon::prelude::*;
+            let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
+            bodies
+                .par_iter_mut()
+                .map(|(fid, stmts)| literals(**fid, stmts))
+                .reduce(Default::default, |a, b| {
+                    std::array::from_fn(|i| a[i] + b[i])
+                })
+        };
         for (name, took) in [
-            "W16i/ sink to fills",
-            "W16i/ slot fills",
-            "W16i/ object folds",
-            "W16i/ array folds",
+            "W16i/ sink to fills (summed over threads)",
+            "W16i/ slot fills (summed over threads)",
+            "W16i/ object folds (summed over threads)",
+            "W16i/ array folds (summed over threads)",
         ]
         .into_iter()
         .zip(steps)
@@ -1236,21 +1249,38 @@ impl PipelineContext {
         // in-pipeline pass (F10) runs before object-literal reconstruction, so it
         // misses calls whose props object is materialized later; rerun here where
         // `jsx(Tag, {props, children})` is complete.
+        let jsx = |fid: u32, stmts: &mut Vec<Statement>| {
+            let mut steps = [std::time::Duration::ZERO; 3];
+            let n = stmts.len();
+            let at = std::time::Instant::now();
+            *stmts = transforms::reconstruct_jsx_timed(std::mem::take(stmts), &mut steps);
+            (steps, (at.elapsed(), fid, n))
+        };
+        let done: Vec<_> = {
+            use rayon::prelude::*;
+            let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
+            bodies
+                .par_iter_mut()
+                .map(|(fid, stmts)| jsx(**fid, stmts))
+                .collect()
+        };
         let mut steps = [std::time::Duration::ZERO; 3];
         let mut slowest: Vec<(std::time::Duration, u32, usize)> = Vec::new();
-        for fid in &fids {
-            if let Some(body) = all_ir.remove(fid) {
-                let n = body.len();
-                let at = std::time::Instant::now();
-                all_ir.insert(*fid, transforms::reconstruct_jsx_timed(body, &mut steps));
-                if crate::pipeline::timing::per_function() {
-                    slowest.push((at.elapsed(), *fid, n));
-                }
+        for (took, body) in done {
+            for (total, t) in steps.iter_mut().zip(took) {
+                *total += t;
+            }
+            if crate::pipeline::timing::per_function() {
+                slowest.push(body);
             }
         }
-        for (name, took) in ["W16e/ fold props", "W16e/ props vars", "W16e/ lower"]
-            .into_iter()
-            .zip(steps)
+        for (name, took) in [
+            "W16e/ fold props (summed over threads)",
+            "W16e/ props vars (summed over threads)",
+            "W16e/ lower (summed over threads)",
+        ]
+        .into_iter()
+        .zip(steps)
         {
             crate::pipeline::timing::record(name, took);
         }
@@ -1288,22 +1318,28 @@ impl PipelineContext {
         let tt = crate::pipeline::timing::start("W16b/ switch clobbers");
         // After inlining, a discriminant copy can land on the scrutinee
         // (`kind = kind.kind`) and the later `kind.voiceState` reads the string.
-        for (&fid, stmts) in all_ir.iter_mut() {
-            let _here = crate::ir::in_function(fid);
-            let old = std::mem::take(stmts);
-            *stmts = transforms::repair_switch_clobbers(old);
+        {
+            use rayon::prelude::*;
+            let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
+            bodies.par_iter_mut().for_each(|(fid, stmts)| {
+                let _here = crate::ir::in_function(**fid);
+                let old = std::mem::take(*stmts);
+                **stmts = transforms::repair_switch_clobbers(old);
+            });
         }
         tt.end();
     }
 
     pub(super) fn apply_post_ipa_transforms(all_ir: &mut BTreeMap<u32, Vec<Statement>>) {
-        for (&id, stmts) in all_ir.iter_mut() {
-            let body = std::mem::take(stmts);
-            *stmts = super::super::timing::each("W16 post-IPA transforms", id, body, |mut b| {
+        use rayon::prelude::*;
+        let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
+        bodies.par_iter_mut().for_each(|(id, stmts)| {
+            let body = std::mem::take(*stmts);
+            **stmts = super::super::timing::each("W16 post-IPA transforms", **id, body, |mut b| {
                 post_ipa_body(&mut b);
                 b
             });
-        }
+        });
     }
 }
 

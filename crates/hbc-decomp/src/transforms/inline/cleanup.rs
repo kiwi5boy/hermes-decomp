@@ -333,8 +333,9 @@ pub fn separate_slots_from_reused_locals(
             self.walk_expression(e);
         }
     }
-    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
-    for (&fid, stmts) in all_ir.iter() {
+    // One body's slots to name apart, each with the local's name.
+    let apart = |fid: u32, stmts: &[Statement]| -> Vec<(SlotRef, String)> {
+        let mut split = Vec::new();
         let mut scan = Scan {
             at: 0,
             depth: 0,
@@ -355,7 +356,7 @@ pub fn separate_slots_from_reused_locals(
                 && scan.first_write.get(name).is_some_and(|&w| w < init)
                 && scan.last_read.get(name).is_some_and(|&r| r > init)
             {
-                split.entry(*slot).or_insert_with(|| name.to_string());
+                split.push((*slot, name.to_string()));
             }
         }
         for (name, slot, at) in scan.stores {
@@ -373,9 +374,21 @@ pub fn separate_slots_from_reused_locals(
                         && scan.first_write.get(name).is_some_and(|&w| w < init)
                 });
             if cleared || scan.last_write.get(name).is_some_and(|&w| w > at) {
-                split.entry(slot).or_insert_with(|| name.to_string());
+                split.push((slot, name.to_string()));
             }
         }
+        split
+    };
+    let found: Vec<Vec<(SlotRef, String)>> = {
+        use rayon::prelude::*;
+        all_ir
+            .par_iter()
+            .map(|(&fid, stmts)| apart(fid, stmts))
+            .collect()
+    };
+    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
+    for (slot, name) in found.into_iter().flatten() {
+        split.entry(slot).or_insert(name);
     }
     rename_slots_apart(all_ir, param_names, ctx, split)
 }
