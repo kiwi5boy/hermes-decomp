@@ -12,6 +12,7 @@ Last updated 2026-12-26: `feat/s3` is at `777932c`; numbers marked "branch" are 
 | Branch | What | Left before merge |
 |---|---|---|
 | `wip/esmodule-values` (holds `wip/order-check` and `wip/order-gate`) | Two new checks in the gate (variables never set, code out of order) and the fixes they led to | The full gate with `--bundles` |
+| `wip/object-rest` (on top of it) | An object rest inside a larger expression keeps its omitted keys out (162 lines); a default export set on the marked exports; wide module ids as the bundle writes them | Expensify and Discord, the full gate |
 
 ## Order of work
 
@@ -76,13 +77,10 @@ This code parses and does something else, or may.
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 | A call printed below a read it may change (`x = f(); n = o.count`, with `x` used once) | INLINED_HELPERS_PLAN.md B4b | open, tried and taken back | Equinox 1,460 places, CoachRX 233 426; every sampled one harmless |
-| An object rest inside a larger expression gains the keys it leaves out | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
 | A store `debug = globalThis.debug`, or `const cap = globalThis.cap`, is dropped as redundant, and a later read finds something else | none yet | open, minor | seen in samples, not counted |
-| A value read off an object is copied into its first use while its variable stays, so it is read twice (W13) | none yet | open, minor | branch: one place in each small app |
-| `defineProperty(exports, "__esModule", …).default = f` doesn't print as the default export | none yet | open, minor | CoachRX 233 1015, one in CoachRX 230 |
-| `require("module_4026531840")`: our own number for a wide module id, not the bundle's | none yet | open, cosmetic | branch: Expensify 208 places |
+| A value folded into its first read is also written out for a later one, so its property is read twice in a row (`sum = o.message \|\| ""; tmp = o.message \|\| ""`, W13). Seen only through a getter | none yet | open, minor; traced | one place in each small app |
 | hermesc refuses Discord 17450: 590 inlined `instanceof` guards nest too deep. Printing `if (!ok) throw …;` first would flatten it | none yet | open | 1 module |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
 
