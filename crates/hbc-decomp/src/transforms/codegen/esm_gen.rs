@@ -915,7 +915,9 @@ fn format_reexport(prop: &str, name: &str, module: &str) -> String {
 /// removes the local declaration, so the collision goes with it, and the line
 /// says what it means. Where the initializer cannot be expressed as a re-export
 /// the declaration keeps the name and the import is demoted to a side-effect
-/// import, the same policy `dedupe_import_bindings` uses.
+/// import, the same policy `dedupe_import_bindings` uses. Not one the module
+/// still reads: that read would find the export below it, not set yet. The
+/// import keeps the name and `dedupe_const_export_collisions` moves the export.
 fn resolve_import_declaration_collisions(
     imports: &mut [String],
     body_stmts: &[String],
@@ -936,7 +938,18 @@ fn resolve_import_declaration_collisions(
 
     let mut demote: Vec<usize> = Vec::new();
 
-    for exp in exports.iter_mut() {
+    let read_by_an_export: Vec<bool> = exports
+        .iter()
+        .map(|exp| {
+            declared_name(exp).is_some_and(|name| {
+                exports.iter().any(|other| {
+                    let value = other.split_once(" = ").map(|(_, value)| value);
+                    value.is_some_and(|v| super::replace_whole_word(v, name, "\0") != v)
+                })
+            })
+        })
+        .collect();
+    for (exp, read_by_an_export) in exports.iter_mut().zip(read_by_an_export) {
         let Some(name) = declared_name(exp) else {
             continue;
         };
@@ -971,6 +984,9 @@ fn resolve_import_declaration_collisions(
 
         match rewritten {
             Some(line) => *exp = line,
+            None if exp.starts_with("export const ")
+                && (read_by_an_export
+                    || super::esm_imports::contains_whole_word_in(body_stmts, name)) => {}
             None => demote.push(import_idx),
         }
     }
@@ -1294,6 +1310,30 @@ mod tests {
         // The declaration keeps the name, the dependency stays visible.
         assert_eq!(exports, ["export const Button = require(3003).ShareAsset;"]);
         assert_eq!(imports, ["import \"Facebook\";"]);
+    }
+
+    // Expo's `if (!Circle || !Circle.__esModule) ...; exports.Circle = ...`: the
+    // import went, and the test above the export read the export.
+    #[test]
+    fn an_import_the_module_reads_keeps_its_name() {
+        let before = vec!["import Circle from \"Circle\";".to_string()];
+        let mut imports = before.clone();
+        let mut body = vec!["const Circle2 = Circle.__esModule ? Circle : {};\n".to_string()];
+        let mut exports = vec!["export const Circle = Circle2.default;".to_string()];
+        resolve_import_declaration_collisions(&mut imports, &body, &mut exports);
+        super::dedupe_const_export_collisions(&imports, &mut body, &mut exports);
+        assert_eq!(imports, before);
+        assert_eq!(body[1], "const Circle_export = Circle2.default;\n");
+        assert_eq!(exports, ["export { Circle_export as Circle };"]);
+    }
+
+    #[test]
+    fn an_export_of_a_global_does_not_hide_it() {
+        let mut body = Vec::new();
+        let mut exports = vec!["export const NaN = NaN;".to_string()];
+        super::dedupe_const_export_collisions(&[], &mut body, &mut exports);
+        assert_eq!(body, ["const NaN_export = NaN;\n"]);
+        assert_eq!(exports, ["export { NaN_export as NaN };"]);
     }
 
     #[test]
@@ -2125,10 +2165,6 @@ fn dedupe_const_export_collisions(
             }
         }
     }
-    if declared.is_empty() {
-        return;
-    }
-
     let mut extra: Vec<String> = Vec::new();
     for exp in exports.iter_mut() {
         let Some(rest) = exp.strip_prefix("export const ") else {
@@ -2138,10 +2174,12 @@ fn dedupe_const_export_collisions(
             continue;
         };
         let name = name.trim().to_string();
-        if !declared.contains(&name) {
+        let value = value.trim_end().trim_end_matches(';');
+        // `export const NaN = NaN`: with no local of that name, the value is the
+        // global, which the export would hide from its own initialiser.
+        if !declared.contains(&name) && value != name {
             continue;
         }
-        let value = value.trim_end().trim_end_matches(';');
         let mut alias = format!("{name}_export");
         let mut n = 2u32;
         while declared.contains(&alias) {
