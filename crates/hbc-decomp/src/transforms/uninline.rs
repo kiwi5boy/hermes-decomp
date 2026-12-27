@@ -78,7 +78,15 @@ struct Site {
     // stores into the new object that follow (`this.items = []`), and a
     // `return obj`: as many of them as the callee's body has are its.
     tail: Vec<Statement>,
+    // What follows, up to the next guard. A callee's body can end with
+    // statements on scopes the caller sees too (`teardown = null`), which only
+    // the body itself tells from the caller's own.
+    more: Vec<Statement>,
 }
+
+// How many statements past the last read of the callee's scope are compared
+// with the end of its body.
+const MOST_MORE: usize = 32;
 
 pub fn uninline_closure_calls(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
@@ -170,12 +178,22 @@ pub fn uninline_closure_calls(
             // constructor's on through the stores into its object; a later
             // copy, or the caller's own stores, can follow the callee's body
             // there. The longest start of it that is the body is the copy.
-            let try_site = |s: &Site| {
-                let full = s.region.len() + s.tail.len();
+            let try_exact = |s: &Site| {
+                let full = s.region.len() + s.tail.len() + s.more.len();
                 (1..=full).rev().find_map(|k| {
                     let f = canonical_with(s, &all_ir[&s.caller], k).ok()?;
                     let args = match_body(&f.json, &callee_form, &f.args, arity.unwrap_or(0))?;
                     Some((f, args))
+                })
+            };
+            // A variable of a scope both see is the callee's own read of it,
+            // unless the callee takes it as an argument.
+            let chain = (input.scope_chain)(*callee);
+            let try_site = |s: &Site| {
+                try_exact(s).or_else(|| {
+                    let mut wide = s.clone();
+                    wide.scopes.extend(chain.iter().copied());
+                    (wide.scopes != s.scopes).then(|| try_exact(&wide))?
                 })
             };
             for (s, f) in &forms {
@@ -225,7 +243,8 @@ pub fn uninline_closure_calls(
             let mut put = vec![s.guard.clone(), stmt];
             let s = &s;
             // The stores past the constructor's copy are the caller's.
-            put.extend(s.region.iter().chain(&s.tail).skip(form.taken).cloned());
+            let after = s.region.iter().chain(&s.tail).chain(&s.more);
+            put.extend(after.skip(form.taken).cloned());
             rewrites.entry(s.caller).or_default().insert(s.ordinal, put);
             stats.rewritten += 1;
         }
@@ -449,6 +468,21 @@ impl Walk<'_> {
             }
             end += tail.len();
         }
+        // None of these reads the callee's scope, so no site is inside them.
+        // An object made for the next guard's `new` is that site's.
+        let mut more: Vec<Statement> = Vec::new();
+        for (k, s) in list.iter().enumerate().skip(end + 1).take(MOST_MORE) {
+            let next = list.get(k + 1);
+            let next = next.and_then(crate::transforms::optimize::non_function_guard);
+            if crate::transforms::optimize::non_function_guard(s).is_some()
+                || next.is_some_and(|x| constructed_object(s, x).is_some())
+            {
+                break;
+            }
+            more.push(s.clone());
+        }
+        let copied = end;
+        end += more.len();
         let census = |w: &mut Self, why: &'static str| {
             *w.census.entry(why).or_default() += 1;
             Some((start, end, None))
@@ -492,10 +526,11 @@ impl Walk<'_> {
                 callee,
                 scopes: owners,
                 guard: list[i].clone(),
-                region: list[i + 1..=end - tail.len()].to_vec(),
+                region: list[i + 1..=copied - tail.len()].to_vec(),
                 forward: forwarded_slots(&list[..start], self.owners),
                 construct,
                 tail,
+                more,
             }),
         ))
     }
@@ -746,6 +781,7 @@ fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form
         .region
         .iter()
         .chain(&site.tail)
+        .chain(&site.more)
         .take(taken)
         .cloned()
         .collect();
@@ -1615,6 +1651,7 @@ mod tests {
             forward: HashMap::new(),
             construct: None,
             tail: Vec::new(),
+            more: Vec::new(),
         }
     }
 
