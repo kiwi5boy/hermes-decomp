@@ -785,7 +785,7 @@ fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form
         .take(taken)
         .cloned()
         .collect();
-    drop_unread_this(&mut region, whole);
+    drop_unread_copies(&mut region, whole);
     read_forwarded_slots(&mut region, &site.forward);
     // A constructor's `return obj` is the `new`'s value.
     let returns_object = site.construct.as_ref().is_some_and(|(obj, _)| {
@@ -869,33 +869,44 @@ fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form
     })
 }
 
-// `const self = this` the lowering of a `new` leaves behind, read nowhere.
-fn drop_unread_this(region: &mut Vec<Statement>, whole: &[Statement]) {
+// `const self = this` the lowering of a `new` leaves behind, or
+// `const _document = document` before each use of the global, read nowhere: one
+// of two equal bodies can have lost it already.
+fn drop_unread_copies(region: &mut Vec<Statement>, whole: &[Statement]) {
     let total = reads(whole);
-    fn strip(list: &mut Vec<Statement>, total: &HashMap<String, usize>) {
+    let copy = |e: &Expression| match e {
+        Expression::Value(Value::This) => true,
+        Expression::Member {
+            object,
+            property: crate::ir::PropertyKey::Ident(_),
+            ..
+        } => matches!(object.as_ref(), Expression::Value(Value::Global)),
+        _ => false,
+    };
+    fn strip(
+        list: &mut Vec<Statement>,
+        total: &HashMap<String, usize>,
+        copy: &dyn Fn(&Expression) -> bool,
+    ) {
         list.retain(|s| {
             let name = match s {
-                Statement::Let {
-                    name,
-                    value: Expression::Value(Value::This),
-                    ..
-                }
+                Statement::Let { name, value, .. }
                 | Statement::Assign {
                     target: AssignTarget::Binding(Binding::Variable(name)),
-                    value: Expression::Value(Value::This),
-                } => name,
+                    value,
+                } if name.slot.is_none() && copy(value) => name,
                 _ => return true,
             };
             total.get(&name.name).copied().unwrap_or(0) > 0
         });
         for s in list.iter_mut() {
             map_nested_bodies_mut(s, |mut b| {
-                strip(&mut b, total);
+                strip(&mut b, total, copy);
                 b
             });
         }
     }
-    strip(region, &total);
+    strip(region, &total, &copy);
 }
 
 // Why the copy cannot move into another function, if it cannot: it returns,
@@ -1167,7 +1178,7 @@ impl MutVisitor for Abstract<'_> {
 fn callee_form(body: &[Statement]) -> Option<serde_json::Value> {
     let mut body = body.to_vec();
     let whole = body.clone();
-    drop_unread_this(&mut body, &whole);
+    drop_unread_copies(&mut body, &whole);
     read_this_alias_as_this(&mut body);
     if unmovable_callee(&body) {
         return None;
