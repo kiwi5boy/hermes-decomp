@@ -1325,6 +1325,14 @@ mod tests {
         assert_eq!(body[0], "let D = obj;\n");
         assert_eq!(body[1], "D = class D {\n  m() {\n  }\n};\n");
         assert_eq!(body[2], "class E {\n}\n");
+
+        let mut body = vec![
+            "let D;\n".to_string(),
+            "D = obj;\n".to_string(),
+            "class D {\n}\n".to_string(),
+        ];
+        super::assign_classes_over_a_value(&mut body);
+        assert_eq!(body, ["let D;\n", "D = obj;\n", "D = class D {\n};\n"]);
     }
 
     #[test]
@@ -1968,20 +1976,25 @@ fn assign_classes_over_a_value(body: &mut [String]) {
             if let (Some(&at), Some(end)) = (valued.get(&name), end) {
                 body[ci].insert(end, ';');
                 body[ci].insert_str(0, &format!("{name} = "));
+                let hoist = format!("let {name};");
+                let hoisted = body[..at]
+                    .iter()
+                    .any(|chunk| chunk.lines().any(|line| line == hoist));
                 if let Some(rest) = body[at].strip_prefix("const ") {
                     body[at] = format!("let {rest}");
+                } else if !hoisted && !body[at].starts_with("let ") {
+                    body[at].insert_str(0, "let ");
                 }
             }
             continue;
         }
-        let value = body[ci]
+        let rest = body[ci]
             .strip_prefix("const ")
-            .or_else(|| body[ci].strip_prefix("let "));
-        if let Some(rest) = value {
-            let name = name_of(rest);
-            if !name.is_empty() && rest[name.len()..].starts_with(" = ") {
-                valued.insert(name, ci);
-            }
+            .or_else(|| body[ci].strip_prefix("let "))
+            .unwrap_or(&body[ci]);
+        let name = name_of(rest);
+        if !name.is_empty() && rest[name.len()..].starts_with(" = ") {
+            valued.entry(name).or_insert(ci);
         }
     }
 }
