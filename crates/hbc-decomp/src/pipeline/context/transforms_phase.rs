@@ -762,8 +762,11 @@ impl PipelineContext {
         }
         struct Scan<'c> {
             ctx: &'c ClosureContext,
-            // The functions enclosing the body: a slot of one of them (or of
-            // a block scope one of them built) is a capture. Any other stamp
+            // The scopes enclosing the body: a slot of one of them (or of a
+            // block scope one of them built) is a capture. A block's builder
+            // need not be among them itself: the chain can go from the block
+            // to the builder's own parent (react-dom's `(function () { … })()`
+            // around everything it declares). Any other stamp
             // (the body's own scopes, or the machine a generator wrapper took
             // its body from) is the body's variable, whose plain references
             // only lost their stamp.
@@ -782,7 +785,8 @@ impl PipelineContext {
                     Some(s)
                         if !self.off_chain_only
                             && !self.own.contains(&s.owner)
-                            && self.ancestors.contains(&self.ctx.scope_function(s.owner)) =>
+                            && (self.ancestors.contains(&s.owner)
+                                || self.ancestors.contains(&self.ctx.scope_function(s.owner))) =>
                     {
                         u.captured = true
                     }
