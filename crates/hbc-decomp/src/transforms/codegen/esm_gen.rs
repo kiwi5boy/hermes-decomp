@@ -604,11 +604,18 @@ impl Codegen {
         // itself hides it from the scan above, which takes a binding anywhere
         // in the text as one for the whole module (React's current fiber,
         // `_null2`, unbound in every hook once one helper had a `_null2`).
-        if !self.module_slot_names.is_empty() {
+        // What Metro passes the module counts too, read by no closure: it is a
+        // parameter of the factory, and the factory is not printed.
+        let mut owned: Vec<String> = self.module_slot_names.iter().cloned().collect();
+        owned.extend(["importDefault", "importAll"].map(String::from));
+        if self.dependency_list.is_some() {
+            owned.push("dependencyMap".to_string());
+        }
+        {
             // The import aliases (`const X = X2;`) sit in `extra_consts`.
             let top_lines: Vec<String> = body_stmts.iter().chain(&extra_consts).cloned().collect();
             let top = top_level_bound_names(&imports, &top_lines, &exports);
-            for name in &self.module_slot_names {
+            for name in &owned {
                 let name = crate::util::sanitize_identifier(name);
                 // Only a name the module still uses: a slot whose statements
                 // were folded away (a re-export's copy of the module) binds

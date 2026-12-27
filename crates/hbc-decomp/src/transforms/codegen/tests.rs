@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::{Constant, Expression};
+use crate::ir::{AssignTarget, Binding, Constant, Expression, Value};
 
 #[test]
 fn test_simple_codegen() {
@@ -740,6 +740,35 @@ fn a_loop_over_a_modules_keys_is_no_export_star() {
     assert!(out.contains("forEach"), "{out}");
 }
 
+// esbuild's `__toModule` marks the namespace it builds; only the mark on the
+// module's own exports is boilerplate.
+#[test]
+fn a_marked_object_that_is_not_the_exports_is_kept() {
+    let mark = |target: &str| {
+        Expression::call(
+            var("defineProperty"),
+            vec![
+                var(target),
+                Expression::Value(Value::Constant(Constant::String("__esModule".into()))),
+                var("yes"),
+            ],
+        )
+    };
+    let render = |target: &str| {
+        let set = Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable("redux".into())),
+            value: mark(target),
+        };
+        Codegen::new(CodegenOptions::new())
+            .with_esm_mode(BTreeMap::new())
+            .generate_esm_module(&[set, Statement::Expr(mark(target))], 1, None)
+    };
+    let text = render("copy");
+    assert!(text.contains("redux = defineProperty(copy"), "{text}");
+    assert_eq!(text.matches("defineProperty(copy").count(), 2, "{text}");
+    assert!(!render("exports").contains("__esModule"));
+}
+
 #[test]
 fn what_a_module_still_reads_from_metro_has_a_value() {
     let read = |n: &str| Expression::call(var("use"), vec![var(n)]);
@@ -767,6 +796,12 @@ fn what_a_module_still_reads_from_metro_has_a_value() {
         text.contains("const importDefault = globalThis.__r.importDefault;"),
         "{text}"
     );
+    // Read by the module's own code alone, in no closure's slot.
+    let text = Codegen::new(CodegenOptions::new())
+        .with_esm_mode(BTreeMap::new())
+        .with_dependency_list(Some("[null]".to_string()))
+        .generate_esm_module(&reads(), 1, None);
+    assert!(text.contains("const dependencyMap = [null];"), "{text}");
     // A list that could not be read stays unset rather than wrong.
     let text = render(reads(), None);
     assert!(text.contains("let dependencyMap;"), "{text}");
