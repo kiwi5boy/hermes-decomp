@@ -39,6 +39,8 @@ struct Spellings {
     all: BTreeMap<SlotRef, BTreeMap<String, u32>>,
     home: HashMap<SlotRef, BTreeMap<String, u32>>,
     read_elsewhere: HashMap<SlotRef, bool>,
+    // The bodies that name it.
+    bodies: HashMap<SlotRef, std::collections::BTreeSet<u32>>,
 }
 
 fn spellings(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) -> Spellings {
@@ -46,10 +48,12 @@ fn spellings(all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) -> Sp
         all: BTreeMap::new(),
         home: HashMap::new(),
         read_elsewhere: HashMap::new(),
+        bodies: HashMap::new(),
     };
     for (&fid, stmts) in all_ir {
         for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
             let Some(s) = s else { continue };
+            out.bodies.entry(s).or_default().insert(fid);
             *out.all
                 .entry(s)
                 .or_default()
@@ -140,9 +144,31 @@ pub fn sync_slot_names(
         let chosen = home
             .and_then(most_used_real)
             .or_else(|| most_used_real(names))
-            .or_else(|| home.and_then(most_used));
+            .or_else(|| home.and_then(most_used))
+            .cloned()
+            .or_else(|| {
+                // The owner never says it, and each body has the placeholder
+                // of its own depth: a store to `closure_1_0`, and a read three
+                // functions further in of `closure_4_0`, which nothing sets
+                // (tslib's `__generator` in Equinox 1985).
+                let mut on_the_way = std::collections::BTreeSet::new();
+                for &body in sp.bodies.get(slot)? {
+                    let mut at = Some(body);
+                    while let Some(f) = at.filter(|f| on_the_way.insert(*f)) {
+                        at = (f != ctx.scope_function(slot.owner))
+                            .then(|| ctx.parent_function.get(&f).copied())
+                            .flatten();
+                    }
+                }
+                let mut taken =
+                    crate::analysis::closure::rename::names_in_bodies(all_ir, on_the_way.iter());
+                let base = format!("closure_{}", slot.slot);
+                Some(super::closure_definitions::make_unique_name(
+                    &base, &mut taken,
+                ))
+            });
         if let Some(n) = chosen {
-            renames.push((*slot, n.clone()));
+            renames.push((*slot, n));
         }
     }
     let tt = timing::start("W11c/ rename slots");
@@ -440,6 +466,30 @@ mod tests {
         let (own, outer, reader) = run(7);
         assert_eq!((own.as_str(), outer.as_str()), ("closure_0;", "closure_0;"));
         assert_eq!(reader, "closure_1_0;");
+    }
+
+    // Function 3 stores slot 0 of function 1, function 5 reads it, each by the
+    // placeholder of its depth, and function 1 never says it: one name for
+    // both, and not one a function between them has.
+    #[test]
+    fn a_slot_its_owner_never_says_has_one_name() {
+        let read =
+            |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
+        let own = Var::with_slot("closure_0", Some(SlotRef { owner: 4, slot: 0 }));
+        let mut all_ir = BTreeMap::from([
+            (1, vec![]),
+            (3, vec![read(slot_var("closure_1_0"))]),
+            (4, vec![read(own)]),
+            (5, vec![read(slot_var("closure_3_0"))]),
+        ]);
+        let mut ctx = ClosureContext::default();
+        for (child, parent) in [(3, 1), (4, 3), (5, 4)] {
+            ctx.parent_function.insert(child, parent);
+        }
+        sync_slot_names(&mut all_ir, &mut ctx, &BTreeMap::new());
+        let text = |f: u32| all_ir[&f][0].to_string();
+        assert_eq!(text(3), text(5));
+        assert_ne!(text(3), text(4));
     }
 
     // Two callbacks of one hook each hold a variable of the owner's name for
