@@ -32,7 +32,7 @@
 1473	reg F15856:10055	1	tmp28 (undeclared)
 1473	reg F15856:10057	2	tmp30 (undeclared)
 1563	slot F32908:0	3	closure_2_0 (local<-slot)
-1563	slot F939524136:13	2	closure_3_13 (local<-slot)
+1563	slot around F32908:13	2	closure_3_13 (local<-slot)
 1631	slot F16949:0	8	closure_1_0 (local<-slot)
 1658	slot F17019:0	4	closure_1_0 (local<-slot)
 1659	reg F17033:10046	1	tmp13 (undeclared)
