@@ -220,10 +220,10 @@ passing its own, and the shared-body copies renaming level-2 reads per creation 
 
 - **B4a — where it is declared.** The nearest scope every creator sees, never above a binding it
   reads (W16g's common scope, under the relocation check).
-- **B4b — evaluation order.** A call evaluates its arguments first; a slice that interleaves an
-  input's evaluation with its own effects stays as copies, counted.
   Known case: Discord 1752, where `f86403` is printed at module level and calls a helper declared
   inside `hasInlineStyles`.
+- **B4b — evaluation order.** A call evaluates its arguments first; a slice that interleaves an
+  input's evaluation with its own effects stays as copies, counted.
 - **B4c — TDZ and hoisting.** No read moved above its `let`; the module oracle and the undeclared
   counts are the check.
 
