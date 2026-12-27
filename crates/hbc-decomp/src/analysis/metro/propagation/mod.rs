@@ -546,12 +546,18 @@ fn members_read(stmts: &[Statement]) -> HashSet<String> {
 // the module. Named after it, `IS_ANDROID` was exported as `PlatformUtils`.
 fn has_receiver(callee: &Expression, arguments: &[Expression]) -> bool {
     let Expression::Member {
+        object,
         property: crate::ir::PropertyKey::Ident(p),
         ..
     } = callee
     else {
         return false;
     };
+    // `PlatformUtils.isAndroid()`: until it is taken off, the receiver is the
+    // first argument.
+    if arguments.len() == 1 && arguments[0] == **object {
+        return true;
+    }
     p == "call"
         && !matches!(
             arguments.first(),
@@ -667,6 +673,14 @@ mod tests {
         };
         let undefined = Expression::Value(Value::Constant(Constant::Undefined));
         assert!(has_receiver(&method, &[var("PlatformUtils")]));
+        let of = |object: &str| Expression::Member {
+            object: Box::new(var(object)),
+            property: PropertyKey::Ident("default".into()),
+            optional: false,
+        };
+        assert!(has_receiver(&of("lib"), &[var("lib")]));
+        assert!(!has_receiver(&of("interop"), &[var("lib")]));
+        assert!(!has_receiver(&of("interop"), &[var("interop"), var("lib")]));
         assert!(!has_receiver(&method, &[undefined, var("PlatformUtils")]));
         assert!(!has_receiver(&var("interop"), &[var("PlatformUtils")]));
     }
