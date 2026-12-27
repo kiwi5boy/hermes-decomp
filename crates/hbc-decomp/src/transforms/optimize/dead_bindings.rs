@@ -138,9 +138,10 @@ fn strip_list(stmts: Vec<Statement>, reads: &Reads) -> (Vec<Statement>, Option<S
     (out, alias)
 }
 
-fn is_dead_binding(name: &str, value: &Expression, reads: &Reads) -> bool {
+fn is_dead_binding(name: &Var, value: &Expression, reads: &Reads) -> bool {
     is_generic_temp(name)
-        && !reads.temp(name)
+        // A nested function's own `tmp2` is not a read of this one.
+        && !(if name.slot.is_none() { reads.alias(name) } else { reads.temp(name) })
         && !value.has_side_effects()
         // Only a trivial copy (`let tmp19 = tmp12`) is dropped. A data-carrying value
         // (an object or array literal, a string) is kept even when unread, so no
@@ -205,11 +206,24 @@ fn recurse(stmt: Statement, reads: &Reads) -> Statement {
             condition,
             then_body,
             else_body,
-        } => Statement::If {
-            condition,
-            then_body: strip_nested(then_body, reads),
-            else_body: strip_nested(else_body, reads),
-        },
+        } => {
+            // A call in the condition goes with the `if` when both are empty.
+            let last = then_body
+                .last()
+                .or(else_body.last())
+                .filter(|_| condition.has_side_effects())
+                .cloned();
+            let mut then_body = strip_nested(then_body, reads);
+            let else_body = strip_nested(else_body, reads);
+            if then_body.is_empty() && else_body.is_empty() {
+                then_body.extend(last);
+            }
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            }
+        }
         Statement::While { condition, body } => Statement::While {
             condition,
             body: strip_nested(body, reads),
@@ -446,5 +460,41 @@ mod tests {
         let stays = Statement::Expr(call("g"));
         let both = vec![holding(vec![load("_Array", "Array"), stays.clone()])];
         assert_eq!(remove_dead_temp_bindings(both), vec![holding(vec![stays])]);
+        // A temp too: without a body the call would go with the `if`.
+        let temp = load("tmp1", "Array");
+        let Statement::Let { name, kind, .. } = temp else {
+            unreachable!()
+        };
+        let copy = Statement::Let {
+            name,
+            value: var("x"),
+            kind,
+        };
+        let only = vec![holding(vec![copy.clone()])];
+        assert_eq!(remove_dead_temp_bindings(only.clone()), only);
+        assert_eq!(remove_dead_temp_bindings(vec![copy]), vec![]);
+    }
+
+    #[test]
+    fn a_temp_only_a_nested_function_has_goes() {
+        let copy = |slot| Statement::Let {
+            name: crate::ir::Var {
+                name: "tmp1".into(),
+                slot,
+                local: None,
+            },
+            value: var("x"),
+            kind: crate::ir::VarKind::Let,
+        };
+        let names = HashSet::from(["tmp1".to_string()]);
+        let none = HashSet::new();
+        let left =
+            |slot, below| remove_dead_temp_bindings_keeping(vec![copy(slot)], &names, below).len();
+        assert_eq!(left(None, &none), 0);
+        assert_eq!(left(None, &names), 1);
+        assert_eq!(
+            left(Some(crate::ir::SlotRef { owner: 1, slot: 2 }), &none),
+            1
+        );
     }
 }
