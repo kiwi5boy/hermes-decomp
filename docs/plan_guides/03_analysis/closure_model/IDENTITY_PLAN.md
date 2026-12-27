@@ -349,6 +349,12 @@ changes names before it is measured in the dark (BINDING_MODEL.md §5 step 5 sta
     enclosing scope's slot printed as a declaration of the storing function's own. A Promise executor
     prints `let closure_52 = arg0`, and the `closure_52(undefined)` around it calls nothing (CoachRX 233
     `tee`, F48280, slot 5 of the block F40507@661).
+    **Done so far (2026-12-27, `4e5f91f` to the end of `wip/a4d-writes`):** the first case; what a pattern
+    assigns is seen by every pass that collects names or slots (`131f803`, `5cf360b`, `0f841cd`); names
+    of blocks and functions that print in one body stay apart (`8609c18`, `cc9e5c2`, `62ecb5c`); a module's
+    variable and a method's result do not take one name (`d86afbd`, `192f4b7`).
+    **Left:** functions that create themselves and read their own scope (Expensify 1690, 15 rows; CoachRX 233
+    2366), slots nothing places, and host globals read off `globalThis` (STATUS.md).
 - **A4d2 — enforce I1/I2** (was K4.7). A closing pass; the identity check's counts go to zero and
   its ceiling becomes zero. With the allocator in place it is the invariant's proof, not a repair.
 - **A4d3 — retire the spelling** (was K4.8). The placeholder parsers are no longer consulted where

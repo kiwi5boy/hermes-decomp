@@ -120,7 +120,7 @@ Two more columns of `output_baseline.tsv`, both 2026-12-26:
 - **Out of order:** `recompile_check.py --order <rows.tsv>` lists straight-line stretches of code
   that hold the same calls and stores as the app's in another order (`effect`; `read` rows, where
   only a property read moved, are listed but not gated). About 40-46% of the stretches can be
-  compared; the rest differ in content. Placement hermesc is free to choose shows too, so a row is a
+  compared; the rest differ in content. A slot filled with `undefined` is not counted as a store. Placement hermesc is free to choose shows too, so a row is a
   place to read and not a bug by itself.
 
 The rows of the last run are in `target/ratchets/<label>.never.tsv` and `<label>.order.tsv`.

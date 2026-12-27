@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with `wip/a4d-slot-names` and `wip/v96-yielding-finally` merged into `feat/s3`.
+Last updated 2026-12-27, with `wip/a4d-writes` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/a4d-writes` | A4d, scopes first: [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d-i to A4d-v | i to iv merged; v next |
+| none | Speed is next: is `wip/a4d-writes` slower, then Discord's slowest passes | measuring |
 
 ## Order of work
 
@@ -20,7 +20,7 @@ defects and tooling may run beside them. Agreed 2026-12-26: checks and small sam
 more naming work, since most time went to regressions found late on the large apps.
 
 1. **A4d, declarations by identity** (decided 2026-12-27, measured in IDENTITY_PLAN.md A4). Most of its rows come from a
-   read given the wrong scope, so scopes go first.
+   read given the wrong scope, so scopes go first. i to iv and most of v are merged; the rest of v is in the rows below.
 2. **A4b, A4c and A4e** after it, on a new measurement.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
@@ -28,23 +28,23 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/a4d-slot-names` with `wip/v96-yielding-finally` (`c811c37`), with `--bundles`: no new or
-  raised row on the five apps.
-- **Snapshot:** `94717e304023`, one merge behind until the run after this one ends. The next one comes with the next merge that changes output.
+- **Last full gate:** `wip/a4d-writes` (`2f1401c`), with `--bundles`: one raised count, accepted by the user
+  2026-12-27 (Expensify 1690, an undeclared variable read in 5 places, not 4).
+- **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 50 (226) | 0 | 116 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 98 (365) | 6 | 43 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 42 (129) | 0 | 52 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 198 (1,954) | 29 | 167 |
-| Discord 350.8 | 0 | 6 | 4 | 165 (582) | 6 | 239 |
+| Equinox 11.48.0 | 1 | 0 | 1 | 23 (110) | 0 | 86 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 35 (149) | 5 | 33 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 23 (66) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 88 (1,611) | 28 | 132 |
+| Discord 350.8 | 0 | 6 | 4 | 42 (254) | 3 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-553 in all.
+211 in all.
 
 ## Process rules
 
@@ -75,7 +75,9 @@ This code parses and does something else, or may.
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user on 2026-12-24, 25 and 26; those still listed include Equinox 1808 and 5004, CoachRX 230 2137, Expensify 122, 2143, 2394 and 2471, Discord 849 | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
-| A call printed below a read it may change (`x = f(); n = o.count`, with `x` used once) | INLINED_HELPERS_PLAN.md B4b | open, tried and taken back | Equinox 1,460 places, CoachRX 233 426; every sampled one harmless |
+| A host global read off the global object prints bare: `global.XMLHttpRequest == null` as `XMLHttpRequest == null`, which throws where the app gets `undefined`. Printing `globalThis.X` there is right and noisier | none yet | open, traced to `is_builtin_global` in `display.rs` | about 30 bad-variable rows (`__DEV__`, `requestAnimationFrame`, `ErrorUtils`) |
+| Mixed-up names in Expensify 122 and 2471 | the lists | open, not traced | 13 and 11 rows |
+| Undeclared slots of functions that create themselves and read their own scope | SELF_CREATING_SHARED_PLAN.md | research | Expensify 1690 15 rows, CoachRX 233 2366 |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
 | A store `debug = globalThis.debug`, or `const cap = globalThis.cap`, is dropped as redundant, and a later read finds something else | none yet | open, minor | seen in samples, not counted |
@@ -152,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **A4d-v, most of it** (`wip/a4d-writes`): names a pattern assigns, names of blocks and functions printed in one
+  body, module names against exports and method results; reads and calls in order (B4b); an array
+  element used twice; a class made twice; top-level `var`; unread temps. 553 → 211 rows, out of order 617 → 500.
 - **Retry loops and skipped code** (`wip/retry-loops`): a loop that goes round only from a `catch`, a body two tests
   share, code after a `switch` that starts a loop. Lost blocks are counted in printed code only: 12 on all five apps.
 
