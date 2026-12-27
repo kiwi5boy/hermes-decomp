@@ -53,7 +53,20 @@ pub(super) fn remove_esm_boilerplate(stmts: Vec<Statement>) -> Vec<Statement> {
             continue;
         }
 
-        result.push(stmt.clone());
+        // `Object.defineProperty(exports, "__esModule", ..).default = f`: the
+        // call returns the exports, so what is left is `exports.default = f`.
+        let mut stmt = stmt.clone();
+        if let Statement::Assign {
+            target: AssignTarget::Member { object, .. },
+            ..
+        } = &mut stmt
+        {
+            if let Some(exports) = esmodule_mark_target(object).cloned() {
+                *object = exports;
+            }
+        }
+
+        result.push(stmt);
         i += 1;
     }
 
@@ -84,7 +97,11 @@ fn is_define_property_esmodule(stmt: &Statement) -> bool {
         Statement::Expr(value) => value,
         _ => return false,
     };
+    esmodule_mark_target(value).is_some()
+}
 
+// The module's exports, where `value` is the call that marks them `__esModule`.
+fn esmodule_mark_target(value: &Expression) -> Option<&Expression> {
     if let Expression::Call { callee, arguments } = value {
         // Check callee is *.defineProperty
         let is_define_prop = match callee.as_ref() {
@@ -101,13 +118,13 @@ fn is_define_property_esmodule(stmt: &Statement) -> bool {
                 if let Expression::Value(Value::Constant(crate::ir::Constant::String(s))) = &pair[1]
                 {
                     if s == "__esModule" && FactoryRoles::is_exports_value(&pair[0]) {
-                        return true;
+                        return Some(&pair[0]);
                     }
                 }
             }
         }
     }
-    false
+    None
 }
 
 // Find hoisted parameter aliases after return/throw, inline them into the body, then trim dead code.
@@ -329,5 +346,46 @@ fn apply_hoisted_aliases_to_expr(expr: &mut Expression, aliases: &BTreeMap<Strin
         }
         Expression::Spread(inner) => apply_hoisted_aliases_to_expr(inner, aliases),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::Constant;
+
+    fn mark(object: &str) -> Expression {
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        Expression::call(
+            Expression::member(var("Object"), "defineProperty"),
+            vec![
+                var(object),
+                Expression::constant(Constant::String("__esModule".into())),
+                var("marker"),
+            ],
+        )
+    }
+
+    fn default_of(object: Expression) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Member {
+                object,
+                property: "default".into(),
+            },
+            value: Expression::constant(Constant::Integer(1)),
+        }
+    }
+
+    // `defineProperty(exports, "__esModule", ..).default = f` sets the module's default
+    // export; on another object the call stays.
+    #[test]
+    fn the_default_export_may_hang_off_the_mark() {
+        let exports = Expression::Value(Value::Binding(Binding::Variable("exports".into())));
+        assert_eq!(
+            remove_esm_boilerplate(vec![default_of(mark("exports"))]),
+            vec![default_of(exports)]
+        );
+        let other = vec![default_of(mark("copy"))];
+        assert_eq!(remove_esm_boilerplate(other.clone()), other);
     }
 }
