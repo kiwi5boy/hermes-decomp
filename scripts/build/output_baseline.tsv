@@ -14,7 +14,8 @@
 # unrecovered for-in (`__forInKeys(`, LATER_FIXES_PLAN.md L1c, 2026-11-03): an enumeration the
 # for-in matcher could not rebuild. Before L1 these printed as `Object.keys()` (Equinox 95, Expensify 206, Discord 217).
 # used before declared (scripts/measure/tdz.mjs, 2026-12-26): reads of a `let`, `const` or `class`
-# above its declaration in the same function, a ReferenceError when that line runs.
+# above its declaration in the same function, a ReferenceError when that line runs. Since
+# 2026-12-27 also those a nested function reads that is called above it (early_calls.mjs).
 # never set (scripts/measure/never.mjs, 2026-12-26): `let`s read as `x()` or `x.y` with no value
 # ever given and no test of them, a TypeError when that line runs.
 # out of order (recompile_check.py --order, 2026-12-26): stretches of code whose calls and stores are

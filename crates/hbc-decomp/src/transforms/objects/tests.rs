@@ -395,6 +395,52 @@ fn a_literal_reading_a_name_bound_before_its_last_fill_stays() {
     );
 }
 
+// `obj.b = xs.reduce(() => f())` after `f = ...`: the call runs the closure at
+// once, so the value is folded only into a literal that moves below `f`.
+#[test]
+fn a_call_given_a_closure_is_not_folded_above_the_store_it_captures() {
+    let v = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let fill = |by_name: bool| {
+        let value = Expression::call(v("reduce"), vec![closure(2)]);
+        if by_name {
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: v("obj"),
+                    property: "b".into(),
+                },
+                value,
+            }
+        } else {
+            index_assign("obj", 1, value)
+        }
+    };
+    for by_name in [false, true] {
+        let mut stmts = vec![
+            two_placeholders(),
+            stamped_let("f", 0, closure(1)),
+            fill(by_name),
+        ];
+        fold_slot_index_fills(&mut stmts);
+        assert_eq!(stmts.len(), 2, "{stmts:?}");
+        assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "f"));
+
+        // The literal reads `y`, set in between: it stays, and so does the fill.
+        let mut stmts = vec![
+            two_placeholders(),
+            index_assign("obj", 0, v("y")),
+            stamped_let("f", 0, closure(1)),
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("y".into())),
+                value: v("z"),
+            },
+            fill(by_name),
+        ];
+        fold_slot_index_fills(&mut stmts);
+        assert_eq!(stmts.len(), 4, "{stmts:?}");
+        assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "obj"));
+    }
+}
+
 // `obj = { channelId: null, threads: null }; ({ channel_id: obj.channelId,
 // threads } = arg0); obj.threads = threads.map(f)`: the destructuring binds
 // `threads` and stores into `obj`, so the last store cannot move above it
