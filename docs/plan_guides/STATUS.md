@@ -11,7 +11,7 @@ Last updated 2026-12-26: `feat/s3` is at `777932c`; numbers marked "branch" are 
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/esmodule-values` (holds `wip/order-check` and `wip/order-gate`) | Two new checks in the gate (variables never set, code out of order) and the fixes they led to | Expensify's and Discord's last numbers, their limits, the full gate with `--bundles` |
+| `wip/esmodule-values` (holds `wip/order-check` and `wip/order-gate`) | Two new checks in the gate (variables never set, code out of order) and the fixes they led to | The full gate with `--bundles` |
 
 ## Order of work
 
@@ -39,8 +39,8 @@ more naming work, since most time went to regressions found late on the large ap
 | Equinox 11.48.0 | 1 | 4 | 1 | 71 (264) | 9 | 116 |
 | CoachRX 2.1.233 | 0 | 128 | 0 | 164 (635) | 23 | 44 |
 | CoachRX 2.1.230 | 0 | 2 | 1 | 53 (160) | 7 | 53 |
-| Expensify 9.5.14-3 | 0 | 325 | 1 | 288 (2,231) | 59 | 189, before the last fix |
-| Discord 350.8 | 0 | 737 | 4 | 250 (879) | 48 | 249, before the last fix |
+| Expensify 9.5.14-3 | 0 | 325 | 1 | 288 (2,231) | 59 | 167 |
+| Discord 350.8 | 0 | 737 | 4 | 250 (879) | 48 | 239 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists on `feat/s3`,
