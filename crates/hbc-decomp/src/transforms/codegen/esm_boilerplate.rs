@@ -289,8 +289,14 @@ impl Codegen {
             // Only the exact name is redundant: bare `Object` already resolves to
             // the global. `Object2 = globalThis.Object` binds a name its uses
             // are rendered with, so dropping the declaration left `Object2(...)`
-            // referring to nothing.
-            if is_global_obj && name == prop.as_str() {
+            // referring to nothing. And only a built-in's: `cap = globalThis.cap`
+            // holds what an app's own global was then (it may be set or
+            // removed later), and one never set reads as `undefined`, where the
+            // bare name throws.
+            if is_global_obj
+                && name == prop.as_str()
+                && crate::ir::expr::display::is_builtin_global(name)
+            {
                 return true;
             }
         }
@@ -360,6 +366,8 @@ mod tests {
     #[test]
     fn a_member_of_a_builtin_is_no_global_alias() {
         assert!(Codegen::is_global_alias_def("Object", &global(&["Object"])));
+        // An app's own global is a value read when the line runs.
+        assert!(!Codegen::is_global_alias_def("cap", &global(&["cap"])));
         assert!(!Codegen::is_global_alias_def(
             "captureStackTrace",
             &global(&["Error", "captureStackTrace"])

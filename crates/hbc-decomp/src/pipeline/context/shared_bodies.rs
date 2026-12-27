@@ -381,7 +381,9 @@ impl PipelineContext {
                 }
                 taken.extend(bound_names(stmts));
             }
-            let movable = movable_locals(&family, prepared);
+            let movable = movable_locals(&family, prepared, |s| {
+                !scopes.contains(&s) && family.contains(&ctx.scope_function(s))
+            });
             // The slots of the creation scope the family itself stores into: by
             // the slot, as one of the family's own can have its name.
             let stored = {
@@ -1034,8 +1036,15 @@ fn slot_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
 // renames its parameter list with it: blur's `(substr, substr2, arg2,
 // rounded, arg4)` beside the creator's slot `rounded`), and never a class's
 // name or a method's parameter (whose body the visitor does not walk), nor
-// stamped as a slot anywhere in the family.
-fn movable_locals(family: &BTreeSet<u32>, prepared: &BTreeMap<u32, Body>) -> HashSet<String> {
+// stamped as a slot anywhere in the family but one of a scope the family's own
+// functions make (`inside`): all that read such a slot are copied together
+// (the `config` of React Native's animation `start`, which its callback reads,
+// beside the creator's `obj2`).
+fn movable_locals(
+    family: &BTreeSet<u32>,
+    prepared: &BTreeMap<u32, Body>,
+    inside: impl Fn(u32) -> bool,
+) -> HashSet<String> {
     struct Defs {
         lets: HashSet<String>,
         fixed: HashSet<String>,
@@ -1072,8 +1081,14 @@ fn movable_locals(family: &BTreeSet<u32>, prepared: &BTreeMap<u32, Body>) -> Has
         let (params, stmts) = &prepared[id];
         d.lets.extend(params.iter().cloned());
         for (name, slot) in slot_refs(stmts) {
-            if slot.is_some() {
-                d.fixed.insert(name.to_string());
+            match slot {
+                Some(s) if inside(s.owner) => {
+                    d.lets.insert(name.to_string());
+                }
+                Some(_) => {
+                    d.fixed.insert(name.to_string());
+                }
+                None => {}
             }
         }
         for s in stmts {
@@ -1237,7 +1252,7 @@ struct Renames {
 
 // Renames the stamped creation-scope slots and stamps them as `owner`'s: the
 // copy reads the creation scope it is created on, not the one a member was
-// named against. An unstamped local named in `locals` takes its new name.
+// named against. A local named in `locals` takes its new name.
 struct RenameSlots<'a> {
     owner: u32,
     rename: &'a BTreeMap<SlotRef, String>,
@@ -1274,12 +1289,13 @@ impl RenameSlots<'_> {
                     self.changed = true;
                 }
                 v.slot = Some(to);
+                return;
             }
-        } else if v.slot.is_none() {
-            if let Some(new) = self.locals.get(&v.name) {
-                v.name = new.clone();
-                self.changed = true;
-            }
+        }
+        // A local, or a slot of a scope the family makes (`movable_locals`).
+        if let Some(new) = self.locals.get(&v.name) {
+            v.name = new.clone();
+            self.changed = true;
         }
     }
 }
@@ -1623,7 +1639,7 @@ mod tests {
             ),
         );
         let family = descendants(3, &prepared, &BTreeMap::new());
-        let movable = movable_locals(&family, &prepared);
+        let movable = movable_locals(&family, &prepared, |_| false);
         assert!(movable.contains("params2"));
         assert!(movable.contains("command"), "a parameter moves too");
         let rename = Renames {
@@ -1675,5 +1691,53 @@ mod tests {
         );
         assert_eq!(v, None);
         assert!(made.is_empty());
+    }
+
+    // F1 `start` makes the slot 1:0 its callback F2 reads; 9 is the creation
+    // scope, and `cfg` a slot of it.
+    #[test]
+    fn a_copy_can_move_a_slot_its_own_functions_make() {
+        let family = BTreeSet::from([1, 2]);
+        let body = |s: Statement| (Vec::<String>::new(), vec![s]);
+        let prepared: BTreeMap<u32, Body> = BTreeMap::from([
+            (1, body(Statement::Expr(read("obj2", 1, 0)))),
+            (2, body(Statement::Return(Some(read("obj2", 1, 0))))),
+        ]);
+        let movable = movable_locals(&family, &prepared, |s| s == 1);
+        assert_eq!(movable, HashSet::from(["obj2".to_string()]));
+
+        // The name is also a slot of the creation scope: it stays.
+        let mut mixed = prepared.clone();
+        mixed.insert(2, body(Statement::Expr(read("obj2", 9, 1))));
+        assert!(movable_locals(&family, &mixed, |s| s == 1).is_empty());
+
+        // Every reference moves, and keeps its slot; the creation scope's
+        // slot takes the creator's name.
+        let slots = BTreeMap::from([(SlotRef { owner: 9, slot: 1 }, "obj2".to_string())]);
+        let locals = BTreeMap::from([("obj2".to_string(), "obj2_2".to_string())]);
+        let none = BTreeMap::new();
+        let mut r = RenameSlots {
+            owner: 7,
+            rename: &slots,
+            locals: &locals,
+            moved: &none,
+            restamp: false,
+            declared: &BTreeSet::new(),
+            scope_function: &none,
+            member: 1,
+            changed: false,
+        };
+        let mut stmts = vec![
+            Statement::Expr(read("obj2", 1, 0)),
+            Statement::Expr(read("cfg", 9, 1)),
+        ];
+        r.visit_statement_list(&mut stmts);
+        assert_eq!(
+            stmts,
+            vec![
+                Statement::Expr(read("obj2_2", 1, 0)),
+                Statement::Expr(read("obj2", 7, 1)),
+            ]
+        );
     }
 }

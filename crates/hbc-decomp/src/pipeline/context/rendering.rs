@@ -1827,9 +1827,17 @@ impl PipelineContext {
                 _mark.step(0);
                 stage("W17 params");
                 if let Some(param_names) = self.global_analysis.param_names.get(&func_id) {
+                    // As the signature prints them: xlsx's `ws["!margins"]` gave a
+                    // parameter `!margins`, and the body's was then named apart
+                    // from its copy `_margins`, away from the signature.
+                    let printed: Vec<Option<String>> = param_names
+                        .iter()
+                        .zip(params.iter())
+                        .map(|(name, p)| name.as_ref().map(|_| p.clone()))
+                        .collect();
                     transforms::exports::rename_param_registers_of(
                         &mut body_stmts,
-                        param_names,
+                        &printed,
                         func_id,
                     );
                 }

@@ -1,6 +1,57 @@
 use super::{is_exports_like, Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
+// The value a rendered getter returns: `() => value`, or `function get() { return
+// value; }`. A body that does more first (`const obj = require("tslib"); return
+// obj.__importDefault(…).default;`) has its one local put in the value, and any
+// other is called where it stands: its `return` alone read names nothing declared.
+fn getter_value(rendered: &str) -> Option<String> {
+    let text = rendered.trim();
+    let arrow = text
+        .starts_with('(')
+        .then(|| text.find("=> "))
+        .flatten()
+        .map(|at| text[at + 3..].trim());
+    let body = match arrow {
+        Some(value) if !value.starts_with('{') => return Some(value.to_string()),
+        Some(block) => block,
+        None => &text[text.find('{')?..],
+    };
+    let body = body.strip_prefix('{')?.strip_suffix('}')?.trim();
+    let single = |s: &str| {
+        let value = s.strip_prefix("return ")?.trim();
+        let value = value.strip_suffix(';').unwrap_or(value).trim();
+        (!value.is_empty()).then(|| value.to_string())
+    };
+    if let Some(value) = single(body) {
+        return Some(value);
+    }
+    if !body.contains("return ") {
+        return None;
+    }
+    let folded = || {
+        let (first, rest) = body.split_once('\n')?;
+        let (name, value) = first
+            .strip_prefix("const ")
+            .or_else(|| first.strip_prefix("let "))?
+            .strip_suffix(';')?
+            .split_once(" = ")?;
+        let rest = single(rest.trim())?;
+        let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+        // Read first and once, so nothing runs before it that did not.
+        let after = rest.strip_prefix(name)?;
+        let again = after.match_indices(name).any(|(at, _)| {
+            !after[..at].ends_with(is_word) && !after[at + name.len()..].starts_with(is_word)
+        });
+        (after.starts_with('.')
+            && !again
+            && crate::util::is_valid_identifier(name)
+            && !value.contains(' '))
+        .then(|| format!("{value}{after}"))
+    };
+    Some(folded().unwrap_or_else(|| format!("(() => {{\n{body}\n}})()")))
+}
+
 impl Codegen {
     // Resolve the exported value from a defineProperty descriptor.
     // Handles both inline descriptors and variable references.
@@ -63,34 +114,7 @@ impl Codegen {
                         // Try to get the rendered body from inline_bodies
                         {
                             if let Some(rendered) = self.inline_bodies.get(&id.0) {
-                                // Try to extract the returned value from the rendered body
-                                let trimmed = rendered.trim();
-                                // Common: (arg0) => someValue  or  function get() { return someValue; }
-                                if let Some(arrow_val) = trimmed
-                                    .strip_prefix("(")
-                                    .and_then(|s| s.find("=> "))
-                                    .and_then(|_| trimmed.find("=> "))
-                                    .map(|pos| trimmed[pos + 3..].to_string())
-                                {
-                                    getter_return = Some(arrow_val);
-                                } else if let Some(ret_pos) = trimmed.find("return ") {
-                                    let after_return = &trimmed[ret_pos + 7..];
-                                    if let Some(semi_pos) = after_return.find(';') {
-                                        getter_return =
-                                            Some(after_return[..semi_pos].trim().to_string());
-                                    } else {
-                                        // May end with } or newline
-                                        let val = after_return
-                                            .trim()
-                                            .trim_end_matches('}')
-                                            .trim()
-                                            .trim_end_matches('\n')
-                                            .trim();
-                                        if !val.is_empty() {
-                                            getter_return = Some(val.to_string());
-                                        }
-                                    }
-                                }
+                                getter_return = getter_value(rendered);
                             }
                         }
                     }
@@ -435,5 +459,32 @@ impl Codegen {
             }
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod getter_value_tests {
+    use super::getter_value;
+
+    #[test]
+    fn a_getter_is_read_whole() {
+        let v = |s: &str| getter_value(s).unwrap_or_default();
+        assert_eq!(v("() => a.b"), "a.b");
+        assert_eq!(v("function get() {\n  return a.b;\n}"), "a.b");
+        assert_eq!(
+            v("function get() {\n  const obj = require(\"tslib\");\n  return obj.f(1).default;\n}"),
+            "require(\"tslib\").f(1).default"
+        );
+        // Its local read twice, or a test before the return: called as it is.
+        for body in [
+            "const a = f();\n  return a.b + a.c;",
+            "if (a) {\n    return b;\n  }\n  return c;",
+        ] {
+            assert_eq!(
+                v(&format!("function get() {{\n  {body}\n}}")),
+                format!("(() => {{\n{body}\n}})()")
+            );
+        }
+        assert_eq!(getter_value("function get() {\n  f();\n}"), None);
     }
 }

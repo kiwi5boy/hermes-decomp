@@ -79,6 +79,7 @@ function global() {
               break;
             } else {
               closure_2$2 = value;
+              let out = globalThis.out;
               let arr5 = globalThis.out.push(((arg0) => closure_0$2 + arg0)(c1) + ":" + closure_2$2);
               c7 = 1;
             }
