@@ -454,7 +454,11 @@ fn taken_at(
         }
     }
     // A body under the slot's owner reading an enclosing function's slot of
-    // this name: the slot's binding would shadow it there.
+    // this name: the slot's binding would shadow it there. Or any body using
+    // another slot of the same owner by it: the two are declared side by side.
+    // An owner that mentions neither has no such name in its own body, and
+    // their readers need not meet (d3-zoom's touch and wheel timers, both
+    // `timeout`, were one variable).
     let at = Instant::now();
     let above = enclosing(ctx, home);
     for &(b, id) in index.by_name.get(name).into_iter().flatten() {
@@ -462,6 +466,10 @@ fn taken_at(
             continue;
         };
         let t_home = ctx.scope_function(t.owner);
+        if t.owner == slot.owner && t.slot != slot.slot {
+            add_time(5, at);
+            return Some(b);
+        }
         if t != slot
             && t_home != home
             && above.contains(&t_home)
