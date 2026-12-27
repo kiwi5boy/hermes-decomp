@@ -19,6 +19,8 @@
 // parameters are the slots read; the function's reads of the slots become
 // reads of those parameters. Anything else stays as it is.
 
+mod filled;
+
 use crate::analysis::ClosureContext;
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, FunctionId, LocalRef, MutVisitor, SlotRef,
@@ -691,6 +693,21 @@ fn plan_for(
                 held.push(None);
                 continue;
             }
+            // The holder's own block, whose slot the function alone fills in: it
+            // starts `undefined`, as a parameter given nothing does.
+            let holders = scope == g || ctx.block_function.get(&scope) == Some(&g);
+            if w.is_empty()
+                && holders
+                && stored.contains(&k)
+                && lookup
+                    .users
+                    .get(&slot)
+                    .is_none_or(|u| u.iter().all(|h| *h == f && g != f || inner.contains(h)))
+                && filled::made_once(holder, f, env)
+            {
+                held.push(None);
+                continue;
+            }
             if w.is_empty() || !w.iter().all(|w| comes_before(w, &at)) {
                 log::trace!(target: "sc2c", "SC2c F{f} site in F{g} env {env:?}: slot {slot:?} written at {w:?}, created at {at:?}");
                 return Err("a slot is not filled before the site");
@@ -715,7 +732,24 @@ fn plan_for(
                 })
                 .iter()
                 .any(|u| *u != at && !comes_before(u, &at));
-                if elsewhere || (g != f && after) || (g == f && scope != read_owner && after) {
+                // Read again after an inner creation (`stack.delete(value)`), it is
+                // still one variable where the function made never writes it.
+                let kept = || {
+                    let own = SlotRef {
+                        owner: read_owner,
+                        slot: k,
+                    };
+                    vars(holder)
+                        .iter()
+                        .find(|(v, w)| *w && v.slot == Some(slot))
+                        .is_some_and(|(v, _)| {
+                            filled::Filling::new(holder, own).handed_over_full(v, &at)
+                        })
+                };
+                if elsewhere
+                    || (g != f && after)
+                    || (g == f && scope != read_owner && after && !kept())
+                {
                     return Err("writes a slot something else reads");
                 }
             }
