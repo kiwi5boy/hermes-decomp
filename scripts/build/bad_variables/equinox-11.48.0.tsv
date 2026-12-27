@@ -1,6 +1,4 @@
-1392	reg F19603:10126	1	obj (undeclared)
 553	name ReanimatedError	4	ReanimatedError (undeclared)
-583	slot F6528:1	1	__reanimatedLoggerConfig (undeclared)
 6229	name self	5	self (local<-global)
 629	name ReanimatedError	1	ReanimatedError (undeclared)
 671	name ReanimatedError	1	ReanimatedError (undeclared)
