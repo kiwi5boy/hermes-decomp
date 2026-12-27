@@ -8,6 +8,7 @@ mod esm_imports;
 mod esm_patterns;
 mod expr_gen;
 mod format;
+mod pattern_decls;
 mod proto_literal;
 mod stmt_gen;
 pub(crate) mod template_lines;
@@ -429,7 +430,7 @@ impl Codegen {
                 crate::ir::depth::TOO_DEEP
             );
         };
-        let mut output = String::new();
+        let mut pieces: Vec<pattern_decls::Piece> = Vec::new();
         // A loop label the structure recovery left as `labelN:` belongs to
         // the next loop of this list, which later passes may have separated
         // from it by hoisted declarations. A label with no loop after it is
@@ -452,9 +453,9 @@ impl Codegen {
                     .into_iter()
                     .chain(names.iter().filter_map(proto_literal::bound_name))
                     .collect();
-                output.push_str(&self.generate_with_homes(&literal, homes));
+                pieces.push((i, self.generate_with_homes(&literal, homes)));
                 for name in &names {
-                    output.push_str(&self.generate_stmt(name));
+                    pieces.push((i, self.generate_stmt(name)));
                 }
                 continue;
             }
@@ -483,15 +484,16 @@ impl Codegen {
                     // them for 14 labelled jumps on the reference bundle.
                     let named = labelled_block(stmt).is_none() && stmt_jumps_to_label(stmt, &label);
                     if named {
-                        output.push_str(&format!("{}{label}:\n", self.current_indent()));
+                        pieces.push((i, format!("{}{label}:\n", self.current_indent())));
                     }
                 } else {
                     pending_label = Some(label);
                 }
             }
-            output.push_str(&self.generate_with_home(stmt));
+            pieces.push((i, self.generate_with_home(stmt)));
         }
-        output
+        self.declare_patterns(statements, &mut pieces);
+        pieces.into_iter().map(|(_, text)| text).collect()
     }
 
     // `stmt`, with the variable it binds an object literal to as the home object

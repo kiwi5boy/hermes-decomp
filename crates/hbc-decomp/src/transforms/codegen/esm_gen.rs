@@ -651,6 +651,8 @@ impl Codegen {
             extra_consts.push(format!("let {};", dangling.join(", ")));
         }
 
+        super::pattern_decls::declare_module_patterns(&mut body_stmts, &exports);
+
         // Build output
         let mut output = String::new();
 
