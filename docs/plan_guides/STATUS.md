@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with `wip/a4d-writes` and `wip/speed-serial-passes` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/captured-in-blocks` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/speed-allocator` | Speed: `mimalloc` in place of Windows' heap | measuring; Windows builds only |
+| `wip/shared-slot-names` | Expensify 2471: one name per slot over all its shared bodies | gate next |
 
 ## Order of work
 
@@ -28,8 +28,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/speed-serial-passes` (`f03a3a9`), with `--bundles`: clean, and the five apps' output is
-  the same byte for byte as `6d37806`'s.
+- **Last full gate:** `wip/captured-in-blocks` (`a1767b4`), with `--bundles`: clean, 38 bad-variable rows gone.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -75,8 +74,6 @@ This code parses and does something else, or may.
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user on 2026-12-24, 25 and 26; those still listed include Equinox 1808 and 5004, CoachRX 230 2137, Expensify 122, 2143, 2394 and 2471, Discord 849 | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
-| A host global read off the global object prints bare: `global.XMLHttpRequest == null` as `XMLHttpRequest == null`, which throws where the app gets `undefined`. Printing `globalThis.X` there is right and noisier | none yet | open, traced to `is_builtin_global` in `display.rs` | about 30 bad-variable rows (`__DEV__`, `requestAnimationFrame`, `ErrorUtils`) |
-| Mixed-up names in Expensify 122 and 2471 | the lists | open, not traced | 13 and 11 rows |
 | Undeclared slots of functions that create themselves and read their own scope | SELF_CREATING_SHARED_PLAN.md | research | Expensify 1690 15 rows, CoachRX 233 2366 |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | A function in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`) | OUTPUT_DEFECTS_PLAN.md §11 | open | CoachRX 233 3, Expensify 4 |
@@ -154,6 +151,12 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **Host globals** (`wip/host-globals`): `globalThis.X` prints so unless every engine has X, and a `typeof` leaves no
+  bare read above it, so neither throws where the app gets `undefined`.
+- **Captures from an enclosing block** (`wip/captured-in-blocks`): a local spelled like one was undeclared and wrote to
+  it (Expensify 122, react-dom's `currentHook`). With the globals, 211 → 173 rows, 2,190 → 1,268 references.
+- **`mimalloc`** in Windows builds (`wip/speed-allocator`): CoachRX 233 18.0 s to 12.6 s, Discord 109 s to 65 s, no
+  more memory.
 - **Speed** (`wip/speed-serial-passes`), output unchanged: about twenty passes read the bodies one at a time on one
   core, now side by side; a shared function's creators asked the same questions over and over (Discord, 9.7 s to
   0.7 s). CoachRX 233 28.5 s to 18.1 s, Discord 188 s to about 117 s.
