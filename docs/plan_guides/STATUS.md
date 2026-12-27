@@ -5,7 +5,7 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done.
 
-Last updated 2026-12-26, `feat/s3` with `wip/helper-row-names` merged (B3 done but for level two). Open work first; done work at the bottom.
+Last updated 2026-12-26, `feat/s3` with `wip/b4-placement` merged (`777932c`). Open work first; done work at the bottom.
 
 ## In flight
 
@@ -147,6 +147,8 @@ These print code that parses and does something else.
 | An object rest inside a larger expression gains the keys it leaves out (`Object.assign({}, props, { ref: 0, __proto__: null })`) | [OUTPUT_DEFECTS_PLAN.md](04_transforms/OUTPUT_DEFECTS_PLAN.md) §12 | open; likely fix: don't inline the call | lines: CoachRX 233 80, Expensify 42, Discord 40 |
 | A function stored in one slot reads another slot of the same name, so it calls itself (lodash `join`, `isFinite`, `random`; `defineProperty`) | OUTPUT_DEFECTS_PLAN.md §11 | open, slot naming | CoachRX 233 3, Expensify 4 |
 | A call printed below a read it may change (`x = f(); n = o.count` with `x` used once prints `n = o.count` first) | INLINED_HELPERS_PLAN.md B4b | open, tried and taken back | Equinox 1,460 places, CoachRX 233 426; every sampled one harmless (`react_native.View`, `Fragment.jsx`) |
+| A `let` read as `x()` or `x.y` that nothing ever sets (`never.mjs`; the loader names are fixed) | docs/GATES.md | open, counted in the gate | CoachRX 233 44, Equinox 9, CoachRX 230 9 |
+| Calls and stores printed in another order than the app's (`recompile_check.py --order`) | docs/GATES.md | open, counted in the gate; 64 of CoachRX 233's are reanimated's worklet setup | CoachRX 233 109, Equinox 119, CoachRX 230 57 |
 | An object rest's pattern reads the omitted keys once more than the bytecode (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | Consts written | OUTPUT_DEFECTS_PLAN.md; IDENTITY_PLAN.md A4 exit | open | table above |
 | `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md "No plan needed here" | skipped unless those versions matter | 4 known round-trip rows |

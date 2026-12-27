@@ -311,6 +311,7 @@ mod tests {
             function_id: id * 10,
             name: Some(name.to_string()),
             dependencies: deps,
+            dependency_slots: None,
             exports: exports
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))

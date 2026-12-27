@@ -10,7 +10,11 @@
 # unrecovered for-in (`__forInKeys(`, LATER_FIXES_PLAN.md L1c, 2026-11-03): an enumeration the
 # for-in matcher could not rebuild. Before L1 these printed as `Object.keys()` (Equinox 95, Expensify 206, Discord 217).
 # used before declared (scripts/measure/tdz.mjs, 2026-12-26): reads of a `let`, `const` or `class`
-# above its declaration in the same function, a ReferenceError when that line runs. Empty means 0.
+# above its declaration in the same function, a ReferenceError when that line runs.
+# never set (scripts/measure/never.mjs, 2026-12-26): `let`s read as `x()` or `x.y` with no value
+# ever given and no test of them, a TypeError when that line runs.
+# out of order (recompile_check.py --order, 2026-12-26): stretches of code whose calls and stores are
+# the app's in another order. Some are hermesc's own placement, so a trend and not a list of bugs.
 # A bundle not on this machine is skipped. Lower a ceiling whenever the real
 # count drops.
 # 2026-10-28, after S3.4: Discord's one unparsable module is `_fireSurveyAction`
@@ -53,24 +57,24 @@
 # 1812, 1553, 7483, 5462 -> 2885, 1111, 479, 5697, 3781 is mostly a stricter count, not fewer losses: a
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	4	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	128	0
-coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2	1
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	325	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	737	4
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	4	1	0	9	119
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	128	0	0	44	109
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	2	1	0	9	57
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	325	1	0	0	0
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	737	4	0	0	0
 # 2026-12-26: small Metro-style bundles, each the shape of a fault that only a large app had shown, so
 # every quick run checks it (tests/fixtures/bundles/<name>.js says which; hermesc -O -emit-binary -out).
-sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0
-sample-module_maps-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v99.hbc	0	0	0	0	0
-sample-module_maps_set_again-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v98.hbc	0	0	0	0	0
-sample-module_maps_set_again-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v99.hbc	0	0	0	0	0
-sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v98.hbc	0	0	0	0	0
-sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0
-sample-inlined_factories-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v98.hbc	0	0	0	0	0
-sample-inlined_factories-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v99.hbc	0	0	0	0	0
-sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc	0	0	0	0	0
-sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0
-sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0
-sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0
-sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0
-sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0
+sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0	0	0	0
+sample-module_maps-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v99.hbc	0	0	0	0	0	0	0	0
+sample-module_maps_set_again-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v98.hbc	0	0	0	0	0	0	0	0
+sample-module_maps_set_again-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v99.hbc	0	0	0	0	0	0	0	0
+sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v98.hbc	0	0	0	0	0	0	0	0
+sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0	0	0	0
+sample-inlined_factories-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v98.hbc	0	0	0	0	0	0	0	0
+sample-inlined_factories-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v99.hbc	0	0	0	0	0	0	0	0
+sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc	0	0	0	0	0	0	0	0
+sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0	0	0	0
+sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0	0
+sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0	0
+sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0	1
+sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0	1

@@ -105,20 +105,25 @@ What it cannot see:
 
 A name can be declared and still throw: `const get = ArrayBuffer.prototype…` above `export const
 ArrayBuffer`. `scripts/measure/tdz.mjs <out.js> [<rows.tsv>]` counts uses of a `let`, `const` or
-`class` above its declaration in the same function, and the last column of `output_baseline.tsv`
+`class` above its declaration in the same function, and a column of `output_baseline.tsv`
 is its ceiling. A use in a nested function is not counted: it may run later. The rows of the last
 gate run are in `target/ratchets/<label>.early.tsv`.
 
-## Two measurements that are not gates yet
+## Never set, and out of order
+
+Two more columns of `output_baseline.tsv`, both 2026-12-26:
 
 - **Never set:** `scripts/measure/never.mjs <out.js> [<rows.tsv>]` counts a `let` that is read but
-  never given a value. The declaration check passes it, and every read is `undefined`. `called` and
-  `property` rows throw if they run; `tested` rows are mostly the app's own optional arguments, and
-  `unused` ones are leftover copies.
-- **Order:** `recompile_check.py --order <rows.tsv>` lists straight-line stretches of code that hold
-  the same calls, stores and property reads as the app's in another order. About 40-46% of the
-  stretches can be compared; the rest differ in content. Placement
-  `hermesc` is free to choose shows too, so a row is a place to read and not a bug by itself.
+  never given a value. The declaration check passes it, and every read is `undefined`. The gate
+  counts the `called` and `property` rows, which throw if they run. `tested` rows are mostly the
+  app's own optional arguments, and `unused` ones are leftover copies.
+- **Out of order:** `recompile_check.py --order <rows.tsv>` lists straight-line stretches of code
+  that hold the same calls and stores as the app's in another order (`effect`; `read` rows, where
+  only a property read moved, are listed but not gated). About 40-46% of the stretches can be
+  compared; the rest differ in content. Placement hermesc is free to choose shows too, so a row is a
+  place to read and not a bug by itself.
+
+The rows of the last run are in `target/ratchets/<label>.never.tsv` and `<label>.order.tsv`.
 
 ## The lost-text ratchet
 
