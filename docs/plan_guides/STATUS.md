@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared`, `wip/small-undeclared-2` and `wip/patterns-in-place` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared`, `wip/small-undeclared-2`, `wip/patterns-in-place` and `wip/early-closure-reads` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/early-closure-reads` | A helper printed below the object whose fields call it (Discord 17334), and a check for it | gate |
+| `wip/repeated-names` | A global read where the module declares its name (`requestAnimationFrame`, `self`), then loop rounds that share a variable | measuring |
 
 ## Order of work
 
@@ -28,7 +28,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/patterns-in-place` (`59a2f27`), with `--bundles`: clean, no row moved.
+- **Last full gate:** `wip/early-closure-reads` (`977aec2`), with `--bundles`: clean, no row moved.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -145,6 +145,8 @@ Each says at its top where its open items went. Finished closure-model plans are
 
 One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
+- **Helpers called above their definition** (`wip/early-closure-reads`): a value that calls a closure is folded into an
+  object only if the object can move down to it (Discord 17334, 7 names). `early_calls.mjs` checks for more in the gate.
 **2026-12-27**
 
 - **Patterns declared in place** (`wip/patterns-in-place`): `let a; let b; ({ a, b } = x)` prints as
