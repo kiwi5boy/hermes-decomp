@@ -118,71 +118,78 @@ impl PipelineContext {
         }
         // Names are final for this pass now: decide them so no function sees
         // two variables under one name.
+        use rayon::prelude::*;
         closure_ctx.module_factories = registry.function_to_module.keys().copied().collect();
         closure_ctx.module_locals = closure_ctx
             .module_factories
-            .iter()
+            .par_iter()
             .filter_map(|f| Some((*f, local_names(*f, all_ir.get(f)?))))
             .collect();
         closure_ctx.globals_read = all_ir
-            .iter()
+            .par_iter()
             .map(|(f, body)| (*f, globals_read(body)))
             .filter(|(_, names)| !names.is_empty())
             .collect();
         closure_ctx.allocate_slot_names();
 
-        let mut keys: Vec<_> = all_ir.keys().copied().collect();
-        keys.sort();
-        let scopes = crate::analysis::closure::stamps::ScopeIndex::new(closure_ctx);
-        let mut split = 0;
-        for i in keys {
-            let closure_info = closure_ctx.get_closure_info_for(i);
-            let Some(stmts) = all_ir.get_mut(&i) else {
-                continue;
-            };
-            let needs = !closure_info.slots.is_empty() || Self::body_has_closure_var(stmts);
-            if needs {
+        // Each body is resolved against the context as it is now; what the
+        // bakes record is added to it after.
+        let ctx = &*closure_ctx;
+        let scopes = crate::analysis::closure::stamps::ScopeIndex::new(ctx);
+        let resolved: Vec<_> = all_ir
+            .par_iter_mut()
+            .filter_map(|(&i, stmts)| {
+                let closure_info = ctx.get_closure_info_for(i);
+                if closure_info.slots.is_empty() && !Self::body_has_closure_var(stmts) {
+                    return None;
+                }
                 let old = std::mem::take(stmts);
                 let (resolved, baked, owners) =
                     crate::analysis::closure::resolve_closures_with_owners(
                         old,
                         &closure_info,
-                        Some((&*closure_ctx, i)),
+                        Some((ctx, i)),
                     );
                 *stmts = resolved;
-                if !baked.is_empty() {
-                    closure_ctx
-                        .baked_captures
-                        .entry(i)
-                        .or_default()
-                        .extend(baked);
-                }
-                if !owners.is_empty() {
-                    closure_ctx
-                        .baked_owners
-                        .entry(i)
-                        .or_default()
-                        .extend(owners);
-                }
+                let mut split = 0;
                 // Not in a module's body: its imports are recognised by a
                 // temporary and a slot of one name.
                 if !registry.function_to_module.contains_key(&i) {
                     let names_of = |owners: Vec<u32>| -> HashSet<String> {
                         (owners.into_iter())
-                            .filter_map(|s| closure_ctx.function_closures.get(&s))
+                            .filter_map(|s| ctx.function_closures.get(&s))
                             .flat_map(|info| {
                                 info.slots.keys().map(|&slot| info.get_slot_name(slot))
                             })
                             .collect()
                     };
-                    split += crate::analysis::closure::apart::split_temporaries(
+                    split = crate::analysis::closure::apart::split_temporaries(
                         i,
                         stmts,
                         &scopes,
                         names_of(vec![i]),
-                        || names_of(closure_ctx.ancestors_of(i)),
+                        || names_of(ctx.ancestors_of(i)),
                     );
                 }
+                Some((i, baked, owners, split))
+            })
+            .collect();
+        let mut split = 0;
+        for (i, baked, owners, n) in resolved {
+            split += n;
+            if !baked.is_empty() {
+                closure_ctx
+                    .baked_captures
+                    .entry(i)
+                    .or_default()
+                    .extend(baked);
+            }
+            if !owners.is_empty() {
+                closure_ctx
+                    .baked_owners
+                    .entry(i)
+                    .or_default()
+                    .extend(owners);
             }
         }
         log::debug!("[pipeline] temporaries split from own slots: {split}");

@@ -60,7 +60,7 @@ pub struct Renamed {
 // bodies each slot is used in. Built once per batch and kept up to date as
 // renames are accepted.
 struct Index {
-    names: HashMap<u32, HashMap<String, HashMap<Option<Identity>, u32>>>,
+    names: HashMap<u32, BodyNames>,
     by_name: HashMap<String, HashSet<(u32, Option<Identity>)>>,
     bodies: HashMap<SlotRef, BTreeSet<u32>>,
 }
@@ -93,31 +93,76 @@ fn for_each_var(stmts: &[Statement], f: &mut dyn FnMut(&Var)) {
     }
 }
 
+// Each name of one body, with how often it stands for each identity there.
+type BodyNames = HashMap<String, HashMap<Option<Identity>, u32>>;
+
+// One body's names, and the slots it uses.
+fn names_and_slots(stmts: &[Statement]) -> (BodyNames, HashSet<SlotRef>) {
+    let mut names = BodyNames::new();
+    let mut slots = HashSet::new();
+    for_each_var(stmts, &mut |v| {
+        if !names.contains_key(&v.name) {
+            names.insert(v.name.clone(), HashMap::new());
+        }
+        if let Some(ids) = names.get_mut(&v.name) {
+            *ids.entry(v.identity()).or_default() += 1;
+        }
+        slots.extend(v.slot);
+    });
+    (names, slots)
+}
+
 impl Index {
     fn build(all_ir: &BTreeMap<u32, Vec<Statement>>) -> Self {
-        let mut index = Index {
-            names: HashMap::new(),
-            by_name: HashMap::new(),
-            bodies: HashMap::new(),
-        };
-        for (&fid, stmts) in all_ir {
-            index.add_body(fid, stmts);
+        use rayon::prelude::*;
+        let parts: Vec<(u32, BodyNames, HashSet<SlotRef>)> = all_ir
+            .par_iter()
+            .map(|(&fid, stmts)| {
+                let (names, slots) = names_and_slots(stmts);
+                (fid, names, slots)
+            })
+            .collect();
+        let (by_name, bodies) = rayon::join(
+            || {
+                let mut by_name: HashMap<String, HashSet<(u32, Option<Identity>)>> = HashMap::new();
+                for (fid, names, _) in &parts {
+                    for (n, ids) in names {
+                        let ids = ids.keys().map(|id| (*fid, *id));
+                        match by_name.get_mut(n) {
+                            Some(e) => e.extend(ids),
+                            None => {
+                                by_name.insert(n.clone(), ids.collect());
+                            }
+                        }
+                    }
+                }
+                by_name
+            },
+            || {
+                let mut bodies: HashMap<SlotRef, BTreeSet<u32>> = HashMap::new();
+                for (fid, _, slots) in &parts {
+                    for s in slots {
+                        bodies.entry(*s).or_default().insert(*fid);
+                    }
+                }
+                bodies
+            },
+        );
+        Index {
+            names: parts
+                .into_iter()
+                .map(|(fid, names, _)| (fid, names))
+                .collect(),
+            by_name,
+            bodies,
         }
-        index
     }
 
     fn add_body(&mut self, fid: u32, stmts: &[Statement]) {
-        let mut names: HashMap<String, HashMap<Option<Identity>, u32>> = HashMap::new();
-        for_each_var(stmts, &mut |v| {
-            *names
-                .entry(v.name.clone())
-                .or_default()
-                .entry(v.identity())
-                .or_default() += 1;
-            if let Some(s) = v.slot {
-                self.bodies.entry(s).or_default().insert(fid);
-            }
-        });
+        let (names, slots) = names_and_slots(stmts);
+        for s in slots {
+            self.bodies.entry(s).or_default().insert(fid);
+        }
         for (n, ids) in &names {
             let e = self.by_name.entry(n.clone()).or_default();
             for id in ids.keys() {
