@@ -111,7 +111,7 @@ pub fn generate_ir(
             log::trace!(target: "yield_star", "F{function_id}: yield* lifted, machine unread: {why}");
         }
         if census {
-            let raw = statements_from_cfg(cfg, &inputs, Finally::Copies(&[]))?;
+            let raw = statements_from_cfg(cfg, &inputs, Finally::Copies(&[], &[]))?;
             if transforms::is_generator_state_machine_v98(&raw) {
                 machine_cfg::record(function_id, &reading, &raw);
             }
@@ -220,7 +220,7 @@ pub fn generate_ir(
                 let finally = if awaited && copies.is_empty() {
                     Finally::Awaited
                 } else {
-                    Finally::Copies(&copies)
+                    Finally::Copies(&copies, &[])
                 };
                 let statements = statements_from_cfg(&lifted, &inputs, finally)?;
                 checkpoint(function_id, "after F4", &statements);
@@ -234,7 +234,7 @@ pub fn generate_ir(
     // A v96 generator's `.return` sides: the `finally` copies (L3). A function
     // that never suspends has none to miss.
     let finally = if suspends(&cfg) {
-        Finally::Copies(&cfg.finally_copies)
+        Finally::Copies(&cfg.finally_copies, &cfg.finally_copies_open)
     } else {
         Finally::Awaited
     };
@@ -286,8 +286,9 @@ fn suspends(cfg: &CFG) -> bool {
 // How `statements_from_cfg` folds a lowered `finally` back.
 #[derive(Clone, Copy)]
 enum Finally<'a> {
-    // Against what the `.return` sides run.
-    Copies(&'a [Vec<Statement>]),
+    // Against what the `.return` sides run, read one way or, failing that, the
+    // other (`CFG::finally_copies_open`).
+    Copies(&'a [Vec<Statement>], &'a [Vec<Statement>]),
     // An awaited machine's, or a plain function's: there is no `.return` side to
     // hold it to (`machine_cfg::fold_awaited`).
     Awaited,
@@ -320,8 +321,13 @@ fn statements_from_cfg(
         // `generate_ir` has checked this one already.
         let print = |f: u32| body_print(file, f);
         let tree = match finally {
-            Finally::Copies(copies) => {
-                transforms::generator::machine_cfg::fold_finally(tree.clone(), copies, &print)
+            Finally::Copies(copies, open) => {
+                use transforms::generator::machine_cfg::fold_finally;
+                fold_finally(tree.clone(), copies, &print)
+                    .or_else(|why| match open {
+                        [] => Err(why),
+                        open => fold_finally(tree.clone(), open, &print),
+                    })
                     .unwrap_or(tree)
             }
             Finally::Awaited => transforms::generator::machine_cfg::fold_awaited(tree, &print),
