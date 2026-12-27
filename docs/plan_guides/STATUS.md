@@ -5,14 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with `wip/a4d-no-guess` and `wip/small-prints` merged into `feat/s3`.
+Last updated 2026-12-27, with `wip/a4d-slot-names` and `wip/v96-yielding-finally` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/a4d-slot-names` | A4d, scopes first: [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d-i to A4d-v | i to iii and the unset half of iv merged; the other half of iv here; then v |
-| `wip/v96-yielding-finally` | v96: `.return()` on a generator whose `finally` yields | sample `gen_finally_suspends` |
+| `wip/a4d-writes` | A4d, scopes first: [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d-i to A4d-v | i to iv merged; v next |
 
 ## Order of work
 
@@ -29,23 +28,23 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/a4d-no-guess` with `wip/small-prints` (`5fd66ea`), with `--bundles`: no new or
+- **Last full gate:** `wip/a4d-slot-names` with `wip/v96-yielding-finally` (`c811c37`), with `--bundles`: no new or
   raised row on the five apps.
-- **Snapshot:** `4f1af951beee`. The next one comes with the next merge that changes output.
+- **Snapshot:** `94717e304023`, one merge behind until the run after this one ends. The next one comes with the next merge that changes output.
 - **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 63 (242) | 9 | 116 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 104 (379) | 9 | 43 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 49 (155) | 7 | 52 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 205 (1,974) | 31 | 167 |
-| Discord 350.8 | 0 | 6 | 4 | 170 (594) | 6 | 239 |
+| Equinox 11.48.0 | 1 | 0 | 1 | 50 (226) | 0 | 116 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 98 (365) | 6 | 43 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 42 (129) | 0 | 52 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 198 (1,954) | 29 | 167 |
+| Discord 350.8 | 0 | 6 | 4 | 165 (582) | 6 | 239 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-591 in all.
+553 in all.
 
 ## Process rules
 
