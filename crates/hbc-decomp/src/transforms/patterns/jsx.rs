@@ -153,6 +153,17 @@ fn build_jsx_element(callee: &Expression, arguments: &[Expression]) -> Option<Ex
         || tag_name == "React.Fragment";
 
     let is_modern = is_modern_factory(callee);
+    if let (true, Some(Expression::Object { properties })) = (is_modern, arguments.get(1)) {
+        // Of two `children` the later is the element's. An earlier one with an
+        // effect has no place in JSX, so the call stays one.
+        let mut given = properties.iter().rev().filter(
+            |p| matches!(&p.key, PropertyKey::Ident(k) | PropertyKey::String(k) if k == "children"),
+        );
+        given.next();
+        if given.any(|p| p.value.has_side_effects()) {
+            return None;
+        }
+    }
     let mut jsx_attributes = Vec::new();
     let mut jsx_children = Vec::new();
 
@@ -219,6 +230,7 @@ fn push_props(
         match &prop.key {
             PropertyKey::Ident(k) | PropertyKey::String(k) => {
                 if modern && k == "children" {
+                    children.clear();
                     if let Expression::Array { elements } = &prop.value {
                         children.extend(elements.iter().flatten().cloned());
                     } else {
