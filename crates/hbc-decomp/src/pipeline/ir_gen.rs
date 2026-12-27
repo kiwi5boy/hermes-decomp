@@ -681,12 +681,15 @@ pub fn build_closure_context_from_file(
 
     // Parallel: compute per-function data (name + analyzed statements).
     // rayon preserves input order in the output Vec.
+    let t = crate::pipeline::timing::start("W1/ build functions");
     let mut results: Vec<Option<FunctionIr>> = (0..file.function_headers.len() as u32)
         .into_par_iter()
         .map(|f| build_for_context(file, format, f, None))
         .collect();
 
+    t.end();
     // Sequential: build ClosureContext from computed results (order is preserved).
+    let t = crate::pipeline::timing::start("W1/ scopes and graph");
     // Creation scopes first, so every parent link the walk records sees them.
     let mut ctx = ClosureContext::new();
     let mut created = Vec::new();
@@ -735,7 +738,11 @@ pub fn build_closure_context_from_file(
     // the parents it resolves, and the levels of the accesses whose scope it
     // places differently. A function whose levels change is built again with
     // them, and that build is final.
+    t.end();
+    let t = crate::pipeline::timing::start("W1/ plan levels");
     let (mut census, expected, scopes) = plan_env_levels(&mut ctx, &scope_graph, &env);
+    t.end();
+    let t = crate::pipeline::timing::start("W1/ build again");
     let rebuilt: Vec<Option<FunctionIr>> = ctx
         .env_plans
         .iter()
@@ -749,6 +756,8 @@ pub fn build_closure_context_from_file(
             slot.statements = item.statements;
         }
     }
+    t.end();
+    let t = crate::pipeline::timing::start("W1/ analyze functions");
     for item in results.into_iter().flatten() {
         if let Some(name) = item.name {
             ctx.add_function_name(item.id, name);
@@ -757,6 +766,8 @@ pub fn build_closure_context_from_file(
         crate::ir::shift_env_levels(&mut statements, ctx.env_offset(item.id));
         ctx.analyze_function(item.id, &statements);
     }
+    t.end();
+    let t = crate::pipeline::timing::start("W1/ verify and record");
     ctx.break_parent_cycles();
     verify_env_plans(&ctx, &expected, &mut census);
     record_access_scopes(&mut ctx, &scopes, &mut census);
@@ -797,6 +808,7 @@ pub fn build_closure_context_from_file(
 
     // Propagate async flag from outer wrappers to inner generators
     ctx.propagate_async_to_generators();
+    t.end();
 
     Ok(ctx)
 }

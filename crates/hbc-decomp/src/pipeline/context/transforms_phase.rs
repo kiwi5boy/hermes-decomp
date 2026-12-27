@@ -844,7 +844,9 @@ impl PipelineContext {
                 self.walk_assign_target(t);
             }
         }
-        for (&fid, body) in all_ir.iter_mut() {
+        use rayon::prelude::*;
+        let mut bodies: Vec<_> = all_ir.iter_mut().collect();
+        bodies.par_iter_mut().for_each(|(&fid, body)| {
             let off_chain: HashSet<u32> = ctx
                 .off_chain_reads
                 .get(&fid)
@@ -853,7 +855,7 @@ impl PipelineContext {
                 .filter_map(|&r| ctx.known_scope_id(r))
                 .collect();
             if off_chain_only && off_chain.is_empty() {
-                continue;
+                return;
             }
             let mut scan = Scan {
                 ctx,
@@ -877,7 +879,7 @@ impl PipelineContext {
                 .collect();
             clashing.sort();
             if clashing.is_empty() {
-                continue;
+                return;
             }
             let mut used: HashSet<String> = scan.uses.keys().cloned().collect();
             let mut renames: HashMap<String, String> = HashMap::new();
@@ -894,7 +896,7 @@ impl PipelineContext {
                 renames.insert(name, fresh);
             }
             Rename(&renames).visit_statement_list(body);
-        }
+        });
     }
 
     // See STAGE W16b. Replace each generator wrapper's body with the inner
