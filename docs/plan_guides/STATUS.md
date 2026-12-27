@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared` and `wip/small-undeclared-2` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared`, `wip/small-undeclared-2` and `wip/patterns-in-place` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/patterns-in-place` | `let a; let b; ({ a, b } = x)` printed as `const { a, b } = x` | gate |
+| none | | |
 
 ## Order of work
 
@@ -28,7 +28,7 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/small-undeclared-2` (`7d2c2d7`), with `--bundles`: clean, 25 bad-variable rows gone.
+- **Last full gate:** `wip/patterns-in-place` (`59a2f27`), with `--bundles`: clean, no row moved.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -147,6 +147,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **Patterns declared in place** (`wip/patterns-in-place`): `let a; let b; ({ a, b } = x)` prints as
+  `const { a, b } = x`, 4,600 of 6,100 on CoachRX 233 and 17,000 fewer lines. About 760 of the rest sit in a block
+  inside the one that declares their names; they stay, as a loop's rounds may share the variable.
 - **Small fixes, second batch** (`wip/small-undeclared-2`): calls hermesc inlined are put back when the copy holds
   another copy or writes a shared variable (TanStack's `createRetryer`, Onyx's `resolveIsReadyPromise`); a load of the
   app's own global into a local of its name prints; a copy of a shared body moves its own captured variable; a private
