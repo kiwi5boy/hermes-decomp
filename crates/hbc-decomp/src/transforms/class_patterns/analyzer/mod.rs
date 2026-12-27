@@ -320,15 +320,15 @@ impl<'a> ClassAnalyzer<'a> {
             // two keys: `class Node {}` and the `function Node() { throw … }` a
             // module exports in its place. The one with the members is the class
             // and the other's statements stay; merged, the second was gone.
-            let constructor = |a: &Self, k: &String| match &a.classes[k].constructor {
-                Some(Expression::Function { id, .. }) => Some(id.0),
-                _ => None,
+            // One function twice is two as well: a helper that makes a class, inlined
+            // at both its calls (an icon set and its `Button`).
+            let constructed = |a: &Self, k: &String| {
+                matches!(a.classes[k].constructor, Some(Expression::Function { .. }))
             };
-            let ids: HashSet<u32> = keys.iter().filter_map(|k| constructor(self, k)).collect();
-            if ids.len() > 1 {
+            if keys.iter().filter(|k| constructed(self, k)).count() > 1 {
                 let class = keys
                     .iter()
-                    .filter(|k| constructor(self, k).is_some())
+                    .filter(|k| constructed(self, k))
                     .max_by_key(|k| {
                         let b = &self.classes[*k];
                         (b.methods.len(), b.super_class.is_some())
@@ -1079,29 +1079,32 @@ mod merge_tests {
         let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
         let format = crate::BytecodeFormat::for_version(98).expect("format");
         let options = crate::DecompileOptionsV2::default();
-        let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
-        for (key, id) in [("r10023", 7), ("r10040", 8)] {
-            let builder = ClassBuilder {
-                name: "t".into(),
-                constructor: Some(Expression::Function {
-                    id: crate::ir::FunctionId(id),
-                    name: Some("t".into()),
-                    is_arrow: false,
-                    is_async: false,
-                    is_generator: false,
-                    env: None,
-                }),
-                super_class: Some(Expression::register(id)),
-                ..Default::default()
-            };
-            analyzer.classes.insert(key.into(), builder);
-            analyzer.class_indices.insert(key.into(), vec![id as usize]);
+        // The second time, one function: a helper inlined at both its calls.
+        for (first, second) in [(7, 8), (7, 7)] {
+            let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
+            for (key, id) in [("r10023", first), ("r10040", second)] {
+                let builder = ClassBuilder {
+                    name: "t".into(),
+                    constructor: Some(Expression::Function {
+                        id: crate::ir::FunctionId(id),
+                        name: Some("t".into()),
+                        is_arrow: false,
+                        is_async: false,
+                        is_generator: false,
+                        env: None,
+                    }),
+                    super_class: Some(Expression::register(id)),
+                    ..Default::default()
+                };
+                analyzer.classes.insert(key.into(), builder);
+                analyzer.class_indices.insert(key.into(), vec![id as usize]);
+            }
+            analyzer.merge_same_named_builders(&HashSet::new());
+            let mut names: Vec<_> = analyzer.classes.values().map(|b| b.name.as_str()).collect();
+            names.sort_unstable();
+            assert_eq!(names, ["t", "t$2"]);
+            assert_eq!(analyzer.class_indices.len(), 2);
         }
-        analyzer.merge_same_named_builders(&HashSet::new());
-        let mut names: Vec<_> = analyzer.classes.values().map(|b| b.name.as_str()).collect();
-        names.sort_unstable();
-        assert_eq!(names, ["t", "t$2"]);
-        assert_eq!(analyzer.class_indices.len(), 2);
     }
 
     // `f.prototype = C.prototype`
