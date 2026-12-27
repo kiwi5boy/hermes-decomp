@@ -13,8 +13,6 @@
 1435	reg F15311:10054	1	tmp17 (module<-local)
 1473	reg F15856:10055	1	tmp28 (undeclared)
 1473	reg F15856:10057	2	tmp30 (undeclared)
-1563	slot F32908:0	3	closure_2_0 (local<-slot)
-1563	slot around F32908:13	2	closure_3_13 (local<-slot)
 1659	reg F17033:10046	1	tmp13 (undeclared)
 1666	reg F17055:10006	1	tmp (undeclared)
 1795	name document	1	document (undeclared)
