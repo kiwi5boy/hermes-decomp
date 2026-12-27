@@ -1144,6 +1144,25 @@ pub(super) fn collect_existing_names(
     }
 }
 
+// The variables a pattern assigns.
+fn pattern_variables(target: &AssignTarget) -> Vec<&crate::ir::Var> {
+    struct Assigned<'a>(Vec<&'a crate::ir::Var>);
+    impl<'a> crate::ir::Visitor<'a> for Assigned<'a> {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.push(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    if matches!(target, AssignTarget::Binding(_)) {
+        return Vec::new();
+    }
+    let mut found = Assigned(Vec::new());
+    crate::ir::Visitor::visit_assign_target(&mut found, target);
+    found.0
+}
+
 fn collect_names_in_stmt(stmt: &Statement, names: &mut std::collections::HashSet<String>) {
     // A class binds its name like a `let` does; a capture named after
     // `NativeModules.ExternalPip` next to `class ExternalPip` does not parse.
@@ -1153,6 +1172,11 @@ fn collect_names_in_stmt(stmt: &Statement, names: &mut std::collections::HashSet
     match stmt {
         Statement::Assign { target, value } => {
             if let AssignTarget::Binding(Binding::Variable(v)) = target {
+                if !is_closure_name(v) {
+                    names.insert(v.name.clone());
+                }
+            }
+            for v in pattern_variables(target) {
                 if !is_closure_name(v) {
                     names.insert(v.name.clone());
                 }

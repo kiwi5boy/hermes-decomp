@@ -401,6 +401,22 @@ fn collect_elements(
     // store into a variable follows it; with no such register, the variable is
     // the target.
     let mut after = Vec::new();
+    // hermesc can keep an element in two registers and read both later
+    // (`tok + "*"` from one, `tok + "+"` from the other): the pattern binds one,
+    // the other is a copy of it.
+    let mut held: Vec<(u32, usize)> = st.reg_to_elem.iter().map(|(&r, &i)| (r, i)).collect();
+    held.sort_unstable();
+    for (r, i) in held {
+        match st.elements[i] {
+            Some(bound) if bound != r && used_after.contains(&r) => {
+                after.push(Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(Value::Binding(Binding::Register(bound))),
+                });
+            }
+            _ => {}
+        }
+    }
     let targets = st
         .elements
         .into_iter()
@@ -643,6 +659,21 @@ mod tests {
             matches!(&out[1], Statement::Assign { target, value } if *target == slot(0) && *value == reg(13)),
             "{out:?}"
         );
+    }
+
+    // One element in two registers, both read after: neither is lost.
+    #[test]
+    fn an_element_in_two_registers_reaches_both() {
+        let mut stmts = lowered(false);
+        stmts.insert(4, set(16, reg(13)));
+        stmts.push(Statement::Expr(Expression::call(reg(20), vec![reg(16)])));
+        let out = detect_iterator_destructuring(stmts);
+        assert!(
+            matches!(&out[0], Statement::Assign { target: AssignTarget::DestructuringArray(t), .. }
+                if matches!(&t[0], Some((AssignTarget::Binding(Binding::Register(16)), _)))),
+            "{out:?}"
+        );
+        assert!(out.contains(&set(13, reg(16))), "{out:?}");
     }
 
     // `[a, b = "y2"] = src`: the default lands in the element's register

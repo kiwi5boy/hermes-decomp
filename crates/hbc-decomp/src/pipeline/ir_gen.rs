@@ -57,6 +57,7 @@ pub fn generate_ir(
     // values, and an un-resolved read would force the SSA merge-freeze to
     // collapse the two live ranges under one name.
     transforms::resolve_global_reads(&mut cfg);
+    transforms::drop_set_globals(&mut cfg);
     crate::pipeline::timing::stage_mark("F2/ ssa");
     transforms::transform_to_ssa(&mut cfg);
 
@@ -70,7 +71,15 @@ pub fn generate_ir(
         crate::pipeline::timing::stage_mark("F3/ copies");
         transforms::propagate_copies(&mut cfg);
         crate::pipeline::timing::stage_mark("F3/ propagate");
-        propagate(&mut cfg, &PropagationConfig::default());
+        let changing = closure_ctx
+            .and_then(|c| c.changing_seen.get(&function_id))
+            .cloned()
+            .unwrap_or_default();
+        let config = PropagationConfig {
+            changing,
+            ..Default::default()
+        };
+        propagate(&mut cfg, &config);
     }
 
     crate::ir::identity_guard::stage("F4");
@@ -419,7 +428,13 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F7", &statements);
         crate::ir::identity_guard::stage("F7");
         // STAGE F7: Expression Inlining (single-use register elimination)
-        let statements = inline_expressions(statements);
+        let statements = match closure_ctx {
+            Some(c) => {
+                let changing = c.may_change(function_id, &statements);
+                inline_expressions(statements, &changing)
+            }
+            None => inline_expressions(statements, &|_| false),
+        };
 
         checkpoint(function_id, "before F8", &statements);
         crate::ir::identity_guard::stage("F8");
@@ -1733,11 +1748,41 @@ fn plan_env_levels(
         }
     }
     ctx.shared_uppers = uppers;
-    ctx.never_stored = never_stored(env, graph, &scopes, to_ref);
     ctx.scope_sizes = env
         .iter()
         .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
         .collect();
+    let (never, unfilled) = never_stored(env, graph, &scopes, to_ref, ctx);
+    ctx.never_stored = never;
+    ctx.changing_slots.clear();
+    for (f, e) in env {
+        for (_, through, slot, store) in &e.facts.accesses {
+            if let Some(r) = store
+                .then(|| graph.resolve(*f, through).and_then(to_ref))
+                .flatten()
+                .filter(|r| r.0 != *f)
+            {
+                ctx.changing_slots.entry((r, *slot)).or_default().insert(*f);
+            }
+        }
+    }
+    ctx.changing_seen.clear();
+    for (f, e) in env {
+        for (_, through, slot, _) in &e.facts.accesses {
+            let at = graph.resolve(*f, through).and_then(to_ref);
+            let Some((r, by)) = at.and_then(|r| Some((r, ctx.changing_slots.get(&(r, *slot))?)))
+            else {
+                continue;
+            };
+            let others = by.iter().any(|g| g != f);
+            *ctx.changing_seen
+                .entry(*f)
+                .or_default()
+                .entry((r.0 == *f, *slot))
+                .or_default() |= others;
+        }
+    }
+    ctx.unfilled = unfilled;
     ctx.made_under_shared = follows.keys().copied().collect();
     for (g, e) in env {
         for (child, _) in &e.facts.closures {
@@ -1818,15 +1863,18 @@ fn plan_env_levels(
     (census, expected, scopes)
 }
 
+type Slots = std::collections::BTreeSet<(ScopeRef, u32)>;
+
 // The slots read somewhere and stored nowhere. A store whose scope the graph
 // does not have counts against that slot number in every scope whose function
-// makes the storing one, directly or below.
+// makes the storing one, directly or below. And `ClosureContext::unfilled`.
 fn never_stored(
     env: &[(u32, FunctionEnv)],
     graph: &crate::analysis::closure::scope_graph::ScopeGraph,
     scopes: &AccessScopes,
     to_ref: impl Fn(crate::analysis::closure::scope_graph::Scope) -> Option<ScopeRef>,
-) -> std::collections::BTreeSet<(ScopeRef, u32)> {
+    ctx: &ClosureContext,
+) -> (Slots, std::collections::BTreeSet<(u32, ScopeRef, u32)>) {
     let mut read = std::collections::BTreeSet::new();
     let mut stored = std::collections::BTreeSet::new();
     let mut loose: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
@@ -1867,7 +1915,28 @@ fn never_stored(
     read.retain(|key| {
         !stored.contains(key) && !loose.get(&key.1).is_some_and(|any| below(key.0 .0, any))
     });
-    read
+    let mut unfilled = std::collections::BTreeSet::new();
+    for (&f, creators) in ctx
+        .shared_creations
+        .iter()
+        .filter(|(f, c)| c.contains_key(f))
+    {
+        for &r in creators.values().flatten() {
+            for slot in 0..ctx.scope_sizes.get(&r).copied().unwrap_or(0) {
+                let others: Vec<u32> = loose
+                    .get(&slot)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&g| g != f)
+                    .collect();
+                if !stored.contains(&(r, slot)) && (others.is_empty() || !below(r.0, &others)) {
+                    unfilled.insert((f, r, slot));
+                }
+            }
+        }
+    }
+    (read, unfilled)
 }
 
 // The scope each planned level should reach, by (function, offset)

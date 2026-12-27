@@ -2,9 +2,6 @@
 // === Orphan Functions ===
 
 function global() {
-  let out;
-  let ticks;
-  let g;
   globalThis.ticks = function* ticks(arg0, arg1) {
     let closure_2;
     let closure_0 = arg0;

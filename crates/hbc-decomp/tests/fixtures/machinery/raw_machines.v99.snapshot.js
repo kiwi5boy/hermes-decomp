@@ -2,11 +2,6 @@
 // === Orphan Functions ===
 
 function global() {
-  let out;
-  let walk;
-  let drain;
-  let g;
-  let h;
   globalThis.walk = function walk(arg0, arg1) {
     let closure_1_4;
     let closure_2;
@@ -21,10 +16,11 @@ function global() {
     let c8 = 0;
     let c7 = 0;
     return HermesBuiltin.createGenerator(function walk(arg0, value) {
+      const tmp2 = c8;
       if (c8 === 2) {
         c8 = 3;
         throw new TypeError("Generator functions may not be called on executing generators");
-      } else if (c8 === 3) {
+      } else if (tmp2 === 3) {
         if (arg0 === 1) {
           throw value;
         } else if (arg0 === 2) {
@@ -36,7 +32,7 @@ function global() {
         while (true) {
           try {
             c8 = 2;
-            let tmp = c5;
+            let tmp3 = c5;
             if (0 === c5) {
               if (arg0 === 1) {
                 c8 = 3;
@@ -51,23 +47,23 @@ function global() {
                 closure_2$2 = undefined;
                 c7 = 1;
                 closure_3 = closure_0;
-                let tmp35 = closure_0[Symbol.iterator]();
+                let tmp37 = closure_0[Symbol.iterator]();
                 closure_3 = closure_0;
-                closure_2 = tmp35;
+                closure_2 = tmp37;
               }
-            } else if (1 === tmp) {
-              let tmp14 = closure_6;
+            } else if (1 === tmp3) {
+              let tmp16 = closure_6;
               c7 = 0;
               let out3 = globalThis.out;
               let arr = globalThis.out.push("done:" + closure_0$2);
-              throw tmp14;
-            } else if (2 === tmp) {
-              let tmp10 = closure_6;
+              throw tmp16;
+            } else if (2 === tmp3) {
+              let tmp12 = closure_6;
               c7 = 1;
               if (closure_2?.return != null) {
                 closure_2.return();
               }
-              throw tmp10;
+              throw tmp12;
             } else if (arg0 === 1) {
               c8 = 3;
               throw value;
@@ -86,10 +82,10 @@ function global() {
               let arr5 = globalThis.out.push(((arg0) => closure_0$2 + arg0)(c1) + ":" + closure_2$2);
               c7 = 1;
             }
-            let tmp19 = closure_2;
+            let tmp21 = closure_2;
             let nextResult = closure_2.next();
-            closure_2 = tmp19;
-            if (tmp19 === undefined) {
+            closure_2 = tmp21;
+            if (tmp21 === undefined) {
               c7 = 0;
               let out4 = globalThis.out;
               let arr6 = globalThis.out.push("done:" + closure_0$2);
@@ -98,17 +94,17 @@ function global() {
             } else {
               c7 = 2;
               c1 = nextResult;
-              let tmp22 = c1;
+              let tmp24 = c1;
               c5 = 3;
               c8 = 1;
-              let obj4 = { value: tmp22, done: false };
+              let obj4 = { value: tmp24, done: false };
               return obj4;
             }
-          } catch (tmp26) {
-            closure_6 = tmp26;
+          } catch (tmp28) {
+            closure_6 = tmp28;
             if (0 === c7) {
               c8 = 3;
-              throw tmp26;
+              throw tmp28;
             } else {
               if (1 === c7) {
                 c5 = 1;

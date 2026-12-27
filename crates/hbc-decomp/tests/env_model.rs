@@ -226,8 +226,8 @@ fn tspattern_optional_is_one_factory_per_function() {
 }
 
 // Plan B's exit on ts-pattern (INLINED_HELPERS_PLAN.md B3): the matchers call one
-// `chainable`. One copy of the 13 stays: its argument reads a property that a
-// call in between could change.
+// `chainable`, all 13 of them: one's argument reads a property that a call in
+// between could change, and is read before it.
 #[test]
 fn tspattern_matchers_call_one_chainable() {
     for v in [98, 99] {
@@ -237,6 +237,6 @@ fn tspattern_matchers_call_one_chainable() {
             let call = format!("and_helper({{ tag: \"{tag}\" }})");
             assert!(js.contains(&call), "v{v}: no `{call}`");
         }
-        assert_eq!(js.matches("and_helper(").count(), 12, "v{v}");
+        assert_eq!(js.matches("and_helper(").count(), 13, "v{v}");
     }
 }

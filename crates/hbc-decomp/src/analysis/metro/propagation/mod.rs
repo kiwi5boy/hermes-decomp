@@ -345,7 +345,7 @@ pub fn propagate_module_names(
         // Two modules can have one name (Metro's image assets are all
         // `AssetRegistry`): the first a function loads keeps it, the others are
         // numbered, or their variables would become one.
-        let mut names = ModuleNames::new(&effective_names, class_names);
+        let mut names = ModuleNames::new(&effective_names, class_names, members_read(stmts));
 
         // Track register/variable sources for simple constant propagation
         // Map Name -> Parameter Index
@@ -458,13 +458,11 @@ pub fn propagate_module_names(
                             update_written_slot(*func_id, target, closure_ctx, &name);
                         }
                     }
-                } else if let Expression::Call {
-                    callee: _,
-                    arguments,
-                } = value
-                {
+                } else if let Expression::Call { callee, arguments } = value {
                     // Case 3: Wrapper call (x = _interopDefault(y))
-                    let arg = if arguments.len() == 1 {
+                    let arg = if has_receiver(callee, arguments) {
+                        None
+                    } else if arguments.len() == 1 {
                         Some(&arguments[0])
                     } else if arguments.len() == 2 {
                         Some(&arguments[1])
@@ -521,21 +519,76 @@ pub fn propagate_module_names(
     tt.end();
 }
 
+// The locals a function names after the property they hold. A module can have
+// the name of an export it has: `createStyles = require(5)` beside
+// `createStyles = tmp.createStyles` was one variable, and the module was lost.
+fn members_read(stmts: &[Statement]) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for stmt in stmts {
+        if let Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(Binding::Variable(v)),
+            value:
+                Expression::Member {
+                    property: crate::ir::PropertyKey::Ident(key),
+                    ..
+                },
+        } = stmt
+        {
+            if v.local.is_some() && v.name == *key {
+                out.insert(key.clone());
+            }
+        }
+    }
+    out
+}
+
+// `isAndroid.call(PlatformUtils)`: a method of the module, whose result is not
+// the module. Named after it, `IS_ANDROID` was exported as `PlatformUtils`.
+fn has_receiver(callee: &Expression, arguments: &[Expression]) -> bool {
+    let Expression::Member {
+        object,
+        property: crate::ir::PropertyKey::Ident(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    // `PlatformUtils.isAndroid()`: until it is taken off, the receiver is the
+    // first argument.
+    if arguments.len() == 1 && arguments[0] == **object {
+        return true;
+    }
+    p == "call"
+        && !matches!(
+            arguments.first(),
+            None | Some(Expression::Value(Value::Constant(
+                crate::ir::Constant::Undefined | crate::ir::Constant::Null
+            )))
+        )
+}
+
 // The names one function's variables take from the modules they hold.
 struct ModuleNames<'a> {
     names: &'a BTreeMap<u32, String>,
     // Not given: the classes the function declares.
     classes: HashSet<String>,
+    // The function's locals named after the property they hold.
+    members: HashSet<String>,
     given: BTreeMap<u32, String>,
     // The function's own variables, read when a name has to be numbered.
     spelled: Option<HashSet<String>>,
 }
 
 impl<'a> ModuleNames<'a> {
-    fn new(names: &'a BTreeMap<u32, String>, classes: HashSet<String>) -> Self {
+    fn new(
+        names: &'a BTreeMap<u32, String>,
+        classes: HashSet<String>,
+        members: HashSet<String>,
+    ) -> Self {
         ModuleNames {
             names,
             classes,
+            members,
             given: BTreeMap::new(),
             spelled: None,
         }
@@ -551,7 +604,7 @@ impl<'a> ModuleNames<'a> {
         }
         let given = |n: &String| self.given.values().any(|g| g == n);
         let mut name = base.clone();
-        if given(&name) {
+        if given(&name) || self.members.contains(&name) {
             let spelled = self.spelled.get_or_insert_with(|| {
                 crate::analysis::closure::stamps::var_refs(stmts)
                     .into_iter()
@@ -603,4 +656,32 @@ fn declared_class_names(stmts: &[Statement]) -> std::collections::HashSet<String
         c.visit_statement(s);
     }
     c.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{Constant, PropertyKey};
+
+    #[test]
+    fn a_methods_receiver_is_not_what_a_wrapper_wraps() {
+        let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+        let method = Expression::Member {
+            object: Box::new(var("isAndroid")),
+            property: PropertyKey::Ident("call".into()),
+            optional: false,
+        };
+        let undefined = Expression::Value(Value::Constant(Constant::Undefined));
+        assert!(has_receiver(&method, &[var("PlatformUtils")]));
+        let of = |object: &str| Expression::Member {
+            object: Box::new(var(object)),
+            property: PropertyKey::Ident("default".into()),
+            optional: false,
+        };
+        assert!(has_receiver(&of("lib"), &[var("lib")]));
+        assert!(!has_receiver(&of("interop"), &[var("lib")]));
+        assert!(!has_receiver(&of("interop"), &[var("interop"), var("lib")]));
+        assert!(!has_receiver(&method, &[undefined, var("PlatformUtils")]));
+        assert!(!has_receiver(&var("interop"), &[var("PlatformUtils")]));
+    }
 }

@@ -2,6 +2,7 @@ mod inlining;
 mod usage;
 
 use crate::ir::{map_nested_bodies, AssignTarget, Binding, Expression, Statement};
+use crate::transforms::inline::eval_order::{is_store, mark_written_out, Key, Place};
 use inlining::inline_chains_in_stmt;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
@@ -96,6 +97,17 @@ fn use_follows_without_interference(
     }
     for stmt in &stmts[def_idx + 1..] {
         if stmt_uses_register(stmt, reg) {
+            // `s = o.x; return f(o) + s`: the statement's own call comes first.
+            let mut out = [false];
+            let place = Place {
+                defers: false,
+                fills_fresh: is_store(stmt) && !fresh.stores_to_shared(stmt),
+            };
+            let deferred = [(Key::Register(reg), expr)];
+            mark_written_out(stmt, &deferred, place, &|_| true, &mut out);
+            if out[0] {
+                return false;
+            }
             return match stmt {
                 Statement::Assign { .. }
                 | Statement::Let { .. }

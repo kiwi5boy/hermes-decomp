@@ -425,3 +425,27 @@ fn does_not_treat_sibling_factory_as_descendant() {
         "A must remain its own body, got {a:?}"
     );
 }
+
+// Two modules named `react-native`: the one a variable holds has the raw name,
+// which prints as `react_native`. The other's import is numbered.
+#[test]
+fn a_binding_keeps_clear_of_a_name_as_it_prints() {
+    let mut all_ir = BTreeMap::new();
+    all_ir.insert(
+        1,
+        vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(crate::ir::Binding::Variable("react-native".into())),
+                value: call("importDefault", int(2017)),
+            },
+            Statement::Expr(member(call("require", int(17)), "NativeEventEmitter")),
+        ],
+    );
+    let names = [(17, "react-native"), (2017, "react-native")];
+    let reg = empty_registry_with_factory(1, 10, vec![17, 2017], &names);
+    hoist(&mut all_ir, &reg, &BTreeMap::new());
+    let Statement::Let { name, .. } = &all_ir[&1][0] else {
+        panic!("{all_ir:?}")
+    };
+    assert_eq!(name.name, "react_native2");
+}

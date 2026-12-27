@@ -53,7 +53,9 @@ pub fn hoist_repeated_closures_checked(
     let mut refused_by_stamp = 0usize;
     let mut sites: BTreeMap<u32, Vec<Site>> = BTreeMap::new();
     let mut shapes: BTreeMap<u32, Shape> = BTreeMap::new();
+    let mut own_objects: BTreeSet<u32> = BTreeSet::new();
     for (&holder, stmts) in all_ir.iter() {
+        given_properties(stmts, &mut own_objects);
         let mut c = Collect {
             holder,
             sites: &mut sites,
@@ -190,7 +192,7 @@ pub fn hoist_repeated_closures_checked(
         };
         let cyclic = scc.cyclic.contains(&scc.component[&fid]);
         if found.len() < 2 && !named_iife && !cyclic {
-            log::trace!(target: "slots", "W16g leaves F{fid}: {} sites, not cyclic", found.len());
+            log::trace!(target: "hoist", "W16g leaves F{fid}: {} sites, not cyclic", found.len());
             continue;
         }
         // Created on a block environment: each site reads its own block's
@@ -199,7 +201,14 @@ pub fn hoist_repeated_closures_checked(
         // declaring scope, never the blocks inside one. Likewise a shared
         // function, each of whose creators renders its own copy.
         if stay_at_sites.contains(&fid) && !cyclic {
-            log::trace!(target: "slots", "W16g leaves F{fid}: stays at its sites");
+            log::trace!(target: "hoist", "W16g leaves F{fid}: stays at its sites");
+            continue;
+        }
+        // Each creation is an object of its own, which the holder sets
+        // properties on (d3's `function scale(x) { … }; scale.domain = …`):
+        // declared once, every call would fill the same one.
+        if own_objects.contains(&fid) && !cyclic {
+            log::trace!(target: "hoist", "W16g leaves F{fid}: its creations get properties");
             continue;
         }
         // The declaration goes outside the function itself and outside its
@@ -256,7 +265,7 @@ pub fn hoist_repeated_closures_checked(
                     // free and the members are rendered on their own.
                     None if cyclic => Vec::new(),
                     None => {
-                        log::trace!(target: "slots", "W16g leaves F{fid}: no scope for holders {holders:?}");
+                        log::trace!(target: "hoist", "W16g leaves F{fid}: no scope for holders {holders:?}");
                         continue;
                     }
                 }
@@ -290,7 +299,7 @@ pub fn hoist_repeated_closures_checked(
                 })
             });
             if captures_on_the_way {
-                log::trace!(target: "slots", "W16g keeps F{fid} at its sites: a function on the way binds one of {free:?}");
+                log::trace!(target: "hoist", "W16g keeps F{fid} at its sites: a function on the way binds one of {free:?}");
                 continue;
             }
             // The same by identity: no slot the closure or a function nested
@@ -314,13 +323,20 @@ pub fn hoist_repeated_closures_checked(
                     found
                 };
                 if leaves_shared {
-                    log::trace!(target: "slots", "W16g keeps F{fid} at its sites: {scopes:?} is outside a shared function");
+                    log::trace!(target: "hoist", "W16g keeps F{fid} at its sites: {scopes:?} is outside a shared function");
                     continue;
                 }
-                let lost = slots_lost_by_hoist(ctx, fid, &children, all_ir, &scopes);
+                let mut lost = slots_lost_by_hoist(ctx, fid, &children, all_ir, &scopes);
+                if !lost.is_empty() {
+                    // One its only holder cannot see either is not lost by the move.
+                    if let [site] = holders.iter().copied().collect::<Vec<_>>()[..] {
+                        let before = slots_lost_by_hoist(ctx, fid, &children, all_ir, &[site]);
+                        lost.retain(|l| !before.contains(l));
+                    }
+                }
                 if !lost.is_empty() {
                     refused_by_stamp += 1;
-                    log::trace!(target: "slots", "W16g keeps F{fid} at its sites: {scopes:?} cannot see {lost:?}");
+                    log::trace!(target: "hoist", "W16g keeps F{fid} at its sites: {scopes:?} cannot see {lost:?}");
                     continue;
                 }
             }
@@ -412,7 +428,7 @@ pub fn hoist_repeated_closures_checked(
         })
         .collect();
     for fid in at_site {
-        log::trace!(target: "slots", "W16g leaves F{fid} at its one site: its creator in the cycle is declared outside it");
+        log::trace!(target: "hoist", "W16g leaves F{fid} at its one site: its creator in the cycle is declared outside it");
         plan.remove(&fid);
     }
     tt.end();
@@ -870,6 +886,66 @@ impl<'b> Visitor<'b> for Bound<'_> {
         // A function id is fine to see again; its body is separate IR.
         self.walk_expression(e);
     }
+}
+
+// The functions `stmts` create into a variable whose properties they then set
+// (`f.a = 1`, `f.prototype.b = …`).
+fn given_properties(stmts: &[Statement], out: &mut BTreeSet<u32>) {
+    use crate::ir::{AssignTarget, Var};
+    #[derive(Default)]
+    struct V {
+        made: Vec<(Var, u32)>,
+        filled: Vec<Var>,
+    }
+    impl V {
+        fn bind(&mut self, v: &Var, value: &Expression) {
+            if let Expression::Function { id, .. } = value {
+                self.made.push((v.clone(), id.0));
+            }
+        }
+    }
+    impl<'b> Visitor<'b> for V {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            match s {
+                Statement::Let { name, value, .. } => self.bind(name, value),
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                } => self.bind(v, value),
+                Statement::Assign {
+                    target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+                    ..
+                } => {
+                    let mut root = object;
+                    while let Expression::Member { object, .. } = root {
+                        root = object;
+                    }
+                    if let Expression::Value(Value::Binding(Binding::Variable(v))) = root {
+                        self.filled.push(v.clone());
+                    }
+                }
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut v = V::default();
+    for s in stmts {
+        v.visit_statement(s);
+    }
+    if v.filled.is_empty() {
+        return;
+    }
+    out.extend(
+        v.made
+            .iter()
+            .filter(|(m, _)| {
+                v.filled
+                    .iter()
+                    .any(|f| f.name == m.name && f.slot == m.slot)
+            })
+            .map(|(_, id)| *id),
+    );
 }
 
 struct Collect<'a> {

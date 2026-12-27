@@ -164,6 +164,10 @@ fn analyze_stmt(stmt: &Statement, info: &mut BTreeMap<u32, RegisterInfo>) {
 
 fn analyze_target(target: &AssignTarget, info: &mut BTreeMap<u32, RegisterInfo>) {
     match target {
+        // An element of a pattern that nothing reads needs a name too: it is assigned.
+        AssignTarget::Binding(Binding::Register(r)) => {
+            info.entry(*r).or_default();
+        }
         AssignTarget::Member { object, .. } => analyze_expr(object, info),
         AssignTarget::Index { object, key } => {
             analyze_expr(object, info);
@@ -276,6 +280,9 @@ fn analyze_expr(expr: &Expression, info: &mut BTreeMap<u32, RegisterInfo>) {
         }
         Expression::Object { properties } => {
             for prop in properties {
+                if let PropertyKey::Computed(k) = &prop.key {
+                    analyze_expr(k, info);
+                }
                 analyze_expr(&prop.value, info);
             }
         }
@@ -289,7 +296,7 @@ fn analyze_expr(expr: &Expression, info: &mut BTreeMap<u32, RegisterInfo>) {
             analyze_expr(else_expr, info);
         }
         Expression::Assignment { target, value } => {
-            crate::ir::for_each_target_expression(target, &mut |e| analyze_expr(e, info));
+            analyze_target(target, info);
             analyze_expr(value, info);
         }
         Expression::Spread(inner) => analyze_expr(inner, info),
@@ -387,5 +394,43 @@ fn infer_role_from_property(prop: &str, info: &mut RegisterInfo) {
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::ObjectProperty;
+
+    fn reg(r: u32) -> AssignTarget {
+        AssignTarget::Binding(Binding::Register(r))
+    }
+
+    fn read(r: u32) -> Expression {
+        Expression::Value(Value::Binding(Binding::Register(r)))
+    }
+
+    // `[r2, r3] = r1; return { [r3]: 1 }`: nothing reads r2, and r3 only as a key. Without a
+    // name either prints as `r2`, which nothing declares.
+    #[test]
+    fn every_register_a_pattern_assigns_is_seen() {
+        let stmts = [
+            Statement::Assign {
+                target: AssignTarget::DestructuringArray(vec![
+                    Some((reg(2), None)),
+                    Some((reg(3), None)),
+                ]),
+                value: read(1),
+            },
+            Statement::Return(Some(Expression::Object {
+                properties: vec![ObjectProperty {
+                    key: PropertyKey::Computed(Box::new(read(3))),
+                    value: Expression::constant(crate::ir::Constant::Null),
+                }],
+            })),
+        ];
+        let info = analyze_registers(&stmts);
+        assert_eq!(info.keys().copied().collect::<Vec<_>>(), [1, 2, 3]);
+        assert_eq!(info[&3].use_count, 1);
     }
 }

@@ -193,6 +193,14 @@ pub fn generate_name_from(
     make_unique(base.to_string(), used_names, next)
 }
 
+// A name `generate_name` gives a value for its type alone (`str3`).
+pub(crate) fn is_role_name(name: &str) -> bool {
+    matches!(
+        name.trim_end_matches(|c: char| c.is_ascii_digit()),
+        "arr" | "obj" | "fn" | "str" | "num" | "flag" | "bigint" | "iter" | "promise"
+    )
+}
+
 fn make_unique(
     base: String,
     used: &mut HashSet<String>,

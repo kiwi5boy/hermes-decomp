@@ -26,7 +26,7 @@ fn is_hermes_internal_concat(callee: &Expression) -> bool {
 
 // `Object.create`, `<...>.Object.create` or `Object.create`, regardless of how
 // the global `Object` is rendered (bare variable, member on globalThis, etc.).
-fn is_object_create(callee: &Expression) -> bool {
+pub(crate) fn is_object_create(callee: &Expression) -> bool {
     if let Expression::Member {
         object, property, ..
     } = callee
@@ -291,13 +291,14 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     use std::collections::HashMap;
 
     // Each binding with the number of its assignments and the value of the
-    // first: the object of a member read, or the binding a copy reads, and the
-    // value itself.
+    // first: the binding a copy reads, and the value itself.
     // And the bindings assigned more than one value.
     #[allow(clippy::type_complexity)]
     struct Defs(
-        HashMap<Binding, (usize, Option<Expression>, Option<Binding>, Expression)>,
+        HashMap<Binding, (usize, Option<Binding>, Expression)>,
         std::collections::HashSet<Binding>,
+        // The object of every member read assigned to a binding.
+        HashMap<Binding, Vec<Expression>>,
     );
     impl<'a> Visitor<'a> for Defs {
         fn visit_statement(&mut self, s: &'a Statement) {
@@ -330,19 +331,22 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
                 Expression::Value(Value::Binding(c)) => Some(c.clone()),
                 _ => None,
             };
-            let e = self
-                .0
-                .entry(b.clone())
-                .or_insert((0, object, copy, value.clone()));
+            if let Some(o) = &object {
+                // `create = create.create`: named alike, the receiver is another.
+                if *o != Expression::Value(Value::Binding(b.clone())) {
+                    self.2.entry(b.clone()).or_default().push(o.clone());
+                }
+            }
+            let e = self.0.entry(b.clone()).or_insert((0, copy, value.clone()));
             e.0 += 1;
             // Assigned the same read every time: it holds what that read
             // does (`out = globalThis.out` in two arms of a generator's step).
-            if e.3 != *value {
+            if e.2 != *value {
                 self.1.insert(b);
             }
         }
     }
-    let mut defs = Defs(HashMap::new(), Default::default());
+    let mut defs = Defs(HashMap::new(), Default::default(), HashMap::new());
     for s in stmts.iter() {
         defs.visit_statement(s);
     }
@@ -352,8 +356,8 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     let reads: HashMap<Binding, Expression> = defs
         .0
         .iter()
-        .filter(|(b, (_, _, _, v))| !defs.1.contains(*b) && is_read(v))
-        .map(|(b, (_, _, _, v))| (b.clone(), v.clone()))
+        .filter(|(b, (_, _, v))| !defs.1.contains(*b) && is_read(v))
+        .map(|(b, (_, _, v))| (b.clone(), v.clone()))
         .collect();
     // Those assigned in one place, the only ones whose read may stand for them:
     // a step function assigns `out` in one resume and calls on it in the next,
@@ -361,23 +365,21 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
     let once: std::collections::HashSet<Binding> = defs
         .0
         .iter()
-        .filter(|(_, (n, _, _, _))| *n == 1)
+        .filter(|(_, (n, _, _))| *n == 1)
         .map(|(b, _)| b.clone())
         .collect();
     let copies: HashMap<Binding, Binding> = defs
         .0
         .iter()
-        .filter_map(|(b, (n, _, copy, _))| {
+        .filter_map(|(b, (n, copy, _))| {
             (*n == 1)
                 .then_some(())
                 .and(copy.clone().map(|c| (b.clone(), c)))
         })
         .collect();
-    let methods: HashMap<Binding, Expression> = defs
-        .0
-        .into_iter()
-        .filter_map(|(b, (n, object, _, _))| (n == 1).then_some(()).and(object.map(|o| (b, o))))
-        .collect();
+    // One assigned in several places has the receiver of any of them: a method read
+    // in a `try` and again in its `finally` shares a variable.
+    let methods = defs.2;
     // Bindings holding `HermesInternal.concat`, itself or through one holding
     // `HermesInternal`. Its first argument is the template's first part, never a
     // receiver to match: loaded once for two branches, `concat("Unfollow ", name)`
@@ -442,7 +444,7 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
         a == b || root(copies, a).is_some_and(|r| root(copies, b) == Some(r))
     }
     struct Keep<'m>(
-        &'m HashMap<Binding, Expression>,
+        &'m HashMap<Binding, Vec<Expression>>,
         &'m HashMap<Binding, Binding>,
         &'m HashMap<Binding, Expression>,
         &'m std::collections::HashSet<Binding>,
@@ -464,14 +466,14 @@ fn keep_method_receivers(stmts: &mut [Statement]) {
             } else if arguments.first().is_some_and(|first| {
                 self.0
                     .get(b)
-                    .is_some_and(|o| same(self.1, self.2, o, first))
+                    .is_some_and(|o| o.iter().any(|o| same(self.1, self.2, o, first)))
             }) {
                 // A receiver that only holds the read is the read itself: the
                 // binding, used nowhere else, is dropped as dead later.
                 if let Expression::Value(Value::Binding(x)) = &arguments[0] {
                     if let (Some(r), Some(o)) = (self.2.get(x), self.0.get(b)) {
-                        if r == o && self.3.contains(x) {
-                            arguments[0] = o.clone();
+                        if o.contains(r) && self.3.contains(x) {
+                            arguments[0] = r.clone();
                         }
                     }
                 }

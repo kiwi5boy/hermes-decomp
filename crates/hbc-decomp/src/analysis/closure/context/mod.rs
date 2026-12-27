@@ -171,6 +171,20 @@ pub struct ClosureContext {
     // parameter of an inlined call that was given fewer arguments).
     #[serde(default)]
     pub never_stored: BTreeSet<(ScopeRef, u32)>,
+    // The slots some function other than the one whose scope it is stores, and those
+    // functions: a call may change them. The owner's own stores cannot run while what
+    // it called does.
+    #[serde(default)]
+    pub changing_slots: BTreeMap<(ScopeRef, u32), BTreeSet<u32>>,
+    // Those each function reads or stores: whether the scope is its own, the slot's
+    // number, and whether a function other than this one stores it.
+    #[serde(default)]
+    pub changing_seen: BTreeMap<u32, BTreeMap<(bool, u32), bool>>,
+    // For a function that creates itself: the slots of each scope it is created
+    // on that no bytecode but its own stores (an argument the call left out),
+    // by function, scope, slot. Read by the factories only (SC2c).
+    #[serde(skip)]
+    pub unfilled: BTreeSet<(u32, ScopeRef, u32)>,
     // Accesses left to the level walk: function, offset, level, slot.
     #[serde(skip)]
     pub guessed: Vec<(u32, u32, u32, u32)>,
@@ -188,6 +202,13 @@ pub struct ClosureContext {
     // The module factories: the names around one are the bundler's.
     #[serde(default)]
     pub module_factories: BTreeSet<u32>,
+    // Slots a pattern assigns (`[a, slot] = pair`). Its names are declared once, at the top
+    // of the function it prints in, not in the block it stands in.
+    #[serde(default)]
+    pub pattern_slots: BTreeSet<(u32, u32)>,
+    // While `analyze_stmt_context` records one of those.
+    #[serde(skip)]
+    in_pattern: bool,
     // Module factory -> the names its body gives variables that are not slots,
     // with the module's slots each is stored into.
     // Only `allocate_slot_names` reads it.
@@ -361,6 +382,30 @@ impl ClosureContext {
     }
 
     // The reverse of `scope_id`.
+    // Whether a call in `body`, the body of `f`, may change the slot `b` stands for. A
+    // generator is not entered again while it runs, so what only it stores stays.
+    pub fn may_change<'a>(
+        &'a self,
+        f: u32,
+        body: &[crate::ir::Statement],
+    ) -> impl Fn(&crate::ir::Binding) -> bool + Sync + 'a {
+        let machine = suspends(body);
+        let seen = self.changing_seen.get(&f);
+        move |b| match b {
+            crate::ir::Binding::Variable(v) => v.slot.is_some_and(|s| {
+                self.changing_slots
+                    .get(&(self.scope_ref(s.owner), s.slot))
+                    .is_some_and(|by| !machine || by.iter().any(|g| *g != f))
+            }),
+            crate::ir::Binding::ClosureVar { level, slot, .. } => {
+                let own = *level == 0 || *level >= crate::ir::NESTED_ENV_LEVEL_BASE;
+                seen.and_then(|s| s.get(&(own, *slot)))
+                    .is_some_and(|others| !machine || *others)
+            }
+            crate::ir::Binding::Register(_) => false,
+        }
+    }
+
     pub fn scope_ref(&self, id: u32) -> (u32, Option<u32>) {
         match self.block_key.get(&id) {
             Some(&(creator, site)) => (creator, Some(site)),
@@ -629,6 +674,18 @@ impl ClosureContext {
         for (&block, &function) in &self.block_function {
             blocks_of.entry(function).or_default().push(block);
         }
+        // The blocks printed in each function or below it that are built further
+        // out than it is.
+        let mut blocks_through = blocks_of.clone();
+        for (&block, &function) in &self.block_function {
+            let above = self.ancestors_of(block);
+            for scope in self.ancestors_of(function) {
+                if scope == block || above.contains(&scope) {
+                    break;
+                }
+                blocks_through.entry(scope).or_default().push(block);
+            }
+        }
         let mut order: Vec<u32> = depth.keys().copied().collect();
         order.sort_by_key(|s| (depth[s], *s));
         // A scope a function reads off its chain (a call hermesc inlined) is
@@ -733,7 +790,9 @@ impl ClosureContext {
             // function's placeholders avoid them (`closure_0$2` for both,
             // Discord's language detector read the text as the idle deadline).
             // Not its other names: numbered, those can meet a local's.
-            let in_blocks: HashSet<String> = blocks_of
+            // The same goes for a function around the one it prints in: a
+            // generator's machine has its variables in its wrapper's scope.
+            let in_blocks: HashSet<String> = blocks_through
                 .get(&scope)
                 .into_iter()
                 .flatten()
@@ -744,8 +803,10 @@ impl ClosureContext {
             // spot is inlined by hermesc, and its scope then prints flat in the
             // body (Reanimated's worklets): three of them, each with a
             // `closure_0`, were one variable, and all but the last one's stores
-            // dropped as overwritten. Generated names only, for the reason
-            // `off_chain` gives; and no name is numbered into one of these.
+            // dropped as overwritten. Generated names, names of a type (`str3`)
+            // and those of slots a pattern assigns only: copies of one inlined
+            // function are told by their slots' names (`inlined_direct_self`).
+            // And no name is numbered into one of these.
             let siblings: HashSet<String> = blocks_of
                 .get(&self.scope_function(scope))
                 .filter(|_| self.is_block_scope(scope))
@@ -787,23 +848,29 @@ impl ClosureContext {
             // has given another variable (`react2`, a second module named
             // `react`, and the slot of the first one's interop). The variable
             // stored into the slot holds the same value: they may share it.
-            let locals = self.module_locals.get(&scope);
+            // A block of the module's body prints in it too.
+            let locals = self.module_locals.get(&self.scope_function(scope));
+            let in_block = self.is_block_scope(scope);
+            let info = self.function_closures.get_mut(&scope).unwrap();
             for slot in slots {
                 let derived = info.derived_slot_name(slot);
                 let base = derived.text;
                 let placeholder = derived.source == NameSource::Placeholder;
                 let generated = placeholder || derived.source == NameSource::Synthesised;
+                let of_a_type = crate::analysis::naming::is_role_name(&base);
+                let by_pattern = self.pattern_slots.contains(&(scope, slot));
                 let is_taken = |n: &String| {
                     let of_a_local = || {
                         locals
                             .and_then(|l| l.get(n))
-                            .is_some_and(|to| !to.contains(&slot))
+                            .is_some_and(|to| in_block || !to.contains(&slot))
                     };
                     visible.contains(n)
                         || globals.is_some_and(|g| g.contains(n))
                         || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
                         || generated && (off_chain.contains(n) || siblings.contains(n))
+                        || (by_pattern || of_a_type) && siblings.contains(n)
                 };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
@@ -1212,6 +1279,27 @@ mod slot_name_tests {
         assert_eq!(name(&ctx, 3), "closure_0$3");
     }
 
+    // `inner`'s machine is a function of its own, 4: a block of it built on
+    // `outer`'s environment prints in `inner`'s body once that is collapsed,
+    // where `inner`'s own slot 0 is in view.
+    #[test]
+    fn a_block_of_a_function_below_keeps_clear_of_the_scopes_between() {
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx.add_child(2, 3);
+        ctx.add_child(3, 4);
+        ctx.site_levels
+            .insert((4, 40), crate::ir::NESTED_ENV_LEVEL_BASE);
+        ctx.block_parents.insert((4, 40), (1, None));
+        let block = ctx.block_scope_at(4, 40);
+        assert!(ctx.ancestors_of(block).len() < ctx.ancestors_of(3).len());
+        ctx.add_closure_info(3, unknown_slots(1));
+        ctx.add_closure_info(block, unknown_slots(1));
+        ctx.allocate_slot_names();
+        let name = |s| ctx.get_closure_info_for(s).get_slot_name(0);
+        assert_ne!(name(3), name(block));
+    }
+
     // A decided placeholder is baked into the IR; a later pass renaming the
     // ancestor away must not undo it, or codegen declares a name the body
     // no longer uses.
@@ -1227,4 +1315,21 @@ mod slot_name_tests {
         assert_eq!(ctx.get_closure_info_for(1).get_slot_name(0), "bridge");
         assert_eq!(ctx.get_closure_info_for(2).get_slot_name(0), "closure_0$2");
     }
+}
+
+// Whether a body yields or awaits anywhere.
+fn suspends(body: &[crate::ir::Statement]) -> bool {
+    use crate::ir::{Expression, Visitor};
+    struct Suspends(bool);
+    impl<'a> Visitor<'a> for Suspends {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= matches!(e, Expression::Yield { .. } | Expression::Await(_));
+            if !self.0 {
+                self.walk_expression(e);
+            }
+        }
+    }
+    let mut s = Suspends(false);
+    body.iter().for_each(|stmt| s.visit_statement(stmt));
+    s.0
 }

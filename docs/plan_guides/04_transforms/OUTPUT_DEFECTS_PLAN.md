@@ -237,7 +237,7 @@ Do D3 only after D1 and D2; it touches the IR type.
 - v98 prints many `HermesBuiltin.arraySpread`/`apply` calls without folding them (Discord
   1,728/334, Expensify 1,314/462). That is a folding pass to write, not a bug in an
   existing one.
-- `DeclareGlobalVar` prints `let out;` at script top level.
+- `DeclareGlobalVar` printed `let out;` at script top level. Fixed 2026-12-27 (`d099464`): a top-level `var`.
 
 ## 5. D0 and D1 results
 

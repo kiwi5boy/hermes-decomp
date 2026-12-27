@@ -2,6 +2,44 @@ use super::substitute::{substitute_stmt, substitute_terminator};
 use crate::ir::{AssignTarget, Binding, BlockId, Expression, Statement, Value, CFG};
 use std::collections::BTreeMap;
 
+// Take out the `globalThis.x = globalThis.x` of a script's `var x`
+// (`handle_declare_global`) where the script sets `x` itself: the store makes
+// the property. One that only other functions set keeps its line.
+pub fn drop_set_globals(cfg: &mut CFG) {
+    fn global_store(s: &Statement) -> Option<(&str, bool)> {
+        let Statement::Assign {
+            target:
+                AssignTarget::Member {
+                    object: Expression::Value(Value::Global),
+                    property,
+                    ..
+                },
+            value,
+        } = s
+        else {
+            return None;
+        };
+        Some((
+            property.as_str(),
+            *value == Expression::member(Expression::Value(Value::Global), property.as_str()),
+        ))
+    }
+    let all = || cfg.blocks().flat_map(|b| b.statements.iter());
+    if !all().any(|s| global_store(s).is_some_and(|(_, declares)| declares)) {
+        return;
+    }
+    let set: std::collections::HashSet<String> = all()
+        .filter_map(global_store)
+        .filter(|(_, declares)| !declares)
+        .map(|(name, _)| name.to_string())
+        .collect();
+    for block in cfg.blocks_mut() {
+        block.statements.retain(|s| {
+            !global_store(s).is_some_and(|(name, declares)| declares && set.contains(name))
+        });
+    }
+}
+
 // Replace every register read whose reaching definitions are ALL `globalThis`
 // with `globalThis` itself. `globalThis` (GetGlobalObject) is an invariant,
 // freely re-materialized value, so this substitution is always

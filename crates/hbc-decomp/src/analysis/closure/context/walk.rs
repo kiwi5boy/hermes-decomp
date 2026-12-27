@@ -1,7 +1,7 @@
 // Statement/expression walk for env stores and nested Function edges.
 use super::super::info::{ClosureInfo, ClosureSlotValue};
 use super::{ClosureContext, ScopeRef};
-use crate::ir::{AssignTarget, Binding, Expression, Statement};
+use crate::ir::{AssignTarget, Binding, Constant, Expression, PropertyKey, Statement};
 use std::collections::BTreeMap;
 
 // A store into an ancestor's slot, applied once every parent edge is known:
@@ -10,6 +10,39 @@ use std::collections::BTreeMap;
 // (IDENTITY_PLAN.md A2d: a shared function's parent is no longer the
 // representative its levels were counted from).
 pub(super) type Deferred = (u32, u32, u32, ClosureSlotValue, Option<ScopeRef>);
+
+// The slots a pattern assigns, each as a store of what it reads: `[a, slot] = pair` stores
+// `pair[1]`. A slot no store is seen of has no name to keep clear of, and an inner function's
+// own slot printed under the same one (`closure_0 = later(() => closure_0(false))`).
+fn pattern_stores(target: &AssignTarget, value: &Expression) -> Vec<Statement> {
+    let source = match value {
+        Expression::Value(_) => value.clone(),
+        _ => Expression::constant(Constant::Undefined),
+    };
+    let store = |key: PropertyKey, t: &AssignTarget| {
+        matches!(t, AssignTarget::Binding(Binding::ClosureVar { .. })).then(|| Statement::Assign {
+            target: t.clone(),
+            value: Expression::Member {
+                object: Box::new(source.clone()),
+                property: key,
+                optional: false,
+            },
+        })
+    };
+    match target {
+        AssignTarget::DestructuringArray(elements)
+        | AssignTarget::DestructuringArrayRest { elements, .. } => (0i64..)
+            .zip(elements)
+            .filter_map(|(i, e)| store(PropertyKey::Index(i), &e.as_ref()?.0))
+            .collect(),
+        AssignTarget::DestructuringObject(properties)
+        | AssignTarget::DestructuringObjectRest { properties, .. } => properties
+            .iter()
+            .filter_map(|(key, t, _)| store(PropertyKey::Ident(key.clone()), t))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
 
 impl ClosureContext {
     pub(super) fn analyze_stmt_context(
@@ -24,6 +57,19 @@ impl ClosureContext {
         match stmt {
             Statement::Assign { target, value } => {
                 self.track_nested_functions(current_fn, value);
+
+                for store in pattern_stores(target, value) {
+                    self.in_pattern = true;
+                    self.analyze_stmt_context(
+                        current_fn,
+                        &store,
+                        info,
+                        reg_values,
+                        named_values,
+                        deferred,
+                    );
+                    self.in_pattern = false;
+                }
 
                 if let Expression::Function { id, name, .. } = value {
                     if let AssignTarget::Binding(Binding::Register(r)) = target {
@@ -121,6 +167,9 @@ impl ClosureContext {
                                 }
                             }
                             trace_store(scope, *slot, &val);
+                            if self.in_pattern {
+                                self.pattern_slots.insert((scope, *slot));
+                            }
                             self.note_private_method(scope, *slot, &val);
                             self.function_closures
                                 .entry(scope)

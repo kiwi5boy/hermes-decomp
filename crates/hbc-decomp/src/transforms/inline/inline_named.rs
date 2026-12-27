@@ -11,6 +11,7 @@ use super::counting::{
     apply_pending_to_stmt, count_var_defs_uses, flush_pending, remove_used_from_pending,
     substitute_vars_in_expr,
 };
+use super::eval_order::{drop_held, held, is_store, mark_written_out, Changing, Key, Place};
 
 // Inline named variables (tmp*, closure_*, etc.) that are assigned once and used once,
 // AND eliminate dead assignments (assigned but never read).
@@ -148,7 +149,7 @@ fn replace_alias_vars(stmts: &mut [Statement], sources: &BTreeMap<String, crate:
 }
 
 pub fn inline_named_variables(stmts: Vec<Statement>) -> Vec<Statement> {
-    inline_named_variables_keeping(stmts, &std::collections::HashSet::new())
+    inline_named_variables_keeping(stmts, &std::collections::HashSet::new(), &|_| false)
 }
 
 // The same pass, with `keep` naming the variables that must stay bound
@@ -158,6 +159,7 @@ pub fn inline_named_variables(stmts: Vec<Statement>) -> Vec<Statement> {
 pub fn inline_named_variables_keeping(
     stmts: Vec<Statement>,
     keep: &std::collections::HashSet<String>,
+    changing: Changing<'_>,
 ) -> Vec<Statement> {
     // Phase 1: Count definitions and uses of all variables over the WHOLE
     // function (count_var_defs_uses recurses into nested blocks). The candidate
@@ -233,6 +235,8 @@ pub fn inline_named_variables_keeping(
         &multi_use_candidates,
         &dead_candidates,
         &BTreeMap::new(),
+        changing,
+        &read_in_loops,
     );
     // Phase 4: Clean up noise, once: it recurses into every nested body
     // itself. Run at each level of the recursion above, it re-cleaned (and
@@ -250,6 +254,8 @@ fn inline_named_with_candidates(
     multi_use_candidates: &std::collections::HashSet<String>,
     dead_candidates: &std::collections::HashSet<String>,
     inherited_defs: &BTreeMap<String, Expression>,
+    changing: Changing<'_>,
+    read_in_loops: &std::collections::HashSet<String>,
 ) -> Vec<Statement> {
     if inline_candidates.is_empty() && dead_candidates.is_empty() && multi_use_candidates.is_empty()
     {
@@ -276,10 +282,29 @@ fn inline_named_with_candidates(
     let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
+    // Where each was assigned: its `held` statement in `result`.
+    let mut order: BTreeMap<String, usize> = BTreeMap::new();
     let mut fresh = FreshLiterals::default();
 
     for stmt in stmts {
-        flush_pending_blocked_by(&stmt, &fresh, &mut pending, &mut result);
+        let defers = matches!(&stmt,
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value,
+            }
+            | Statement::Let { name, value, .. }
+                if inline_candidates.contains(name.as_str())
+                    && !matches!(value, Expression::Function { .. })
+                    && !crate::transforms::builtins::is_object_rest(value));
+        flush_pending_blocked_by(
+            &stmt,
+            &fresh,
+            defers,
+            changing,
+            &mut pending,
+            &order,
+            &mut result,
+        );
         fresh.step(&stmt);
         let written = assigned_variable_names(&stmt);
         let writes_memory = stmt_may_write_memory(&stmt);
@@ -301,7 +326,11 @@ fn inline_named_with_candidates(
         for name in read_now {
             if let Some((value, pos)) = stale.remove(&name) {
                 result.insert(pos, assign_of(&name, &value));
-                for p in def_pos.values_mut().filter(|p| **p >= pos) {
+                for p in def_pos
+                    .values_mut()
+                    .chain(order.values_mut())
+                    .filter(|p| **p >= pos)
+                {
                     *p += 1;
                 }
                 for (_, end) in retired.values_mut().filter(|(_, e)| *e > pos) {
@@ -371,14 +400,19 @@ fn inline_named_with_candidates(
                 remove_used_from_pending(&consumed, &mut pending);
                 substitute_vars_in_expr(&mut value, &multi_use_defs);
 
-                // Constants go to multi_use_defs so they work in nested blocks
-                if is_constant_expr(&value) {
+                // Constants go to multi_use_defs so they work in nested blocks,
+                // but no loop body is substituted into.
+                if is_constant_expr(&value) && read_in_loops.contains(name.as_str()) {
+                    result.push(assign_of(&name, &value));
+                } else if is_constant_expr(&value) {
                     def_pos.insert(name.name.clone(), result.len());
                     multi_use_defs.insert(name.name.clone(), value);
                 } else {
                     if value.has_side_effects() && pending.values().any(|e| e.has_side_effects()) {
-                        flush_pending(&mut pending, &mut result);
+                        flush_pending(&mut pending, &order, &mut result);
                     }
+                    order.insert(name.name.clone(), result.len());
+                    result.push(held());
                     pending.insert(name.clone(), value);
                 }
             } else if multi_use_candidates.contains(name.as_str()) {
@@ -448,7 +482,7 @@ fn inline_named_with_candidates(
         }
     }
 
-    flush_pending(&mut pending, &mut result);
+    flush_pending(&mut pending, &order, &mut result);
 
     // Phase 3: Recurse into sub-blocks to apply inlining there too, reusing the
     // whole-function candidate sets and the definitions folded before the block.
@@ -483,9 +517,12 @@ fn inline_named_with_candidates(
             multi_use_candidates,
             dead_candidates,
             &visible,
+            changing,
+            read_in_loops,
         );
     }
 
+    drop_held(&mut result);
     result
 }
 
@@ -502,6 +539,8 @@ fn recurse_inline_blocks(
     multi_use_candidates: &std::collections::HashSet<String>,
     dead_candidates: &std::collections::HashSet<String>,
     inherited_defs: &BTreeMap<String, Expression>,
+    changing: Changing<'_>,
+    read_in_loops: &std::collections::HashSet<String>,
 ) {
     match stmt {
         // Loop bodies: leave untouched (correctness over extra inlining).
@@ -517,6 +556,8 @@ fn recurse_inline_blocks(
                 multi_use_candidates,
                 dead_candidates,
                 inherited_defs,
+                changing,
+                read_in_loops,
             )
         }),
     }
@@ -680,8 +721,11 @@ fn is_constant_expr(expr: &Expression) -> bool {
 fn flush_pending_blocked_by(
     stmt: &Statement,
     fresh: &FreshLiterals,
+    defers: bool,
+    changing: Changing<'_>,
     pending: &mut BTreeMap<crate::ir::Var, Expression>,
-    result: &mut Vec<Statement>,
+    order: &BTreeMap<String, usize>,
+    result: &mut [Statement],
 ) {
     if pending.is_empty() {
         return;
@@ -727,12 +771,31 @@ fn flush_pending_blocked_by(
         })
         .map(|(name, _)| name.clone())
         .collect();
+    let mut waiting: Vec<(&crate::ir::Var, &Expression)> = pending.iter().collect();
+    waiting.sort_by_key(|(name, _)| order.get(name.as_str()).copied());
+    let mut out: Vec<bool> = waiting.iter().map(|(n, _)| blocked.contains(n)).collect();
+    let values: Vec<_> = waiting
+        .iter()
+        .map(|(n, e)| (Key::Name(n.as_str()), *e))
+        .collect();
+    let place = Place {
+        defers,
+        fills_fresh: is_store(stmt) && !fresh.stores_to_shared(stmt),
+    };
+    mark_written_out(stmt, &values, place, changing, &mut out);
+    let blocked: Vec<crate::ir::Var> = waiting
+        .iter()
+        .zip(&out)
+        .filter(|(_, out)| **out)
+        .map(|((name, _), _)| (*name).clone())
+        .collect();
     for name in blocked {
         if let Some((name, value)) = pending.remove_entry(name.as_str()) {
-            result.push(Statement::Assign {
+            let at = order[name.as_str()];
+            result[at] = Statement::Assign {
                 target: AssignTarget::Binding(Binding::Variable(name)),
                 value,
-            });
+            };
         }
     }
 }
@@ -743,39 +806,40 @@ fn flush_pending_blocked_by(
 // does none of that, even though it counts as an effect elsewhere.
 fn stmt_may_write_memory(stmt: &Statement) -> bool {
     use crate::ir::Visitor;
-    struct C(bool);
-    impl<'a> Visitor<'a> for C {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if matches!(
-                e,
-                Expression::Call { .. }
-                    | Expression::New { .. }
-                    | Expression::Assignment { .. }
-                    | Expression::Await(_)
-                    | Expression::Yield { .. }
-                    | Expression::Unknown { .. }
-                    | Expression::Unary {
-                        op: crate::ir::UnaryOp::Delete,
-                        ..
-                    }
-            ) {
-                self.0 = true;
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, target: &'a AssignTarget) {
-            if !matches!(target, AssignTarget::Binding(_)) {
-                self.0 = true;
-            }
-            self.walk_assign_target(target);
-        }
-    }
     if matches!(stmt, Statement::Delete { .. }) {
         return true;
     }
-    let mut c = C(false);
+    let mut c = MayWrite(false);
     c.visit_statement(stmt);
     c.0
+}
+
+struct MayWrite(bool);
+impl<'a> crate::ir::Visitor<'a> for MayWrite {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        if matches!(
+            e,
+            Expression::Call { .. }
+                | Expression::New { .. }
+                | Expression::Assignment { .. }
+                | Expression::Await(_)
+                | Expression::Yield { .. }
+                | Expression::Unknown { .. }
+                | Expression::Unary {
+                    op: crate::ir::UnaryOp::Delete,
+                    ..
+                }
+        ) {
+            self.0 = true;
+        }
+        self.walk_expression(e);
+    }
+    fn visit_assign_target(&mut self, target: &'a AssignTarget) {
+        if !matches!(target, AssignTarget::Binding(_)) {
+            self.0 = true;
+        }
+        self.walk_assign_target(target);
+    }
 }
 
 fn assigned_variable_names(stmt: &Statement) -> Vec<String> {
@@ -1210,7 +1274,7 @@ mod folded_definitions {
             ),
             Statement::Return(Some(v("r"))),
         ];
-        let out = inline_named_variables_keeping(stmts, &Default::default());
+        let out = inline_named_variables_keeping(stmts, &Default::default(), &|_| false);
         struct Reads(bool);
         impl<'a> Visitor<'a> for Reads {
             fn visit_expression(&mut self, e: &'a Expression) {
@@ -1247,7 +1311,7 @@ mod folded_definitions {
             },
             Statement::Expr(v("constructResult")),
         ];
-        let out = inline_named_variables_keeping(stmts, &Default::default());
+        let out = inline_named_variables_keeping(stmts, &Default::default(), &|_| false);
         let text: Vec<String> = out.iter().map(|s| s.to_string()).collect();
         assert!(
             out.iter().any(|s| matches!(
@@ -1279,7 +1343,7 @@ mod folded_definitions {
             },
             call("h"),
         ];
-        let out = inline_named_variables_keeping(stmts, &Default::default());
+        let out = inline_named_variables_keeping(stmts, &Default::default(), &|_| false);
         let text: Vec<String> = out.iter().map(|s| s.to_string()).collect();
         let defined = out.iter().any(|s| {
             matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Variable(n)), .. }

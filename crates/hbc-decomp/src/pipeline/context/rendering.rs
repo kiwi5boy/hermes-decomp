@@ -90,6 +90,35 @@ pub(super) struct PrepIndex {
     outer_used_below: BTreeMap<u32, HashSet<String>>,
 }
 
+// Whether `v` is a factory's parameter (SC2c): an outer variable of the function
+// the factory makes, which may write it (lodash's `stack || (stack = new Stack)`).
+fn is_factory_param(v: &crate::ir::Var) -> bool {
+    v.slot.is_none()
+        && v.local
+            .is_some_and(|l| l.is_param() && transforms::creation_factory::is_factory(l.function))
+}
+
+// The factory parameters `stmts` write, by name.
+fn factory_params(stmts: &[Statement]) -> HashSet<String> {
+    use crate::ir::{AssignTarget, Binding, Visitor};
+    struct Written(HashSet<String>);
+    impl<'a> Visitor<'a> for Written {
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                if is_factory_param(v) {
+                    self.0.insert(v.name.clone());
+                }
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = Written(HashSet::new());
+    for s in stmts {
+        w.visit_statement(s);
+    }
+    w.0
+}
+
 fn split_capture_and_local(
     ctx: &crate::analysis::closure::ClosureContext,
     func_id: u32,
@@ -288,7 +317,7 @@ fn split_local_from_nested_capture(
     }
     impl Seen {
         fn see(&mut self, v: &Var) {
-            let local = v.slot.is_none() && v.local.is_some();
+            let local = v.slot.is_none() && v.local.is_some() && !is_factory_param(v);
             let e = self.refs.entry(v.name.clone()).or_default();
             e.0 += 1;
             e.1 += usize::from(local);
@@ -1173,6 +1202,8 @@ impl PipelineContext {
             }
             None => ancestors.cloned().unwrap_or_default(),
         };
+        let mut outer = outer;
+        outer.extend(factory_params(stmts));
         // Also a name this body writes first, left out of `outer` as its own
         // local: a function below still means the variable above by it, which
         // the local's declaration hid from it (`obj`, for `_extends`).
@@ -1381,12 +1412,18 @@ impl PipelineContext {
         // A slot of a function's block scope that only closures touch is in no
         // list and has no name but the placeholder they all read it by. The
         // function declares that one (sentry's page-load span, `closure_1_1`,
-        // set by one listener and read by two others).
+        // set by one listener and read by two others). One renamed since (moved
+        // aside for the function's own slot of the name, `closure_52`) has that
+        // name on record, which `get_slot_name` answers with the slot's number:
+        // undeclared here, the setter's store was printed as its own `let`.
         if owner != slot.owner
             && ctx
                 .function_closures
                 .get(&slot.owner)
-                .is_none_or(|info| !info.slots.contains_key(&slot.slot))
+                .and_then(|info| info.slots.get(&slot.slot))
+                .is_none_or(
+                    |v| matches!(v, crate::analysis::closure::ClosureSlotValue::Variable(n) if n == name),
+                )
             && crate::ir::placeholder::parse(name).is_some()
             && self
                 .slot_names

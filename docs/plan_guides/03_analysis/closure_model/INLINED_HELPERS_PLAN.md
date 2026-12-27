@@ -232,9 +232,10 @@ passing its own, and the shared-body copies renaming level-2 reads per creation 
   `useMemo` it follows, lodash's `lastCallTime = time` above `shouldInvoke(time)`; Equinox 120
   places, CoachRX 233 131), and a store folded into a literal above a read of the same property
   (`property_read_before_store`; React's `startTransition`).
-  Open: a call carried past a *read* of what it may change. Refusing that too moved 1,460 places in
-  Equinox, all sampled ones reads of an import's member, and split stylesheets and JSX. It needs to
-  know which captured variables and objects are ever written again.
+  Done 2026-12-27: a call carried past a *read* of what it may change (`909456b`, `eval_order.rs`). Refusing
+  every such move had split 1,460 places in Equinox, so the check knows which captured variables and
+  objects are ever written again. A value the inliner then gives up on goes back where it was
+  assigned, not in front of the next statement (`d751c46`).
 - **B4c — TDZ and hoisting.** No read moved above its `let`. Done 2026-12-26: `tdz.mjs` counts them
   (docs/GATES.md) and is a gate column. At `4f4da22` it found 27 in CoachRX 230, 367 in CoachRX 233,
   20 in Equinox (5 modules did not parse for it then), 27 in Expensify and 973 in Discord, none from
