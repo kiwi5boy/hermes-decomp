@@ -1072,7 +1072,7 @@ impl Codegen {
         let mut renames: BTreeMap<String, String> = BTreeMap::new();
         // One binding per distinct module id, so two captures of the SAME module
         // merge but two DIFFERENT modules that inferred the same name never collapse.
-        let mut id_to_binding: std::collections::HashMap<u32, String> =
+        let mut id_to_binding: std::collections::HashMap<i64, String> =
             std::collections::HashMap::new();
         let mut used_targets: HashSet<String> = HashSet::new();
 

@@ -806,3 +806,19 @@ fn what_a_module_still_reads_from_metro_has_a_value() {
     let text = render(reads(), None);
     assert!(text.contains("let dependencyMap;"), "{text}");
 }
+
+// A module id past u32 is filed under a number of ours; what prints is the bundle's.
+#[test]
+fn a_wide_module_id_prints_as_the_bundle_writes_it() {
+    let filed = 0xF000_0000u32;
+    let wide = BTreeMap::from([(filed, 4_739_766_416i64)]);
+    let codegen = Codegen::new(CodegenOptions::new()).with_wide_ids(Arc::new(wide));
+    assert_eq!(
+        codegen.lookup_module_name(filed, true).as_deref(),
+        Some("module_4739766416")
+    );
+    assert_eq!(
+        codegen.lookup_module_name(7, true).as_deref(),
+        Some("module_7")
+    );
+}

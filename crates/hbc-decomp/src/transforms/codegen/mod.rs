@@ -286,6 +286,9 @@ pub struct Codegen {
     // Module dependency index -> absolute module id (used to annotate imports with
     // the stable module id `/* N */` when the resolved require is `dependencyMap[idx]`).
     pub(super) dep_ids: Option<BTreeMap<u32, u32>>,
+    // The bundle's own ids of the modules filed under another one
+    // (`MetroRegistry::wide_ids`): what is printed.
+    pub(super) wide_ids: Arc<BTreeMap<u32, i64>>,
     // Pre-rendered inline function bodies (function_id -> complete function expression string).
     pub(super) inline_bodies: Arc<BTreeMap<u32, String>>,
     // Functions whose own name, on an expression, would hide a variable they
@@ -324,6 +327,7 @@ impl Codegen {
             esm_mode: false,
             dep_names: None,
             dep_ids: None,
+            wide_ids: Arc::default(),
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
             nested_writes: BTreeMap::new(),
@@ -357,6 +361,16 @@ impl Codegen {
     pub fn with_esm_module_meta(mut self, dep_ids: BTreeMap<u32, u32>) -> Self {
         self.dep_ids = Some(dep_ids);
         self
+    }
+
+    pub fn with_wide_ids(mut self, wide_ids: Arc<BTreeMap<u32, i64>>) -> Self {
+        self.wide_ids = wide_ids;
+        self
+    }
+
+    // The id the bundle registered a module under.
+    pub(super) fn shown_id(&self, id: u32) -> i64 {
+        self.wide_ids.get(&id).copied().unwrap_or(i64::from(id))
     }
 
     pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, String>>) -> Self {
