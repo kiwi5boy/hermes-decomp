@@ -32,6 +32,7 @@ flate2 = "1"
 tar = "0.4"
 
 [target.'cfg(windows)'.dependencies]
+mimalloc = "3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [package.metadata.binstall]
