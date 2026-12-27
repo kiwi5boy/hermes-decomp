@@ -2,11 +2,6 @@
 // === Orphan Functions ===
 
 function global() {
-  let out;
-  let walk;
-  let drain;
-  let g;
-  let h;
   globalThis.walk = function walk(arg0, arg1) {
     let closure_1_4;
     let closure_2;

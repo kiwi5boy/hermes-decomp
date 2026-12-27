@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 mod reaching_passes;
 mod substitute;
 
-pub use reaching_passes::{propagate_copies, resolve_global_reads};
+pub use reaching_passes::{drop_set_globals, propagate_copies, resolve_global_reads};
 use substitute::{substitute_stmt, substitute_terminator};
 
 #[cfg(test)]

@@ -93,7 +93,9 @@ pub use patterns::{
     detect_patterns, detect_short_circuit_logic, expand_iterator_steps, fold_guarded_loops,
     reconstruct_jsx, reconstruct_jsx_timed, restore_hoisted_iterator_steps, UNRECOVERED_FOR_IN,
 };
-pub use propagate::{propagate, propagate_copies, resolve_global_reads, PropagationConfig};
+pub use propagate::{
+    drop_set_globals, propagate, propagate_copies, resolve_global_reads, PropagationConfig,
+};
 pub use simplify::{settle_truth, simplify_expr, simplify_statements, simplify_stmt};
 pub use spread_rest::{fold_named_spreads, transform_spread_rest};
 pub use ssa::transform_to_ssa;

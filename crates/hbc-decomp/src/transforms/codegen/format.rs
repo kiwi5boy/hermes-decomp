@@ -61,8 +61,8 @@ impl Codegen {
         // object: `{ greet() { return super.greet(); } }`.
         if self
             .super_home
-            .as_deref()
-            .is_some_and(|home| super::proto_literal::is_method_of(self, &prop.value, home))
+            .iter()
+            .any(|home| super::proto_literal::is_method_of(self, &prop.value, home))
         {
             let key = self.format_key(&prop.key);
             let rendered = self.generate_expr(&prop.value);

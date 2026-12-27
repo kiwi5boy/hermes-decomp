@@ -3,15 +3,6 @@
 
 function global() {
   let done;
-  let out;
-  let counter;
-  let branchy;
-  let g;
-  let r;
-  let b;
-  let b1;
-  let b2;
-  let b3;
   globalThis.counter = function* counter(arg0) {
     let closure_1;
     let closure_0 = arg0;
@@ -40,10 +31,7 @@ function global() {
   globalThis.r = iter;
   if (!iter.done) {
     do {
-      let out2 = globalThis.out;
-      let r2 = globalThis.r;
       let arr = globalThis.out.push(globalThis.r.value);
-      let g2 = globalThis.g;
       let iter2 = globalThis.g.next();
       globalThis.r = iter2;
       done = iter2.done;
