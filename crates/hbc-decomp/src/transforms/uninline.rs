@@ -92,8 +92,42 @@ pub fn uninline_closure_calls(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     input: &UninlineInput<'_>,
 ) -> UninlineStats {
+    // First the copies that hold copies: put back from the inside, the inner
+    // calls would leave the outer copy unlike its callee's body.
+    let outer = uninline_pass(all_ir, input, true);
+    let mut stats = uninline_pass(all_ir, input, false);
+    stats.sites += outer.sites;
+    stats.rewritten += outer.rewritten;
+    stats
+}
+
+// `nested`: only the copies with other guards in them, of callees that kept
+// their body.
+fn uninline_pass(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    input: &UninlineInput<'_>,
+    nested: bool,
+) -> UninlineStats {
     let mut stats = UninlineStats::default();
     let stored = slot_functions(all_ir);
+    // How many guards each stored function's own body has at its top level.
+    let guards: HashMap<u32, usize> = if nested {
+        stored
+            .values()
+            .flatten()
+            .filter_map(|&f| {
+                let n = all_ir
+                    .get(&f)?
+                    .iter()
+                    .filter(|s| crate::transforms::optimize::non_function_guard(s).is_some())
+                    .count();
+                (n > 0).then_some((f, n))
+            })
+            .collect()
+    } else {
+        HashMap::new()
+    };
+    let guards = nested.then_some(&guards);
 
     // Phase 1: find every site, on a copy of each caller's body.
     let mut by_callee: BTreeMap<u32, Vec<Site>> = BTreeMap::new();
@@ -111,6 +145,7 @@ pub fn uninline_closure_calls(
             ordinal: 0,
             found: Vec::new(),
             census: &mut stats.census,
+            guards,
             rewrite: None,
         };
         walk.list(&mut copy);
@@ -196,15 +231,18 @@ pub fn uninline_closure_calls(
                     (wide.scopes != s.scopes).then(|| try_exact(&wide))?
                 })
             };
-            for (s, f) in &forms {
-                let matched = try_site(s).map(|(f, a)| ((*s).clone(), f, a)).or_else(|| {
+            // Not only the sites with a form of their own: a copy that writes a
+            // variable of a scope both see has one once that scope counts as the
+            // callee's (`c15 = false; resolve();`, Onyx's `resolveIsReadyPromise`).
+            for s in sites {
+                let matched = try_site(s).map(|(f, a)| (s.clone(), f, a)).or_else(|| {
                     let split = split_guarding_if(s, &callee_form)?;
                     try_site(&split).map(|(f, a)| (split, f, a))
                 });
                 match matched {
                     Some(m) => out.push(m),
                     None => {
-                        log::trace!(target: "uninline", "F{} -> F{callee}: no match\n  site   {}\n  callee {}", s.caller, f.json, callee_form);
+                        log::trace!(target: "uninline", "F{} -> F{callee}: no match\n  site   {:?}\n  callee {}", s.caller, s.region, callee_form);
                         *stats
                             .census
                             .entry("site: does not match the callee's body")
@@ -255,7 +293,8 @@ pub fn uninline_closure_calls(
     let deleted: Vec<u32> = all_ir
         .iter()
         .filter(|(id, body)| {
-            (input.deleted)(**id)
+            !nested
+                && (input.deleted)(**id)
                 && body.iter().all(|s| {
                     matches!(
                         s,
@@ -293,6 +332,7 @@ pub fn uninline_closure_calls(
             ordinal: 0,
             found: Vec::new(),
             census: &mut BTreeMap::new(),
+            guards,
             rewrite: Some(&map),
         };
         walk.list(&mut body);
@@ -359,6 +399,9 @@ struct Walk<'w> {
     ordinal: usize,
     found: Vec<Site>,
     census: &'w mut BTreeMap<&'static str, usize>,
+    // In the pass for copies that hold copies: the guards at the top level of
+    // each function that has some.
+    guards: Option<&'w HashMap<u32, usize>>,
     rewrite: Option<&'w BTreeMap<usize, Vec<Statement>>>,
 }
 
@@ -433,9 +476,28 @@ impl Walk<'_> {
         let x = crate::transforms::optimize::non_function_guard(&list[i])?;
         let mut end = None;
         let mut owners: BTreeSet<u32> = BTreeSet::new();
+        // The guards the copy may hold: those its callee's body has.
+        let inner = match self.guards {
+            None => 0,
+            Some(guards) => {
+                let Expression::Value(Value::Binding(Binding::Variable(v))) = x else {
+                    return None;
+                };
+                let slot = v.slot.or_else(|| alias_slot(self.whole, &v.name))?;
+                let mut fs = self.stored.get(&slot)?.iter();
+                let (Some(f), None) = (fs.next(), fs.next()) else {
+                    return None;
+                };
+                *guards.get(f)?
+            }
+        };
+        let mut left = inner;
         for (k, s) in list.iter().enumerate().skip(i + 1) {
             if crate::transforms::optimize::non_function_guard(s).is_some() {
-                break;
+                if left == 0 {
+                    break;
+                }
+                left -= 1;
             }
             let here = off_chain_reads(s, self.owners);
             if !here.is_empty() {
@@ -1888,5 +1950,77 @@ mod tests {
         let one = canonical_with(&s, &whole, 2).unwrap();
         assert_eq!(match_body(&one.json, &body, &one.args, 0), Some(vec![]));
         assert!(matches!(&one.live_out, Some((v, Some(VarKind::Const))) if v.name == "obj"));
+    }
+
+    // TanStack's `continueFn?.()`: the copy of `f` holds the guard of the call
+    // `f` makes, which the callee's body has too. The whole copy is one call.
+    #[test]
+    fn a_copy_that_holds_a_guard_is_one_call() {
+        let of = |name: &str, slot| {
+            Expression::Value(Value::Binding(Binding::Variable(Var {
+                name: name.into(),
+                slot: Some(SlotRef { owner: 5, slot }),
+                local: None,
+            })))
+        };
+        let guard = |x: Expression| Statement::If {
+            condition: Expression::binary(
+                BinaryOp::StrictNeq,
+                Expression::Unary {
+                    op: crate::ir::UnaryOp::TypeOf,
+                    operand: Box::new(x),
+                },
+                Expression::Value(Value::Constant(Constant::String("function".into()))),
+            ),
+            then_body: vec![Statement::Throw(Expression::New {
+                callee: Box::new(Expression::member(
+                    Expression::Value(Value::Global),
+                    "TypeError",
+                )),
+                arguments: vec![Expression::Value(Value::Constant(Constant::String(
+                    "Trying to call a non-function".into(),
+                )))],
+            })],
+            else_body: vec![],
+        };
+        let call = |callee: Expression| {
+            Statement::Expr(Expression::Call {
+                callee: Box::new(callee),
+                arguments: vec![],
+            })
+        };
+        let store = |slot, id| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(Var {
+                name: "s".into(),
+                slot: Some(SlotRef { owner: 5, slot }),
+                local: None,
+            })),
+            value: Expression::Function {
+                id: crate::ir::FunctionId(id),
+                name: None,
+                is_arrow: true,
+                is_async: false,
+                is_generator: false,
+                env: None,
+            },
+        };
+        let resolve = || call(slot("resolve", 0));
+        let mut all_ir = BTreeMap::from([
+            (5, vec![store(0, 9), store(1, 8)]),
+            (8, vec![Statement::Return(None)]),
+            (9, vec![guard(of("g", 1)), resolve()]),
+            (1, vec![guard(of("f", 0)), guard(of("g", 1)), resolve()]),
+        ]);
+        let stats = uninline_closure_calls(
+            &mut all_ir,
+            &UninlineInput {
+                off_chain: &BTreeMap::from([(1, BTreeSet::from([SCOPE]))]),
+                scope_chain: &|_| vec![SCOPE, 5],
+                arity: &|_| Some(0),
+                deleted: &|_| false,
+            },
+        );
+        assert_eq!(stats.rewritten, 1);
+        assert_eq!(all_ir[&1], vec![guard(of("f", 0)), call(of("f", 0))]);
     }
 }
