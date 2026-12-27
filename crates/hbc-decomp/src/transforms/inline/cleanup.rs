@@ -249,6 +249,11 @@ fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
 // With the closure context, each name goes through `rename_slots`, which also
 // renames the slot in the context and refuses a name an enclosing scope's
 // variable holds where the slot is seen; a refused slot tries the next number.
+//
+// Nor is it right where the local is always written and the store is in a
+// branch: `self = this; … if (tail) tail._next = self; else head = self;` (d3's
+// timer list), both `self`, lost its `else`, and each timer became the head. Only
+// an enclosing function's slot: it keeps its value from one call to the next.
 pub fn separate_slots_from_reused_locals(
     all_ir: &mut std::collections::BTreeMap<u32, Vec<Statement>>,
     param_names: &std::collections::BTreeMap<u32, Vec<Option<String>>>,
@@ -268,6 +273,11 @@ pub fn separate_slots_from_reused_locals(
         // The last unstamped read of each name.
         last_read: HashMap<&'a str, usize>,
         stores: Vec<(&'a str, SlotRef, usize)>,
+        // The blocks around the statement, and those around each unstamped
+        // write of a name.
+        blocks: Vec<usize>,
+        written_in: HashMap<&'a str, Vec<Vec<usize>>>,
+        conditional: std::collections::HashSet<SlotRef>,
     }
     impl<'a> Visitor<'a> for Scan<'a> {
         fn visit_statement(&mut self, s: &'a Statement) {
@@ -288,6 +298,10 @@ pub fn separate_slots_from_reused_locals(
                         .entry(name.name.as_str())
                         .or_insert(self.at);
                     self.last_write.insert(name.name.as_str(), self.at);
+                    self.written_in
+                        .entry(name.name.as_str())
+                        .or_default()
+                        .push(self.blocks.clone());
                 }
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Variable(t)),
@@ -307,12 +321,35 @@ pub fn separate_slots_from_reused_locals(
                 } if t.name == v.name && v.slot.is_none() => {
                     if let Some(slot) = t.slot {
                         self.stores.push((t.name.as_str(), slot, self.at));
+                        if self.written_in.get(t.name.as_str()).is_some_and(|w| {
+                            w.iter()
+                                .any(|w| w.len() < self.blocks.len() && self.blocks.starts_with(w))
+                        }) {
+                            self.conditional.insert(slot);
+                        }
                     }
                 }
                 _ => {}
             }
             self.depth += 1;
-            self.walk_statement(s);
+            if let Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } = s
+            {
+                self.visit_expression(condition);
+                for body in [then_body, else_body] {
+                    self.at += 1;
+                    self.blocks.push(self.at);
+                    for s in body {
+                        self.visit_statement(s);
+                    }
+                    self.blocks.pop();
+                }
+            } else {
+                self.walk_statement(s);
+            }
             self.depth -= 1;
         }
         fn visit_assign_target(&mut self, t: &'a AssignTarget) {
@@ -320,6 +357,10 @@ pub fn separate_slots_from_reused_locals(
                 if v.slot.is_none() {
                     self.first_write.entry(v.name.as_str()).or_insert(self.at);
                     self.last_write.insert(v.name.as_str(), self.at);
+                    self.written_in
+                        .entry(v.name.as_str())
+                        .or_default()
+                        .push(self.blocks.clone());
                 }
             }
             self.walk_assign_target(t);
@@ -344,6 +385,9 @@ pub fn separate_slots_from_reused_locals(
             initialised: HashMap::new(),
             last_read: HashMap::new(),
             stores: Vec::new(),
+            blocks: Vec::new(),
+            written_in: HashMap::new(),
+            conditional: Default::default(),
         };
         for s in stmts {
             scan.visit_statement(s);
@@ -373,7 +417,10 @@ pub fn separate_slots_from_reused_locals(
                         && init < at
                         && scan.first_write.get(name).is_some_and(|&w| w < init)
                 });
-            if cleared || scan.last_write.get(name).is_some_and(|&w| w > at) {
+            let conditional = slot.owner != fid
+                && scan.conditional.contains(&slot)
+                && !ctx.as_ref().is_some_and(|c| c.is_block_scope(slot.owner));
+            if cleared || conditional || scan.last_write.get(name).is_some_and(|&w| w > at) {
                 split.push((slot, name.to_string()));
             }
         }
