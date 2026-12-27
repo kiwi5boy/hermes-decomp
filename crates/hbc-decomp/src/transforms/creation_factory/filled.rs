@@ -19,7 +19,7 @@ fn variable(e: &Expression) -> Option<&Var> {
     }
 }
 
-fn stored(s: &Statement) -> Option<(&Var, &Expression)> {
+pub(super) fn stored(s: &Statement) -> Option<(&Var, &Expression)> {
     match s {
         Statement::Let { name, value, .. } => Some((name, value)),
         Statement::Assign {
@@ -59,7 +59,7 @@ type Guard = (Path, Var, Vec<Statement>);
 
 // One variable of the body: a slot, whatever register it is copied from, or a
 // register alone.
-fn same(a: &Var, b: &Var) -> bool {
+pub(super) fn same(a: &Var, b: &Var) -> bool {
     match (a.slot, b.slot) {
         (None, None) => a.local.is_some() && a.local == b.local,
         (x, y) => x == y,
