@@ -5,13 +5,13 @@ this file holds the state, and the latest number with the commit it was measured
 item changes state or gets a new number, update its row here, not the plan doc. A finished item
 leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/captured-in-blocks` merged into `feat/s3`.
+Last updated 2026-12-27, with the speed work (`mimalloc` included) and `wip/shared-slot-names` merged into `feat/s3`.
 
 ## In flight
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/shared-slot-names` | Expensify 2471: one name per slot over all its shared bodies | gate next |
+| none | | |
 
 ## Order of work
 
@@ -28,22 +28,22 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/captured-in-blocks` (`a1767b4`), with `--bundles`: clean, 38 bad-variable rows gone.
+- **Last full gate:** `wip/shared-slot-names` (`f931e29`), with `--bundles`: clean, 7 bad-variable rows gone.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
-- **Run time:** Discord about 6 min, a snapshot about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
+- **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 23 (110) | 0 | 86 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 35 (149) | 5 | 33 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 23 (66) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 88 (1,611) | 28 | 132 |
-| Discord 350.8 | 0 | 6 | 4 | 42 (254) | 3 | 221 |
+| Equinox 11.48.0 | 1 | 0 | 1 | 13 (33) | 0 | 86 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 28 (138) | 5 | 32 |
+| CoachRX 2.1.230 | 0 | 0 | 1 | 20 (61) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 1 | 64 (249) | 4 | 131 |
+| Discord 350.8 | 0 | 6 | 4 | 41 (252) | 3 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-211 in all.
+166 in all.
 
 ## Process rules
 
@@ -151,6 +151,9 @@ One line each. Details are in the merge on `feat/s3` and the plan doc named.
 
 **2026-12-27**
 
+- **One name per slot over its shared bodies** (`wip/shared-slot-names`): a slot its creator never names had one name per
+  body (Expensify 2471, 508 → 7 references). And a local stored into its slot stays apart where the slot is read
+  beside it (`href !== href`; `rest = [f, rest]` held itself). 173 → 166 rows, 1,268 → 733 references.
 - **Host globals** (`wip/host-globals`): `globalThis.X` prints so unless every engine has X, and a `typeof` leaves no
   bare read above it, so neither throws where the app gets `undefined`.
 - **Captures from an enclosing block** (`wip/captured-in-blocks`): a local spelled like one was undeclared and wrote to
