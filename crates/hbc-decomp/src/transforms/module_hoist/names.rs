@@ -82,101 +82,42 @@ pub(super) fn is_reused_binding(
 pub(super) fn collect_existing_binding_names(stmts: &[Statement], out: &mut HashSet<String>) {
     use crate::ir::Visitor;
     struct Named<'a>(&'a mut HashSet<String>);
-    impl<'a, 'b> Visitor<'b> for Named<'a> {
+    impl<'b> Visitor<'b> for Named<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            // The walk stops at a class's head and its methods' parameters.
+            if let Statement::Class {
+                constructor,
+                methods,
+                ..
+            } = s
+            {
+                let bodies = methods.iter().filter_map(|m| m.body.as_ref()).flatten();
+                for inner in constructor.as_deref().into_iter().chain(bodies) {
+                    self.visit_statement(inner);
+                }
+            }
+            self.walk_statement(s);
+        }
         fn visit_expression(&mut self, e: &'b Expression) {
             if let Expression::Function { name: Some(n), .. } = e {
                 self.0.insert(n.clone());
             }
             self.walk_expression(e);
         }
+        // A pattern's elements too: `({ Tag } = require(5))` beside a hoisted
+        // `import Tag` read the variable it was about to set.
+        fn visit_assign_target(&mut self, t: &'b AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(name)) = t {
+                self.0.insert(name.name.clone());
+            }
+            self.walk_assign_target(t);
+        }
         fn visit_binding_def(&mut self, name: &'b str) {
             self.0.insert(name.to_string());
         }
     }
-    {
-        let mut n = Named(out);
-        for s in stmts {
-            n.visit_statement(s);
-        }
-    }
+    let mut named = Named(out);
     for s in stmts {
-        match s {
-            Statement::Let { name, .. } => {
-                out.insert(name.name.clone());
-            }
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(name)),
-                ..
-            } => {
-                out.insert(name.name.clone());
-            }
-            Statement::If {
-                then_body,
-                else_body,
-                ..
-            } => {
-                collect_existing_binding_names(then_body, out);
-                collect_existing_binding_names(else_body, out);
-            }
-            Statement::While { body, .. }
-            | Statement::DoWhile { body, .. }
-            | Statement::Block(body) => {
-                collect_existing_binding_names(body, out);
-            }
-            Statement::For {
-                init, body, update, ..
-            } => {
-                if let Some(i) = init {
-                    collect_existing_binding_names(std::slice::from_ref(i.as_ref()), out);
-                }
-                if let Some(u) = update {
-                    collect_existing_binding_names(std::slice::from_ref(u.as_ref()), out);
-                }
-                collect_existing_binding_names(body, out);
-            }
-            Statement::ForIn { variable, body, .. } | Statement::ForOf { variable, body, .. } => {
-                out.insert(variable.clone());
-                collect_existing_binding_names(body, out);
-            }
-            Statement::TryCatch {
-                try_body,
-                catch_param,
-                catch_body,
-                finally_body,
-            } => {
-                collect_existing_binding_names(try_body, out);
-                if let Some(p) = catch_param {
-                    out.insert(p.clone());
-                }
-                collect_existing_binding_names(catch_body, out);
-                collect_existing_binding_names(finally_body, out);
-            }
-            Statement::Switch { cases, default, .. } => {
-                for (_, body) in cases {
-                    collect_existing_binding_names(body, out);
-                }
-                if let Some(d) = default {
-                    collect_existing_binding_names(d, out);
-                }
-            }
-            Statement::Class {
-                name,
-                constructor,
-                methods,
-                ..
-            } => {
-                out.insert(name.name.clone());
-                if let Some(c) = constructor {
-                    collect_existing_binding_names(std::slice::from_ref(c.as_ref()), out);
-                }
-                for m in methods {
-                    out.extend(m.params.iter().cloned());
-                    if let Some(body) = &m.body {
-                        collect_existing_binding_names(body, out);
-                    }
-                }
-            }
-            _ => {}
-        }
+        named.visit_statement(s);
     }
 }
