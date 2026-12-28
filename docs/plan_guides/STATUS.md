@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally` |
+| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally`; a `catch` in any `for...of` that leaves is kept |
 
 ## Order of work
 
@@ -59,7 +59,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
 | v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; defaults run late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
-| v96: a generator's `catch` or `finally` around a `for...of` can miss the iterator's close, or not run, on `.return()` or `.throw()`, with nothing to show it | GENERATOR_LIFT_PLAN.md | open | snippets only (`env/for_of_in_catches`, v96 left out); not counted |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -154,6 +153,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **`for...of` and its `catch`es** (`wip/v96-forof-catch`): the source's `catch` in a `for...of` was dropped, silently,
+  where it broke, returned or went on (10 in CoachRX 233 and Expensify: React Native's observers, Firebase's
+  components): only `IteratorClose r, 1` marks the compiler's. A loop with a global read is a `for...of` again
+  (about 240 in four apps, v96 generators' closes with them), and a `try` whose every way out returns or jumps
+  has its `finally` back.
 - **Array patterns, and `yield*` in a `finally`** (`wip/generator-patterns`): a pattern prints when it does the same on
   every path (holes, defaults, a rest, in generators too): 2,600 fewer lines on CoachRX 233. v96 lost the default of
   `[a, b = a]`. A call in a pattern printed its hidden receiver (`str.replace(str, …)`). A `.return()` during a `yield*`

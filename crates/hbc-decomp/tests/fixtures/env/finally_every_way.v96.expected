@@ -1,0 +1,221 @@
+#slot_out0
+b 0
+f 0
+0
+#slot_out1
+b 1
+f 0
+1
+#slot_out2
+b 2
+f 0
+0
+#slot_out3
+b 3
+f 0
+threw boom
+#slot_out4
+b 4
+f 0
+0
+#slot_all0
+b 0
+f 9
+{"x":0}
+#slot_all1
+b 1
+f 9
+1
+#slot_all2
+b 2
+f 9
+[2]
+#slot_all3
+b 3
+f 9
+threw boom
+#slot_all4
+b 4
+f 9
+{"x":4}
+#fresh0
+0
+[0]
+#fresh1
+1
+[]
+#fresh2
+2
+[2]
+#fresh3
+3
+threw boom
+#fresh4
+4
+[4]
+#global_val0
+0
+#global_val1
+1
+#global_val2
+2
+#global_val3
+threw boom
+#global_val4
+4
+#brk0
+threw boom
+#brk1
+["f1"]
+#brk2
+[1,"f1","f2"]
+#brk3
+[1,"f1","f2","f3"]
+#brk4
+threw boom
+#cont_all0
+[1,"f1",2,"f2","boom","f3","f4"]
+#cont_all1
+["f1",2,"f2","boom","f3","f4"]
+#cont_all2
+[1,"f1","f2","boom","f3","f4"]
+#cont_all3
+[1,"f1",2,"f2","f3","f4"]
+#cont_all4
+[1,"f1",2,"f2","boom","f3","f4"]
+#lab0
+[1,1,"f11","f12","e1",2,1,"f21","f22","e2"]
+#lab1
+["f11","f21"]
+#lab2
+[1,1,"f11","f12",2,1,"f21","f22"]
+#lab3
+[1,1,"f11","f12","e1",2,1,"f21","f22","e2"]
+#lab4
+[1,1,"f11","f12","e1",2,1,"f21","f22","e2"]
+#sw0
+["one","after","f","two","after","f","d","after","f"]
+#sw1
+["one","after","f","two","after","f","d","after","f"]
+#sw2
+["one","after","f","f","d","after","f"]
+#sw3
+["one","after","f","two","after","f","f"]
+#sw4
+["one","after","f","two","after","f","d","after","f"]
+#inner_loop0
+[2,4,"f"]
+#inner_loop1
+[2,4,"f"]
+#inner_loop2
+[4,"f"]
+#inner_loop3
+[4,"f"]
+#inner_loop4
+["f"]
+#of_ret0
+fin 1
+fin 2
+fin 3
+close
+threw boom
+#of_ret1
+fin 1
+close
+1
+#of_ret2
+fin 1
+fin 2
+close
+2
+#of_ret3
+fin 1
+fin 2
+fin 3
+close
+3
+#of_ret4
+fin 1
+fin 2
+fin 3
+close
+threw boom
+#of_glob0
+undefined
+"11223044"
+#of_glob1
+close
+2
+""
+#of_glob2
+close
+3
+"11"
+#of_glob3
+close
+4
+"1122"
+#of_glob4
+close
+undefined
+"112230"
+#of_twice0
+close
+[1,2,0,0,0]
+#of_twice1
+close
+[1,2,1,1,1]
+#of_twice2
+close
+[2,2,2,2,2]
+#of_twice3
+close
+[3,3,3,3,3]
+#of_twice4
+close
+[4,4,3,4,4]
+#of_step0
+12
+#of_step1
+11
+#of_step2
+12
+#of_step3
+15
+#of_step4
+18
+#ret_undef0
+fin
+undefined
+#ret_undef1
+fin
+undefined
+#ret_undef2
+fin
+undefined
+#ret_undef3
+fin
+threw boom
+#ret_undef4
+fin
+undefined
+#two0
+in
+out
+{}
+#two1
+in
+out
+[]
+#two2
+in
+out
+{}
+#two3
+in
+out
+threw boom
+#two4
+in
+out
+{}

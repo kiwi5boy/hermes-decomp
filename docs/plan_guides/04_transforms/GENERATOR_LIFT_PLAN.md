@@ -30,7 +30,6 @@ Wrong, and nothing in the output says so:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-| `try { for (const x of xs) yield* g(x); } catch (e) { … }`, or a `try`/`catch`/`finally` with an early `return` in it | v96 | `.return()` skips the close, or the `finally` |
 | `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
 
 Wrong, and visible:
