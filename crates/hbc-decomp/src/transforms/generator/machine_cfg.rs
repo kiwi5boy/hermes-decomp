@@ -94,7 +94,7 @@ pub type Side = (Option<i32>, BlockId);
 // Registers with one definition, a constant other than an integer (those are
 // `aliases`): the strings and the like hermesc hoists into the dispatch, which
 // the body reads where a `delete` or a call kept them from propagation.
-fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Constant> {
+fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Expression> {
     let mut out = HashMap::new();
     let mut seen = HashSet::new();
     for b in cfg.blocks() {
@@ -113,13 +113,13 @@ fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Constant> {
                 out.remove(&r);
                 continue;
             }
-            if let Statement::Assign {
-                value: Expression::Value(Value::Constant(c)),
-                ..
-            } = s
-            {
-                if !matches!(c, Constant::Integer(_)) {
-                    out.insert(r, c.clone());
+            if let Statement::Assign { value, .. } = s {
+                let kept = match value {
+                    Expression::Value(Value::Constant(c)) => !matches!(c, Constant::Integer(_)),
+                    e => is_engine_builtin(e),
+                };
+                if kept {
+                    out.insert(r, value.clone());
                 }
             }
         }
@@ -127,11 +127,27 @@ fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Constant> {
     out
 }
 
+// `HermesBuiltin.makeAsyncIterator`: a function of the engine's, the same each time.
+fn is_engine_builtin(e: &Expression) -> bool {
+    let Expression::Member { object, .. } = e else {
+        return false;
+    };
+    match object.as_ref() {
+        Expression::Value(Value::Binding(Binding::Variable(v))) => v.name == "HermesBuiltin",
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } => p == "HermesBuiltin" && matches!(object.as_ref(), Expression::Value(Value::Global)),
+        _ => false,
+    }
+}
+
 // A `.return` side's copy of a finally as the rewrite leaves the rest: the
 // constants it reads from the dispatch in place.
 fn hoisted_in(cfg: &CFG, mut copy: Vec<Statement>) -> Vec<Statement> {
     struct Put<'c> {
-        constants: &'c HashMap<u32, Constant>,
+        constants: &'c HashMap<u32, Expression>,
         defined: BTreeSet<u32>,
     }
     impl MutVisitor for Put<'_> {
@@ -139,7 +155,7 @@ fn hoisted_in(cfg: &CFG, mut copy: Vec<Statement>) -> Vec<Statement> {
             if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
                 if !self.defined.contains(r) {
                     if let Some(c) = self.constants.get(r) {
-                        *e = Expression::constant(c.clone());
+                        *e = c.clone();
                         return;
                     }
                 }
@@ -210,7 +226,7 @@ struct Reader<'a> {
     cfg: &'a CFG,
     alias: HashMap<u32, Src>,
     // What the rewrite puts in place of a register itself (`hoisted_constants`).
-    constants: HashMap<u32, Constant>,
+    constants: HashMap<u32, Expression>,
     // The slot holding which `try` the machine is in, 0 for none (G3).
     try_slot: Option<Slot>,
     // What each `.return` side runs before it returns: a `finally`'s copy.
@@ -1835,7 +1851,7 @@ struct Subst<'s> {
     defined: &'s BTreeSet<u32>,
     never: &'s BTreeSet<u32>,
     zeros: &'s BTreeSet<u32>,
-    constants: &'s HashMap<u32, Constant>,
+    constants: &'s HashMap<u32, Expression>,
     resume: u32,
 }
 
@@ -1861,7 +1877,7 @@ impl MutVisitor for Subst<'_> {
             }
             if !self.defined.contains(r) {
                 if let Some(c) = self.constants.get(r) {
-                    *e = Expression::constant(c.clone());
+                    *e = c.clone();
                     return;
                 }
             }

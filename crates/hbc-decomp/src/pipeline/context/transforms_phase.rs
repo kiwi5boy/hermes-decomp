@@ -1232,6 +1232,8 @@ impl PipelineContext {
             }
         }
         async_detection::strip_redundant_async_helpers(all_ir, closure_ctx);
+        let raw: std::collections::HashSet<u32> = raw.iter().flat_map(|&(f, g)| [f, g]).collect();
+        async_detection::fold_async_generators(all_ir, closure_ctx, param_names, &raw);
 
         // STAGE W16d: Reconstruct HBC >=97 array destructuring from the flat
         // iterator protocol (after the cleanup-handler skip un-nests it). The
