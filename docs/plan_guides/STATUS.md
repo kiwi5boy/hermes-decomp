@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/unused-reads` | A property read whose value nothing uses is kept |
 
 ## Order of work
 
@@ -56,7 +56,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Babel classes the rebuild does not match stay functions: Equinox 2 (`GraphQLError`, `CODE128AUTO`), CoachRX 230 3 (`FirebaseServerAppImpl`, `NodeError`, `AssertionError`) | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 645, CoachRX 230 588 |
-| A property read whose value nothing uses is dropped (`const { type } = e`, `type` unused): a getter doesn't run, and a read of a missing object no longer throws | none yet | open: keep the read | Discord about 1,500 of 952,000 reads (straight-line count); seen as `9061 str 'type'` |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v98, v99: an array pattern that sets members (`[o.x, o.y]`) prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | CoachRX 233 3; other forms left: Discord 8, Expensify 4, CoachRX 233 7 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
@@ -153,6 +152,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A property read whose value nothing uses is kept** (`wip/unused-reads`): `arg0.type;`, or in its pattern. It runs a getter,
+  and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. 59 to 132 lines an app.
 - **A constructor is a class only when a call without `new` fails** (`wip/called-parents`): the bytecode's mark on a native
   class, or Babel's check. React's `Component`, lodash's `Hash` and TypeScript's ES5 classes print as functions, so a subclass
   can run them. Classes: Equinox 823 to 671, CoachRX 233 625 to 580, CoachRX 230 631 to 589, Expensify 851 to 735, Discord

@@ -87,8 +87,8 @@ pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
 pub use optimize::{
     eliminate_dead_stores, flatten_call_guards, flatten_deep_throws, fold_builtin_guards,
-    optimize_statements, remove_dead_temp_bindings, remove_dead_temp_bindings_keeping,
-    repair_switch_clobbers,
+    keep_unused_reads, optimize_statements, remove_dead_temp_bindings,
+    remove_dead_temp_bindings_keeping, repair_switch_clobbers, unused_reads,
 };
 pub use patterns::{
     convert_while_true_loops, detect_for_in_loops, detect_for_of_loops, detect_legacy_for_of,
