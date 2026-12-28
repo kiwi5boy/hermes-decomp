@@ -29,7 +29,6 @@
 3975	str	'onOrderTrackingAction'	1
 3975	str	'onShippingContactSelectedAction'	1
 3975	str	'onShippingMethodSelectedAction'	1
-428	str	'isTV'	1
 4304	str	'react-native-reanimated'	1
 4304	str	'react-native-reanimated/package.json'	1
 497	str	'function reactNativeWorklets_initializersTs2(){}'	1

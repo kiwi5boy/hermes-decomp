@@ -1,14 +1,7 @@
-1392	str	'UNSELECTED_CREATED_AT_DATE'	1
-1392	str	'UNSELECTED_PREMIUM_TYPE_OVERRIDE'	1
 15423	str	'unknown'	1
-1668	str	'createReactDOMStyle'	1
-1668	str	'createTextShadowValue'	1
-1668	str	'createTransformValue'	1
 17583	str	'rows'	1
 4726	str	'[Минулого] dddd [о'	1
 4726	str	'[Минулої] dddd [о'	1
-7225	str	'IS_BACKWARDS_COMPAT_RAID_TYPE'	1
-7823	str	'COMPRESSION_METHOD_NONE'	1
 8985	str	'SKUS_PRICING_FETCH_FAIL'	1
 8985	str	'SKUS_PRICING_FETCH_SUCCESS'	1
 8985	str	'data'	1
