@@ -413,6 +413,11 @@ impl PipelineContext {
         );
         log::debug!(target: "slots", "own slots apart from captures: {}", apart.len());
         t.end();
+        // STAGE W16k: Babel's ES5 classes are the classes they were.
+        let t = timing::start("W16k rebuild Babel classes");
+        let c = transforms::rebuild_babel_classes(all_ir, factories);
+        log::debug!(target: "classes", "W16k: {c:?}");
+        t.end();
         let t = timing::start("censuses (log only)");
         // SC2a: the census for rebuilding a helper a self-creating function's
         // creators inlined. Log only.
