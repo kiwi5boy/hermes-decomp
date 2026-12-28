@@ -11,3 +11,5 @@ print(setAgain({}), setAgain({ a: 7 }), nested({}), nested({ o: { x: 1 }, y: 2 }
 print(ordered(log => ({ get a() { log.push("ga"); }, get b() { log.push("gb"); } })));
 try { param(); } catch (e) { print(e instanceof TypeError); }
 print(param.length, body.length, setAgain.length);
+function words(o) { var f = () => async; f(); var { async = 1, get = 2, set = 3 } = o; return [f(), get, set].join(); }
+print(words({}), words({ async: 4, get: 5, set: 6 }));

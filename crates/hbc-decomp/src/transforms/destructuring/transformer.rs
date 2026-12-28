@@ -74,7 +74,13 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>, reads: &Reads) {
                     {
                         // Read into a constant's place: that one stays between.
                         let taken = |c: &usize| matches!(&next_target, AssignTarget::Binding(b) if constant_load(&stmts[*c]) == Some(b));
-                        if constants.iter().any(taken) {
+                        // Stores into members (`items[3] = o.id`) read better one by one than as a
+                        // pattern put together across what stood between them.
+                        let variable = |t: &AssignTarget| matches!(t, AssignTarget::Binding(_));
+                        let apart = !constants.is_empty()
+                            && !(variable(&next_target)
+                                && properties.iter().all(|(_, t, _)| variable(t)));
+                        if apart || constants.iter().any(taken) {
                             break;
                         }
                         properties.push((next_prop, next_target, None));

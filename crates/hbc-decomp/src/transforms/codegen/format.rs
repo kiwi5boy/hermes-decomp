@@ -125,6 +125,34 @@ impl Codegen {
         )
     }
 
+    // One property of an object pattern: `a`, `a = 1`, `a: b = 1`.
+    fn pattern_property(
+        &self,
+        (key, target, default): &(
+            String,
+            crate::ir::AssignTarget,
+            Option<crate::ir::Expression>,
+        ),
+    ) -> String {
+        use crate::ir::{AssignTarget, Binding};
+        let printed = destructuring_key(key);
+        // `({ async = 1 } = o)` is JavaScript, but Hermes' own parser takes the word for the
+        // start of a method there.
+        let method = default.is_some() && matches!(key.as_str(), "async" | "get" | "set");
+        let short = !method
+            && printed == *key
+            && matches!(target, AssignTarget::Binding(Binding::Variable(name)) if name == key);
+        let base = if short {
+            key.clone()
+        } else {
+            format!("{printed}: {}", self.generate_assign_target(target))
+        };
+        match default {
+            Some(d) => format!("{base} = {}", self.generate_expr(d)),
+            None => base,
+        }
+    }
+
     pub(super) fn generate_assign_target(&self, target: &crate::ir::AssignTarget) -> String {
         use crate::ir::AssignTarget;
         match target {
@@ -204,54 +232,13 @@ impl Codegen {
                 format!("[{}]", elems.join(", "))
             }
             AssignTarget::DestructuringObject(props) => {
-                let p: Vec<String> = props
-                    .iter()
-                    .map(|(k, v, def)| {
-                        let target_str = self.generate_assign_target(v);
-                        let key = destructuring_key(k);
-                        let base =
-                            if let AssignTarget::Binding(crate::ir::Binding::Variable(name)) = v {
-                                if name == k && key == *k {
-                                    k.clone()
-                                } else {
-                                    format!("{key}: {target_str}")
-                                }
-                            } else {
-                                format!("{key}: {target_str}")
-                            };
-
-                        if let Some(d) = def {
-                            format!("{} = {}", base, self.generate_expr(d))
-                        } else {
-                            base
-                        }
-                    })
-                    .collect();
+                let p: Vec<String> = props.iter().map(|p| self.pattern_property(p)).collect();
                 format!("{{ {} }}", p.join(", "))
             }
             AssignTarget::DestructuringObjectRest { properties, rest } => {
                 let mut p: Vec<String> = properties
                     .iter()
-                    .map(|(k, v, def)| {
-                        let target_str = self.generate_assign_target(v);
-                        let key = destructuring_key(k);
-                        let base =
-                            if let AssignTarget::Binding(crate::ir::Binding::Variable(name)) = v {
-                                if name == k && key == *k {
-                                    k.clone()
-                                } else {
-                                    format!("{key}: {target_str}")
-                                }
-                            } else {
-                                format!("{key}: {target_str}")
-                            };
-
-                        if let Some(d) = def {
-                            format!("{} = {}", base, self.generate_expr(d))
-                        } else {
-                            base
-                        }
-                    })
+                    .map(|p| self.pattern_property(p))
                     .collect();
                 p.push(format!("...{}", self.generate_assign_target(rest)));
                 format!("{{ {} }}", p.join(", "))
