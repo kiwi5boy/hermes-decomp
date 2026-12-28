@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/speed-discord` | Discord run time: measure again, then the largest steps |
 
 ## Order of work
 
@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/captured-params` (`11e7c13`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/captured-locals` (`200978c`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -60,7 +60,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Parameter defaults still in the body: a default of several statements, one that captures another parameter, defaults in a destructured parameter (`{ a = 1 }`), and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
-| A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
+| A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, next after speed: the declaration must move above the first call, `let` in place still throws | v96, v98 and v99, in a snippet; 0 in the five apps (`early_calls.mjs`) |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
@@ -76,7 +76,6 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | A4d: the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | 2 of 6 gone |
 | A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
 | Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
-| A captured local or `this` named after a member read off it (`const value = tmp; value.value`) | the same | open, readability; some are right (`sibling = sibling.sibling`) | at `11e7c13`: Equinox 49, CoachRX 233 80, CoachRX 230 31, Expensify 547, Discord 717 |
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
@@ -152,6 +151,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Nor is a captured local or `this`** (`wip/captured-locals`, `200978c`): a caught error is `error`, `this` is `_self`,
+  the rest `obj`. A module's own variable, and one that walks the field (`sibling`), keep the name. Such names left:
+  Equinox 49 to 11, CoachRX 233 80 to 27, CoachRX 230 31 to 16, Expensify 547 to 60, Discord 717 to 147, mostly imports
+  and list walks.
 - **A captured parameter is not named after a field read off it** (`wip/captured-params`, `11e7c13`): `channelId.channelId`
   is `obj.channelId`; Equinox 167 to 18, CoachRX 233 197 to 8, CoachRX 230 167 to 21, Expensify 278 to 25, Discord 655
   to 11. Those left that were read mostly walk a list (`sibling`).
