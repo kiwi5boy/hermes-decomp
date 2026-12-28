@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/param-defaults` | parameter defaults in the parameter list; at its gate |
+| none | |
 
 ## Order of work
 
@@ -25,9 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/v96-forof-catch` (`2d343c7`), with `--bundles`: failed on four rows the old raw loops
-  hid, traced and accepted 2026-12-27 (Equinox 2716 `Symbol` and `iterator`, the generator helper's; one more
-  stretch out of order in Expensify 1187 and Discord 1577, React Navigation's `toArray`); the rest passed.
+- **Last full gate:** `wip/param-defaults` (`f808c12`), with `--bundles`: failed on the rows of `wip/v96-forof-catch`
+  (accepted 2026-12-27) and two more stretches out of order in Discord (6097, 7143), there before and compared
+  only now, accepted 2026-12-28; CoachRX 233's 32 to 31; the rest passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -35,10 +35,10 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 2 (11) | 0 | 85 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 134 |
-| Discord 350.8 | 0 | 1 | 0 | 26 (197) | 3 | 218 |
+| Discord 350.8 | 0 | 1 | 0 | 26 (197) | 3 | 220 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
