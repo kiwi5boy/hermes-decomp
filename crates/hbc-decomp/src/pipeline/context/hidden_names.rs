@@ -20,7 +20,7 @@ use super::PipelineContext;
 use crate::analysis::closure::bindings::{self, Bodies};
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, Identity, LocalRef, MutVisitor, PropertyKey,
-    Statement, Value, Var, VarKind, Visitor,
+    SlotRef, Statement, Value, Var, VarKind, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -206,6 +206,18 @@ impl PipelineContext {
             }
             open.extend(refs.into_iter().filter(|r| below.insert(*r)));
         }
+        // A variable of a function in between, which declares it.
+        let between = |s: &SlotRef| {
+            let owner = self.closure_ctx.as_ref().map(|c| c.scope_function(s.owner));
+            below.iter().any(|f| {
+                *f != h.body
+                    && Some(origin(*f)) == owner
+                    && prepared.get(f).is_some_and(|(p, b)| {
+                        bare_let(b, name)
+                            || declared(origin(*f), p, b, name).contains(&Identity::Slot(*s))
+                    })
+            })
+        };
         let mut names: HashSet<String> = HashSet::new();
         let mut change = Vec::new();
         for &f in &below {
@@ -228,6 +240,7 @@ impl PipelineContext {
                 match i {
                     Some(i) if its_own.contains(i) || others.contains(i) || blocks.contains(i) => {}
                     Some(i) if ours(i) => hit = true,
+                    Some(Identity::Slot(s)) if between(s) => {}
                     _ => {
                         log::trace!(target: "hidden", "F{f} means {i:?} by `{name}`");
                         return Err("a reference that may be either");
