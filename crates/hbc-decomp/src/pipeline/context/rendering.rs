@@ -1095,7 +1095,8 @@ impl PipelineContext {
                 )), .. } if name.slot.is_none()
             )
         };
-        if ctx.never_stored.is_empty() || !stmts.first().is_some_and(unset) {
+        let mut lets = stmts.iter().take_while(|s| s.declared_var().is_some());
+        if ctx.never_stored.is_empty() || !lets.any(unset) {
             return;
         }
         let mut named: HashMap<&str, Option<crate::ir::SlotRef>> = HashMap::new();
