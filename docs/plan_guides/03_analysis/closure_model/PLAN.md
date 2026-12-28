@@ -2,9 +2,11 @@
 
 > **Current state and latest numbers: [STATUS.md](../../STATUS.md).** The figures below are history.
 
+**Open here:** C10's remainder (the declaration pass refuses `closure_N$K`), and P1b, debug names in
+the output, which waits on plan A. Both are at the end of their lists below.
+
 Status: **K1, K2, K3 shipped (2026-10); K4 staged in [done/K4_PLAN.md](done/K4_PLAN.md), whose open
-stages moved to [IDENTITY_PLAN.md](IDENTITY_PLAN.md) (plan A) on 2026-10-30. Open here: C10's
-remainder (the declaration pass refuses `closure_N$K`), and P1b afterwards.** The root plan of
+stages moved to [IDENTITY_PLAN.md](IDENTITY_PLAN.md) (plan A) on 2026-10-30.** The root plan of
 this folder: it found the problem plans A and B work on.
 
 > Compacted 2026-12-24. The full text (the naming ladder, §2 measurements, C9's probe, K4-small's

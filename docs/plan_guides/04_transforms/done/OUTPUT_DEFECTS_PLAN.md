@@ -1,14 +1,13 @@
 # Impl plan — output defects outside the environment model
 
-> **Current state and latest numbers: [STATUS.md](../STATUS.md).** The figures below are history,
-> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
-> when a number changes.
+> **Archived 2026-12-27.** Closed. The parts that were left are in [../RISKS.md](../RISKS.md) § Open defects.
+> Figures below are history, each with its date or commit; current ones are in [STATUS.md](../../STATUS.md).
 
 > **Ownership.** *Owns* the output defects that V98_ENV_PLAN's E1 fixtures and E0
 > measurement found but that are not environment-model bugs. These are the `other:` rows of
 > `tests/env_model.rs` KNOWN, the modules that still fail to parse, and the JSX residue.
 > *Delegates* environment and slot identity to
-> `../03_analysis/closure_model/done/V98_ENV_PLAN.md` and `done/K4_PLAN.md` (both closed; open
+> `../../03_analysis/closure_model/done/V98_ENV_PLAN.md` and `done/K4_PLAN.md` (both closed; open
 > stages now in `IDENTITY_PLAN.md`).
 
 Status: **D0, D1, D2, D3 and D3.1 landed (2026-10-25).** Every root cause below comes

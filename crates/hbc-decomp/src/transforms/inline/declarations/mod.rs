@@ -99,6 +99,51 @@ pub fn insert_declarations_with_extra_writes(
     insert_declarations_with_outer(stmts, params, extra_writes, &HashSet::new(), false);
 }
 
+// The own slots each closure a body creates reads, itself or through a function
+// below it.
+#[derive(Debug, Default)]
+pub struct SlotReads {
+    by_function: HashMap<u32, HashSet<String>>,
+    // For a function created on several environments of the body (a call inlined
+    // twice): what one creation reads, by the environment it names.
+    by_creation: HashMap<(u32, u32), HashSet<String>>,
+}
+
+impl SlotReads {
+    pub fn add(&mut self, id: u32, names: HashSet<String>) {
+        self.by_function.insert(id, names);
+    }
+
+    pub fn add_creation(&mut self, id: u32, env: u32, names: HashSet<String>) {
+        self.by_creation.insert((id, env), names);
+    }
+
+    pub fn at(&self, id: u32, env: Option<u32>) -> Option<&HashSet<String>> {
+        env.and_then(|env| self.by_creation.get(&(id, env)))
+            .or_else(|| self.by_function.get(&id))
+    }
+
+    pub fn forget(&mut self, name: &str) {
+        let all = self.by_function.values_mut();
+        for names in all.chain(self.by_creation.values_mut()) {
+            names.remove(name);
+        }
+    }
+
+    fn names(&self) -> impl Iterator<Item = &String> {
+        self.by_function.values().flatten()
+    }
+}
+
+impl<const N: usize> From<[(u32, HashSet<String>); N]> for SlotReads {
+    fn from(reads: [(u32, HashSet<String>); N]) -> Self {
+        SlotReads {
+            by_function: reads.into(),
+            by_creation: HashMap::new(),
+        }
+    }
+}
+
 // `own_slots`: the names of this function's own environment slots, from the
 // closure context. A captured variable the function never initialises
 // (`var pending;` written and read by its closures only) has a slot and a
@@ -109,9 +154,11 @@ pub fn insert_declarations_with_extra_writes(
 // stamps (`stamps::own_slot_names`). Each is declared here even when it is read
 // before it is written, which otherwise passes for a capture, and even when an
 // ancestor's slot is spelled the same, which otherwise keeps it out: the stamp
-// says whose variable it is. `read_by` names, per function id, the slots in
+// says whose variable it is. `read_by` names, per closure created, the slots in
 // `own_used` that function or one below it reads, so creating a closure counts
-// as a read when a declaration is placed.
+// as a read when a declaration is placed. `fresh`: those of `own_used` that are one
+// variable a loop round, not one the rounds share.
+#[allow(clippy::too_many_arguments)]
 pub fn insert_declarations_with_slots(
     stmts: &mut Vec<Statement>,
     params: &[String],
@@ -119,7 +166,8 @@ pub fn insert_declarations_with_slots(
     outer_names: &HashSet<String>,
     own_slots: &HashSet<String>,
     own_used: &HashSet<String>,
-    read_by: &HashMap<u32, HashSet<String>>,
+    fresh: &HashSet<String>,
+    read_by: &SlotReads,
 ) {
     let outer: HashSet<String>;
     let outer_names = if own_used.iter().any(|n| outer_names.contains(n)) {
@@ -135,6 +183,7 @@ pub fn insert_declarations_with_slots(
         outer_names,
         own_slots,
         own_used,
+        fresh,
         read_by,
     );
 }
@@ -164,7 +213,7 @@ pub fn insert_declarations_with_outer(
 ) {
     let _ = skip_env_slots;
     let none = HashSet::new();
-    let no_reads = HashMap::new();
+    let no_reads = SlotReads::default();
     insert_declarations_impl(
         stmts,
         params,
@@ -172,10 +221,12 @@ pub fn insert_declarations_with_outer(
         outer_names,
         &none,
         &none,
+        &none,
         &no_reads,
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn insert_declarations_impl(
     stmts: &mut Vec<Statement>,
     params: &[String],
@@ -183,7 +234,8 @@ fn insert_declarations_impl(
     outer_names: &HashSet<String>,
     own_slots: &HashSet<String>,
     own_used: &HashSet<String>,
-    read_by: &HashMap<u32, HashSet<String>>,
+    fresh: &HashSet<String>,
+    read_by: &SlotReads,
 ) {
     store_catch_params_read_outside(stmts, &|n| {
         params.iter().any(|p| p == n) || outer_names.contains(n)
@@ -313,7 +365,7 @@ fn insert_declarations_impl(
     let escaping = if own_used.is_empty() {
         Vec::new()
     } else {
-        own_slots_escaping_their_block(stmts, own_used, read_by)
+        own_slots_escaping_their_block(stmts, own_used, fresh, read_by)
     };
     for name in own_used {
         if (free_closures.contains(name) || escaping.contains(name))
@@ -354,8 +406,7 @@ fn insert_declarations_impl(
     }
 
     let read_by_closures: HashSet<String> = read_by
-        .values()
-        .flatten()
+        .names()
         .filter(|n| own_used.contains(*n))
         .cloned()
         .collect();
@@ -380,7 +431,7 @@ struct DeclSkip<'a> {
     declared: &'a mut HashSet<String>,
     // The own slots some closure created here reads, and which closure does.
     read_by_closures: &'a HashSet<String>,
-    read_by: &'a HashMap<u32, HashSet<String>>,
+    read_by: &'a SlotReads,
 }
 
 // One case does not see the names another case declared. Pattern targets

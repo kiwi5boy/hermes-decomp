@@ -144,6 +144,10 @@ pub struct EnvFacts {
     pub slot_closures: Vec<(Env, u32, Option<Env>)>,
     // Loads and stores: (offset, through, slot, is_store).
     pub accesses: Vec<(u32, Env, u32, bool)>,
+    // Where the function's own environment is built in a loop (hermesc inlined a
+    // call that makes a closure, and the function has no other): its slots that no
+    // store fills twice in one environment. Each round has its own.
+    pub fresh_slots: BTreeSet<u32>,
 }
 
 type State = BTreeMap<u32, Env>;
@@ -518,7 +522,43 @@ pub fn analyze(
             run(b, &mut state, Some(&mut facts));
         }
     }
+    let block_holding = |off: u32| {
+        let i = index_of.get(&off)?;
+        blocks
+            .iter()
+            .position(|(first, last)| (first..=last).contains(&i))
+    };
+    if let Some(site) = own_site.and_then(block_holding) {
+        if comes_back(&succs, site, None) {
+            let mut twice = BTreeSet::new();
+            for (off, through, slot, store) in &facts.accesses {
+                if *store && *through == Env::Own {
+                    facts.fresh_slots.insert(*slot);
+                    if block_holding(*off).is_none_or(|b| comes_back(&succs, b, Some(site))) {
+                        twice.insert(*slot);
+                    }
+                }
+            }
+            facts.fresh_slots.retain(|s| !twice.contains(s));
+        }
+    }
     facts
+}
+
+// Whether a path leads from block `from` back to it, without `past`.
+fn comes_back(succs: &[BTreeSet<usize>], from: usize, past: Option<usize>) -> bool {
+    let mut seen = BTreeSet::new();
+    let mut todo: Vec<usize> = succs[from].iter().copied().collect();
+    while let Some(b) = todo.pop() {
+        if Some(b) == past || !seen.insert(b) {
+            continue;
+        }
+        if b == from {
+            return true;
+        }
+        todo.extend(&succs[b]);
+    }
+    false
 }
 
 #[cfg(test)]
@@ -539,6 +579,16 @@ mod tests {
         assert_eq!(held.clone().up(1), Env::Up(Box::new(held.clone()), 1));
         assert_eq!(held.clone().up(1).up(2), Env::Up(Box::new(held), 3));
         assert_eq!(Env::Closure(MAX_DEPTH).up(1), Env::Unknown);
+    }
+
+    // 0 -> 1 -> 2 -> 1, 2 -> 3: block 1 builds the environment of each round.
+    #[test]
+    fn a_loop_comes_back_through_the_block_that_builds_its_environment() {
+        let succs = [vec![1], vec![2], vec![1, 3], vec![]].map(BTreeSet::from_iter);
+        assert!(comes_back(&succs, 1, None));
+        assert!(comes_back(&succs, 2, None));
+        assert!(!comes_back(&succs, 2, Some(1)));
+        assert!(!comes_back(&succs, 0, None));
     }
 
     #[test]

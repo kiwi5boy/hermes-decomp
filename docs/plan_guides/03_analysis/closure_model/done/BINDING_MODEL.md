@@ -1,14 +1,18 @@
 # Design pass: how names bind
 
+> **Archived 2026-12-27.** Closed. The invariant (§1) is repeated in [../README.md](../README.md); what §7 and §9 left open, and step 5, are in
+> [../IDENTITY_PLAN.md](../IDENTITY_PLAN.md).
+> Figures below are history, each with its date or commit; current ones are in [STATUS.md](../../../STATUS.md).
+
 Status: **adopted (2026-12-23): option (c), staged as in §5. Steps 1–3 done (merged at `93dedbe`,
 `900055d`, `7fc1f52`); step 4 done, with 18 ratchet rows accepted: §9
-([STATUS.md](../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
+([STATUS.md](../../../STATUS.md)).** A review, not a new plan: why the closure-naming fixes kept
 producing new naming bugs, and what to do next. The stages themselves are IDENTITY_PLAN.md's
 (A3 step 5b, A4).
 
 > **Ownership.** *Owns* the invariant below and the choice in §4. *Delegates* the stages to
 > IDENTITY_PLAN.md (A3 step 5b, A4), Plan B's naming to INLINED_HELPERS_PLAN.md B3b, and the
-> parent cycles to done/PARENT_CYCLES_PLAN.md.
+> parent cycles to PARENT_CYCLES_PLAN.md.
 
 > Compacted 2026-12-24. The full text (`file:line` evidence at `f653baf`, full census samples)
 > is in git at `f7a701d`: `git show f7a701d:docs/plan_guides/03_analysis/closure_model/BINDING_MODEL.md`.
@@ -187,7 +191,7 @@ kept store with its two names apart (`_close(num, str)`'s `let num2 = 1000; if (
 | copies called | – | 33 of 123 → 35 of 127 | – | 98 of 384 → 100 of 381 | 344 of 752 → 350 of 757 |
 
 `inlined_retry_stall`'s naming half passed here; its placement half came with
-done/PARENT_CYCLES_PLAN.md §8. **Left:** `separate_copy_names` (one creator holding several
+PARENT_CYCLES_PLAN.md §8. **Left:** `separate_copy_names` (one creator holding several
 copies needs their names apart; not a representative choice); the rename chain stays as the way
 a creator's name is found; `param_name` and `plan_guarded`'s fill are untouched; the `closure_N`
 slot/slot pairs.

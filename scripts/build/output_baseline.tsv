@@ -62,11 +62,14 @@
 # 1812, 1553, 7483, 5462 -> 2885, 1111, 479, 5697, 3781 is mostly a stricter count, not fewer losses: a
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	1	0	0	85
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	85
 coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	3	0	0	5	32
-coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	1	0	0	28
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	3	1	0	4	131
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	6	4	0	3	220
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	28
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	3	0	0	4	133
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	6	0	0	3	220
+# 2026-12-27, a loop round's variables declared in it: Expensify out of order 131 to 133, both in module
+# 1065 and both false. `pageload` prints as a `const` now, so hermesc folds the test of it, and the joined
+# stretch holds the same calls as another one of the app's. Accepted by the user.
 # 2026-12-26: small Metro-style bundles, each the shape of a fault that only a large app had shown, so
 # every quick run checks it (tests/fixtures/bundles/<name>.js says which; hermesc -O -emit-binary -out).
 sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0	0	0	0
@@ -83,7 +86,9 @@ sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/sh
 sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0	0	0	0
 sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0	0
 sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0	0
+sample-declared_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v98.hbc	0	0	0	0	0	0	0	0
 sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0	1
+sample-declared_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v99.hbc	0	0	0	0	0	0	0	0
 sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0	1
 sample-app_global_in_a_local-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v98.hbc	0	0	0	0	0	0	0	0
 sample-app_global_in_a_local-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v99.hbc	0	0	0	0	0	0	0	0

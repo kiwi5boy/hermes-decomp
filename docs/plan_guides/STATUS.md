@@ -1,26 +1,21 @@
 # Status: what is open, and where its numbers come from
 
-One page for every open item across the plan docs. Plan docs hold the design and the history;
-this file holds the state, and the latest number with the commit it was measured on. When an
-item changes state or gets a new number, update its row here, not the plan doc. A finished item
-leaves its table and becomes one line under Done, at the bottom.
+One page for every open item, with its latest number and the commit it was measured on. The plan docs
+hold the design; finished ones are in the `done/` folders. When an item changes, update its row here.
+A finished item leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-undeclared`, `wip/small-undeclared-2`, `wip/patterns-in-place` and `wip/early-closure-reads` merged into `feat/s3`.
+Last updated 2026-12-27.
 
 ## In flight
 
-| Branch | What | Left before merge |
-|---|---|---|
-| `wip/repeated-names` | A global read where the module declares its name (`requestAnimationFrame`, `self`), then loop rounds that share a variable | measuring |
+Nothing.
 
 ## Order of work
 
-Closure naming is one subsystem, so its branches run one after another. Generators, output
-defects and tooling may run beside them. Agreed 2026-12-26: checks and small samples come before
-more naming work, since most time went to regressions found late on the large apps.
+Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
+tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4d, declarations by identity** (decided 2026-12-27, measured in IDENTITY_PLAN.md A4). Most of its rows come from a
-   read given the wrong scope, so scopes go first. i to iv and most of v are merged; the rest of v is in the rows below.
+1. **A4d, declarations by identity:** the two shapes left (IDENTITY_PLAN.md A4d).
 2. **A4b, A4c and A4e** after it, on a new measurement.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
@@ -28,37 +23,23 @@ more naming work, since most time went to regressions found late on the large ap
 
 ## Gate state
 
-- **Last full gate:** `wip/early-closure-reads` (`977aec2`), with `--bundles`: clean, no row moved.
+- **Last full gate:** `wip/repeated-names` (`44e21b7`), with `--bundles`: no new row; its one failure, Expensify's
+  out-of-order count, was two false rows in module 1065, and the limit was raised with the user's agreement.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 11 (31) | 0 | 85 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 2 (11) | 0 | 85 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 15 (36) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 22 (60) | 4 | 131 |
-| Discord 350.8 | 0 | 6 | 4 | 30 (201) | 3 | 220 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 133 |
+| Discord 350.8 | 0 | 6 | 0 | 26 (197) | 3 | 220 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-87 in all.
-
-## Process rules
-
-- **One branch at a time per subsystem.** Closure naming is one: the closure context,
-  `call_originals`, `shared_bodies` / `shared_body_variants`, `inlined_slices`, `creation_factory`,
-  the naming passes W6–W12 and the declaration pass. Fixes there interact even when their merges
-  are clean.
-- **Trace the cause before a fix, one fix per commit.** A regression on a large app gets a small
-  sample in `tests/fixtures/bundles/`, listed at the end of `output_baseline.tsv`.
-- **Compare with the latest `feat/s3` snapshot,** and name the commit of every number. A number from
-  an older build isn't used to attribute a change.
-- **A new bad name counts, even when the total falls.** Fix the trade or stop and report; don't
-  `accept` it to get a merge through.
-- **Tools** are described in [docs/GATES.md](../GATES.md). Large runs go through
-  `scripts/measure/large_lock.sh`. Speed fixes are checked byte for byte against the snapshot's `out.js`.
+59 in all.
 
 ## Open items
 
@@ -67,16 +48,21 @@ States: **open** (planned, nobody on it), **parked** (tried, with the reason rec
 
 ### Wrong output
 
-This code parses and does something else, or may.
+This code parses and does something else, or may. Small ones that need no other work first come first.
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Names that print as another variable, or that nothing declares. Some rows were accepted by the user on 2026-12-24, 25 and 26; those still listed include Expensify 2143 and 2471 | the lists; docs/GATES.md | open; A4 should lower it | table above |
-| A `let` read as `x()` or `x.y` that nothing sets. Most of those traced read a slot one scope off (CoachRX 233 177, 1348, 1435, 1563: a logger printed as `spanId.debug`); 2366 meets its own name in its own function | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
-| Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
-| An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | OUTPUT_DEFECTS_PLAN.md §12 | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
+| v96: a generator's `.return()` skips the `finally` around a `for...of` | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) | open | seen in a snippet, `fb40c22`; not counted in the apps |
+| v98, v99: the same function stays raw, and its loop tests the iterator for `undefined` | GENERATOR_LIFT_PLAN.md | open | 0 raw in the five apps; pinned in `machinery/raw_machines.js` |
+| A generator that never yields prints through `HermesBuiltin.createGenerator`, which exists nowhere | GENERATOR_LIFT_PLAN.md | open, minor | Expensify 1 (`_loop2`), `fb40c22`; Discord not looked at |
+| `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
+| Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
-| `nested_destr` on v59, v60, v62, v71 | LATER_FIXES_PLAN.md | skipped unless those versions matter | 4 known round-trip rows |
+| An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
+| `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
+| Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
+| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
+| Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 
 ### Closure model and naming (one branch at a time)
 
@@ -84,36 +70,38 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A4b–A4e: names chosen at codegen, with A2d's shared-parent install (A4d) | IDENTITY_PLAN.md A4 | on hold, to be decided | IDENTITY_PLAN.md A4 |
-| Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c; BINDING_MODEL.md §9 | open, waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
-| A captured parameter's slot named after a member read off it (`channelId.channelId`) | BINDING_MODEL.md §9 | open | at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
-| Captures with no known variable, and `closure_unknown_N` | INLINED_HELPERS_PLAN.md B3; IDENTITY_PLAN.md A3 5c | open, four causes left | Expensify 248, 6959, 7875, Discord 1947; `closure_unknown_N` printed: Expensify 19, Discord 3 |
-| A3 exit: the identity guard at 0 at every checkpoint from W6 on | IDENTITY_PLAN.md A3 | open, waits on the row above and the next | – |
+| A4d: functions that create themselves and read their own scope; slots nothing places | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | Expensify 1690, CoachRX 233 2366 |
+| A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
+| Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
+| A captured parameter's slot named after a member read off it (`channelId.channelId`) | IDENTITY_PLAN.md, binding leftovers | open | at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
+| Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
+| `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
+| Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
+| Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open, four causes left | Expensify 248, 6959, 7875, Discord 1947; `closure_unknown_N` printed: Expensify 19, Discord 3 |
+| Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open; count again first | as of 2026-12-21: Equinox 397, CoachRX 233 129, Expensify 242 |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
-| `closure_N` slot pairs merged at render | BINDING_MODEL.md §7, §8 | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 (§6) |
-| Class method bodies still drop same-spelled stores | BINDING_MODEL.md §7 | open | Equinox 51 pairs, most of CoachRX's 82 |
-| Discord's style attributes `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | BINDING_MODEL.md §7 | open, cause unknown | 4 attributes |
-| B2 refuses guarded copies such as `callbackWrapper` | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
-| d3-interpolate `hue`: `let diff1` declared in both branches | INLINED_HELPERS_PLAN.md B2 | open | CoachRX, 1 name; not measured again |
-| B3a level two: factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no unplaced read in the five apps has their shape | – |
+| Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
+| Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: CoachRX 233 29, Expensify 39, at `fb40c22` |
+| Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs measuring again |
-| C10: late renamers by text; `closure_N$K` refused by the declaration pass | [PLAN.md](03_analysis/closure_model/PLAN.md) C10 | open | as of 2026-12-21 |
-| SC2b: self-creating families read on several scopes | [SELF_CREATING_SHARED_PLAN.md](03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md) SC2b | research | – |
-| SC1: the parent for plain recursion through a helper | SELF_CREATING_SHARED_PLAN.md SC1 | blocked: every case also reads level 1 | as of 2026-12-19 |
+| d3-interpolate `hue`: `let diff1` declared in both branches | [done/INLINED_HELPERS_PLAN.md](03_analysis/closure_model/done/INLINED_HELPERS_PLAN.md) B2 | open; not on the lists now, so check it is still there | CoachRX, 1 name |
+| C10: the declaration pass refuses `closure_N$K` | [PLAN.md](03_analysis/closure_model/PLAN.md) C10 | open | as of 2026-12-21 |
+| SC2b: self-creating families read on several scopes | [SELF_CREATING_SHARED_PLAN.md](03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md) | research | – |
+| SC1: the parent for plain recursion through a helper | SELF_CREATING_SHARED_PLAN.md | blocked: every case also reads level 1 | as of 2026-12-19 |
 
-### Generators and structuring
+### Generators and structuring, harder to read but right
 
-The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 unless named.
+The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md).
 
 | Item | State | Latest numbers |
 |---|---|---|
-| Lost blocks that labelled blocks don't reach (G3 open 4) | parked | one jump in zlib's `inflate_fast`, Expensify F60260; the other 11 counted print right or cannot run |
-| A closure inlined in a loop has its slots declared above the loop, so every round shares one | open | seen in a snippet, not counted |
-| Short-circuit shapes left from G3d (`(a && b \|\| c) && d`) (G3 open 3) | open, needs snippets | – |
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
-| A raw `for...of` over an array tests the iterator for `undefined` (LATER_FIXES_PLAN.md L5) | open | pinned in `machinery/raw_machines.js` |
+| An array pattern with a default stays an iterator protocol (04_transforms/RISKS.md) | open, minor | as of 2026-12-24: CoachRX 233 6, Expensify 3, Discord 12 |
+| Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
+| G5: one generator lifter in place of two | open, cleanup | – |
+| G6: temporaries and loader calls left in lifted bodies | open; count first | – |
 
 ### Speed
 
@@ -136,56 +124,48 @@ Each plan's own status line holds its state (see [README.md](README.md) § The l
 | Relocation P3 | [06_write/relocation/PLAN.md](06_write/relocation/PLAN.md) | waits on a named trigger |
 | Unmodeled regions P1b, P4, P6 | [01_read/unmodeled_regions/PLAN.md](01_read/unmodeled_regions/PLAN.md) | open; P1b waits on the closure model |
 
+## Process rules
+
+- **One branch at a time per subsystem.** Closure naming is one: the closure context,
+  `call_originals`, `shared_bodies` / `shared_body_variants`, `inlined_slices`, `creation_factory`,
+  the naming passes W6–W12 and the declaration pass. Fixes there interact even when their merges
+  are clean.
+- **Trace the cause before a fix, one fix per commit.** A regression on a large app gets a small
+  sample in `tests/fixtures/bundles/`, listed at the end of `output_baseline.tsv`.
+- **Compare with the latest `feat/s3` snapshot,** and name the commit of every number. A number from
+  an older build isn't used to attribute a change.
+- **A new bad name counts, even when the total falls.** Fix the trade or stop and report; don't
+  `accept` it to get a merge through.
+- **Tools** are described in [docs/GATES.md](../GATES.md). Large runs go through
+  `scripts/measure/large_lock.sh`. Speed fixes are checked byte for byte against the snapshot's `out.js`.
+
 ## Closed plans
 
-Each says at its top where its open items went. Finished closure-model plans are in
-[03_analysis/closure_model/done/](03_analysis/closure_model/done/).
+Finished plans, and the finished stages of open ones, are in
+[03_analysis/closure_model/done/](03_analysis/closure_model/done/) and [04_transforms/done/](04_transforms/done/).
 
 ## Done, most recent first
 
-One line each. Details are in the merge on `feat/s3` and the plan doc named.
+One line each. Details are in the merge on `feat/s3` and in the plans under `done/`.
 
-- **Helpers called above their definition** (`wip/early-closure-reads`): a value that calls a closure is folded into an
-  object only if the object can move down to it (Discord 17334, 7 names). `early_calls.mjs` checks for more in the gate.
 **2026-12-27**
 
-- **Patterns declared in place** (`wip/patterns-in-place`): `let a; let b; ({ a, b } = x)` prints as
-  `const { a, b } = x`, 4,600 of 6,100 on CoachRX 233 and 17,000 fewer lines. About 760 of the rest sit in a block
-  inside the one that declares their names; they stay, as a loop's rounds may share the variable.
-- **Small fixes, second batch** (`wip/small-undeclared-2`): calls hermesc inlined are put back when the copy holds
-  another copy or writes a shared variable (TanStack's `createRetryer`, Onyx's `resolveIsReadyPromise`); a load of the
-  app's own global into a local of its name prints; a copy of a shared body moves its own captured variable; a private
-  key loaded in two arms; a parameter named for a quoted key; a getter that does more than return; a key read inside a
-  destructuring target. 112 → 87 rows, 429 → 362 references.
-- **Small fixes** (`wip/small-undeclared`): two slots of one owner never take one name (d3-zoom's two timers); an
-  inlined call's slot used between uses of another of its name takes its own (d3-scale divided by a function); a
-  temporary moves aside for a block's slot the body never mentions (reselect's `lastResult`, React's stack-frame
-  `prefix`); `o.message || ""` read several times stays in its variable; throwing arms become guard clauses in a
-  function nested past 200 levels, so Discord 17450 compiles. 131 → 112 rows, 528 → 429 references. The functions
-  that called themselves through a second slot of their name (lodash's `join`) are 0 on CoachRX 233 and Expensify.
-- **An outer variable stored in one branch only** (`wip/conditional-stores`) stays apart from the local it is spelled
-  like: d3-timer's list head was overwritten by every timer, an `else` lost. 134 → 131 rows, 559 → 528 references.
-- **Two more factories for functions that create themselves** (`wip/self-creating`): a slot only filled in where it is
-  empty (lodash's `merge`), and a function made ahead of its slots, one of them itself (`createHybrid`). And a store
-  that reads its own object is not folded into it (React's `context.Provider = context`, `hook.memoizedState = ref`).
-  166 → 134 rows, 733 → 559 references.
-- **One name per slot over its shared bodies** (`wip/shared-slot-names`): a slot its creator never names had one name per
-  body (Expensify 2471, 508 → 7 references). And a local stored into its slot stays apart where the slot is read
-  beside it (`href !== href`; `rest = [f, rest]` held itself). 173 → 166 rows, 1,268 → 733 references.
-- **Host globals** (`wip/host-globals`): `globalThis.X` prints so unless every engine has X, and a `typeof` leaves no
-  bare read above it, so neither throws where the app gets `undefined`.
-- **Captures from an enclosing block** (`wip/captured-in-blocks`): a local spelled like one was undeclared and wrote to
-  it (Expensify 122, react-dom's `currentHook`). With the globals, 211 → 173 rows, 2,190 → 1,268 references.
-- **`mimalloc`** in Windows builds (`wip/speed-allocator`): CoachRX 233 18.0 s to 12.6 s, Discord 109 s to 65 s, no
-  more memory.
-- **Speed** (`wip/speed-serial-passes`), output unchanged: about twenty passes read the bodies one at a time on one
-  core, now side by side; a shared function's creators asked the same questions over and over (Discord, 9.7 s to
-  0.7 s). CoachRX 233 28.5 s to 18.1 s, Discord 188 s to about 117 s.
-- **A4d-v, most of it** (`wip/a4d-writes`): names a pattern assigns, names of blocks and functions printed in one
-  body, module names against exports and method results; reads and calls in order (B4b); an array
-  element used twice; a class made twice; top-level `var`; unread temps. 553 → 211 rows, out of order 617 → 500.
-- **Retry loops and skipped code** (`wip/retry-loops`): a loop that goes round only from a `catch`, a body two tests
-  share, code after a `switch` that starts a loop. Lost blocks are counted in printed code only: 12 on all five apps.
+- **Closures made in a loop** (`wip/repeated-names`): each round has its own variable again (Redux's `bindActionCreators`).
+- **The last `for-in` loops** (`wip/repeated-names`): over a global, and in generators; `__forInKeys` is 0 on all five apps.
+- **Globals a module declares again** (`wip/repeated-names`) print as `globalThis.X`. 87 → 59 rows.
+- **Helpers called above their definition** (`wip/early-closure-reads`): Discord 17334, 7 names. `early_calls.mjs` is in the gate.
+- **Patterns declared in place** (`wip/patterns-in-place`): `const { a, b } = x`, 17,000 fewer lines on CoachRX 233.
+- **Small fixes, second batch** (`wip/small-undeclared-2`): inlined calls inside copies put back, and six more. 112 → 87 rows.
+- **Small fixes** (`wip/small-undeclared`): slots of one owner never share a name; Discord 17450 compiles. 131 → 112 rows.
+- **An outer variable stored in one branch only** (`wip/conditional-stores`): d3-timer's list head. 134 → 131 rows.
+- **Two more factories for functions that create themselves** (`wip/self-creating`): lodash's `merge`, `createHybrid`. 166 → 134 rows.
+- **One name per slot over its shared bodies** (`wip/shared-slot-names`): Expensify 2471, 508 → 7 references. 173 → 166 rows.
+- **Host globals** (`wip/host-globals`) and **captures from an enclosing block** (`wip/captured-in-blocks`): 211 → 173 rows.
+- **Speed** (`wip/speed-serial-passes`, `wip/speed-allocator`), output unchanged: CoachRX 233 28.5 s to 12.6 s, Discord 188 s to 65 s.
+- **A4d-i to iv, and most of v** (`wip/a4d-declarations`, `wip/a4d-writes`): 761 → 211 rows, out of order 617 → 500.
+- **Retry loops and skipped code** (`wip/retry-loops`): lost blocks, counted in printed code only, 12 on all five apps.
+- **Short-circuit shapes left from G3d** (`(a && b || c) && d`, also in a loop): checked, right on v96, v98 and v99.
+- **Plans archived:** finished stages moved to `done/`, open parts kept under the old names.
 
 **2026-12-26**
 

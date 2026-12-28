@@ -400,6 +400,7 @@ fn statements_from_cfg(
         let s = transforms::detect_for_of_loops(statements);
         // Legacy protocol (HBC 59-71: full spec {value,done} iterator).
         let s = transforms::detect_legacy_for_of(s);
+        let s = transforms::unpark_for_in_state(s);
         let s = transforms::detect_for_in_loops(s);
         // Array destructuring shares the iterator protocol; match it here, before
         // inlining folds the iterator registers away.
@@ -1826,6 +1827,10 @@ fn plan_env_levels(
     ctx.scope_sizes = env
         .iter()
         .flat_map(|(g, e)| e.facts.sizes.iter().map(|&(site, n)| ((*g, site), n)))
+        .collect();
+    ctx.fresh_slots = env
+        .iter()
+        .flat_map(|(f, e)| e.facts.fresh_slots.iter().map(|&slot| (*f, slot)))
         .collect();
     let (never, unfilled) = never_stored(env, graph, &scopes, to_ref, ctx);
     ctx.never_stored = never;

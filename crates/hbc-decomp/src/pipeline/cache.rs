@@ -48,8 +48,8 @@ use super::DecompileOptionsV2;
 // 26: twelve bits of level in a slot key; `ClosureContext.scope_sizes`.
 // 28: `ClosureContext.never_stored`. 29: `copy_unset`.
 // 30: `ClosureContext.changing_slots`, `changing_seen`.
-// 31: `ClosureContext.pattern_slots`.
-pub const CACHE_VERSION: u32 = 31;
+// 31: `ClosureContext.pattern_slots`. 32: `ClosureContext.fresh_slots`.
+pub const CACHE_VERSION: u32 = 32;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

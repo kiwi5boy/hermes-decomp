@@ -24,8 +24,8 @@ The one open item is not a *robustness* risk but a *model* one, and it is fully 
 own plan:
 
 - **The closure / env-slot model** → [`closure_model/PLAN.md`](closure_model/PLAN.md). Phases
-  K1–K4; the plan's § 6 carries their status (none shipped as specified; parts of K1 and K2
-  have landed by other routes). Its core finding: a slot's name carries no provenance (C6), so a
+  K1–K3 have shipped and K4 went to plan A (`closure_model/IDENTITY_PLAN.md`); what is open is
+  listed in [`closure_model/README.md`](closure_model/README.md). Its core finding: a slot's name carries no provenance (C6), so a
   name Hermes itself recorded cannot outrank one inferred from a store. This is what
   `../01_read/unmodeled_regions/PLAN.md` P1b (put recovered debug names in the decompiler) is
   blocked on. See the plan for the findings, measurements and the fix.

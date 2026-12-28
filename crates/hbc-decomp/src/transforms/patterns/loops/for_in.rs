@@ -438,13 +438,19 @@ fn try_match_for_in(
     let cleaned = rename_registers(cleaned, &map);
 
     let mut out = Vec::new();
+    let mut obj_expr = obj_expr;
     let cleaned = if header.is_empty() {
         cleaned
     } else {
         // `GetPNameList` skips the loop, header and all, for null and undefined only;
-        // the test reads the object twice, so it must be a plain value.
+        // the test reads the object twice, so anything but a plain value is kept in
+        // the register the keys had (object-keys loops over `window`).
         if !matches!(obj_expr, Expression::Value(_)) {
-            return None;
+            let held = Expression::Value(Value::Binding(Binding::Register(keys_reg)));
+            out.push(Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(keys_reg)),
+                value: std::mem::replace(&mut obj_expr, held),
+            });
         }
         out.push(Statement::If {
             condition: Expression::binary(
@@ -632,7 +638,7 @@ fn always_jumps(stmts: &[Statement]) -> bool {
 // `Object.keys(obj)` -> Some(obj)
 // The lowering's call has one argument; a call written in the source still has its
 // receiver at this stage, so it has two.
-fn is_object_keys_call(expr: &Expression) -> Option<Expression> {
+pub(super) fn is_object_keys_call(expr: &Expression) -> Option<Expression> {
     match expr {
         Expression::Call { callee, arguments }
             if arguments.len() == 1 && is_object_keys_callee(callee) =>
@@ -683,7 +689,7 @@ fn is_assign_of_index(stmt: &Statement, dst_reg: u32, base_reg: u32) -> bool {
 }
 
 // `reg === undefined`
-fn is_undefined_check_eq(expr: &Expression, reg: u32) -> bool {
+pub(super) fn is_undefined_check_eq(expr: &Expression, reg: u32) -> bool {
     if let Expression::Binary {
         op: BinaryOp::StrictEq,
         left,

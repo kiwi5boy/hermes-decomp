@@ -111,6 +111,13 @@ is its ceiling. A use in a nested function is not counted there, as it may run l
 reaches (by name, where it stands, or through `map`, `reduce` and the like). The rows of the last
 gate run are in `target/ratchets/<label>.early.tsv` and `<label>.early_calls.tsv`.
 
+## Shared by every round of a loop
+
+`scripts/measure/loop_captures.mjs <out.js> [<rows.tsv>]` counts variables declared above a loop that
+each round sets anew and a function made in the round reads. It is no gate: Hermes itself gives a
+`const` of a loop one variable a call, so a row is wrong only where the bytecode builds an environment
+in the loop. Read the `kept` rows; a function used up in its round does no harm.
+
 ## Never set, and out of order
 
 Two more columns of `output_baseline.tsv`, both 2026-12-26:

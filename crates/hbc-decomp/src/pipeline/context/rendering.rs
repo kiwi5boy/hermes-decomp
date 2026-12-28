@@ -1234,7 +1234,8 @@ impl PipelineContext {
                     .cloned(),
             );
         }
-        own_used.extend(self.store_shared_loop_variables(func_id, stmts));
+        let fresh_slots = self.fresh_slot_names(func_id, stmts);
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots));
         // The same for a block environment it builds, on its own scope or on one
         // above it (it has none, or a generator body's wrapper holds it): no
         // other function's scope binds those slots.
@@ -1265,16 +1266,21 @@ impl PipelineContext {
             of_blocks.retain(|n, _| {
                 let keep = !fresh.contains(n);
                 if !keep {
-                    read_by.values_mut().for_each(|read| {
-                        read.remove(n);
-                    });
+                    read_by.forget(n);
                 }
                 keep
             });
         }
         own_used.extend(of_blocks.into_keys());
         transforms::insert_declarations_with_slots(
-            stmts, params, &extra, &outer, &own_slots, &own_used, &read_by,
+            stmts,
+            params,
+            &extra,
+            &outer,
+            &own_slots,
+            &own_used,
+            &fresh_slots,
+            &read_by,
         );
         self.identify_unset_lets(func_id, stmts, scopes);
     }
@@ -1481,13 +1487,36 @@ impl PipelineContext {
             .collect()
     }
 
+    // The names `stmts` uses for own slots that each round of a loop has anew
+    // (`ClosureContext::fresh_slots`), and for nothing else.
+    fn fresh_slot_names(&self, func_id: u32, stmts: &[Statement]) -> HashSet<String> {
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return HashSet::new();
+        };
+        let own = (func_id, 0)..=(func_id, u32::MAX);
+        if ctx.fresh_slots.range(own).next().is_none() {
+            return HashSet::new();
+        }
+        let (mut fresh, mut other) = (HashSet::new(), HashSet::new());
+        for (name, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
+            match slot {
+                Some(s) if ctx.fresh_slots.contains(&(s.owner, s.slot)) => &mut fresh,
+                _ => &mut other,
+            }
+            .insert(name);
+        }
+        fresh.difference(&other).map(|n| n.to_string()).collect()
+    }
+
     // `transforms::store_shared_loop_variables` for the function's own slots.
     fn store_shared_loop_variables(
         &self,
         func_id: u32,
         stmts: &mut [Statement],
+        fresh: &HashSet<String>,
     ) -> HashSet<String> {
         let mut names = transforms::loop_variables(stmts);
+        names.retain(|n| !fresh.contains(n));
         if names.is_empty() {
             return names;
         }
@@ -1532,11 +1561,19 @@ impl PipelineContext {
         // the module reads the global under that name too.
         let inside = transforms::assigned_only_in_blocks(stmts);
         own_used.retain(|n| inside.contains(n) && !crate::ir::expr::display::is_builtin_global(n));
-        own_used.extend(self.store_shared_loop_variables(func_id, stmts));
+        let fresh_slots = self.fresh_slot_names(func_id, stmts);
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots));
         let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &HashMap::new());
         let none = HashSet::new();
         transforms::insert_declarations_with_slots(
-            stmts, params, &extra, &none, &none, &own_used, &read_by,
+            stmts,
+            params,
+            &extra,
+            &none,
+            &none,
+            &own_used,
+            &fresh_slots,
+            &read_by,
         );
     }
 
@@ -1688,21 +1725,37 @@ impl PipelineContext {
 
     // For each closure `stmts` create, the slots of `func_id` among `names`,
     // and those of `of_blocks`, that it or a function below it reads, by stamp.
+    // The environments of `func_id` it creates `id` on, without the one that
+    // creation `env` is on. None where there is one only, or it is not known.
+    fn other_scopes_of_creation(&self, id: u32, func_id: u32, env: u32) -> Option<HashSet<u32>> {
+        let ctx = self.closure_ctx.as_ref()?;
+        let creators = ctx.shared_creations.get(&id)?.get(&func_id)?;
+        let mut scopes: HashSet<u32> = creators
+            .iter()
+            .map(|r| ctx.known_scope_id(*r))
+            .collect::<Option<_>>()?;
+        let owner = super::shared_bodies::site_owner(ctx, id, func_id, Some(env))?;
+        (scopes.len() > 1 && scopes.remove(&owner)).then_some(scopes)
+    }
+
     fn own_slots_read_below(
         &self,
         func_id: u32,
         stmts: &[Statement],
         names: &HashSet<String>,
         of_blocks: &HashMap<String, crate::ir::SlotRef>,
-    ) -> HashMap<u32, HashSet<String>> {
-        let mut out = HashMap::new();
+    ) -> transforms::SlotReads {
+        let mut out = transforms::SlotReads::default();
         if names.is_empty() && of_blocks.is_empty() {
             return out;
         }
-        let created = closures_created(stmts);
-        if created.is_empty() {
+        let creations = creations_in(stmts, true);
+        if creations.is_empty() {
             return out;
         }
+        let mut created: Vec<u32> = creations.iter().map(|(id, _)| *id).collect();
+        created.sort_unstable();
+        created.dedup();
         // Once for the body, not once per closure it creates.
         let shared = self.shared_family_reads(func_id, stmts);
         for id in created {
@@ -1742,9 +1795,21 @@ impl PipelineContext {
                 let known = |n: &&String| names.contains(*n) || of_blocks.contains_key(*n);
                 read.extend(names_here.iter().filter(known).cloned());
             }
-            if !read.is_empty() {
-                out.insert(id, read);
+            if read.is_empty() {
+                continue;
             }
+            // Created on several environments of this function, it reads one of
+            // them at each: a call inlined before a loop and again inside it does
+            // not make the loop's variables read outside.
+            for env in creations.iter().filter(|c| c.0 == id).filter_map(|c| c.1) {
+                if let Some(others) = self.other_scopes_of_creation(id, func_id, env) {
+                    let owner = |n: &String| of_blocks.get(n).map_or(func_id, |s| s.owner);
+                    let mut here = read.clone();
+                    here.retain(|n| !others.contains(&owner(n)));
+                    out.add_creation(id, env, here);
+                }
+            }
+            out.add(id, read);
         }
         out
     }
@@ -2212,15 +2277,12 @@ impl PipelineContext {
 // share one between its closures. Read by a closure made after the loop
 // (lodash's `flow`, its `wrapper`), it is one variable the loop fills, and
 // needs that `let`.
-fn fresh_each_round(
-    stmts: &[Statement],
-    read_by: &HashMap<u32, HashSet<String>>,
-) -> HashSet<String> {
+fn fresh_each_round(stmts: &[Statement], read_by: &transforms::SlotReads) -> HashSet<String> {
     let mut fresh = transforms::assigned_only_in_loops(stmts);
     if !fresh.is_empty() {
-        for read in closures_created_in(stmts, false)
+        for read in creations_in(stmts, false)
             .iter()
-            .filter_map(|id| read_by.get(id))
+            .filter_map(|(id, env)| read_by.at(*id, *env))
         {
             fresh.retain(|n| !read.contains(n));
         }
@@ -2232,17 +2294,21 @@ fn fresh_each_round(
 // methods are closures too, but the walker does not visit them (moment's
 // `hooks.locales()` reads the `keys` slot).
 fn closures_created(stmts: &[Statement]) -> Vec<u32> {
-    closures_created_in(stmts, true)
+    creations_in(stmts, true)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect()
 }
 
-// The same; without `loops`, only the ones no loop of `stmts` creates.
-fn closures_created_in(stmts: &[Statement], loops: bool) -> Vec<u32> {
+// The same, each with the environment it is created on where the builder knew it;
+// without `loops`, only the ones no loop of `stmts` creates.
+fn creations_in(stmts: &[Statement], loops: bool) -> Vec<(u32, Option<u32>)> {
     use crate::ir::{Expression, Visitor};
-    struct Ids(Vec<u32>, bool);
+    struct Ids(Vec<(u32, Option<u32>)>, bool);
     impl<'a> Visitor<'a> for Ids {
         fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Function { id, .. } = e {
-                self.0.push(id.0);
+            if let Expression::Function { id, env, .. } = e {
+                self.0.push((id.0, *env));
             }
             self.walk_expression(e);
         }
@@ -3109,7 +3175,7 @@ mod loop_slot_tests {
     use crate::ir::{
         AssignTarget, Binding, Constant, Expression, FunctionId, Statement, Value, Var,
     };
-    use std::collections::{HashMap, HashSet};
+    use std::collections::HashSet;
 
     fn store(name: &str, value: Expression) -> Statement {
         Statement::Assign {
@@ -3141,7 +3207,8 @@ mod loop_slot_tests {
     #[test]
     fn a_loop_slot_is_shared_only_when_read_after_the_loop() {
         let one = || Expression::Value(Value::Constant(Constant::Integer(1)));
-        let read_by = HashMap::from([(7, HashSet::from(["slot".to_string()]))]);
+        let read_by =
+            crate::transforms::SlotReads::from([(7, HashSet::from(["slot".to_string()]))]);
         let inside = [a_loop(vec![store("slot", one()), store("f", closure(7))])];
         assert!(fresh_each_round(&inside, &read_by).contains("slot"));
         let after = [

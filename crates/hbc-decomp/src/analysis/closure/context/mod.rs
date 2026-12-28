@@ -206,6 +206,10 @@ pub struct ClosureContext {
     // of the function it prints in, not in the block it stands in.
     #[serde(default)]
     pub pattern_slots: BTreeSet<(u32, u32)>,
+    // Slots of a function's own environment that are one variable a loop round, as the
+    // environment is built in the loop (`EnvFacts::fresh_slots`).
+    #[serde(default)]
+    pub fresh_slots: BTreeSet<(u32, u32)>,
     // While `analyze_stmt_context` records one of those.
     #[serde(skip)]
     in_pattern: bool,

@@ -1,15 +1,15 @@
 # Later fixes: staged plan
 
-> **Current state and latest numbers: [STATUS.md](../STATUS.md).** The figures below are history,
-> each tagged with the date or commit it was measured on. Update STATUS.md, not this file,
-> when a number changes.
+> **Archived 2026-12-27.** Closed. The parts that were left are in [../RISKS.md](../RISKS.md) § Open defects and
+> [../GENERATOR_LIFT_PLAN.md](../GENERATOR_LIFT_PLAN.md).
+> Figures below are history, each with its date or commit; current ones are in [STATUS.md](../../STATUS.md).
 
 Status: planned 2026-11-02. Item 1 and L1 done, L2 closed, 2026-11-03. This covers what is left after the loop header fixes and
 `for_of_nested_for` (see `scripts/build/roundtrip_known_failures.tsv`). Measurements are from the build at 6f3705d.
 
 **Overall order (agreed 2026-11-02, SELF_CREATING_SHARED_PLAN.md placed 2026-11-03),** across this plan,
-GENERATOR_LIFT_PLAN.md, `../03_analysis/closure_model/IDENTITY_PLAN.md` and
-`../03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md`:
+GENERATOR_LIFT_PLAN.md, `../../03_analysis/closure_model/IDENTITY_PLAN.md` and
+`../../03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md`:
 
 1. The loop items: `loop_header_self_branch`, `for_of_nested_for`, `for_of_empty_body`.
 2. L1, right after them. It throws at runtime and has the same loop-header shape.
