@@ -1,9 +1,33 @@
 use super::expressions::{simplify_condition, simplify_expr};
-use crate::ir::{Constant, Expression, Statement, Value};
+use super::utils::exprs_equal;
+use crate::ir::{Constant, Expression, Statement, UnaryOp, Value};
 
 // Apply advanced logic simplifications to statements.
 pub fn simplify_logic_advanced(stmts: Vec<Statement>) -> Vec<Statement> {
-    stmts.into_iter().map(simplify_stmt).collect()
+    let mut out = Vec::with_capacity(stmts.len());
+    for stmt in stmts {
+        let stmt = simplify_stmt(stmt);
+        // `return c ? x : x`, where `c` had to stay: `c; return x;`.
+        match stmt {
+            Statement::Return(Some(Expression::Conditional {
+                condition,
+                then_expr,
+                else_expr,
+            })) if exprs_equal(&then_expr, &else_expr) => {
+                let test = match *condition {
+                    Expression::Unary {
+                        op: UnaryOp::Not,
+                        operand,
+                    } => *operand,
+                    test => test,
+                };
+                out.push(Statement::Expr(test));
+                out.push(Statement::Return(Some(*then_expr)));
+            }
+            stmt => out.push(stmt),
+        }
+    }
+    out
 }
 
 fn simplify_stmt(stmt: Statement) -> Statement {

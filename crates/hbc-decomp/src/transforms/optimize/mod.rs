@@ -25,6 +25,7 @@ pub(crate) use call_guard::non_function_guard;
 pub use call_guard::{flatten_call_guards, flatten_deep_throws};
 pub use dead_bindings::{remove_dead_temp_bindings, remove_dead_temp_bindings_keeping};
 pub use switch_clobber::repair_switch_clobbers;
+pub(crate) use unused_reads::reads_property;
 pub use unused_reads::{keep_unused_reads, unused_reads};
 
 // `captured` holds the names a nested function uses.

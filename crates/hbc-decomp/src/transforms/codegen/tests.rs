@@ -843,3 +843,31 @@ fn a_loose_parent_class_is_parenthesized() {
     let output = Codegen::new(CodegenOptions::new()).generate_statements(&stmts);
     assert!(output.contains("class X extends (a ? b : c) {"), "{output}");
 }
+
+#[test]
+fn an_export_left_undefined_is_printed() {
+    use crate::ir::{AssignTarget, Constant, Expression, Value};
+    let set = |name: &str, value: Constant| Statement::Assign {
+        target: AssignTarget::Member {
+            object: Expression::Value(Value::Binding(crate::ir::Binding::Variable(
+                "exports".into(),
+            ))),
+            property: name.into(),
+        },
+        value: Expression::Value(Value::Constant(value)),
+    };
+    // Babel sets every export to `undefined` before its value; `none` gets no other.
+    let stmts = vec![
+        set("some", Constant::Undefined),
+        set("none", Constant::Undefined),
+        set("some", Constant::Integer(3)),
+    ];
+    let mut codegen = Codegen::new(CodegenOptions::new()).with_esm_mode(BTreeMap::new());
+    let output = codegen.generate_esm_module(&stmts, 1, None);
+    assert!(output.contains("export const some = 3;"), "{output}");
+    assert!(
+        output.contains("export const none = undefined;"),
+        "{output}"
+    );
+    assert!(!output.contains("some = undefined"), "{output}");
+}

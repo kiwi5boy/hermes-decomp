@@ -382,6 +382,21 @@ impl Codegen {
                 EsmClassification::Body => body_stmts.push(self.generate_stmt(stmt)),
             }
         }
+        // `exports.X = undefined`, skipped as what Babel sets before the value, is the
+        // export itself where no value follows.
+        for name in undefined_exports(statements) {
+            let written = format!("exports.{name}");
+            let has_value = exports.iter().any(|e| exported_names(e).any(|n| n == name))
+                || super::esm_imports::contains_whole_word_in(&body_stmts, &written)
+                || super::esm_imports::contains_whole_word_in(&exports, &written);
+            if !has_value {
+                exports.push(if name == "default" {
+                    "export default undefined;".to_string()
+                } else {
+                    format!("export const {name} = undefined;")
+                });
+            }
+        }
         // `export * from "m"` binds nothing: a module that also uses `m` (`export *
         // from "./scale"; create(scale.vertical)`) still imports it.
         for (i, name, import, alias) in reexported_loads.into_iter().rev() {
@@ -1183,6 +1198,50 @@ fn body_calls_require(lines: &[String]) -> bool {
         }
     }
     calls
+}
+
+// The names of the module's top-level `exports.X = undefined`, in order.
+fn undefined_exports(statements: &[Statement]) -> Vec<String> {
+    use crate::ir::{AssignTarget, Constant, Expression, Value};
+    let mut names = Vec::new();
+    for s in statements {
+        if let Statement::Assign {
+            target: AssignTarget::Member { object, property },
+            value: Expression::Value(Value::Constant(Constant::Undefined)),
+        } = s
+        {
+            let name = property.to_string();
+            if super::is_exports_like(&object.to_string())
+                && crate::util::is_valid_identifier(&name)
+                && !matches!(name.as_str(), "__esModule" | "exports")
+                && !names.contains(&name)
+            {
+                names.push(name);
+            }
+        }
+    }
+    names
+}
+
+// The names an export line gives: `export const a`, `export function a`, `export { b as a }`.
+fn exported_names(line: &str) -> impl Iterator<Item = &str> {
+    let rest = line.strip_prefix("export ").unwrap_or("");
+    let list = rest.strip_prefix('{').and_then(|r| r.split_once('}'));
+    let (clause, one) = match list {
+        Some((clause, _)) => (clause, ""),
+        None => ("", rest),
+    };
+    let end = |c: char| !(c.is_alphanumeric() || c == '_' || c == '$');
+    let declared = (one.split(end)).find(|w| {
+        !matches!(
+            *w,
+            "" | "async" | "function" | "class" | "const" | "let" | "var"
+        )
+    });
+    (clause.split(','))
+        .filter_map(|c| c.rsplit(" as ").next().map(str::trim))
+        .chain(declared)
+        .filter(|n| !n.is_empty())
 }
 
 #[cfg(test)]

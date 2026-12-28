@@ -264,8 +264,12 @@ fn simplify_conditional(
         return else_expr;
     }
 
-    // c ? x : x → x, unless `c` calls something: `enabled() ? false : false`.
-    if exprs_equal(&then_expr, &else_expr) && !condition.has_side_effects() {
+    // c ? x : x → x, unless `c` calls something (`enabled() ? false : false`) or reads a
+    // property (`w > sizes.tablet ? s.flex : s.flex`), which may run a getter or throw.
+    if exprs_equal(&then_expr, &else_expr)
+        && !condition.has_side_effects()
+        && !crate::transforms::optimize::reads_property(&condition)
+    {
         return then_expr;
     }
 

@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/small-gaps` | Exports left `undefined`, reads in a test with equal outcomes, `require` paths in the check |
 
 ## Order of work
 
@@ -149,6 +149,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Small gaps from the lost-text lists** (`wip/small-gaps`): an export that is only ever `undefined` prints
+  (`export const X = undefined;`), and a test whose outcomes are equal stays where it reads a property. The recompile
+  check leaves out the path Metro passes `require` where the bytecode uses it for nothing else. All 188 rows of
+  Expensify and Discord were read first: none was wrong code.
 - **A property read whose value nothing uses is kept** (`wip/unused-reads`): `arg0.type;`, or in its pattern. It runs a getter,
   and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. About 60 to 130
   lines an app, and 82 rows fewer in the lost-text lists.

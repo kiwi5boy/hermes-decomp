@@ -76,7 +76,7 @@ fn keep(statements: &mut [Statement], unused: &BTreeSet<u32>) {
 // A read that can run a getter or throw: not one of a string's or a number's methods, nor
 // of `arguments`. `X.prototype` is what `new X` reads for the object it makes, and a read
 // of the global object is a global's own.
-fn is_read(e: &Expression) -> bool {
+pub(crate) fn is_read(e: &Expression) -> bool {
     let Expression::Member {
         object, property, ..
     } = e
@@ -91,6 +91,20 @@ fn is_read(e: &Expression) -> bool {
     let prototype =
         matches!(property, PropertyKey::Ident(p) | PropertyKey::String(p) if p == "prototype");
     !plain && !prototype
+}
+
+// Whether working out `e` reads a property anywhere in it.
+pub(crate) fn reads_property(e: &Expression) -> bool {
+    struct Find(bool);
+    impl<'b> Visitor<'b> for Find {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            self.0 |= is_read(e);
+            self.walk_expression(e);
+        }
+    }
+    let mut find = Find(false);
+    find.visit_expression(e);
+    find.0
 }
 
 #[cfg(test)]
