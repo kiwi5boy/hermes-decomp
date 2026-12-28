@@ -438,6 +438,7 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F6", &statements);
         crate::ir::identity_guard::stage("F6");
         // STAGE F6: Statement Optimization (if inversion, ternary, dead assign)
+        let unused = transforms::unused_reads(&statements);
         let statements = optimize_statements(statements);
         checkpoint(function_id, "before F7", &statements);
         crate::ir::identity_guard::stage("F7");
@@ -492,7 +493,8 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F15", &statements);
         crate::ir::identity_guard::stage("F15");
         // STAGE F15: Destructuring Detection
-        let statements = transforms::detect_destructuring(statements);
+        let mut statements = transforms::detect_destructuring(statements);
+        transforms::keep_unused_reads(&mut statements, &unused);
 
         checkpoint(function_id, "before F16", &statements);
         crate::ir::identity_guard::stage("F16");
