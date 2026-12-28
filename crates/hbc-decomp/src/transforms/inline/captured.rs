@@ -156,6 +156,39 @@ pub fn one_slot_names(body: &[Statement]) -> HashMap<String, Option<SlotRef>> {
     out
 }
 
+// The names `body` uses for one slot and for a local it stores into that slot, with the
+// slot; none that also stands for another slot.
+fn stored_under_own_name(body: &[Statement]) -> HashMap<String, Option<SlotRef>> {
+    struct Stores(HashMap<String, Option<SlotRef>>);
+    impl<'a> Visitor<'a> for Stores {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(t)),
+                value: Expression::Value(Value::Binding(Binding::Variable(v))),
+            } = s
+            {
+                if t.name == v.name && t.slot.is_some() && v.slot.is_none() {
+                    self.0.insert(t.name.clone(), t.slot);
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut stores = Stores(HashMap::new());
+    for s in body {
+        stores.visit_statement(s);
+    }
+    let mut out = stores.0;
+    if !out.is_empty() {
+        for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+            if slot.is_some() && out.get(name).is_some_and(|s| *s != slot) {
+                out.remove(name);
+            }
+        }
+    }
+    out
+}
+
 // `names_used_by_descendants` over the context's tree, plus the slots a shared
 // function's family reads in each of its creators (`keep_shared_family_slots`).
 pub fn names_used_by_descendants_in(
@@ -173,7 +206,9 @@ pub fn names_used_by_descendants_in(
         // block another body reads stays bound in its builder. Not where the
         // builder spells another variable the same: a name can't say which of
         // the two is read, and a dead store of the other one would then print
-        // over the slot (React DOM's `str3 = "selector.role"`).
+        // over the slot (React DOM's `str3 = "selector.role"`). A local the builder
+        // stores into the slot under its own name (`x = x`, a parameter's default
+        // computed and then captured) is no other variable: the two print as one.
         let mut spelled: HashMap<u32, HashMap<String, Option<SlotRef>>> = HashMap::new();
         // Each body's references to a block's slots, built by another function.
         let in_blocks: Vec<Vec<(u32, &str, Option<SlotRef>)>> = all_ir
@@ -191,9 +226,11 @@ pub fn names_used_by_descendants_in(
             .collect();
         for (builder, name, slot) in in_blocks.into_iter().flatten() {
             let one = spelled.entry(builder).or_insert_with(|| {
-                all_ir
-                    .get(&builder)
-                    .map_or_else(HashMap::new, |b| one_slot_names(b))
+                all_ir.get(&builder).map_or_else(HashMap::new, |b| {
+                    let mut one = one_slot_names(b);
+                    one.extend(stored_under_own_name(b));
+                    one
+                })
             });
             if one.get(name).is_none_or(|s| *s == slot) {
                 out.entry(builder).or_default().insert(name.to_string());

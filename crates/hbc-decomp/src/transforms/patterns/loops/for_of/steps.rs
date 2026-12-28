@@ -58,7 +58,7 @@ pub fn expand_iterator_steps(stmts: Vec<Statement>) -> Vec<Statement> {
             });
             continue;
         }
-        let Some((dst, iter)) = step(&stmt) else {
+        let Some((dst, iter)) = step(&stmt, &out) else {
             out.push(stmt);
             continue;
         };
@@ -81,15 +81,23 @@ pub fn expand_iterator_steps(stmts: Vec<Statement>) -> Vec<Statement> {
         out.push(stmt);
         out.push(Statement::If {
             condition: Expression::member(reg(dst), "done"),
-            then_body: vec![set(iter, undefined()), set(dst, undefined())],
+            then_body: vec![
+                Statement::Assign {
+                    target: AssignTarget::Binding(iter),
+                    value: undefined(),
+                },
+                set(dst, undefined()),
+            ],
             else_body: vec![set(dst, Expression::member(reg(dst), "value"))],
         });
     }
     out
 }
 
-// `dst = iter.next()` with both in registers: (dst, iter).
-fn step(stmt: &Statement) -> Option<(u32, u32)> {
+// `dst = iter.next()`: dst, and what the step writes the iterator to. That is the
+// register it is in; for one a generator keeps in a slot across a `yield`, printed
+// `slot.next()`, the register `before` last loaded the slot into for the step.
+fn step(stmt: &Statement, before: &[Statement]) -> Option<(u32, Binding)> {
     let Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(dst)),
         value: Expression::Call { callee, arguments },
@@ -107,7 +115,17 @@ fn step(stmt: &Statement) -> Option<(u32, u32)> {
             optional: false,
         } if p == "next" => match object.as_ref() {
             Expression::Value(Value::Binding(Binding::Register(iter))) if iter != dst => {
-                Some((*dst, *iter))
+                Some((*dst, Binding::Register(*iter)))
+            }
+            Expression::Value(Value::Binding(slot @ Binding::ClosureVar { .. })) => {
+                let loaded = before.iter().rev().find_map(|s| match s {
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(r)),
+                        value: Expression::Value(Value::Binding(b)),
+                    } if b == slot => Some(Binding::Register(*r)),
+                    _ => None,
+                });
+                Some((*dst, loaded.unwrap_or_else(|| slot.clone())))
             }
             _ => None,
         },
@@ -202,6 +220,38 @@ mod tests {
                     else_body: vec![assign(2, Expression::member(reg(2), "value"))],
                 },
             ]
+        );
+    }
+
+    // In a generator the iterator is loaded from its slot, and stored back after.
+    #[test]
+    fn a_step_of_a_slot_writes_the_register_it_was_loaded_into() {
+        let slot = Binding::ClosureVar {
+            level: 1,
+            slot: 0,
+            scope: Default::default(),
+        };
+        let held = Expression::Value(Value::Binding(slot.clone()));
+        let step = assign(2, next(held.clone(), vec![]));
+        let done = |to: Binding| Statement::If {
+            condition: Expression::member(reg(2), "done"),
+            then_body: vec![
+                Statement::Assign {
+                    target: AssignTarget::Binding(to),
+                    value: undef(),
+                },
+                assign(2, undef()),
+            ],
+            else_body: vec![assign(2, Expression::member(reg(2), "value"))],
+        };
+        let load = assign(1, held);
+        assert_eq!(
+            expand_iterator_steps(vec![load.clone(), step.clone()]),
+            vec![load, step.clone(), done(Binding::Register(1))]
+        );
+        assert_eq!(
+            expand_iterator_steps(vec![step.clone()]),
+            vec![step, done(slot)]
         );
     }
 

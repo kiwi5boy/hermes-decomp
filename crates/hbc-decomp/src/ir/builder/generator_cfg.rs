@@ -31,7 +31,11 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     }
 
     // `yield*`, lowered to a loop of delegated yields, first.
-    let delegations = super::yield_star::lift_yield_star(cfg);
+    let super::yield_star::Lifted {
+        count: delegations,
+        mut sides,
+        dead,
+    } = super::yield_star::lift_yield_star(cfg);
 
     // Build offset → BlockId map for resume targets
     let offset_to_block = cfg.offset_to_block.clone();
@@ -86,7 +90,6 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     }
 
     // Transform each yield block
-    let mut sides: Vec<(BlockId, BlockId)> = Vec::new();
     for (block_id, yield_value, resume_offset) in yield_blocks {
         let resume_block = match offset_to_block.get(&resume_offset) {
             Some(&bid) => bid,
@@ -149,12 +152,22 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
                     .into_iter()
                     .find(|&b| b != next);
                 resume_block_data.set_terminator(Terminator::Jump(next));
-                sides.extend(returned.map(|r| (r, block_id)));
+                if !dead.contains(&block_id) {
+                    sides.extend(returned.map(|r| (r, block_id)));
+                }
             }
         }
     }
-    cfg.finally_copies = finally_copies(cfg, &sides, true);
-    cfg.finally_copies_open = finally_copies(cfg, &sides, false);
+    // The loops of the `yield*`s are dead but not gone: no way into what follows.
+    let mut live = cfg.clone();
+    for &id in &dead {
+        if let Some(b) = live.get_mut(id) {
+            b.statements.clear();
+            b.set_terminator(Terminator::Return(None));
+        }
+    }
+    cfg.finally_copies = finally_copies(&live, &sides, true);
+    cfg.finally_copies_open = finally_copies(&live, &sides, false);
 
     // Clean up the StartGenerator comment and initial resume check
     // The entry block typically has: StartGenerator, arg setup, ResumeGenerator, Branch
@@ -358,12 +371,25 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
             // renamed to match.
             let mut defined: BTreeMap<u32, u32> = BTreeMap::new();
             let mut n = 0;
+            // What the side loads once and reads in later blocks: past a `yield`
+            // of a `finally`, or in the next `finally` out.
+            let mut writes: BTreeMap<u32, usize> = BTreeMap::new();
+            for s in region.blocks().flat_map(|b| &b.statements) {
+                if let Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } = s
+                {
+                    *writes.entry(*r).or_default() += 1;
+                }
+            }
+            let mut steady: BTreeMap<u32, Expression> = BTreeMap::new();
             let ids: Vec<BlockId> = region.block_ids().collect();
             for id in ids {
                 let Some(b) = region.get_mut(id) else {
                     continue;
                 };
-                let mut copied: BTreeMap<u32, Expression> = BTreeMap::new();
+                let mut copied = steady.clone();
                 for s in b.statements.iter_mut() {
                     let mut subst = Subst {
                         loads: &loads,
@@ -386,6 +412,11 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
                                 )
                             ) {
                                 copied.insert(FRESH + n, value.clone());
+                                if writes.get(r) == Some(&1)
+                                    && !matches!(value, Expression::Value(Value::Binding(_)))
+                                {
+                                    steady.insert(FRESH + n, value.clone());
+                                }
                             }
                             defined.insert(*r, FRESH + n);
                             *r = FRESH + n;
@@ -502,12 +533,17 @@ fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
     let mut returns = 0;
     let ids: Vec<BlockId> = region.block_ids().collect();
     for id in ids {
+        let sent = match &region.get(id)?.terminator {
+            Terminator::Return(Some(v)) => sent_in(&region, id, v),
+            _ => false,
+        };
         let b = region.get_mut(id)?;
         b.statements.retain(|s| !matches!(s, Statement::Comment(_)));
         match &b.terminator {
             // Thrown from the `finally`, on this side as on the others.
             Terminator::Jump(_) | Terminator::Branch { .. } | Terminator::Throw(_) => {}
-            Terminator::Return(_) => {
+            // The value sent in; anything else is a `return` of the `finally`'s own.
+            Terminator::Return(_) if sent => {
                 returns += 1;
                 b.set_terminator(Terminator::Return(None));
             }
@@ -515,6 +551,39 @@ fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
         }
     }
     (returns == 1).then_some(region)
+}
+
+// Whether `value`, returned from block `at` of a side, is what the side was entered
+// with: no write in it reaches the return, but for copies of what it was entered with.
+fn sent_in(region: &CFG, at: BlockId, value: &Expression) -> bool {
+    use crate::ir::Value;
+    let Expression::Value(Value::Binding(Binding::Register(r))) = value else {
+        return false;
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut work = vec![(at, *r)];
+    while let Some((id, mut r)) = work.pop() {
+        if !seen.insert((id, r)) {
+            continue;
+        }
+        let Some(b) = region.get(id) else {
+            return false;
+        };
+        for s in b.statements.iter().rev() {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(t)),
+                    value,
+                } if *t == r => match value {
+                    Expression::Value(Value::Binding(Binding::Register(from))) => r = *from,
+                    _ => return false,
+                },
+                _ => {}
+            }
+        }
+        work.extend(region.predecessors(id).into_iter().map(|p| (p, r)));
+    }
+    true
 }
 
 // Where a test of ResumeGenerator's "return requested" flag goes when it is

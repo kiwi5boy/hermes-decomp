@@ -1,0 +1,233 @@
+-- nested
+a
+next0 [{"value":1,"done":false},{"value":2,"done":false}]
+a
+b
+next1 [{"value":1,"done":false},{"value":2,"done":false},{"done":true}]
+a
+b
+next2 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true}]
+a
+b
+next3 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true}]
+a
+b
+next4 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true}]
+a
+b
+next5 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true}]
+a
+b
+next6 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true}]
+a
+b
+next7 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true}]
+return0 [{"value":"R","done":true},{"done":true}]
+a
+b
+return1 [{"value":1,"done":false},{"value":2,"done":false},{"value":"R","done":true}]
+a
+b
+return2 [{"value":1,"done":false},{"value":2,"done":false},{"value":"R","done":true},{"done":true}]
+a
+b
+return3 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"value":"R","done":true},{"done":true}]
+a
+b
+return4 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+a
+b
+return5 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+a
+b
+return6 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+a
+b
+return7 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+throw0 ["threw T"]
+a
+b
+throw1 [{"value":1,"done":false},{"value":2,"done":false},"threw T"]
+a
+b
+throw2 [{"value":1,"done":false},{"value":2,"done":false},"threw T"]
+a
+b
+throw3 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},"threw T"]
+a
+b
+throw4 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},"threw T"]
+a
+b
+throw5 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},"threw T"]
+a
+b
+throw6 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},"threw T"]
+a
+b
+throw7 [{"value":1,"done":false},{"value":2,"done":false},{"done":true},{"done":true},{"done":true},{"done":true},{"done":true},"threw T"]
+-- leaves
+f0
+f1
+next0 [{"value":0,"done":false},{"value":2,"done":false}]
+f0
+f1
+f2
+next1 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true}]
+f0
+f1
+f2
+next2 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true}]
+f0
+f1
+f2
+next3 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"done":true}]
+f0
+f1
+f2
+next4 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"done":true},{"done":true}]
+f0
+f1
+f2
+next5 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"done":true},{"done":true},{"done":true}]
+return0 [{"value":"R","done":true},{"done":true}]
+f0
+return1 [{"value":0,"done":false},{"value":"R","done":true},{"done":true}]
+f0
+f1
+f2
+return2 [{"value":0,"done":false},{"value":2,"done":false},{"value":"R","done":true},{"done":true}]
+f0
+f1
+f2
+return3 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"value":"R","done":true},{"done":true}]
+f0
+f1
+f2
+return4 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+f0
+f1
+f2
+return5 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+throw0 ["threw T"]
+f0
+throw1 [{"value":0,"done":false},"threw T"]
+f0
+f1
+f2
+throw2 [{"value":0,"done":false},{"value":2,"done":false},"threw T"]
+f0
+f1
+f2
+throw3 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},"threw T"]
+f0
+f1
+f2
+throw4 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},"threw T"]
+f0
+f1
+f2
+throw5 [{"value":0,"done":false},{"value":2,"done":false},{"value":"r","done":true},{"done":true},{"done":true},"threw T"]
+-- array
+next0 [{"value":1,"done":false},{"value":2,"done":false}]
+fin
+next1 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false}]
+fin
+next2 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false}]
+fin
+next3 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true}]
+fin
+next4 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"done":true}]
+fin
+next5 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"done":true},{"done":true}]
+fin
+next6 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"done":true},{"done":true},{"done":true}]
+return0 [{"value":"R","done":true},{"done":true}]
+fin
+return1 [{"value":1,"done":false},{"value":"R","done":true},{"done":true}]
+fin
+return2 [{"value":1,"done":false},{"value":2,"done":false},{"value":"R","done":true},{"done":true}]
+fin
+return3 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"R","done":true},{"done":true}]
+fin
+return4 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"value":"R","done":true},{"done":true}]
+fin
+return5 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"value":"R","done":true},{"done":true}]
+fin
+return6 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+throw0 ["threw T"]
+fin
+throw1 [{"value":1,"done":false},"threw TypeError"]
+fin
+throw2 [{"value":1,"done":false},{"value":2,"done":false},"threw TypeError"]
+fin
+throw3 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},"threw TypeError"]
+fin
+throw4 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},"threw TypeError"]
+fin
+throw5 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},"threw T"]
+fin
+throw6 [{"value":1,"done":false},{"value":2,"done":false},{"value":"a","done":false},{"value":"b","done":false},{"done":true},{"done":true},"threw T"]
+-- both
+next0 [{"value":1,"done":false},{"value":2,"done":false}]
+inner
+one
+next1 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false}]
+inner
+one
+two
+next2 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true}]
+inner
+one
+two
+next3 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"done":true}]
+inner
+one
+two
+next4 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"done":true},{"done":true}]
+inner
+one
+two
+next5 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"done":true},{"done":true},{"done":true}]
+return0 [{"value":"R","done":true},{"done":true}]
+inner
+one
+two
+return1 [{"value":1,"done":false},{"value":"R","done":true},{"done":true}]
+inner
+one
+two
+return2 [{"value":1,"done":false},{"value":2,"done":false},{"value":"R","done":true},{"done":true}]
+inner
+one
+two
+return3 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"value":"R","done":true},{"done":true}]
+inner
+one
+two
+return4 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"value":"R","done":true},{"done":true}]
+inner
+one
+two
+return5 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"done":true},{"value":"R","done":true},{"done":true}]
+throw0 ["threw T"]
+inner
+one
+two
+throw1 [{"value":1,"done":false},"threw T"]
+inner
+one
+two
+throw2 [{"value":1,"done":false},{"value":2,"done":false},"threw T"]
+inner
+one
+two
+throw3 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},"threw T"]
+inner
+one
+two
+throw4 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},"threw T"]
+inner
+one
+two
+throw5 [{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"done":true},{"done":true},"threw T"]
