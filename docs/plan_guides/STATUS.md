@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/generator-finally` | v96 `finally`s around a `yield` that `.return()` skipped; a captured parameter's lost default; array patterns that suspend. In its gate |
+| – | nothing |
 
 ## Order of work
 
@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/v96-forof-finally` (`d51f239`), with `--bundles`: clean, no new row.
+- **Last full gate:** `wip/generator-finally` (`f72515e`), with `--bundles`: clean, no new row.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -154,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **`finally`s, defaults and patterns that suspend** (`wip/generator-finally`): v96 `.return()` runs a `finally` that
+  yields, is left early or is around a `yield*`; a captured parameter's default stays (Expensify, Sentry's HTTP module);
+  a pattern's later elements are values (Discord 5736)
 - **Generators stopped inside a `for...of`** (`wip/v96-forof-finally`): the iterator is closed and the `finally` runs, v96
   to v99; 175 loops closed by hand in CoachRX 233, Expensify and Discord are `for...of` again. A closure above such a
   loop reads the loop's variable.
