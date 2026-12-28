@@ -10,8 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally`; a `catch` in any `for...of` that leaves is kept; at its gate |
-| `wip/param-defaults` | parameter defaults in the parameter list, on top of it |
+| `wip/param-defaults` | parameter defaults in the parameter list; at its gate |
 
 ## Order of work
 
@@ -26,8 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/generator-patterns` (`ffb2ec5`), with `--bundles`: clean, no new row; Discord's lost
-  blocks 3 to 1.
+- **Last full gate:** `wip/v96-forof-catch` (`2d343c7`), with `--bundles`: failed on four rows the old raw loops
+  hid, traced and accepted 2026-12-27 (Equinox 2716 `Symbol` and `iterator`, the generator helper's; one more
+  stretch out of order in Expensify 1187 and Discord 1577, React Navigation's `toArray`); the rest passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -37,8 +37,8 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Equinox 11.48.0 | 1 | 0 | 0 | 2 (11) | 0 | 85 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 133 |
-| Discord 350.8 | 0 | 3 | 0 | 26 (197) | 3 | 217 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 134 |
+| Discord 350.8 | 0 | 1 | 0 | 26 (197) | 3 | 218 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
@@ -163,7 +163,7 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
   where it broke, returned or went on (10 in CoachRX 233 and Expensify: React Native's observers, Firebase's
   components): only `IteratorClose r, 1` marks the compiler's. A loop with a global read is a `for...of` again
   (about 240 in four apps, v96 generators' closes with them), and a `try` whose every way out returns or jumps
-  has its `finally` back.
+  has its `finally` back. Comparing the copies went on for ever where one held a `NaN` (Discord 30863).
 - **Array patterns, and `yield*` in a `finally`** (`wip/generator-patterns`): a pattern prints when it does the same on
   every path (holes, defaults, a rest, in generators too): 2,600 fewer lines on CoachRX 233. v96 lost the default of
   `[a, b = a]`. A call in a pattern printed its hidden receiver (`str.replace(str, …)`). A `.return()` during a `yield*`
