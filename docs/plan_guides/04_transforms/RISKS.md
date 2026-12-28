@@ -24,10 +24,9 @@ State and numbers are in [STATUS.md](../STATUS.md). None of these shows up as a 
 - **An object rest's pattern reads the omitted keys once more** than the bytecode does, seen only
   through a getter or a proxy. Folding the pattern's own earlier reads (`a = src.a`) into it would
   remove the second read and the `_omitted_` variables ([done/OUTPUT_DEFECTS_PLAN.md](done/OUTPUT_DEFECTS_PLAN.md) §12).
-- **An array pattern with a pattern inside, or one that sets members,** stays an iterator protocol instead
-  of `[a, { b }] = src` or `[o.x, o.y] = src`: right, but long. `destructuring/paths.rs` runs the protocol
-  on every path and prints a pattern only when it does the same on each; these two are not modelled (an
-  inner read that throws ends a path). The reasons are in the trace log, target `array_pattern`.
+- **An array pattern that sets members** stays an iterator protocol instead of `[o.x, o.y] = src`: right, but
+  long. `destructuring/paths.rs` runs the protocol on every path and prints a pattern only when it does the
+  same on each. The reasons are in the trace log, target `array_pattern`.
 - **`nested_destr` on v59, v60, v62 and v71:** nested array patterns on the old iterator protocol. The
   only known round-trip failures; skipped unless those versions matter
   ([done/LATER_FIXES_PLAN.md](done/LATER_FIXES_PLAN.md)).
