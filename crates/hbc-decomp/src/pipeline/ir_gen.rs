@@ -1217,15 +1217,43 @@ fn plan_env_levels(
     {
         let mut sites: BTreeMap<u32, std::collections::BTreeSet<(u32, Option<u32>)>> =
             BTreeMap::new();
+        // A creation the graph resolves beside one it does not is no single
+        // answer, though it is the only one the graph has: Redux Toolkit's
+        // `createPause`, whose `pause` makes its last callback on the scope
+        // `pause` was made on, another for each, and which `fork` calls at
+        // once, making the callback on a scope of its own.
+        let mut also_on: BTreeMap<u32, BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>> =
+            BTreeMap::new();
+        let partly: std::collections::BTreeSet<u32> = env
+            .iter()
+            .flat_map(|(g, e)| e.facts.closures.iter().map(move |c| (*g, c)))
+            .filter(|(g, (_, through))| graph.resolve(*g, through).is_none())
+            .map(|(_, (child, _))| *child)
+            .filter(|child| graph.creations(*child).is_some())
+            .collect();
         for (g, e) in env {
             for (child, through) in &e.facts.closures {
-                if graph.creations(*child).is_none() {
-                    let level = level_on_chain(graph, *g, e, through).filter(|n| *n > 0);
-                    sites.entry(*child).or_default().insert((*g, level));
+                if partly.contains(child) {
+                    if let Some(r) = graph.resolve(*g, through).and_then(to_ref) {
+                        also_on
+                            .entry(*child)
+                            .or_default()
+                            .entry(*g)
+                            .or_default()
+                            .insert(r);
+                        continue;
+                    }
+                } else if graph.creations(*child).is_some() {
+                    continue;
                 }
+                let level = level_on_chain(graph, *g, e, through).filter(|n| *n > 0);
+                sites.entry(*child).or_default().insert((*g, level));
             }
         }
-        sites.retain(|child, sites| sites.iter().all(|(g, level)| g != child && level.is_some()));
+        sites.retain(|child, sites| {
+            sites.iter().all(|(g, level)| g != child && level.is_some())
+                && (!partly.contains(child) || also_on.contains_key(child))
+        });
         loop {
             let mut placed = Vec::new();
             for (&child, sites) in &sites {
@@ -1313,6 +1341,24 @@ fn plan_env_levels(
             }
             for (child, from, at) in placed {
                 sites.remove(&child);
+                // One creation scope per creator, as any shared function has:
+                // its creator's, which that one's copies rename in this body
+                // too, and those of the others.
+                if let Some(mut creators) = also_on.remove(&child) {
+                    if creators.contains_key(&from.0)
+                        || creators.values().flatten().any(|r| *r == at)
+                    {
+                        continue;
+                    }
+                    creators.insert(from.0, std::collections::BTreeSet::from([at]));
+                    log::trace!(target: "partly_placed", "S3.3 F{child}: creators {creators:?}, one through its creator");
+                    ctx.shared_creations.insert(child, creators);
+                    ctx.scope_parents.remove(&child);
+                    chain_parents.insert(child, at);
+                    installed.push(child);
+                    count("shared: functions placed with one creator, and others");
+                    continue;
+                }
                 follows.insert(child, from);
                 chain_parents.insert(child, at);
                 installed.push(child);
