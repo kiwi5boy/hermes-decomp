@@ -74,6 +74,8 @@ pub struct ScopeGraph {
     slot_closures: BTreeMap<(Scope, u32), Known>,
     // Slots that also get a value that is not a closure created by its storer.
     slot_mixed: BTreeSet<(Scope, u32)>,
+    // Slots given a copy of a slot whose closures aren't known, or aren't yet.
+    slot_copies: BTreeSet<(Scope, u32)>,
     // How deep `resolve` is in itself. A created scope's parent is resolved
     // through its creator's chain, which can lead back to that scope through
     // facts that disagree; past the bound the answer is unresolved.
@@ -130,6 +132,7 @@ impl ScopeGraph {
         // Each pass can only add or contradict; the bound is for safety.
         for _ in 0..32 {
             let mut changed = false;
+            let mut copies = BTreeSet::new();
             for (f, fx) in facts.clone() {
                 for (child, env) in &fx.closures {
                     if *child == f {
@@ -154,12 +157,16 @@ impl ScopeGraph {
                         Some(env) => {
                             if let Some(s) = graph.resolve(f, env) {
                                 changed |= learn(&mut graph.slot_closures, (at, *slot), s);
+                            } else if matches!(env, Env::OfClosure(_)) {
+                                copies.insert((at, *slot));
                             }
                         }
                         None => changed |= graph.slot_mixed.insert((at, *slot)),
                     }
                 }
             }
+            changed |= graph.slot_copies != copies;
+            graph.slot_copies = copies;
             if !changed {
                 break;
             }
@@ -305,7 +312,7 @@ impl ScopeGraph {
     // The scope of the closures stored in `slot` of `at`, when there is one
     // and nothing else is stored there.
     pub fn closure_scope_in(&self, at: Scope, slot: u32) -> Option<Scope> {
-        if self.slot_mixed.contains(&(at, slot)) {
+        if self.slot_mixed.contains(&(at, slot)) || self.slot_copies.contains(&(at, slot)) {
             return None;
         }
         single(self.slot_closures.get(&(at, slot)))
@@ -334,6 +341,9 @@ impl ScopeGraph {
         };
         if self.slot_mixed.contains(&(at, *slot)) {
             return "the slot also holds other values";
+        }
+        if self.slot_copies.contains(&(at, *slot)) {
+            return "the slot also holds a copy of one that has no answer";
         }
         match self.slot_closures.get(&(at, *slot)) {
             None => "no closure was stored in the slot",

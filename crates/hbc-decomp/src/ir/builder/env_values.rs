@@ -341,6 +341,11 @@ impl Step<'_> {
                             f.slot_closures
                                 .push((through.clone(), slot, Some((**env).clone())));
                         }
+                        // A copy of another slot holds what that one does.
+                        Some(v @ Env::InSlot(..)) => {
+                            let of = Env::OfClosure(Box::new(v.clone()));
+                            f.slot_closures.push((through.clone(), slot, Some(of)));
+                        }
                         _ => f.slot_closures.push((through.clone(), slot, None)),
                     }
                     if let Some(v) = held {
