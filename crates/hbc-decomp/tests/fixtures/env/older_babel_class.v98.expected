@@ -1,0 +1,4 @@
+one5(4,one) false
+bare(1,2) true
+spread3(7,8,9) false
+1 1 object

@@ -34,11 +34,59 @@ pub struct ClassAnalyzer<'a> {
     namesakes: BTreeMap<u32, String>,
 }
 
-fn constructor_reads_like_a_class(body: Option<&[Statement]>) -> bool {
-    body.unwrap_or_default().iter().any(|s| {
-        let text = s.to_string();
-        text.contains("classCallCheck") || text.contains("new.target") || text.contains("this")
-    })
+// Whether a constructor refuses a call without `new`, as a class's does: Babel's
+// `_classCallCheck(this, X)`, however the helper is reached. Where hermesc inlined the
+// helper, the check stays in the body and the constructor a function: its subclasses had
+// theirs inlined too, are not rebuilt, and run it with `Base.apply(this, arguments)`. A
+// constructor without the check is a function in the source too, which others may run
+// on an object of theirs (`Component.call(this, props)`); a class would throw there.
+fn checks_new(name: &str, body: &[Statement]) -> bool {
+    use crate::ir::Visitor;
+    // `selves` are what the body copies `this` into.
+    struct Find<'n> {
+        name: &'n str,
+        selves: Vec<Binding>,
+        found: bool,
+    }
+    impl<'b> Visitor<'b> for Find<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(to),
+                value: Expression::Value(Value::This),
+            } = s
+            {
+                self.selves.push(to.clone());
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Expression::Call { arguments, .. } = e {
+                let arguments = match arguments.as_slice() {
+                    [Expression::Value(Value::Constant(Constant::Undefined)), rest @ ..] => rest,
+                    all => all,
+                };
+                if let [Expression::Value(object), Expression::Value(Value::Binding(own))] =
+                    arguments
+                {
+                    let this = match object {
+                        Value::This => true,
+                        Value::Binding(b) => self.selves.contains(b),
+                        _ => false,
+                    };
+                    self.found |=
+                        this && matches!(own, Binding::Variable(v) if v.name == self.name);
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut find = Find {
+        name,
+        selves: Vec::new(),
+        found: false,
+    };
+    body.iter().for_each(|s| find.visit_statement(s));
+    find.found
 }
 
 // The functions whose `prototype` is stored to (`Sub.prototype = Object.create(...)`)
@@ -125,7 +173,7 @@ impl<'a> ClassAnalyzer<'a> {
         }
         self.merge_same_named_builders();
         self.drop_replaced_prototypes();
-        self.drop_unproven_classes(&candidates);
+        self.drop_unproven_classes();
         self.drop_classes_stored_above(&stmts);
         self.adopt_private_methods(&stmts);
 
@@ -237,12 +285,24 @@ impl<'a> ClassAnalyzer<'a> {
         }
     }
 
-    // A capitalised `X = function(){}` is only a guess at a class. Promoted with
-    // nothing else behind it, a function component or factory became a class
-    // that needs `new` (`Y2(arg)` then throws), and its slot's own declaration
-    // was left beside the new `class Y2`. Keep a class only on evidence: methods,
-    // a superclass, a `prototype` use, or a constructor that reads like one
-    // (`_classCallCheck`, `new.target`, any `this`). Otherwise its statements stay.
+    // A constructor is a class's when a call without `new` fails: the bytecode's own mark
+    // on a native class (HBC >= 97), or Babel's check in its body.
+    fn is_class(&self, b: &ClassBuilder) -> bool {
+        let Some(Expression::Function { id, name, .. }) = &b.constructor else {
+            return false;
+        };
+        let native =
+            (self.file.function_headers.get(id.0 as usize)).is_some_and(|h| h.prohibit_call());
+        native
+            || checks_new(
+                name.as_deref().unwrap_or(&b.name),
+                b.constructor_body.as_deref().unwrap_or_default(),
+            )
+    }
+
+    // A capitalised `X = function(){}`, or one with a `prototype` it adds methods to, is
+    // only a guess at a class. Promoted, a function component, a factory or a plain
+    // constructor needs `new`, and `Y2(arg)` or `Component.call(this)` throws.
     //
     // Nor is one whose constructor this list does not define: the class
     // statement replaces the constructor's definition, so without it there is
@@ -250,25 +310,19 @@ impl<'a> ClassAnalyzer<'a> {
     // `lodash.range = function` in a block of `runInContext` became `class
     // lodash { static range ... }` inside that block, shadowing the real one
     // and dropping the assignment.
-    fn drop_unproven_classes(&mut self, candidates: &HashSet<String>) {
+    fn drop_unproven_classes(&mut self) {
         let unproven: Vec<String> = self
             .classes
             .iter()
-            .filter(|(key, b)| {
-                b.constructor.is_none()
-                    || (b.methods.is_empty()
-                        && b.super_class.is_none()
-                        && !candidates.contains(key.as_str())
-                        && !candidates.contains(&b.name)
-                        && !constructor_reads_like_a_class(b.constructor_body.as_deref()))
-            })
+            .filter(|(_, b)| !self.is_class(b))
             .map(|(key, _)| key.clone())
             .collect();
         for key in unproven {
-            log::debug!(target: "classes", "not a class, no evidence: {key}");
+            log::debug!(target: "classes", "not a class, nothing refuses a call without `new`: {key}");
             self.classes.remove(&key);
             for idx in self.class_indices.remove(&key).unwrap_or_default() {
                 self.consumed.remove(&idx);
+                self.kept.remove(&idx);
             }
         }
     }
@@ -377,11 +431,7 @@ impl<'a> ClassAnalyzer<'a> {
                     // Another class of that name (two minified `t` in one bundled
                     // module) is a class too, with a name of its own.
                     let b = &self.classes[key];
-                    let is_class = b.constructor.is_some()
-                        && !b.replaced
-                        && (b.super_class.is_some()
-                            || !b.methods.is_empty()
-                            || constructor_reads_like_a_class(b.constructor_body.as_deref()));
+                    let is_class = !b.replaced && self.is_class(b);
                     if is_class {
                         let own = format!("{name}${}", n + 2);
                         self.classes.entry(key.clone()).and_modify(|b| b.name = own);
@@ -896,6 +946,50 @@ impl<'a> ClassAnalyzer<'a> {
     }
 }
 
+// Gives the file functions with these ids whose header says a plain call fails, as a
+// native class's constructor has it, and ordinary ones below them.
+#[cfg(test)]
+fn mark_native(file: &mut crate::BytecodeFile, ids: &[u32]) {
+    use crate::format::{FunctionHeader, PROHIBIT_CALL, PROHIBIT_NONE};
+    let set = |h: &mut FunctionHeader, flags| match h {
+        FunctionHeader::Legacy(h) => h.flags = flags,
+        FunctionHeader::Modern(h) => h.flags = flags,
+    };
+    let mut plain = file.function_headers[0].clone();
+    set(&mut plain, PROHIBIT_NONE);
+    let last = ids.iter().max().map_or(0, |i| *i as usize);
+    file.function_headers.resize(last + 1, plain);
+    for id in ids {
+        set(&mut file.function_headers[*id as usize], PROHIBIT_CALL);
+    }
+}
+
+#[cfg(test)]
+mod checks_new_tests {
+    use super::*;
+
+    fn var(name: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(name.into())))
+    }
+
+    #[test]
+    fn only_a_constructor_that_checks_itself_is_a_class() {
+        let this = || Expression::Value(Value::This);
+        let check =
+            |object, own| Statement::Expr(Expression::call(var("helper"), vec![object, own]));
+        assert!(checks_new("X", &[check(this(), var("X"))]));
+        // `self = this; helper(self, X)`
+        let copy = Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(4)),
+            value: this(),
+        };
+        let own = Expression::Value(Value::Binding(Binding::Register(4)));
+        assert!(checks_new("X", &[copy, check(own, var("X"))]));
+        assert!(!checks_new("X", &[check(this(), var("options"))]));
+        assert!(!checks_new("X", &[]));
+    }
+}
+
 #[cfg(test)]
 mod candidate_tests {
     use super::*;
@@ -911,7 +1005,8 @@ mod candidate_tests {
             ..Default::default()
         };
         let bytes = crate::write::create_minimal(&create).expect("minimal file");
-        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let mut file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        super::mark_native(&mut file, &[900]);
         let format = crate::BytecodeFormat::for_version(file.header.version).expect("format");
         let options = crate::DecompileOptionsV2::default();
         let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
@@ -975,7 +1070,8 @@ mod candidate_tests {
             ..Default::default()
         };
         let bytes = crate::write::create_minimal(&create).expect("minimal file");
-        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let mut file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        super::mark_native(&mut file, &[900]);
         let format = crate::BytecodeFormat::for_version(file.header.version).expect("format");
         let options = crate::DecompileOptionsV2::default();
         let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);
@@ -1115,7 +1211,8 @@ mod merge_tests {
             ..Default::default()
         };
         let bytes = crate::write::create_minimal(&create).expect("minimal file");
-        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let mut file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        super::mark_native(&mut file, &[7, 8]);
         let format = crate::BytecodeFormat::for_version(98).expect("format");
         let options = crate::DecompileOptionsV2::default();
         // The second time, one function: a helper inlined at both its calls.
@@ -1175,7 +1272,8 @@ mod nesting_tests {
             ..Default::default()
         };
         let bytes = crate::write::create_minimal(&create).expect("minimal file");
-        let file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        let mut file = crate::BytecodeFile::parse_auto(&bytes).expect("parse");
+        super::mark_native(&mut file, &[900]);
         let format = crate::BytecodeFormat::for_version(file.header.version).expect("format");
         let options = crate::DecompileOptionsV2::default();
         let mut analyzer = ClassAnalyzer::new(&file, &format, &options, None);

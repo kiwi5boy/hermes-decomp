@@ -25,18 +25,18 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/param-pattern-defaults` (`4806a6e`), with `--bundles`, 2026-12-28: all passed but two Discord
-  limits, read and then raised: out of order 221 to 224 (the check pairs a hook's memoized and plain copies, modules 1897, 6305
-  and 16476; the printed order is the app's) and the lost text `9061 'type'` (an unused read, under Wrong output).
+- **Last full gate:** `wip/called-parents` (`5395358`), with `--bundles`, 2026-12-28: all passed but two out-of-order limits,
+  read and then raised: Equinox 84 to 86 and CoachRX 230 26 to 27. The code was not comparable while it printed as classes:
+  lodash's `runInContext` (1808, 5004, 2137; two unnamed stores paired) and module 939 (later `require`s are imports).
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 84 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 26 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
 | Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 |
 
@@ -56,7 +56,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Babel classes the rebuild does not match stay functions: Equinox 2 (`GraphQLError`, `CODE128AUTO`), CoachRX 230 3 (`FirebaseServerAppImpl`, `NodeError`, `AssertionError`) | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 645, CoachRX 230 588 |
-| A parent printed as `class` whose subclass stays a function that runs it (`B.apply(this, …)`), or that goes to TypeScript's `__extends`: throws when it runs, a class can't be called | `class_patterns/analyzer/mod.rs`, `drop_replaced_prototypes` | open, next | Equinox 3 classes (modules 1991, 2128), Discord 2 (17450); sample `older_babel_class` built for v98 or v99 |
 | A property read whose value nothing uses is dropped (`const { type } = e`, `type` unused): a getter doesn't run, and a read of a missing object no longer throws | none yet | open: keep the read | Discord about 1,500 of 952,000 reads (straight-line count); seen as `9061 str 'type'` |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v98, v99: an array pattern that sets members (`[o.x, o.y]`) prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | CoachRX 233 3; other forms left: Discord 8, Expensify 4, CoachRX 233 7 |
@@ -154,6 +153,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A constructor is a class only when a call without `new` fails** (`wip/called-parents`): the bytecode's mark on a native
+  class, or Babel's check. React's `Component`, lodash's `Hash` and TypeScript's ES5 classes print as functions, so a subclass
+  can run them. Classes: Equinox 823 to 671, CoachRX 233 625 to 580, CoachRX 230 631 to 589, Expensify 851 to 735, Discord
+  2,025 to 1,899; those with `extends` are as many as before. TypeScript's subclasses stay functions.
 - **Defaults print in the object pattern** (`wip/param-pattern-defaults`, `4806a6e`): `const { a = 1, b } = props`, in the
   body, not yet in the parameter list. Tests written out went from 2,158 to 774 in CoachRX 233, 3,490 to 1,192 in Discord.
 - **A pattern inside an array pattern** (`wip/nested-patterns`, `bfb8ad7`) prints inside it.
