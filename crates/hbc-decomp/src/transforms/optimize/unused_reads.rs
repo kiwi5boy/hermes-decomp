@@ -44,10 +44,17 @@ pub fn unused_reads(statements: &[Statement]) -> BTreeSet<u32> {
         .collect()
 }
 
+// Of `unused`, those still unread: a pass that folds two reads of one property may use the
+// first's register for both.
 pub fn keep_unused_reads(statements: &mut [Statement], unused: &BTreeSet<u32>) {
     if unused.is_empty() {
         return;
     }
+    let still = unused_reads(statements);
+    keep(statements, &unused.intersection(&still).copied().collect());
+}
+
+fn keep(statements: &mut [Statement], unused: &BTreeSet<u32>) {
     for s in statements {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
@@ -60,7 +67,7 @@ pub fn keep_unused_reads(statements: &mut [Statement], unused: &BTreeSet<u32>) {
             }
         }
         crate::ir::utils::map_nested_bodies_mut(s, |mut body| {
-            keep_unused_reads(&mut body, unused);
+            keep(&mut body, unused);
             body
         });
     }
@@ -114,5 +121,12 @@ mod tests {
         keep_unused_reads(&mut body, &unused);
         assert_eq!(body[0], Statement::Expr(Expression::member(arg(), "type")));
         assert!(matches!(body[1], Statement::Assign { .. }));
+        // Used since it was found.
+        let mut body = vec![
+            set(1, Expression::member(arg(), "type")),
+            Statement::Return(Some(Expression::register(1))),
+        ];
+        keep_unused_reads(&mut body, &unused);
+        assert!(matches!(body[0], Statement::Assign { .. }));
     }
 }
