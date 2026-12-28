@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/param-pattern-defaults` | Four branches in one: early `var`, older Babel classes, nested array patterns, defaults in object patterns |
+| none | |
 
 ## Order of work
 
@@ -25,7 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/loop-scope-names` (`cf03745`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/param-pattern-defaults` (`4806a6e`), with `--bundles`, 2026-12-28: all passed but two Discord
+  limits, read and then raised: out of order 221 to 224 (the check pairs a hook's memoized and plain copies, modules 1897, 6305
+  and 16476; the printed order is the app's) and the lost text `9061 'type'` (an unused read, under Wrong output).
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -36,7 +38,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 26 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
-| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 221 |
+| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,

@@ -37,6 +37,7 @@
 8985	str	'data'	1
 8985	str	'priceId'	1
 8985	str	'transformStorefrontPricesServer'	1
+9061	str	'type'	1
 964	str	'NotStarted'	1
 964	str	'Running'	1
 964	str	'Stopped'	1
