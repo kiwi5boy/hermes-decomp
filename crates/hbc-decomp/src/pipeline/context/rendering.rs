@@ -27,55 +27,6 @@ use super::super::get_function_params;
 use super::PipelineContext;
 use crate::analysis::closure::stamps::ScopeIndex;
 
-// `stmts` with every stamped reference to a name in `names` respelled, so a
-// scan by name sees only the unstamped ones.
-fn without_stamped(
-    stmts: &[Statement],
-    names: &HashMap<String, HashSet<crate::ir::SlotRef>>,
-) -> Vec<Statement> {
-    use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value};
-    struct Respell<'a>(&'a HashMap<String, HashSet<crate::ir::SlotRef>>);
-    impl Respell<'_> {
-        fn var(&self, v: &mut crate::ir::Var) {
-            if v.slot.is_some() && self.0.contains_key(&v.name) {
-                v.name = format!("{}#stamped", v.name);
-            }
-        }
-    }
-    impl MutVisitor for Respell<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Some(name) = s.declared_var_mut() {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.var(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut copy = stmts.to_vec();
-    Respell(names).visit_statement_list(&mut copy);
-    copy
-}
-
-// One name for a captured ancestor slot and for a local of this body: the
-// body reads the capture by stamp and writes its own temporary first, under
-// the same spelling (`obj.easingX` of the enclosing `const obj`, and the
-// body's own `obj = { initialValues }`). Declaring the local would cut the
-// capture and leaving it undeclared assigns the ancestor's binding, so the
-// unstamped references take a fresh name; they meant the body's local in the
-// output already. Only where the name's first unstamped occurrence is a write
-// and it is never written by stamp: a store to the capture carries the
-// slot's stamp.
 // What W17's declarations look up for every body, built once before them:
 // each function's own scopes, and each body's writes as its ancestors count
 // them (`extra_writes_for_function`). The context and `all_ir` stay as they
@@ -119,174 +70,6 @@ fn factory_params(stmts: &[Statement]) -> HashSet<String> {
     w.0
 }
 
-fn split_capture_and_local(
-    ctx: &crate::analysis::closure::ClosureContext,
-    func_id: u32,
-    stmts: &mut [Statement],
-    scopes: Option<&ScopeIndex>,
-) {
-    use crate::analysis::closure::stamps::{
-        captured_slot_names, captured_slot_names_with, var_refs,
-    };
-    use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Visitor};
-    let caps = match scopes {
-        Some(ix) => captured_slot_names_with(ctx, func_id, stmts, ix.own_scopes(func_id)),
-        None => captured_slot_names(ctx, func_id, stmts),
-    };
-    if caps.is_empty() {
-        return;
-    }
-    struct UnstampedWrites<'a>(&'a HashMap<String, HashSet<crate::ir::SlotRef>>, bool);
-    impl<'a> Visitor<'a> for UnstampedWrites<'_> {
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.1 |= v.slot.is_none() && self.0.contains_key(&v.name);
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut uw = UnstampedWrites(&caps, false);
-    for s in stmts.iter() {
-        uw.visit_statement(s);
-    }
-    if !uw.1 {
-        return;
-    }
-    // Whose first *unstamped* occurrence is a write: the stamped references
-    // are the capture and may come first (`let tmp = self; ... self = this`).
-    // The scan runs on a copy with the stamped references respelled.
-    let unstamped = transforms::written_first_vars(&without_stamped(stmts, &caps));
-    // Or, by identity (A3 step 2c): every unstamped reference of the name is a
-    // local of this body (a register or a made binding), whatever comes first.
-    let own = own_local_names(stmts);
-    let mut candidates: Vec<&String> = caps
-        .keys()
-        .filter(|n| unstamped.contains(*n) || own.contains(*n))
-        .collect();
-    if candidates.is_empty() {
-        return;
-    }
-    struct StampedWrites(HashSet<String>);
-    impl<'a> Visitor<'a> for StampedWrites {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Some(name) = s.declared_var() {
-                if name.slot.is_some() {
-                    self.0.insert(name.name.clone());
-                }
-            }
-            self.walk_statement(s);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                if v.slot.is_some() {
-                    self.0.insert(v.name.clone());
-                }
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut sw = StampedWrites(HashSet::new());
-    for s in stmts.iter() {
-        sw.visit_statement(s);
-    }
-    candidates.retain(|n| !sw.0.contains(*n));
-    if candidates.is_empty() {
-        return;
-    }
-    let mut taken: HashSet<String> = var_refs(stmts)
-        .into_iter()
-        .map(|(n, _)| n.to_string())
-        .collect();
-    taken.extend(caps.keys().cloned());
-    let mut renames: HashMap<String, String> = HashMap::new();
-    for n in candidates {
-        let fresh = super::shared_bodies::fresh_name(n, &taken);
-        taken.insert(fresh.clone());
-        renames.insert(n.clone(), fresh);
-    }
-    struct Rename<'a>(&'a HashMap<String, String>);
-    impl Rename<'_> {
-        fn var(&self, v: &mut crate::ir::Var) {
-            if v.slot.is_none() {
-                if let Some(new) = self.0.get(&v.name) {
-                    v.name = new.clone();
-                }
-            }
-        }
-    }
-    impl MutVisitor for Rename<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Some(name) = s.declared_var_mut() {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.var(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut r = Rename(&renames);
-    for s in stmts.iter_mut() {
-        r.visit_statement(s);
-    }
-}
-
-// The names whose unstamped references in `stmts` all carry a local identity
-// (a register or a made binding, not a parameter): the body's own variables
-// under those spellings.
-fn own_local_names(stmts: &[Statement]) -> HashSet<String> {
-    use crate::ir::{AssignTarget, Binding, Expression, Value, Var, Visitor};
-    #[derive(Default)]
-    struct V(HashMap<String, (usize, usize)>);
-    impl V {
-        fn see(&mut self, v: &Var) {
-            if v.slot.is_some() {
-                return;
-            }
-            let e = self.0.entry(v.name.clone()).or_default();
-            e.0 += 1;
-            e.1 += usize::from(v.local.is_some_and(|l| !l.is_param()));
-        }
-    }
-    impl<'a> Visitor<'a> for V {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Some(name) = s.declared_var() {
-                self.see(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.see(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.see(v);
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut v = V::default();
-    for s in stmts {
-        v.visit_statement(s);
-    }
-    v.0.into_iter()
-        .filter(|(_, (n, l))| *n > 0 && n == l)
-        .map(|(name, _)| name)
-        .collect()
-}
-
 // A name a function nested in this body captures (it is in `outer`, so this
 // body must not declare it) that the body also uses for a variable of its own:
 // one name, two variables in one scope. Left as it is, the body's writes land
@@ -295,9 +78,8 @@ fn own_local_names(stmts: &[Statement]) -> HashSet<String> {
 // references, every one carrying a local identity of its own (a register, a
 // made binding, or a parameter under a name the signature does not print:
 // `obj = arg0`), take a
-// fresh name, as `split_capture_and_local` does for a capture the body itself
-// reads (IDENTITY_PLAN.md A3 step 2c). A name with any stamped reference here is
-// that function's case, and one with a reference of no identity is left alone.
+// fresh name (IDENTITY_PLAN.md A3 step 2c). A name with any stamped reference
+// here, or one with a reference of no identity, is left alone.
 // Returns how many names were split.
 fn split_local_from_nested_capture(
     stmts: &mut [Statement],
@@ -1124,9 +906,6 @@ impl PipelineContext {
         prep: Option<&PrepIndex>,
     ) {
         let scopes = prep.and_then(|p| p.scopes.as_ref());
-        if let Some(ctx) = self.closure_ctx.as_ref() {
-            split_capture_and_local(ctx, func_id, stmts, scopes);
-        }
         self.drop_slot_lets_of_params(func_id, stmts, params);
         self.bind_parked_slots(func_id, stmts, params, scopes);
         let mut extra = self.extra_writes_for_function_in(func_id, prep.map(|p| &p.nested));
@@ -1184,19 +963,7 @@ impl PipelineContext {
                 if let (Some(ancestors), Some(below)) =
                     (ancestors, self.outer_used_by_descendants.get(&func_id))
                 {
-                    // Matched by name only, so never a name this body writes
-                    // before reading: that is its own local (a store to an
-                    // ancestor's slot carries the slot's stamp and is in
-                    // `outer` above). Left undeclared, the write assigned the
-                    // nearest enclosing binding of the name, often a `const`
-                    // (an async state machine's `obj = { value, done }`).
-                    let mine = transforms::written_first_vars(stmts);
-                    outer.extend(
-                        ancestors
-                            .intersection(below)
-                            .filter(|n| !mine.contains(*n))
-                            .cloned(),
-                    );
+                    outer.extend(ancestors.intersection(below).cloned());
                 }
                 outer
             }

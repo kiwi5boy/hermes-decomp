@@ -22,7 +22,7 @@ pub use declarations::{
     extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,
     extra_writes_from_nested_writes_of, insert_declarations, insert_declarations_with_extra_writes,
     insert_declarations_with_outer, insert_declarations_with_slots, loop_variables,
-    store_shared_loop_variables, written_first_vars, NestedWrites, SlotReads,
+    store_shared_loop_variables, NestedWrites, SlotReads,
 };
 pub use eval_order::Changing;
 pub use folding::{fold_array_literals, fold_object_literals};

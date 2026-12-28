@@ -49,10 +49,13 @@ variable. Most have been fixed since by A4d and small fixes, so **measure again 
     101 Discord, none on v96) are created on scopes of the same size at every site. The 11 whose sites
     store different slots are read: all are right, four of them (33215, 39842, 80162, 107458) after a fix.
     Circles of more than two functions (40, up to 9 in Discord) have no bad row;
-  - the passes it replaces, all still there: `shared_parents`, `copy_writes` /
-    `relax_written_consts`, `extra_writes_from_nested_bodies`, `split_capture_and_local`,
-    `drop_slot_lets_of_params`, the outer `written_first_vars`. Each goes with its fixture passing
-    (`capture_local`, `param_slot`, `loop_reassign`, `shared_creators`, `inlined_counter`).
+  - the passes it replaces. `split_capture_and_local` and the outer `written_first_vars` changed nothing
+    any more and are gone (2026-12-28). Switched off one at a time, the others still do work:
+    `drop_slot_lets_of_params` (18 `let`s that redeclare a parameter, CoachRX 230 14 and Equinox 4: v96
+    `async` functions), `copy_writes` / `relax_written_consts` (`const`s a shared body's copy assigns;
+    18 lines in CoachRX 233, and a fixture fails), `extra_writes_from_nested_bodies` (1,000 to 1,700
+    lines an app: every `let` a closure assigns). They go when the declaration is decided by identity.
+    `shared_parents` was not tried: it is a table many passes read, not a pass.
 - **A4d2 — enforce I1 and I2.** A closing check: their counts and ceilings go to 0.
 - **A4d3 — retire the spelling.** The placeholder parsers are no longer asked where a `Var` has an
   identity; debug names (P1b, [PLAN.md](PLAN.md)) become a candidate like any other.
