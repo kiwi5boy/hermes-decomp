@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/captured-params` | A captured parameter named after a member read off it (`channelId.channelId`) |
+| none | |
 
 ## Order of work
 
@@ -18,14 +18,14 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. **Captured parameters named after a member read off them** (Closure model). A4b, A4c and A4e stay on hold.
+2. A4b, A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.
 
 ## Gate state
 
-- **Last full gate:** `wip/class-prototype` (`03dc87f`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/captured-params` (`11e7c13`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -76,7 +76,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | A4d: the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | 2 of 6 gone |
 | A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
 | Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
-| A captured parameter's slot named after a member read off it (`channelId.channelId`) | IDENTITY_PLAN.md, binding leftovers | open | at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
+| A captured local or `this` named after a member read off it (`const value = tmp; value.value`) | the same | open, readability; some are right (`sibling = sibling.sibling`) | at `11e7c13`: Equinox 49, CoachRX 233 80, CoachRX 230 31, Expensify 547, Discord 717 |
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
@@ -152,6 +152,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A captured parameter is not named after a field read off it** (`wip/captured-params`, `11e7c13`): `channelId.channelId`
+  is `obj.channelId`; Equinox 167 to 18, CoachRX 233 197 to 8, CoachRX 230 167 to 21, Expensify 278 to 25, Discord 655
+  to 11. Those left that were read mostly walk a list (`sibling`).
 - **Classes whose `prototype` is replaced** (`wip/class-prototype`, fixtures `proto_replaced`, `known_new`, `babel_sub`,
   `ts_extends`): such a constructor is a function; Babel's subclasses print as `class X extends Y` with `super(…)`; a
   constructor hermesc inlined the `new` of is a `new` again; a class called without `new` is a function. The recompile

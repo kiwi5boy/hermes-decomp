@@ -89,8 +89,8 @@ Background is in [done/BINDING_MODEL.md](done/BINDING_MODEL.md), by section.
   between them is lost at render.
 - **Discord's style attributes (§7):** `transform`, `transformOrigin`, `fontVariant` and
   `aspectRatio` share one name with no store joining them. Cause unknown.
-- **A captured parameter's slot named after a member read off it (§9):** `channelId.channelId`.
-  Slot names have ranks of their own (`NameSource`), which the parameter ranks did not touch.
+- **A captured local or `this` named after a member read off it (§9):** `value.value`. Parameters are done
+  (`11e7c13`); STATUS.md has the counts.
 - **About 1,200 good parameter names stay lost (§9),** by estimate from a sample: nothing tried tells
   them from the wrong ones.
 
