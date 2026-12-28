@@ -115,7 +115,8 @@ fn strip_nested(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
 fn strip_list(stmts: Vec<Statement>, reads: &Reads) -> (Vec<Statement>, Option<Statement>) {
     let mut out = Vec::with_capacity(stmts.len());
     let mut alias = None;
-    for stmt in stmts {
+    let mut stmts = stmts.into_iter();
+    while let Some(stmt) = stmts.next() {
         // Recurse into nested blocks first.
         let stmt = recurse(stmt, reads);
         if let Statement::Let { name, value, .. }
@@ -124,7 +125,9 @@ fn strip_list(stmts: Vec<Statement>, reads: &Reads) -> (Vec<Statement>, Option<S
             value,
         } = &stmt
         {
-            if is_dead_binding(name, value, reads) {
+            if is_dead_binding(name, value, reads)
+                || is_dead_new_leftover(name, value, stmts.as_slice(), reads)
+            {
                 continue;
             }
             if is_dead_builtin_alias(name, value, reads) || is_dead_loader_copy(name, value, reads)
@@ -147,6 +150,43 @@ fn is_dead_binding(name: &Var, value: &Expression, reads: &Reads) -> bool {
         // (an object or array literal, a string) is kept even when unread, so no
         // strings or structure are deleted from the output.
         && is_trivial_value(value)
+}
+
+// What hermesc's `new X(…)` leaves once it prints as one: a copy of `this`, and the
+// read of `X.prototype`, which the `new` does itself. (An unread `var self = this` of the
+// source is not in the bytecode.)
+fn is_dead_new_leftover(
+    name: &Var,
+    value: &Expression,
+    after: &[Statement],
+    reads: &Reads,
+) -> bool {
+    if name.slot.is_some() || reads.alias(name) {
+        return false;
+    }
+    match value {
+        Expression::Value(Value::This) => true,
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            optional: false,
+        } => p == "prototype" && is_trivial_value(object) && makes(after, object),
+        _ => false,
+    }
+}
+
+// `stmts` hold a `new` of `class`.
+fn makes(stmts: &[Statement], class: &Expression) -> bool {
+    struct Makes<'e>(&'e Expression, bool);
+    impl<'a> Visitor<'a> for Makes<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.1 |= matches!(e, Expression::New { callee, .. } if **callee == *self.0);
+            self.walk_expression(e);
+        }
+    }
+    let mut m = Makes(class, false);
+    stmts.iter().for_each(|s| m.visit_statement(s));
+    m.1
 }
 
 // An unread copy of a builtin. A variable in an environment slot stays: a
@@ -317,6 +357,47 @@ mod tests {
 
     fn var(n: &str) -> Expression {
         Expression::Value(Value::Binding(Binding::Variable(n.into())))
+    }
+
+    #[test]
+    fn drops_what_a_new_leaves() {
+        let copy = |name: &str, value| Statement::Let {
+            name: name.into(),
+            value,
+            kind: VarKind::Const,
+        };
+        let this = || Expression::Value(Value::This);
+        let prototype = |of: &str| Expression::Member {
+            object: Box::new(var(of)),
+            property: PropertyKey::Ident("prototype".into()),
+            optional: false,
+        };
+        let made = Statement::Return(Some(Expression::New {
+            callee: Box::new(var("Err")),
+            arguments: vec![],
+        }));
+        let out = remove_dead_temp_bindings(vec![
+            copy("prototype", prototype("Err")),
+            copy("self", this()),
+            made.clone(),
+        ]);
+        assert_eq!(out, vec![made.clone()]);
+        // Read, or of something no `new` follows for.
+        let kept = vec![
+            copy("prototype", prototype("Other")),
+            copy("self", this()),
+            Statement::Expr(var("self")),
+            made,
+        ];
+        assert_eq!(remove_dead_temp_bindings(kept.clone()), kept);
+        // One a closure may read stays.
+        let below = HashSet::from(["self".to_string()]);
+        let kept = vec![copy("self", this())];
+        let none = HashSet::new();
+        assert_eq!(
+            remove_dead_temp_bindings_keeping(kept.clone(), &none, &below),
+            kept
+        );
     }
 
     #[test]
