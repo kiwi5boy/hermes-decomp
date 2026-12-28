@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/v96-forof-finally` | a generator stopped inside a `for...of` closes the iterator and runs the `finally`, v96 to v99 |
+| `wip/generator-finally` | `finally`s around a `yield` the lifter left as a catch that rethrows; then a lost default parameter, and a dropped `yield` in an array pattern |
 
 ## Order of work
 
@@ -25,8 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/repeated-names` (`44e21b7`), with `--bundles`: no new row; its one failure, Expensify's
-  out-of-order count, was two false rows in module 1065, and the limit was raised with the user's agreement.
+- **Last full gate:** `wip/v96-forof-finally` (`d51f239`), with `--bundles`: clean, no new row.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -37,7 +36,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 133 |
-| Discord 350.8 | 0 | 6 | 0 | 26 (197) | 3 | 220 |
+| Discord 350.8 | 0 | 3 | 0 | 26 (197) | 3 | 217 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
@@ -155,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **Generators stopped inside a `for...of`** (`wip/v96-forof-finally`): the iterator is closed and the `finally` runs, v96
+  to v99; 175 loops closed by hand in CoachRX 233, Expensify and Discord are `for...of` again. A closure above such a
+  loop reads the loop's variable.
 - **Closures made in a loop** (`wip/repeated-names`): each round has its own variable again (Redux's `bindActionCreators`).
 - **The last `for-in` loops** (`wip/repeated-names`): over a global, and in generators; `__forInKeys` is 0 on all five apps.
 - **Globals a module declares again** (`wip/repeated-names`) print as `globalThis.X`. 87 → 59 rows.
