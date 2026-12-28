@@ -164,8 +164,9 @@ fn report_lost(cfg: &CFG, root: &Structure, ways: &[super::LostWay]) {
     }
 }
 
-// Whether `r` may be read on some path from `from` before it is written.
-fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32) -> bool {
+// Whether `r` may be read on some path from `from` before it is written. With
+// `handlers`, a block in a `try` goes on to its handler too, which no terminator says.
+fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32, handlers: bool) -> bool {
     let mut seen = HashSet::new();
     let mut stack = from;
     while let Some(id) = stack.pop() {
@@ -173,6 +174,11 @@ fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32) -> bool {
             continue;
         }
         let Some(block) = cfg.get(id) else { continue };
+        if handlers {
+            let around = cfg.exception_handlers.iter();
+            let around = around.filter(|h| h.try_blocks.contains(&id));
+            stack.extend(around.map(|h| h.catch_block));
+        }
         let mut written = false;
         for stmt in &block.statements {
             let mut regs = BlockRegs::default();
@@ -249,7 +255,9 @@ fn repeated_copy(cfg: &CFG, y_id: BlockId, index: usize) -> bool {
 // after (left by propagation, `r = 1073741824` once the test reads the constant) and a
 // copy the register already holds are dropped. A pure write the test does not read and
 // the `shared` target's paths do not need is returned, to run on the edge to the other
-// target: the exit value a loop's entry test sets, which the loop overwrites.
+// target: the exit value a loop's entry test sets, which the loop overwrites. So is a
+// read the test uses that a handler reads again (Metro's `guardedLoadModule`: `if
+// (inGuard || !global.ErrorUtils) … else try { … } catch (e) { global.ErrorUtils… }`).
 fn test_with_reads(
     cfg: &CFG,
     y_id: BlockId,
@@ -302,14 +310,20 @@ fn test_with_reads(
             c.visit_statement(m);
             c.1 > 0
         });
-        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r) {
-            if live_from(cfg, y.successors(), *r) {
+        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r, true) {
+            if live_from(cfg, y.successors(), *r, true) {
                 moved.insert(0, stmt.clone());
             }
             continue;
         }
-        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r) {
+        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r, false) {
             return None;
+        }
+        if live_from(cfg, y.successors(), *r, true) {
+            if cond.has_side_effects() || live_from(cfg, vec![shared], *r, true) {
+                return None;
+            }
+            moved.insert(0, stmt.clone());
         }
         Put(*r, value).visit_expression(&mut cond);
     }
