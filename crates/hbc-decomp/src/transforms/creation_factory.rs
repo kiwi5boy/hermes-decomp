@@ -40,7 +40,7 @@ pub fn is_factory(id: u32) -> bool {
 }
 
 // The scope a creation site of `f` in `g` creates it on.
-fn site_scope(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
+pub(super) fn site_scope(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>) -> Option<u32> {
     let scopes = ctx.shared_creations.get(&f)?.get(&g)?;
     let owners: BTreeSet<u32> = scopes
         .iter()
