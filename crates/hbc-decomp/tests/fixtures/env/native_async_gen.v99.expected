@@ -1,0 +1,24 @@
+function
+{"value":0,"done":false}
+got x
+{"value":1,"done":false}
+{"value":9,"done":true}
+got s
+got s
+gen {"value":0,"done":false} {"value":1,"done":false} {"value":"end","done":true}
+waits {"value":1,"done":false} {"value":2,"done":false} {"done":true}
+got s
+got s
+both {"value":"before","done":false} {"value":0,"done":false} {"value":1,"done":false} {"value":"end","done":false} {"value":7,"done":false} {"value":8,"done":false} {"done":true}
+finally
+tries {"value":1,"done":false} {"value":2,"done":false} {"done":true}
+finally
+throws {"value":1,"done":false} {"value":"caught no","done":false} {"done":true}
+method {"value":8,"done":false} {"value":1,"done":false} {"done":true}
+method {"value":7,"done":false} {"value":2,"done":false} {"done":true}
+expr {"value":1,"done":false} {"value":2,"done":false} {"done":true}
+make {"value":3,"done":false} {"value":7,"done":false} {"done":true}
+{"value":"caught in","done":false}
+finally
+{"value":5,"done":true}
+1+2,end

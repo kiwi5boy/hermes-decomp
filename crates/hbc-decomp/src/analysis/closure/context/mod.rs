@@ -17,6 +17,9 @@ pub struct ClosureContext {
     pub function_names: BTreeMap<u32, String>,
     // Set of function IDs that are async (created with CreateAsyncClosure)
     pub async_functions: HashSet<u32>,
+    // Those of them that are `async function*`, and print so.
+    #[serde(default)]
+    pub async_generators: HashSet<u32>,
     /// Generator machines only `next` and `throw` ever step: the body of an
     /// `async` function, which `asyncToGenerator` or `spawnAsync` drives
     /// (`pipeline::context::awaited`).
@@ -1031,6 +1034,13 @@ impl ClosureContext {
 
     pub fn is_generator(&self, function_id: u32) -> bool {
         self.generator_functions.contains(&function_id)
+    }
+
+    // Whether it prints with a `*`: Babel's body of an async function is a generator
+    // that prints as `async`.
+    pub fn prints_star(&self, function_id: u32) -> bool {
+        self.async_generators.contains(&function_id)
+            || self.is_generator(function_id) && !self.is_async(function_id)
     }
 
     // Propagate async flag from outer wrapper to inner generator.

@@ -1914,9 +1914,7 @@ impl PipelineContext {
             let is_generator = self
                 .closure_ctx
                 .as_ref()
-                .is_some_and(|c| c.is_generator(func_id));
-            // Async generators (Babel pattern) should render as async, not function*
-            let is_generator = is_generator && !is_async;
+                .is_some_and(|c| c.prints_star(func_id));
             // Arrow heuristic: anonymous, not generator, doesn't use `this`
             // or `arguments` (an arrow has neither of its own).
             let uses_this = stmts_use_this(body_stmts) || stmts_use_arguments(body_stmts);
