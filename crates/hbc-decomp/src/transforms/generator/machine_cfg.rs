@@ -3916,7 +3916,9 @@ fn fold_in(
                 // structurer runs the `try` on past it), or at the end of a
                 // `catch` the `try` ends in. What follows the copy is past the
                 // `try`.
-                if let Some(after) = cut_inner(try_body, &want, body) {
+                if let Some(after) =
+                    cut_inner(try_body, &want, body).or_else(|| cut_branches(try_body, &want, body))
+                {
                     strip_returns(try_body, &want, body);
                     *catch_param = None;
                     catch_body.clear();
@@ -3986,6 +3988,77 @@ fn cut_inner(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<V
     }
 }
 
+// The same where the ways out of the `try` part before its end, in a loop above all
+// (`try { if (c) continue; B } finally { F }`): an `if` each way through ends in its own
+// copy, and what follows the `if` is past the `try`. Every other way out must run a copy
+// too.
+fn cut_branches(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<Vec<Statement>> {
+    // Cuts the copy each way that runs on past `list` ends in; false where one has none.
+    fn cut(
+        list: &mut Vec<Statement>,
+        want: &str,
+        body: BodyPrint,
+        defined: &mut BTreeSet<u32>,
+    ) -> bool {
+        match list.last_mut() {
+            Some(Statement::Return(_) | Statement::Throw(_)) => return true,
+            Some(Statement::If {
+                then_body,
+                else_body,
+                ..
+            }) if !then_body.is_empty() && !else_body.is_empty() => {
+                let mut ways = (then_body.clone(), else_body.clone());
+                let mut found = defined.clone();
+                if cut(&mut ways.0, want, body, &mut found)
+                    && cut(&mut ways.1, want, body, &mut found)
+                {
+                    (*then_body, *else_body) = ways;
+                    *defined = found;
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        let Some(k) = (0..list.len())
+            .rev()
+            .find(|&k| canon(&essential(&list[k..]), body) == want)
+        else {
+            return false;
+        };
+        let mut regs = Regs::default();
+        for s in &list[k..] {
+            regs.visit_statement(s);
+        }
+        defined.extend(regs.defined);
+        list.truncate(k);
+        true
+    }
+    for k in (0..list.len()).rev() {
+        if !matches!(list[k], Statement::If { .. }) {
+            continue;
+        }
+        let mut inside = list[..=k].to_vec();
+        let mut defined = BTreeSet::new();
+        if !cut(&mut inside, want, body, &mut defined)
+            || defined.is_empty()
+            || skips(&inside, want, body)
+        {
+            continue;
+        }
+        let mut later = Regs::default();
+        for s in &list[k + 1..] {
+            later.visit_statement(s);
+        }
+        if !defined.is_disjoint(&later.read) {
+            continue;
+        }
+        let after = list.split_off(k + 1);
+        *list = inside;
+        return Some(after);
+    }
+    None
+}
+
 // `hermesc` lowers `try { B } finally { F }` in a generator to a catch that runs F
 // and rethrows, F again on the way out, and F again on each `.return` side. Printed
 // so, a `.return()` would skip F: the sides are gone, and `yield` has no way to know
@@ -4032,7 +4105,13 @@ pub fn fold_finally(
         }
     }
     for copy in &copies {
+        // A side that only loads registers runs nothing. (One nobody could read is a
+        // comment, and matches nothing.)
+        let unread = copy.iter().any(|s| matches!(s, Statement::Comment(_)));
         let copy = essential(copy);
+        if copy.is_empty() && !unread {
+            continue;
+        }
         // A side inside nested `try`/`finally`s runs each finally in turn,
         // innermost first: a run of folded finallys, one after the other.
         let one = |run: &[Statement]| {

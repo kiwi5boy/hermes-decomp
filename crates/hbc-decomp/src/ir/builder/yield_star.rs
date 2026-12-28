@@ -260,11 +260,24 @@ fn iterator_setup(s: &[Statement], iter: u32) -> Option<(usize, Expression)> {
     Some((start, obj))
 }
 
-// Lifts every `yield*` of the function; returns how many. The loops' blocks
+// Where a `.return()` during a `yield*` goes on in the generator, with the block that
+// now holds the `yield*`: what `finally_copies` reads for a `yield`.
+type Sides = Vec<(BlockId, BlockId)>;
+
+// What `lift_yield_star` did.
+#[derive(Default)]
+pub struct Lifted {
+    pub count: usize,
+    pub sides: Sides,
+    // The blocks of the loops, dead now.
+    pub dead: BTreeSet<BlockId>,
+}
+
+// Lifts every `yield*` of the function. The loops' blocks
 // are left unreachable: resume blocks are reached only through yields until
 // those are rewritten, so the caller prunes (`prune`) after that.
-pub fn lift_yield_star(cfg: &mut CFG) -> usize {
-    let mut lifted = 0;
+pub fn lift_yield_star(cfg: &mut CFG) -> Lifted {
+    let mut lifted = Lifted::default();
     // Resume offset -> the delegated yields resuming there.
     let mut by_resume: BTreeMap<u32, Vec<BlockId>> = BTreeMap::new();
     for (id, b) in cfg.blocks_with_ids() {
@@ -274,7 +287,11 @@ pub fn lift_yield_star(cfg: &mut CFG) -> usize {
     }
     for (at, yields) in by_resume {
         match lift_one(cfg, at, &yields) {
-            Ok(()) => lifted += 1,
+            Ok((sides, dead)) => {
+                lifted.count += 1;
+                lifted.sides.extend(sides);
+                lifted.dead.extend(dead);
+            }
             Err(why) => log::trace!(target: "yield_star", "yield* at {at}: kept, {why}"),
         }
     }
@@ -384,7 +401,11 @@ fn return_exits(cfg: &CFG, d: BlockId, h: BlockId) -> BTreeSet<BlockId> {
     exits
 }
 
-fn lift_one(cfg: &mut CFG, at: u32, yields: &[BlockId]) -> Result<(), &'static str> {
+fn lift_one(
+    cfg: &mut CFG,
+    at: u32,
+    yields: &[BlockId],
+) -> Result<(Sides, BTreeSet<BlockId>), &'static str> {
     let d = *cfg.offset_to_block.get(&at).ok_or("no resume block")?;
     let h = continue_target(&cfg.get(d).ok_or("no resume block")?.terminator)
         .ok_or("resume does not branch")?;
@@ -648,8 +669,22 @@ fn lift_one(cfg: &mut CFG, at: u32, yields: &[BlockId]) -> Result<(), &'static s
         .ok_or("no setup block")?
         .statements
         .extend(keep);
+    // `r = r.value` of the inner `return()`: the value the generator returns then.
+    for &x in &exits {
+        if !cfg.predecessors(x).iter().all(|p| region.contains(p)) {
+            continue;
+        }
+        let Some(b) = out.get_mut(x) else { continue };
+        let takes_value = matches!(b.statements.first().and_then(assigned_reg),
+            Some((r, Expression::Member { object, property: PropertyKey::Ident(p), .. }))
+                if p == "value" && reg(object) == Some(r));
+        if takes_value {
+            b.statements.remove(0);
+        }
+    }
     *cfg = out;
-    Ok(())
+    let sides = exits.into_iter().map(|x| (x, s_block)).collect();
+    Ok((sides, region))
 }
 
 // Drops the blocks a lift left unreachable, and every reference to them.
