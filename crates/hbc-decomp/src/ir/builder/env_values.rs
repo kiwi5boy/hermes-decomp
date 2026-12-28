@@ -446,8 +446,12 @@ pub fn analyze(
             .definitions
             .get(inst.opcode as usize)
             .map_or("", |d| d.name.as_str());
-        for t in explicit_targets(inst, format, file, func_bytecode_offset) {
-            succs[b].extend(block_of_offset(t));
+        // `f.call === functionPrototypeCall` jumps to the arm with `f` inlined, which
+        // is not printed (`fold_builtin_guards`): what it creates is a second copy.
+        if !matches!(name, "JmpBuiltinIs" | "JmpBuiltinIsLong") {
+            for t in explicit_targets(inst, format, file, func_bytecode_offset) {
+                succs[b].extend(block_of_offset(t));
+            }
         }
         let falls = !matches!(
             name,
