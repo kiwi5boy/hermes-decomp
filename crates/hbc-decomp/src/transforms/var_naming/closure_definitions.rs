@@ -127,6 +127,11 @@ pub fn rename_closure_variables_cross_function(
         return apply_object_key_literals(all_ir, closure_ctx, param_names);
     }
     let owner_names = owner_slot_names(all_ir, closure_ctx);
+    let stores = slot_stores(all_ir);
+    // The global body has no parent and holds what every module sees.
+    let module_level = |f: u32| {
+        closure_ctx.module_factories.contains(&f) || !closure_ctx.parent_function.contains_key(&f)
+    };
 
     // Phase 2: Infer one name per (parent_id, slot) from aggregated usage
     let mut slot_names: BTreeMap<(u32, u32), String> = BTreeMap::new();
@@ -161,20 +166,24 @@ pub fn rename_closure_variables_cross_function(
             // `null` (a slot's constant) prints as `_null`.
             let weak = is_weak_usage_name(&inferred)
                 || is_weak_usage_name(&super::suggestions::sanitize_name(&inferred));
-            // The word for a parameter's field is not one for the parameter
-            // (`const channelId = arg1; channelId.channelId`). An import keeps
-            // it: a module is often named after what it exports.
-            let parameter = slot_hint.is_some_and(|h| {
-                crate::analysis::metro::FactoryRoles::extract_param_index(h).is_some()
-            });
+            // The word for a value's field is not one for the value
+            // (`const channelId = arg1; channelId.channelId`), save where the
+            // variable walks that field (`sibling = x.sibling`). A module's
+            // own variable keeps it: an import is often named after what the
+            // other module exports.
             let field = info.properties.iter().chain(&info.methods);
-            let its_field = parameter
-                && from_key.is_none()
-                && field
-                    .into_iter()
-                    .any(|f| *f == inferred || super::suggestions::sanitize_name(f) == inferred);
+            let mut own_field = field
+                .filter(|f| **f == inferred || super::suggestions::sanitize_name(f) == inferred);
+            let stored = stores.get(&crate::ir::SlotRef {
+                owner: parent_id,
+                slot,
+            });
+            let of_module = module_level(closure_ctx.scope_function(parent_id));
+            let its_field = from_key.is_none()
+                && !of_module
+                && own_field.any(|f| stored.is_none_or(|s| !s.fields.contains(f)));
             let inferred = match its_field {
-                true => "obj".to_string(),
+                true => stored.map_or("obj", Stored::word).to_string(),
                 false => inferred,
             };
             if from_key.is_none() && weak && !its_field {
@@ -443,6 +452,105 @@ fn parse_closure_capture(name: &str) -> Option<(u32, u32)> {
         return Some((0, name[1..].parse().ok()?));
     }
     None
+}
+
+// What the bodies store into one slot.
+#[derive(Default)]
+struct Stored {
+    // `slot = x.next`: the fields read for it.
+    fields: std::collections::HashSet<String>,
+    this: usize,
+    caught: usize,
+    all: usize,
+}
+
+impl Stored {
+    // A word for the value itself, when its uses give none.
+    fn word(&self) -> &'static str {
+        match self.all {
+            0 => "obj",
+            // Not `self`: a body that uses `this` prints that name for it.
+            n if n == self.this => "_self",
+            n if n == self.caught => "error",
+            _ => "obj",
+        }
+    }
+}
+
+fn slot_stores(all_ir: &BTreeMap<u32, Vec<Statement>>) -> BTreeMap<crate::ir::SlotRef, Stored> {
+    #[derive(Default)]
+    struct Stores<'a> {
+        caught: Vec<&'a str>,
+        out: BTreeMap<crate::ir::SlotRef, Stored>,
+    }
+    impl<'a> Stores<'a> {
+        fn store(&mut self, to: &'a crate::ir::Var, value: &'a Expression) {
+            let Some(slot) = to.slot else { return };
+            let stored = self.out.entry(slot).or_default();
+            stored.all += 1;
+            match value {
+                Expression::Value(Value::This) => stored.this += 1,
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    if v.trim_end_matches(|c: char| c.is_ascii_digit()) == "self" {
+                        stored.this += 1;
+                    } else if self.caught.contains(&v.as_str()) {
+                        stored.caught += 1;
+                    }
+                }
+                Expression::Member {
+                    property: crate::ir::PropertyKey::Ident(field),
+                    ..
+                } => {
+                    stored.fields.insert(field.clone());
+                }
+                _ => {}
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Stores<'a> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    value,
+                }
+                | Statement::Let { name: v, value, .. } => self.store(v, value),
+                Statement::TryCatch {
+                    catch_param: Some(e),
+                    ..
+                } => self.caught.push(e),
+                _ => {}
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Assignment { target, value } = e {
+                if let AssignTarget::Binding(Binding::Variable(v)) = &**target {
+                    self.store(v, value);
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let parts: Vec<_> = all_ir
+        .par_iter()
+        .map(|(_, stmts)| {
+            let mut stores = Stores::default();
+            for s in stmts {
+                stores.visit_statement(s);
+            }
+            stores.out
+        })
+        .collect();
+    let mut out: BTreeMap<crate::ir::SlotRef, Stored> = BTreeMap::new();
+    for (slot, s) in parts.into_iter().flatten() {
+        let to = out.entry(slot).or_default();
+        to.fields.extend(s.fields);
+        to.this += s.this;
+        to.caught += s.caught;
+        to.all += s.all;
+    }
+    out
 }
 
 // For each slot, the names its owner's body references it by, by stamp.
@@ -1423,13 +1531,14 @@ mod tests {
     // `const channelId = arg0; () => channelId.channelId`: the field's word is
     // not the parameter's. An import read the same way keeps it.
     #[test]
-    fn a_captured_param_is_not_named_after_its_field() {
-        let name_of = |stored: &str| {
+    fn a_captured_value_is_not_named_after_its_field() {
+        let name_of = |value: Expression, module: bool| {
             let mut ctx = ClosureContext::new();
+            ctx.add_child(0, 1);
             ctx.add_child(1, 2);
-            let mut info = ClosureInfo::new();
-            info.store_slot(0, ClosureSlotValue::Variable(stored.into()));
-            ctx.add_closure_info(1, info);
+            if module {
+                ctx.module_factories.insert(1);
+            }
             let slot = |name: &str| {
                 Binding::Variable(crate::ir::Var::with_slot(
                     name,
@@ -1438,7 +1547,7 @@ mod tests {
             };
             let store = Statement::Assign {
                 target: AssignTarget::Binding(slot("closure_0")),
-                value: var(stored),
+                value,
             };
             let read = Statement::Return(Some(Expression::Member {
                 object: Box::new(Expression::Value(Value::Binding(slot("closure_1_0")))),
@@ -1455,8 +1564,19 @@ mod tests {
                 s => panic!("{s:?}"),
             }
         };
-        assert_eq!(name_of("arg0"), "obj");
-        assert_eq!(name_of("tmp"), "channelId");
+        assert_eq!(
+            name_of(Expression::Value(Value::Parameter(0)), false),
+            "obj"
+        );
+        assert_eq!(name_of(var("tmp"), false), "obj");
+        assert_eq!(name_of(Expression::Value(Value::This), false), "_self");
+        let walk = Expression::Member {
+            object: Box::new(var("tmp")),
+            property: PropertyKey::Ident("channelId".into()),
+            optional: false,
+        };
+        assert_eq!(name_of(walk, false), "channelId");
+        assert_eq!(name_of(var("tmp"), true), "channelId");
     }
 
     #[test]
