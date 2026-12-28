@@ -106,8 +106,10 @@ What it cannot see:
 A name can be declared and still throw: `const get = ArrayBuffer.prototype…` above `export const
 ArrayBuffer`. `scripts/measure/tdz.mjs <out.js> [<rows.tsv>]` counts uses of a `let`, `const` or
 `class` above its declaration in the same function, and a column of `output_baseline.tsv`
-is its ceiling. A use in a nested function is not counted: it may run later. The rows of the last
-gate run are in `target/ratchets/<label>.early.tsv`.
+is its ceiling. A use in a nested function is not counted there, as it may run later;
+`scripts/measure/early_calls.mjs`, in the same column, counts those a call above the declaration
+reaches (by name, where it stands, or through `map`, `reduce` and the like). The rows of the last
+gate run are in `target/ratchets/<label>.early.tsv` and `<label>.early_calls.tsv`.
 
 ## Never set, and out of order
 
