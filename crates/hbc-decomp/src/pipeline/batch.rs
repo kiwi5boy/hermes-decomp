@@ -286,6 +286,25 @@ fn render_bundle(
         HashSet::new()
     };
 
+    // A `finally` is compiled once for each way out, with its own copy of each
+    // function it makes, numbered beside the others; it is printed once, with
+    // one of them. A function nothing creates whose bytecode is its
+    // neighbour's, which something does, is such a copy.
+    let body_of = |id: u32| {
+        let h = file.function_headers.get(id as usize)?;
+        let start = h.offset().checked_sub(file.instruction_offset)? as usize;
+        file.instructions
+            .get(start..start.checked_add(h.bytecode_size_in_bytes() as usize)?)
+    };
+    let is_spare_copy = |id: u32| {
+        let Some(body) = body_of(id) else {
+            return false;
+        };
+        let same = |n: &u32| body_of(*n) == Some(body);
+        let kept = |n: u32| child_functions.contains(&n);
+        (0..id).rev().take_while(same).any(kept) || (id + 1..).take_while(same).any(kept)
+    };
+
     for i in 0..file.header.function_count {
         if pipeline.all_ir.contains_key(&i) && !child_functions.contains(&i) {
             let root_id = get_root(i);
@@ -294,6 +313,8 @@ fn render_bundle(
                     .entry(module.module_id)
                     .or_default()
                     .push(i);
+            } else if is_spare_copy(i) {
+                log::debug!("F{i}: not printed, a copy of the function beside it");
             } else {
                 orphans.push(i);
             }
