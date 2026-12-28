@@ -8,9 +8,7 @@ Last updated 2026-12-27.
 
 ## In flight
 
-| Branch | What | Left before merge |
-|---|---|---|
-| `wip/repeated-names` | A global read where the module declares its name (`requestAnimationFrame`, `self`), closures made in a loop, the last `for-in` loops | gate run on `44e21b7`: clean but for Expensify's out-of-order count, 133 against 131. Both are false: a `const` now lets hermesc fold a test in module 1065, and the joined code matches another stretch. Raising the limit waits for the user |
+Nothing.
 
 ## Order of work
 
@@ -25,22 +23,23 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last clean full gate:** `wip/early-closure-reads` (`977aec2`), with `--bundles`: clean, no row moved.
+- **Last full gate:** `wip/repeated-names` (`44e21b7`), with `--bundles`: no new row; its one failure, Expensify's
+  out-of-order count, was two false rows in module 1065, and the limit was raised with the user's agreement.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 1 | 11 (31) | 0 | 85 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 2 (11) | 0 | 85 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
-| CoachRX 2.1.230 | 0 | 0 | 1 | 15 (36) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 1 | 22 (60) | 4 | 131 |
-| Discord 350.8 | 0 | 6 | 4 | 30 (201) | 3 | 220 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 133 |
+| Discord 350.8 | 0 | 6 | 0 | 26 (197) | 3 | 220 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-87 in all.
+59 in all.
 
 ## Open items
 
@@ -151,6 +150,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **Closures made in a loop** (`wip/repeated-names`): each round has its own variable again (Redux's `bindActionCreators`).
+- **The last `for-in` loops** (`wip/repeated-names`): over a global, and in generators; `__forInKeys` is 0 on all five apps.
+- **Globals a module declares again** (`wip/repeated-names`) print as `globalThis.X`. 87 → 59 rows.
 - **Helpers called above their definition** (`wip/early-closure-reads`): Discord 17334, 7 names. `early_calls.mjs` is in the gate.
 - **Patterns declared in place** (`wip/patterns-in-place`): `const { a, b } = x`, 17,000 fewer lines on CoachRX 233.
 - **Small fixes, second batch** (`wip/small-undeclared-2`): inlined calls inside copies put back, and six more. 112 → 87 rows.
