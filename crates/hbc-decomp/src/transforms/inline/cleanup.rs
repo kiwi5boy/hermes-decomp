@@ -216,6 +216,21 @@ fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
                     self.0.insert(name.name.clone());
                 }
             }
+            // A loop's own variable and a `catch`'s are written by the statement:
+            // `for (const key in o) { <slot key> = key; … }`, where an inlined
+            // helper's closures capture the key (Discord's mute timers).
+            match s {
+                Statement::ForIn { variable, .. } | Statement::ForOf { variable, .. } => {
+                    self.0.insert(variable.clone());
+                }
+                Statement::TryCatch {
+                    catch_param: Some(name),
+                    ..
+                } => {
+                    self.0.insert(name.clone());
+                }
+                _ => {}
+            }
             self.walk_statement(s);
         }
         fn visit_assign_target(&mut self, t: &'a AssignTarget) {
