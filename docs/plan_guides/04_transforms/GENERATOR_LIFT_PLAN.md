@@ -29,12 +29,9 @@ Wrong, and nothing in the output says so:
 
 | Snippet | Versions | What prints |
 |---|---|---|
-| `async function f(x = 2) { const g = () => x; return g(); }` | v98, v99 | `g` reads a variable nothing sets. 0 in CoachRX 233, Expensify, Discord (`never.mjs` rows in an async function) |
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-| `try { try { yield 1; } finally { yield 2; } } finally { … }` | v96 | catches; `.return()` skips both |
-| `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v96 | a catch; `.return()` skips it. v98/v99 stay raw |
-| `try { yield* [1, 2]; } finally { … }` | all | a catch; `.return()` skips it. With a generator as the inner one it is right |
-| `[o.x, o.y] = yield 1` | v98, v99 | wrong values |
+| `try { yield* inner; } finally { … }` | v98, v99 | a catch; `.return()` skips it, whatever `inner` is |
+| `const [a = yield 1, b] = src` | all | right, but a `.return()` at that `yield` does not close the iterator |
 | `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
 
 Wrong, and visible:
@@ -42,11 +39,21 @@ Wrong, and visible:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `(await a) \|\| (await b)`, `(yield 1) && (yield 2)` | v98, v99 | raw: "a block reads the resume value of two entries" |
+| `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v98, v99 | raw: "a `.return` side runs something else" |
 | `const [a, b = 5] = yield 1; const { c, d: { e } = {} } = yield 2;` | v98, v99 | raw: "not one catch chain" |
 | `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
 
-The bad-variable lists and the raw count (0) bound the visible ones. The v96 and `yield*` ones are not
-counted in the apps.
+The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
+ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async
+functions, where nothing calls `.return()` (2026-12-27).
+
+Fixed since, on `wip/generator-finally`: v96 `finally`s that hold a `yield`, are left by `continue` or
+`return`, or are around a `yield*` (`env/finally_leaves`); a captured parameter's default
+(`env/async_default_captured`; it was in Expensify, in Sentry's HTTP module, outside any async function);
+a pattern's later elements printed as `{ value, done }` (`env/pattern_suspends`; Discord 5736).
+
+On v98 and v99 the `finally` around a `yield*` needs the two ways out of its `return` arm
+(`return_exits` in `yield_star.rs`) handed to the machine reader; v96 does so (`Lifted::sides`).
 
 ## Harder to read, still right
 

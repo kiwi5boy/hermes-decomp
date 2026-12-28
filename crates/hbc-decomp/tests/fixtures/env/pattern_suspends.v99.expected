@@ -1,4 +1,5 @@
 [{"value":1,"done":false},{"value":["s1",2],"done":true},{"done":true},{"done":true}]
 [{"value":1,"done":false},{"value":2,"done":true},{"done":true},{"done":true}]
 [{"value":2,"done":false},{"value":[3,"s1"],"done":true},{"done":true},{"done":true}]
+{"value":{"x":7,"y":8},"done":true}
 4 5 1

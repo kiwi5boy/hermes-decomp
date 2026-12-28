@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/generator-finally` | `finally`s around a `yield` the lifter left as a catch that rethrows; then a lost default parameter, and a dropped `yield` in an array pattern |
+| `wip/generator-finally` | v96 `finally`s around a `yield` that `.return()` skipped; a captured parameter's lost default; array patterns that suspend. In its gate |
 
 ## Order of work
 
@@ -54,11 +54,11 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | A generator that never yields prints through `HermesBuiltin.createGenerator`, which exists nowhere | GENERATOR_LIFT_PLAN.md | open, minor | Expensify 1 (`_loop2`), `fb40c22`; Discord not looked at |
-| A `yield` inside an array pattern (`const [a = yield 1, b] = src`): v96 drops it without a sign, v98/v99 do not close the iterator on `.return()` | GENERATOR_LIFT_PLAN.md | open | seen in a snippet, `4e1e76a`; not counted in the apps |
+| A generator stopped by `.return()` at a `yield` inside an array pattern (`const [a = yield 1, b] = src`) does not close the iterator | GENERATOR_LIFT_PLAN.md | open, minor | 0 in the five apps, `8a6b352` |
 | v98, v99: a native `async function*` prints as an async arrow, its `yield` as `await` | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps (no `_wrapAsyncGenerator` of `HermesAsyncIteratorsInternal`) |
 | v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
 | v98, v99: an array pattern in a generator, or one with a hole or a rest, prints step by step (right, but long) | GENERATOR_LIFT_PLAN.md | open, readability | steps written out: CoachRX 233 185, Expensify 61, Discord 44 (all causes) |
-| Ten more generator and async forms print wrong or raw, by snippet: `finally` with a `return`, nested or around `yield*`; a default parameter an inner function reads; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | lost default: 0 in the v98/v99 apps; raw: 0; the `finally` ones not counted |
+| Seven more generator and async forms print wrong or raw, by snippet: `finally { return }`; on v98/v99 a `finally` around `yield*`; defaults run late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults not counted |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
