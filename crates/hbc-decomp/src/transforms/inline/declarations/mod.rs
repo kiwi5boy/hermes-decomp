@@ -743,10 +743,17 @@ fn insert_decls_in_block(
             }
             Statement::While { body, .. }
             | Statement::DoWhile { body, .. }
-            | Statement::For { body, .. }
-            | Statement::ForIn { body, .. }
-            | Statement::ForOf { body, .. } => {
+            | Statement::For { body, .. } => {
                 nested_block(body, write_count, let_declared, params, free_closures, skip);
+            }
+            // The head binds its variable for the body: a second `let` there
+            // hides the item (`for (let x of xs) { let x; if (x == null) …`).
+            Statement::ForIn { variable, body, .. } | Statement::ForOf { variable, body, .. } => {
+                let bound_here = skip.declared.insert(variable.clone());
+                nested_block(body, write_count, let_declared, params, free_closures, skip);
+                if bound_here {
+                    skip.declared.remove(variable.as_str());
+                }
             }
             Statement::Block(inner) => {
                 nested_block(
@@ -760,9 +767,9 @@ fn insert_decls_in_block(
             }
             Statement::TryCatch {
                 try_body,
+                catch_param,
                 catch_body,
                 finally_body,
-                ..
             } => {
                 nested_block(
                     try_body,
@@ -772,6 +779,11 @@ fn insert_decls_in_block(
                     free_closures,
                     skip,
                 );
+                // As for a loop's variable; `let e` beside `catch (e)` does
+                // not even parse.
+                let caught = catch_param
+                    .as_ref()
+                    .filter(|p| skip.declared.insert((*p).clone()));
                 nested_block(
                     catch_body,
                     write_count,
@@ -780,6 +792,9 @@ fn insert_decls_in_block(
                     free_closures,
                     skip,
                 );
+                if let Some(p) = caught {
+                    skip.declared.remove(p.as_str());
+                }
                 nested_block(
                     finally_body,
                     write_count,
