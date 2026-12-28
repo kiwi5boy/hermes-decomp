@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/called-parents` | A constructor that takes a plain call prints as a function |
+| none | |
 
 ## Order of work
 
@@ -25,18 +25,18 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/param-pattern-defaults` (`4806a6e`), with `--bundles`, 2026-12-28: all passed but two Discord
-  limits, read and then raised: out of order 221 to 224 (the check pairs a hook's memoized and plain copies, modules 1897, 6305
-  and 16476; the printed order is the app's) and the lost text `9061 'type'` (an unused read, under Wrong output).
+- **Last full gate:** `wip/called-parents` (`5395358`), with `--bundles`, 2026-12-28: all passed but two out-of-order limits,
+  read and then raised: Equinox 84 to 86 and CoachRX 230 26 to 27. The code was not comparable while it printed as classes:
+  lodash's `runInContext` (1808, 5004, 2137; two unnamed stores paired) and module 939 (later `require`s are imports).
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 84 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 26 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
 | Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 |
 
