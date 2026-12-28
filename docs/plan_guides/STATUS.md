@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/generator-patterns` | `yield*` in a `finally` (v98, v99) and array patterns; at its gate |
+| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally` |
 
 ## Order of work
 
@@ -25,7 +25,8 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/generator-finally` (`f72515e`), with `--bundles`: clean, no new row.
+- **Last full gate:** `wip/generator-patterns` (`ffb2ec5`), with `--bundles`: clean, no new row; Discord's lost
+  blocks 3 to 1.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
