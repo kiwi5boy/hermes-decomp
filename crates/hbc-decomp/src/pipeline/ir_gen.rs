@@ -1819,6 +1819,7 @@ fn plan_env_levels(
                         Err(Some(_)) => {
                             log::trace!(target: "unknown_env", "F{f} @{off}: creation scopes disagree, level {n}");
                             levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
+                            ctx.unplaced_closures.insert(*f, false);
                             count("unresolved closure: unknown, creation scopes disagree");
                         }
                         Err(None) => {
@@ -1848,6 +1849,8 @@ fn plan_env_levels(
                         | crate::ir::env_values::Env::OfClosure(_)
                 ) {
                     levels.insert(*off, crate::ir::UNKNOWN_ENV_LEVEL);
+                    let closure = matches!(through, crate::ir::env_values::Env::OfClosure(_));
+                    *ctx.unplaced_closures.entry(*f).or_insert(true) &= closure;
                     log::trace!(target: "unknown_env", "F{f} @{off}: {}, {through}: {}", through.kind(), graph.explain(*f, through));
                     count(&format!("access: unknown, {}", through.kind()));
                 }

@@ -31,6 +31,9 @@ pub struct UninlineInput<'a> {
     // Caller -> the scopes (owner ids) it reads through a closure's
     // environment, off its own chain.
     pub off_chain: &'a BTreeMap<u32, BTreeSet<u32>>,
+    // Callers whose `closure_unknown_N` are slots of an inlined closure's scope
+    // that differs per creator of the closure or of the caller.
+    pub unplaced: &'a BTreeSet<u32>,
     // Function -> the scope (owner id) it was created on and that scope's
     // ancestors, nearest first; empty where unknown.
     pub scope_chain: &'a dyn Fn(u32) -> Vec<u32>,
@@ -88,16 +91,110 @@ struct Site {
 // with the end of its body.
 const MOST_MORE: usize = 32;
 
+// Stands for the scope the callee was created on, whichever that is, until the
+// callee of a copy is known. No scope has this id.
+const CALLEE_SCOPE: u32 = u32::MAX;
+
+// Gives each `closure_unknown_N` the callee's scope, or takes it back.
+fn stamp_unplaced(body: &mut [Statement], on: bool) {
+    struct S(bool);
+    impl S {
+        fn var(&self, v: &mut Var) {
+            let Some(p) = crate::ir::placeholder::parse(&v.name)
+                .filter(|p| p.level == crate::ir::UNKNOWN_ENV_LEVEL)
+            else {
+                return;
+            };
+            v.slot = self.0.then_some(SlotRef {
+                owner: CALLEE_SCOPE,
+                slot: p.slot,
+            });
+        }
+    }
+    impl MutVisitor for S {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut stamp = S(on);
+    for s in body {
+        stamp.visit_statement(s);
+    }
+}
+
+// Says the callee's scope in a copy that stands for it.
+struct OnScope(u32);
+
+impl OnScope {
+    fn var(&self, v: &mut Var) {
+        if let Some(s) = v.slot.as_mut().filter(|s| s.owner == CALLEE_SCOPE) {
+            s.owner = self.0;
+        }
+    }
+}
+
+impl MutVisitor for OnScope {
+    fn visit_statement(&mut self, s: &mut Statement) {
+        if let Statement::Let { name, .. } = s {
+            self.var(name);
+        }
+        self.walk_statement(s);
+    }
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            self.var(v);
+        }
+        self.walk_expression(e);
+    }
+    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            self.var(v);
+        }
+        self.walk_assign_target(t);
+    }
+}
+
 pub fn uninline_closure_calls(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     input: &UninlineInput<'_>,
 ) -> UninlineStats {
+    let mut off_chain = input.off_chain.clone();
+    for f in input.unplaced {
+        if let Some(body) = all_ir.get_mut(f) {
+            stamp_unplaced(body, true);
+            off_chain.entry(*f).or_default().insert(CALLEE_SCOPE);
+        }
+    }
+    let input = &UninlineInput {
+        off_chain: &off_chain,
+        ..*input
+    };
     // First the copies that hold copies: put back from the inside, the inner
     // calls would leave the outer copy unlike its callee's body.
     let outer = uninline_pass(all_ir, input, true);
     let mut stats = uninline_pass(all_ir, input, false);
     stats.sites += outer.sites;
     stats.rewritten += outer.rewritten;
+    for f in input.unplaced {
+        if let Some(body) = all_ir.get_mut(f) {
+            stamp_unplaced(body, false);
+        }
+    }
     stats
 }
 
@@ -578,6 +675,17 @@ impl Walk<'_> {
             log::trace!(target: "uninline", "F{}: `{}` slot {slot:?} holds {:?}, scopes {owners:?}", self.caller, v.name, self.stored.get(&slot));
             return census(self, "site: not one function in the slot");
         };
+        let mut region = list[i + 1..=copied - tail.len()].to_vec();
+        if owners.remove(&CALLEE_SCOPE) {
+            let Some(&on) = (self.scope_chain)(callee).first() else {
+                return census(self, "site: the callee's scope is not known");
+            };
+            let mut on_scope = OnScope(on);
+            for s in region.iter_mut().chain(&mut tail).chain(&mut more) {
+                on_scope.visit_statement(s);
+            }
+            owners.insert(on);
+        }
         Some((
             start,
             end,
@@ -588,7 +696,7 @@ impl Walk<'_> {
                 callee,
                 scopes: owners,
                 guard: list[i].clone(),
-                region: list[i + 1..=copied - tail.len()].to_vec(),
+                region,
                 forward: forwarded_slots(&list[..start], self.owners),
                 construct,
                 tail,
@@ -848,6 +956,7 @@ fn canonical_with(site: &Site, whole: &[Statement], taken: usize) -> Result<Form
         .cloned()
         .collect();
     drop_unread_copies(&mut region, whole);
+    fold_plain_literals(&mut region, whole);
     read_forwarded_slots(&mut region, &site.forward);
     // A constructor's `return obj` is the `new`'s value.
     let returns_object = site.construct.as_ref().is_some_and(|(obj, _)| {
@@ -1241,6 +1350,7 @@ fn callee_form(body: &[Statement]) -> Option<serde_json::Value> {
     let mut body = body.to_vec();
     let whole = body.clone();
     drop_unread_copies(&mut body, &whole);
+    fold_plain_literals(&mut body, &whole);
     read_this_alias_as_this(&mut body);
     if unmovable_callee(&body) {
         return None;
@@ -1387,6 +1497,73 @@ fn read_this_alias_as_this(body: &mut Vec<Statement>) {
     }
     body.remove(i);
     read_object_as_this(body, &name);
+}
+
+// `t = { a: x }; f(y, t)`, the literal read once and right after, is `f(y, { a: x })`:
+// the callee and its copy differ in which has the local. Only values nothing the next
+// statement runs could change: constants, parameters and locals.
+fn fold_plain_literals(body: &mut Vec<Statement>, whole: &[Statement]) {
+    fn plain(e: &Expression) -> bool {
+        match e {
+            Expression::Value(Value::Constant(_) | Value::Parameter(_)) => true,
+            Expression::Value(Value::Binding(Binding::Variable(v))) => v.slot.is_none(),
+            _ => false,
+        }
+    }
+    struct Put<'a>(&'a str, Option<Expression>);
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if is_var(e, self.0) {
+                if let Some(value) = self.1.take() {
+                    *e = value;
+                }
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let total = reads(whole);
+    let mut i = 0;
+    while i + 1 < body.len() {
+        let (name, value) = match &body[i] {
+            Statement::Let { name, value, .. }
+            | Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value,
+            } => (name, value),
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        let literal = match value {
+            Expression::Object { properties } => properties
+                .iter()
+                .all(|p| plain(&p.value) && !matches!(p.key, crate::ir::PropertyKey::Computed(_))),
+            _ => false,
+        };
+        let next = std::slice::from_ref(&body[i + 1]);
+        if !literal
+            || name.slot.is_some()
+            || total.get(&name.name).copied() != Some(1)
+            || reads(next).get(&name.name).copied() != Some(1)
+            || !matches!(
+                next[0],
+                Statement::Return(_)
+                    | Statement::Expr(_)
+                    | Statement::Let { .. }
+                    | Statement::Assign { .. }
+            )
+        {
+            i += 1;
+            continue;
+        }
+        let (name, value) = (name.name.clone(), value.clone());
+        let mut put = Put(&name, Some(value));
+        put.visit_statement(&mut body[i + 1]);
+        body.remove(i);
+        i = i.saturating_sub(1);
+    }
 }
 
 // `t = e; return t` with `t` read nowhere else is `return e`: the copy keeps
@@ -2015,6 +2192,7 @@ mod tests {
             &mut all_ir,
             &UninlineInput {
                 off_chain: &BTreeMap::from([(1, BTreeSet::from([SCOPE]))]),
+                unplaced: &BTreeSet::new(),
                 scope_chain: &|_| vec![SCOPE, 5],
                 arity: &|_| Some(0),
                 deleted: &|_| false,
