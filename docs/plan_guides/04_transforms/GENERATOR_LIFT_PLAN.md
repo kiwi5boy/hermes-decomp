@@ -12,14 +12,6 @@ No machine is left raw by the ratchet's count on any of the five apps.
 
 ## Wrong output
 
-- **v96: `.return()` skips the `finally` around a `for...of`.**
-  `function* g() { try { for (var x of [1, 2, 3]) yield x; } finally { print("fin"); } }` never
-  prints `fin` when it is stopped early. Checked 2026-12-27 on `fb40c22`. A plain `try`/`finally`
-  is right since L3; here the return side also closes the iterator (L5).
-- **v98, v99: the same function stays a raw machine,** which tests the iterator for `undefined`. An
-  array's iterator never becomes that in JavaScript, so the loop does not run right. Pinned as it is in
-  `tests/fixtures/machinery/raw_machines.js` (L5). The close can be taken as the loop's own only once
-  a lifted machine's loop prints as a `for...of`.
 - **A generator that never yields** prints as `HermesBuiltin.createGenerator(function _loop2 …)`, which
   exists nowhere, so calling it throws. One place in the four apps other than Discord: Expensify's
   `_loop2`, at `fb40c22`.

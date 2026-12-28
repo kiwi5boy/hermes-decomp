@@ -8,7 +8,9 @@ Last updated 2026-12-27.
 
 ## In flight
 
-Nothing.
+| Branch | What |
+|---|---|
+| `wip/v96-forof-finally` | a generator stopped inside a `for...of` closes the iterator and runs the `finally`, v96 to v99 |
 
 ## Order of work
 
@@ -52,8 +54,6 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| v96: a generator's `.return()` skips the `finally` around a `for...of` | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) | open | seen in a snippet, `fb40c22`; not counted in the apps |
-| v98, v99: the same function stays raw, and its loop tests the iterator for `undefined` | GENERATOR_LIFT_PLAN.md | open | 0 raw in the five apps; pinned in `machinery/raw_machines.js` |
 | A generator that never yields prints through `HermesBuiltin.createGenerator`, which exists nowhere | GENERATOR_LIFT_PLAN.md | open, minor | Expensify 1 (`_loop2`), `fb40c22`; Discord not looked at |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
