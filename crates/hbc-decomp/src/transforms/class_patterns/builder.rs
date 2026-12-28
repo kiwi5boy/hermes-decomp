@@ -12,4 +12,6 @@ pub struct ClassBuilder {
     // The variable the constructor was assigned to (`Foo = function Foo() {}`,
     // `let Foo = …`), identity included; none for a register target.
     pub var: Option<crate::ir::Var>,
+    // Its `prototype` is given another object, which a class's cannot be.
+    pub replaced: bool,
 }

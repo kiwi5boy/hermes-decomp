@@ -17,6 +17,8 @@ const MAX_CALL_ARGS: usize = 1 << 16;
 // (dst, callee, argCount), the argument *registers* are implied by this layout,
 // not by `dst`.
 const THIS_ARG_FROM_TOP: u32 = 7;
+// From HBC 97 on, below the `new.target` slot.
+pub(super) const THIS_FROM_TOP_97: u32 = THIS_ARG_FROM_TOP + 1;
 
 // Resolve the argument registers (including the leading `this`) for an
 // implicit-argument call/construct, with an explicit `this`-from-top offset.

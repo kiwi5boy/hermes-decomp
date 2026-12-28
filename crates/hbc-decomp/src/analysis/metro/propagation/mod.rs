@@ -341,7 +341,7 @@ pub fn propagate_module_names(
         // A module named after the class this function declares (a native
         // `FeedbackManager` imported by the JS `FeedbackManager`) must not
         // give the import binding the class's name.
-        let class_names = declared_class_names(stmts);
+        let class_names = declared_names(stmts);
         // Two modules can have one name (Metro's image assets are all
         // `AssetRegistry`): the first a function loads keeps it, the others are
         // numbered, or their variables would become one.
@@ -638,15 +638,27 @@ fn update_written_slot(
     }
 }
 
-// The names of the classes these statements declare, nested blocks included
+// The names of the classes and functions these statements declare, nested blocks included
 // (nested function bodies are other functions).
-fn declared_class_names(stmts: &[Statement]) -> std::collections::HashSet<String> {
+fn declared_names(stmts: &[Statement]) -> std::collections::HashSet<String> {
     use crate::ir::Visitor;
     struct C(std::collections::HashSet<String>);
     impl<'a> Visitor<'a> for C {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Class { name, .. } = s {
-                self.0.insert(name.name.clone());
+            match s {
+                Statement::Class { name, .. }
+                | Statement::Let {
+                    name,
+                    value: Expression::Function { .. },
+                    ..
+                }
+                | Statement::Assign {
+                    target: crate::ir::AssignTarget::Binding(Binding::Variable(name)),
+                    value: Expression::Function { .. },
+                } => {
+                    self.0.insert(name.name.clone());
+                }
+                _ => {}
             }
             self.walk_statement(s);
         }

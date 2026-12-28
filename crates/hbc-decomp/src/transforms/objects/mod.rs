@@ -280,13 +280,6 @@ fn move_below_definitions(statements: &mut [Statement], read_early: &HashSet<u32
 fn is_new_object(stmt: &Statement) -> Option<(u32, usize)> {
     if let Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(r)),
-        value: Expression::New { .. },
-    } = stmt
-    {
-        return Some((*r, 0));
-    }
-    if let Statement::Assign {
-        target: AssignTarget::Binding(Binding::Register(r)),
         value: Expression::Object { properties },
     } = stmt
     {

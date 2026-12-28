@@ -112,6 +112,14 @@ fn scan_first_use(stmts: &[Statement], first_seen: &mut BTreeMap<String, bool>) 
                     scan_first_use(d, first_seen);
                 }
             }
+            Statement::Class {
+                super_class: Some(parent),
+                ..
+            } => {
+                for r in expr_var_reads(parent) {
+                    first_seen.entry(r).or_insert(true);
+                }
+            }
             _ => {}
         }
     }
@@ -306,6 +314,11 @@ fn stmt_var_refs(stmt: &Statement) -> Vec<String> {
             condition: Some(condition),
             ..
         } => collect_expr_vars(condition, &mut names),
+        // `class X extends Y`
+        Statement::Class {
+            super_class: Some(parent),
+            ..
+        } => collect_expr_vars(parent, &mut names),
         _ => {}
     }
     names

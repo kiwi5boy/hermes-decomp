@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/class-prototype` | A constructor whose `prototype` is replaced is a function; Babel's classes rebuilt with `extends` and `super` |
+| `wip/captured-params` | A captured parameter named after a member read off it (`channelId.channelId`) |
 
 ## Order of work
 
@@ -18,29 +18,29 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. **Classes whose `prototype` is replaced** (Wrong output, first row). A4b, A4c and A4e stay on hold.
+2. **Captured parameters named after a member read off them** (Closure model). A4b, A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.
 
 ## Gate state
 
-- **Last full gate:** `wip/native-async-gen` (`ab5355b`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/class-prototype` (`03dc87f`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 84 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 135 |
-| Discord 350.8 | 0 | 1 | 0 | 10 (42) | 2 | 221 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 26 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
+| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-22 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+21 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -53,7 +53,7 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A constructor whose `prototype` is replaced (`Sub.prototype = Object.create(Base.prototype)`) prints as a `class`, whose `prototype` is read-only: the methods it takes over are lost, or the line throws; `Base.call(this)` on a class throws too. Babel's `_inherits(X, Y)` replaces it for every subclass | none yet | in progress | such lines, by text: Equinox 69, CoachRX 230 66, CoachRX 233 96, Expensify 117, Discord 160; React's `PureComponent`, lodash. Fails on v96, v98 and v99 in a snippet |
+| Babel classes the rebuild does not match stay functions: the older `_possibleConstructorReturn` (13 to 15 in Equinox and in CoachRX 230). Right, but long; some rebuilt ones keep an unused `const self = this;` | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 628, CoachRX 230 575, Expensify 566 |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
@@ -152,6 +152,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Classes whose `prototype` is replaced** (`wip/class-prototype`, fixtures `proto_replaced`, `known_new`, `babel_sub`,
+  `ts_extends`): such a constructor is a function; Babel's subclasses print as `class X extends Y` with `super(…)`; a
+  constructor hermesc inlined the `new` of is a `new` again; a class called without `new` is a function. The recompile
+  check ignores a lost `key` or `constructor` in a module that prints a class.
 - **Babel's parameter defaults** (`wip/babel-defaults`, `537b10f`, fixture `babel_defaults`) print in the parameter list:
   `arguments[N] === undefined` tests fell on Equinox from 971 to 67, CoachRX 230 717 to 85, Expensify 25 to 2.
 - **Native async generators and `for await`** (`wip/native-async-gen`, fixtures `native_async_gen`, `native_for_await`):

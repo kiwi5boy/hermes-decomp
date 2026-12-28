@@ -777,7 +777,7 @@ fn escape_template_quasi(s: &str) -> String {
 // `(a && b).c`, `(a ? f : g)(x)`, `(await f(x))()`, `(function () {})()`.
 // Without them `await f(x)()` awaits the call's result instead of calling what
 // was awaited.
-fn needs_parens_as_lhs(expr: &crate::ir::Expression) -> bool {
+pub(super) fn needs_parens_as_lhs(expr: &crate::ir::Expression) -> bool {
     matches!(
         expr,
         crate::ir::Expression::Binary { .. }

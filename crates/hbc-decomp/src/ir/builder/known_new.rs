@@ -1,0 +1,181 @@
+//! `new C(a)` where hermesc knows `C` (HBC >= 98).
+//!
+//! `simplifyCreateThisInst` makes the object itself, `NewObjectWithParent o,
+//! C.prototype`, and a `C` that does not read `new.target` is then called as any
+//! function is, `Call dst, C, o, a` (InstSimplify, "It turns constructor calls into
+//! the same form as ordinary calls"). Where `C` returns no object the
+//! `SelectObject` is gone too, and `o` is the instance. Read one by one they were
+//! `o = Object.create(C.prototype); C(a);`: the call lost the object it fills.
+
+use crate::ir::{AssignTarget, Binding, Expression, Statement};
+use crate::opcode::OperandType;
+use crate::{BytecodeFile, BytecodeFormat, Instruction};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+#[derive(Default)]
+pub(super) struct KnownNews {
+    // What makes the object, and reads its prototype: the call's result replaces it.
+    pub made: HashSet<u32>,
+    // The call, with the register of the object where nothing picks the result.
+    pub calls: HashMap<u32, Option<u32>>,
+}
+
+pub(super) fn find<B>(
+    insts: &[Instruction],
+    format: &BytecodeFormat,
+    file: &BytecodeFile,
+    block_starts: &BTreeMap<u32, B>,
+    frame_size: u32,
+) -> KnownNews {
+    let name = |inst: &Instruction| {
+        format
+            .definitions
+            .get(inst.opcode as usize)
+            .map_or("", |d| d.name.as_str())
+    };
+    let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
+    let mut out = KnownNews::default();
+    // Each register's `C.prototype` read in this block, and the registers that hold C.
+    let mut protos: HashMap<u32, (u32, HashSet<u32>)> = HashMap::new();
+    for (i, inst) in insts.iter().enumerate() {
+        if block_starts.contains_key(&inst.offset) {
+            protos.clear();
+        }
+        let n = name(inst);
+        let made = (n == "NewObjectWithParent")
+            .then(|| Some((reg(inst, 0)?, protos.get(&reg(inst, 1)?)?.clone())))
+            .flatten();
+        if let Some((object, (read, constructor))) = made {
+            let same = reg(inst, 1) == Some(object);
+            let rest = (insts[i + 1..].iter())
+                .take_while(|later| !block_starts.contains_key(&later.offset));
+            if let Some(call) = call_on(rest, &name, object, constructor, frame_size) {
+                let picked = insts[i + 1..]
+                    .iter()
+                    .skip_while(|later| later.offset != call)
+                    .skip(1)
+                    .find_map(|later| {
+                        if name(later) == "SelectObject" && reg(later, 1) == Some(object) {
+                            return Some(true);
+                        }
+                        let gone = block_starts.contains_key(&later.offset)
+                            || super::env_values::written(name(later), later).contains(&object);
+                        gone.then_some(false)
+                    });
+                out.made.insert(inst.offset);
+                if same {
+                    out.made.insert(read);
+                }
+                let picked = picked == Some(true);
+                out.calls.insert(call, (!picked).then_some(object));
+            }
+        }
+        let from = reg(inst, 1);
+        let copy = (n == "Mov" || n == "MovLong")
+            .then(|| (reg(inst, 0), from))
+            .filter(|(to, from)| to != from);
+        let written: Vec<u32> = (super::env_values::written(n, inst).into_iter()).collect();
+        for r in &written {
+            protos.remove(r);
+            for (_, holders) in protos.values_mut() {
+                holders.remove(r);
+            }
+        }
+        if let Some((Some(to), Some(from))) = copy {
+            for (_, holders) in protos.values_mut() {
+                if holders.contains(&from) {
+                    holders.insert(to);
+                }
+            }
+        }
+        if matches!(n, "GetById" | "GetByIdLong" | "GetByIdShort") {
+            let key = reg(inst, 3).and_then(|k| file.string_at(k));
+            if let (Some(to), Some(from), Some("prototype")) =
+                (reg(inst, 0), from, key.map(|k| k.value.as_str()))
+            {
+                if to != from {
+                    protos.insert(to, (inst.offset, HashSet::from([from])));
+                }
+            }
+        }
+    }
+    out
+}
+
+// The call of the constructor on the object, before anything else reads it.
+fn call_on<'a>(
+    rest: impl Iterator<Item = &'a Instruction>,
+    name: &impl Fn(&Instruction) -> &'a str,
+    object: u32,
+    mut constructor: HashSet<u32>,
+    frame_size: u32,
+) -> Option<u32> {
+    let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
+    let mut holders = HashSet::from([object]);
+    constructor.remove(&object);
+    for inst in rest {
+        let n = name(inst);
+        let written = super::env_values::written(n, inst);
+        if n == "Mov" || n == "MovLong" {
+            let (to, from) = (reg(inst, 0)?, reg(inst, 1)?);
+            for set in [&mut holders, &mut constructor] {
+                if set.contains(&from) {
+                    set.insert(to);
+                } else {
+                    set.remove(&to);
+                }
+            }
+            if !holders.contains(&object) {
+                return None;
+            }
+            continue;
+        }
+        let callee = matches!(n, "Call" | "CallLong" | "Construct" | "ConstructLong")
+            || matches!(n, "Call1" | "Call2" | "Call3" | "Call4");
+        if callee && reg(inst, 1).is_some_and(|c| constructor.contains(&c)) {
+            // `Call` and `Construct` take `this` from the frame.
+            let this = match n {
+                "Call1" | "Call2" | "Call3" | "Call4" => reg(inst, 2),
+                _ => frame_size.checked_sub(super::opcodes_call::THIS_FROM_TOP_97),
+            };
+            return this.filter(|r| holders.contains(r)).map(|_| inst.offset);
+        }
+        // Any other instruction that may read it, by its register operands.
+        let first = usize::from(!written.is_empty());
+        let reads = (inst.operands.iter().skip(first)).any(|o| {
+            matches!(o.ty, OperandType::Reg8 | OperandType::Reg32)
+                && o.value.as_u32().is_some_and(|r| holders.contains(&r))
+        });
+        if reads || callee && holders.len() > 1 {
+            return None;
+        }
+        for r in written {
+            if r == object {
+                return None;
+            }
+            holders.remove(&r);
+            constructor.remove(&r);
+        }
+    }
+    None
+}
+
+// The call, as the `new` it is.
+pub(super) fn as_new(stmt: &mut Statement, object: Option<u32>) {
+    let Statement::Assign { target, value } = stmt else {
+        return;
+    };
+    if let Expression::Call { callee, arguments } = value {
+        let mut arguments = std::mem::take(arguments);
+        if !arguments.is_empty() {
+            arguments.remove(0);
+        }
+        *value = Expression::New {
+            callee: callee.clone(),
+            arguments,
+        };
+    }
+    if let Some(object) = object {
+        *target = AssignTarget::Binding(Binding::Register(object));
+    }
+}

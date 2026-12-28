@@ -376,7 +376,12 @@ impl Codegen {
                 let statics = self.class_statics.take().unwrap_or_default();
                 let mut out = format!("{indent}class {name}");
                 if let Some(sc) = super_class {
-                    out.push_str(&format!(" extends {}", self.generate_expr(sc)));
+                    let parent = self.generate_expr(sc);
+                    if super::expr_gen::needs_parens_as_lhs(sc) {
+                        out.push_str(&format!(" extends ({parent})"));
+                    } else {
+                        out.push_str(&format!(" extends {parent}"));
+                    }
                 }
                 out.push_str(" {\n");
 

@@ -143,7 +143,7 @@
 //   - REQUIRES: every other naming stage (locals and parameter names final)
 //   - OUTPUT: GlobalAnalysis param names
 //
-// The transform pipeline (context/transforms_phase.rs) runs W12 through W16j.
+// The transform pipeline (context/transforms_phase.rs) runs W12 through W16k.
 //
 // STAGE W12: Strip Hermes This
 //   - Removes meaningless `this` arguments from Call expressions.
@@ -210,6 +210,11 @@
 //     its sites, or a comment saying it was removed. Lettered after the fact.
 //   - REQUIRES: W16g (final bodies), the scope graph's off-chain reads (F4)
 //   - OUTPUT: final all_ir for the transform pipeline
+//
+// STAGE W16k: Babel's ES5 Classes
+//   - A constructor `_inherits`, `_createClass` and `_classCallCheck` act on becomes
+//     `class X extends Y` with its methods and `super(...)` inside. Lettered after the fact.
+//   - REQUIRES: W16j (final bodies)
 //
 // STAGE W16h: Import Hoisting
 //   - Hoists repeated importDefault(N)/require(N) loads into one module-level binding.

@@ -851,3 +851,28 @@ fn a_class_in_a_branch_does_not_declare_the_name_after_it() {
     assert!(declaration_names(&[branch(vec![class(), store()])]).contains("e"));
     assert!(declaration_names(&[class(), branch(vec![store()])]).contains("e"));
 }
+
+// `if (a) { p = 1; } else { p = 2; } class X extends p {}`
+#[test]
+fn a_parent_class_set_in_a_branch_is_declared_above_it() {
+    let var = || Expression::Value(Value::Binding(Binding::Variable("p".into())));
+    let store = |n| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable("p".into())),
+        value: Expression::constant(Constant::Integer(n)),
+    };
+    let mut stmts = vec![
+        Statement::If {
+            condition: Expression::Value(Value::Parameter(0)),
+            then_body: vec![store(1)],
+            else_body: vec![store(2)],
+        },
+        Statement::Class {
+            name: "X".into(),
+            super_class: Some(var()),
+            constructor: None,
+            methods: vec![],
+        },
+    ];
+    insert_declarations(&mut stmts, &[]);
+    assert_eq!(stmts[0].declared_var().map(|v| v.name.as_str()), Some("p"));
+}

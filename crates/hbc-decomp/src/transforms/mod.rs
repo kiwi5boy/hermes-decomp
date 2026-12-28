@@ -37,7 +37,8 @@ pub mod worklet_source;
 
 pub use chain_access::optimize_chain_access;
 pub use class_patterns::{
-    detect_class_patterns, restore_constructor_this, restore_inlined_constructors,
+    detect_class_patterns, rebuild_babel_classes, restore_constructor_this,
+    restore_inlined_constructors,
 };
 pub use cleanup::advanced::cleanup_advanced;
 pub use cleanup::cleanup_statements;

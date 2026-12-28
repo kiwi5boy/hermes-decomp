@@ -41,21 +41,34 @@ fn constructor_reads_like_a_class(body: Option<&[Statement]>) -> bool {
     })
 }
 
-// The functions `f` of `f.prototype = C.prototype`: a second, cheaper constructor
-// for `C`'s instances. A class's own `prototype` cannot be replaced.
-fn borrowed_prototypes(stmts: &[Statement]) -> HashSet<String> {
-    let borrowed = |s: &Statement| match s {
-        Statement::Assign {
-            target: AssignTarget::Member { object, property },
-            value:
-                Expression::Member {
-                    property: PropertyKey::Ident(p),
-                    ..
-                },
-        } if property == "prototype" && p == "prototype" => extract_name(object),
-        _ => None,
-    };
-    stmts.iter().filter_map(borrowed).collect()
+// The functions whose `prototype` is stored to (`Sub.prototype = Object.create(...)`)
+// by a statement other than those at the top of the list in `consumed`, whose object
+// went into the class's own body. A class's `prototype` cannot be replaced: the store
+// is lost, or throws.
+fn replaced_prototypes(stmts: &[Statement], consumed: &HashSet<usize>) -> HashSet<String> {
+    use crate::ir::Visitor;
+    struct Find(HashSet<String>);
+    impl<'b> Visitor<'b> for Find {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::Assign {
+                target: AssignTarget::Member { object, property },
+                ..
+            } = s
+            {
+                if property == "prototype" {
+                    self.0.extend(extract_name(object));
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut find = Find(HashSet::new());
+    for (idx, s) in stmts.iter().enumerate() {
+        if !consumed.contains(&idx) {
+            find.visit_statement(s);
+        }
+    }
+    find.0
 }
 
 impl<'a> ClassAnalyzer<'a> {
@@ -105,7 +118,13 @@ impl<'a> ClassAnalyzer<'a> {
         // apart they come out as two `class X` declarations of the same name,
         // and a module with two bindings of one name does not parse. Fold the
         // register-keyed builder into the named one first.
-        self.merge_same_named_builders(&borrowed_prototypes(&stmts));
+        for key in replaced_prototypes(&stmts, &self.consumed) {
+            if let Some(b) = self.classes.get_mut(&key) {
+                b.replaced = true;
+            }
+        }
+        self.merge_same_named_builders();
+        self.drop_replaced_prototypes();
         self.drop_unproven_classes(&candidates);
         self.drop_classes_stored_above(&stmts);
         self.adopt_private_methods(&stmts);
@@ -254,6 +273,26 @@ impl<'a> ClassAnalyzer<'a> {
         }
     }
 
+    // A constructor whose `prototype` is replaced stays a function: as a class it
+    // kept its first prototype, without what it was to inherit (React's
+    // `PureComponent.prototype = new ComponentDummy()`).
+    fn drop_replaced_prototypes(&mut self) {
+        let keys: Vec<String> = self
+            .classes
+            .iter()
+            .filter(|(_, b)| b.replaced)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            log::debug!(target: "classes", "not a class, its prototype is replaced: {key}");
+            self.classes.remove(&key);
+            for idx in self.class_indices.remove(&key).unwrap_or_default() {
+                self.consumed.remove(&idx);
+                self.kept.remove(&idx);
+            }
+        }
+    }
+
     // A constructor stored into a variable of an enclosing function (`Queue`
     // declared at module level, assigned in `setup()`) stays a function. A
     // `class` statement declares a binding of this body, which shadows the
@@ -295,8 +334,7 @@ impl<'a> ClassAnalyzer<'a> {
         }
     }
 
-    // `borrowed`: the functions given another's prototype (`borrowed_prototypes`).
-    fn merge_same_named_builders(&mut self, borrowed: &HashSet<String>) {
+    fn merge_same_named_builders(&mut self) {
         let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (key, builder) in &self.classes {
             if emit::is_real_class_name(&builder.name) {
@@ -340,7 +378,7 @@ impl<'a> ClassAnalyzer<'a> {
                     // module) is a class too, with a name of its own.
                     let b = &self.classes[key];
                     let is_class = b.constructor.is_some()
-                        && !borrowed.contains(key)
+                        && !b.replaced
                         && (b.super_class.is_some()
                             || !b.methods.is_empty()
                             || constructor_reads_like_a_class(b.constructor_body.as_deref()));
@@ -376,6 +414,7 @@ impl<'a> ClassAnalyzer<'a> {
                 if target.super_class.is_none() {
                     target.super_class = other.super_class;
                 }
+                target.replaced |= other.replaced;
                 for method in other.methods {
                     let dup = target
                         .methods
@@ -1060,7 +1099,7 @@ mod merge_tests {
         analyzer.class_indices.insert("Performance".into(), vec![3]);
         analyzer.class_indices.insert("r10023".into(), vec![9]);
 
-        analyzer.merge_same_named_builders(&HashSet::new());
+        analyzer.merge_same_named_builders();
 
         assert_eq!(analyzer.classes.len(), 1);
         let kept = &analyzer.classes["Performance"];
@@ -1099,7 +1138,7 @@ mod merge_tests {
                 analyzer.classes.insert(key.into(), builder);
                 analyzer.class_indices.insert(key.into(), vec![id as usize]);
             }
-            analyzer.merge_same_named_builders(&HashSet::new());
+            analyzer.merge_same_named_builders();
             let mut names: Vec<_> = analyzer.classes.values().map(|b| b.name.as_str()).collect();
             names.sort_unstable();
             assert_eq!(names, ["t", "t$2"]);
@@ -1109,7 +1148,7 @@ mod merge_tests {
 
     // `f.prototype = C.prototype`
     #[test]
-    fn a_function_given_a_class_prototype_is_borrowing_it() {
+    fn a_function_given_another_prototype_is_no_class() {
         let stmts = [Statement::Assign {
             target: AssignTarget::Member {
                 object: Expression::register(4),
@@ -1118,9 +1157,11 @@ mod merge_tests {
             value: Expression::member(Expression::register(3), "prototype"),
         }];
         assert_eq!(
-            borrowed_prototypes(&stmts),
+            replaced_prototypes(&stmts, &HashSet::new()),
             HashSet::from(["r4".to_string()])
         );
+        // Its object went into the class's body.
+        assert!(replaced_prototypes(&stmts, &HashSet::from([0])).is_empty());
     }
 }
 
