@@ -15,7 +15,8 @@ pub(super) type Piece = (usize, String);
 // A pattern assigned as a statement.
 struct Pattern {
     names: Vec<String>,
-    defaults: Vec<String>,
+    // Each with how many of the names are bound before it runs.
+    defaults: Vec<(usize, String)>,
     text: String,
     value: String,
 }
@@ -56,7 +57,10 @@ impl Codegen {
         let mut names = Vec::new();
         let mut defaults = Vec::new();
         bound_names(target, &mut names, &mut defaults)?;
-        let defaults = defaults.iter().map(|d| self.generate_expr(d)).collect();
+        let defaults = defaults
+            .iter()
+            .map(|(n, d)| (*n, self.generate_expr(d)))
+            .collect();
         let pattern = self.generate_assign_target(target);
         let value = unwrapped(text.strip_prefix(indent)?)?
             .strip_prefix(pattern.as_str())?
@@ -185,10 +189,13 @@ fn declares(p: &Pattern, open: &HashMap<String, Vec<usize>>) -> bool {
     let distinct: HashSet<&String> = p.names.iter().collect();
     !p.names.is_empty()
         && distinct.len() == p.names.len()
-        && p.names.iter().all(|n| {
+        && p.names.iter().enumerate().all(|(at, n)| {
             open.contains_key(n)
                 && !mentions(&p.value, n)
-                && !p.defaults.iter().any(|d| mentions(d, n))
+                && !p
+                    .defaults
+                    .iter()
+                    .any(|(set, d)| at >= *set && mentions(d, n))
         })
 }
 
@@ -197,7 +204,7 @@ fn declares(p: &Pattern, open: &HashMap<String, Vec<usize>>) -> bool {
 fn bound_names<'a>(
     target: &'a AssignTarget,
     names: &mut Vec<String>,
-    defaults: &mut Vec<&'a Expression>,
+    defaults: &mut Vec<(usize, &'a Expression)>,
 ) -> Option<()> {
     match target {
         AssignTarget::Binding(Binding::Variable(v)) => {
@@ -205,27 +212,27 @@ fn bound_names<'a>(
         }
         AssignTarget::DestructuringObject(props) => {
             for (_, t, d) in props {
+                defaults.extend(d.iter().map(|d| (names.len(), d)));
                 bound_names(t, names, defaults)?;
-                defaults.extend(d.iter());
             }
         }
         AssignTarget::DestructuringObjectRest { properties, rest } => {
             for (_, t, d) in properties {
+                defaults.extend(d.iter().map(|d| (names.len(), d)));
                 bound_names(t, names, defaults)?;
-                defaults.extend(d.iter());
             }
             bound_names(rest, names, defaults)?;
         }
         AssignTarget::DestructuringArray(items) => {
             for (t, d) in items.iter().flatten() {
+                defaults.extend(d.iter().map(|d| (names.len(), d)));
                 bound_names(t, names, defaults)?;
-                defaults.extend(d.iter());
             }
         }
         AssignTarget::DestructuringArrayRest { elements, rest } => {
             for (t, d) in elements.iter().flatten() {
+                defaults.extend(d.iter().map(|d| (names.len(), d)));
                 bound_names(t, names, defaults)?;
-                defaults.extend(d.iter());
             }
             bound_names(rest, names, defaults)?;
         }

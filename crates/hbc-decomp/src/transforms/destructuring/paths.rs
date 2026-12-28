@@ -785,6 +785,11 @@ impl Reads {
         new.iter().for_each(|s| self.visit_statement(s));
     }
 
+    // How often what `e` names is read.
+    pub fn count(&self, e: &Expression) -> usize {
+        loc_in(e).map_or(0, |l| self.get(l))
+    }
+
     fn get(&self, l: Loc) -> usize {
         self.0.get(&l).copied().unwrap_or(0)
     }
