@@ -161,7 +161,23 @@ pub fn rename_closure_variables_cross_function(
             // `null` (a slot's constant) prints as `_null`.
             let weak = is_weak_usage_name(&inferred)
                 || is_weak_usage_name(&super::suggestions::sanitize_name(&inferred));
-            if from_key.is_none() && weak {
+            // The word for a parameter's field is not one for the parameter
+            // (`const channelId = arg1; channelId.channelId`). An import keeps
+            // it: a module is often named after what it exports.
+            let parameter = slot_hint.is_some_and(|h| {
+                crate::analysis::metro::FactoryRoles::extract_param_index(h).is_some()
+            });
+            let field = info.properties.iter().chain(&info.methods);
+            let its_field = parameter
+                && from_key.is_none()
+                && field
+                    .into_iter()
+                    .any(|f| *f == inferred || super::suggestions::sanitize_name(f) == inferred);
+            let inferred = match its_field {
+                true => "obj".to_string(),
+                false => inferred,
+            };
+            if from_key.is_none() && weak && !its_field {
                 continue;
             }
             let used = per_parent_used.entry(parent_id).or_default();
@@ -286,7 +302,7 @@ pub fn rename_closure_variables_cross_function(
         // often) takes the first free number instead, as the context's
         // allocation would; dropped, the slot stayed a placeholder.
         let new_name = if clash(&new_name) {
-            match (2..10)
+            match (2..100)
                 .map(|k| format!("{new_name}{k}"))
                 .find(|n| !clash(n))
             {
@@ -1402,6 +1418,45 @@ mod tests {
         assert_eq!(parse_closure_capture("closure_1_6"), Some((1, 6)));
         assert_eq!(parse_closure_capture("c3"), Some((0, 3)));
         assert!(parse_closure_capture("login").is_none());
+    }
+
+    // `const channelId = arg0; () => channelId.channelId`: the field's word is
+    // not the parameter's. An import read the same way keeps it.
+    #[test]
+    fn a_captured_param_is_not_named_after_its_field() {
+        let name_of = |stored: &str| {
+            let mut ctx = ClosureContext::new();
+            ctx.add_child(1, 2);
+            let mut info = ClosureInfo::new();
+            info.store_slot(0, ClosureSlotValue::Variable(stored.into()));
+            ctx.add_closure_info(1, info);
+            let slot = |name: &str| {
+                Binding::Variable(crate::ir::Var::with_slot(
+                    name,
+                    Some(crate::ir::SlotRef { owner: 1, slot: 0 }),
+                ))
+            };
+            let store = Statement::Assign {
+                target: AssignTarget::Binding(slot("closure_0")),
+                value: var(stored),
+            };
+            let read = Statement::Return(Some(Expression::Member {
+                object: Box::new(Expression::Value(Value::Binding(slot("closure_1_0")))),
+                property: PropertyKey::Ident("channelId".into()),
+                optional: false,
+            }));
+            let mut all_ir = BTreeMap::from([(1, vec![store]), (2, vec![read])]);
+            rename_closure_variables_cross_function(&mut all_ir, &mut ctx, &mut BTreeMap::new());
+            match &all_ir[&1][0] {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } => v.name.clone(),
+                s => panic!("{s:?}"),
+            }
+        };
+        assert_eq!(name_of("arg0"), "obj");
+        assert_eq!(name_of("tmp"), "channelId");
     }
 
     #[test]
