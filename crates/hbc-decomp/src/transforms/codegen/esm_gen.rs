@@ -386,12 +386,17 @@ impl Codegen {
         // export itself where no value follows.
         for name in undefined_exports(statements) {
             let written = format!("exports.{name}");
-            let has_value = exports.iter().any(|e| exported_names(e).any(|n| n == name))
+            let has_value = (exports.iter().flat_map(|e| e.lines()))
+                .any(|line| exported_names(line).any(|n| n == name))
                 || super::esm_imports::contains_whole_word_in(&body_stmts, &written)
                 || super::esm_imports::contains_whole_word_in(&exports, &written);
             if !has_value {
                 exports.push(if name == "default" {
                     "export default undefined;".to_string()
+                } else if crate::constants::is_reserved_word(&name) || name == "undefined" {
+                    format!(
+                        "const {name}_export = undefined;\nexport {{ {name}_export as {name} }};"
+                    )
                 } else {
                     format!("export const {name} = undefined;")
                 });

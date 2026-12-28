@@ -861,6 +861,9 @@ fn an_export_left_undefined_is_printed() {
         set("some", Constant::Undefined),
         set("none", Constant::Undefined),
         set("some", Constant::Integer(3)),
+        // A name no `const` can have: `const undefined_export = 4; export { … }`.
+        set("undefined", Constant::Undefined),
+        set("undefined", Constant::Integer(4)),
     ];
     let mut codegen = Codegen::new(CodegenOptions::new()).with_esm_mode(BTreeMap::new());
     let output = codegen.generate_esm_module(&stmts, 1, None);
@@ -870,4 +873,9 @@ fn an_export_left_undefined_is_printed() {
         "{output}"
     );
     assert!(!output.contains("some = undefined"), "{output}");
+    assert_eq!(
+        output.matches("const undefined_export").count(),
+        1,
+        "{output}"
+    );
 }
