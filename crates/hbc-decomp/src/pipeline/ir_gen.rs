@@ -1217,15 +1217,43 @@ fn plan_env_levels(
     {
         let mut sites: BTreeMap<u32, std::collections::BTreeSet<(u32, Option<u32>)>> =
             BTreeMap::new();
+        // A creation the graph resolves beside one it does not is no single
+        // answer, though it is the only one the graph has: Redux Toolkit's
+        // `createPause`, whose `pause` makes its last callback on the scope
+        // `pause` was made on, another for each, and which `fork` calls at
+        // once, making the callback on a scope of its own.
+        let mut also_on: BTreeMap<u32, BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>> =
+            BTreeMap::new();
+        let partly: std::collections::BTreeSet<u32> = env
+            .iter()
+            .flat_map(|(g, e)| e.facts.closures.iter().map(move |c| (*g, c)))
+            .filter(|(g, (_, through))| graph.resolve(*g, through).is_none())
+            .map(|(_, (child, _))| *child)
+            .filter(|child| graph.creations(*child).is_some())
+            .collect();
         for (g, e) in env {
             for (child, through) in &e.facts.closures {
-                if graph.creations(*child).is_none() {
-                    let level = level_on_chain(graph, *g, e, through).filter(|n| *n > 0);
-                    sites.entry(*child).or_default().insert((*g, level));
+                if partly.contains(child) {
+                    if let Some(r) = graph.resolve(*g, through).and_then(to_ref) {
+                        also_on
+                            .entry(*child)
+                            .or_default()
+                            .entry(*g)
+                            .or_default()
+                            .insert(r);
+                        continue;
+                    }
+                } else if graph.creations(*child).is_some() {
+                    continue;
                 }
+                let level = level_on_chain(graph, *g, e, through).filter(|n| *n > 0);
+                sites.entry(*child).or_default().insert((*g, level));
             }
         }
-        sites.retain(|child, sites| sites.iter().all(|(g, level)| g != child && level.is_some()));
+        sites.retain(|child, sites| {
+            sites.iter().all(|(g, level)| g != child && level.is_some())
+                && (!partly.contains(child) || also_on.contains_key(child))
+        });
         loop {
             let mut placed = Vec::new();
             for (&child, sites) in &sites {
@@ -1260,11 +1288,35 @@ fn plan_env_levels(
                     (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),
                 };
                 let climb = |from: ScopeRef, n: u32| (0..n).try_fold(from, |r, _| up(r));
+                // As `uppers_of` below: every creation scope has a scope that
+                // far up, none past another shared function, none of them a
+                // creation scope itself.
+                let own_uppers =
+                    |creators: &BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>, above: u32| {
+                        let made: std::collections::BTreeSet<_> =
+                            creators.values().flatten().collect();
+                        made.iter().all(|&&s| {
+                            let mut at = s;
+                            for hop in 1..=above {
+                                if hop < above
+                                    && at.1.is_none()
+                                    && (ctx.shared_creations.contains_key(&at.0)
+                                        || follows.contains_key(&at.0))
+                                {
+                                    return false;
+                                }
+                                let Some(next) = up(at) else { return false };
+                                at = next;
+                            }
+                            !made.contains(&at)
+                        })
+                    };
                 let mut cur: Option<ScopeRef> = Some((g, None));
                 for hop in 0..level {
-                    // Past a shared function, only where its creators agree:
-                    // a copy renames the scope it was created on, no scope
-                    // above it.
+                    // Past a shared function, where its creators agree, or
+                    // each reaches a scope of its own there, which its copy
+                    // renames (`shared_uppers`): TypeScript's `step`, made
+                    // by the `verb` closures of two inlined `__generator`s.
                     if let Some((f, None)) = cur {
                         let above = level - hop - 1;
                         if let Some(creators) = ctx.shared_creations.get(&f).filter(|_| above > 0) {
@@ -1273,7 +1325,7 @@ fn plan_env_levels(
                                 .flatten()
                                 .filter_map(|&s| climb(s, above))
                                 .collect();
-                            if reached.len() != 1 {
+                            if reached.len() != 1 && !own_uppers(creators, above) {
                                 cur = None;
                             }
                         }
@@ -1289,6 +1341,24 @@ fn plan_env_levels(
             }
             for (child, from, at) in placed {
                 sites.remove(&child);
+                // One creation scope per creator, as any shared function has:
+                // its creator's, which that one's copies rename in this body
+                // too, and those of the others.
+                if let Some(mut creators) = also_on.remove(&child) {
+                    if creators.contains_key(&from.0)
+                        || creators.values().flatten().any(|r| *r == at)
+                    {
+                        continue;
+                    }
+                    creators.insert(from.0, std::collections::BTreeSet::from([at]));
+                    log::trace!(target: "partly_placed", "S3.3 F{child}: creators {creators:?}, one through its creator");
+                    ctx.shared_creations.insert(child, creators);
+                    ctx.scope_parents.remove(&child);
+                    chain_parents.insert(child, at);
+                    installed.push(child);
+                    count("shared: functions placed with one creator, and others");
+                    continue;
+                }
                 follows.insert(child, from);
                 chain_parents.insert(child, at);
                 installed.push(child);

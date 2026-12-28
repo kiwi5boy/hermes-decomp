@@ -481,7 +481,11 @@ fn declare_switch_case(
 }
 
 // The names bound by class and function declarations anywhere in `stmts`,
-// nested blocks included (nested function bodies are other functions).
+// nested blocks included (nested function bodies are other functions). Not one
+// the body also stores into where no such declaration is in scope: a class in a
+// branch (`if (!tmp) { class e {…} tmp = e; } e = tmp;`) binds its name in that
+// branch only, and the variable after it needs its own `let`
+// (web-streams-polyfill's `DOMException`).
 fn declaration_names(stmts: &[Statement]) -> HashSet<String> {
     use crate::ir::Visitor;
     struct C(HashSet<String>);
@@ -507,7 +511,50 @@ fn declaration_names(stmts: &[Statement]) -> HashSet<String> {
     for s in stmts {
         c.visit_statement(s);
     }
+    if !c.0.is_empty() {
+        let mut outside = HashSet::new();
+        written_outside_declaration(stmts, &c.0, &HashSet::new(), &mut outside);
+        c.0.retain(|n| !outside.contains(n));
+    }
     c.0
+}
+
+// Which of `names` a statement stores into with no class or function
+// declaration of the name in its own list or one around it (`bound`).
+fn written_outside_declaration(
+    stmts: &[Statement],
+    names: &HashSet<String>,
+    bound: &HashSet<String>,
+    out: &mut HashSet<String>,
+) {
+    let mut bound = bound.clone();
+    for s in stmts {
+        match s {
+            Statement::Class { name, .. }
+            | Statement::Let {
+                name,
+                value: Expression::Function { .. },
+                ..
+            } => {
+                bound.insert(name.name.clone());
+            }
+            _ => {}
+        }
+    }
+    for s in stmts {
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } = s
+        {
+            if names.contains(v.as_str()) && !bound.contains(v.as_str()) {
+                out.insert(v.name.clone());
+            }
+        }
+        for list in crate::transforms::helper_census::nested_lists(s) {
+            written_outside_declaration(list, names, &bound, out);
+        }
+    }
 }
 
 fn is_env_slot_name(name: &str) -> bool {

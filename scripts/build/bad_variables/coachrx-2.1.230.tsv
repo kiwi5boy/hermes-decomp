@@ -1,6 +1,3 @@
 1003	reg F11689:10030	1	RNSSearchBar (module<-local)
 orphan	name global	18	global (self<-global)
 orphan	name self	2	self (param<-global)
-orphan	slot F31911:18	1	setIsSending (undeclared)
-orphan	slot F32740:6	1	cancelUpload (undeclared)
-orphan	slot F32748:1	1	c1 (undeclared)

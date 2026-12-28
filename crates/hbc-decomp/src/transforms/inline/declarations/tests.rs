@@ -828,3 +828,26 @@ fn a_key_in_a_pattern_is_a_read() {
     assert_eq!(stmts[0].declared_var().map(|v| v.name.as_str()), Some("k"));
     assert_eq!(stmts[1], arms);
 }
+
+// `if (!tmp) { class e {} tmp = e; } e = tmp;`: the class binds `e` in its branch only.
+#[test]
+fn a_class_in_a_branch_does_not_declare_the_name_after_it() {
+    let class = || Statement::Class {
+        name: "e".into(),
+        super_class: None,
+        constructor: None,
+        methods: vec![],
+    };
+    let store = || Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable("e".into())),
+        value: Expression::constant(crate::ir::Constant::Integer(1)),
+    };
+    let branch = |body| Statement::If {
+        condition: Expression::constant(crate::ir::Constant::Bool(true)),
+        then_body: body,
+        else_body: vec![],
+    };
+    assert!(declaration_names(&[branch(vec![class()]), store()]).is_empty());
+    assert!(declaration_names(&[branch(vec![class(), store()])]).contains("e"));
+    assert!(declaration_names(&[class(), branch(vec![store()])]).contains("e"));
+}

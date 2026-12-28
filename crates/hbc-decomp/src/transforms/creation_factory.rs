@@ -624,7 +624,38 @@ fn plan_for(
         }
         slots.insert(s.slot);
     }
-    let read_owner = read_owner.ok_or("reads no captured slot")?;
+    // It may read nothing itself, and only make functions that do (d3's
+    // `interval.filter`, whose two functions call the interval's `floori`).
+    if read_owner.is_none() {
+        let mut below = BTreeSet::new();
+        let mut work: Vec<u32> = made.iter().copied().collect();
+        while let Some(c) = work.pop() {
+            if c == f || ctx.shared_creations.contains_key(&c) || !below.insert(c) {
+                continue;
+            }
+            work.extend(all_ir.get(&c).map(|b| created(b)).unwrap_or_default());
+        }
+        let theirs = |o: u32| {
+            below.contains(&o)
+                || ctx
+                    .block_function
+                    .get(&o)
+                    .is_some_and(|g| below.contains(g))
+        };
+        for c in &below {
+            let Some(b) = all_ir.get(c) else { continue };
+            for (v, _) in vars(b) {
+                let Some(s) = v.slot else { continue };
+                if own(s.owner) || theirs(s.owner) || outer(s) {
+                    continue;
+                }
+                if read_owner.replace(s.owner).is_some_and(|o| o != s.owner) {
+                    return Err("the functions it creates read several scopes");
+                }
+            }
+        }
+    }
+    let read_owner = read_owner.ok_or(READS_NOTHING)?;
     // The functions made in it alone read the factory's parameters as it does
     // (gesture-handler's `(item) => items.push(item)`).
     let mut inner = BTreeSet::new();
@@ -810,7 +841,7 @@ fn plan_for(
                 .find(|(v, _)| v.slot == Some(slot))
                 .map(|(v, _)| v)
                 .ok_or("the holder never names a slot")?;
-            held.push(Some(fill_source(holder, slot).unwrap_or(var)));
+            held.push(Some(fill_source(holder, slot, &w, &at).unwrap_or(var)));
         }
         out.push((g, env, held));
     }
@@ -837,10 +868,13 @@ fn plan_for(
 // The local the holder fills `slot` from (`closure_130_0 = obj`), when that
 // local is written once: the site passes it rather than the slot. The slot
 // is the block's, and the holder's render may drop the copy into it and name
-// the slot as another local (`obj2`), where the local is what it held.
-fn fill_source(holder: &[Statement], slot: SlotRef) -> Option<Var> {
+// the slot as another local (`obj2`), where the local is what it held. Only the
+// store the creation always sees: the last of those at `stores`, in no branch
+// the creation at `at` is not in (a slot filled in each branch of an `if` holds
+// what that branch stored: React Navigation's group `options`).
+fn fill_source(holder: &[Statement], slot: SlotRef, stores: &[Path], at: &Path) -> Option<Var> {
     let found = std::cell::RefCell::new(None);
-    paths(holder, &|s| {
+    let from = paths(holder, &|s| {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(t)),
             value: Expression::Value(Value::Binding(Binding::Variable(x))),
@@ -848,10 +882,17 @@ fn fill_source(holder: &[Statement], slot: SlotRef) -> Option<Var> {
         {
             if t.slot == Some(slot) && x.slot.is_none() && x.local.is_some() {
                 *found.borrow_mut() = Some(x.clone());
+                return true;
             }
         }
         false
     });
+    let last = from.last()?;
+    let (own, around) = last.split_last()?;
+    let always = at.len() > around.len() && at.starts_with(around) && own.0 <= at[around.len()].0;
+    if !always || stores.iter().any(|w| w != last && !comes_before(w, last)) {
+        return None;
+    }
     let x = found.into_inner()?;
     let writes = vars(holder)
         .iter()
@@ -923,6 +964,10 @@ pub struct Census {
     pub outcome: BTreeMap<u32, &'static str>,
 }
 
+// Why a function gets no factory when one declaration of it does everywhere.
+// It reads nothing captured, or is made on one scope at every site.
+const READS_NOTHING: &str = "reads no captured slot";
+
 // Gives each self-creating shared function that qualifies its factory.
 pub fn make_creation_factories(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
@@ -946,7 +991,21 @@ pub fn make_creation_factories(
     let lookup = Lookup::build(all_ir, &candidates.iter().copied().collect());
     let mut plans: BTreeMap<u32, Result<Plan, &'static str>> = candidates
         .iter()
-        .map(|&f| (f, plan_for(all_ir, ctx, &lookup, f)))
+        .map(|&f| {
+            // Every site on one scope: what it reads there is one variable.
+            let plan = plan_for(all_ir, ctx, &lookup, f).map_err(|why| {
+                let scopes: BTreeSet<Option<u32>> = lookup
+                    .sites(f)
+                    .into_iter()
+                    .map(|(g, env, _)| site_scope(ctx, f, g, env))
+                    .collect();
+                match scopes.first() {
+                    Some(Some(_)) if scopes.len() == 1 => READS_NOTHING,
+                    _ => why,
+                }
+            });
+            (f, plan)
+        })
         .collect();
     tt.end();
     log::debug!(target: "timing", "[timing] SC2c: {} candidates", candidates.len());
@@ -974,6 +1033,13 @@ pub fn make_creation_factories(
         if group.len() < 2 || plans[&f].is_err() {
             continue;
         }
+        // A member that reads nothing needs none, and stands in no other's way
+        // (`stringifyErrors`' array callback, which makes the key callback).
+        let group: &BTreeSet<u32> = &group
+            .iter()
+            .copied()
+            .filter(|m| !matches!(plans.get(m), Some(Err(READS_NOTHING))))
+            .collect();
         let why = if group
             .iter()
             .any(|m| plans.get(m).is_none_or(|p| p.is_err()))

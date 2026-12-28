@@ -2564,6 +2564,18 @@ struct Done {
     gone: BTreeSet<u32>,
 }
 
+// Whether one of the shared closures reads, above the scope `b`, a scope that
+// is not the one it reads above `a`. Where either is not known, no.
+fn other_above(ctx: &ClosureContext, fns: &BTreeSet<u32>, a: u32, b: u32) -> bool {
+    let (a, b) = (ctx.scope_ref(a), ctx.scope_ref(b));
+    fns.iter().any(|f| {
+        let Some(above) = ctx.shared_uppers.get(f) else {
+            return false;
+        };
+        matches!((above.get(&a), above.get(&b)), (Some(x), Some(y)) if x != y)
+    })
+}
+
 // Replaces each copy that is `orig`'s body with a call to it.
 #[allow(clippy::too_many_arguments)]
 fn call_copies(
@@ -2588,6 +2600,14 @@ fn call_copies(
             continue;
         }
         out.copies += 1;
+        // Its closures read other scopes above theirs than the original's
+        // do: the state of the `__generator` around that copy.
+        if other_above(ctx, fns, orig.owner, owner) {
+            *out.left
+                .entry("the closures read other scopes above the copy")
+                .or_default() += 1;
+            continue;
+        }
         // hermesc inlined a call to one of the closures too (lodash's
         // `baseLength`, `property("length")`): that function reads the copy's
         // variables where they are, and a call would take them away.
