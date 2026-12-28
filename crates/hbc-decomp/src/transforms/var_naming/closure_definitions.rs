@@ -469,7 +469,8 @@ impl Stored {
     fn word(&self) -> &'static str {
         match self.all {
             0 => "obj",
-            n if n == self.this => "self",
+            // Not `self`: a body that uses `this` prints that name for it.
+            n if n == self.this => "_self",
             n if n == self.caught => "error",
             _ => "obj",
         }
@@ -1568,7 +1569,7 @@ mod tests {
             "obj"
         );
         assert_eq!(name_of(var("tmp"), false), "obj");
-        assert_eq!(name_of(Expression::Value(Value::This), false), "self");
+        assert_eq!(name_of(Expression::Value(Value::This), false), "_self");
         let walk = Expression::Member {
             object: Box::new(var("tmp")),
             property: PropertyKey::Ident("channelId".into()),
