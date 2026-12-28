@@ -1550,6 +1550,30 @@ impl PipelineContext {
         (scopes.len() > 1 && scopes.remove(&owner)).then_some(scopes)
     }
 
+    // The scopes a shared function is created on by others than `creator`, and not by
+    // it. Its one body names a slot by one of those scopes; made by `creator`, it reads
+    // `creator`'s own instead. None where a scope is not known, or `creator` is not one
+    // of its creators.
+    fn scopes_of_other_creators(&self, id: u32, creator: u32) -> BTreeSet<u32> {
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return BTreeSet::new();
+        };
+        let Some(creators) = ctx.shared_creations.get(&id) else {
+            return BTreeSet::new();
+        };
+        let owners = |of: &mut dyn Iterator<Item = &BTreeSet<_>>| {
+            of.flatten()
+                .map(|r| ctx.known_scope_id(*r))
+                .collect::<Option<BTreeSet<u32>>>()
+        };
+        let here = owners(&mut creators.get(&creator).into_iter());
+        let all = owners(&mut creators.values());
+        match (here, all) {
+            (Some(here), Some(all)) if !here.is_empty() => &all - &here,
+            _ => BTreeSet::new(),
+        }
+    }
+
     fn own_slots_read_below(
         &self,
         func_id: u32,
@@ -1572,15 +1596,24 @@ impl PipelineContext {
         let shared = self.shared_family_reads(func_id, stmts);
         for id in created {
             let mut read = HashSet::new();
-            let mut stack = vec![id];
+            // Each with the scopes its reads do not mean on this way down.
+            let mut stack = vec![(id, BTreeSet::new())];
             let mut seen = HashSet::new();
-            while let Some(f) = stack.pop() {
-                if !seen.insert(f) {
+            while let Some((f, not)) = stack.pop() {
+                if !seen.insert((f, not.clone())) {
                     continue;
                 }
+                let below = |c: u32| {
+                    let mut not = not.clone();
+                    not.extend(self.scopes_of_other_creators(c, f));
+                    (c, not)
+                };
                 if let Some(body) = self.all_ir.get(&f) {
                     for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
                         let ours = slot.is_some_and(|s| {
+                            if not.contains(&s.owner) {
+                                return false;
+                            }
                             if s.owner == func_id {
                                 names.contains(name)
                             } else {
@@ -1597,10 +1630,10 @@ impl PipelineContext {
                     // parent's, so they are filed under the parent and never
                     // reached from it (ReadableStream.from's `a`, whose arrow
                     // reads `func_id`'s slot).
-                    stack.extend(closures_created(body));
+                    stack.extend(closures_created(body).into_iter().map(below));
                 }
                 if let Some(children) = self.child_functions.get(&f) {
-                    stack.extend(children.iter().copied());
+                    stack.extend(children.iter().copied().map(below));
                 }
             }
             if let Some(names_here) = shared.get(&id) {
