@@ -10,7 +10,7 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| – | nothing |
+| `wip/generator-patterns` | `yield*` in a `finally` (v98, v99) and array patterns; at its gate |
 
 ## Order of work
 
@@ -54,11 +54,10 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | A generator that never yields prints through `HermesBuiltin.createGenerator`, which exists nowhere | GENERATOR_LIFT_PLAN.md | open, minor | Expensify 1 (`_loop2`), `fb40c22`; Discord not looked at |
-| A generator stopped by `.return()` at a `yield` inside an array pattern (`const [a = yield 1, b] = src`) does not close the iterator | GENERATOR_LIFT_PLAN.md | open, minor | 0 in the five apps, `8a6b352` |
 | v98, v99: a native `async function*` prints as an async arrow, its `yield` as `await` | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps (no `_wrapAsyncGenerator` of `HermesAsyncIteratorsInternal`) |
 | v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
-| v98, v99: an array pattern in a generator, or one with a hole or a rest, prints step by step (right, but long) | GENERATOR_LIFT_PLAN.md | open, readability | steps written out: CoachRX 233 185, Expensify 61, Discord 44 (all causes) |
-| Seven more generator and async forms print wrong or raw, by snippet: `finally { return }`; on v98/v99 a `finally` around `yield*`; defaults run late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults not counted |
+| v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
+| Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; defaults run late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults not counted |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -102,7 +101,6 @@ The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md).
 |---|---|---|
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
-| An array pattern with a default stays an iterator protocol (04_transforms/RISKS.md) | open, minor | as of 2026-12-24: CoachRX 233 6, Expensify 3, Discord 12 |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -154,6 +152,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **Array patterns, and `yield*` in a `finally`** (`wip/generator-patterns`): a pattern prints when it does the same on
+  every path (holes, defaults, a rest, in generators too): 2,600 fewer lines on CoachRX 233. v96 lost the default of
+  `[a, b = a]`. A call in a pattern printed its hidden receiver (`str.replace(str, …)`). A `.return()` during a `yield*`
+  runs the `finally`s around it on v98/v99 (CoachRX 230 4546)
 - **`finally`s, defaults and patterns that suspend** (`wip/generator-finally`): v96 `.return()` runs a `finally` that
   yields, is left early or is around a `yield*`; a captured parameter's default stays (Expensify, Sentry's HTTP module);
   a pattern's later elements are values (Discord 5736)

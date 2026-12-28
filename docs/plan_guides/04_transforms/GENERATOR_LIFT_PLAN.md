@@ -30,8 +30,6 @@ Wrong, and nothing in the output says so:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-| `try { yield* inner; } finally { … }` | v98, v99 | a catch; `.return()` skips it, whatever `inner` is |
-| `const [a = yield 1, b] = src` | all | right, but a `.return()` at that `yield` does not close the iterator |
 | `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
 
 Wrong, and visible:
@@ -40,7 +38,6 @@ Wrong, and visible:
 |---|---|---|
 | `(await a) \|\| (await b)`, `(yield 1) && (yield 2)` | v98, v99 | raw: "a block reads the resume value of two entries" |
 | `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v98, v99 | raw: "a `.return` side runs something else" |
-| `const [a, b = 5] = yield 1; const { c, d: { e } = {} } = yield 2;` | v98, v99 | raw: "not one catch chain" |
 | `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
@@ -52,8 +49,10 @@ Fixed since, on `wip/generator-finally`: v96 `finally`s that hold a `yield`, are
 (`env/async_default_captured`; it was in Expensify, in Sentry's HTTP module, outside any async function);
 a pattern's later elements printed as `{ value, done }` (`env/pattern_suspends`; Discord 5736).
 
-On v98 and v99 the `finally` around a `yield*` needs the two ways out of its `return` arm
-(`return_exits` in `yield_star.rs`) handed to the machine reader; v96 does so (`Lifted::sides`).
+And on `wip/generator-patterns`: on v98 and v99 a `finally` around a `yield*` (`env/delegate_finally`; the two
+ways out of the `return` arm go to the machine reader, as on v96); an array pattern in a generator or async
+function (`env/generator_patterns`), whose dead `try` labels left it raw; and a `.return()` at a `yield` inside
+one (`env/generator_pattern_yields`), which closes the iterator. v96's own VM does not close it there.
 
 ## Harder to read, still right
 
