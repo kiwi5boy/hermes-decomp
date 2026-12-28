@@ -564,7 +564,16 @@ fn is_iterator_cleanup_handler(
     while i < insts.len() && steps < 64 {
         steps += 1;
         match opcode_name(&insts[i]) {
-            Some("IteratorClose") => return true,
+            // Only the cleanup ignores what the close throws (hermesc's `emitIteratorClose(…,
+            // true)`). Any other close is a way out of the loop the source has: a `catch`
+            // that breaks, returns, or goes on to a loop with a `break` in it.
+            Some("IteratorClose") => {
+                return insts[i]
+                    .operands
+                    .get(1)
+                    .and_then(|o| o.value.as_u32())
+                    .is_some_and(|ignores| ignores != 0)
+            }
             // The cleanup closes the iterator before it rethrows. A block that
             // ends otherwise is not it, and scanning on would run into the
             // next one: a `yield*` loop's catch, inside a for-of, read as the

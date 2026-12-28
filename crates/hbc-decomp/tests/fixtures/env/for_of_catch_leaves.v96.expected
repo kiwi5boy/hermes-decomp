@@ -1,0 +1,147 @@
+#brk1
+1
+2
+c boom
+close
+"end"
+#brk2
+1
+2
+c boom
+close
+"end"
+#brk3
+1
+2
+c boom
+close
+"end"
+#ret1
+1
+2
+c boom
+close
+"r"
+#ret2
+1
+2
+c boom
+close
+"r"
+#ret3
+1
+2
+c boom
+close
+"r"
+#cont1
+1
+2
+c boom
+4
+close
+"end"
+#cont2
+1
+2
+c boom
+4
+close
+"end"
+#cont3
+1
+2
+c boom
+4
+close
+"end"
+#cont21
+close
+1001
+#cont22
+close
+3103
+#cont23
+close
+3103
+#thr1
+1
+2
+c boom
+close
+threw other
+#thr2
+1
+2
+c boom
+close
+threw other
+#thr3
+1
+2
+c boom
+close
+threw other
+#dstr1
+1 1
+2 2
+c boom
+close
+"end"
+#dstr2
+1 1
+2 2
+c boom
+close
+"end"
+#dstr3
+1 1
+2 2
+c boom
+close
+"end"
+#inner1
+boom 1
+close
+"end"
+#inner2
+boom 1
+close
+"end"
+#inner3
+boom 1
+close
+"end"
+#inner21
+close
+boom 1
+"end"
+#inner22
+close
+boom 1
+"end"
+#inner23
+close
+boom 1
+"end"
+#asgn1
+c boom 1 undefined
+close
+[1,1]
+#asgn2
+c boom 1 undefined
+close
+[1,1]
+#asgn3
+c boom 1 undefined
+close
+[1,1]
+#gen1
+close
+[1,2,"cboom"]
+#gen2
+close
+[1,2,"cboom"]
+#gen3
+close
+[1,2,"cboom"]
