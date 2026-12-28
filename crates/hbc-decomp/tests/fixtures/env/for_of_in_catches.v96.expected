@@ -1,0 +1,1910 @@
+a good return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a good return 1
+{"value":1,"done":false}
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a good return 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a good return 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a good return 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a good throw 0
+threw X
+{"done":true}
+{"done":true}
+a good throw 1
+{"value":1,"done":false}
+close good
+c X
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a good throw 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close good
+c X
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a good throw 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+threw X
+{"done":true}
+{"done":true}
+a good throw 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+threw X
+{"done":true}
+{"done":true}
+a good next 0
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+a good next 1
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+a good next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a good next 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+{"done":true}
+a good next 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+a bad return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a bad return 1
+{"value":1,"done":false}
+close bad
+c close!
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a bad return 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close bad
+c close!
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a bad return 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a bad return 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+a bad throw 0
+threw X
+{"done":true}
+{"done":true}
+a bad throw 1
+{"value":1,"done":false}
+close bad
+c X
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a bad throw 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close bad
+c X
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a bad throw 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+threw X
+{"done":true}
+{"done":true}
+a bad throw 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+threw X
+{"done":true}
+{"done":true}
+a bad next 0
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+a bad next 1
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+a bad next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+a bad next 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+{"done":true}
+a bad next 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"after","done":false}
+fin
+{"value":1,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+b good return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b good return 1
+{"value":1,"done":false}
+L 1
+close good
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b good return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close good
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b good return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b good return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b good throw 0
+threw X
+{"done":true}
+{"done":true}
+b good throw 1
+{"value":1,"done":false}
+L 1
+close good
+c X
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b good throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close good
+c X
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b good throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+threw X
+{"done":true}
+{"done":true}
+b good throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+b good next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+b good next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+b good next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+b good next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+b good next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+b bad return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b bad return 1
+{"value":1,"done":false}
+L 1
+close bad
+c close!
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b bad return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close bad
+c close!
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b bad return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b bad return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+b bad throw 0
+threw X
+{"done":true}
+{"done":true}
+b bad throw 1
+{"value":1,"done":false}
+L 1
+close bad
+c X
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b bad throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close bad
+c X
+{"value":"caught","done":false}
+{"value":2,"done":true}
+{"done":true}
+b bad throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+threw X
+{"done":true}
+{"done":true}
+b bad throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+b bad next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+b bad next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+b bad next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+b bad next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+b bad next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":2,"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+c good return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c good return 1
+{"value":1,"done":false}
+L 1
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c good return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c good return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c good return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c good throw 0
+threw X
+{"done":true}
+{"done":true}
+c good throw 1
+{"value":1,"done":false}
+L 1
+close good
+c X
+fin
+threw again
+{"done":true}
+{"done":true}
+c good throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close good
+c X
+fin
+threw again
+{"done":true}
+{"done":true}
+c good throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+c good throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+c good next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+c good next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+c good next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+c good next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+c good next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+c bad return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c bad return 1
+{"value":1,"done":false}
+L 1
+close bad
+c close!
+fin
+threw again
+{"done":true}
+{"done":true}
+c bad return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close bad
+c close!
+fin
+threw again
+{"done":true}
+{"done":true}
+c bad return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c bad return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+c bad throw 0
+threw X
+{"done":true}
+{"done":true}
+c bad throw 1
+{"value":1,"done":false}
+L 1
+close bad
+c X
+fin
+threw again
+{"done":true}
+{"done":true}
+c bad throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close bad
+c X
+fin
+threw again
+{"done":true}
+{"done":true}
+c bad throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+c bad throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+c bad next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+c bad next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+c bad next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+c bad next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+c bad next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+d good return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d good return 1
+{"value":1,"done":false}
+close good
+fin 1
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d good return 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close good
+fin 1
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d good return 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d good return 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d good throw 0
+threw X
+{"done":true}
+{"done":true}
+d good throw 1
+{"value":1,"done":false}
+close good
+c X
+fin 1
+{"value":2,"done":false}
+fin 2
+{"done":true}
+{"done":true}
+d good throw 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close good
+c X
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+d good throw 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+d good throw 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+d good next 0
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+d good next 1
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+d good next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+d good next 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+d good next 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+d bad return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d bad return 1
+{"value":1,"done":false}
+close bad
+c close!
+fin 1
+{"value":2,"done":false}
+fin 2
+{"done":true}
+{"done":true}
+d bad return 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close bad
+c close!
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+d bad return 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d bad return 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+d bad throw 0
+threw X
+{"done":true}
+{"done":true}
+d bad throw 1
+{"value":1,"done":false}
+close bad
+c X
+fin 1
+{"value":2,"done":false}
+fin 2
+{"done":true}
+{"done":true}
+d bad throw 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+close bad
+c X
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+d bad throw 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+d bad throw 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+d bad next 0
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+d bad next 1
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+d bad next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+d bad next 3
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+d bad next 4
+{"value":1,"done":false}
+{"value":2,"done":false}
+fin 1
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+e good return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e good return 1
+{"value":1,"done":false}
+L 1
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e good return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close good
+fin
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e good return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e good return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e good throw 0
+threw X
+{"done":true}
+{"done":true}
+e good throw 1
+{"value":1,"done":false}
+L 1
+in X
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+e good throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in X
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+e good throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+e good throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+e good next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+e good next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+e good next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+e good next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+e good next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+e bad return 0
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e bad return 1
+{"value":1,"done":false}
+L 1
+close bad
+out close!
+fin
+{"value":"r","done":true}
+{"done":true}
+{"done":true}
+e bad return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+close bad
+out close!
+fin
+{"value":"r","done":true}
+{"done":true}
+{"done":true}
+e bad return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e bad return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+{"done":true}
+e bad throw 0
+threw X
+{"done":true}
+{"done":true}
+e bad throw 1
+{"value":1,"done":false}
+L 1
+in X
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+e bad throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in X
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+e bad throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+e bad throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+{"done":true}
+{"done":true}
+e bad next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+e bad next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+e bad next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+e bad next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+e bad next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+a return 0
+{"value":"X","done":true}
+{"done":true}
+a return 1
+{"value":0,"done":false}
+fin
+{"value":"X","done":true}
+{"done":true}
+a return 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+fin
+{"value":"X","done":true}
+{"done":true}
+a return 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"value":"X","done":true}
+{"done":true}
+a return 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+a return 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+a throw 0
+threw X
+a throw 1
+{"value":0,"done":false}
+c X
+fin
+{"done":true}
+{"done":true}
+a throw 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+c X
+fin
+{"done":true}
+{"done":true}
+a throw 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+c X
+fin
+{"done":true}
+{"done":true}
+a throw 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+a throw 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+a next 0
+{"value":0,"done":false}
+{"value":1,"done":false}
+a next 1
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+a next 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+a next 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+a next 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+a next 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+b return 0
+{"value":"X","done":true}
+{"done":true}
+b return 1
+{"value":0,"done":false}
+in
+{"value":"X","done":true}
+{"done":true}
+b return 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+in
+{"value":"X","done":true}
+{"done":true}
+b return 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"value":"X","done":true}
+{"done":true}
+b return 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+b return 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+b throw 0
+threw X
+b throw 1
+{"value":0,"done":false}
+in
+c X
+{"done":true}
+{"done":true}
+b throw 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+in
+c X
+{"done":true}
+{"done":true}
+b throw 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+c X
+{"done":true}
+{"done":true}
+b throw 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+threw X
+b throw 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"done":true}
+threw X
+b next 0
+{"value":0,"done":false}
+{"value":1,"done":false}
+b next 1
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+b next 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+b next 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"done":true}
+b next 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"done":true}
+{"done":true}
+b next 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+in
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+c return 0
+{"value":"X","done":true}
+{"done":true}
+c return 1
+{"value":0,"done":false}
+fin
+{"value":"X","done":true}
+{"done":true}
+c return 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+fin
+{"value":"X","done":true}
+{"done":true}
+c return 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"value":"X","done":true}
+{"done":true}
+c return 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":"X","done":true}
+{"done":true}
+c return 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":6,"done":true}
+{"value":"X","done":true}
+{"done":true}
+c throw 0
+threw X
+c throw 1
+{"value":0,"done":false}
+c X
+fin
+threw X
+c throw 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+c X
+fin
+threw X
+c throw 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+c X
+fin
+threw X
+c throw 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+c X
+fin
+threw X
+c throw 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":6,"done":true}
+threw X
+c next 0
+{"value":0,"done":false}
+{"value":1,"done":false}
+c next 1
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+c next 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+c next 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":6,"done":true}
+c next 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":6,"done":true}
+{"done":true}
+c next 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+{"value":5,"done":false}
+fin
+{"value":6,"done":true}
+{"done":true}
+{"done":true}
+d return 0
+{"value":"X","done":true}
+{"done":true}
+d return 1
+{"value":1,"done":false}
+L 1
+fin
+{"value":"X","done":true}
+{"done":true}
+d return 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"value":"X","done":true}
+{"done":true}
+d return 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+d return 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+d return 5
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+d throw 0
+threw X
+d throw 1
+{"value":1,"done":false}
+L 1
+fin
+threw X
+d throw 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+threw X
+d throw 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+threw X
+d throw 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+threw X
+d throw 5
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+threw X
+d next 0
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+d next 1
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+d next 2
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+d next 3
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+d next 4
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+d next 5
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+e return 0
+{"value":"X","done":true}
+{"done":true}
+e return 1
+{"value":0,"done":false}
+fin 2
+{"value":"X","done":true}
+{"done":true}
+e return 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+fin 2
+{"value":"X","done":true}
+{"done":true}
+e return 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"value":"X","done":true}
+{"done":true}
+e return 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+e return 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"done":true}
+{"value":"X","done":true}
+{"done":true}
+e throw 0
+threw X
+e throw 1
+{"value":0,"done":false}
+fin 2
+threw X
+e throw 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+fin 2
+threw X
+e throw 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+threw X
+e throw 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+threw X
+e throw 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"done":true}
+threw X
+e next 0
+{"value":0,"done":false}
+{"value":1,"done":false}
+e next 1
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+e next 2
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+e next 3
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"done":true}
+e next 4
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+e next 5
+{"value":0,"done":false}
+{"value":1,"done":false}
+L 1
+{"value":2,"done":false}
+L 2
+fin 2
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}

@@ -3428,21 +3428,29 @@ fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
 // any depth: one copy of a finally that branches loads a slot inside the
 // branch that another loads before it, or not at all.
 fn essential(stmts: &[Statement]) -> Vec<Statement> {
-    fn drop_unread(list: Vec<Statement>, read: &BTreeSet<u32>) -> Vec<Statement> {
-        list.into_iter()
-            .filter(|s| match s {
+    fn drop_unread(
+        list: Vec<Statement>,
+        read: &BTreeSet<u32>,
+        dropped: &mut bool,
+    ) -> Vec<Statement> {
+        let mut out = Vec::with_capacity(list.len());
+        for mut s in list {
+            let keep = match &s {
                 Statement::Comment(_) => false,
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(r)),
                     value: Expression::Value(_),
                 } => read.contains(r),
                 _ => true,
-            })
-            .map(|mut s| {
-                crate::ir::map_nested_bodies_mut(&mut s, |b| drop_unread(b, read));
-                s
-            })
-            .collect()
+            };
+            if keep {
+                crate::ir::map_nested_bodies_mut(&mut s, |b| drop_unread(b, read, dropped));
+                out.push(s);
+            } else {
+                *dropped = true;
+            }
+        }
+        out
     }
     let mut out = forward_copies(stmts);
     loop {
@@ -3450,11 +3458,12 @@ fn essential(stmts: &[Statement]) -> Vec<Statement> {
         for s in &out {
             regs.visit_statement(s);
         }
-        let next = drop_unread(out.clone(), &regs.read);
-        if next == out {
+        // Told by what it drops: a list with a `NaN` in it never equals itself.
+        let mut dropped = false;
+        out = drop_unread(out, &regs.read, &mut dropped);
+        if !dropped {
             return out;
         }
-        out = next;
     }
 }
 
@@ -4044,6 +4053,13 @@ fn fold_in(
                     let at = i + 1;
                     list.splice(at..at, after);
                     folded.push(want);
+                } else if never_ends(try_body) && !skips_any(try_body, &want, body, true) {
+                    // No way out but `return`s and jumps, each with its copy.
+                    strip_outs(try_body, &want, body, true);
+                    *catch_param = None;
+                    catch_body.clear();
+                    *finally_body = code;
+                    folded.push(want);
                 }
             }
         }
@@ -4317,22 +4333,34 @@ pub fn fold_awaited(stmts: Vec<Statement>, body: BodyPrint) -> Vec<Statement> {
 // Whether some way out of a `try` body other than its end runs no copy of the
 // finally first, so a `finally` there would run one the bytecode does not.
 fn skips(try_body: &[Statement], want: &str, body: BodyPrint) -> bool {
-    struct Outs(usize, bool);
+    skips_any(try_body, want, body, false)
+}
+
+// With `jumps`, a `break` or `continue` out of the body may have a copy too.
+fn skips_any(try_body: &[Statement], want: &str, body: BodyPrint, jumps: bool) -> bool {
+    // `return`s, a jump out of the body, and how many of its loops the walk is in: what
+    // breaks off or goes on with one of those stays in the body.
+    struct Outs(usize, bool, usize, bool);
     impl<'b> Visitor<'b> for Outs {
         fn visit_statement(&mut self, s: &'b Statement) {
             match s {
                 Statement::Return(_) => self.0 += 1,
+                Statement::Break(None) | Statement::Continue(None) if self.2 > 0 => {}
+                Statement::Break(None) | Statement::Continue(None) if self.3 => self.0 += 1,
                 Statement::Break(_) | Statement::Continue(_) => self.1 = true,
                 _ => {}
             }
+            let inside = is_loop(s);
+            self.2 += usize::from(inside);
             self.walk_statement(s);
+            self.2 -= usize::from(inside);
         }
     }
-    let mut outs = Outs(0, false);
+    let mut outs = Outs(0, false, 0, jumps);
     for s in try_body {
         outs.visit_statement(s);
     }
-    outs.1 || outs.0 != strip_returns(&mut try_body.to_vec(), want, body)
+    outs.1 || outs.0 != strip_outs(&mut try_body.to_vec(), want, body, jumps)
 }
 
 // `try { B } catch (e) { C } finally { F }` whose catch cannot throw: hermesc
@@ -4432,39 +4460,124 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
 // nested bodies too, where the `return` reads nothing it defines.
 // How many it cut.
 fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> usize {
+    strip_outs(list, want, body, false)
+}
+
+// With `jumps`, those before a `break` or `continue` out of the list too.
+fn strip_outs(list: &mut Vec<Statement>, want: &str, body: BodyPrint, jumps: bool) -> usize {
     let mut cut = 0;
     for s in list.iter_mut() {
+        let jumps = jumps && !is_loop(s);
         crate::ir::map_nested_bodies_mut(s, |mut b| {
-            cut += strip_returns(&mut b, want, body);
+            cut += strip_outs(&mut b, want, body, jumps);
             b
         });
     }
     let mut j = list.len();
     while j > 0 {
         j -= 1;
-        if !matches!(list[j], Statement::Return(_)) {
+        let out = match list[j] {
+            Statement::Return(_) => true,
+            Statement::Break(None) | Statement::Continue(None) => jumps,
+            _ => false,
+        };
+        if !out {
             continue;
         }
-        let found = (0..j).rev().find(|&k| {
-            let e = essential(&list[k..j]);
-            canon(&e, body) == want
+        // hermesc sinks the making of the value (`return []`) past the copy. A few statements
+        // at most: each is another place the copy may end.
+        let made = list[..j]
+            .iter()
+            .rev()
+            .take(8)
+            .take_while(|s| makes_literal(s))
+            .count();
+        let found = (j - made..=j).rev().find_map(|end| {
+            let k = (0..end).rev().find(|&k| {
+                let e = essential(&list[k..end]);
+                canon(&e, body) == want
+            })?;
+            Some((k, end))
         });
-        let Some(k) = found else {
+        let Some((k, end)) = found else {
             continue;
         };
         let mut defined = Regs::default();
-        for s in &list[k..j] {
+        for s in &list[k..end] {
             defined.visit_statement(s);
         }
         let mut later = Regs::default();
-        later.visit_statement(&list[j]);
+        for s in &list[end..=j] {
+            later.visit_statement(s);
+        }
         if defined.defined.is_disjoint(&later.read) {
-            list.drain(k..j);
+            list.drain(k..end);
             j = k;
             cut += 1;
         }
     }
     cut
+}
+
+// Whether a statement only makes a value out of constants and registers: the same before a
+// `finally` as after it.
+fn makes_literal(s: &Statement) -> bool {
+    fn literal(e: &Expression) -> bool {
+        match e {
+            Expression::Value(v) => matches!(
+                v,
+                Value::Constant(_) | Value::Global | Value::Binding(Binding::Register(_))
+            ),
+            Expression::Object { properties } => properties
+                .iter()
+                .all(|p| !matches!(p.key, PropertyKey::Computed(_)) && literal(&p.value)),
+            Expression::Array { elements } => elements.iter().flatten().all(literal),
+            _ => false,
+        }
+    }
+    matches!(s, Statement::Assign {
+        target: AssignTarget::Binding(Binding::Register(_)),
+        value,
+    } if literal(value))
+}
+
+fn is_loop(s: &Statement) -> bool {
+    matches!(
+        s,
+        Statement::While { .. }
+            | Statement::DoWhile { .. }
+            | Statement::For { .. }
+            | Statement::ForOf { .. }
+            | Statement::ForIn { .. }
+    )
+}
+
+// Whether no way runs past the end of the list: each ends in a `return`, a `throw` or a jump.
+fn never_ends(list: &[Statement]) -> bool {
+    match list.last() {
+        Some(
+            Statement::Return(_)
+            | Statement::Throw(_)
+            | Statement::Break(None)
+            | Statement::Continue(None),
+        ) => true,
+        Some(Statement::If {
+            then_body,
+            else_body,
+            ..
+        }) => never_ends(then_body) && never_ends(else_body),
+        Some(Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        }) => {
+            never_ends(try_body)
+                && (finally_body.is_empty() || catch_body.is_empty())
+                && (catch_body.is_empty() || never_ends(catch_body))
+        }
+        _ => false,
+    }
 }
 
 // Whether a `return` is anywhere in the list, nested bodies too.

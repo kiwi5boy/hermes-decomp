@@ -150,7 +150,7 @@ fn try_match_for_of(stmts: &[Statement]) -> Option<(usize, Vec<Statement>)> {
             // ahead of the loop, and stopping at them left the outer for-of unrecovered.
             Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(_)),
-                value: Expression::Value(Value::Constant(_)),
+                value: Expression::Value(Value::Constant(_) | Value::Global),
             } => {
                 kept.push(stmt.clone());
                 idx += 1;

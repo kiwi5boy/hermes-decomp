@@ -1,0 +1,18 @@
+fin 0
+-1
+fin NaN
+1,2
+fin 1
+NaN
+fin NaN
+
+fin 2
+NaN
+fin NaN
+1
+fin 9
+NaN
+fin NaN
+1,2
+fin 1
+NaN,TypeError
