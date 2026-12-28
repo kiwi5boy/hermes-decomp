@@ -655,7 +655,7 @@ fn plan_for(
             }
         }
     }
-    let read_owner = read_owner.ok_or("reads no captured slot")?;
+    let read_owner = read_owner.ok_or(READS_NOTHING)?;
     // The functions made in it alone read the factory's parameters as it does
     // (gesture-handler's `(item) => items.push(item)`).
     let mut inner = BTreeSet::new();
@@ -964,6 +964,9 @@ pub struct Census {
     pub outcome: BTreeMap<u32, &'static str>,
 }
 
+// Why a function gets no factory when one declaration of it does everywhere.
+const READS_NOTHING: &str = "reads no captured slot";
+
 // Gives each self-creating shared function that qualifies its factory.
 pub fn make_creation_factories(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
@@ -1015,6 +1018,13 @@ pub fn make_creation_factories(
         if group.len() < 2 || plans[&f].is_err() {
             continue;
         }
+        // A member that reads nothing needs none, and stands in no other's way
+        // (`stringifyErrors`' array callback, which makes the key callback).
+        let group: &BTreeSet<u32> = &group
+            .iter()
+            .copied()
+            .filter(|m| !matches!(plans.get(m), Some(Err(READS_NOTHING))))
+            .collect();
         let why = if group
             .iter()
             .any(|m| plans.get(m).is_none_or(|p| p.is_err()))
