@@ -53,9 +53,10 @@ pub fn restore_inlined_constructors(
     if ctors.is_empty() {
         return;
     }
-    for body in all_ir.values_mut() {
+    use rayon::prelude::*;
+    all_ir.par_iter_mut().for_each(|(_, body)| {
         rewrite_list(body, &ctors);
-    }
+    });
 }
 
 fn collect_ctors(

@@ -107,7 +107,10 @@ pub fn hoist_repeated_closures_checked(
     let mut bound_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     let mut refs_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
     let mut unstamped_refs_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
-    for (&fid, stmts) in all_ir.iter() {
+    // The names each body binds, without its own locals: `free_name` asks for
+    // them for every hoisted function.
+    let mut binds_of: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
+    let names_of = |fid: u32, stmts: &Vec<Statement>| {
         let mut bound = BTreeSet::new();
         let mut refs = BTreeSet::new();
         let mut unstamped = BTreeSet::new();
@@ -121,6 +124,7 @@ pub fn hoist_repeated_closures_checked(
                 u.visit_statement(st);
             }
         }
+        let binds = bound.clone();
         // A function's own locals are bound in it, declared or not: a
         // factory's parameters (SC2c) are read only by the function it
         // returns, with no declaration in the factory's body.
@@ -154,6 +158,15 @@ pub fn hoist_repeated_closures_checked(
             }
             bound.extend(own);
         }
+        (fid, binds, bound, refs, unstamped)
+    };
+    let names: Vec<_> = {
+        use rayon::prelude::*;
+        let all_ir = &*all_ir;
+        all_ir.par_iter().map(|(&f, s)| names_of(f, s)).collect()
+    };
+    for (fid, binds, bound, refs, unstamped) in names {
+        binds_of.insert(fid, binds);
         bound_of.insert(fid, bound);
         refs_of.insert(fid, refs);
         unstamped_refs_of.insert(fid, unstamped);
@@ -383,7 +396,7 @@ pub fn hoist_repeated_closures_checked(
                 }
             }
         }
-        let name = free_name(base, &check, &taken, all_ir);
+        let name = free_name(base, &check, &taken, &binds_of);
         for scope in &scopes {
             planned.entry(*scope).or_default().insert(name.clone());
         }
@@ -785,24 +798,22 @@ fn free_name(
     base: String,
     check: &BTreeSet<u32>,
     taken: &BTreeSet<String>,
-    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    binds_of: &BTreeMap<u32, BTreeSet<String>>,
 ) -> String {
-    let mut bound: BTreeSet<String> = taken.clone();
-    for fid in check {
-        if let Some(stmts) = all_ir.get(fid) {
-            let mut b = Bound(&mut bound);
-            for s in stmts {
-                b.visit_statement(s);
-            }
-        }
-    }
-    if !bound.contains(&base) {
+    let is_bound = |name: &str| {
+        taken.contains(name)
+            || check
+                .iter()
+                .filter_map(|f| binds_of.get(f))
+                .any(|b| b.contains(name))
+    };
+    if !is_bound(&base) {
         return base;
     }
     let mut n = 2;
     loop {
         let candidate = format!("{base}{n}");
-        if !bound.contains(&candidate) {
+        if !is_bound(&candidate) {
             return candidate;
         }
         n += 1;

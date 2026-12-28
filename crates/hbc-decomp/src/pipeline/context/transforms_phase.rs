@@ -20,9 +20,13 @@ impl PipelineContext {
         use super::super::timing;
         // STAGE W12: Strip meaningless Hermes `this` from Call expressions
         let t = timing::start("W12 private callees, strip this");
-        for (&function, stmts) in all_ir.iter_mut() {
-            transforms::name_private_method_callees(stmts, closure_ctx.as_ref(), function);
-            transforms::strip_hermes_this(stmts);
+        {
+            use rayon::prelude::*;
+            let ctx = closure_ctx.as_ref();
+            all_ir.par_iter_mut().for_each(|(&function, stmts)| {
+                transforms::name_private_method_callees(stmts, ctx, function);
+                transforms::strip_hermes_this(stmts);
+            });
         }
         t.end();
 

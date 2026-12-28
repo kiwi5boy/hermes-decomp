@@ -6,6 +6,38 @@ use crate::ir::Statement;
 use std::collections::{BTreeMap, HashSet};
 
 impl ClosureContext {
+    // The block scopes `function_id` built and still holds, by builder level.
+    fn built_blocks(&self, function_id: u32) -> impl Iterator<Item = (u32, u32)> + '_ {
+        self.block_index
+            .range((function_id, 0)..=(function_id, u32::MAX))
+            .map(|(&(_, level), &scope)| (level, scope))
+            .filter(move |(_, scope)| self.block_function.get(scope) == Some(&function_id))
+    }
+
+    /// `get_closure_info_for(owner).get_slot_name(slot)` for a slot of the
+    /// owner's own, without merging what the owner sees of its ancestors.
+    pub fn own_slot_name(&self, owner: u32, slot: u32) -> String {
+        if !is_own_slot(slot) {
+            return self.get_closure_info_for(owner).get_slot_name(slot);
+        }
+        let mut one = ClosureInfo::new();
+        let local = self.function_closures.get(&owner);
+        let level_0 = self
+            .built_blocks(owner)
+            .take_while(|(level, _)| *level == 0)
+            .filter_map(|(_, scope)| self.function_closures.get(&scope));
+        // The function's own table goes over a block's.
+        for info in level_0.chain(local) {
+            if let Some(value) = info.slots.get(&slot) {
+                one.slots.insert(slot, value.clone());
+            }
+            if let Some(name) = info.names.get(&slot) {
+                one.names.insert(slot, name.clone());
+            }
+        }
+        one.get_slot_name(slot)
+    }
+
     pub fn get_closure_info_for(&self, function_id: u32) -> ClosureInfo {
         let mut combined = ClosureInfo::new();
 
@@ -26,10 +58,7 @@ impl ClosureContext {
         // The block environments this function built are addressed, inside
         // it, by the builder level the synthetic scope remembers.
         // A step's blocks a generator wrapper took over are the wrapper's.
-        for (&(owner, level), &scope) in &self.block_index {
-            if owner != function_id || self.block_function.get(&scope) != Some(&owner) {
-                continue;
-            }
+        for (level, scope) in self.built_blocks(function_id) {
             if let Some(info) = self.function_closures.get(&scope) {
                 for (&slot, value) in &info.slots {
                     combined

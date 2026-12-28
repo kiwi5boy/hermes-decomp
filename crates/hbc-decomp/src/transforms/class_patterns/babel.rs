@@ -13,6 +13,7 @@ use crate::ir::{
     AssignTarget, Binding, ClassMethod, Constant, Expression, LocalRef, MethodKind, MutVisitor,
     PropertyKey, SlotRef, Statement, Value, Var, VarKind, Visitor,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 type Bodies = BTreeMap<u32, Vec<Statement>>;
@@ -157,15 +158,17 @@ impl Index {
             given: HashMap::new(),
         };
         // A helper is a few statements; a body that merely holds one's text is longer.
-        for (&f, body) in all_ir {
-            if body.len() <= 12 && !factories.contains_key(&f) {
-                let (helper, interop) = helper_of(body);
-                if let Some(h) = helper {
-                    index.helpers.insert(f, h);
-                }
-                if interop {
-                    index.interop.insert(f);
-                }
+        let helpers: Vec<_> = all_ir
+            .par_iter()
+            .filter(|(f, body)| body.len() <= 12 && !factories.contains_key(f))
+            .map(|(&f, body)| (f, helper_of(body)))
+            .collect();
+        for (f, (helper, interop)) in helpers {
+            if let Some(h) = helper {
+                index.helpers.insert(f, h);
+            }
+            if interop {
+                index.interop.insert(f);
             }
         }
         struct Stores<'a>(&'a mut HashMap<Key, Option<Expression>>);
@@ -213,11 +216,30 @@ impl Index {
                 self.walk_expression(e);
             }
         }
+        let found: Vec<_> = all_ir
+            .par_iter()
+            .map(|(&f, body)| {
+                let (mut given, mut stores) = (HashMap::new(), HashMap::new());
+                let mut v = Given(f, &mut given);
+                body.iter().for_each(|s| v.visit_statement(s));
+                let mut v = Stores(&mut stores);
+                body.iter().for_each(|s| v.visit_statement(s));
+                (given, stores)
+            })
+            .collect();
+        for (given, stores) in found {
+            index.given.extend(given);
+            for (k, value) in stores {
+                (index.stores.entry(k))
+                    .and_modify(|e| {
+                        if *e != value {
+                            *e = None;
+                        }
+                    })
+                    .or_insert(value);
+            }
+        }
         for (f, body) in all_ir {
-            let mut given = Given(*f, &mut index.given);
-            body.iter().for_each(|s| given.visit_statement(s));
-            let mut stores = Stores(&mut index.stores);
-            body.iter().for_each(|s| stores.visit_statement(s));
             if let Some(&module) = factories.get(f) {
                 for s in body {
                     if let Statement::Assign {
@@ -542,16 +564,25 @@ fn classes_called(
             self.walk_expression(e);
         }
     }
-    for (&f, body) in all_ir.iter() {
-        let mut calls = Calls {
-            f,
-            all_ir,
-            index,
-            names: &names,
-            out: &mut functions,
-        };
-        body.iter().for_each(|s| calls.visit_statement(s));
-    }
+    let called: Vec<BTreeSet<(u32, String)>> = {
+        let all_ir = &*all_ir;
+        all_ir
+            .par_iter()
+            .map(|(&f, body)| {
+                let mut out = BTreeSet::new();
+                let mut calls = Calls {
+                    f,
+                    all_ir,
+                    index,
+                    names: &names,
+                    out: &mut out,
+                };
+                body.iter().for_each(|s| calls.visit_statement(s));
+                out
+            })
+            .collect()
+    };
+    functions.extend(called.into_iter().flatten());
     functions.extend(
         (names.iter())
             .filter(|(f, name)| extended(&all_ir[f], name, all_ir))
