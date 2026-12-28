@@ -965,6 +965,7 @@ pub struct Census {
 }
 
 // Why a function gets no factory when one declaration of it does everywhere.
+// It reads nothing captured, or is made on one scope at every site.
 const READS_NOTHING: &str = "reads no captured slot";
 
 // Gives each self-creating shared function that qualifies its factory.
@@ -990,7 +991,21 @@ pub fn make_creation_factories(
     let lookup = Lookup::build(all_ir, &candidates.iter().copied().collect());
     let mut plans: BTreeMap<u32, Result<Plan, &'static str>> = candidates
         .iter()
-        .map(|&f| (f, plan_for(all_ir, ctx, &lookup, f)))
+        .map(|&f| {
+            // Every site on one scope: what it reads there is one variable.
+            let plan = plan_for(all_ir, ctx, &lookup, f).map_err(|why| {
+                let scopes: BTreeSet<Option<u32>> = lookup
+                    .sites(f)
+                    .into_iter()
+                    .map(|(g, env, _)| site_scope(ctx, f, g, env))
+                    .collect();
+                match scopes.first() {
+                    Some(Some(_)) if scopes.len() == 1 => READS_NOTHING,
+                    _ => why,
+                }
+            });
+            (f, plan)
+        })
         .collect();
     tt.end();
     log::debug!(target: "timing", "[timing] SC2c: {} candidates", candidates.len());
