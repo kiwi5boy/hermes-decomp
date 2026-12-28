@@ -3,20 +3,11 @@
 
 function global() {
   const tmp = (() => {
-    async function activateAsync(arg0) {
-      let tmp = arg0;
-      if (tmp === undefined) {
-        tmp = dflt;
-      }
+    async function activateAsync(tmp = dflt) {
       await null;
       closure_2.push(`on:${tmp}:${dflt}`);
     }
-    async function launchAsync(arg0) {
-      let tmp = arg0;
-      if (tmp === undefined) {
-        const obj = { k: 1 };
-        tmp = obj;
-      }
+    async function launchAsync(tmp = { k: 1 }) {
       await null;
       return closure_0.map(tmp);
     }

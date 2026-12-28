@@ -1,0 +1,71 @@
+#a 0
+default a
+made
+body
+[1]
+made
+body
+[5]
+made
+body
+[5]
+#b 1
+default b
+made
+body
+[null,null,3]
+default b
+made
+body
+[8,12,4]
+made
+body
+[11,12,7]
+#c 1
+made
+[null,2]
+made
+[5,2]
+made
+[5,6]
+#d 1
+made
+[null,"function"]
+made
+[5,"function"]
+made
+[5,"number"]
+#e 0
+made
+fin 1
+[1]
+made
+fin 5
+[5]
+made
+fin 5
+[5]
+#n 2
+made
+[null,5]
+made
+[5,5]
+made
+[5,6]
+#async a 1
+default aa
+body
+[null,4]
+#async a 1
+default aa
+body
+[5,5]
+#async a 1
+body
+[5,6]
+#async b 0
+6
+#async b 0
+10
+#async b 0
+10

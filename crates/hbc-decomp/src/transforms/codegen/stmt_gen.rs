@@ -530,7 +530,7 @@ pub(super) fn method_from_function_text(text: &str, key: &str) -> Option<String>
     if !rest.starts_with('(') {
         return None;
     }
-    let arrow = rest.find(") =>")?;
+    let arrow = params_end(rest).filter(|&i| rest[i..].starts_with(") =>"))?;
     let params = &rest[..=arrow];
     let body = rest[arrow + ") =>".len()..].trim_start();
     if body.starts_with('{') {
@@ -551,6 +551,33 @@ pub(super) fn method_from_function_text(text: &str, key: &str) -> Option<String>
     Some(format!(
         "{async_prefix}{key}{params} {{\n{last_indent}  return {body};\n{last_indent}}}"
     ))
+}
+
+// Where the parenthesis that opens `text` closes. A default can hold an arrow function or
+// a string with one in it.
+fn params_end(text: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut chars = text.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match (quote, c) {
+            (Some(_), '\\') => {
+                chars.next();
+            }
+            (Some(q), _) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'' | '`') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 // Every `#name` a rendered class body reads: `x.#name`, `x?.#name` and

@@ -2035,6 +2035,32 @@ impl PipelineContext {
             .map(|e| e.value.clone())
     }
 
+    // The defaults a function's parameters have in the source.
+    fn param_defaults(
+        &self,
+        file: &BytecodeFile,
+        func_id: u32,
+        params: &[String],
+        body: &[Statement],
+        texts: &BTreeMap<u32, String>,
+    ) -> Option<super::param_defaults::Defaults> {
+        file.function_headers.get(func_id as usize)?;
+        let counted = crate::pipeline::user_param_count(file, func_id);
+        let none = HashSet::new();
+        let held = self.captured_by_descendants.get(&func_id).unwrap_or(&none);
+        let text = |f: u32| texts.get(&f).cloned();
+        let found = super::param_defaults::take(params, counted, body, held, &text);
+        if params.len() > counted {
+            log::trace!(
+                target: "param_default",
+                "F{func_id}: {} of {} past {counted}",
+                found.as_ref().map_or(0, |d| d.params.iter().filter(|p| p.1.is_some()).count()),
+                params.len() - counted
+            );
+        }
+        found
+    }
+
     // Render a single function body to its final source string, using
     // `existing_inline` for any nested function references.
     fn render_one_body(
@@ -2065,6 +2091,27 @@ impl PipelineContext {
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
+            let taken = self.param_defaults(file, func_id, params, body_stmts, existing_inline);
+            let (params, body_stmts) = match &taken {
+                Some(d) => {
+                    let printed = d.params.iter().map(|(name, value)| match value {
+                        Some(v) => {
+                            let v =
+                                inner_codegen.generate_statements(&[Statement::Expr(v.clone())]);
+                            // An object literal stands in parentheses as a statement.
+                            let v = v.trim().trim_end_matches(';');
+                            let v = match v.strip_prefix('(').and_then(|v| v.strip_suffix(')')) {
+                                Some(bare) if bare.starts_with('{') => bare,
+                                _ => v,
+                            };
+                            format!("{name} = {v}")
+                        }
+                        None => name.clone(),
+                    });
+                    (printed.collect::<Vec<_>>(), d.body.as_slice())
+                }
+                None => (params.to_vec(), body_stmts),
+            };
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }
             let body_trimmed: String = body
