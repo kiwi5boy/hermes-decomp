@@ -1,6 +1,5 @@
-// versions: 98 99
 // A `for...of` that yields inside nested `try`s: a `.return()` closes the iterator inside the
-// source's own `catch`, which runs when the close throws. v96 misses some closes (STATUS.md).
+// source's own `catch`, which runs when the close throws.
 function src(k, n) { let i = 0; return { [Symbol.iterator]() { return this; }, next() { return i < n ? { value: ++i, done: false } : { value: undefined, done: true }; }, return() { print("close", k); if (k === "bad") throw "close!"; return {}; } }; }
 function* L(x) { try { yield x; } finally { print("L", x); } }
 const fs = {
