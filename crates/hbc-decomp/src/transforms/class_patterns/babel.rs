@@ -126,6 +126,50 @@ fn facts(body: &[Statement]) -> Facts {
     }
 }
 
+// `_possibleConstructorReturn` before Babel 7.9: the second argument when it is an object
+// or a function, else the first, once `_assertThisInitialized` or its text has checked it.
+fn older_possible_return(body: &[Statement], returns_first: bool) -> bool {
+    #[derive(Default)]
+    struct Find {
+        object: bool,
+        function: bool,
+        unset: bool,
+        checks_first: bool,
+        returns_second: bool,
+    }
+    let is = |e: &Expression, i: u32| match e {
+        Expression::Value(Value::Parameter(p)) => *p == i,
+        e => variable(e).is_some_and(|v| v.local.is_some_and(|l| l.param_index() == Some(i))),
+    };
+    struct Walk<'f>(Find, &'f dyn Fn(&Expression, u32) -> bool);
+    impl<'b> Visitor<'b> for Walk<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::Return(Some(e)) = s {
+                self.0.returns_second |= (self.1)(e, 1);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &'b Expression) {
+            match e {
+                Expression::Value(Value::Constant(Constant::String(s))) => match s.as_str() {
+                    "object" => self.0.object = true,
+                    "function" => self.0.function = true,
+                    s => self.0.unset |= s.starts_with("this hasn't been initialised"),
+                },
+                Expression::Call { arguments, .. } => {
+                    self.0.checks_first |= matches!(arguments.as_slice(), [a] if (self.1)(a, 0));
+                }
+                _ => {}
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut walk = Walk(Find::default(), &is);
+    body.iter().for_each(|s| walk.visit_statement(s));
+    let f = walk.0;
+    f.object && f.function && (f.unset || f.checks_first && f.returns_second && returns_first)
+}
+
 fn helper_of(body: &[Statement]) -> (Option<Helper>, bool) {
     let f = facts(body);
     let has = |m: &str| f.text.contains(m);
@@ -135,7 +179,7 @@ fn helper_of(body: &[Statement]) -> (Option<Helper>, bool) {
         Some(Helper::Inherits)
     } else if has("construct") && has("apply") && f.returns_first {
         Some(Helper::CallSuper)
-    } else if has(MARKS[8]) {
+    } else if has(MARKS[8]) || older_possible_return(body, f.returns_first) {
         Some(Helper::PossibleReturn)
     } else if has("getPrototypeOf") && !has("defineProperty") && !has("construct") {
         Some(Helper::GetPrototypeOf)
@@ -224,12 +268,18 @@ impl Index {
                 body.iter().for_each(|s| v.visit_statement(s));
                 let mut v = Stores(&mut stores);
                 body.iter().for_each(|s| v.visit_statement(s));
-                (given, stores)
+                (f, given, stores)
             })
             .collect();
-        for (given, stores) in found {
+        for (f, given, stores) in found {
             index.given.extend(given);
             for (k, value) in stores {
+                // A helper that replaces itself when first called (`_getPrototypeOf`)
+                // with one that does the same.
+                if matches!(index.stores.get(&k), Some(Some(Expression::Function { id, .. })) if id.0 == f)
+                {
+                    continue;
+                }
                 (index.stores.entry(k))
                     .and_modify(|e| {
                         if *e != value {
@@ -1266,9 +1316,44 @@ fn inlined_super(out: &mut Vec<Statement>, name: &str, index: &Index) {
         else {
             return None;
         };
-        let [_, rest @ ..] = arguments.as_slice() else {
+        let [first, rest @ ..] = arguments.as_slice() else {
             return None;
         };
+        // `p.call.apply(p, [this].concat(list))`, spread arguments before Babel had
+        // `_callSuper`; `p.call` and `[this]` may stand in locals.
+        if p == "apply" && parent(first, gone) {
+            let through = |e: &Expression, gone: &mut Vec<usize>| match local(e) {
+                Some((i, value)) => {
+                    gone.push(i);
+                    value
+                }
+                None => e.clone(),
+            };
+            let call = through(object, gone);
+            let on_parent = matches!(&call, Expression::Member { object, property: PropertyKey::Ident(p), .. }
+                if p == "call" && parent(object, gone));
+            let [Expression::Call { callee, arguments }] = rest else {
+                return None;
+            };
+            let (
+                Expression::Member {
+                    object, property, ..
+                },
+                [list],
+            ) = (callee.as_ref(), arguments.as_slice())
+            else {
+                return None;
+            };
+            let this = through(object, gone);
+            let is_this = |e: &Expression| {
+                matches!(e, Expression::Value(Value::This))
+                    || matches!(local(e), Some((_, Expression::Value(Value::This))))
+            };
+            let of_this = matches!(&this, Expression::Array { elements }
+                if matches!(elements.as_slice(), [Some(e)] if is_this(e)));
+            let concat = *property == PropertyKey::Ident("concat".into());
+            return (on_parent && of_this && concat).then(|| list.clone());
+        }
         if !parent(object, gone) {
             return None;
         }
