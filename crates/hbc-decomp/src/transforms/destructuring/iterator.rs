@@ -436,6 +436,27 @@ fn collect_elements(
     Some((targets, after))
 }
 
+// Whether evaluating `e` calls something or suspends.
+fn acts(e: &Expression) -> bool {
+    use crate::ir::Visitor;
+    struct Acts(bool);
+    impl<'b> Visitor<'b> for Acts {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            self.0 |= matches!(
+                e,
+                Expression::Call { .. }
+                    | Expression::New { .. }
+                    | Expression::Yield { .. }
+                    | Expression::Await(_)
+            );
+            self.walk_expression(e);
+        }
+    }
+    let mut acts = Acts(false);
+    acts.visit_expression(e);
+    acts.0
+}
+
 struct WalkState<'a> {
     iter_reg: u32,
     // `Some(next)` selects the legacy {value,done} protocol; `None` modern.
@@ -511,6 +532,12 @@ impl WalkState<'_> {
                             Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
                         );
                         if !undefined && self.used_after.contains(dst) {
+                            self.foreign = true;
+                        }
+                        // One that does something is kept whoever reads it: the
+                        // default of an element nothing reads
+                        // (`[a = yield 1, b] = src`).
+                        if acts(value) && !is_iter_return(stmt, self.iter_reg) {
                             self.foreign = true;
                         }
                         self.reg_to_elem.remove(dst);
@@ -689,6 +716,19 @@ mod tests {
             )]),
         );
         stmts.push(Statement::Expr(Expression::call(reg(20), vec![reg(14)])));
+        let out = detect_iterator_destructuring(stmts.clone());
+        assert_eq!(out.len(), stmts.len());
+    }
+
+    // The default of an element nothing reads still runs.
+    #[test]
+    fn a_default_that_suspends_keeps_the_protocol() {
+        let mut stmts = lowered(false);
+        let suspends = Expression::Yield {
+            value: Box::new(reg(3)),
+            delegate: false,
+        };
+        stmts.insert(4, guarded(vec![set(17, suspends)]));
         let out = detect_iterator_destructuring(stmts.clone());
         assert_eq!(out.len(), stmts.len());
     }
