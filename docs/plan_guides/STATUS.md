@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/unused-reads` | A property read whose value nothing uses is kept |
+| none | |
 
 ## Order of work
 
@@ -20,14 +20,11 @@ tooling may run beside them. Checks and small samples come before more naming wo
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
 2. A4b, A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
-   Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
-   use, a `require`'s second argument (the package path), `__assign`.
+   Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: a `require`'s second argument (the package path), `__assign`.
 
 ## Gate state
 
-- **Last full gate:** `wip/called-parents` (`5395358`), with `--bundles`, 2026-12-28: all passed but two out-of-order limits,
-  read and then raised: Equinox 84 to 86 and CoachRX 230 26 to 27. The code was not comparable while it printed as classes:
-  lodash's `runInContext` (1808, 5004, 2137; two unnamed stores paired) and module 939 (later `require`s are imports).
+- **Last full gate:** `wip/unused-reads` (`d66a45a`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -153,7 +150,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 **2026-12-28**
 
 - **A property read whose value nothing uses is kept** (`wip/unused-reads`): `arg0.type;`, or in its pattern. It runs a getter,
-  and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. 59 to 132 lines an app.
+  and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. About 60 to 130
+  lines an app, and 82 rows fewer in the lost-text lists.
 - **A constructor is a class only when a call without `new` fails** (`wip/called-parents`): the bytecode's mark on a native
   class, or Babel's check. React's `Component`, lodash's `Hash` and TypeScript's ES5 classes print as functions, so a subclass
   can run them. Classes: Equinox 823 to 671, CoachRX 233 625 to 580, CoachRX 230 631 to 589, Expensify 851 to 735, Discord
