@@ -6,6 +6,7 @@ pub(crate) mod generator_cfg;
 mod global_reads;
 mod ir_builder;
 mod jump_analysis;
+mod known_new;
 mod opcodes_arith;
 mod opcodes_call;
 mod opcodes_environment;

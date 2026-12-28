@@ -214,7 +214,15 @@ impl<'a> IRBuilder<'a> {
         let mut env_map = EnvRegMap::new();
         env_map.plan = self.env_plan.clone();
         env_map.scopes = self.env_scopes.clone();
-        let this_placeholders = constructed_this_offsets(instructions, self.format);
+        let mut this_placeholders = constructed_this_offsets(instructions, self.format);
+        let news = super::known_new::find(
+            instructions,
+            self.format,
+            self.file,
+            &offset_to_block,
+            frame_size,
+        );
+        this_placeholders.extend(&news.made);
         let mut objects = ObjectRegs::default();
         let host_reads = if self.options.resolve_strings {
             super::global_reads::property_reads(
@@ -273,6 +281,11 @@ impl<'a> IRBuilder<'a> {
                 other => other,
             };
             let mut result = objects.step(stores_numeric_key(self.format, inst), result);
+            if let (FlowResult::Statement(stmt), Some(object)) =
+                (&mut result, news.calls.get(&inst.offset))
+            {
+                super::known_new::as_new(stmt, *object);
+            }
             if let FlowResult::Statement(stmt) = &mut result {
                 if host_reads.contains(&inst.offset) {
                     super::global_reads::as_property(stmt);
