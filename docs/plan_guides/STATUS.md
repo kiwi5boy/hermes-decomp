@@ -17,7 +17,7 @@ Last updated 2026-12-28.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4d, declarations by identity:** what is left is one jQuery function and the older passes it replaces (IDENTITY_PLAN.md A4d).
+1. **A4d, declarations by identity:** what is left is removing the older passes it replaces, one at a time (IDENTITY_PLAN.md A4d).
 2. **A4b, A4c and A4e** after it, on a new measurement.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
@@ -25,9 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/a4d-unplaced` (`21a9532`), with `--bundles`: failed on one raised row, CoachRX 233
-  1977 `signal2` 1 to 3 (two reads that named nothing; two variables of one value share the name), accepted
-  2026-12-28; the rest passed.
+- **Last full gate:** `wip/inlined-copy-vars` (`5fb2f48`), with `--bundles`: clean, 2026-12-28.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -76,7 +74,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A4d: a function that creates itself, inlined twice, whose copies share one variable; then the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | wrong: Expensify 2143 (jQuery `inspect`, F107458); passes: 6 |
+| A4d: the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | passes: 6 |
 | A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
 | Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
 | A captured parameter's slot named after a member read off it (`channelId.channelId`) | IDENTITY_PLAN.md, binding leftovers | open | at `7f8c120`: Equinox 155, CoachRX 233 192, CoachRX 230 147, Expensify 265, Discord 639 |
@@ -155,6 +153,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **A slot its creator reads** (`wip/inlined-copy-vars`): a factory takes `(value) => { selected = value; }`
+  where the function only stores the slot (Expensify 2143, jQuery's `inspect`).
 - **Variables nothing placed** (`wip/a4d-unplaced`): Discord 4790, 1351, 5966, Expensify 2471, CoachRX 233 1977
   and its `e`. On the way: React Navigation's group `options` lost (CoachRX 233, Expensify, Discord), a filter of
   a filter in d3's `timeInterval`, Redux Toolkit's `pause` always rejecting; spare `finally` copies not printed.
