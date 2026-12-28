@@ -1,0 +1,18 @@
+item 1
+item 2
+use 3
+item 0
+item 1
+item 2
+use 3
+plain 3
+closed
+early early 2
+early none
+skips 10,30
+closed
+throws caught bad 2
+throws undefined
+nested 1,2,2
+holds 2,2
+rejected no
