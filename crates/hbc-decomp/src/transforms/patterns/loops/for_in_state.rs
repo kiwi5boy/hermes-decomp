@@ -21,7 +21,7 @@ use crate::ir::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-type Slot = (u32, u32);
+pub(super) type Slot = (u32, u32);
 
 pub fn unpark_for_in_state(mut stmts: Vec<Statement>) -> Vec<Statement> {
     struct Lists;
@@ -41,7 +41,7 @@ pub fn unpark_for_in_state(mut stmts: Vec<Statement>) -> Vec<Statement> {
     stmts
 }
 
-fn slot_of(b: &Binding) -> Option<Slot> {
+pub(super) fn slot_of(b: &Binding) -> Option<Slot> {
     match b {
         Binding::ClosureVar { level, slot, .. } => Some((*level, *slot)),
         _ => None,
@@ -56,7 +56,7 @@ fn read_slot(e: &Expression) -> Option<Slot> {
 }
 
 // `slot = <register>`.
-fn park(s: &Statement) -> Option<(Slot, &Expression)> {
+pub(super) fn park(s: &Statement) -> Option<(Slot, &Expression)> {
     match s {
         Statement::Assign {
             target: AssignTarget::Binding(b),
@@ -67,7 +67,7 @@ fn park(s: &Statement) -> Option<(Slot, &Expression)> {
 }
 
 // `register = <value>`.
-fn copy(s: &Statement) -> Option<(u32, &Expression)> {
+pub(super) fn copy(s: &Statement) -> Option<(u32, &Expression)> {
     match s {
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),

@@ -397,7 +397,8 @@ fn statements_from_cfg(
     // (later detect_patterns can no longer see `iter = src[Symbol.iterator]()`).
     let statements = if options.recover_structures {
         // Modern protocol (HBC >= 74: IteratorBegin/IteratorNext/IteratorClose).
-        let s = transforms::detect_for_of_loops(statements);
+        let s = transforms::unpark_for_of_state(statements);
+        let s = transforms::detect_for_of_loops(s);
         // Legacy protocol (HBC 59-71: full spec {value,done} iterator).
         let s = transforms::detect_legacy_for_of(s);
         let s = transforms::unpark_for_in_state(s);

@@ -11,15 +11,10 @@
 //! snapshot is the change's review.
 //!
 //! What each fixture covers (checked 2026-12-20):
-//! - `machinery/raw_machines` (v98, v99): the one shape the lift still leaves
-//!   raw, a yield and an await in a `for...of` inside try/finally.
-//!   `keep_raw_machines`' `createGenerator(step)` rewrite and parked scopes, its
-//!   restore of an async function W15 unwrapped, `bind_parked_slots` on the
-//!   wrappers, and `separate_step_env_names`' one name per parked slot (its
-//!   clash rename does not fire on any fixture; the v98 bundles reach it). The
-//!   fixture lives apart from `env` because its output does not run right yet:
-//!   the raw step prints the array iterator's `IteratorNext` as `.next()` and
-//!   never sees the iterator go `undefined` at the end (LATER_FIXES_PLAN.md L5).
+//! - `env/raw_machines` (v98, v99): a yield and an await in a `for...of` inside
+//!   try/finally, the last shape the lift left raw. It lifts since 2026-12-27, so
+//!   no fixture goes through `keep_raw_machines`' `createGenerator(step)` rewrite
+//!   any more.
 //! - `env/raw_generators`, `env/parked_scopes` (v98, v99): written to stay raw,
 //!   both lift completely since L5. Collapsed machines, so
 //!   `adopt_collapsed_machines` and `bind_parked_slots`.
@@ -37,8 +32,8 @@ use std::path::{Path, PathBuf};
 
 // (folder under tests/fixtures, <name>.v<N>)
 const CASES: &[(&str, &str)] = &[
-    ("machinery", "raw_machines.v98"),
-    ("machinery", "raw_machines.v99"),
+    ("env", "raw_machines.v98"),
+    ("env", "raw_machines.v99"),
     ("env", "raw_generators.v98"),
     ("env", "raw_generators.v99"),
     ("env", "parked_scopes.v98"),
