@@ -2303,6 +2303,7 @@ pub fn call_surviving_originals(
         let helper = next;
         let mut folded = one_use::fold(all_ir, &factories, fns, sites);
         one_use::fills_from_locals(all_ir, sites, &mut folded);
+        one_use::fills_after_guards(all_ir, sites, &mut folded);
         let mut joined = joined::split(all_ir, ctx, fns, sites, &scopes, &mut folded);
         let orig = match made::from_copies(
             all_ir,
