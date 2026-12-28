@@ -1596,6 +1596,7 @@ impl PipelineContext {
         let shared = self.shared_family_reads(func_id, stmts);
         for id in created {
             let mut read = HashSet::new();
+            let mut direct = HashSet::new();
             // Each with the scopes its reads do not mean on this way down.
             let mut stack = vec![(id, BTreeSet::new())];
             let mut seen = HashSet::new();
@@ -1622,6 +1623,9 @@ impl PipelineContext {
                         });
                         if ours {
                             read.insert(name.to_string());
+                            if f == id {
+                                direct.insert(name.to_string());
+                            }
                         }
                     }
                     // The closures the body creates, as its IR has them.
@@ -1643,6 +1647,7 @@ impl PipelineContext {
             if read.is_empty() {
                 continue;
             }
+            out.add_direct(id, direct);
             // Created on several environments of this function, it reads one of
             // them at each: a call inlined before a loop and again inside it does
             // not make the loop's variables read outside.
