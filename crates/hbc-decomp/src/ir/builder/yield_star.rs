@@ -669,15 +669,15 @@ fn lift_one(
         .ok_or("no setup block")?
         .statements
         .extend(keep);
-    // `r = r.value` of the inner `return()`: the value the generator returns then.
+    // `r = res.value` of the inner `return()`: the value the generator returns then.
     for &x in &exits {
         if !cfg.predecessors(x).iter().all(|p| region.contains(p)) {
             continue;
         }
         let Some(b) = out.get_mut(x) else { continue };
         let takes_value = matches!(b.statements.first().and_then(assigned_reg),
-            Some((r, Expression::Member { object, property: PropertyKey::Ident(p), .. }))
-                if p == "value" && reg(object) == Some(r));
+            Some((_, Expression::Member { object, property: PropertyKey::Ident(p), .. }))
+                if p == "value" && reg(object).is_some_and(|r| written.contains(&r)));
         if takes_value {
             b.statements.remove(0);
         }
@@ -872,9 +872,18 @@ fn machine_header(m: &Machine, id: BlockId) -> bool {
     })
 }
 
+// What `lift_machine` made of a step function.
+pub struct Delegating {
+    pub cfg: CFG,
+    // What a `.return()` during a `yield*` goes on to run, one way each: the machine
+    // with the `yield*` left for that way, and the block it starts at
+    // (`machine_cfg::side_copy` reads it). Or why one could not be told.
+    pub sides: Result<Vec<(CFG, BlockId)>, &'static str>,
+}
+
 // Lifts every `yield*` of a machine's step function, or none: None when the
 // function has none, or when one does not match (the machine stays raw).
-pub fn lift_machine(cfg: &CFG, function: u32) -> Option<CFG> {
+pub fn lift_machine(cfg: &CFG, function: u32) -> Option<Delegating> {
     // Cheap first: the message only a `yield*` loop checks results with.
     let mentions = cfg.blocks().any(|b| {
         b.statements.iter().any(|s| {
@@ -890,6 +899,49 @@ pub fn lift_machine(cfg: &CFG, function: u32) -> Option<CFG> {
     if !mentions {
         return None;
     }
+    let lifted = lift_loops(cfg, function, None)?;
+    let mut sides = Ok(Vec::new());
+    for h in headers(cfg) {
+        match (&mut sides, ways_out(cfg, h, function)) {
+            (Ok(found), Ok(more)) => found.extend(more),
+            (Ok(_), Err(why)) => {
+                log::trace!(target: "yield_star", "F{function} machine yield* at B{}: .return() unread, {why}", h.0);
+                sides = Err(why);
+            }
+            (Err(_), _) => break,
+        }
+    }
+    Some(Delegating { cfg: lifted, sides })
+}
+
+// The header of every `yield*` loop.
+fn headers(cfg: &CFG) -> Vec<BlockId> {
+    let m = Machine::new(cfg);
+    let mut found = cfg.reverse_postorder();
+    found.retain(|&b| machine_header(&m, b));
+    found
+}
+
+// The machine as each way out of a `.return()` during the `yield*` at `h` finds it,
+// the other loops lifted.
+fn ways_out(cfg: &CFG, h: BlockId, function: u32) -> Result<Vec<(CFG, BlockId)>, &'static str> {
+    let rest = lift_loops(cfg, function, Some(h)).ok_or("another yield* is kept")?;
+    let m = Machine::new(&rest);
+    let (_, exits) = machine_one(&m, h, None)?;
+    if exits.is_empty() {
+        return Err("no way out of the return arm found");
+    }
+    let mut ways = Vec::new();
+    for x in exits {
+        let (mut way, _) = machine_one(&m, h, Some(x))?;
+        prune(&mut way);
+        ways.push((way, x));
+    }
+    Ok(ways)
+}
+
+// None when a loop other than the one at `but` is kept.
+fn lift_loops(cfg: &CFG, function: u32, but: Option<BlockId>) -> Option<CFG> {
     let mut out = cfg.clone();
     let mut lifted = 0;
     loop {
@@ -897,12 +949,12 @@ pub fn lift_machine(cfg: &CFG, function: u32) -> Option<CFG> {
         let Some(h) = out
             .reverse_postorder()
             .into_iter()
-            .find(|&b| machine_header(&m, b))
+            .find(|&b| Some(b) != but && machine_header(&m, b))
         else {
             break;
         };
-        match machine_one(&m, h) {
-            Ok(next) => {
+        match machine_one(&m, h, None) {
+            Ok((next, _)) => {
                 out = next;
                 prune(&mut out);
                 lifted += 1;
@@ -916,10 +968,17 @@ pub fn lift_machine(cfg: &CFG, function: u32) -> Option<CFG> {
             return None;
         }
     }
-    (lifted > 0).then_some(out)
+    (lifted > 0 || but.is_some()).then_some(out)
 }
 
-fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
+// The machine without the loop at `h`, and where its `return` arm leaves it. With
+// `way` one of those, the setup goes on there in place of the `yield*`, the value the
+// inner `return()` gave being what the outer one was sent.
+fn machine_one(
+    m: &Machine,
+    h: BlockId,
+    way: Option<BlockId>,
+) -> Result<(CFG, BTreeSet<BlockId>), &'static str> {
     let cfg = m.cfg;
     // The status slot: the entry's guard tests it against 2 or 3.
     let status = match m.test(cfg.entry) {
@@ -1042,13 +1101,30 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
     // (test block, state, arm)
     let mut chain: Vec<(BlockId, i32, BlockId)> = Vec::new();
     let mut last_test = catch;
+    // Through jumps: a test of a loop lifted before this one is a jump to the next.
+    // An arm is a jump too, but stores its label.
+    let past = |mut b: BlockId| {
+        for _ in 0..16 {
+            match cfg.get(b) {
+                Some(x) if !x.statements.iter().any(|s| m.slot_store(s).is_some()) => {
+                    match x.terminator {
+                        Terminator::Jump(t) => b = t,
+                        _ => break,
+                    }
+                }
+                _ => break,
+            }
+        }
+        b
+    };
+    rest = past(rest);
     while let Some((sl, v, on, off)) = m.test(rest) {
         if sl != try_slot || chain.len() > 64 {
             break;
         }
         chain.push((rest, v, on));
         last_test = rest;
-        rest = off;
+        rest = past(off);
     }
     let default_arm = rest;
     let (arm, tested) = match chain.iter().find(|t| t.1 == d) {
@@ -1240,19 +1316,65 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
         slots_written.remove(&sl);
     }
 
+    // The slots the loop stores only the sent value in, with one such store.
+    let mut sent_slots: Vec<(SlotId, Statement)> = Vec::new();
+    let mut others_stored: BTreeSet<SlotId> = BTreeSet::new();
+    for s in region
+        .iter()
+        .filter_map(|b| cfg.get(*b))
+        .flat_map(|b| &b.statements)
+    {
+        let Some((sl, _)) = m.slot_store(s) else {
+            continue;
+        };
+        if matches!(
+            s,
+            Statement::Assign {
+                value: Expression::Value(Value::Parameter(1)),
+                ..
+            }
+        ) {
+            sent_slots.push((sl, s.clone()));
+        } else {
+            others_stored.insert(sl);
+        }
+    }
+    sent_slots.retain(|(sl, _)| !others_stored.contains(sl));
+
     // The rewrite.
+    let after = way.unwrap_or(e);
     let mut out = cfg.clone();
     {
         let sb = out.get_mut(setup).ok_or("no setup block")?;
         sb.statements.truncate(start);
-        sb.statements.push(Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(rv)),
-            value: Expression::Yield {
-                value: Box::new(obj),
-                delegate: true,
-            },
-        });
-        sb.set_terminator(Terminator::Jump(e));
+        if way.is_none() {
+            sb.statements.push(Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(rv)),
+                value: Expression::Yield {
+                    value: Box::new(obj),
+                    delegate: true,
+                },
+            });
+        }
+        sb.set_terminator(Terminator::Jump(after));
+    }
+    if let Some(x) = way {
+        if !cfg.predecessors(x).iter().all(|p| region.contains(p)) {
+            return Err("a way out of the return arm entered from outside");
+        }
+        // `r = res.value`, `res` what the inner `return()` gave.
+        let first = out.get_mut(x).and_then(|b| b.statements.first_mut());
+        if let Some(Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(_)),
+            value,
+        }) = first
+        {
+            let of_result = matches!(value, Expression::Member { object, property: PropertyKey::Ident(p), .. }
+                if p == "value" && reg(object).is_some_and(|r| regs_written.contains(&r)));
+            if of_result {
+                *value = Expression::Value(Value::Parameter(1));
+            }
+        }
     }
     {
         let eb = out.get_mut(e).ok_or("no result block")?;
@@ -1266,12 +1388,14 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
     // The dispatch stops testing k and c. A test whose both sides go is
     // gone too, and the test before it then keeps its other side.
     let mut gone: BTreeSet<BlockId> = [entry_k, entry_c].into_iter().collect();
+    // A way out keeps the labels its own suspends store.
+    let others: BTreeSet<BlockId> = exits.iter().copied().filter(|&x| Some(x) != way).collect();
     gone.extend(orphan_entries(
         m,
         &region,
-        &exits,
+        &others,
         label,
-        e,
+        after,
         &[k, c],
         &entry_of,
     ));
@@ -1411,18 +1535,26 @@ fn machine_one(m: &Machine, h: BlockId) -> Result<CFG, &'static str> {
     drop_unread_loads(&mut out);
     // Nothing the loop wrote is read past it.
     for r in &regs_written {
-        if live_at(&out, e, *r) {
+        if live_at(&out, after, *r) {
             log::trace!(target: "yield_star", "machine: r{r} is read past the loop");
             return Err("a register of the loop is read past it");
         }
     }
     for sl in &slots_written {
         if region_free_reads(&out, &region, *sl) {
+            // What `.return` was given, kept across the loop's own suspends.
+            let sent = sent_slots.iter().find(|(s, _)| s == sl);
+            if let (Some(_), Some((_, store))) = (way, sent) {
+                if let Some(b) = out.get_mut(setup) {
+                    b.statements.push(store.clone());
+                    continue;
+                }
+            }
             log::trace!(target: "yield_star", "machine: slot {sl:?} is read past the loop");
             return Err("a slot of the loop is read past it");
         }
     }
-    Ok(out)
+    Ok((out, exits))
 }
 
 // Labels stored only on the `return` arm's way out (the generator's own return

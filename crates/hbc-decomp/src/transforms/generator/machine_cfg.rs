@@ -1437,8 +1437,10 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         if !suspends.is_empty() || catch_block.is_some() {
             return Err("no label test");
         }
-        resumes.insert(0, default_resume?);
-        fronts.insert(0, default_front);
+        if from.is_none() {
+            resumes.insert(0, default_resume?);
+            fronts.insert(0, default_front);
+        }
     }
     if !resumes.contains_key(&0) {
         return Err("no entry label");
@@ -1497,7 +1499,8 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
             }
         }
     }
-    if resumes.keys().any(|k| !entered.contains(k)) {
+    // From one side, that can be the default arm's too, which no label names then.
+    if from.is_some() || resumes.keys().any(|k| !entered.contains(k)) {
         r.inferred.set(true);
         resumes.retain(|k, _| entered.contains(k));
         catches.retain(|(_, k)| entered.contains(k));
