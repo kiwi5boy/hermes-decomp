@@ -20,7 +20,9 @@ different number of times. So a swapped branch or a wrong local variable doesn't
 Nothing is run, only compiled.
 
 `lost` is in the app and not in ours, `new` in ours and not in the app. A lost string that is
-nowhere in the module's printed text is marked `gone`: read those first. A module hermesc
+nowhere in the module's printed text is marked `gone`: read those first. The path Metro passes
+`require` after the module (`require(deps[3], "./utils")`) is left out where the bytecode uses the
+string for nothing else (`only_paths`): we print the import without it. A module hermesc
 refuses is reported as `refused` with its message; it isn't compared.
 
 usage: python -I scripts/measure/recompile_check.py <bundle.hbc> <decompiled.js> --report <out.tsv>
@@ -69,7 +71,7 @@ IDIOM_LOST = {"Trying to call a non-function", "self"}
 # What Babel's `_createClass(X, [{ key: "m", value }])` and its `super` spell, where the module
 # now prints `class X extends Y`.
 CLASS_LOST = {"key", "constructor"}
-CLASS = re.compile(r"^\s*(?:export (?:default )?)?class \w[\w$]*(?: extends .*)? \{$", re.M)
+CLASS = re.compile(r"^\s*(?:export (?:default )?)?class \w[\w$]*(?: extends .*)? \{$", re.MULTILINE)
 ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)", re.DOTALL)
 SHORT = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -282,6 +284,72 @@ def facts(lines, root):
     return out
 
 
+def only_a_path(code, at, reg):
+    """Whether the string loaded into `reg` just before `code[at]` only ever is the last argument
+    of `require(deps[N], string)`, on every way on from there."""
+    labels = {s[:-1]: i for i, s in enumerate(code) if s.endswith(":")}
+    todo, seen, calls = [(at, reg)], set(), 0
+    while todo:
+        i, r = todo.pop()
+        if i >= len(code) or (i, r) in seen:
+            continue
+        seen.add((i, r))
+        op, _, rest = LITERAL.sub('""', code[i]).partition(" ")
+        if op.endswith(":"):
+            todo.append((i + 1, r))
+            continue
+        regs = re.findall(r"\br\d+\b", rest)
+        writes = not re.match("J|Store|Put|Ret|Throw|Define|Switch|String", op)
+        if r in (regs[1:] if writes else regs):
+            if op == "Mov":
+                todo.append((i + 1, regs[0]))
+            elif op == "Call3" and regs[4:] == [r] and r not in regs[1:4]:
+                # The module: the last thing written to that register is `deps[N]`.
+                before = (x for x in reversed(code[:i]) if re.match(rf"\w+ {regs[3]}\b", x))
+                if not next(before, "").startswith("GetByIndex"):
+                    return False
+                calls += 1
+            else:
+                return False
+        todo += [(labels[x], r) for x in re.findall(r"\bL\d+\b", rest) if x in labels]
+        if not (writes and regs[:1] == [r]) and op not in ("Ret", "Throw", "Jmp", "JmpLong"):
+            todo.append((i + 1, r))
+    return calls > 0
+
+
+def only_paths(lines, factory, wanted):
+    """Of `wanted` (string: modules), the (module, string) pairs that are only require's path."""
+    parent, uses, cur, code = {}, [], None, []
+
+    def close():
+        for i, s in enumerate(code):
+            for x in map(unescape, LITERAL.findall(s)) if '"' in s else ():
+                if x in wanted:
+                    m = re.match(r"LoadConstString\w* (r\d+), ", s)
+                    uses.append((cur, x, bool(m) and only_a_path(code, i + 1, m[1])))
+
+    for line in lines:
+        if line.startswith("function "):
+            close()
+            cur, code = int(line.split()[1].rstrip(":")), []
+        elif cur is not None and (s := line.strip()):
+            code.append(s)
+            if re.match(r"Create\w*(?:Closure|Generator|Class)", s):
+                ids = re.findall(r", (\d+)\b", s)
+                if ids:
+                    parent.setdefault(int(ids[-1]), cur)
+    close()
+    found = defaultdict(list)
+    for f, x, ok in uses:
+        seen = set()
+        while f is not None and f not in factory and f not in seen:
+            seen.add(f)
+            f = parent.get(f)
+        if factory.get(f) in wanted[x]:
+            found[factory[f], x].append(ok)
+    return {k for k, v in found.items() if all(v)}
+
+
 def run(cmd):
     return subprocess.run(
         cmd, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -452,6 +520,14 @@ def main():
         ]
         clean += len(rows) == before
 
+    wanted = defaultdict(set)
+    for side, m, kind, x, where in rows:
+        if where and kind == "str":
+            wanted[x].add(m)
+    with open(f"{a.work}/app.dis", encoding="utf-8", errors="replace") as f:
+        paths = only_paths(f, factory, wanted) if wanted else set()
+    rows = [r for r in rows if not (r[2] == "str" and r[4] and (r[1], r[3]) in paths)]
+
     lines = ["\t".join((s, str(m), k, repr(x[:200]), w)) for s, m, k, x, w in rows]
     with open(a.report, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(x + "\n" for x in lines)
@@ -474,7 +550,8 @@ def main():
           f"{clean} hold the same facts")
     for side in ("lost", "new"):
         print(f"  {side}: " + ", ".join(f"{k} {n}" for (s, k), n in sorted(count.items()) if s == side))
-    print(f"  gone from the text: {len(gone)} in {len({r[1] for r in gone})} modules")
+    print(f"  gone from the text: {len(gone)} in {len({r[1] for r in gone})} modules"
+          f" ({len(paths)} paths of a require left out)")
     kinds = Counter(r[0] for r in moved)
     print(f"  in another order: {kinds['effect']} stretches of code by calls and stores, "
           f"{kinds['read']} by reads only; {comparable} of {stretches} could be compared")

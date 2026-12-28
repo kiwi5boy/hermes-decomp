@@ -24,7 +24,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/unused-reads` (`d66a45a`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/small-gaps` (`f593758`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -149,6 +149,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Small gaps from the lost-text lists** (`wip/small-gaps`): an export that is only ever `undefined` prints
+  (`export const X = undefined;`), and a test whose outcomes are equal stays where it reads a property. The recompile
+  check leaves out the path Metro passes `require` where the bytecode uses it for nothing else. All 188 rows of
+  Expensify and Discord were read first: none was wrong code.
 - **A property read whose value nothing uses is kept** (`wip/unused-reads`): `arg0.type;`, or in its pattern. It runs a getter,
   and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. About 60 to 130
   lines an app, and 82 rows fewer in the lost-text lists.
