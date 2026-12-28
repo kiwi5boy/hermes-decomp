@@ -546,8 +546,16 @@ fn statements_from_cfg(
             .map(|h| h.param_count())
             .unwrap_or(0);
 
-        if let Some(names) = transforms::exports::infer_commonjs_names(&mut statements, param_count)
-        {
+        // Only a module's own factory takes these names in its signature. A function of a
+        // bundle inside a module looks the same, and wrote the outer `module.exports`.
+        // Without a context nothing is printed: a first read, for the module table.
+        let factory = closure_ctx.map_or(!perform_resolve, |c| {
+            c.module_factories.contains(&function_id)
+        });
+        let names = factory
+            .then(|| transforms::exports::infer_commonjs_names(&mut statements, param_count))
+            .flatten();
+        if let Some(names) = names {
             transforms::exports::rename_param_registers_of(&mut statements, &names, function_id);
         }
 

@@ -65,6 +65,9 @@ impl PipelineContext {
             }
         };
 
+        if let Some(ctx) = closure_ctx.as_mut() {
+            ctx.module_factories = registry.function_to_module.keys().copied().collect();
+        }
         let t = std::time::Instant::now();
         let build = |i: u32, ctx_ref: Option<&crate::analysis::ClosureContext>| {
             let begun = Instant::now();
