@@ -30,7 +30,7 @@ Wrong, and nothing in the output says so:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-| `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
+| `function* f(a = (() => { throw e; })()) {}`, or a default of several statements | v96, v98, v99 | the default runs at the first `next()`, not at the call |
 
 Wrong, and visible:
 
@@ -41,9 +41,9 @@ Wrong, and visible:
 | `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
 
 The late default is where a wrapper that steps its generator once is folded away
-(`generator_wrapper_steps_once`). No app shows it: every such default that reads a property or calls is in a
-function an async helper steps at once. The fix is to print the parameter's default in its list, which would also
-read better in the 4,000 functions of the five apps that open with `if (a === undefined)`.
+(`generator_wrapper_steps_once`). A default printed in the parameter list runs at the call
+(`pipeline/context/param_defaults.rs`, 2026-12-27); one the pass leaves in the body is late still. No app shows
+it: every such default that reads a property or calls is in a function an async helper steps at once.
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
 ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async

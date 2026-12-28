@@ -9,6 +9,7 @@ mod generator_wrapper;
 mod hidden_globals;
 mod ir_build;
 mod naming;
+mod param_defaults;
 mod rendering;
 mod shared_bodies;
 pub(crate) use shared_bodies::FIRST_VARIANT_ID;

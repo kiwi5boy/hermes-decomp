@@ -2,25 +2,11 @@
 // === Orphan Functions ===
 
 function global() {
-  async function activateAsync(arg0) {
-    let closure_0 = arg0;
-    let closure_0$2;
-    let tmp2 = closure_0;
-    if (closure_0 === undefined) {
-      tmp2 = dflt;
-    }
-    closure_0$2 = tmp2;
+  async function activateAsync(closure_0$2 = dflt) {
     await null;
     closure_2.push(`on:${closure_0$2}:${dflt}`);
   }
-  async function launchAsync(arg0) {
-    let closure_0 = arg0;
-    let obj2;
-    let obj3 = closure_0;
-    if (closure_0 === undefined) {
-      obj3 = { k: 1 };
-    }
-    obj2 = obj3;
+  async function launchAsync(obj2 = { k: 1 }) {
     await null;
     return obj.map(obj2);
   }

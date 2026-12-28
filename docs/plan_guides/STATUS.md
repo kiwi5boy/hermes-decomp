@@ -10,7 +10,8 @@ Last updated 2026-12-27.
 
 | Branch | What |
 |---|---|
-| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally`; a `catch` in any `for...of` that leaves is kept |
+| `wip/v96-forof-catch` | v96: a generator's `for...of` or early `return` inside a `try` keeps its close and its `finally`; a `catch` in any `for...of` that leaves is kept; at its gate |
+| `wip/param-defaults` | parameter defaults in the parameter list, on top of it |
 
 ## Order of work
 
@@ -58,7 +59,8 @@ This code parses and does something else, or may. Small ones that need no other 
 | v98, v99: a native `async function*` prints as an async arrow, its `yield` as `await` | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps (no `_wrapAsyncGenerator` of `HermesAsyncIteratorsInternal`) |
 | v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
 | v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
-| Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; defaults run late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
+| Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
+| Parameter defaults still in the body: Babel's `arguments.length > 1 && arguments[1] !== undefined` (Equinox, CoachRX 230), a default of several statements, one that captures another parameter, and defaults in a destructured parameter (`{ a = 1 }`) | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's: about 1,900 lines test `arguments.length` |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -153,6 +155,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **Parameter defaults** (`wip/param-defaults`): `function f(a, b = 2)` prints so, generators and `async` functions
+  too. The header counts parameters up to the first default, so a test on one past it is the compiler's and one within
+  it the source's. 2,576 defaults in CoachRX 233 and Expensify, 10,800 lines fewer; a function's `length` is right, and
+  a generator's defaults run when it is called
 - **`for...of` and its `catch`es** (`wip/v96-forof-catch`): the source's `catch` in a `for...of` was dropped, silently,
   where it broke, returned or went on (10 in CoachRX 233 and Expensify: React Native's observers, Firebase's
   components): only `IteratorClose r, 1` marks the compiler's. A loop with a global read is a `for...of` again
