@@ -1,0 +1,6 @@
+ok a {"n":5}
+ok a {"n":6}
+a true {"n":6}
+caught b no b
+caught b no b
+b false {"n":2}

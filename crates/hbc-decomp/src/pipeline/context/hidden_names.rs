@@ -114,7 +114,7 @@ impl PipelineContext {
             .copied()
             .collect();
         if outer.is_empty() {
-            return self.name_sharing_locals(prepared, parents, h);
+            return Ok(self.name_sharing_locals(prepared, parents, h)?.0);
         }
         let (params, stmts) = prepared.get(&h.body).ok_or("no body")?;
         let own = declared(origin(h.body), params, stmts, name);
@@ -136,13 +136,109 @@ impl PipelineContext {
         Ok(change)
     }
 
-    // The variables of `h.apart`, each under a name of its own.
+    // The same for two slots of a module factory under one name (date-fns' setters,
+    // each with Babel's `_createSuper` inlined). A factory prints from `all_ir`, so
+    // the slots take their names there. Returns the bodies of `prepared` changed.
+    pub(super) fn split_module_slots(
+        &mut self,
+        file: &crate::BytecodeFile,
+        prepared: &mut Bodies,
+        texts: &BTreeMap<u32, String>,
+        parents: &BTreeMap<u32, Vec<u32>>,
+    ) -> BTreeSet<u32> {
+        let mut changed = BTreeSet::new();
+        let Some(ctx) = self.closure_ctx.as_ref() else {
+            return changed;
+        };
+        let mut seen: HashSet<(u32, &str)> = HashSet::new();
+        let mut twice: BTreeSet<u32> = BTreeSet::new();
+        for (slot, names) in &self.slot_names {
+            let owner = ctx.scope_function(slot.owner);
+            if self.registry.function_to_module.contains_key(&owner)
+                && names.in_owner.iter().any(|n| !seen.insert((owner, n)))
+            {
+                twice.insert(owner);
+            }
+        }
+        if twice.is_empty() {
+            return changed;
+        }
+        let mut parents = parents.clone();
+        for &f in &twice {
+            let Some(body) = self.prepare_factory_body(file, f) else {
+                continue;
+            };
+            let mut refs = Vec::new();
+            super::rendering::collect_function_refs(&body.1, &mut refs);
+            refs.sort_unstable();
+            refs.dedup();
+            for child in refs {
+                parents.entry(child).or_default().push(f);
+            }
+            prepared.insert(f, body);
+        }
+        let found: Vec<bindings::Hidden> = {
+            let program = bindings::Program {
+                ctx,
+                bodies: prepared,
+                texts,
+                unnamed: &self.unnamed_functions,
+                origin: &self.variant_origin,
+                stores: bindings::Stores::default(),
+                module_slots: Default::default(),
+                rendered: false,
+            };
+            let of = |&f: &u32| bindings::hidden_below(&program, f);
+            let found = twice.par_iter().flat_map_iter(of);
+            found.filter(|h| twice.contains(&h.body)).collect()
+        };
+        let mut renames: BTreeMap<SlotRef, String> = BTreeMap::new();
+        for h in found {
+            let outcome = match self.name_sharing_locals(prepared, &parents, &h) {
+                Ok((bodies, named)) => {
+                    for (slot, fresh) in named {
+                        for map in [
+                            &mut self.captured_by_descendants,
+                            &mut self.outer_read_below,
+                        ] {
+                            if let Some(n) = map.get_mut(&h.body).filter(|n| n.contains(&h.name)) {
+                                n.insert(fresh.clone());
+                            }
+                        }
+                        if let Some(n) = self.slot_names.get_mut(&slot) {
+                            n.all = [fresh.clone()].into();
+                            n.in_owner = [fresh.clone()].into();
+                        }
+                        renames.insert(slot, fresh);
+                    }
+                    changed.extend(bodies);
+                    "named"
+                }
+                Err(why) => why,
+            };
+            log::trace!(target: "hidden", "module F{} `{}` is several slots: {outcome}; {:?}", h.body, h.name, h.ids);
+        }
+        for f in &twice {
+            prepared.remove(f);
+        }
+        let mut r = super::shared_bodies::RenameStamped { renames: &renames };
+        for f in &changed {
+            if let Some(stmts) = self.all_ir.get_mut(f) {
+                stmts.iter_mut().for_each(|s| r.visit_statement(s));
+            }
+        }
+        changed.retain(|f| !twice.contains(f));
+        changed
+    }
+
+    // The variables of `h.apart`, each under a name of its own: the bodies changed,
+    // and the slots' new names.
     fn name_sharing_locals(
         &self,
         prepared: &mut Bodies,
         parents: &BTreeMap<u32, Vec<u32>>,
         h: &bindings::Hidden,
-    ) -> Result<Vec<u32>, &'static str> {
+    ) -> Result<(Vec<u32>, BTreeMap<SlotRef, String>), &'static str> {
         let ctx = self.closure_ctx.as_ref().ok_or("no context")?;
         let name = h.name.as_str();
         let origin = |f: u32| self.variant_origin.get(&f).copied().unwrap_or(f);
@@ -164,6 +260,11 @@ impl PipelineContext {
         }
         let all = |i: &Identity| h.ids.contains(i);
         let (_, mut names) = self.uses_below(prepared, parents, h, &BTreeSet::new(), &all)?;
+        let factory = self.registry.function_to_module.contains_key(&body);
+        if factory && !h.ids.iter().all(|i| matches!(i, Identity::Slot(_))) {
+            return Err("a module's local, which its code does not stamp");
+        }
+        let mut named = BTreeMap::new();
         let mut changed = BTreeSet::new();
         for of in &h.apart[1..] {
             let ours = |i: &Identity| of.contains(i);
@@ -174,11 +275,15 @@ impl PipelineContext {
             if let Some((_, stmts)) = prepared.get_mut(&h.body) {
                 declare_apart(stmts, &fresh, of);
             }
+            named.extend(of.iter().filter_map(|i| match i {
+                Identity::Slot(s) => Some((*s, fresh.clone())),
+                _ => None,
+            }));
             names.insert(fresh);
             changed.extend(change);
             changed.insert(h.body);
         }
-        Ok(changed.into_iter().collect())
+        Ok((changed.into_iter().collect(), named))
     }
 
     // The bodies, from `h.body` down, with a reference to one of `ours` under the

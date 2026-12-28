@@ -1459,8 +1459,8 @@ pub(super) fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
 }
 
 // Renames every stamped reference to a slot in `renames`.
-struct RenameStamped<'a> {
-    renames: &'a BTreeMap<SlotRef, String>,
+pub(super) struct RenameStamped<'a> {
+    pub renames: &'a BTreeMap<SlotRef, String>,
 }
 
 impl RenameStamped<'_> {

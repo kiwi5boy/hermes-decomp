@@ -134,9 +134,11 @@ fn which(v: &crate::ir::Var) -> Which {
     (id, name)
 }
 
-// Whether two stores write one variable. Two that only share a name print over
-// each other whatever is kept, so the first is not kept for its readers.
-fn same_variable(a: &Statement, b: &Statement) -> bool {
+// Whether the first of two stores is kept for the readers below: where both write
+// one variable, or each a slot of its own, which come apart later
+// (`name_sharing_locals`). Any other two that share a name print over each other
+// whatever is kept.
+fn kept_for_readers(a: &Statement, b: &Statement) -> bool {
     let of = |s: &Statement| match s {
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(v)),
@@ -145,7 +147,9 @@ fn same_variable(a: &Statement, b: &Statement) -> bool {
         Statement::Let { name, .. } => Some(which(name)),
         _ => None,
     };
-    of(a) == of(b)
+    let slot = |w: &Option<Which>| matches!(w, Some((Some(crate::ir::Identity::Slot(_)), _)));
+    let (a, b) = (of(a), of(b));
+    a == b || slot(&a) && slot(&b)
 }
 
 fn is_undefined(e: &Expression) -> bool {
@@ -188,7 +192,7 @@ fn drop_dead(stmts: Vec<Statement>, cx: &Reads<'_>, thrown: &Thrown) -> Vec<Stat
         if let Statement::Assign { target, value } = stmt {
             if let (Some(key), Some(end)) = (target_key(target), next_overwrite[i]) {
                 let captured = matches!(&key, Key::Var(n) if cx.captured.contains(n))
-                    && same_variable(stmt, &stmts[end]);
+                    && kept_for_readers(stmt, &stmts[end]);
                 let held = is_undefined(value)
                     && matches!(target, AssignTarget::Binding(Binding::Variable(v)) if cx.unset.contains(&which(v)));
                 let seen = !held && (captured || thrown.reads(&key));
@@ -694,6 +698,22 @@ mod tests {
         ];
         let captured = HashSet::from(["done".to_string()]);
         assert_eq!(remove_dead_assignments(stmts, &captured).len(), 2);
+    }
+
+    // Two slots under one name take names of their own later: both stores stay.
+    #[test]
+    fn a_store_overwritten_by_another_slot_of_its_name_is_kept() {
+        let slot = |owner: u32, value: bool| {
+            let mut v = crate::ir::Var::from("done");
+            v.slot = Some(crate::ir::SlotRef { owner, slot: 0 });
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                value: flag(value),
+            }
+        };
+        let stmts = vec![slot(1, true), Statement::Expr(call("show")), slot(2, false)];
+        let captured = HashSet::from(["done".to_string()]);
+        assert_eq!(remove_dead_assignments(stmts, &captured).len(), 3);
     }
 
     // `try { n = 1; n = f(); } catch { use(n) }`: `f` can throw.
