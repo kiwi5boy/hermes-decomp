@@ -11,7 +11,7 @@
 // (`classes=debug`).
 use crate::ir::{
     AssignTarget, Binding, ClassMethod, Constant, Expression, LocalRef, MethodKind, MutVisitor,
-    PropertyKey, SlotRef, Statement, Value, Var, Visitor,
+    PropertyKey, SlotRef, Statement, Value, Var, VarKind, Visitor,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -23,6 +23,8 @@ enum Helper {
     Inherits,
     CreateClass,
     CallSuper,
+    PossibleReturn,
+    GetPrototypeOf,
 }
 
 // What an expression is, as far as finding a helper needs.
@@ -50,6 +52,10 @@ struct Index {
     stores: HashMap<Key, Option<Expression>>,
     // `module.exports` of each module, by module id.
     exports: BTreeMap<u32, Expression>,
+    // `exports.name` of each, with the factory.
+    named: HashMap<(u32, String), (u32, Expression)>,
+    // The arguments of a function called where it is made, with the function around.
+    given: HashMap<u32, (u32, Vec<Expression>)>,
 }
 
 struct Facts {
@@ -57,7 +63,7 @@ struct Facts {
     returns_first: bool,
 }
 
-const MARKS: [&str; 8] = [
+const MARKS: [&str; 10] = [
     "Cannot call a class as a function",
     "Super expression must either be null or a function",
     "__esModule",
@@ -66,6 +72,8 @@ const MARKS: [&str; 8] = [
     "writable",
     "construct",
     "apply",
+    "Derived constructors may only return object or undefined",
+    "getPrototypeOf",
 ];
 
 fn facts(body: &[Statement]) -> Facts {
@@ -126,6 +134,10 @@ fn helper_of(body: &[Statement]) -> (Option<Helper>, bool) {
         Some(Helper::Inherits)
     } else if has("construct") && has("apply") && f.returns_first {
         Some(Helper::CallSuper)
+    } else if has(MARKS[8]) {
+        Some(Helper::PossibleReturn)
+    } else if has("getPrototypeOf") && !has("defineProperty") && !has("construct") {
+        Some(Helper::GetPrototypeOf)
     } else if has("defineProperty") && has("prototype") && has("writable") && f.returns_first {
         Some(Helper::CreateClass)
     } else {
@@ -141,6 +153,8 @@ impl Index {
             interop: BTreeSet::new(),
             stores: HashMap::new(),
             exports: BTreeMap::new(),
+            named: HashMap::new(),
+            given: HashMap::new(),
         };
         // A helper is a few statements; a body that merely holds one's text is longer.
         for (&f, body) in all_ir {
@@ -153,9 +167,6 @@ impl Index {
                     index.interop.insert(f);
                 }
             }
-        }
-        if index.helpers.is_empty() {
-            return index;
         }
         struct Stores<'a>(&'a mut HashMap<Key, Option<Expression>>);
         impl Stores<'_> {
@@ -191,7 +202,20 @@ impl Index {
                 self.walk_statement(s);
             }
         }
+        struct Given<'a>(u32, &'a mut HashMap<u32, (u32, Vec<Expression>)>);
+        impl<'b> Visitor<'b> for Given<'_> {
+            fn visit_expression(&mut self, e: &'b Expression) {
+                if let Expression::Call { callee, arguments } = e {
+                    if let Expression::Function { id, .. } = callee.as_ref() {
+                        self.1.insert(id.0, (self.0, arguments.clone()));
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
         for (f, body) in all_ir {
+            let mut given = Given(*f, &mut index.given);
+            body.iter().for_each(|s| given.visit_statement(s));
             let mut stores = Stores(&mut index.stores);
             body.iter().for_each(|s| stores.visit_statement(s));
             if let Some(&module) = factories.get(f) {
@@ -203,6 +227,8 @@ impl Index {
                     {
                         if property == "exports" {
                             index.exports.insert(module, value.clone());
+                        } else {
+                            (index.named).insert((module, property.clone()), (*f, value.clone()));
                         }
                     }
                 }
@@ -255,6 +281,67 @@ impl Index {
         }
     }
 
+    // The class `e` is in the body of `f`, through variables stored once, the parameters
+    // and the result of a function called where it is made, and modules' exports.
+    fn class_of(
+        &self,
+        e: &Expression,
+        f: u32,
+        names: &BTreeSet<(u32, String)>,
+        all_ir: &Bodies,
+        depth: u32,
+    ) -> Option<(u32, String)> {
+        if depth > 12 {
+            return None;
+        }
+        let next = |e: &Expression, f: u32| self.class_of(e, f, names, all_ir, depth + 1);
+        let given = |f: u32, i: u32| {
+            let (around, args) = self.given.get(&f)?;
+            next(args.get(i as usize)?, *around)
+        };
+        match e {
+            Expression::Value(Value::Parameter(i)) => given(f, *i),
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                // A slot of the class's function, under the class's name: its store was
+                // `X = X`, and is gone.
+                let at = match (v.slot, v.local) {
+                    (Some(slot), _) => slot.owner,
+                    (_, Some(local)) => local.function,
+                    _ => f,
+                };
+                let here = (at, v.name.clone());
+                if names.contains(&here) {
+                    return Some(here);
+                }
+                if let Some(i) = v.local.and_then(|l| l.param_index()) {
+                    return given(at, i);
+                }
+                next(self.stores.get(&key(v)?)?.as_ref()?, at)
+            }
+            Expression::Call { callee, .. } => {
+                let Expression::Function { id, .. } = callee.as_ref() else {
+                    return None;
+                };
+                match all_ir.get(&id.0)?.last()? {
+                    Statement::Return(Some(e)) => next(e, id.0),
+                    _ => None,
+                }
+            }
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(p),
+                ..
+            } => {
+                let Means::Module(m) = self.means(object, depth + 1)? else {
+                    return None;
+                };
+                let (factory, e) = self.named.get(&(m, p.clone()))?;
+                next(e, *factory)
+            }
+            _ => None,
+        }
+    }
+
     // Whether `e` is the class `name`, or a local copy of it (`const tmp = X;`).
     fn is_class(&self, e: &Expression, name: &str) -> bool {
         variable(e).is_some_and(|v| {
@@ -270,6 +357,13 @@ impl Index {
         let Expression::Call { callee, arguments } = e else {
             return None;
         };
+        // What `inlined_super` leaves.
+        if helper == Helper::CallSuper
+            && matches!(callee.as_ref(), Expression::Value(Value::Super))
+            && matches!(arguments.as_slice(), [Expression::Value(Value::This), _, _])
+        {
+            return Some(arguments);
+        }
         let f = self.function(callee, 0)?;
         (self.helpers.get(&f) == Some(&helper)).then_some(arguments)
     }
@@ -329,20 +423,29 @@ fn mentions(stmts: &[Statement], name: &str) -> usize {
     c.1
 }
 
-// `X = X`: the class stored into the slot its methods read it from.
+// `X = X` or `X2 = X`: the class stored into the slot its methods read it from.
 fn stores_itself(s: &Statement, name: &str) -> bool {
-    store(s).is_some_and(|(v, e)| v.name == name && variable(e).is_some_and(|w| w.name == name))
+    store(s).is_some_and(|(_, e)| variable(e).is_some_and(|w| w.name == name))
 }
 
-// Whether the statements name the class other than in such a store.
+// Whether the statements name the class, or a copy they make of it, other than in such
+// a store.
 fn uses_class(stmts: &[Statement], name: &str) -> bool {
-    (stmts.iter()).any(|s| !stores_itself(s, name) && mentions(std::slice::from_ref(s), name) > 0)
+    let copies = (stmts.iter())
+        .filter(|s| stores_itself(s, name))
+        .filter_map(|s| store(s).map(|(v, _)| v.name.as_str()));
+    let names: BTreeSet<&str> = copies.chain([name]).collect();
+    (stmts.iter()).any(|s| {
+        !stores_itself(s, name) && (names.iter()).any(|n| mentions(std::slice::from_ref(s), n) > 0)
+    })
 }
 
 #[derive(Default, Debug)]
 pub struct Census {
     pub rebuilt: usize,
     pub left: BTreeMap<&'static str, usize>,
+    // Classes that are functions again.
+    pub functions: usize,
 }
 
 struct Plan {
@@ -356,8 +459,10 @@ pub fn rebuild_babel_classes(all_ir: &mut Bodies, factories: &BTreeMap<u32, u32>
     let index = Index::new(all_ir, factories);
     let any = |h| index.helpers.values().any(|&k| k == h);
     if !any(Helper::CreateClass) && !any(Helper::Inherits) {
+        census.functions = classes_called(all_ir, &index, BTreeSet::new());
         return census;
     }
+    let mut broken: BTreeSet<(u32, String)> = BTreeSet::new();
     let holders: Vec<u32> = all_ir
         .iter()
         .filter(|(_, b)| b.iter().any(|s| matches!(s, Statement::Class { .. })))
@@ -384,11 +489,201 @@ pub fn rebuild_babel_classes(all_ir: &mut Bodies, factories: &BTreeMap<u32, u32>
                 Err(why) => {
                     log::debug!(target: "classes", "F{f} {name} is left: {why}");
                     *census.left.entry(why).or_default() += 1;
+                    broken.insert((f, name));
                 }
             }
         }
     }
+    census.functions = classes_called(all_ir, &index, broken);
     census
+}
+
+// A class something calls as a function was one (`Body.call(Request.prototype)`), and so
+// was one left with an `_inherits` that replaces its `prototype`.
+fn classes_called(
+    all_ir: &mut Bodies,
+    index: &Index,
+    mut functions: BTreeSet<(u32, String)>,
+) -> usize {
+    let mut names: BTreeSet<(u32, String)> = BTreeSet::new();
+    for (&f, body) in all_ir.iter() {
+        for s in body {
+            if let Statement::Class {
+                name,
+                super_class: None,
+                ..
+            } = s
+            {
+                names.insert((f, name.name.clone()));
+            }
+        }
+    }
+    struct Calls<'c> {
+        f: u32,
+        all_ir: &'c Bodies,
+        index: &'c Index,
+        names: &'c BTreeSet<(u32, String)>,
+        out: &'c mut BTreeSet<(u32, String)>,
+    }
+    impl<'b> Visitor<'b> for Calls<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Expression::Call { callee, .. } = e {
+                let called = match callee.as_ref() {
+                    Expression::Member {
+                        object,
+                        property: PropertyKey::Ident(p),
+                        ..
+                    } if p == "call" || p == "apply" => object.as_ref(),
+                    e => e,
+                };
+                let class = (self.index).class_of(called, self.f, self.names, self.all_ir, 0);
+                self.out.extend(class);
+            }
+            self.walk_expression(e);
+        }
+    }
+    for (&f, body) in all_ir.iter() {
+        let mut calls = Calls {
+            f,
+            all_ir,
+            index,
+            names: &names,
+            out: &mut functions,
+        };
+        body.iter().for_each(|s| calls.visit_statement(s));
+    }
+    functions.extend(
+        (names.iter())
+            .filter(|(f, name)| extended(&all_ir[f], name, all_ir))
+            .cloned(),
+    );
+    let mut count = 0;
+    for (f, name) in functions {
+        let Some(body) = all_ir.get_mut(&f) else {
+            continue;
+        };
+        let found = (body.iter().enumerate()).find_map(|(i, s)| Some((i, as_function(s, &name)?)));
+        if let Some((i, mut function)) = found {
+            log::debug!(target: "classes", "F{f} {name} is a function");
+            // `__extends(X, P)` makes the `prototype` the methods go on.
+            let methods = function.split_off(1);
+            let after = (body.iter()).rposition(|s| extends(s, &name));
+            let after = after.unwrap_or(i).max(i) + 1;
+            body.splice(after..after, methods);
+            body.splice(i..=i, function);
+            count += 1;
+        }
+    }
+    count
+}
+
+// A call given the class and one thing more: `__extends(X, P)`, `_inherits(X, P)`.
+fn extends(s: &Statement, name: &str) -> bool {
+    let e = match s {
+        Statement::Expr(e) => e,
+        s => match store(s) {
+            Some((_, e)) => e,
+            None => return false,
+        },
+    };
+    matches!(e, Expression::Call { arguments, .. }
+        if matches!(arguments.as_slice(), [x, _]
+            if variable(x).is_some_and(|v| v.name == name)))
+}
+
+// TypeScript's `__extends(X, _super)`, which replaces `X.prototype`, by what the
+// constructor does: `_super.call(this, a) || this`.
+fn extended(list: &[Statement], name: &str, all_ir: &Bodies) -> bool {
+    struct CallsParent(bool, BTreeSet<String>);
+    impl<'b> Visitor<'b> for CallsParent {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Expression::Call { callee, arguments } = e {
+                self.0 |= matches!(callee.as_ref(), Expression::Member {
+                        object,
+                        property: PropertyKey::Ident(p),
+                        ..
+                    } if (p == "call" || p == "apply") && variable(object).is_some())
+                    && arguments.first().is_some_and(|a| {
+                        matches!(a, Expression::Value(Value::This))
+                            || variable(a).is_some_and(|v| self.1.contains(&v.name))
+                    });
+            }
+            self.walk_expression(e);
+        }
+    }
+    let Some(ctor) = list.iter().find_map(|s| match s {
+        Statement::Class {
+            name: n, methods, ..
+        } if n.name == name => (methods.iter())
+            .find(|m| m.kind == MethodKind::Constructor)
+            .map(|m| &m.value),
+        _ => None,
+    }) else {
+        return false;
+    };
+    let Expression::Function { id, .. } = ctor else {
+        return false;
+    };
+    let Some(body) = all_ir.get(&id.0) else {
+        return false;
+    };
+    // `const self = this`
+    let selves = (body.iter())
+        .filter_map(store)
+        .filter(|(_, e)| matches!(e, Expression::Value(Value::This)))
+        .map(|(v, _)| v.name.clone());
+    let mut parent = CallsParent(false, selves.collect());
+    body.iter().for_each(|s| parent.visit_statement(s));
+    parent.0 && list.iter().any(|s| extends(s, name))
+}
+
+// `function X() {}` and a store into `X.prototype` for each method. None for a class
+// that says more.
+fn as_function(s: &Statement, name: &str) -> Option<Vec<Statement>> {
+    let Statement::Class {
+        name: var,
+        super_class: None,
+        methods,
+        ..
+    } = s
+    else {
+        return None;
+    };
+    if var.name != name {
+        return None;
+    }
+    let x = || Expression::Value(Value::Binding(Binding::Variable(var.clone())));
+    let mut out = Vec::new();
+    for m in methods {
+        if !matches!(m.value, Expression::Function { .. }) {
+            return None;
+        }
+        match m.kind {
+            MethodKind::Constructor => out.insert(
+                0,
+                Statement::Let {
+                    name: var.clone(),
+                    value: m.value.clone(),
+                    kind: VarKind::Const,
+                },
+            ),
+            MethodKind::Method if !m.key.starts_with('#') => {
+                let object = match m.is_static {
+                    true => x(),
+                    false => Expression::member(x(), "prototype"),
+                };
+                out.push(Statement::Assign {
+                    target: AssignTarget::Member {
+                        object,
+                        property: m.key.clone(),
+                    },
+                    value: m.value.clone(),
+                });
+            }
+            _ => return None,
+        }
+    }
+    matches!(out.first(), Some(Statement::Let { .. })).then_some(out)
 }
 
 fn rebuild(
@@ -397,7 +692,6 @@ fn rebuild(
     all_ir: &Bodies,
     index: &Index,
 ) -> Result<Option<Plan>, &'static str> {
-    let is_x = |e: &Expression| variable(e).is_some_and(|v| v.name == name);
     let at = list
         .iter()
         .position(|s| matches!(s, Statement::Class { name: n, .. } if n.name == name))
@@ -419,7 +713,8 @@ fn rebuild(
         list.iter().enumerate().skip(at + 1).find_map(|(i, s)| {
             let e = value_of(s)?;
             let args = index.call(&e, h)?;
-            args.first().is_some_and(is_x).then(|| (i, args.to_vec()))
+            let is_x = args.first().is_some_and(|x| index.is_class(x, name));
+            is_x.then(|| (i, args.to_vec()))
         })
     };
     let inherits = find(Helper::Inherits);
@@ -775,6 +1070,7 @@ fn constructor_body(
     if !derived {
         return Ok(out);
     }
+    inlined_super(&mut out, name, index);
 
     struct Supers<'i> {
         index: &'i Index,
@@ -861,6 +1157,218 @@ fn constructor_body(
     let mut rewrite = Rewrite { index, args };
     rewrite.visit_statement_list(&mut out);
     Ok(out)
+}
+
+// `_callSuper` where hermesc inlined it, or Babel had none yet:
+//
+//   const p = _getPrototypeOf(X);
+//   if (_isNativeReflectConstruct()) { r = Reflect.construct(p, args, ...); }
+//   else { r = p.apply(this, args); }
+//   _possibleConstructorReturn(this, r)
+//
+// or `_possibleConstructorReturn(this, _getPrototypeOf(X).call(this, a))`. Written as
+// `super(this, X, args)`, which `Index::call` takes for the helper's call.
+fn inlined_super(out: &mut Vec<Statement>, name: &str, index: &Index) {
+    struct Find<'i> {
+        index: &'i Index,
+        result: Vec<Expression>,
+    }
+    impl<'b> Visitor<'b> for Find<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Some([_, r]) = self.index.call(e, Helper::PossibleReturn) {
+                self.result.push(r.clone());
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut find = Find {
+        index,
+        result: Vec::new(),
+    };
+    out.iter().for_each(|s| find.visit_statement(s));
+    let [result] = find.result.as_slice() else {
+        return;
+    };
+    let mut gone = Vec::new();
+    // What a local stored once was stored from.
+    let local = |e: &Expression| -> Option<(usize, Expression)> {
+        let v = variable(e)?;
+        let mut at = (out.iter().enumerate()).filter_map(|(i, s)| {
+            store(s)
+                .filter(|(w, _)| w.name == v.name)
+                .map(|(_, e)| (i, e))
+        });
+        let (i, e) = at.next()?;
+        at.next().is_none().then(|| (i, e.clone()))
+    };
+    let parent = |e: &Expression, gone: &mut Vec<usize>| -> bool {
+        let is = |e: &Expression| {
+            let args = match e {
+                Expression::Call { callee, arguments } if is_get_prototype_of(callee) => {
+                    Some(arguments.as_slice())
+                }
+                e => index.call(e, Helper::GetPrototypeOf),
+            };
+            matches!(args, Some([x]) if index.is_class(x, name))
+        };
+        if is(e) {
+            return true;
+        }
+        match local(e) {
+            Some((i, value)) if is(&value) => {
+                gone.push(i);
+                true
+            }
+            _ => false,
+        }
+    };
+    // `p.apply(this, args)` or `p.call(this, a, b)`: the arguments, as a list.
+    let applied = |e: &Expression, gone: &mut Vec<usize>| -> Option<Expression> {
+        let Expression::Call { callee, arguments } = e else {
+            return None;
+        };
+        let Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } = callee.as_ref()
+        else {
+            return None;
+        };
+        let [_, rest @ ..] = arguments.as_slice() else {
+            return None;
+        };
+        if !parent(object, gone) {
+            return None;
+        }
+        match (p.as_str(), rest) {
+            ("call", rest) => Some(Expression::Array {
+                elements: rest.iter().cloned().map(Some).collect(),
+            }),
+            ("apply", [list]) => Some(list.clone()),
+            _ => None,
+        }
+    };
+    let mut args = applied(result, &mut gone);
+    if args.is_none() {
+        let Some(r) = variable(result) else { return };
+        for (i, s) in out.iter().enumerate() {
+            match s {
+                Statement::If {
+                    condition,
+                    then_body,
+                    else_body,
+                } if tests_reflect(condition) => {
+                    // `_Reflect = Reflect;` may come first.
+                    let (Some((a, first)), Some((b, other))) =
+                        (then_body.split_last(), else_body.split_last())
+                    else {
+                        continue;
+                    };
+                    let plain_store =
+                        |s: &Statement| store(s).is_some_and(|(_, e)| !e.has_side_effects());
+                    if !first.iter().chain(other).all(plain_store) {
+                        continue;
+                    }
+                    let (Some((v, made)), Some((w, plain))) = (store(a), store(b)) else {
+                        continue;
+                    };
+                    let native = matches!(made, Expression::Call { callee, .. }
+                        if matches!(callee.as_ref(), Expression::Member { property, .. }
+                            if *property == PropertyKey::Ident("construct".into())));
+                    if v.name == r.name && w.name == r.name && native {
+                        args = applied(plain, &mut gone);
+                        gone.push(i);
+                        break;
+                    }
+                }
+                s => {
+                    if let Some((v, value)) = store(s) {
+                        if v.name == r.name && !is_undefined(value) {
+                            args = applied(value, &mut gone);
+                            gone.push(i);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let Some(args) = args else { return };
+    struct Put<'i> {
+        index: &'i Index,
+        call: Expression,
+    }
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if self.index.call(e, Helper::PossibleReturn).is_some() {
+                *e = self.call.clone();
+                return;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let x = Expression::Value(Value::Binding(Binding::Variable(Var::from(
+        name.to_string(),
+    ))));
+    let call = Expression::Call {
+        callee: Box::new(Expression::Value(Value::Super)),
+        arguments: vec![Expression::Value(Value::This), x, args],
+    };
+    let mut new: Vec<Statement> = (out.iter().enumerate())
+        .filter(|(i, _)| !gone.contains(i))
+        .map(|(_, s)| s.clone())
+        .collect();
+    // A local the helpers' code still reads: then it is left as it is.
+    let removed: Vec<String> = (gone.iter())
+        .filter_map(|i| store(&out[*i]).map(|(v, _)| v.name.clone()))
+        .collect();
+    Put { index, call }.visit_statement_list(&mut new);
+    if removed
+        .iter()
+        .any(|n| mentions(&new, n) > 0 && !only_declared(&new, n))
+    {
+        return;
+    }
+    // Names of the helpers, and `let r;`, read by nothing now.
+    let unused = |s: &Statement, all: &[Statement]| {
+        store(s).is_some_and(|(v, value)| {
+            let helper = matches!(value, Expression::Member { object, .. }
+                if variable(object).is_some());
+            v.slot.is_none() && (helper || !value.has_side_effects()) && mentions(all, &v.name) == 1
+        })
+    };
+    let all = new.clone();
+    new.retain(|s| !(unused(s, &all) && mentions_any(out, s) > 1));
+    *out = new;
+}
+
+// How often the statements name what `s` declares.
+fn mentions_any(stmts: &[Statement], s: &Statement) -> usize {
+    store(s).map_or(0, |(v, _)| mentions(stmts, &v.name))
+}
+
+fn only_declared(stmts: &[Statement], name: &str) -> bool {
+    mentions(stmts, name) == 1
+        && stmts
+            .iter()
+            .any(|s| store(s).is_some_and(|(v, _)| v.name == name))
+}
+
+// `_isNativeReflectConstruct()`, which replaces itself when first called, or its result.
+// The branches say what it chooses between.
+fn tests_reflect(e: &Expression) -> bool {
+    match e {
+        Expression::Call { callee, arguments } => {
+            arguments.is_empty() && variable(callee).is_some()
+        }
+        e => variable(e).is_some(),
+    }
+}
+
+// `Object.getPrototypeOf`
+fn is_get_prototype_of(e: &Expression) -> bool {
+    matches!(e, Expression::Member { property, .. } if *property == PropertyKey::Ident("getPrototypeOf".into()))
 }
 
 struct This(bool);

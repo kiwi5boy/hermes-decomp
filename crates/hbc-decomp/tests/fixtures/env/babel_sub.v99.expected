@@ -1,0 +1,5 @@
+base 5 10 odd base 4
+mid base 7 true true n
+mid leaf 3 leaf 3! computed 2 6
+mid leaf 11 5,6 true NaN
+true

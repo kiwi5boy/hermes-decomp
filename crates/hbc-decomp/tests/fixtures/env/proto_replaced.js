@@ -1,4 +1,4 @@
-// A constructor whose `prototype` is replaced is no class: a class's own is read-only.
+// A constructor whose \`prototype\` is replaced is no class: a class's own is read-only.
 (function () {
 function Component(p) { this.props = p; }
 Component.prototype.isC = {};
@@ -12,7 +12,7 @@ Object.assign(pp, { x: 1 });
 pp.isPure = true;
 var p = new Pure(4);
 print(p.render(), p instanceof Component, p.isPure, p.x);
-function Sub(a) { this.props = a; }
+function Sub(a) { Component.call(this, a); }
 Sub.prototype = Object.create(Component.prototype, { constructor: { value: Sub } });
 Sub.prototype.more = function () { return "m" + this.props; };
 var s = new Sub(5);
