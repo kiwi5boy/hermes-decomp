@@ -35,7 +35,7 @@ Wrong, and nothing in the output says so:
 | `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v96 | a catch; `.return()` skips it. v98/v99 stay raw |
 | `try { yield* [1, 2]; } finally { … }` | all | a catch; `.return()` skips it. With a generator as the inner one it is right |
 | `[o.x, o.y] = yield 1` | v98, v99 | wrong values |
-| `function* f(a = g()) {}` | all | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
+| `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
 
 Wrong, and visible:
 
