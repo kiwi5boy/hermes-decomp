@@ -400,6 +400,7 @@ fn statements_from_cfg(
         let s = transforms::detect_for_of_loops(statements);
         // Legacy protocol (HBC 59-71: full spec {value,done} iterator).
         let s = transforms::detect_legacy_for_of(s);
+        let s = transforms::unpark_for_in_state(s);
         let s = transforms::detect_for_in_loops(s);
         // Array destructuring shares the iterator protocol; match it here, before
         // inlining folds the iterator registers away.
