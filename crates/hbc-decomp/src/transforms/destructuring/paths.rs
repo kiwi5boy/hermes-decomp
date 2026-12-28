@@ -9,6 +9,10 @@
 // that is tested undefined or not. A pattern is printed only if on every way it steps,
 // evaluates, stores and closes as the statements do.
 //
+// A pattern inside one (`[{ v }, [a, b]] = src`) reads its element before the next step:
+// a property read of an element, or an inner pattern, which was read off first and is
+// one statement by then, belongs to that element.
+//
 // Runs on registers, before inlining (F5a), where `iter.next()` with no argument is
 // always the opcode: it sets `iter` to undefined when done (`for_of/steps.rs`).
 
@@ -57,6 +61,8 @@ enum Val {
     Made(usize),
     // An array of every element from here on.
     Rest,
+    // What the inner pattern computed as this `Made` gives its binding of this number.
+    Part(usize, usize),
 }
 
 #[derive(Clone)]
@@ -69,6 +75,8 @@ struct Made {
     counts: bool,
     // It may do something: used.
     acts: bool,
+    // The pattern `value` is taken apart by.
+    inner: Option<AssignTarget>,
 }
 
 #[derive(Clone)]
@@ -209,6 +217,7 @@ impl Run<'_> {
                         Val::Iter | Val::Rest => {
                             self.refused = Some("the iterator is used otherwise")
                         }
+                        Val::Part(..) => self.refused = Some("a value of an inner pattern's"),
                     }
                     return;
                 }
@@ -232,6 +241,7 @@ impl Run<'_> {
                 acts: !quiet(e) && !matches!(e, Expression::Value(_)),
                 value,
                 after: way.steps,
+                inner: None,
             }),
         }
     }
@@ -311,6 +321,24 @@ impl Run<'_> {
                 way.made.push(made);
                 let v = Val::Made(way.made.len() - 1);
                 self.set(&mut way, b, v)?;
+                Ok(vec![way])
+            }
+            Statement::Assign {
+                target:
+                    target @ (AssignTarget::DestructuringArray(_)
+                    | AssignTarget::DestructuringArrayRest { .. }),
+                value,
+            } => {
+                let inner = inner_bindings(target).ok_or("an inner pattern with a default")?;
+                let mut made = self.compute(&way, value)?;
+                made.counts = true;
+                made.acts = true;
+                made.inner = Some(target.clone());
+                way.made.push(made);
+                let m = way.made.len() - 1;
+                for (k, b) in inner.iter().enumerate() {
+                    self.set(&mut way, b, Val::Part(m, k))?;
+                }
                 Ok(vec![way])
             }
             _ => Err("a statement beside the protocol"),
@@ -621,8 +649,24 @@ fn closes_and_rethrows(body: &[Statement]) -> bool {
                 else_body,
                 ..
             } => only_closes(then_body, closes) && only_closes(else_body, closes),
+            // One round, where the close is a block jumped out of.
+            Statement::While { condition, body } => {
+                is_true(condition) && breaks(body) && only_closes(body, closes)
+            }
+            Statement::Break(None) => true,
             _ => false,
         })
+    }
+    fn breaks(list: &[Statement]) -> bool {
+        match list.last() {
+            Some(Statement::Break(None)) => true,
+            Some(Statement::If {
+                then_body,
+                else_body,
+                ..
+            }) => breaks(then_body) && breaks(else_body),
+            _ => false,
+        }
     }
     fn throws(list: &[Statement]) -> bool {
         match list.last() {
@@ -639,6 +683,86 @@ fn closes_and_rethrows(body: &[Statement]) -> bool {
     throws(body) && only_closes(body, &mut closes) && closes
 }
 
+// What a pattern binds, in order; none when something in it is computed or is no
+// register or slot.
+fn inner_bindings(t: &AssignTarget) -> Option<Vec<Binding>> {
+    fn walk(t: &AssignTarget, out: &mut Vec<Binding>) -> Option<()> {
+        match t {
+            AssignTarget::Binding(b) => out.push(b.clone()),
+            AssignTarget::DestructuringArray(items) => list(items, out)?,
+            AssignTarget::DestructuringArrayRest { elements, rest } => {
+                list(elements, out)?;
+                walk(rest, out)?;
+            }
+            AssignTarget::DestructuringObject(props) => {
+                for (_, t, default) in props {
+                    if !default.as_ref().is_none_or(quiet_alone) {
+                        return None;
+                    }
+                    walk(t, out)?;
+                }
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+    fn list(
+        items: &[Option<(AssignTarget, Option<Expression>)>],
+        out: &mut Vec<Binding>,
+    ) -> Option<()> {
+        for (t, default) in items.iter().flatten() {
+            if !default.as_ref().is_none_or(quiet_alone) {
+                return None;
+            }
+            walk(t, out)?;
+        }
+        Some(())
+    }
+    // Quiet, and no register's value, which the statements around may change.
+    fn quiet_alone(e: &Expression) -> bool {
+        quiet(e) && !matches!(e, Expression::Value(Value::Binding(_)))
+    }
+    let mut out = Vec::new();
+    walk(t, &mut out)?;
+    Some(out)
+}
+
+// The same pattern, its bindings those of `to`; one with none is a hole.
+fn rebound(
+    t: &AssignTarget,
+    to: &mut dyn Iterator<Item = Option<Binding>>,
+) -> Option<AssignTarget> {
+    type Items = Vec<Option<(AssignTarget, Option<Expression>)>>;
+    fn list(items: &Items, to: &mut dyn Iterator<Item = Option<Binding>>) -> Items {
+        items
+            .iter()
+            .map(|e| {
+                let (t, default) = e.as_ref()?;
+                Some((rebound(t, to)?, default.clone()))
+            })
+            .collect()
+    }
+    Some(match t {
+        AssignTarget::Binding(b) => AssignTarget::Binding(to.next().flatten().unwrap_or(b.clone())),
+        AssignTarget::DestructuringArray(items) => {
+            AssignTarget::DestructuringArray(list(items, to))
+        }
+        AssignTarget::DestructuringArrayRest { elements, rest } => {
+            AssignTarget::DestructuringArrayRest {
+                elements: list(elements, to),
+                rest: Box::new(rebound(rest, to)?),
+            }
+        }
+        AssignTarget::DestructuringObject(props) => AssignTarget::DestructuringObject(
+            props
+                .iter()
+                .map(|(k, t, default)| Some((k.clone(), rebound(t, to)?, default.clone())))
+                .collect::<Option<_>>()?,
+        ),
+        _ => return None,
+    })
+}
+
 // How often each register or slot is read.
 #[derive(Default)]
 pub struct Reads(HashMap<Loc, usize>);
@@ -650,6 +774,15 @@ impl Reads {
             reads.visit_statement(s);
         }
         reads
+    }
+
+    // `gone` became `new`.
+    pub fn replaced(&mut self, gone: &[Statement], new: &[Statement]) {
+        for (l, n) in Reads::of(gone).0 {
+            let e = self.0.entry(l).or_default();
+            *e = e.saturating_sub(n);
+        }
+        new.iter().for_each(|s| self.visit_statement(s));
     }
 
     fn get(&self, l: Loc) -> usize {
@@ -758,6 +891,7 @@ pub fn read(
     let mut out = Pattern {
         elements: vec![None; count],
         defaults: vec![None; count],
+        inner: vec![None; count],
         before: Vec::new(),
         after: Vec::new(),
         used: vec![BTreeSet::new(); ways.len()],
@@ -783,7 +917,7 @@ pub fn read(
             .iter()
             .any(|w| matches!(w.at.get(&l), Some(Val::Iter | Val::Bool(_) | Val::Source)));
         let passes = held.get(&l).is_some_and(|h| h.len() > 1)
-            && (0..count).all(|i| i + 1 < count || out.elements[i].is_some());
+            && (0..count).all(|i| i + 1 < count || out.binds(i));
         if !own && !passes {
             out.place(l, &bindings[&l], &ways, source)?;
         }
@@ -796,7 +930,7 @@ pub fn read(
         let kept = out.clone();
         let held_default = ways
             .iter()
-            .any(|w| matches!(w.at.get(&l), Some(Val::Made(_))));
+            .any(|w| matches!(w.at.get(&l), Some(Val::Made(_) | Val::Part(..))));
         if held_default && out.place(l, &bindings[&l], &ways, source).is_err() {
             out = kept;
         }
@@ -807,16 +941,45 @@ pub fn read(
     if rests && out.rest.is_none() {
         return Err("a rest element nothing reads");
     }
-    if out.elements.iter().all(Option::is_none) && !rests {
+    if !(0..count).any(|i| out.binds(i)) && !rests {
         return Err("nothing is bound");
     }
     Ok((end + 1, out.statements(source)?))
+}
+
+// The pattern an element is taken apart by.
+#[derive(Clone)]
+enum Inner {
+    // The properties read of it: which `Made` each is, by way, its name and its binding.
+    Object(Vec<(Vec<usize>, String, Binding)>),
+    // An inner pattern as it was read off, by way the `Made` it is, and the binding each
+    // of its own got.
+    Whole(Vec<usize>, AssignTarget, Vec<Option<Binding>>),
+}
+
+// The value a property is read of, as `compute` wrote it.
+fn holder(e: &Expression) -> Option<Val> {
+    match e {
+        Expression::Value(Value::Constant(Constant::Undefined)) => Some(Val::Undefined),
+        Expression::Unknown { opcode, operands } if opcode == ELEMENT => {
+            operands[0].parse().ok().map(Val::Elem)
+        }
+        Expression::Call { callee, .. } => match callee.as_ref() {
+            Expression::Unknown { opcode, operands } if opcode == MADE => {
+                operands[0].parse().ok().map(Val::Made)
+            }
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 #[derive(Clone)]
 struct Pattern {
     elements: Vec<Option<Binding>>,
     defaults: Vec<Option<Expression>>,
+    // An element is bound or taken apart.
+    inner: Vec<Option<Inner>>,
     before: Vec<Statement>,
     after: Vec<Statement>,
     rest: Option<Binding>,
@@ -825,6 +988,124 @@ struct Pattern {
 }
 
 impl Pattern {
+    fn binds(&self, i: usize) -> bool {
+        self.elements[i].is_some() || self.inner[i].is_some()
+    }
+
+    // `l` holds a property of an element, or what an inner pattern took out of it.
+    // False when it holds neither.
+    fn place_inner(
+        &mut self,
+        binding: &Binding,
+        ways: &[Way],
+        vals: &[Option<Val>],
+    ) -> Result<bool, Refused> {
+        const NOT: Refused = "an inner pattern on some ways only";
+        // By way: the `Made`, and the number of the binding in an inner pattern.
+        let mut made: Vec<usize> = Vec::new();
+        let mut part: Option<usize> = None;
+        for v in vals {
+            match v {
+                Some(Val::Made(m)) if part.is_none() => made.push(*m),
+                Some(Val::Part(m, k))
+                    if part.is_none_or(|p| p == *k) && (part.is_some() || made.is_empty()) =>
+                {
+                    part = Some(*k);
+                    made.push(*m);
+                }
+                _ => return if part.is_some() { Err(NOT) } else { Ok(false) },
+            }
+        }
+        let mut of: Vec<Option<Val>> = Vec::new();
+        let mut name: Option<&String> = None;
+        for (w, &m) in ways.iter().zip(&made) {
+            let held = match (&w.made[m].value, part) {
+                (e, Some(_)) => holder(e),
+                (
+                    Expression::Member {
+                        object,
+                        property: PropertyKey::Ident(p),
+                        optional: false,
+                    },
+                    None,
+                ) if name.is_none_or(|n| n == p) => {
+                    name = Some(p);
+                    holder(object)
+                }
+                _ => None,
+            };
+            let Some(held) = held else {
+                return if part.is_some() { Err(NOT) } else { Ok(false) };
+            };
+            of.push(Some(held));
+        }
+        let element = of.iter().filter_map(|v| match v {
+            Some(Val::Elem(i)) => Some(*i),
+            _ => None,
+        });
+        let Some(i) = element.max() else {
+            return if part.is_some() { Err(NOT) } else { Ok(false) };
+        };
+        if self.elements[i].is_some() {
+            return Err("an element bound and taken apart");
+        }
+        // Read before the next step.
+        if ways
+            .iter()
+            .zip(&made)
+            .any(|(w, &m)| w.made[m].after > i + 1)
+        {
+            return Err("an inner pattern read late");
+        }
+        let copy = |of: &Binding| Statement::Assign {
+            target: AssignTarget::Binding(binding.clone()),
+            value: Expression::Value(Value::Binding(of.clone())),
+        };
+        // A copy of what is placed already.
+        match (&mut self.inner[i], part) {
+            (Some(Inner::Object(props)), None) => {
+                if let Some((_, _, first)) = props.iter().find(|(m, ..)| *m == made) {
+                    self.after.push(copy(first));
+                    return Ok(true);
+                }
+            }
+            (Some(Inner::Whole(m, _, to)), Some(k)) if *m == made => {
+                match &to[k] {
+                    Some(first) => self.after.push(copy(first)),
+                    None => to[k] = Some(binding.clone()),
+                }
+                return Ok(true);
+            }
+            (None, _) => {}
+            _ => return Err("an element taken apart twice"),
+        }
+        let default = self.default_of(i, ways, &of)?;
+        if self.inner[i].is_some() && self.defaults[i] != default {
+            return Err("one element with two defaults");
+        }
+        self.defaults[i] = default;
+        for (used, &m) in self.used.iter_mut().zip(&made) {
+            used.insert((i, m));
+        }
+        match (part, name) {
+            (Some(k), _) => {
+                let target = ways[0].made[made[0]].inner.clone().ok_or(NOT)?;
+                let mut to = vec![None; inner_bindings(&target).ok_or(NOT)?.len()];
+                to[k] = Some(binding.clone());
+                self.inner[i] = Some(Inner::Whole(made, target, to));
+            }
+            (None, Some(name)) => {
+                let prop = (made, name.clone(), binding.clone());
+                match &mut self.inner[i] {
+                    Some(Inner::Object(props)) => props.push(prop),
+                    inner => *inner = Some(Inner::Object(vec![prop])),
+                }
+            }
+            (None, None) => return Err(NOT),
+        }
+        Ok(true)
+    }
+
     // Finds what `l` is after the pattern: an element with or without a default, or
     // the same quiet value on every way.
     fn place(
@@ -869,6 +1150,9 @@ impl Pattern {
             }
             return Ok(());
         }
+        if self.place_inner(binding, ways, &vals)? {
+            return Ok(());
+        }
         // The last one: a default can be an earlier element (`[a, b = a]`).
         let found = vals
             .iter()
@@ -897,6 +1181,32 @@ impl Pattern {
                 .push(assign(one.ok_or("read after, and not an element")?));
             return Ok(());
         };
+        if self.inner[i].is_some() {
+            return Err("an element bound and taken apart");
+        }
+        let default = self.default_of(i, ways, &vals)?;
+        if self.elements[i].is_some() && self.defaults[i] != default {
+            return Err("one element with two defaults");
+        }
+        match &self.elements[i] {
+            None => {
+                self.elements[i] = Some(binding.clone());
+                self.defaults[i] = default;
+            }
+            Some(first) => self
+                .after
+                .push(assign(Expression::Value(Value::Binding(first.clone())))),
+        }
+        Ok(())
+    }
+
+    // The default of element `i`, which a place holding `vals` by way holds.
+    fn default_of(
+        &mut self,
+        i: usize,
+        ways: &[Way],
+        vals: &[Option<Val>],
+    ) -> Result<Option<Expression>, Refused> {
         let mut default: Option<Expression> = None;
         // Ways where the element is there but was never tested for undefined.
         let mut untested = false;
@@ -905,7 +1215,7 @@ impl Pattern {
         let earlier_undefined = |is: &dyn Fn(usize) -> bool, i: usize| -> BTreeSet<usize> {
             (0..i).filter(|&k| is(k)).collect()
         };
-        for (n, (w, v)) in ways.iter().zip(&vals).enumerate() {
+        for (n, (w, v)) in ways.iter().zip(vals).enumerate() {
             let earlier = |k: usize| w.missing(k) || w.undefined.get(&k) == Some(&true);
             let missing = w.missing(i);
             let is_undefined = missing || w.undefined.get(&i) == Some(&true);
@@ -961,19 +1271,7 @@ impl Pattern {
         if default.is_some() && (untested || plain) {
             return Err("a default on some ways only");
         }
-        if self.elements[i].is_some() && self.defaults[i] != default {
-            return Err("one element with two defaults");
-        }
-        match &self.elements[i] {
-            None => {
-                self.elements[i] = Some(binding.clone());
-                self.defaults[i] = default;
-            }
-            Some(first) => self
-                .after
-                .push(assign(Expression::Value(Value::Binding(first.clone())))),
-        }
-        Ok(())
+        Ok(default)
     }
 
     fn all_used(&self, ways: &[Way]) -> bool {
@@ -1009,6 +1307,11 @@ impl Pattern {
         use crate::ir::MutVisitor;
         let mut targets = Vec::new();
         for (i, (target, default)) in self.elements.iter().zip(self.defaults).enumerate() {
+            let target = match (target, &self.inner[i]) {
+                (Some(b), _) => Some(AssignTarget::Binding(b.clone())),
+                (None, Some(inner)) => Some(inner.target()?),
+                (None, None) => None,
+            };
             let default = match default {
                 Some(mut d) => {
                     let mut name = Name {
@@ -1024,7 +1327,7 @@ impl Pattern {
                 }
                 None => None,
             };
-            targets.push(target.clone().map(|t| (AssignTarget::Binding(t), default)));
+            targets.push(target.map(|t| (t, default)));
         }
         let mut out = self.before;
         out.push(Statement::Assign {
@@ -1039,6 +1342,31 @@ impl Pattern {
         });
         out.extend(self.after);
         Ok(out)
+    }
+}
+
+impl Inner {
+    fn target(&self) -> Result<AssignTarget, Refused> {
+        match self {
+            Inner::Object(props) => {
+                let mut props = props.clone();
+                props.sort();
+                // In the order they are read, on every way.
+                let ordered = |n: usize| props.iter().map(|(made, ..)| made[n]).is_sorted();
+                if !(0..props[0].0.len()).all(ordered) {
+                    return Err("properties read in another order by way");
+                }
+                Ok(AssignTarget::DestructuringObject(
+                    props
+                        .into_iter()
+                        .map(|(_, name, b)| (name, AssignTarget::Binding(b), None))
+                        .collect(),
+                ))
+            }
+            Inner::Whole(_, target, to) => {
+                rebound(target, &mut to.iter().cloned()).ok_or("an inner pattern of another kind")
+            }
+        }
     }
 }
 
