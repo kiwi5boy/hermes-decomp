@@ -4,7 +4,9 @@
 > wrong JavaScript. *Delegates* the phase's *description* — the F/W stage catalogue, the pass
 > families, the `Codegen` `with_*` context — to `../../arch_guides/04_TRANSFORMS_CODEGEN.md`.
 
-Status: **open defects, planned in [`OUTPUT_DEFECTS_PLAN.md`](OUTPUT_DEFECTS_PLAN.md)** (2026-10-23: unparsed modules, JSX residue, the `other:` rows of the E1 fixtures). Before that: **no open defects; one watch item** (re-audited against HEAD 81c4e2a). No robustness
+Status: **a few small open defects** (below; generators and structuring are in
+[`GENERATOR_LIFT_PLAN.md`](GENERATOR_LIFT_PLAN.md)). The finished plans, OUTPUT_DEFECTS, LATER_FIXES and the
+whole GENERATOR_LIFT, are in [`done/`](done/). At the read hardening pass: **no open defects; one watch item** (re-audited against HEAD 81c4e2a). No robustness
 finding from the read hardening pass landed on this stage, and no version-drift hazard of the
 write path's kind lives here. This register exists as the stage's vertebra on the spine; the
 notes below are the standing hazards to respect when adding a pass, plus one structural
@@ -14,6 +16,19 @@ the executed order; it is back in step and test-guarded — `../05_pipeline/RISK
 § Stage labels.
 
 ---
+
+## Open defects
+
+State and numbers are in [STATUS.md](../STATUS.md). None of these shows up as a bad variable.
+
+- **An object rest's pattern reads the omitted keys once more** than the bytecode does, seen only
+  through a getter or a proxy. Folding the pattern's own earlier reads (`a = src.a`) into it would
+  remove the second read and the `_omitted_` variables ([done/OUTPUT_DEFECTS_PLAN.md](done/OUTPUT_DEFECTS_PLAN.md) §12).
+- **An array pattern with a default stays an iterator protocol** instead of `[a, b = "y"] = src`:
+  right, but long (§12 there).
+- **`nested_destr` on v59, v60, v62 and v71:** nested array patterns on the old iterator protocol. The
+  only known round-trip failures; skipped unless those versions matter
+  ([done/LATER_FIXES_PLAN.md](done/LATER_FIXES_PLAN.md)).
 
 ## Standing hazards (respect when adding a pass)
 

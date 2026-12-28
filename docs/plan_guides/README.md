@@ -2,8 +2,9 @@
 
 These are the **risk + prescriptive** counterpart to `../arch_guides/` (which is descriptive).
 **What is open right now, and its latest numbers: [`STATUS.md`](STATUS.md).** The plans below
-hold the design and the history; STATUS.md holds the state, with the commit each number was
-measured on, and the process rules for branches and comparisons.
+hold the design; STATUS.md holds the state, with the commit each number was measured on, and the
+process rules. In stages 03 and 04 a plan holds only what is open: finished stages are in the `done/`
+folder beside it, under the same file and stage names.
 
 Both folders now share one axis — the pipeline spine — so the mapping is 1:1 by stage number:
 
@@ -12,7 +13,7 @@ Both folders now share one axis — the pipeline spine — so the mapping is 1:1
 | read | `../arch_guides/01_READ_LAYER.md` | [`01_read/RISKS.md`](01_read/RISKS.md) + `01_read/unmodeled_regions/` |
 | ir | `../arch_guides/02_IR.md` | [`02_ir/RISKS.md`](02_ir/RISKS.md) |
 | analysis | `../arch_guides/03_ANALYSIS.md` | [`03_analysis/RISKS.md`](03_analysis/RISKS.md) + `03_analysis/closure_model/` |
-| transforms | `../arch_guides/04_TRANSFORMS_CODEGEN.md` | [`04_transforms/RISKS.md`](04_transforms/RISKS.md) + `04_transforms/OUTPUT_DEFECTS_PLAN.md` |
+| transforms | `../arch_guides/04_TRANSFORMS_CODEGEN.md` | [`04_transforms/RISKS.md`](04_transforms/RISKS.md) + `04_transforms/GENERATOR_LIFT_PLAN.md` |
 | pipeline | `../arch_guides/05_PIPELINE.md` | [`05_pipeline/RISKS.md`](05_pipeline/RISKS.md) |
 | write | `../arch_guides/06_WRITE_PATH.md` | [`06_write/RISKS.md`](06_write/RISKS.md) + `06_write/reference/`, `relocation/`, `string_packing/` |
 | frontends | `../arch_guides/07_FRONTENDS.md` | [`07_frontends/RISKS.md`](07_frontends/RISKS.md) |
@@ -37,21 +38,16 @@ plan_guides/
     RISKS.md                  F9 — unbounded render recursion
   03_analysis/
     RISKS.md                  register (points to the closure model)
-    closure_model/README.md   index: each doc's purpose, status and open items
-    closure_model/PLAN.md     the decompiler's closure / env-slot model
+    closure_model/README.md   index, and the naming invariant; the files here hold only what is open
+    closure_model/PLAN.md     the root plan: the decompiler's closure / env-slot model
     closure_model/IDENTITY_PLAN.md  plan A: every access names its scope, every variable an identity
-    closure_model/BINDING_MODEL.md  design pass: why naming fixes kept moving bugs, and what next
     closure_model/INLINED_HELPERS_PLAN.md  plan B: hermesc's inlined helpers put back as calls
-    closure_model/SELF_CREATING_SHARED_PLAN.md  copies of shared functions that create themselves
-    closure_model/done/K4_PLAN.md  K4 staged: captures keep their identity to codegen (closed; open stages now in IDENTITY_PLAN)
-    closure_model/done/V98_ENV_PLAN.md  the v98 environment model, scope graph (closed; rest in IDENTITY_PLAN)
-    closure_model/done/S3_PARKED_ENV_PLAN.md  environments parked in slots (closed; rest in IDENTITY_PLAN)
-    closure_model/done/EARLY_STAMPS_PLAN.md  stamps baked before W6; stable block ids (done)
-    closure_model/done/GUARDED_COPY_PLAN.md  plan B's last dispatch copy, created inside an `if` (done)
-    closure_model/done/PARENT_CYCLES_PLAN.md  functions that create each other, and where they are placed (done)
+    closure_model/SELF_CREATING_SHARED_PLAN.md  shared functions that create themselves
+    closure_model/done/       finished plans, and the full text of the three above
   04_transforms/
-    RISKS.md                  register (open defects in OUTPUT_DEFECTS_PLAN; standing hazards)
-    OUTPUT_DEFECTS_PLAN.md    unparsed modules, JSX residue, E1 fixture failures outside env
+    RISKS.md                  register: small open defects, standing hazards
+    GENERATOR_LIFT_PLAN.md    what is open in generators, async functions and structuring
+    done/                     OUTPUT_DEFECTS, LATER_FIXES, and the full GENERATOR_LIFT plan
   05_pipeline/
     RISKS.md                  F8, F13 — the cache; cascade vs. the cache, stage labels (both fixed)
   06_write/
@@ -122,7 +118,7 @@ is worth keeping, because it is also the failure mode — see § Splitting.
 | `06_write/string_packing/PLAN.md` | write register, design limits | how string storage is laid out and could be repacked | P0–P2 shipped (validation, containment packing with a pin set); P3, P4 open |
 | `06_write/relocation/PLAN.md` | write register, design limits | the absolute-offset surface; splice-and-shift | P0–P2 shipped (one `relocate` primitive, R26 fixed); P3 on a named trigger |
 | `01_read/unmodeled_regions/PLAN.md` | relocation P3 | per-region read / interpret / emit status + formats | P0, P1, P2, P3, P4a (A, B, C), P5 shipped; P1b, P4, P6 open |
-| `03_analysis/closure_model/PLAN.md` | unmodeled-regions P1b | the decompiler's closure / env-slot model | K1, K2, K3 shipped (K1 as exact env levels; K3 byte-identical); C9 fixed; C10 (late renamers still text-keyed) open; K4 staged in `K4_PLAN.md`, K4.0–K4.5.2 shipped, the rest absorbed into `IDENTITY_PLAN.md` (2026-10-30) |
+| `03_analysis/closure_model/PLAN.md` | unmodeled-regions P1b | the decompiler's closure / env-slot model | K1, K2, K3 shipped (K1 as exact env levels; K3 byte-identical); C9 fixed; C10 (late renamers still text-keyed) open; K4 went to `IDENTITY_PLAN.md` (2026-10-30) |
 
 Two edges cross stages and are the ones people trip on:
 

@@ -1,27 +1,42 @@
 # closure_model — index
 
-The closure / environment-slot model: how a capture is represented, named and rendered. Current
-numbers and the order of work: [STATUS.md](../../STATUS.md). Each doc was compacted on 2026-12-24;
-its full text is in git at `f7a701d` (`git show f7a701d:docs/plan_guides/03_analysis/closure_model/<NAME>.md`,
-without `done/`).
+The closure / environment-slot model: how a capture is represented, named and rendered. State, numbers
+and the order of work: [STATUS.md](../../STATUS.md). The files here hold only what is open; finished
+stages are in `done/`, under the same names.
 
-## Open plans
+## The invariant
 
-| Doc | Purpose | Status | Open items |
-|---|---|---|---|
-| [PLAN.md](PLAN.md) | The root plan: one structured slot fact rendered to a string and parsed back; findings C1–C10, phases K1–K4 | K1–K3 shipped, K4 handed to plan A | C10's remainder (`const closure_N$K` refused by the declaration pass); P1b afterwards |
-| [IDENTITY_PLAN.md](IDENTITY_PLAN.md) | Plan A: every access names its scope, every variable has an identity, names chosen once | A0–A2, A3 steps 1–5a2 done; 5b done but one patch | A2c3, A2d (→ A4d), A3 step 5c, A3 exit, A4 |
-| [BINDING_MODEL.md](BINDING_MODEL.md) | Why closure fixes kept making naming bugs; the invariant and option (c) | steps 1–4 done (`93dedbe`, `900055d`, `7fc1f52`, name ranks) | step 4's follow-up (§9), step 5 (A4a shadow allocator); class-method bodies; `closure_N` slot/slot pairs; Discord's 4 style attributes |
-| [INLINED_HELPERS_PLAN.md](INLINED_HELPERS_PLAN.md) | Plan B: print hermesc's inlined helpers once and call them | B0, B1, B2 landed; B3a steps 1–2 | B2 double delete, B2 guarded named copies; B3a level two (parked, `wip/flat-block-names`, `fn39459_of`); B3b, B3c, B4; d3 `hue` |
-| [SELF_CREATING_SHARED_PLAN.md](SELF_CREATING_SHARED_PLAN.md) | Shared functions that create themselves (jQuery's shape, ts-pattern's `optional`) | SC0, SC2a, SC2c, SC3 landed | SC1 (blocked), SC2b (research) |
+1. **Every name a function reads resolves to a declaration** in that function or in a scope that
+   creates it, up the lexical chain to the module.
+2. **Each binding has one identity,** and one identity prints under one name wherever it is read. Two
+   identities never print under one name where both are visible.
+
+Breaking the first gives an undeclared name, which throws. Breaking the second is silent: the output
+parses, runs and reads the wrong variable. Why fixes kept breaking it:
+[done/BINDING_MODEL.md](done/BINDING_MODEL.md).
+
+## Open
+
+| Doc | What is open |
+|---|---|
+| [IDENTITY_PLAN.md](IDENTITY_PLAN.md) (plan A) | accesses the graph can't place (A2c3), the rest of A3, names and declarations chosen at codegen (A4), leftovers of the binding design pass |
+| [INLINED_HELPERS_PLAN.md](INLINED_HELPERS_PLAN.md) (plan B) | guarded named copies, level two (parked), top-level sibling blocks (parked), helper names, four unplaced reads |
+| [SELF_CREATING_SHARED_PLAN.md](SELF_CREATING_SHARED_PLAN.md) | SC1 (blocked), SC2b (research) |
+| [PLAN.md](PLAN.md) | the root plan: C10's remainder, then debug names in the output (P1b) |
 
 ## Done (`done/`)
 
-| Doc | Purpose | Closed | Went where |
-|---|---|---|---|
-| [done/K4_PLAN.md](done/K4_PLAN.md) | Carry the capture's identity to codegen (`Var { name, slot }`, I1/I2/I3) | 2026-10-30 | open stages to IDENTITY_PLAN.md (A3.0b, 5a, 5a2, A4d2, A4d3) |
-| [done/V98_ENV_PLAN.md](done/V98_ENV_PLAN.md) | v98 environment shapes S1–S5, stages E0–E4 | 2026-10-30 | follow-ups to S3_PARKED_ENV_PLAN.md, then IDENTITY_PLAN.md A2c3 |
-| [done/S3_PARKED_ENV_PLAN.md](done/S3_PARKED_ENV_PLAN.md) | Parked environments, shared bodies per creator (S3.0–S3.4) | 2026-10-30 | A2c2, A2c3, A2e, A3 step 4b; BINDING_MODEL.md step 4 (placeholders) |
-| [done/EARLY_STAMPS_PLAN.md](done/EARLY_STAMPS_PLAN.md) | Stamps set before W6 (E0, E2, E3) | 2026-10-30 | – |
-| [done/GUARDED_COPY_PLAN.md](done/GUARDED_COPY_PLAN.md) | B2's guarded copy (`pinot`, `plan_guarded`) | 2026-12-22, `f653baf` | – |
-| [done/PARENT_CYCLES_PLAN.md](done/PARENT_CYCLES_PLAN.md) | Functions creating each other: parent cycles on step 3, B2 named calls, retry naming | 2026-12-24, `89eb505` | B2 double delete to STATUS.md |
+| Doc | Purpose | Closed |
+|---|---|---|
+| [IDENTITY_PLAN.md](done/IDENTITY_PLAN.md) | Plan A in full: A0–A3, A4a, A4d-i to v | open part above |
+| [INLINED_HELPERS_PLAN.md](done/INLINED_HELPERS_PLAN.md) | Plan B in full: B0–B4 | open part above |
+| [SELF_CREATING_SHARED_PLAN.md](done/SELF_CREATING_SHARED_PLAN.md) | SC0–SC4 in full | open part above |
+| [BINDING_MODEL.md](done/BINDING_MODEL.md) | Why naming fixes kept making naming bugs; name ranks for parameters (§9) | 2026-12-24; leftovers to plan A |
+| [K4_PLAN.md](done/K4_PLAN.md) | The capture's identity carried to codegen | 2026-10-30; rest to plan A |
+| [V98_ENV_PLAN.md](done/V98_ENV_PLAN.md) | v98 environment shapes | 2026-10-30; rest to plan A |
+| [S3_PARKED_ENV_PLAN.md](done/S3_PARKED_ENV_PLAN.md) | Environments parked in slots | 2026-10-30; rest to plan A |
+| [EARLY_STAMPS_PLAN.md](done/EARLY_STAMPS_PLAN.md) | Stamps set before W6 | 2026-10-30 |
+| [GUARDED_COPY_PLAN.md](done/GUARDED_COPY_PLAN.md) | A copy created inside an `if` | 2026-12-22 |
+| [PARENT_CYCLES_PLAN.md](done/PARENT_CYCLES_PLAN.md) | Functions that create each other | 2026-12-24 |
+
+Most were shortened on 2026-12-24; each says at its top how to read the longer text in git.
