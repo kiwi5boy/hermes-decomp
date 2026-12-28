@@ -47,10 +47,8 @@ variable. Most have been fixed since by A4d and small fixes, so **measure again 
 - **A4d — declarations by identity.** i to iii are done, and most of iv and v. Left:
   - functions that create themselves: no bad row left (2026-12-28). All 242 (54 CoachRX 233, 87 Expensify,
     101 Discord, none on v96) are created on scopes of the same size at every site. The 11 whose sites
-    store different slots are read: 10 are right, three of them (33215, 39842, 80162) after a fix.
-    Left: **Expensify 107458** (jQuery's `inspect`, inlined twice): one printed function writes the first
-    copy's `selected`, so the `"*"` lookup always comes back `undefined`. Each copy needs its own set of
-    variables. Circles of more than two functions (40, up to 9 in Discord) have no bad row;
+    store different slots are read: all are right, four of them (33215, 39842, 80162, 107458) after a fix.
+    Circles of more than two functions (40, up to 9 in Discord) have no bad row;
   - the passes it replaces, all still there: `shared_parents`, `copy_writes` /
     `relax_written_consts`, `extra_writes_from_nested_bodies`, `split_capture_and_local`,
     `drop_slot_lets_of_params`, the outer `written_first_vars`. Each goes with its fixture passing

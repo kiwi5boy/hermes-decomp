@@ -17,10 +17,12 @@
 // with every creation site, outer or inner, a call `optional_of(obj)`. The
 // factory is a synthetic function (an id from `FIRST_FACTORY_ID`) whose
 // parameters are the slots read; the function's reads of the slots become
-// reads of those parameters. Anything else stays as it is.
+// reads of those parameters. A slot it only stores, for the creator to read,
+// is a parameter that stores it (`setter`). Anything else stays as it is.
 
 mod filled;
 mod lowered;
+mod setter;
 
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -466,6 +468,8 @@ struct Plan {
     sites: Vec<(u32, Option<u32>, Vec<Option<Var>>)>,
     // The slot that holds the function itself, no parameter.
     itself: Option<u32>,
+    // The slots it only stores: their parameters store the site's variable.
+    set: BTreeSet<u32>,
     // The sites whose creation moves down to its first use, past the slots
     // filled after it.
     lowered: BTreeSet<(u32, Option<u32>)>,
@@ -477,6 +481,7 @@ fn plan_for(
     ctx: &ClosureContext,
     lookup: &Lookup,
     f: u32,
+    setters: bool,
 ) -> Result<Plan, &'static str> {
     let body = all_ir.get(&f).ok_or("no body")?;
     let creators = ctx.shared_creations.get(&f).ok_or("not shared")?;
@@ -691,6 +696,19 @@ fn plan_for(
         work.extend(created(b));
     }
     let mut slots: Vec<u32> = slots.into_iter().collect();
+    let set: BTreeSet<u32> = stored
+        .iter()
+        .copied()
+        .filter(|&k| {
+            let slot = SlotRef {
+                owner: read_owner,
+                slot: k,
+            };
+            let inside = |c: &u32| vars(&all_ir[c]).iter().any(|(v, _)| v.slot == Some(slot));
+            setters && setter::only_stores(body, slot) && !inner.iter().any(inside)
+        })
+        .collect();
+    stored.retain(|k| !set.contains(k));
     let mut out = Vec::new();
     let mut itself: Option<Option<u32>> = None;
     let mut moved = BTreeSet::new();
@@ -727,6 +745,7 @@ fn plan_for(
         let mut me = None;
         if slots
             .iter()
+            .filter(|k| !set.contains(k))
             .any(|k| filled_at(*k).iter().any(|w| !comes_before(w, &at)))
         {
             let Some((to, given)) = lowered::lowered(holder, &at, f, env) else {
@@ -753,6 +772,12 @@ fn plan_for(
                 owner: scope,
                 slot: k,
             };
+            if set.contains(&k) {
+                let mut var = vars(holder).into_iter().map(|(v, _)| v);
+                let var = var.find(|v| v.slot == Some(slot));
+                held.push(Some(var.ok_or("the holder never names a slot")?));
+                continue;
+            }
             // Filled before the creation, and by the holder only. More than
             // once is as good: hermesc clears a `var` of an inlined helper
             // first (`closure_10 = undefined; … closure_10 = scale`), and the
@@ -833,7 +858,7 @@ fn plan_for(
                     || (g != f && after)
                     || (g == f && scope != read_owner && after && !kept())
                 {
-                    return Err("writes a slot something else reads");
+                    return Err(READ_ELSEWHERE);
                 }
             }
             let var = vars(holder)
@@ -860,6 +885,7 @@ fn plan_for(
         inner,
         sites: out,
         itself,
+        set,
         lowered: moved,
         name,
     })
@@ -964,6 +990,9 @@ pub struct Census {
     pub outcome: BTreeMap<u32, &'static str>,
 }
 
+// It stores a slot that is read outside it: a parameter that stores it may do.
+const READ_ELSEWHERE: &str = "writes a slot something else reads";
+
 // Why a function gets no factory when one declaration of it does everywhere.
 // It reads nothing captured, or is made on one scope at every site.
 const READS_NOTHING: &str = "reads no captured slot";
@@ -993,7 +1022,11 @@ pub fn make_creation_factories(
         .iter()
         .map(|&f| {
             // Every site on one scope: what it reads there is one variable.
-            let plan = plan_for(all_ir, ctx, &lookup, f).map_err(|why| {
+            let plan = match plan_for(all_ir, ctx, &lookup, f, false) {
+                Err(READ_ELSEWHERE) => plan_for(all_ir, ctx, &lookup, f, true),
+                plan => plan,
+            };
+            let plan = plan.map_err(|why| {
                 let scopes: BTreeSet<Option<u32>> = lookup
                     .sites(f)
                     .into_iter()
@@ -1141,7 +1174,12 @@ pub fn make_creation_factories(
                 .filter(|(g, ..)| !group.contains(g))
                 .find_map(|(_, _, held)| held.get(i)?.as_ref())
                 .map_or_else(|| format!("closure_{k}"), |v| v.name.clone());
-            let name = [own_name(k), Some(outside_name.clone())]
+            let set = |n: String| match plan.set.contains(&k) {
+                true => setter::param_name(&n),
+                false => n,
+            };
+            let outside_name = set(outside_name);
+            let name = [own_name(k).map(set), Some(outside_name.clone())]
                 .into_iter()
                 .flatten()
                 // A placeholder (`closure_0`) is no parameter name: the
@@ -1196,12 +1234,12 @@ pub fn make_creation_factories(
         all_ir.insert(fac, body);
         renamer.changed(fac);
         renamer.changed(f);
-        let call = |callee: Expression, args: &[Option<Var>]| Expression::Call {
+        let call = |callee: Expression, args: &[Option<Expression>]| Expression::Call {
             callee: Box::new(callee),
             arguments: args[..args.iter().rposition(Option::is_some).map_or(0, |i| i + 1)]
                 .iter()
                 .map(|v| match v {
-                    Some(v) => Expression::Value(Value::Binding(Binding::Variable(v.clone()))),
+                    Some(v) => v.clone(),
                     None => Expression::constant(Constant::Undefined),
                 })
                 .collect(),
@@ -1211,6 +1249,24 @@ pub fn make_creation_factories(
         // itself (W16g declares it once where the sites meet); inside the
         // function, by its name, in scope there.
         for (g, env, held) in &plan.sites {
+            let mut setters: Vec<(u32, Option<SlotRef>, Vec<Statement>)> = Vec::new();
+            let held: Vec<Option<Expression>> = held
+                .iter()
+                .zip(&plan.slots)
+                .map(|(v, k)| {
+                    let v = v.as_ref()?;
+                    if !plan.set.contains(k) {
+                        return Some(Expression::Value(Value::Binding(Binding::Variable(
+                            v.clone(),
+                        ))));
+                    }
+                    let (made, body) = setter::setter(next, v);
+                    setters.push((next, v.slot, body));
+                    next += 1;
+                    Some(made)
+                })
+                .collect();
+            let held = held.as_slice();
             let make = |e: Option<u32>| -> Option<Expression> {
                 (e == *env).then(|| {
                     if group.contains(g) {
@@ -1238,9 +1294,34 @@ pub fn make_creation_factories(
                     n: 0,
                 };
                 r.visit_statement_list(stmts);
+                if r.n == 0 {
+                    continue;
+                }
+            }
+            for (id, slot, body) in setters {
+                all_ir.insert(id, body);
+                renamer.changed(id);
+                param_names.insert(id, vec![Some(setter::PARAM.to_string())]);
+                // On the scope whose slot it stores, a block of the holder's.
+                ctx.parent_function.insert(id, slot.map_or(*g, |s| s.owner));
+                if let Some(s) = slot {
+                    ctx.scope_parents.insert(id, ctx.scope_ref(s.owner));
+                }
             }
         }
         lap(1, &mut at);
+        for k in &plan.set {
+            if let Some(stmts) = all_ir.get_mut(&f) {
+                let mut r = setter::CallSetter {
+                    slot: SlotRef {
+                        owner: plan.read_owner,
+                        slot: *k,
+                    },
+                    param: &params[k],
+                };
+                r.visit_statement_list(stmts);
+            }
+        }
         for g in std::iter::once(&f).chain(&plan.inner) {
             renamer.changed(*g);
             if let Some(stmts) = all_ir.get_mut(g) {
