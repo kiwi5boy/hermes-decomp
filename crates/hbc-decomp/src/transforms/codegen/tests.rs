@@ -822,3 +822,24 @@ fn a_wide_module_id_prints_as_the_bundle_writes_it() {
         Some("module_7")
     );
 }
+
+#[test]
+fn a_loose_parent_class_is_parenthesized() {
+    let name = |n: &str| {
+        Box::new(Expression::Value(Value::Binding(Binding::Variable(
+            n.into(),
+        ))))
+    };
+    let stmts = vec![Statement::Class {
+        name: "X".into(),
+        super_class: Some(Expression::Conditional {
+            condition: name("a"),
+            then_expr: name("b"),
+            else_expr: name("c"),
+        }),
+        constructor: None,
+        methods: vec![],
+    }];
+    let output = Codegen::new(CodegenOptions::new()).generate_statements(&stmts);
+    assert!(output.contains("class X extends (a ? b : c) {"), "{output}");
+}

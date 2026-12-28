@@ -66,6 +66,10 @@ IDIOM_NEW = {
     "Derived constructors may only return an object or undefined.",
 }
 IDIOM_LOST = {"Trying to call a non-function", "self"}
+# What Babel's `_createClass(X, [{ key: "m", value }])` and its `super` spell, where the module
+# now prints `class X extends Y`.
+CLASS_LOST = {"key", "constructor"}
+CLASS = re.compile(r"^\s*(?:export (?:default )?)?class \w[\w$]*(?: extends .*)? \{$", re.M)
 ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)", re.DOTALL)
 SHORT = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -431,6 +435,8 @@ def main():
         before = len(rows)
         for kind, x in sorted(app[m].keys() - ours[m].keys()):
             if known(kind, x, IDIOM_LOST):
+                continue
+            if kind == "str" and x in CLASS_LOST and CLASS.search(printed[m]):
                 continue
             where = ""
             if kind in ("str", "re"):

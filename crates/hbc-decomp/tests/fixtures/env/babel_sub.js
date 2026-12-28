@@ -55,6 +55,12 @@ var List = function (_Leaf) {
   _inherits(List, _Leaf);
   return _createClass(List);
 }(Leaf);
+var Either = function (_P) {
+  function Either() { _classCallCheck(this, Either); return _callSuper(this, Either, arguments); }
+  _inherits(Either, _P);
+  return _createClass(Either, [{ key: "which", value: function which() { return "either " + this.say(); } }]);
+}(typeof globalThis.nothing !== "undefined" ? globalThis.nothing : Mid);
+print(new Either(8).which(), new Either(1) instanceof Mid);
 var b = new Base(3); b.size = 5;
 print(b.say(), b.size, b["odd name"](), Base.make(4).say());
 var m = Mid.make(7);
