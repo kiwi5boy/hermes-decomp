@@ -1,0 +1,1322 @@
+plain 0 0
+{"value":"R","done":true}
+plain 0 1
+next 0
+{"done":false}
+{"value":"R","done":true}
+plain 0 2
+next 0
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 0 3
+next 0
+{"done":false}
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 0 4
+next 0
+{"done":false}
+{"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+plain 1 0
+{"value":"R","done":true}
+plain 1 1
+next 0
+next 1
+{"value":1,"done":false}
+{"value":"R","done":true}
+plain 1 2
+next 0
+next 1
+{"value":1,"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 1 3
+next 0
+next 1
+{"value":1,"done":false}
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 1 4
+next 0
+next 1
+{"value":1,"done":false}
+{"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+plain 2 0
+{"value":"R","done":true}
+plain 2 1
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":"R","done":true}
+plain 2 2
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+plain 2 3
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 2 4
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+plain 2 0
+{"value":"R","done":true}
+plain 2 1
+next 0
+next 1
+next 2
+{"done":false}
+{"value":"R","done":true}
+plain 2 2
+next 0
+next 1
+next 2
+{"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+plain 2 3
+next 0
+next 1
+next 2
+{"done":false}
+{"value":2,"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 2 4
+next 0
+next 1
+next 2
+{"done":false}
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+plain 3 0
+{"value":"R","done":true}
+plain 3 1
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"value":"R","done":true}
+plain 3 2
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+plain 3 3
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"done":false}
+{"value":3,"done":false}
+{"value":"R","done":true}
+plain 3 4
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"done":false}
+{"value":3,"done":false}
+{"done":true}
+{"value":"R","done":true}
+plain 5 0
+{"value":"R","done":true}
+plain 5 1
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+plain 5 2
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+plain 5 3
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":3,"done":false}
+{"value":"R","done":true}
+plain 5 4
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":3,"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 0 0
+{"value":"R","done":true}
+hole 0 1
+next 0
+{"done":false}
+{"value":"R","done":true}
+hole 0 2
+next 0
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+hole 0 3
+next 0
+{"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 0 4
+next 0
+{"done":false}
+{"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+hole 1 0
+{"value":"R","done":true}
+hole 1 1
+next 0
+next 1
+{"done":false}
+{"value":"R","done":true}
+hole 1 2
+next 0
+next 1
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+hole 1 3
+next 0
+next 1
+{"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 1 4
+next 0
+next 1
+{"done":false}
+{"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+hole 2 0
+{"value":"R","done":true}
+hole 2 1
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"value":"R","done":true}
+hole 2 2
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"value":"R","done":true}
+hole 2 3
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 2 4
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+hole 2 0
+{"value":"R","done":true}
+hole 2 1
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"value":"R","done":true}
+hole 2 2
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"value":"R","done":true}
+hole 2 3
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 2 4
+next 0
+next 1
+next 2
+{"value":2,"done":false}
+{"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+hole 3 0
+{"value":"R","done":true}
+hole 3 1
+next 0
+next 1
+next 2
+next 3
+{"done":false}
+{"value":"R","done":true}
+hole 3 2
+next 0
+next 1
+next 2
+next 3
+{"done":false}
+{"done":false}
+{"value":"R","done":true}
+hole 3 3
+next 0
+next 1
+next 2
+next 3
+{"done":false}
+{"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 3 4
+next 0
+next 1
+next 2
+next 3
+{"done":false}
+{"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+hole 5 0
+{"value":"R","done":true}
+hole 5 1
+next 0
+next 1
+next 2
+next 3
+return
+{"value":2,"done":false}
+{"value":"R","done":true}
+hole 5 2
+next 0
+next 1
+next 2
+next 3
+return
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+hole 5 3
+next 0
+next 1
+next 2
+next 3
+return
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"done":true}
+{"value":"R","done":true}
+hole 5 4
+next 0
+next 1
+next 2
+next 3
+return
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 0 0
+{"value":"R","done":true}
+deflt 0 1
+next 0
+{"done":false}
+{"value":"R","done":true}
+deflt 0 2
+next 0
+{"done":false}
+{"value":[5,"x"],"done":false}
+{"value":"R","done":true}
+deflt 0 3
+next 0
+{"done":false}
+{"value":[5,"x"],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 0 4
+next 0
+{"done":false}
+{"value":[5,"x"],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 1 0
+{"value":"R","done":true}
+deflt 1 1
+next 0
+next 1
+{"value":1,"done":false}
+{"value":"R","done":true}
+deflt 1 2
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[5,"x"],"done":false}
+{"value":"R","done":true}
+deflt 1 3
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[5,"x"],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 1 4
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[5,"x"],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 2 0
+{"value":"R","done":true}
+deflt 2 1
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":"R","done":true}
+deflt 2 2
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":[2,"x"],"done":false}
+{"value":"R","done":true}
+deflt 2 3
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":[2,"x"],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 2 4
+next 0
+next 1
+next 2
+{"value":1,"done":false}
+{"value":[2,"x"],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 2 0
+{"value":"R","done":true}
+deflt 2 1
+next 0
+next 1
+next 2
+{"done":false}
+{"value":"R","done":true}
+deflt 2 2
+next 0
+next 1
+next 2
+{"done":false}
+{"value":[2,"x"],"done":false}
+{"value":"R","done":true}
+deflt 2 3
+next 0
+next 1
+next 2
+{"done":false}
+{"value":[2,"x"],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 2 4
+next 0
+next 1
+next 2
+{"done":false}
+{"value":[2,"x"],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 3 0
+{"value":"R","done":true}
+deflt 3 1
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"value":"R","done":true}
+deflt 3 2
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"value":[5,3],"done":false}
+{"value":"R","done":true}
+deflt 3 3
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"value":[5,3],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 3 4
+next 0
+next 1
+next 2
+return
+{"done":false}
+{"value":[5,3],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+deflt 5 0
+{"value":"R","done":true}
+deflt 5 1
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+deflt 5 2
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":[2,3],"done":false}
+{"value":"R","done":true}
+deflt 5 3
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":[2,3],"done":false}
+{"done":true}
+{"value":"R","done":true}
+deflt 5 4
+next 0
+next 1
+next 2
+return
+{"value":1,"done":false}
+{"value":[2,3],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 0 0
+{"value":"R","done":true}
+call 0 1
+next 0
+side 1
+side 2
+{"value":2,"done":false}
+{"value":"R","done":true}
+call 0 2
+next 0
+side 1
+side 2
+{"value":4,"done":false}
+{"value":6,"done":false}
+{"value":"R","done":true}
+call 0 3
+next 0
+side 1
+side 2
+{"value":6,"done":false}
+{"value":8,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 0 4
+next 0
+side 1
+side 2
+{"value":8,"done":false}
+{"value":10,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 1 0
+{"value":"R","done":true}
+call 1 1
+next 0
+next 1
+side 2
+{"value":1,"done":false}
+{"value":"R","done":true}
+call 1 2
+next 0
+next 1
+side 2
+{"value":1,"done":false}
+{"value":12,"done":false}
+{"value":"R","done":true}
+call 1 3
+next 0
+next 1
+side 2
+{"value":1,"done":false}
+{"value":13,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 1 4
+next 0
+next 1
+side 2
+{"value":1,"done":false}
+{"value":14,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 2 0
+{"value":"R","done":true}
+call 2 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+call 2 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+call 2 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 2 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 2 0
+{"value":"R","done":true}
+call 2 1
+next 0
+side 1
+next 1
+return
+{"value":14,"done":false}
+{"value":"R","done":true}
+call 2 2
+next 0
+side 1
+next 1
+return
+{"value":15,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+call 2 3
+next 0
+side 1
+next 1
+return
+{"value":16,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 2 4
+next 0
+side 1
+next 1
+return
+{"value":17,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 3 0
+{"value":"R","done":true}
+call 3 1
+next 0
+side 1
+next 1
+side 2
+return
+{"value":18,"done":false}
+{"value":"R","done":true}
+call 3 2
+next 0
+side 1
+next 1
+side 2
+return
+{"value":20,"done":false}
+{"value":22,"done":false}
+{"value":"R","done":true}
+call 3 3
+next 0
+side 1
+next 1
+side 2
+return
+{"value":22,"done":false}
+{"value":24,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 3 4
+next 0
+side 1
+next 1
+side 2
+return
+{"value":24,"done":false}
+{"value":26,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+call 5 0
+{"value":"R","done":true}
+call 5 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+call 5 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+call 5 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+call 5 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+loop 0 0
+{"value":"R","done":true}
+loop 0 1
+next 0
+{"done":false}
+{"value":"R","done":true}
+loop 0 2
+next 0
+{"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 0 3
+next 0
+{"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 0 4
+next 0
+{"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 1 0
+{"value":"R","done":true}
+loop 1 1
+next 0
+next 1
+{"value":1,"done":false}
+{"value":"R","done":true}
+loop 1 2
+next 0
+next 1
+{"value":1,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 1 3
+next 0
+next 1
+{"value":1,"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 1 4
+next 0
+next 1
+{"value":1,"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 2 0
+{"value":"R","done":true}
+loop 2 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+loop 2 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+loop 2 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 2 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 2 0
+{"value":"R","done":true}
+loop 2 1
+next 0
+next 1
+return
+{"done":false}
+{"value":"R","done":true}
+loop 2 2
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+loop 2 3
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 2 4
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 3 0
+{"value":"R","done":true}
+loop 3 1
+next 0
+next 1
+return
+{"done":false}
+{"value":"R","done":true}
+loop 3 2
+next 0
+next 1
+return
+{"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 3 3
+next 0
+next 1
+return
+{"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 3 4
+next 0
+next 1
+return
+{"done":false}
+{"value":9,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+loop 5 0
+{"value":"R","done":true}
+loop 5 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+loop 5 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+loop 5 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":"R","done":true}
+loop 5 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":4,"done":false}
+{"value":9,"done":false}
+{"value":"R","done":true}
+capt 0 0
+{"value":"R","done":true}
+capt 0 1
+next 0
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 0 2
+next 0
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"value":"R","done":true}
+capt 0 3
+next 0
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 0 4
+next 0
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+capt 1 0
+{"value":"R","done":true}
+capt 1 1
+next 0
+next 1
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 1 2
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[1,3],"done":false}
+{"value":"R","done":true}
+capt 1 3
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[1,3],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 1 4
+next 0
+next 1
+{"value":1,"done":false}
+{"value":[1,3],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+capt 2 0
+{"value":"R","done":true}
+capt 2 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 2 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"value":"R","done":true}
+capt 2 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 2 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+capt 2 0
+{"value":"R","done":true}
+capt 2 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 2 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,2],"done":false}
+{"value":"R","done":true}
+capt 2 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,2],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 2 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,2],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+capt 3 0
+{"value":"R","done":true}
+capt 3 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 3 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"value":"R","done":true}
+capt 3 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 3 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[null,3],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+capt 5 0
+{"value":"R","done":true}
+capt 5 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+capt 5 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"value":"R","done":true}
+capt 5 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"done":true}
+{"value":"R","done":true}
+capt 5 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":[1,2],"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 0 0
+{"value":"R","done":true}
+objd 0 1
+next 0
+{"done":false}
+{"value":"R","done":true}
+objd 0 2
+next 0
+{"done":false}
+{"value":{},"done":false}
+{"value":"R","done":true}
+objd 0 3
+next 0
+{"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 0 4
+next 0
+{"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 1 0
+{"value":"R","done":true}
+objd 1 1
+next 0
+next 1
+{"value":1,"done":false}
+{"value":"R","done":true}
+objd 1 2
+next 0
+next 1
+{"value":1,"done":false}
+{"value":{},"done":false}
+{"value":"R","done":true}
+objd 1 3
+next 0
+next 1
+{"value":1,"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 1 4
+next 0
+next 1
+{"value":1,"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 2 0
+{"value":"R","done":true}
+objd 2 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+objd 2 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+objd 2 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 2 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 2 0
+{"value":"R","done":true}
+objd 2 1
+next 0
+next 1
+return
+{"done":false}
+{"value":"R","done":true}
+objd 2 2
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+objd 2 3
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 2 4
+next 0
+next 1
+return
+{"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 3 0
+{"value":"R","done":true}
+objd 3 1
+next 0
+next 1
+return
+{"done":false}
+{"value":"R","done":true}
+objd 3 2
+next 0
+next 1
+return
+{"done":false}
+{"value":{},"done":false}
+{"value":"R","done":true}
+objd 3 3
+next 0
+next 1
+return
+{"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 3 4
+next 0
+next 1
+return
+{"done":false}
+{"value":{},"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+objd 5 0
+{"value":"R","done":true}
+objd 5 1
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":"R","done":true}
+objd 5 2
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"value":"R","done":true}
+objd 5 3
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"value":"R","done":true}
+objd 5 4
+next 0
+next 1
+return
+{"value":1,"done":false}
+{"value":2,"done":false}
+{"done":true}
+{"done":true}
+{"value":"R","done":true}
+next 0
+next 1
+{"value":[1,5],"done":false}
+next 0
+next 1
+[1,6]
+next 0
+next 1
+return
+[1,2]

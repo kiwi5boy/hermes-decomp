@@ -882,23 +882,31 @@ impl<'a> Reader<'a> {
             })
     }
 
-    // A catch that only marks the machine done and rethrows: the machine's own.
+    // A catch that only marks the machine done and rethrows: the machine's own. One
+    // whose `try`s hermesc folded away still keeps the error in their slot, which
+    // nothing reads once the machine is done.
     fn own_catch(&self, id: BlockId, status: Slot) -> bool {
         let id = self.skip(id, status);
         let Some(b) = self.cfg.get(id) else {
             return false;
         };
-        matches!(b.terminator, Terminator::Throw(_))
-            && b.statements.iter().all(|s| {
-                self.trivial(s, status)
-                    || matches!(
-                        s,
-                        Statement::Assign {
-                            target: AssignTarget::Binding(Binding::Register(_)),
-                            ..
-                        }
-                    )
-            })
+        let Terminator::Throw(thrown) = &b.terminator else {
+            return false;
+        };
+        b.statements.iter().all(|s| {
+            self.trivial(s, status)
+                || matches!(s, Statement::Assign {
+                        target: AssignTarget::Binding(Binding::ClosureVar { .. }),
+                        value,
+                    } if value == thrown)
+                || matches!(
+                    s,
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(_)),
+                        ..
+                    }
+                )
+        })
     }
 }
 
@@ -1290,7 +1298,20 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         r.note_held(way, &mut front);
         front
     };
+    let stored: BTreeSet<i32> = cfg
+        .blocks()
+        .flat_map(|b| &b.statements)
+        .filter_map(|s| match r.slot_of(s) {
+            Some((sl, Some(Src::Int(k)))) if sl == label => Some(k),
+            _ => None,
+        })
+        .collect();
     for (&k, &e) in &entries {
+        // A label nothing stores: a folded `try`'s catch label.
+        if k != 0 && !stored.contains(&k) {
+            r.inferred.set(true);
+            continue;
+        }
         let mut front = from_dispatch(&r, &way[..ways[&k]]);
         if catch_labels.contains(&k) {
             resumes.insert(k, e);

@@ -1,6 +1,7 @@
 mod arrays;
 mod babel;
 mod iterator;
+mod paths;
 mod transformer;
 mod utils;
 mod v98;
