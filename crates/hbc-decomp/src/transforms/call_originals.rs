@@ -30,6 +30,7 @@ use crate::ir::{
     map_nested_bodies_mut, AssignTarget, BinaryOp, Binding, Expression, MutVisitor, Statement,
     UnaryOp, Value, Var, Visitor,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod branches;
@@ -967,11 +968,25 @@ fn creations(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<u32, (usize, u32
             self.walk_expression(e);
         }
     }
-    let mut out = HashMap::new();
-    for (&g, body) in all_ir {
-        let mut c = C(g, &mut out, 0, false);
-        for s in body {
-            c.visit_statement(s);
+    let parts: Vec<HashMap<u32, (usize, u32, Expression)>> = all_ir
+        .par_iter()
+        .map(|(&g, body)| {
+            let mut out = HashMap::new();
+            let mut c = C(g, &mut out, 0, false);
+            for s in body {
+                c.visit_statement(s);
+            }
+            out
+        })
+        .collect();
+    // The first body to create a function is the one kept, the counts add up.
+    let mut out: HashMap<u32, (usize, u32, Expression)> = HashMap::new();
+    for (id, made) in parts.into_iter().flatten() {
+        match out.get_mut(&id) {
+            Some(e) => e.0 += made.0,
+            None => {
+                out.insert(id, made);
+            }
         }
     }
     out
@@ -2167,7 +2182,7 @@ pub fn call_surviving_originals(
         helpers.entry(fns.clone()).or_default().push((*g, *owner));
     }
     helpers.retain(|_, s| s.len() >= 2);
-    let made = creations(all_ir);
+    let (made, mut users) = rayon::join(|| creations(all_ir), || scope_users(all_ir));
     let mut slot_counts: Option<HashMap<String, usize>> = None;
     let mut next = made::FIRST_HELPER_ID;
     let mut helper_names: HashSet<String> = HashSet::new();
@@ -2177,7 +2192,6 @@ pub fn call_surviving_originals(
         .range(super::creation_factory::FIRST_FACTORY_ID..made::FIRST_HELPER_ID)
         .map(|(&id, n)| (n.clone(), id))
         .collect();
-    let mut users = scope_users(all_ir);
     let name = |ctx: &ClosureContext, f: u32| {
         format!(
             "F{f} {}",
@@ -2545,12 +2559,20 @@ fn scope_users(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<u32, BTreeSet<
             self.walk_assign_target(t);
         }
     }
-    let mut out = HashMap::new();
-    for (&f, body) in all_ir {
-        let mut u = U(f, &mut out);
-        for s in body {
-            u.visit_statement(s);
-        }
+    let parts: Vec<HashMap<u32, BTreeSet<u32>>> = all_ir
+        .par_iter()
+        .map(|(&f, body)| {
+            let mut out = HashMap::new();
+            let mut u = U(f, &mut out);
+            for s in body {
+                u.visit_statement(s);
+            }
+            out
+        })
+        .collect();
+    let mut out: HashMap<u32, BTreeSet<u32>> = HashMap::new();
+    for (owner, users) in parts.into_iter().flatten() {
+        out.entry(owner).or_default().extend(users);
     }
     out
 }

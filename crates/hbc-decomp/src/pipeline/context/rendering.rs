@@ -670,11 +670,17 @@ impl PipelineContext {
         // every function. This turns the multi-pass cost from passes x all
         // functions into all functions plus a quickly shrinking dirty set.
         let mut referenced_by: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
-        for (&func_id, (_, body_stmts)) in &prepared {
-            let mut refs = Vec::new();
-            collect_function_refs(body_stmts, &mut refs);
-            refs.sort_unstable();
-            refs.dedup();
+        let refs_of: Vec<(u32, Vec<u32>)> = prepared
+            .par_iter()
+            .map(|(&func_id, (_, body_stmts))| {
+                let mut refs = Vec::new();
+                collect_function_refs(body_stmts, &mut refs);
+                refs.sort_unstable();
+                refs.dedup();
+                (func_id, refs)
+            })
+            .collect();
+        for (func_id, refs) in refs_of {
             for child in refs {
                 referenced_by.entry(child).or_default().push(func_id);
             }
@@ -1672,15 +1678,32 @@ impl PipelineContext {
         // context so each function is O(slots), not O(ancestor-body-size).
         let captured = &self.captured_by_descendants;
         // What the declarations look up for every body, once.
+        let ((scopes, nested), (written_slots, outer_used_below)) = rayon::join(
+            || {
+                let nested = || {
+                    self.all_ir
+                        .par_iter()
+                        .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
+                        .collect()
+                };
+                rayon::join(|| self.closure_ctx.as_ref().map(ScopeIndex::new), nested)
+            },
+            || {
+                use crate::analysis::closure::stamps::written_slots;
+                let written = || {
+                    let one = |(_, body): (&u32, &Vec<Statement>)| {
+                        written_slots(std::iter::once(body)).into_iter()
+                    };
+                    self.all_ir.par_iter().flat_map_iter(one).collect()
+                };
+                rayon::join(written, || self.outer_used_below(true))
+            },
+        );
         let prep = PrepIndex {
-            scopes: self.closure_ctx.as_ref().map(ScopeIndex::new),
-            nested: self
-                .all_ir
-                .par_iter()
-                .map(|(&id, body)| (id, transforms::NestedWrites::of(body)))
-                .collect(),
-            written_slots: crate::analysis::closure::stamps::written_slots(self.all_ir.values()),
-            outer_used_below: self.outer_used_below(true),
+            scopes,
+            nested,
+            written_slots,
+            outer_used_below,
         };
         let prep = Some(&prep);
         self.all_ir
@@ -2335,8 +2358,8 @@ mod prep_timers {
 
 fn count_body_holes(bodies: &BTreeMap<u32, String>) -> usize {
     bodies
-        .values()
-        .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
+        .par_iter()
+        .map(|(_, s)| s.matches(crate::transforms::BODY_HOLE).count())
         .sum()
 }
 

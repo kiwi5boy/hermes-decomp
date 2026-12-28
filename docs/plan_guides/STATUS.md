@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/speed-discord` | Discord run time: measure again, then the largest steps |
+| `wip/loop-scope-names` | A loop's variables stay in the loop when another function makes the same closure (Expensify 248) |
 
 ## Order of work
 
@@ -25,9 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/captured-locals` (`200978c`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/speed-discord` (`d0b0562`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
-- **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
+- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
@@ -110,8 +110,8 @@ May resume, though queueing for the large-bundle lock costs more than any remain
 
 | Item | Latest numbers (`--log timing=debug`) |
 |---|---|
-| W1 closure context | Discord about 30 s |
-| W16b and W16 post-IPA | Discord W16b about 48 s, as of `f7a701d` |
+| The largest, Discord, quick build, `d0b0562` (75 s in all) | IR generation 9.4 s, codegen 9.2 s: both use every core. W17 5.2 s, W16b 4.0 s, W1 3.5 s, W10 3.0 s, W16g 2.9 s |
+| Still on one core for most of their time | W1's ordered analysis, W10 and W11 naming, W16b, W16g's plan, SC2c, W16h; none is over 2 s by itself |
 | Per-function work: F18, structure recovery, SSA inside IR generation | – |
 | The import map is built once per module; W17's `with_shared_imports` could cover it | CPU time only |
 
@@ -151,6 +151,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Speed** (`wip/speed-discord`, `d0b0562`), output byte-identical: nine passes run in parallel or no longer repeat
+  work. Discord 90 s to 75 s on the quick build.
 - **Nor is a captured local or `this`** (`wip/captured-locals`, `200978c`): a caught error is `error`, `this` is `_self`,
   the rest `obj`. A module's own variable, and one that walks the field (`sibling`), keep the name. Such names left:
   Equinox 49 to 11, CoachRX 233 80 to 27, CoachRX 230 31 to 16, Expensify 547 to 60, Discord 717 to 147, mostly imports

@@ -13,6 +13,7 @@ use super::super::registry::{FactoryRoles, MetroRegistry};
 use super::is_dep_array_name;
 use crate::analysis::ClosureContext;
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use rayon::prelude::*;
 use std::collections::{BTreeMap, HashSet};
 
 mod require_calls;
@@ -47,11 +48,11 @@ pub fn rewrite_dependency_map_indices(
     }
 
     // Resolve deps for every function via parent_function chain.
-    let mut func_deps: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    let mut func_deps: BTreeMap<u32, &Vec<u32>> = BTreeMap::new();
     let ids: Vec<u32> = functions.keys().copied().collect();
     for fid in &ids {
         if let Some(deps) = factory_deps.get(fid) {
-            func_deps.insert(*fid, deps.clone());
+            func_deps.insert(*fid, deps);
             continue;
         }
         if let Some(ctx) = closure_ctx {
@@ -63,7 +64,7 @@ pub fn rewrite_dependency_map_indices(
                     break;
                 }
                 if let Some(deps) = factory_deps.get(&parent) {
-                    func_deps.insert(*fid, deps.clone());
+                    func_deps.insert(*fid, deps);
                     break;
                 }
                 current = parent;
@@ -71,10 +72,9 @@ pub fn rewrite_dependency_map_indices(
         }
     }
 
-    let mut rewrites = 0u64;
-    for fid in ids {
-        let Some(deps) = func_deps.get(&fid).cloned() else {
-            continue;
+    let rewrite = |fid: u32, stmts: &mut Vec<Statement>| -> u64 {
+        let Some(deps) = func_deps.get(&fid).copied() else {
+            return 0;
         };
         let roles = factory_roles
             .get(&fid)
@@ -97,34 +97,26 @@ pub fn rewrite_dependency_map_indices(
                 })
             })
             .unwrap_or_else(FactoryRoles::standard);
-        if let Some(stmts) = functions.get_mut(&fid) {
-            // Collect local aliases of the dependency array (e.g.
-            // `const map = dependencyMap`, `let d = arg4`).
-            // `loose` keeps names that were dropped because the slot is reused
-            // later in the function. A require() argument may still be a real
-            // index even when the same name is overwritten afterwards.
-            let (mut aliases, loose) = collect_depmap_aliases(stmts, &roles);
-            let require_names = require_calls::require_callee_names(
-                fid,
-                &roles,
-                param_names,
-                closure_ctx,
-                registry,
-            );
-            let before = rewrites;
-            rewrites += walk::rewrite_stmts(stmts, &deps, &mut aliases, &roles);
-            rewrites += require_calls::rewrite_require_dep_calls(
-                stmts,
-                &deps,
-                &loose,
-                &require_names,
-                &roles,
-            );
-            if rewrites > before {
-                log::trace!(target: "depmap", "fn{fid}: {} rewrites", rewrites - before);
-            }
+        // Collect local aliases of the dependency array (e.g.
+        // `const map = dependencyMap`, `let d = arg4`).
+        // `loose` keeps names that were dropped because the slot is reused
+        // later in the function. A require() argument may still be a real
+        // index even when the same name is overwritten afterwards.
+        let (mut aliases, loose) = collect_depmap_aliases(stmts, &roles);
+        let require_names =
+            require_calls::require_callee_names(fid, &roles, param_names, closure_ctx, registry);
+        let mut rewrites = walk::rewrite_stmts(stmts, deps, &mut aliases, &roles);
+        rewrites +=
+            require_calls::rewrite_require_dep_calls(stmts, deps, &loose, &require_names, &roles);
+        if rewrites > 0 {
+            log::trace!(target: "depmap", "fn{fid}: {rewrites} rewrites");
         }
-    }
+        rewrites
+    };
+    let rewrites: u64 = functions
+        .par_iter_mut()
+        .map(|(&fid, stmts)| rewrite(fid, stmts))
+        .sum();
     if rewrites > 0 {
         log::debug!(
             "[metro] late-rewrote {rewrites} dependencyMap[N] indices to absolute module IDs"

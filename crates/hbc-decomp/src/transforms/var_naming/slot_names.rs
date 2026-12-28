@@ -130,15 +130,11 @@ pub fn inherit_slot_names(
 ) -> usize {
     let sp = spellings(all_ir, ctx);
     let mut renames: Vec<(SlotRef, String)> = Vec::new();
-    let mut infos: HashMap<u32, crate::analysis::ClosureInfo> = HashMap::new();
     for (slot, names) in &sp.all {
         if !sp.read_elsewhere.contains_key(slot) || !names.keys().all(|n| is_placeholder(n)) {
             continue;
         }
-        let info = infos
-            .entry(slot.owner)
-            .or_insert_with(|| ctx.get_closure_info_for(slot.owner));
-        let name = info.get_slot_name(slot.slot);
+        let name = ctx.own_slot_name(slot.owner, slot.slot);
         if super::ancestor_inherit::is_inheritable(&name)
             && !is_placeholder(&name)
             && !names.contains_key(&name)
@@ -340,16 +336,27 @@ pub fn sanitize_slot_names(
     use std::collections::{BTreeSet, HashSet};
     let tt = timing::start("sanitize/ wanted");
     let mut wanted: BTreeMap<SlotRef, (String, BTreeSet<u32>)> = BTreeMap::new();
-    for (&fid, stmts) in all_ir.iter() {
-        for (n, s) in crate::analysis::closure::stamps::var_refs(stmts) {
-            let Some(s) = s else { continue };
-            // A private name (`#secret`) prints as itself in its class.
-            if !n.starts_with('#') && sanitize_identifier(n) != n {
-                let e = wanted
-                    .entry(s)
-                    .or_insert_with(|| (n.to_string(), BTreeSet::new()));
-                e.1.insert(fid);
-            }
+    let found: Vec<(u32, Vec<(SlotRef, String)>)> = {
+        use rayon::prelude::*;
+        all_ir
+            .par_iter()
+            .map(|(&fid, stmts)| {
+                let refs = crate::analysis::closure::stamps::var_refs(stmts);
+                // A private name (`#secret`) prints as itself in its class.
+                let odd = refs
+                    .into_iter()
+                    .filter_map(|(n, s)| Some((s?, n)))
+                    .filter(|(_, n)| !n.starts_with('#') && sanitize_identifier(n) != *n)
+                    .map(|(s, n)| (s, n.to_string()))
+                    .collect();
+                (fid, odd)
+            })
+            .collect()
+    };
+    for (fid, odd) in found {
+        for (s, n) in odd {
+            let e = wanted.entry(s).or_insert_with(|| (n, BTreeSet::new()));
+            e.1.insert(fid);
         }
     }
     tt.end();
