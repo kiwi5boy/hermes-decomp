@@ -171,7 +171,8 @@ impl Codegen {
                             } = value
                             {
                                 let is_declaration = val_str.starts_with("function ")
-                                    || val_str.starts_with("async function ");
+                                    || val_str.starts_with("async function ")
+                                    || val_str.starts_with("async function* ");
                                 if fn_name == property && is_declaration {
                                     return EsmClassification::Export(format!("export {val_str}"));
                                 }

@@ -523,9 +523,7 @@ impl PipelineContext {
             let is_generator = self
                 .closure_ctx
                 .as_ref()
-                .is_some_and(|c| c.is_generator(function_id));
-            // Async generators (Babel pattern) render as async, not function*
-            let is_generator = is_generator && !is_async;
+                .is_some_and(|c| c.prints_star(function_id));
             let async_prefix = if is_async { "async " } else { "" };
             let gen_star = if is_generator { "*" } else { "" };
             let params_str = params.join(", ");

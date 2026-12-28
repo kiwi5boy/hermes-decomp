@@ -5,7 +5,7 @@ const MAX_WRAPPER_CHAIN_DEPTH: usize = 10;
 
 use crate::analysis::ClosureContext;
 use crate::file::BytecodeFile;
-use crate::ir::Statement;
+use crate::ir::{Binding, MutVisitor as _, Statement, Value};
 use std::collections::BTreeMap;
 
 // Detect the Babel async-to-generator pattern: `asyncGeneratorStep.default(function*() { ... })`
@@ -179,7 +179,9 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
         Expression::Call { callee, arguments } => {
             // Check for any call with a generator function as first argument
             // In Babel async, this is the _asyncToGenerator(function*() {...}) pattern
-            let helper = is_async_helper_callee(callee);
+            // A native async generator's body yields, and stays a generator.
+            let native = is_native_iterator_helper(callee, "_wrapAsyncGenerator");
+            let helper = is_async_helper_callee(callee) && !native;
             // A method of another name (`Array.from(function* () {...}())`,
             // `sizes.of(function* () {...})`) takes the generator as one. A plain
             // name or a module's `default` may be a helper whose name is lost.
@@ -192,7 +194,7 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
                     id, is_generator, ..
                 } = arg
                 {
-                    if helper || *is_generator && !method {
+                    if helper || *is_generator && !method && !native {
                         results.push(id.0);
                     }
                 }
@@ -260,6 +262,31 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
         }
         _ => {}
     }
+}
+
+// A helper of the engine's own (`04-AsyncIterator.js`), which hermesc writes an
+// `async function*` with: `HermesAsyncIteratorsInternal._wrapAsyncGenerator(…)`.
+fn is_native_iterator_helper(callee: &crate::ir::Expression, name: &str) -> bool {
+    use crate::ir::{Expression, PropertyKey};
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(p) | PropertyKey::String(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    p == name
+        && match object.as_ref() {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                v.name == "HermesAsyncIteratorsInternal"
+            }
+            Expression::Member {
+                property: PropertyKey::Ident(p) | PropertyKey::String(p),
+                ..
+            } => p == "HermesAsyncIteratorsInternal",
+            _ => false,
+        }
 }
 
 fn is_async_helper_callee(callee: &crate::ir::Expression) -> bool {
@@ -504,6 +531,157 @@ pub(super) fn unwrap_async_wrappers(
     }
 
     count
+}
+
+// hermesc writes `async function* f(a) {…}` as
+//
+//     function f() {
+//       const g = HermesAsyncIteratorsInternal._wrapAsyncGenerator(function* (a) {…});
+//       return g.apply(this, arguments);
+//     }
+//
+// with `yield _awaitAsyncGenerator(x)` for `await x`, and `yield*
+// _asyncGeneratorDelegate(x)` for `yield* x` (`lib/AST/AsyncGenerator.cpp`). The body
+// takes the wrapper's place, as an async function's does (W15). One whose machine did
+// not lift (`raw`) stays as it is.
+pub(super) fn fold_async_generators(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    raw: &std::collections::HashSet<u32>,
+) {
+    let wrappers: Vec<(u32, u32)> = all_ir
+        .iter()
+        .filter_map(|(&f, body)| Some((f, async_generator_body(body)?)))
+        .filter(|(_, g)| ctx.is_generator(*g) && !raw.contains(g) && all_ir.contains_key(g))
+        .collect();
+    for (wrapper, body) in wrappers {
+        let mut stmts = all_ir[&body].clone();
+        NativeSteps.visit_statement_list(&mut stmts);
+        ctx.rehome_block_scopes(body, wrapper);
+        ctx.block_function.insert(body, wrapper);
+        crate::analysis::closure::stamps::replaced_by(wrapper, body);
+        all_ir.insert(wrapper, stmts);
+        if let Some(names) = param_names.get(&body).cloned() {
+            param_names.insert(wrapper, names);
+        }
+        ctx.mark_async(wrapper);
+        ctx.async_generators.insert(wrapper);
+    }
+}
+
+fn async_generator_body(stmts: &[Statement]) -> Option<u32> {
+    use crate::ir::{AssignTarget, Expression, PropertyKey};
+    let wrapped = |e: &Expression| match e {
+        Expression::Call { callee, arguments }
+            if is_native_iterator_helper(callee, "_wrapAsyncGenerator") =>
+        {
+            match arguments.as_slice() {
+                [Expression::Function { id, .. }] => Some(id.0),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    let mut held: Option<(Binding, u32)> = None;
+    let mut rest = stmts.iter().filter(|s| !matches!(s, Statement::Comment(_)));
+    let mut last = rest.next()?;
+    let first = match last {
+        Statement::Let { name, value, .. } => Some((Binding::Variable(name.clone()), value)),
+        Statement::Assign {
+            target: AssignTarget::Binding(b),
+            value,
+        } => Some((b.clone(), value)),
+        _ => None,
+    };
+    if let Some((name, value)) = first {
+        held = Some((name, wrapped(value)?));
+        last = rest.next()?;
+    }
+    let Statement::Return(Some(Expression::Call { callee, arguments })) = last else {
+        return None;
+    };
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(p),
+        ..
+    } = callee.as_ref()
+    else {
+        return None;
+    };
+    let forwards = matches!(
+        arguments.as_slice(),
+        [
+            Expression::Value(Value::This),
+            Expression::Value(Value::Arguments)
+        ]
+    );
+    if p != "apply" || !forwards || rest.next().is_some() {
+        return None;
+    }
+    match (object.as_ref(), held) {
+        (Expression::Value(Value::Binding(b)), Some((name, id))) if *b == name => Some(id),
+        (e, None) => wrapped(e),
+        _ => None,
+    }
+}
+
+// `HermesBuiltin.awaitAsyncGenerator`.
+fn is_builtin_await(callee: &crate::ir::Expression) -> bool {
+    use crate::ir::{Expression, PropertyKey};
+    let Expression::Member {
+        object,
+        property: PropertyKey::Ident(p),
+        ..
+    } = callee
+    else {
+        return false;
+    };
+    p == "awaitAsyncGenerator"
+        && match object.as_ref() {
+            Expression::Value(Value::Binding(Binding::Variable(v))) => v.name == "HermesBuiltin",
+            Expression::Member {
+                object,
+                property: PropertyKey::Ident(h),
+                ..
+            } => {
+                h == "HermesBuiltin" && matches!(object.as_ref(), Expression::Value(Value::Global))
+            }
+            _ => false,
+        }
+}
+
+// The suspends of an async generator, as its source writes them.
+struct NativeSteps;
+
+impl crate::ir::MutVisitor for NativeSteps {
+    fn visit_expression(&mut self, e: &mut crate::ir::Expression) {
+        use crate::ir::Expression;
+        self.walk_expression(e);
+        let Expression::Yield { value, delegate } = e else {
+            return;
+        };
+        let Expression::Call { callee, arguments } = value.as_mut() else {
+            return;
+        };
+        let helper = if *delegate {
+            "_asyncGeneratorDelegate"
+        } else {
+            "_awaitAsyncGenerator"
+        };
+        // A `for await` inside one waits through the engine's own.
+        let known =
+            is_native_iterator_helper(callee, helper) || !*delegate && is_builtin_await(callee);
+        if arguments.len() != 1 || !known {
+            return;
+        }
+        let of = arguments.remove(0);
+        if *delegate {
+            **value = of;
+        } else {
+            *e = Expression::Await(Box::new(of));
+        }
+    }
 }
 
 // Follow the chain of single-return-function bodies to find the innermost real body.

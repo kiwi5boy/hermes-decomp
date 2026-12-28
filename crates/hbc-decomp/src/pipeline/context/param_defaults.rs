@@ -262,11 +262,11 @@ fn test(s: &Statement) -> Option<(&Expression, &str, &Expression)> {
     ))
 }
 
-fn is_undefined(e: &Expression) -> bool {
+pub(super) fn is_undefined(e: &Expression) -> bool {
     matches!(e, Expression::Value(Value::Constant(Constant::Undefined)))
 }
 
-fn variable(e: &Expression) -> Option<&str> {
+pub(super) fn variable(e: &Expression) -> Option<&str> {
     match e {
         Expression::Value(Value::Binding(Binding::Variable(v))) => Some(v.name.as_str()),
         _ => None,
@@ -284,12 +284,12 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
 
 // Whether any of the names, or the parameter, is named anywhere: written, or in the text
 // of a nested function, included.
-struct Uses<'a> {
-    names: &'a BTreeSet<String>,
-    held: &'a HashSet<String>,
-    index: usize,
-    text: &'a dyn Fn(u32) -> Option<String>,
-    found: bool,
+pub(super) struct Uses<'a> {
+    pub(super) names: &'a BTreeSet<String>,
+    pub(super) held: &'a HashSet<String>,
+    pub(super) index: usize,
+    pub(super) text: &'a dyn Fn(u32) -> Option<String>,
+    pub(super) found: bool,
 }
 
 impl<'b> Visitor<'b> for Uses<'_> {
@@ -313,7 +313,7 @@ impl<'b> Visitor<'b> for Uses<'_> {
 }
 
 // Every name the body declares, at any depth.
-fn declared_in(body: &[Statement]) -> BTreeSet<String> {
+pub(super) fn declared_in(body: &[Statement]) -> BTreeSet<String> {
     struct Names(BTreeSet<String>);
     impl<'b> Visitor<'b> for Names {
         fn visit_binding_def(&mut self, name: &'b str) {
