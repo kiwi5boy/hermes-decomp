@@ -11,7 +11,6 @@ Last updated 2026-12-28.
 | Branch | What |
 |---|---|
 | `wip/class-prototype` | A constructor whose `prototype` is replaced is a function; Babel's classes rebuilt with `extends` and `super` |
-| `wip/babel-defaults`, `wip/native-async-gen` | Babel's parameter defaults; native `async function*` and `for await` on v98 and v99 |
 
 ## Order of work
 
@@ -26,17 +25,17 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/last-wrong-rows` (`d3d2c05`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/native-async-gen` (`ab5355b`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 |
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 134 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 135 |
 | Discord 350.8 | 0 | 1 | 0 | 10 (42) | 2 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
@@ -55,11 +54,10 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | A constructor whose `prototype` is replaced (`Sub.prototype = Object.create(Base.prototype)`) prints as a `class`, whose `prototype` is read-only: the methods it takes over are lost, or the line throws; `Base.call(this)` on a class throws too. Babel's `_inherits(X, Y)` replaces it for every subclass | none yet | in progress | such lines, by text: Equinox 69, CoachRX 230 66, CoachRX 233 96, Expensify 117, Discord 160; React's `PureComponent`, lodash. Fails on v96, v98 and v99 in a snippet |
-| v98, v99: a native `async function*` prints as an async arrow, its `yield` as `await` | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps (no `_wrapAsyncGenerator` of `HermesAsyncIteratorsInternal`) |
-| v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
+| v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
-| Parameter defaults still in the body: Babel's `arguments.length > 1 && arguments[1] !== undefined` (Equinox, CoachRX 230), a default of several statements, one that captures another parameter, and defaults in a destructured parameter (`{ a = 1 }`) | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's: about 1,900 lines test `arguments.length` |
+| Parameter defaults still in the body: a default of several statements, one that captures another parameter, defaults in a destructured parameter (`{ a = 1 }`), and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -154,6 +152,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Babel's parameter defaults** (`wip/babel-defaults`, `537b10f`, fixture `babel_defaults`) print in the parameter list:
+  `arguments[N] === undefined` tests fell on Equinox from 971 to 67, CoachRX 230 717 to 85, Expensify 25 to 2.
+- **Native async generators and `for await`** (`wip/native-async-gen`, fixtures `native_async_gen`, `native_for_await`):
+  a v99 `async function*` prints as one; an async function with a native `for await` is lifted on v98 and v99.
 - **The last rows that printed wrong code** (`wip/last-wrong-rows`): two classes of a module under one name (Discord
   4502); a helper made of a function that makes itself again (zustand's `toThenable`, Discord 4990; React Native's
   `Animated.parallel` is one helper, not five copies); a generator that never yields (Expensify's `_loop2`). Also a
