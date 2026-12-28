@@ -1099,7 +1099,7 @@ mod merge_tests {
         analyzer.class_indices.insert("Performance".into(), vec![3]);
         analyzer.class_indices.insert("r10023".into(), vec![9]);
 
-        analyzer.merge_same_named_builders(&HashSet::new());
+        analyzer.merge_same_named_builders();
 
         assert_eq!(analyzer.classes.len(), 1);
         let kept = &analyzer.classes["Performance"];
@@ -1138,7 +1138,7 @@ mod merge_tests {
                 analyzer.classes.insert(key.into(), builder);
                 analyzer.class_indices.insert(key.into(), vec![id as usize]);
             }
-            analyzer.merge_same_named_builders(&HashSet::new());
+            analyzer.merge_same_named_builders();
             let mut names: Vec<_> = analyzer.classes.values().map(|b| b.name.as_str()).collect();
             names.sort_unstable();
             assert_eq!(names, ["t", "t$2"]);
@@ -1148,7 +1148,7 @@ mod merge_tests {
 
     // `f.prototype = C.prototype`
     #[test]
-    fn a_function_given_a_class_prototype_is_borrowing_it() {
+    fn a_function_given_another_prototype_is_no_class() {
         let stmts = [Statement::Assign {
             target: AssignTarget::Member {
                 object: Expression::register(4),
@@ -1157,9 +1157,11 @@ mod merge_tests {
             value: Expression::member(Expression::register(3), "prototype"),
         }];
         assert_eq!(
-            borrowed_prototypes(&stmts),
+            replaced_prototypes(&stmts, &HashSet::new()),
             HashSet::from(["r4".to_string()])
         );
+        // Its object went into the class's body.
+        assert!(replaced_prototypes(&stmts, &HashSet::from([0])).is_empty());
     }
 }
 
