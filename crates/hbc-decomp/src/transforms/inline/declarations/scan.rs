@@ -1019,3 +1019,180 @@ fn slot_uses(stmts: &[Statement], name: &str, read_by: &SlotReads) -> usize {
     }
     u.n
 }
+
+// The own slots a closure may touch before this body first stores them: one called by
+// its name (itself, or by another that is), or handed to a call. The bytecode reads
+// `undefined` there, where a `let` or `const` at the store throws. A closure given to the
+// very call whose result is stored (`const sub = on(() => sub.remove())`) is taken to run
+// later, as the source has it.
+#[derive(Default)]
+pub(super) struct EarlyReads {
+    pub called: std::collections::BTreeSet<String>,
+    pub handed_on: std::collections::BTreeSet<String>,
+}
+
+pub(super) fn own_slots_touched_before_their_store(
+    stmts: &[Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &SlotReads,
+) -> EarlyReads {
+    use crate::ir::Visitor;
+    use std::collections::{HashMap, HashSet};
+    fn reads_of(e: &Expression, read_by: &SlotReads) -> Option<HashSet<String>> {
+        match e {
+            Expression::Function {
+                id,
+                env,
+                is_generator: false,
+                ..
+            } => Some(read_by.touched(id.0, *env)),
+            _ => None,
+        }
+    }
+    // The variables bound to a closure, with what it reads.
+    struct Bound<'r>(HashMap<String, HashSet<String>>, &'r SlotReads);
+    impl<'a> Visitor<'a> for Bound<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, value, .. }
+            | Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value,
+            } = s
+            {
+                if let Some(reads) = reads_of(value, self.1) {
+                    self.0.insert(name.name.clone(), reads);
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut bound = Bound(HashMap::new(), read_by);
+    stmts.iter().for_each(|s| bound.visit_statement(s));
+
+    struct Early<'r> {
+        names: &'r HashSet<String>,
+        read_by: &'r SlotReads,
+        bound: HashMap<String, HashSet<String>>,
+        stored: HashSet<String>,
+        // The variable the statement being walked stores.
+        storing: Option<String>,
+        out: EarlyReads,
+    }
+    impl Early<'_> {
+        fn reads(&self, e: &Expression) -> Option<HashSet<String>> {
+            match e {
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    self.bound.get(&v.name).cloned()
+                }
+                e => reads_of(e, self.read_by),
+            }
+        }
+        fn run(&mut self, reads: Option<HashSet<String>>, called: bool) {
+            let mut open: Vec<&HashSet<String>> = reads.iter().collect();
+            let mut seen = HashSet::new();
+            while let Some(reads) = open.pop() {
+                for n in reads {
+                    if !seen.insert(n.clone()) {
+                        continue;
+                    }
+                    open.extend(self.bound.get(n));
+                    if self.names.contains(n)
+                        && !self.stored.contains(n)
+                        && !self.bound.contains_key(n)
+                        && (called || self.storing.as_ref() != Some(n))
+                    {
+                        let to = if called {
+                            &mut self.out.called
+                        } else {
+                            &mut self.out.handed_on
+                        };
+                        to.insert(n.clone());
+                    }
+                }
+            }
+        }
+    }
+    impl<'a> Visitor<'a> for Early<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            let stored = match s {
+                Statement::Let { name, value, .. } if !is_unset(value) => Some(name),
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } => Some(v),
+                _ => None,
+            };
+            let stored = stored.map(|v| v.name.clone());
+            let before = std::mem::replace(&mut self.storing, stored.clone());
+            self.walk_statement(s);
+            self.storing = before;
+            self.stored.extend(stored);
+        }
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Call { callee, arguments } | Expression::New { callee, arguments } =
+                e
+            {
+                self.run(self.reads(callee), true);
+                if !runs_its_arguments_later(callee) {
+                    for a in arguments {
+                        self.run(self.reads(a), false);
+                    }
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut early = Early {
+        names,
+        read_by,
+        bound: bound.0,
+        stored: HashSet::new(),
+        storing: None,
+        out: EarlyReads::default(),
+    };
+    stmts.iter().for_each(|s| early.visit_statement(s));
+    early.out
+}
+
+// Timers, promise reactions, and React's hooks and wrappers that keep a function.
+fn runs_its_arguments_later(callee: &Expression) -> bool {
+    let name = match callee {
+        Expression::Member {
+            property: crate::ir::PropertyKey::Ident(name),
+            ..
+        } => name,
+        Expression::Value(Value::Binding(Binding::Variable(v))) => &v.name,
+        _ => return false,
+    };
+    matches!(
+        name.trim_end_matches(|c: char| c.is_ascii_digit()),
+        "setTimeout"
+            | "setInterval"
+            | "setImmediate"
+            | "requestAnimationFrame"
+            | "requestIdleCallback"
+            | "queueMicrotask"
+            | "nextTick"
+            | "then"
+            | "catch"
+            | "finally"
+            | "useCallback"
+            | "useEffect"
+            | "useLayoutEffect"
+            | "useInsertionEffect"
+            | "useImperativeHandle"
+            | "useRef"
+            | "memo"
+            | "forwardRef"
+            | "createElement"
+            | "jsx"
+            | "jsxs"
+    )
+}
+
+fn is_unset(e: &Expression) -> bool {
+    matches!(
+        e,
+        Expression::Value(Value::Constant(crate::ir::Constant::Undefined))
+    )
+}

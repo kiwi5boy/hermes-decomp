@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/early-var` | A `var` a closure reads before it is set is declared above the call |
+| none | |
 
 ## Order of work
 
@@ -25,7 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/loop-scope-names` (`cf03745`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/param-pattern-defaults` (`4806a6e`), with `--bundles`, 2026-12-28: all passed but two Discord
+  limits, read and then raised: out of order 221 to 224 (the check pairs a hook's memoized and plain copies, modules 1897, 6305
+  and 16476; the printed order is the app's) and the lost text `9061 'type'` (an unused read, under Wrong output).
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -36,7 +38,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 26 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
-| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 221 |
+| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
@@ -53,14 +55,15 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Babel classes the rebuild does not match stay functions: the older `_possibleConstructorReturn` (13 to 15 in Equinox and in CoachRX 230). Right, but long; some rebuilt ones keep an unused `const self = this;` | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 628, CoachRX 230 575, Expensify 566 |
+| Babel classes the rebuild does not match stay functions: Equinox 2 (`GraphQLError`, `CODE128AUTO`), CoachRX 230 3 (`FirebaseServerAppImpl`, `NodeError`, `AssertionError`) | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 645, CoachRX 230 588 |
+| A parent printed as `class` whose subclass stays a function that runs it (`B.apply(this, …)`), or that goes to TypeScript's `__extends`: throws when it runs, a class can't be called | `class_patterns/analyzer/mod.rs`, `drop_replaced_prototypes` | open, next | Equinox 3 classes (modules 1991, 2128), Discord 2 (17450); sample `older_babel_class` built for v98 or v99 |
+| A property read whose value nothing uses is dropped (`const { type } = e`, `type` unused): a getter doesn't run, and a read of a missing object no longer throws | none yet | open: keep the read | Discord about 1,500 of 952,000 reads (straight-line count); seen as `9061 str 'type'` |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
-| v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
+| v98, v99: an array pattern that sets members (`[o.x, o.y]`) prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | CoachRX 233 3; other forms left: Discord 8, Expensify 4, CoachRX 233 7 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
-| Parameter defaults still in the body: a default of several statements, one that captures another parameter, defaults in a destructured parameter (`{ a = 1 }`), and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
+| Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
-| A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, next after speed: the declaration must move above the first call, `let` in place still throws | v96, v98 and v99, in a snippet; 0 in the five apps (`early_calls.mjs`) |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
@@ -151,6 +154,13 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Defaults print in the object pattern** (`wip/param-pattern-defaults`, `4806a6e`): `const { a = 1, b } = props`, in the
+  body, not yet in the parameter list. Tests written out went from 2,158 to 774 in CoachRX 233, 3,490 to 1,192 in Discord.
+- **A pattern inside an array pattern** (`wip/nested-patterns`, `bfb8ad7`) prints inside it.
+- **Older Babel subclasses are classes** (`wip/older-babel-classes`, `c3572d6`): 14 more in Equinox, 13 in CoachRX 230. The
+  unread `const self = this;` and `const prototype = …` beside `new X(…)` go: 24,000 lines in three apps.
+- **A `var` a closure reads before it is set** (`wip/early-var`, `02eb618`) is declared above the call. Only what the called
+  function reads itself counts, and calls known to defer are skipped.
 - **A loop's variables stay in the loop** (`wip/loop-scope-names`, `1e8046a`) where the closure it makes is also made by
   another function: React DevTools' console override (Expensify 248) kept one method for all three. No row in the lists.
 - **Speed** (`wip/speed-discord`, `d0b0562`), output byte-identical: nine passes run in parallel or no longer repeat

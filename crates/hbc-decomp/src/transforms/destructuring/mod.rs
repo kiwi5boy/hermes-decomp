@@ -15,13 +15,23 @@ pub(crate) use transformer::transform_destructuring;
 pub use v98::reconstruct_v98_array_destructuring;
 
 pub fn detect_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
-    let mut stmts = stmts;
-    transform_destructuring(&mut stmts);
-    transform_rest_destructuring(&mut stmts);
-    stmts.into_iter().map(transform_nested).collect()
+    let reads = paths::Reads::of(&stmts);
+    detect_with(stmts, &reads)
 }
 
-fn transform_nested(stmt: Statement) -> Statement {
+fn detect_with(stmts: Vec<Statement>, reads: &paths::Reads) -> Vec<Statement> {
+    let mut stmts = stmts;
+    transform_destructuring(&mut stmts, reads);
+    transform_rest_destructuring(&mut stmts);
+    stmts
+        .into_iter()
+        .map(|s| transform_nested(s, reads))
+        .collect()
+}
+
+fn transform_nested(stmt: Statement, reads: &paths::Reads) -> Statement {
+    let detect_destructuring = |list| detect_with(list, reads);
+    let transform_nested = |s| transform_nested(s, reads);
     match stmt {
         Statement::If {
             condition,
@@ -515,7 +525,10 @@ mod tests {
         ];
 
         let mut stmts_mut = stmts.clone();
-        crate::transforms::destructuring::transformer::transform_destructuring(&mut stmts_mut);
+        crate::transforms::destructuring::transformer::transform_destructuring(
+            &mut stmts_mut,
+            &Default::default(),
+        );
 
         assert_eq!(stmts_mut.len(), 1);
         if let Statement::Assign {

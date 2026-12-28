@@ -11,7 +11,8 @@ pub use scan::{
 };
 use scan::{
     collect_scope_info, free_captured_vars, names_assigned_in_nested_bodies_and_used_outside,
-    own_slots_escaping_a_body, own_slots_escaping_their_block, store_catch_params_read_outside,
+    own_slots_escaping_a_body, own_slots_escaping_their_block,
+    own_slots_touched_before_their_store, store_catch_params_read_outside,
 };
 use writes::count_writes;
 
@@ -106,9 +107,23 @@ pub struct SlotReads {
     // For a function created on several environments of the body (a call inlined
     // twice): what one creation reads, by the environment it names.
     by_creation: HashMap<(u32, u32), HashSet<String>>,
+    // Those the closure's own body names, functions below it aside.
+    direct: HashMap<u32, HashSet<String>>,
 }
 
 impl SlotReads {
+    pub fn add_direct(&mut self, id: u32, names: HashSet<String>) {
+        self.direct.insert(id, names);
+    }
+
+    // What running the closure `id` made on `env` touches by itself.
+    fn touched(&self, id: u32, env: Option<u32>) -> HashSet<String> {
+        match (self.at(id, env), self.direct.get(&id)) {
+            (Some(all), Some(direct)) => all.intersection(direct).cloned().collect(),
+            _ => HashSet::new(),
+        }
+    }
+
     pub fn add(&mut self, id: u32, names: HashSet<String>) {
         self.by_function.insert(id, names);
     }
@@ -137,6 +152,7 @@ impl SlotReads {
 impl<const N: usize> From<[(u32, HashSet<String>); N]> for SlotReads {
     fn from(reads: [(u32, HashSet<String>); N]) -> Self {
         SlotReads {
+            direct: reads.clone().into(),
             by_function: reads.into(),
             by_creation: HashMap::new(),
         }
@@ -366,8 +382,17 @@ fn insert_declarations_impl(
     } else {
         own_slots_escaping_their_block(stmts, own_used, fresh, read_by)
     };
+    let early = own_slots_touched_before_their_store(stmts, own_used, read_by);
+    if log::log_enabled!(target: "decl", log::Level::Debug) {
+        for (how, names) in [("called", &early.called), ("handed on", &early.handed_on)] {
+            for n in names {
+                log::debug!(target: "decl", "early read, {how}: `{n}`{}", if escaping.contains(n) || free_closures.contains(n) || let_declared.contains(n) || hoist.contains(n) { " (declared above anyway)" } else { "" });
+            }
+        }
+    }
+    let early = |n: &String| early.called.contains(n) || early.handed_on.contains(n);
     for name in own_used {
-        if (free_closures.contains(name) || escaping.contains(name))
+        if (free_closures.contains(name) || escaping.contains(name) || early(name))
             && !skip_decl(name)
             && !saved_builtin(name)
             && !hoist.contains(name)

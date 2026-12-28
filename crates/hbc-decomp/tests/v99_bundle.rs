@@ -144,10 +144,9 @@ fn whole_program_topbar_reads_what_it_wrote() {
     );
     assert!(js.contains("navigation.goBack()"), "{js}");
     assert!(!js.contains("closure_0"), "{js}");
-    // `mode` keeps the prop through to the selector fallback.
-    // (The slot's initialiser may stay, at the top, before the prop is read.)
+    // `mode` keeps the prop, with its default, through to the selector fallback.
     let fallback = js.find("if (!mode)").expect("the fallback");
-    let read = js.find("mode = arg0.mode;").expect("the prop read");
+    let read = js.find("testID = \"topbar\", mode").expect("the prop read");
     assert!(read < fallback, "{js}");
     assert!(!js[read..fallback].contains("mode = undefined;"), "{js}");
 }

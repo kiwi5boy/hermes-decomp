@@ -20,12 +20,30 @@ use std::collections::{HashMap, HashSet};
 use super::paths::Reads;
 
 pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
-    let reads = Reads::of(&stmts);
-    detect_in(stmts, &reads)
+    let mut reads = Reads::of(&stmts);
+    detect_in(stmts, &mut reads)
 }
 
-fn detect_in(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
-    let stmts = recurse(stmts, reads);
+// The patterns of the opcodes' protocol, the last first: one inside another begins after
+// it, and is one statement of it by the time the outer one is read.
+fn detect_paths(stmts: &mut Vec<Statement>, reads: &mut Reads) {
+    for i in (0..stmts.len()).rev() {
+        let Some((iter_reg, src)) = iterator_begin(&stmts[i]) else {
+            continue;
+        };
+        match super::paths::read(&stmts[i..], iter_reg, &src, reads) {
+            Ok((taken, pattern)) => {
+                reads.replaced(&stmts[i..i + taken], &pattern);
+                stmts.splice(i..i + taken, pattern);
+            }
+            Err(why) => log::trace!(target: "array_pattern", "r{iter_reg}: {why}"),
+        }
+    }
+}
+
+fn detect_in(stmts: Vec<Statement>, reads: &mut Reads) -> Vec<Statement> {
+    let mut stmts = recurse(stmts, reads);
+    detect_paths(&mut stmts, reads);
 
     // Register -> defining expression for this level (used to resolve the legacy
     // `iter = src[Symbol.iterator].call(src)` / `next = iter.next` chains).
@@ -43,23 +61,11 @@ fn detect_in(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
     let mut result: Vec<Statement> = Vec::new();
     let mut i = 0;
     while i < stmts.len() {
-        // Modern protocol: `iter = src[Symbol.iterator]()`, value-direct next.
         // Legacy protocol (HBC < 74): `.call` forms with {value,done} results.
-        let begin = iterator_begin(&stmts[i])
-            .map(|(r, s)| (r, s, None))
-            .or_else(|| legacy_iterator_begin(&stmts[i], &defs).map(|(r, s, n)| (r, s, Some(n))));
-        if let Some((iter_reg, src, None)) = &begin {
-            match super::paths::read(&stmts[i..], *iter_reg, src, reads) {
-                Ok((taken, pattern)) => {
-                    result.extend(pattern);
-                    i += taken;
-                    continue;
-                }
-                Err(why) => {
-                    log::trace!(target: "array_pattern", "r{iter_reg}: {why}");
-                }
-            }
-        }
+        let begin = match iterator_begin(&stmts[i]) {
+            Some(_) => None,
+            None => legacy_iterator_begin(&stmts[i], &defs).map(|(r, s, n)| (r, s, Some(n))),
+        };
         // The legacy protocol only: this reader follows no paths, and lost a default.
         if let Some((iter_reg, src, next_reg @ Some(_))) = begin {
             if let Some(close) = find_close(&stmts, i + 1, iter_reg) {
@@ -115,7 +121,7 @@ fn detect_in(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
     result
 }
 
-fn recurse(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
+fn recurse(stmts: Vec<Statement>, reads: &mut Reads) -> Vec<Statement> {
     stmts
         .into_iter()
         .map(|stmt| match stmt {
