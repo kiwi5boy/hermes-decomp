@@ -569,6 +569,9 @@ pub struct Hidden {
     pub body: u32,
     pub name: String,
     pub ids: Vec<Identity>,
+    // The same by variable, where each can have a name of its own
+    // (`flow::stand_alone`).
+    pub apart: Vec<Vec<Identity>>,
 }
 
 // Those of `func`, which nothing else printed creates, and of all it creates.
@@ -987,6 +990,20 @@ impl<'a, 'p> Walk<'a, 'p> {
                 _ => flow::Start::Empty,
             };
             let bad = flow::judge(&tape, at, &class, start, &copied);
+            if !bad.is_empty() && self.decls[at].kind == DeclKind::Local {
+                let mut apart: BTreeMap<usize, Vec<Identity>> = BTreeMap::new();
+                if flow::stand_alone(&tape, at, &class) {
+                    for (i, id) in ids.iter().enumerate() {
+                        apart.entry(class[i]).or_default().extend(id.identity());
+                    }
+                }
+                self.out.hidden.push(Hidden {
+                    body: self.body,
+                    name: name.clone(),
+                    ids: ids.iter().filter_map(Ident::identity).collect(),
+                    apart: apart.into_values().collect(),
+                });
+            }
             for (ev, writer) in bad {
                 let (which, reader, n) = match tape[ev] {
                     Ev::Read(_, w) | Ev::Write(_, w) => (w as usize, self.func, 1),
@@ -1006,13 +1023,6 @@ impl<'a, 'p> Walk<'a, 'p> {
             self.astray.insert((at, id));
         }
         let d = &self.decls[at];
-        if d.kind == DeclKind::Local {
-            self.out.hidden.push(Hidden {
-                body: self.body,
-                name: name.clone(),
-                ids: d.ids.iter().filter_map(Ident::identity).collect(),
-            });
-        }
         let ctx = self.p.ctx;
         // A function expression's own name is declared by that function.
         let declares = match d.kind {

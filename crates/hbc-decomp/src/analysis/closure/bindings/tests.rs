@@ -454,3 +454,30 @@ fn a_helper_has_the_same_key_under_another_number() {
     assert_eq!(key(0x3800_0000), "slot around F8:3");
     assert_eq!(key(0x3800_0007), "slot around F8:3");
 }
+
+// Two variables under one `let`, a read of the first after the second is stored.
+// Each reads its own stores, so each can have a name. One that is never stored
+// here stands on the other's value: its store was dropped as `x = x`.
+#[test]
+fn variables_that_stand_alone_come_apart() {
+    let (a, b) = (reg("x", 1), reg("x", 2));
+    let apart = |body| {
+        let mut found = findings(Case {
+            body,
+            ..Case::default()
+        });
+        assert_eq!(found.hidden.len(), 1, "{:?}", found.hidden);
+        found.hidden.remove(0).apart
+    };
+    let ids = |v: &Var| vec![v.identity().unwrap()];
+    assert_eq!(
+        apart(vec![
+            declare(&a, num(1)),
+            set(&b, num(2)),
+            call(&b),
+            call(&a)
+        ]),
+        [ids(&a), ids(&b)]
+    );
+    assert!(apart(vec![declare(&a, num(1)), call(&a), call(&b)]).is_empty());
+}

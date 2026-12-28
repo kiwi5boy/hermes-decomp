@@ -163,6 +163,30 @@ impl<'a> Copies<'a> {
     }
 }
 
+// Whether the variables under the declaration can each have a name of their own:
+// every read of one finds a value the same one was given here. Where the store
+// of one into another was dropped as `x = x`, a read stands on the other's.
+pub(super) fn stand_alone(tape: &[Ev], at: usize, class: &[usize]) -> bool {
+    let mut classes = class.to_vec();
+    classes.sort_unstable();
+    classes.dedup();
+    classes.iter().all(|&c| {
+        // Variable 0 is no value, 1 this one; the others are out of the way.
+        let own: Vec<Ev> = (tape.iter())
+            .filter_map(|ev| match *ev {
+                Ev::Read(d, v) if d == at => (class[v as usize] == c).then_some(Ev::Read(d, 1)),
+                Ev::Write(d, v) if d == at => (class[v as usize] == c).then_some(Ev::Write(d, 1)),
+                Ev::Closure(d, v, f, u) if d == at => {
+                    (class[v as usize] == c).then_some(Ev::Closure(d, 1, f, u))
+                }
+                Ev::Unset(d) if d == at => Some(Ev::Write(d, 0)),
+                ev => Some(ev),
+            })
+            .collect();
+        judge(&own, at, &[0, 1], Start::Given, &|_, _| false).is_empty()
+    })
+}
+
 // The references (indices into `tape`) that find another variable's value, each
 // with that variable. `class[i]` is the variable that variable `i` counts as.
 pub(super) fn judge(

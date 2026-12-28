@@ -11,12 +11,16 @@
 // and all it creates, and the outer variable is in sight again. Only where that is
 // all it takes: the outer variable is declared, and every reference under the name
 // is one of the two.
+//
+// Two variables of one function can share a declaration the same way (Expensify's
+// loop variable and the variable it is copied to). Each but the first takes a name,
+// and a `let` of its own at the top of the function if it has none in sight.
 
 use super::PipelineContext;
 use crate::analysis::closure::bindings::{self, Bodies};
 use crate::ir::{
-    AssignTarget, Binding, Expression, Identity, LocalRef, MutVisitor, PropertyKey, Statement,
-    Value, Var, Visitor,
+    AssignTarget, Binding, Constant, Expression, Identity, LocalRef, MutVisitor, PropertyKey,
+    Statement, Value, Var, VarKind, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -67,7 +71,7 @@ impl PipelineContext {
                 }
                 Err(why) => why,
             };
-            log::trace!(target: "hidden", "F{} `{}` hides an outer variable: {outcome}; {:?}", h.body, h.name, h.ids);
+            log::trace!(target: "hidden", "F{} `{}` hides an outer variable: {outcome}; {:?} {}", h.body, h.name, h.ids, h.apart.len());
             *census.entry(outcome).or_default() += 1;
         }
         log::debug!(target: "hidden", "at W17 locals hiding an outer variable: {census:?}");
@@ -110,7 +114,7 @@ impl PipelineContext {
             .copied()
             .collect();
         if outer.is_empty() {
-            return Err("the outer variable has no declaration");
+            return self.name_sharing_locals(prepared, parents, h);
         }
         let (params, stmts) = prepared.get(&h.body).ok_or("no body")?;
         let own = declared(origin(h.body), params, stmts, name);
@@ -126,6 +130,73 @@ impl PipelineContext {
         }
         let ours = |i: &Identity| own.contains(i) || h.ids.contains(i) && !outer.contains(i);
 
+        let (change, names) = self.uses_below(prepared, parents, h, &outer, &ours)?;
+        let fresh = fresh_name(name, &names).ok_or("no name")?;
+        rename(prepared, &change, name, &fresh, &ours);
+        Ok(change)
+    }
+
+    // The variables of `h.apart`, each under a name of its own.
+    fn name_sharing_locals(
+        &self,
+        prepared: &mut Bodies,
+        parents: &BTreeMap<u32, Vec<u32>>,
+        h: &bindings::Hidden,
+    ) -> Result<Vec<u32>, &'static str> {
+        let ctx = self.closure_ctx.as_ref().ok_or("no context")?;
+        let name = h.name.as_str();
+        let origin = |f: u32| self.variant_origin.get(&f).copied().unwrap_or(f);
+        let body = origin(h.body);
+        let elsewhere =
+            |i: &Identity| matches!(i, Identity::Slot(s) if ctx.scope_function(s.owner) != body);
+        if h.ids.iter().any(elsewhere) {
+            return Err("the outer variable has no declaration");
+        }
+        if h.apart.len() < 2 {
+            return Err("one stands on the other's value");
+        }
+        if self
+            .copy_unset
+            .get(&h.body)
+            .is_some_and(|n| n.contains_key(name))
+        {
+            return Err("declared for a copy");
+        }
+        let all = |i: &Identity| h.ids.contains(i);
+        let (_, mut names) = self.uses_below(prepared, parents, h, &BTreeSet::new(), &all)?;
+        let mut changed = BTreeSet::new();
+        for of in &h.apart[1..] {
+            let ours = |i: &Identity| of.contains(i);
+            let rest = h.ids.iter().filter(|i| !of.contains(i)).copied().collect();
+            let (change, _) = self.uses_below(prepared, parents, h, &rest, &ours)?;
+            let fresh = fresh_name(name, &names).ok_or("no name")?;
+            rename(prepared, &change, name, &fresh, &ours);
+            if let Some((_, stmts)) = prepared.get_mut(&h.body) {
+                declare_apart(stmts, &fresh, of);
+            }
+            names.insert(fresh);
+            changed.extend(change);
+            changed.insert(h.body);
+        }
+        Ok(changed.into_iter().collect())
+    }
+
+    // The bodies, from `h.body` down, with a reference to one of `ours` under the
+    // name, and every name in them; `others` are the variables that keep it.
+    fn uses_below(
+        &self,
+        prepared: &Bodies,
+        parents: &BTreeMap<u32, Vec<u32>>,
+        h: &bindings::Hidden,
+        others: &BTreeSet<Identity>,
+        ours: &dyn Fn(&Identity) -> bool,
+    ) -> Result<(Vec<u32>, HashSet<String>), &'static str> {
+        let origin = |f: u32| self.variant_origin.get(&f).copied().unwrap_or(f);
+        let name = h.name.as_str();
+        // Those another block of the function declares.
+        let (params, stmts) = prepared.get(&h.body).ok_or("no body")?;
+        let mut blocks = declared(origin(h.body), params, stmts, name);
+        blocks.retain(|i| !ours(i) && !h.ids.contains(i));
         let mut below: BTreeSet<u32> = BTreeSet::from([h.body]);
         let mut open = vec![h.body];
         while let Some(f) = open.pop() {
@@ -155,9 +226,12 @@ impl PipelineContext {
             let mut hit = false;
             for i in &seen.ids {
                 match i {
-                    Some(i) if its_own.contains(i) || outer.contains(i) => {}
+                    Some(i) if its_own.contains(i) || others.contains(i) || blocks.contains(i) => {}
                     Some(i) if ours(i) => hit = true,
-                    _ => return Err("a reference that may be either"),
+                    _ => {
+                        log::trace!(target: "hidden", "F{f} means {i:?} by `{name}`");
+                        return Err("a reference that may be either");
+                    }
                 }
             }
             if !hit {
@@ -174,34 +248,128 @@ impl PipelineContext {
             }
             change.push(f);
         }
-        // `closure_0$2`, `items2`, and after `self3`, `self4`.
-        let digits = name.len() - name.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-        let (stem, from) = match crate::ir::placeholder::parse(name) {
-            Some(_) if !name.contains('$') => (format!("{name}$"), 2),
-            _ => {
-                let (stem, last) = name.split_at(name.len() - digits);
-                (
-                    stem.to_string(),
-                    last.parse::<u32>().map_or(2, |n| n.saturating_add(1)),
-                )
+        Ok((change, names))
+    }
+}
+
+// `closure_0$2`, `items2`, and after `self3`, `self4`.
+fn fresh_name(name: &str, names: &HashSet<String>) -> Option<String> {
+    let digits = name.len() - name.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+    let (stem, from) = match crate::ir::placeholder::parse(name) {
+        Some(_) if !name.contains('$') => (format!("{name}$"), 2),
+        _ => {
+            let (stem, last) = name.split_at(name.len() - digits);
+            let next = last.parse::<u32>().map_or(2, |n| n.saturating_add(1));
+            (stem.to_string(), next)
+        }
+    };
+    (from..)
+        .map(|k| format!("{stem}{k}"))
+        .find(|n| !names.contains(n))
+}
+
+fn rename(
+    prepared: &mut Bodies,
+    bodies: &[u32],
+    name: &str,
+    fresh: &str,
+    ours: &dyn Fn(&Identity) -> bool,
+) {
+    for f in bodies {
+        if let Some((_, stmts)) = prepared.get_mut(f) {
+            let mut r = Rename { name, fresh, ours };
+            stmts.iter_mut().for_each(|s| r.visit_statement(s));
+        }
+    }
+}
+
+// Declares `name` for one of `ids`: the `let` it has if every use is in that one's
+// sight, else one at the top, and those it has become stores.
+fn declare_apart(stmts: &mut Vec<Statement>, name: &str, ids: &[Identity]) {
+    // The uses outside a `let` of the name, and what comes before it in its block.
+    fn loose(stmts: &[Statement], name: &str) -> bool {
+        struct L<'n>(&'n str, bool);
+        impl<'a> Visitor<'a> for L<'_> {
+            fn visit_statement(&mut self, s: &'a Statement) {
+                self.walk_statement(s);
             }
-        };
-        let fresh = (from..)
-            .map(|k| format!("{stem}{k}"))
-            .find(|n| !names.contains(n))
-            .ok_or("no name")?;
-        for f in &change {
-            if let Some((_, stmts)) = prepared.get_mut(f) {
-                let mut r = Rename {
-                    name,
-                    fresh: &fresh,
-                    ours: &ours,
-                };
-                stmts.iter_mut().for_each(|s| r.visit_statement(s));
+            fn visit_expression(&mut self, e: &'a Expression) {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                    self.1 |= v.name == self.0;
+                }
+                self.walk_expression(e);
+            }
+            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+                if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                    self.1 |= v.name == self.0;
+                }
+                self.walk_assign_target(t);
             }
         }
-        Ok(change)
+        let at = (stmts.iter())
+            .position(|s| matches!(s, Statement::Let { name: n, .. } if n.name == name));
+        let mut l = L(name, false);
+        for s in &stmts[..at.unwrap_or(stmts.len())] {
+            l.visit_statement(s);
+        }
+        l.1
     }
+    struct Lets<'n>(&'n str, usize, usize);
+    impl MutVisitor for Lets<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.1 += usize::from(name.name == self.0);
+            }
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(v)),
+                ..
+            } = s
+            {
+                self.2 += usize::from(v.name == self.0);
+            }
+            self.walk_statement(s);
+        }
+    }
+    struct ToStores<'n>(&'n str);
+    impl MutVisitor for ToStores<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, value, .. } = s {
+                if name.name == self.0 {
+                    *s = Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Variable(name.clone())),
+                        value: value.clone(),
+                    };
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    // A single `const` in this list, stored once and used after it, stays.
+    let mut lets = Lets(name, 0, 0);
+    stmts.iter_mut().for_each(|s| lets.visit_statement(s));
+    let here = (stmts.iter())
+        .filter(|s| matches!(s, Statement::Let { name: n, .. } if n.name == name))
+        .count();
+    if lets.1 == 1 && here == 1 && lets.2 == 0 && !loose(stmts, name) {
+        return;
+    }
+    stmts
+        .iter_mut()
+        .for_each(|s| ToStores(name).visit_statement(s));
+    let mut var = Var::new(name);
+    match ids.first() {
+        Some(Identity::Slot(s)) => var.slot = Some(*s),
+        Some(Identity::Local(l)) => var.local = Some(*l),
+        None => {}
+    }
+    stmts.insert(
+        0,
+        Statement::Let {
+            name: var,
+            value: Expression::Value(Value::Constant(Constant::Undefined)),
+            kind: VarKind::Let,
+        },
+    );
 }
 
 // A `let` of `name` that says no variable, or one a pass made.
@@ -368,5 +536,78 @@ impl MutVisitor for Rename<'_> {
             self.var(v);
         }
         self.walk_assign_target(t);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn var(n: &str, reg: u32) -> Var {
+        Var::with_local(n.to_string(), LocalRef { function: 1, reg })
+    }
+
+    fn set(v: &Var) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v.clone())),
+            value: Expression::Value(Value::This),
+        }
+    }
+
+    fn declare(v: &Var) -> Statement {
+        Statement::Let {
+            name: v.clone(),
+            value: Expression::Value(Value::This),
+            kind: VarKind::Const,
+        }
+    }
+
+    fn read(v: &Var) -> Statement {
+        Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(
+            v.clone(),
+        ))))
+    }
+
+    fn within(body: Vec<Statement>) -> Statement {
+        Statement::Block(body)
+    }
+
+    #[test]
+    fn a_let_in_sight_of_every_use_stays() {
+        let v = var("x2", 2);
+        let mut body = vec![declare(&v), read(&v)];
+        let before = body.clone();
+        declare_apart(&mut body, "x2", &[v.identity().unwrap()]);
+        assert_eq!(body, before);
+    }
+
+    #[test]
+    fn a_variable_with_no_let_in_sight_gets_one_at_the_top() {
+        let v = var("x2", 2);
+        let empty = Statement::Let {
+            name: v.clone(),
+            value: Expression::Value(Value::Constant(Constant::Undefined)),
+            kind: VarKind::Let,
+        };
+        let ids = [v.identity().unwrap()];
+        let mut body = vec![set(&v), read(&v)];
+        declare_apart(&mut body, "x2", &ids);
+        assert_eq!(body, [empty.clone(), set(&v), read(&v)]);
+        // Its `let` is in a block and a use is not.
+        let mut body = vec![within(vec![declare(&v)]), read(&v)];
+        declare_apart(&mut body, "x2", &ids);
+        assert_eq!(body, [empty, within(vec![set(&v)]), read(&v)]);
+    }
+
+    #[test]
+    fn fresh_names_follow_the_name() {
+        let used = |n: &[&str]| n.iter().map(|s| s.to_string()).collect();
+        assert_eq!(fresh_name("items", &used(&["items"])).unwrap(), "items2");
+        assert_eq!(fresh_name("self3", &used(&["self4"])).unwrap(), "self5");
+        assert_eq!(fresh_name("closure_0", &used(&[])).unwrap(), "closure_0$2");
+        assert_eq!(
+            fresh_name("closure_0$2", &used(&[])).unwrap(),
+            "closure_0$3"
+        );
     }
 }
