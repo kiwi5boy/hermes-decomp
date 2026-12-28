@@ -164,6 +164,27 @@ fn report_lost(cfg: &CFG, root: &Structure, ways: &[super::LostWay]) {
     }
 }
 
+// The `for…in` fetch `keys[r]`: `GetPNameList` wrote `r`, which its lowering doesn't
+// say, so what `r` held before is not read.
+fn is_name_fetch(cfg: &CFG, stmt: &Statement) -> bool {
+    use crate::ir::{AssignTarget, Binding, Value};
+    use crate::transforms::patterns::loops::for_in::{is_index_into, is_object_keys_call};
+    let Statement::Assign {
+        value: fetch @ Expression::Member { object, .. },
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let Expression::Value(Value::Binding(Binding::Register(keys))) = object.as_ref() else {
+        return false;
+    };
+    is_index_into(fetch, *keys) && cfg.blocks().flat_map(|b| &b.statements).any(|s| {
+        matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Register(k)), value }
+                if k == keys && is_object_keys_call(value).is_some())
+    })
+}
+
 // Whether `r` may be read on some path from `from` before it is written. With
 // `handlers`, a block in a `try` goes on to its handler too, which no terminator says.
 fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32, handlers: bool) -> bool {
@@ -174,27 +195,39 @@ fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32, handlers: bool) -> bool {
             continue;
         }
         let Some(block) = cfg.get(id) else { continue };
-        if handlers {
-            let around = cfg.exception_handlers.iter();
-            let around = around.filter(|h| h.try_blocks.contains(&id));
-            stack.extend(around.map(|h| h.catch_block));
-        }
         let mut written = false;
+        // Whether something may throw while `r` still holds its value.
+        let mut throws = false;
         for stmt in &block.statements {
             let mut regs = BlockRegs::default();
             crate::ir::Visitor::visit_statement(&mut regs, stmt);
-            if regs.read.contains(&r) {
+            if regs.read.contains(&r) && !(handlers && is_name_fetch(cfg, stmt)) {
                 return true;
             }
+            // `r = f()` leaves `r` as it was when `f` throws.
+            throws |= !matches!(
+                stmt,
+                Statement::Assign {
+                    target: crate::ir::AssignTarget::Binding(_),
+                    value: Expression::Value(_)
+                }
+            );
             if regs.assigned.contains(&r) {
                 written = true;
                 break;
             }
         }
+        if handlers && (throws || !written) {
+            let around = cfg.exception_handlers.iter();
+            let around = around.filter(|h| h.try_blocks.contains(&id));
+            stack.extend(around.map(|h| h.catch_block));
+        }
         if written {
             continue;
         }
-        if block_regs(block).read.contains(&r) {
+        let mut end = BlockRegs::default();
+        end.visit_end(&block.terminator);
+        if end.read.contains(&r) {
             return true;
         }
         stack.extend(block.successors());
@@ -255,9 +288,10 @@ fn repeated_copy(cfg: &CFG, y_id: BlockId, index: usize) -> bool {
 // after (left by propagation, `r = 1073741824` once the test reads the constant) and a
 // copy the register already holds are dropped. A pure write the test does not read and
 // the `shared` target's paths do not need is returned, to run on the edge to the other
-// target: the exit value a loop's entry test sets, which the loop overwrites. So is a
-// read the test uses that a handler reads again (Metro's `guardedLoadModule`: `if
-// (inGuard || !global.ErrorUtils) … else try { … } catch (e) { global.ErrorUtils… }`).
+// target: the exit value a loop's entry test sets, which the loop overwrites, or a
+// scope's variable the test reads by name and a handler by its register (Metro's
+// `guardedLoadModule`: `if (inGuard || !global.ErrorUtils) … else try { … } catch (e)
+// { global.ErrorUtils… }`).
 fn test_with_reads(
     cfg: &CFG,
     y_id: BlockId,
@@ -318,12 +352,6 @@ fn test_with_reads(
         }
         if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r, false) {
             return None;
-        }
-        if live_from(cfg, y.successors(), *r, true) {
-            if cond.has_side_effects() || live_from(cfg, vec![shared], *r, true) {
-                return None;
-            }
-            moved.insert(0, stmt.clone());
         }
         Put(*r, value).visit_expression(&mut cond);
     }
@@ -836,6 +864,18 @@ struct BlockRegs {
     assigned: HashSet<u32>,
 }
 
+impl BlockRegs {
+    fn visit_end(&mut self, end: &Terminator) {
+        match end {
+            Terminator::Branch { condition: e, .. }
+            | Terminator::Throw(e)
+            | Terminator::Return(Some(e))
+            | Terminator::Switch { value: e, .. } => crate::ir::Visitor::visit_expression(self, e),
+            _ => {}
+        }
+    }
+}
+
 impl<'a> crate::ir::Visitor<'a> for BlockRegs {
     fn visit_expression(&mut self, e: &'a Expression) {
         if let Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Register(r))) = e {
@@ -857,13 +897,7 @@ fn block_regs(block: &crate::ir::BasicBlock) -> BlockRegs {
     for s in &block.statements {
         regs.visit_statement(s);
     }
-    match &block.terminator {
-        Terminator::Branch { condition: e, .. }
-        | Terminator::Throw(e)
-        | Terminator::Return(Some(e))
-        | Terminator::Switch { value: e, .. } => regs.visit_expression(e),
-        _ => {}
-    }
+    regs.visit_end(&block.terminator);
     regs
 }
 

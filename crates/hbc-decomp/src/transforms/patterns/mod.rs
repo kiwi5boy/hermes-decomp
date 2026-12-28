@@ -1,7 +1,7 @@
 mod expressions;
 pub mod jsx;
 mod logic_short_circuit;
-mod loops;
+pub(crate) mod loops;
 pub mod utils;
 
 use crate::ir::Statement;

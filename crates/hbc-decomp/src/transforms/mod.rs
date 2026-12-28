@@ -22,7 +22,7 @@ mod module_hoist;
 mod name_inference;
 pub mod objects;
 mod optimize;
-mod patterns;
+pub(crate) mod patterns;
 mod propagate;
 mod simplify;
 pub mod spread_rest;

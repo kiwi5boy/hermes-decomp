@@ -1,4 +1,4 @@
-mod for_in;
+pub(crate) mod for_in;
 mod for_in_state;
 mod for_loop;
 mod for_of;
