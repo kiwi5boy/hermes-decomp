@@ -30,6 +30,7 @@ Wrong, and nothing in the output says so:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
+| `try { for (const x of xs) yield* g(x); } catch (e) { … }`, or a `try`/`catch`/`finally` with an early `return` in it | v96 | `.return()` skips the close, or the `finally` |
 | `function* f(a = g()) {}` | v96; v98, v99 only where the default always throws | the default runs at the first `next()`, not at the call. v96 also prints the pause after the parameters as a `yield undefined` when the default always throws |
 
 Wrong, and visible:
@@ -39,6 +40,11 @@ Wrong, and visible:
 | `(await a) \|\| (await b)`, `(yield 1) && (yield 2)` | v98, v99 | raw: "a block reads the resume value of two entries" |
 | `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v98, v99 | raw: "a `.return` side runs something else" |
 | `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
+
+The late default is where a wrapper that steps its generator once is folded away
+(`generator_wrapper_steps_once`). No app shows it: every such default that reads a property or calls is in a
+function an async helper steps at once. The fix is to print the parameter's default in its list, which would also
+read better in the 4,000 functions of the five apps that open with `if (a === undefined)`.
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
 ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async
