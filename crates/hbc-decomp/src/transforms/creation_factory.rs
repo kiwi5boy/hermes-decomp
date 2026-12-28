@@ -810,7 +810,7 @@ fn plan_for(
                 .find(|(v, _)| v.slot == Some(slot))
                 .map(|(v, _)| v)
                 .ok_or("the holder never names a slot")?;
-            held.push(Some(fill_source(holder, slot).unwrap_or(var)));
+            held.push(Some(fill_source(holder, slot, &w, &at).unwrap_or(var)));
         }
         out.push((g, env, held));
     }
@@ -837,10 +837,13 @@ fn plan_for(
 // The local the holder fills `slot` from (`closure_130_0 = obj`), when that
 // local is written once: the site passes it rather than the slot. The slot
 // is the block's, and the holder's render may drop the copy into it and name
-// the slot as another local (`obj2`), where the local is what it held.
-fn fill_source(holder: &[Statement], slot: SlotRef) -> Option<Var> {
+// the slot as another local (`obj2`), where the local is what it held. Only the
+// store the creation always sees: the last of those at `stores`, in no branch
+// the creation at `at` is not in (a slot filled in each branch of an `if` holds
+// what that branch stored: React Navigation's group `options`).
+fn fill_source(holder: &[Statement], slot: SlotRef, stores: &[Path], at: &Path) -> Option<Var> {
     let found = std::cell::RefCell::new(None);
-    paths(holder, &|s| {
+    let from = paths(holder, &|s| {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(t)),
             value: Expression::Value(Value::Binding(Binding::Variable(x))),
@@ -848,10 +851,17 @@ fn fill_source(holder: &[Statement], slot: SlotRef) -> Option<Var> {
         {
             if t.slot == Some(slot) && x.slot.is_none() && x.local.is_some() {
                 *found.borrow_mut() = Some(x.clone());
+                return true;
             }
         }
         false
     });
+    let last = from.last()?;
+    let (own, around) = last.split_last()?;
+    let always = at.len() > around.len() && at.starts_with(around) && own.0 <= at[around.len()].0;
+    if !always || stores.iter().any(|w| w != last && !comes_before(w, last)) {
+        return None;
+    }
     let x = found.into_inner()?;
     let writes = vars(holder)
         .iter()
