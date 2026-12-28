@@ -66,6 +66,8 @@ pub struct Program<'a> {
     pub stores: Stores,
     // Module factory -> its own slots, by each name a body gives them.
     pub module_slots: HashMap<u32, Vec<(String, SlotRef)>>,
+    // Whether `texts` are what prints; before that, a method is read from `bodies`.
+    pub rendered: bool,
 }
 
 // What the program stores into each variable.
@@ -554,8 +556,38 @@ pub struct Findings {
     // (name, the row's kind or `free`, the variable, `variable_key`) -> references.
     // `free`: nothing printed declares the name, a global or an undeclared one.
     pub vars: BTreeMap<(String, String, String), u64>,
+    // For `name_hiding_locals` (pipeline/context/hidden_names.rs).
+    pub hidden: Vec<Hidden>,
     // What the shadow allocator would name differently (shadow.rs).
     pub shadow: Option<shadow::Outcome>,
+}
+
+// A name a `let` of `body` declares, under which a variable of another function is
+// read or written there or below: the variables that share it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Hidden {
+    pub body: u32,
+    pub name: String,
+    pub ids: Vec<Identity>,
+    // The same by variable, where each can have a name of its own
+    // (`flow::stand_alone`).
+    pub apart: Vec<Vec<Identity>>,
+}
+
+// Those of `func`, which nothing else printed creates, and of all it creates.
+pub fn hidden_below(program: &Program, func: u32) -> Vec<Hidden> {
+    let Some((params, stmts)) = program.bodies.get(&func) else {
+        return Vec::new();
+    };
+    let root = Root {
+        func,
+        params,
+        stmts,
+        text: program.texts.get(&func).map_or("", |t| t.as_str()),
+        module: None,
+        merged: Vec::new(),
+    };
+    check_root(program, &root).hidden
 }
 
 pub fn check_root(program: &Program, root: &Root) -> Findings {
@@ -565,6 +597,7 @@ pub fn check_root(program: &Program, root: &Root) -> Findings {
         edits: root.module.as_ref().map(|m| &m.edits),
         in_factory: root.module.is_some(),
         func: root.func,
+        body: root.func,
         scopes: Vec::new(),
         decls: Vec::new(),
         free: HashMap::new(),
@@ -622,6 +655,8 @@ struct Walk<'a, 'p> {
     in_factory: bool,
     // The function whose body is being walked, a copy's under the original id.
     func: u32,
+    // The same under its own id.
+    body: u32,
     // Innermost last. A nested function starts with none of its creator's: what
     // it leaves free is resolved where it is created, once per creation.
     scopes: Vec<HashMap<String, usize>>,
@@ -749,6 +784,7 @@ impl<'a, 'p> Walk<'a, 'p> {
     fn nested(&mut self, func: u32, params: &[String], stmts: &'a [Statement]) -> Free {
         let origin = self.origin(func);
         let outer = std::mem::replace(&mut self.func, origin);
+        let outer_body = std::mem::replace(&mut self.body, func);
         if let Some(s) = &mut self.seen {
             s.enter(origin, Some(outer));
         }
@@ -767,6 +803,7 @@ impl<'a, 'p> Walk<'a, 'p> {
         self.block(stmts);
         self.judge_tape();
         self.func = outer;
+        self.body = outer_body;
         self.scopes = scopes;
         self.tape = tape;
         self.in_factory = in_factory;
@@ -953,6 +990,20 @@ impl<'a, 'p> Walk<'a, 'p> {
                 _ => flow::Start::Empty,
             };
             let bad = flow::judge(&tape, at, &class, start, &copied);
+            if !bad.is_empty() && self.decls[at].kind == DeclKind::Local {
+                let mut apart: BTreeMap<usize, Vec<Identity>> = BTreeMap::new();
+                if flow::stand_alone(&tape, at, &class) {
+                    for (i, id) in ids.iter().enumerate() {
+                        apart.entry(class[i]).or_default().extend(id.identity());
+                    }
+                }
+                self.out.hidden.push(Hidden {
+                    body: self.body,
+                    name: name.clone(),
+                    ids: ids.iter().filter_map(Ident::identity).collect(),
+                    apart: apart.into_values().collect(),
+                });
+            }
             for (ev, writer) in bad {
                 let (which, reader, n) = match tape[ev] {
                     Ev::Read(_, w) | Ev::Write(_, w) => (w as usize, self.func, 1),
@@ -1440,11 +1491,14 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                     };
                     // The rendered body when there is one and it is whole,
                     // else the copy the class took.
-                    let whole = self
-                        .p
-                        .texts
-                        .get(&id.0)
-                        .is_some_and(|t| !t.contains(crate::transforms::BODY_HOLE));
+                    let whole = match self.p.rendered {
+                        false => self.p.bodies.contains_key(&id.0),
+                        true => self
+                            .p
+                            .texts
+                            .get(&id.0)
+                            .is_some_and(|t| !t.contains(crate::transforms::BODY_HOLE)),
+                    };
                     match &m.body {
                         Some(body) if !whole => {
                             let names = std::mem::take(&mut self.names);

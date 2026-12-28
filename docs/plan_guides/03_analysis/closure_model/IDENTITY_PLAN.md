@@ -45,7 +45,9 @@ call that always throws. 20 print wrong code:
 
 | Cause | Rows | Where |
 |---|---|---|
-| Two variables under one name, and the wrong one is read or written: A4b's work | 9 | CoachRX 233 1894 (redux-thunk's extra argument), 1977 `closure_3` (abort reason), 3679 `items`; Expensify 2471 `emit` (2), 6774 `item10616`; Discord 4502, 4990 (zustand `persist`), 5940 |
+| Fixed (`pipeline/context/hidden_names.rs`): two variables under one name | 7 | CoachRX 233 1894 (redux-thunk's extra argument), 1977 `closure_3` (abort reason), 3679 `items`; Expensify 2471 `emit` (2), 6774 `item10616`; Discord 5940 |
+| Two slots under one `let` at a module's top level | 1 | Discord 4502 `_createSuperInternal` |
+| A function printed outside the scope it reads | 1 | Discord 4990 (zustand `persist`) |
 | Fixed: a slot nothing places (`closure_unknown_N`) | 5 | Expensify 6959 (2), 7875; Discord 1947 (2) |
 | Fixed: a `catch` reads a register its `try` or the code before it set | 3 | Metro's `guardedLoadModule` (CoachRX 233, Expensify), jQuery's `matchesSelector` (Expensify 2143) |
 | Fixed: a closure counted in an arm that is not printed | 1 | Discord 10939, joi's class read as `closure_1_0` |

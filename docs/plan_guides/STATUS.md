@@ -18,15 +18,16 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. **The 10 bad-variable rows that still print wrong code** (of 34; table in IDENTITY_PLAN.md A4): 9 by A4b, slots
-   named by the allocator, tried on those nine first; `_loop2` can wait. A4c and A4e stay on hold.
+2. **The 3 bad-variable rows that still print wrong code** (of 25; table in IDENTITY_PLAN.md A4): Discord 4502 (a
+   module's top level) and 4990 (a function printed outside what it reads), and Expensify's `_loop2`. The rest of
+   A4b, A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.
 
 ## Gate state
 
-- **Last full gate:** `wip/inner-module-exports` (`8f96282`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/a4b-hidden-names` (`e960ae7`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -34,14 +35,14 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 6 (26) | 5 | 31 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 10 (37) | 4 | 134 |
-| Discord 350.8 | 0 | 1 | 0 | 14 (46) | 2 | 221 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 7 (30) | 4 | 134 |
+| Discord 350.8 | 0 | 1 | 0 | 12 (44) | 2 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-34 in all.
+25 in all.
 
 ## Open items
 
@@ -65,6 +66,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
+| v98, v99: a function inlined into its caller, whose returned function is inlined too, loses a value passed to it (`createThunk(5)(api)`): the first copy becomes a call, and what the second makes still reads its variable | none yet | in progress | sample `inlined_thunk_extra`; not counted in the apps |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
@@ -154,6 +156,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Two variables under one name** (`e960ae7`, `wip/a4b-hidden-names`): a local that hides an outer variable, and
+  variables sharing one `let`, take names of their own; a `for…of` that picks an item no longer overwrites it (wrong on
+  v96, v98 and v99). 9 rows gone, 7 of them wrong. Fixtures `hidden_outer_thunk`, `hidden_outer_list`,
+  `loop_local_beside_slot`.
 - **A bundle inside a module** (`8f96282`, `wip/inner-module-exports`): its functions take `require` and `exports` from
   their own parameters, not the outer module's. About 205 functions: Discord 4790, 10939, Expensify 248, Equinox
   7844. 2 rows gone. Fixture `inner_bundle`.

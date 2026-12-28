@@ -1,6 +1,2 @@
-1894	slot F17959:0	1	closure_0 (local<-capture)
-1977	slot F46785:0	3	signal2 (local<-slot)
-1977	slot F46790:3	1	closure_3 (local<-capture)
-3679	slot F3686:5	1	items (local<-capture)
 orphan	name global	18	global (self<-global)
 orphan	slot F40507:2	2	closure_1_2 (local<-slot)
