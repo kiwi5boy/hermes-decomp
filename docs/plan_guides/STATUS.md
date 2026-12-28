@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/called-parents` | A constructor that takes a plain call prints as a function |
 
 ## Order of work
 
@@ -56,7 +56,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Babel classes the rebuild does not match stay functions: Equinox 2 (`GraphQLError`, `CODE128AUTO`), CoachRX 230 3 (`FirebaseServerAppImpl`, `NodeError`, `AssertionError`) | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 645, CoachRX 230 588 |
-| A plain constructor function prints as `class`, and a subclass that stays a function runs it (`Component.call(this, …)`) or hands it to TypeScript's `__extends`: throws, a class can't be called. React's own `Component` is one, in all five apps, so parent and subclass are often in different modules | `class_patterns/analyzer/mod.rs`, `drop_unproven_classes` | open, next | Functions that run a parent with `\|\| this`: Equinox 34, Expensify 17, CoachRX 233 10, Discord 8, CoachRX 230 6; how many of the parents are classes is not counted. A real class has the guard against a call without `new`, which an earlier pass removes: it has to be recorded first |
 | A property read whose value nothing uses is dropped (`const { type } = e`, `type` unused): a getter doesn't run, and a read of a missing object no longer throws | none yet | open: keep the read | Discord about 1,500 of 952,000 reads (straight-line count); seen as `9061 str 'type'` |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v98, v99: an array pattern that sets members (`[o.x, o.y]`) prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | CoachRX 233 3; other forms left: Discord 8, Expensify 4, CoachRX 233 7 |
@@ -154,6 +153,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A constructor is a class only when a call without `new` fails** (`wip/called-parents`): the bytecode's mark on a native
+  class, or Babel's check. React's `Component`, lodash's `Hash` and TypeScript's ES5 classes print as functions, so a subclass
+  can run them. Classes: Equinox 823 to 671, CoachRX 233 625 to 580, CoachRX 230 631 to 589, Expensify 851 to 735, Discord
+  2,025 to 1,899; those with `extends` are as many as before. TypeScript's subclasses stay functions.
 - **Defaults print in the object pattern** (`wip/param-pattern-defaults`, `4806a6e`): `const { a = 1, b } = props`, in the
   body, not yet in the parameter list. Tests written out went from 2,158 to 774 in CoachRX 233, 3,490 to 1,192 in Discord.
 - **A pattern inside an array pattern** (`wip/nested-patterns`, `bfb8ad7`) prints inside it.
