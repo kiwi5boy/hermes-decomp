@@ -610,6 +610,45 @@ fn uses_inside_loops_of(stmts: &[Statement], name: &str, read_by: &SlotReads) ->
     n
 }
 
+// Renames the local `name` of a body, a slot of the name aside. False when there is
+// none.
+fn rename_local(body: &mut [Statement], name: &str, to: &str) -> bool {
+    struct R<'n>(&'n str, &'n str, bool);
+    impl R<'_> {
+        fn var(&mut self, v: &mut crate::ir::Var) {
+            if v.name == self.0 && v.slot.is_none() && v.local.is_some() {
+                v.name = self.1.to_string();
+                self.2 = true;
+            }
+        }
+    }
+    impl crate::ir::MutVisitor for R<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.var(name);
+            }
+            self.walk_statement(s);
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.var(v);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.var(v);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut r = R(name, to, false);
+    for s in body {
+        crate::ir::MutVisitor::visit_statement(&mut r, s);
+    }
+    r.2
+}
+
 fn store_loop_variables(
     stmts: &mut [Statement],
     shared: &std::collections::HashSet<String>,
@@ -628,6 +667,12 @@ fn store_loop_variables(
             {
                 if self.shared.contains(variable.as_str()) {
                     let own = own_name(variable, self.in_use);
+                    // A register's, read as one, of the slot's name: nothing in
+                    // the bytecode stores it there.
+                    if rename_local(body, variable, &own) {
+                        *variable = own;
+                        return self.walk_statement(s);
+                    }
                     let name = std::mem::replace(variable, own.clone());
                     let slot = crate::ir::Var {
                         slot: Some((self.slot_of)(&name)),
