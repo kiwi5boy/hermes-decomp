@@ -1,6 +1,5 @@
 1265	str	'isLoggingAnalyticsEvents'	1
 1274	str	'message'	1
-132	str	'console'	1
 1360	str	'GLOBAL_ENV'	1
 1360	str	'RELEASE_CHANNEL'	1
 1360	str	'opera'	1
