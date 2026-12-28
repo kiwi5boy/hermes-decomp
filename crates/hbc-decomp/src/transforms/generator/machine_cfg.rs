@@ -3428,21 +3428,29 @@ fn quiet_return(cfg: &CFG, from: BlockId) -> Option<Vec<BlockId>> {
 // any depth: one copy of a finally that branches loads a slot inside the
 // branch that another loads before it, or not at all.
 fn essential(stmts: &[Statement]) -> Vec<Statement> {
-    fn drop_unread(list: Vec<Statement>, read: &BTreeSet<u32>) -> Vec<Statement> {
-        list.into_iter()
-            .filter(|s| match s {
+    fn drop_unread(
+        list: Vec<Statement>,
+        read: &BTreeSet<u32>,
+        dropped: &mut bool,
+    ) -> Vec<Statement> {
+        let mut out = Vec::with_capacity(list.len());
+        for mut s in list {
+            let keep = match &s {
                 Statement::Comment(_) => false,
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(r)),
                     value: Expression::Value(_),
                 } => read.contains(r),
                 _ => true,
-            })
-            .map(|mut s| {
-                crate::ir::map_nested_bodies_mut(&mut s, |b| drop_unread(b, read));
-                s
-            })
-            .collect()
+            };
+            if keep {
+                crate::ir::map_nested_bodies_mut(&mut s, |b| drop_unread(b, read, dropped));
+                out.push(s);
+            } else {
+                *dropped = true;
+            }
+        }
+        out
     }
     let mut out = forward_copies(stmts);
     loop {
@@ -3450,11 +3458,12 @@ fn essential(stmts: &[Statement]) -> Vec<Statement> {
         for s in &out {
             regs.visit_statement(s);
         }
-        let next = drop_unread(out.clone(), &regs.read);
-        if next == out {
+        // Told by what it drops: a list with a `NaN` in it never equals itself.
+        let mut dropped = false;
+        out = drop_unread(out, &regs.read, &mut dropped);
+        if !dropped {
             return out;
         }
-        out = next;
     }
 }
 
@@ -4475,10 +4484,12 @@ fn strip_outs(list: &mut Vec<Statement>, want: &str, body: BodyPrint, jumps: boo
         if !out {
             continue;
         }
-        // hermesc sinks the making of the value (`return []`) past the copy.
+        // hermesc sinks the making of the value (`return []`) past the copy. A few statements
+        // at most: each is another place the copy may end.
         let made = list[..j]
             .iter()
             .rev()
+            .take(8)
             .take_while(|s| makes_literal(s))
             .count();
         let found = (j - made..=j).rev().find_map(|end| {
