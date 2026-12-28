@@ -695,7 +695,8 @@ impl PipelineContext {
         );
         tt.end();
         let tt = crate::pipeline::timing::start("W17/ locals hiding a variable");
-        let renamed = self.name_hiding_locals(&mut prepared, &current, &referenced_by);
+        let mut renamed = self.name_hiding_locals(&mut prepared, &current, &referenced_by);
+        renamed.extend(self.split_module_slots(file, &mut prepared, &current, &referenced_by));
         if !renamed.is_empty() {
             let empty = Arc::new(BTreeMap::new());
             current.extend(self.render_prepared_bodies(
