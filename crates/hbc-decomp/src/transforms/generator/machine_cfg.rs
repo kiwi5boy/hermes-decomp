@@ -882,23 +882,31 @@ impl<'a> Reader<'a> {
             })
     }
 
-    // A catch that only marks the machine done and rethrows: the machine's own.
+    // A catch that only marks the machine done and rethrows: the machine's own. One
+    // whose `try`s hermesc folded away still keeps the error in their slot, which
+    // nothing reads once the machine is done.
     fn own_catch(&self, id: BlockId, status: Slot) -> bool {
         let id = self.skip(id, status);
         let Some(b) = self.cfg.get(id) else {
             return false;
         };
-        matches!(b.terminator, Terminator::Throw(_))
-            && b.statements.iter().all(|s| {
-                self.trivial(s, status)
-                    || matches!(
-                        s,
-                        Statement::Assign {
-                            target: AssignTarget::Binding(Binding::Register(_)),
-                            ..
-                        }
-                    )
-            })
+        let Terminator::Throw(thrown) = &b.terminator else {
+            return false;
+        };
+        b.statements.iter().all(|s| {
+            self.trivial(s, status)
+                || matches!(s, Statement::Assign {
+                        target: AssignTarget::Binding(Binding::ClosureVar { .. }),
+                        value,
+                    } if value == thrown)
+                || matches!(
+                    s,
+                    Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(_)),
+                        ..
+                    }
+                )
+        })
     }
 }
 
@@ -1290,7 +1298,20 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         r.note_held(way, &mut front);
         front
     };
+    let stored: BTreeSet<i32> = cfg
+        .blocks()
+        .flat_map(|b| &b.statements)
+        .filter_map(|s| match r.slot_of(s) {
+            Some((sl, Some(Src::Int(k)))) if sl == label => Some(k),
+            _ => None,
+        })
+        .collect();
     for (&k, &e) in &entries {
+        // A label nothing stores: a folded `try`'s catch label.
+        if k != 0 && !stored.contains(&k) {
+            r.inferred.set(true);
+            continue;
+        }
         let mut front = from_dispatch(&r, &way[..ways[&k]]);
         if catch_labels.contains(&k) {
             resumes.insert(k, e);
@@ -1437,8 +1458,10 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         if !suspends.is_empty() || catch_block.is_some() {
             return Err("no label test");
         }
-        resumes.insert(0, default_resume?);
-        fronts.insert(0, default_front);
+        if from.is_none() {
+            resumes.insert(0, default_resume?);
+            fronts.insert(0, default_front);
+        }
     }
     if !resumes.contains_key(&0) {
         return Err("no entry label");
@@ -1497,7 +1520,8 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
             }
         }
     }
-    if resumes.keys().any(|k| !entered.contains(k)) {
+    // From one side, that can be the default arm's too, which no label names then.
+    if from.is_some() || resumes.keys().any(|k| !entered.contains(k)) {
         r.inferred.set(true);
         resumes.retain(|k, _| entered.contains(k));
         catches.retain(|(_, k)| entered.contains(k));
@@ -1582,6 +1606,8 @@ pub fn side_copy(
     structure: &dyn Fn(&CFG) -> (Vec<Statement>, usize),
 ) -> Result<Vec<Statement>, &'static str> {
     const OTHER: &str = "a finally: a `.return` side has no plain reading";
+    let cut = without_leaving_catches(cfg, &read_from(cfg, false, Some(side))?);
+    let cfg = cut.as_ref().unwrap_or(cfg);
     let m = read_from(cfg, false, Some(side))?;
     let mut r = Reader::new(cfg, false);
     r.try_slot = m.try_slot;
@@ -1632,6 +1658,9 @@ pub fn side_copy(
             true,
         );
         let mut tree = scratch.as_slots(tree);
+        if cut.is_some() {
+            tree = drop_cut_catches(tree);
+        }
         drop_end(&mut tree);
         if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
             log::trace!(target: "genlift_finally", "side {side:?}, {lost} lost:\n{}", crate::pipeline::stage_dump::render(&tree));
@@ -1641,6 +1670,95 @@ pub fn side_copy(
         }
     }
     Err(why)
+}
+
+// What a catch `without_leaving_catches` cut throws.
+const CUT: &str = "a catch of the source";
+
+// The machine with every catch that can leave otherwise than by a `throw` cut down to one.
+// A `.return` side that throws inside such a `try` (closing the iterator of a `for...of`)
+// goes to the block the body's own `catch` prints, and from there on the way the body does,
+// so it says nothing about what `.return` runs. None when there is no such catch.
+fn without_leaving_catches(cfg: &CFG, m: &Machine) -> Option<CFG> {
+    let leaves = |from: BlockId| {
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![from];
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let Some(b) = cfg.get(id) else { return true };
+            if matches!(b.terminator, Terminator::Return(_)) {
+                return true;
+            }
+            stack.extend(b.successors());
+        }
+        false
+    };
+    let entries: BTreeSet<BlockId> = m
+        .catches
+        .iter()
+        .filter_map(|(_, label)| m.resumes.get(label).copied())
+        .filter(|&e| leaves(e))
+        .collect();
+    if entries.is_empty() {
+        return None;
+    }
+    let mut out = cfg.clone();
+    for e in entries {
+        let b = out.get_mut(e)?;
+        // It leaves its `try` first: the first store, of the state around it, stays.
+        let mut first = true;
+        b.statements.retain(|s| {
+            let state = matches!(s, Statement::Assign {
+                target: AssignTarget::Binding(Binding::ClosureVar { level, slot, .. }),
+                value: Expression::Value(Value::Constant(Constant::Integer(_))),
+            } if m.try_slot.is_some_and(|t| (t.level, t.slot) == (*level, *slot)));
+            state && std::mem::take(&mut first)
+        });
+        b.terminator = Terminator::Throw(cut_mark());
+    }
+    Some(out)
+}
+
+fn cut_mark() -> Expression {
+    Expression::Value(Value::Constant(Constant::String(CUT.into())))
+}
+
+// `try { X } catch { <cut> }` is X.
+fn drop_cut_catches(list: Vec<Statement>) -> Vec<Statement> {
+    let mark = cut_mark();
+    // Over the error's own copies.
+    let cut = |list: &[Statement]| {
+        list.split_last().is_some_and(|(last, copies)| {
+            matches!(last, Statement::Throw(e) if *e == mark)
+                && copies.iter().all(|s| {
+                    matches!(
+                        s,
+                        Statement::Assign {
+                            target: AssignTarget::Binding(_),
+                            value: Expression::Value(_),
+                        } | Statement::Comment(_)
+                    )
+                })
+        })
+    };
+    let mut out = Vec::new();
+    for mut s in list {
+        crate::ir::map_nested_bodies_mut(&mut s, drop_cut_catches);
+        match s {
+            Statement::TryCatch {
+                try_body,
+                catch_body,
+                finally_body,
+                ..
+            } if finally_body.is_empty() && cut(&catch_body) => {
+                out.extend(try_body);
+            }
+            s => out.push(s),
+        }
+    }
+    out
 }
 
 // Takes the `return;` a list ends in off each way to its end.
@@ -4104,6 +4222,10 @@ pub fn fold_finally(
             folded.push(want);
         }
     }
+    let mut caught_in = BTreeSet::new();
+    catches_in(&out, &mut |c| {
+        caught_in.insert(canon(&essential(c), body));
+    });
     for copy in &copies {
         // A side that only loads registers runs nothing. (One nobody could read is a
         // comment, and matches nothing.)
@@ -4127,7 +4249,9 @@ pub fn fold_finally(
                         folded.contains(&canon(&read, body))
                     }))
         };
-        let matched = !copy.is_empty() && runs_finallys(&copy, &one);
+        // A throw on the way goes to a `catch` of the source.
+        let caught = |run: &[Statement]| caught_in.contains(&canon(&essential(run), body));
+        let matched = !copy.is_empty() && runs_finallys(&copy, &one, &caught);
         if !matched {
             if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
                 log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
@@ -4139,10 +4263,30 @@ pub fn fold_finally(
     Ok(scratch.as_slots(out))
 }
 
+fn catches_in(list: &[Statement], f: &mut dyn FnMut(&[Statement])) {
+    struct Catches<'f>(&'f mut dyn FnMut(&[Statement]));
+    impl<'b> Visitor<'b> for Catches<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::TryCatch { catch_body, .. } = s {
+                (self.0)(catch_body);
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut c = Catches(f);
+    for s in list {
+        c.visit_statement(s);
+    }
+}
+
 // Whether a `.return` side runs finallys and nothing else, each one `one` knows:
 // one after the other, or the inner ones in a `try` whose `finally` is the next
 // (they can throw, and the outer one runs then too).
-fn runs_finallys(copy: &[Statement], one: &dyn Fn(&[Statement]) -> bool) -> bool {
+fn runs_finallys(
+    copy: &[Statement],
+    one: &dyn Fn(&[Statement]) -> bool,
+    caught: &dyn Fn(&[Statement]) -> bool,
+) -> bool {
     let mut ends = vec![false; copy.len() + 1];
     ends[0] = true;
     for j in 1..=copy.len() {
@@ -4151,10 +4295,13 @@ fn runs_finallys(copy: &[Statement], one: &dyn Fn(&[Statement]) -> bool) -> bool
                 && matches!(
                     &copy[j - 1],
                     Statement::TryCatch { try_body, catch_body, finally_body, .. }
-                        if catch_body.is_empty()
-                            && !try_body.is_empty()
-                            && one(finally_body)
-                            && runs_finallys(try_body, one)
+                        if !try_body.is_empty()
+                            && if catch_body.is_empty() {
+                                one(finally_body)
+                            } else {
+                                finally_body.is_empty() && caught(catch_body)
+                            }
+                            && runs_finallys(try_body, one, caught)
                 );
     }
     ends[copy.len()]

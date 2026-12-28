@@ -17,8 +17,15 @@
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value, Visitor};
 use std::collections::{HashMap, HashSet};
 
+use super::paths::Reads;
+
 pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
-    let stmts = recurse(stmts);
+    let reads = Reads::of(&stmts);
+    detect_in(stmts, &reads)
+}
+
+fn detect_in(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
+    let stmts = recurse(stmts, reads);
 
     // Register -> defining expression for this level (used to resolve the legacy
     // `iter = src[Symbol.iterator].call(src)` / `next = iter.next` chains).
@@ -41,7 +48,20 @@ pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
         let begin = iterator_begin(&stmts[i])
             .map(|(r, s)| (r, s, None))
             .or_else(|| legacy_iterator_begin(&stmts[i], &defs).map(|(r, s, n)| (r, s, Some(n))));
-        if let Some((iter_reg, src, next_reg)) = begin {
+        if let Some((iter_reg, src, None)) = &begin {
+            match super::paths::read(&stmts[i..], *iter_reg, src, reads) {
+                Ok((taken, pattern)) => {
+                    result.extend(pattern);
+                    i += taken;
+                    continue;
+                }
+                Err(why) => {
+                    log::trace!(target: "array_pattern", "r{iter_reg}: {why}");
+                }
+            }
+        }
+        // The legacy protocol only: this reader follows no paths, and lost a default.
+        if let Some((iter_reg, src, next_reg @ Some(_))) = begin {
             if let Some(close) = find_close(&stmts, i + 1, iter_reg) {
                 let used_after = registers_used_in(&stmts[close + 1..]);
                 let (elements, stores_after) =
@@ -95,7 +115,7 @@ pub fn detect_iterator_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
     result
 }
 
-fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
+fn recurse(stmts: Vec<Statement>, reads: &Reads) -> Vec<Statement> {
     stmts
         .into_iter()
         .map(|stmt| match stmt {
@@ -105,15 +125,15 @@ fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
                 else_body,
             } => Statement::If {
                 condition,
-                then_body: detect_iterator_destructuring(then_body),
-                else_body: detect_iterator_destructuring(else_body),
+                then_body: detect_in(then_body, reads),
+                else_body: detect_in(else_body, reads),
             },
             Statement::While { condition, body } => Statement::While {
                 condition,
-                body: detect_iterator_destructuring(body),
+                body: detect_in(body, reads),
             },
             Statement::DoWhile { body, condition } => Statement::DoWhile {
-                body: detect_iterator_destructuring(body),
+                body: detect_in(body, reads),
                 condition,
             },
             Statement::For {
@@ -125,7 +145,7 @@ fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
                 init,
                 condition,
                 update,
-                body: detect_iterator_destructuring(body),
+                body: detect_in(body, reads),
             },
             Statement::ForOf {
                 variable,
@@ -134,7 +154,7 @@ fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
             } => Statement::ForOf {
                 variable,
                 iterable,
-                body: detect_iterator_destructuring(body),
+                body: detect_in(body, reads),
             },
             Statement::ForIn {
                 variable,
@@ -143,19 +163,19 @@ fn recurse(stmts: Vec<Statement>) -> Vec<Statement> {
             } => Statement::ForIn {
                 variable,
                 object,
-                body: detect_iterator_destructuring(body),
+                body: detect_in(body, reads),
             },
-            Statement::Block(inner) => Statement::Block(detect_iterator_destructuring(inner)),
+            Statement::Block(inner) => Statement::Block(detect_in(inner, reads)),
             Statement::TryCatch {
                 try_body,
                 catch_param,
                 catch_body,
                 finally_body,
             } => Statement::TryCatch {
-                try_body: detect_iterator_destructuring(try_body),
+                try_body: detect_in(try_body, reads),
                 catch_param,
-                catch_body: detect_iterator_destructuring(catch_body),
-                finally_body: detect_iterator_destructuring(finally_body),
+                catch_body: detect_in(catch_body, reads),
+                finally_body: detect_in(finally_body, reads),
             },
             other => other,
         })
@@ -626,13 +646,23 @@ mod tests {
             }),
             arguments: vec![],
         };
+        let undefined = || Expression::Value(Value::Constant(crate::ir::Constant::Undefined));
+        let done = || {
+            set(
+                12,
+                Expression::Binary {
+                    op: crate::ir::BinaryOp::StrictEq,
+                    left: Box::new(reg(7)),
+                    right: Box::new(undefined()),
+                },
+            )
+        };
         let mut v = vec![
             set(7, begin),
             set(9, method(7, "next")),
-            set(
-                13,
-                Expression::Value(Value::Constant(crate::ir::Constant::Undefined)),
-            ),
+            done(),
+            set(13, undefined()),
+            set(14, undefined()),
             guarded(vec![set(13, reg(9))]),
         ];
         if first_to_slot {
@@ -642,7 +672,11 @@ mod tests {
             });
         }
         v.extend([
-            guarded(vec![set(15, method(7, "next")), set(14, reg(15))]),
+            guarded(vec![
+                set(15, method(7, "next")),
+                done(),
+                guarded(vec![set(14, reg(15))]),
+            ]),
             Statement::Assign {
                 target: slot(1),
                 value: reg(14),
@@ -692,7 +726,7 @@ mod tests {
     #[test]
     fn an_element_in_two_registers_reaches_both() {
         let mut stmts = lowered(false);
-        stmts.insert(4, set(16, reg(13)));
+        stmts.insert(6, set(16, reg(13)));
         stmts.push(Statement::Expr(Expression::call(reg(20), vec![reg(16)])));
         let out = detect_iterator_destructuring(stmts);
         assert!(
@@ -709,7 +743,7 @@ mod tests {
     fn an_element_default_keeps_the_protocol() {
         let mut stmts = lowered(false);
         stmts.insert(
-            5,
+            7,
             guarded(vec![set(
                 14,
                 Expression::Value(Value::Constant(crate::ir::Constant::String("y2".into()))),
@@ -728,7 +762,7 @@ mod tests {
             value: Box::new(reg(3)),
             delegate: false,
         };
-        stmts.insert(4, guarded(vec![set(17, suspends)]));
+        stmts.insert(6, guarded(vec![set(17, suspends)]));
         let out = detect_iterator_destructuring(stmts.clone());
         assert_eq!(out.len(), stmts.len());
     }
@@ -737,7 +771,7 @@ mod tests {
     #[test]
     fn code_of_its_own_in_the_range_keeps_the_protocol() {
         let mut stmts = lowered(false);
-        stmts.insert(4, Statement::Expr(Expression::call(reg(21), vec![])));
+        stmts.insert(6, Statement::Expr(Expression::call(reg(21), vec![])));
         let out = detect_iterator_destructuring(stmts.clone());
         assert_eq!(out.len(), stmts.len());
     }

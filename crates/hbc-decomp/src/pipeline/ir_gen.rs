@@ -112,7 +112,7 @@ pub fn generate_ir(
         crate::ir::identity_guard::stage("G2 rewrite");
         // L4: a machine's `yield*` loops, each one `yield*` statement first.
         let delegating = crate::ir::yield_star::lift_machine(&cfg, function_id);
-        let cfg = delegating.as_ref().unwrap_or(&cfg);
+        let cfg = delegating.as_ref().map_or(&cfg, |d| &d.cfg);
         let ended = machine_cfg::cut_dead_ends(cfg);
         let cfg = ended.as_ref().unwrap_or(cfg);
         let reading = machine_cfg::read(cfg, false);
@@ -151,21 +151,33 @@ pub fn generate_ir(
         };
         // The lifted CFG, the `finally` copies, and how many ways through it the
         // structurer prints as nothing.
-        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape| {
+        let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape, awaited: bool| {
             let mut lifted = cfg.clone();
             let mut copies = machine.finally_copies.clone();
             let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
             copies.extend(rewritten.copies);
+            let structure = |side: &CFG| {
+                let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
+                    StructureAnalysis::analyze(side).root
+                });
+                lost += unprinted(side, &tree);
+                let tree = crate::analysis::structure::probe(|| tree.to_statements(side));
+                (tree, lost)
+            };
             for &side in &machine.sides {
-                let structure = |side: &CFG| {
-                    let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
-                        StructureAnalysis::analyze(side).root
-                    });
-                    lost += unprinted(side, &tree);
-                    let tree = crate::analysis::structure::probe(|| tree.to_statements(side));
-                    (tree, lost)
-                };
                 copies.push(machine_cfg::side_copy(cfg, side, &print, &structure)?);
+            }
+            // A `.return()` during a `yield*` runs a copy too. Not an async
+            // function's: nothing calls it there.
+            if let Some(d) = delegating.as_ref().filter(|_| !awaited) {
+                for (way, start) in d.sides.as_ref().map_err(|why| *why)? {
+                    let ended = machine_cfg::cut_dead_ends(way);
+                    let way = ended.as_ref().unwrap_or(way);
+                    let copy = machine_cfg::side_copy(way, (None, *start), &print, &structure)?;
+                    if !copy.is_empty() {
+                        copies.push(copy);
+                    }
+                }
             }
             let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
                 StructureAnalysis::analyze(&lifted).root
@@ -202,7 +214,7 @@ pub fn generate_ir(
                     continue;
                 };
                 let tried = reading.as_ref().map_err(|why| *why).and_then(|m| {
-                    let (cfg, copies, lost, inferred) = lift(m, shape)?;
+                    let (cfg, copies, lost, inferred) = lift(m, shape, awaited)?;
                     if lost > 0 {
                         if !(awaited || shape.in_catch || shape.joined || inferred) {
                             lossy = Some((lost, (cfg, copies, awaited)));

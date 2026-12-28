@@ -570,14 +570,8 @@ fn strip_this_in_stmt(stmt: &mut Statement) {
 }
 
 fn strip_this_in_target(target: &mut AssignTarget) {
-    match target {
-        AssignTarget::Member { object, .. } => strip_this_in_expr(object),
-        AssignTarget::Index { object, key } => {
-            strip_this_in_expr(object);
-            strip_this_in_expr(key);
-        }
-        _ => {}
-    }
+    // A pattern's defaults too: `[a = f()] = b` printed `f(undefined)`.
+    crate::ir::for_each_target_expression_mut(target, &mut strip_this_in_expr);
 }
 
 // A computed key holds calls like any other expression: `items[Math.floor(x)]`
