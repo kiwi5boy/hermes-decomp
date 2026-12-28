@@ -694,6 +694,19 @@ impl PipelineContext {
             &imports,
         );
         tt.end();
+        let tt = crate::pipeline::timing::start("W17/ locals hiding a variable");
+        let renamed = self.name_hiding_locals(&mut prepared, &current, &referenced_by);
+        if !renamed.is_empty() {
+            let empty = Arc::new(BTreeMap::new());
+            current.extend(self.render_prepared_bodies(
+                file,
+                &prepared,
+                &empty,
+                Some(&renamed),
+                &imports,
+            ));
+        }
+        tt.end();
         let mut t_render = std::time::Duration::ZERO;
         let mut t_merge = std::time::Duration::ZERO;
         let mut t_count = std::time::Duration::ZERO;
@@ -2327,7 +2340,7 @@ fn count_body_holes(bodies: &BTreeMap<u32, String>) -> usize {
         .sum()
 }
 
-fn collect_function_refs(stmts: &[crate::ir::Statement], out: &mut Vec<u32>) {
+pub(super) fn collect_function_refs(stmts: &[crate::ir::Statement], out: &mut Vec<u32>) {
     use crate::ir::{Expression, Visitor};
     struct C<'a>(&'a mut Vec<u32>);
     impl<'a, 'b> Visitor<'b> for C<'a> {

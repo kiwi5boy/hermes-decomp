@@ -340,6 +340,7 @@ impl PipelineContext {
             origin: &self.variant_origin,
             stores,
             module_slots,
+            rendered: true,
         })
     }
 

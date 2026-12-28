@@ -101,6 +101,7 @@ fn findings(c: Case) -> Findings {
         origin: &origin,
         stores: Stores::from_record(all, &origin, c.record),
         module_slots: HashMap::new(),
+        rendered: true,
     };
     let params = own(c.params);
     let root = Root {
@@ -376,6 +377,7 @@ fn a_reference_without_identity_is_counted() {
         origin: &origin,
         stores: Stores::default(),
         module_slots: HashMap::new(),
+        rendered: true,
     };
     let found = check_root(
         &program,
