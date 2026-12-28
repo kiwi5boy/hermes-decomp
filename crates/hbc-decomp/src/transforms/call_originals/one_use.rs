@@ -397,6 +397,68 @@ fn any_fill(list: &[Statement], owners: &BTreeSet<u32>) -> bool {
     })
 }
 
+// `slot = bind(x); if (typeof f !== "function") throw …;` is `v = bind(x); if (…)
+// throw …; slot = v;`: the value is computed before the check on the function
+// called, as a call's argument is, and the scope is not built yet (zustand's
+// `toThenable(storage.getItem.bind(storage))(name)`).
+pub(super) fn fills_after_guards(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    sites: &[(u32, u32)],
+    before: &mut BTreeMap<u32, Vec<Statement>>,
+) {
+    fn go(mut list: Vec<Statement>, owners: &BTreeSet<u32>, hit: &mut bool) -> Vec<Statement> {
+        for s in &mut list {
+            map_nested_bodies_mut(s, |l| go(l, owners, hit));
+        }
+        let mut i = 0;
+        while i + 1 < list.len() {
+            let fill = match &list[i] {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } => v
+                    .slot
+                    .filter(|s| owners.contains(&s.owner))
+                    .map(|_| v.clone()),
+                _ => None,
+            };
+            let moves = |v: &Var| {
+                has_effect(&list[i])
+                    && super::is_inlined_call_guard(&list[i + 1])
+                    && !reads_of(&list[i + 1]).contains(&key(v))
+            };
+            if let Some(slot) = fill.filter(moves) {
+                let value = Var::new(&slot.name);
+                let stored = Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(slot)),
+                    value: Expression::Value(Value::Binding(Binding::Variable(value.clone()))),
+                };
+                if let Statement::Assign { target, .. } = &mut list[i] {
+                    *target = AssignTarget::Binding(Binding::Variable(value));
+                }
+                list.insert(i + 2, stored);
+                *hit = true;
+                i += 2;
+            }
+            i += 1;
+        }
+        list
+    }
+    let owners: BTreeSet<u32> = sites.iter().map(|&(_, o)| o).collect();
+    let creators: BTreeSet<u32> = sites.iter().map(|&(g, _)| g).collect();
+    for g in creators {
+        let Some(body) = all_ir.get_mut(&g) else {
+            continue;
+        };
+        let mut hit = false;
+        let moved = go(body.clone(), &owners, &mut hit);
+        if hit {
+            let whole = std::mem::replace(body, moved);
+            before.entry(g).or_insert(whole);
+        }
+    }
+}
+
 pub(super) fn fills_from_locals(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     sites: &[(u32, u32)],

@@ -46,13 +46,13 @@ call that always throws. 20 print wrong code:
 | Cause | Rows | Where |
 |---|---|---|
 | Fixed (`pipeline/context/hidden_names.rs`): two variables under one name | 7 | CoachRX 233 1894 (redux-thunk's extra argument), 1977 `closure_3` (abort reason), 3679 `items`; Expensify 2471 `emit` (2), 6774 `item10616`; Discord 5940 |
-| Two slots under one `let` at a module's top level | 1 | Discord 4502 `_createSuperInternal` |
-| A function printed outside the scope it reads | 1 | Discord 4990 (zustand `persist`) |
+| Fixed: two slots under one `let` at a module's top level | 1 | Discord 4502 `_createSuperInternal` |
+| Fixed: every copy of a function that makes itself called the first one's callback | 1 | Discord 4990 (zustand `persist`) |
 | Fixed: a slot nothing places (`closure_unknown_N`) | 5 | Expensify 6959 (2), 7875; Discord 1947 (2) |
 | Fixed: a `catch` reads a register its `try` or the code before it set | 3 | Metro's `guardedLoadModule` (CoachRX 233, Expensify), jQuery's `matchesSelector` (Expensify 2143) |
 | Fixed: a closure counted in an arm that is not printed | 1 | Discord 10939, joi's class read as `closure_1_0` |
 | Fixed: a copied block without its `try` | 1 | Discord 117, React's `captureCommitPhaseError` |
-| A generator left raw | 1 | Expensify 10988 `_loop2` |
+| Fixed: a generator that never yields, left raw | 1 | Expensify 10988 `_loop2` |
 
 - **A4b — slots named by the allocator.** Locals keep their names. Unparsable modules and undeclared
   names must not rise on any bundle.

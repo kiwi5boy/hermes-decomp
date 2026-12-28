@@ -12,9 +12,6 @@ No machine is left raw by the ratchet's count on any of the five apps.
 
 ## Wrong output
 
-- **A generator that never yields** prints as `HermesBuiltin.createGenerator(function _loop2 …)`, which
-  exists nowhere, so calling it throws. One place in the four apps other than Discord: Expensify's
-  `_loop2`, at `fb40c22`.
 - **`--show-offsets` on a v96 generator** prints reads of undeclared temporaries. The generator pass
   (`generator_cfg.rs`) wants the yield marker last in its block, and the offset comment comes after it.
   Only with that flag.

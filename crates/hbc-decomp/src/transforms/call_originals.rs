@@ -2303,6 +2303,7 @@ pub fn call_surviving_originals(
         let helper = next;
         let mut folded = one_use::fold(all_ir, &factories, fns, sites);
         one_use::fills_from_locals(all_ir, sites, &mut folded);
+        one_use::fills_after_guards(all_ir, sites, &mut folded);
         let mut joined = joined::split(all_ir, ctx, fns, sites, &scopes, &mut folded);
         let orig = match made::from_copies(
             all_ir,
@@ -2576,6 +2577,50 @@ fn other_above(ctx: &ClosureContext, fns: &BTreeSet<u32>, a: u32, b: u32) -> boo
     })
 }
 
+// Whether `g` makes a shared closure on a block inside `owner`, one of its own
+// scopes, that reads `owner` above it. hermesc inlined the function the copy
+// returned too (redux-thunk's `createThunk()(api)`): what that one makes reads
+// the copy's variables, and a call would take them away.
+fn made_below(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    g: u32,
+    owner: u32,
+) -> bool {
+    struct Made<'c>(&'c ClosureContext, u32, BTreeSet<(u32, u32)>);
+    impl<'a> Visitor<'a> for Made<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Function { id, env, .. } = e {
+                let on = super::creation_factory::site_scope(self.0, id.0, self.1, *env);
+                self.2.extend(on.map(|on| (id.0, on)));
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut made = Made(ctx, g, BTreeSet::new());
+    for s in &all_ir[&g] {
+        made.visit_statement(s);
+    }
+    let gone = ctx.scope_ref(owner);
+    made.2
+        .into_iter()
+        .filter(|(_, on)| *on != owner)
+        .any(|(f, on)| {
+            let on = ctx.scope_ref(on);
+            // The scopes above, where the creators' differ.
+            if let Some(ups) = ctx.shared_uppers.get(&f).and_then(|u| u.get(&on)) {
+                return ups.values().any(|r| *r == gone);
+            }
+            let up = |(g, site): (u32, Option<u32>)| ctx.block_parents.get(&(g, site?)).copied();
+            let mut above = std::iter::successors(up(on), |r| up(*r));
+            above.any(|r| r == gone)
+                && family_of(all_ir, &BTreeSet::from([f])).iter().any(|h| {
+                    let body = all_ir.get(h).into_iter().flatten();
+                    body.into_iter().any(|s| reads_scope_stmt(s, owner))
+                })
+        })
+}
+
 // Replaces each copy that is `orig`'s body with a call to it.
 #[allow(clippy::too_many_arguments)]
 fn call_copies(
@@ -2654,6 +2699,13 @@ fn call_copies(
                     all_ir.insert(g, saved);
                     *out.left
                         .entry("the creator uses the copy's scope elsewhere")
+                        .or_default() += 1;
+                    continue;
+                }
+                if made_below(all_ir, ctx, g, owner) {
+                    all_ir.insert(g, saved);
+                    *out.left
+                        .entry("a closure made on a block inside the copy's scope reads it")
                         .or_default() += 1;
                     continue;
                 }

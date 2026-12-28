@@ -61,7 +61,11 @@ pub fn lift_generator_v98(body: &[Statement]) -> Result<Vec<Statement>, String> 
 pub fn is_generator_state_machine_v98(body: &[Statement]) -> bool {
     // A body with suspends already (lifted off the CFG, G2) is no machine, even
     // with a test like `1 === x` at its top.
-    find_label_dispatch(body).is_some() && !body.iter().any(has_suspend_deep)
+    // Nor is one that never suspends, whose own `if (x === 2)` reads as the
+    // dispatch: a machine checks how it was resumed and returns `{ value, done }`.
+    find_label_dispatch(body).is_some()
+        && !body.iter().any(has_suspend_deep)
+        && body.iter().any(keeps_machine)
 }
 
 // Drop the suspend hermesc adds after a parameter prologue, for a generator its
