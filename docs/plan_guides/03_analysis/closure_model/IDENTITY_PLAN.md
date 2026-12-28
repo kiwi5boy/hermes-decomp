@@ -37,7 +37,20 @@ allocator assigns final names per scope after the shared-body copies exist: a na
 nested scope is reserved there, and two identities never get one name. The shadow allocator (A4a,
 `closure/bindings/shadow.rs`) runs today and only logs. On 2026-12-27 it said, of 761 bad rows then:
 236 need a name, 250 a declaration, 154 are undeclared slots or registers, 121 have no known
-variable. Most have been fixed since by A4d and small fixes, so **measure again before starting**.
+variable. Most have been fixed since by A4d and small fixes.
+
+**Measured again 2026-12-28: 46 rows, each read in the output.** 26 are harmless: two variables of one
+value (imports copied twice, SheetJS's `last3`), the wrapper named `global`, `throw __exception` after a
+call that always throws. 20 print wrong code:
+
+| Cause | Rows | Where |
+|---|---|---|
+| Two variables under one name, and the wrong one is read or written: A4b's work | 9 | CoachRX 233 1894 (redux-thunk's extra argument), 1977 `closure_3` (abort reason), 3679 `items`; Expensify 2471 `emit` (2), 6774 `item10616`; Discord 4502, 4990 (zustand `persist`), 5940 |
+| A slot nothing places (`closure_unknown_N`) | 5 | Expensify 6959 (2), 7875; Discord 1947 (2) |
+| A `catch` reads a register its `try` or the code before it set | 3 | Metro's `guardedLoadModule` (CoachRX 233, Expensify), jQuery's `matchesSelector` (Expensify 2143) |
+| A store that is gone | 1 | Discord 10939, a class never given to `closure_1_0` |
+| A lost `catch` variable | 1 | Discord 117, React's `captureCommitPhaseError` |
+| A generator left raw | 1 | Expensify 10988 `_loop2` |
 
 - **A4b — slots named by the allocator.** Locals keep their names. Unparsable modules and undeclared
   names must not rise on any bundle.

@@ -18,7 +18,8 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. **A4b, A4c and A4e** after it, on a new measurement.
+2. **The 20 bad-variable rows that print wrong code** (of 46, read 2026-12-28; table in IDENTITY_PLAN.md A4): 11 by
+   small fixes, 9 by A4b, slots named by the allocator. A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.
