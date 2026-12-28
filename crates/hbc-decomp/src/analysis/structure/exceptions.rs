@@ -21,6 +21,18 @@ pub(super) fn recover_catch_body(
     (catch_param, body)
 }
 
+// A copy of the catch block's tree as a `catch` body, with its parameter.
+pub(super) fn as_catch(
+    cfg: &crate::ir::CFG,
+    block_id: BlockId,
+    body: Structure,
+) -> (Option<String>, Structure) {
+    let param = cfg
+        .get(block_id)
+        .and_then(|b| extract_catch_param(&b.statements));
+    (param, strip_exception_assign(body))
+}
+
 // Extract catch parameter from the first statement of a catch block.
 // The Catch opcode generates: `reg = __exception` (later named as a Variable).
 fn extract_catch_param(stmts: &[Statement]) -> Option<String> {
