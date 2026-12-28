@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/small-gaps` | Exports left `undefined`, reads in a test with equal outcomes, `require` paths in the check |
+| none | |
 
 ## Order of work
 
@@ -24,7 +24,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/unused-reads` (`d66a45a`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/small-gaps` (`f593758`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
