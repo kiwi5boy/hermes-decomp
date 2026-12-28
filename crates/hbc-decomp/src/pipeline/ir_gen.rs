@@ -1260,11 +1260,35 @@ fn plan_env_levels(
                     (f, Some(site)) => ctx.block_parents.get(&(f, site)).copied(),
                 };
                 let climb = |from: ScopeRef, n: u32| (0..n).try_fold(from, |r, _| up(r));
+                // As `uppers_of` below: every creation scope has a scope that
+                // far up, none past another shared function, none of them a
+                // creation scope itself.
+                let own_uppers =
+                    |creators: &BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>, above: u32| {
+                        let made: std::collections::BTreeSet<_> =
+                            creators.values().flatten().collect();
+                        made.iter().all(|&&s| {
+                            let mut at = s;
+                            for hop in 1..=above {
+                                if hop < above
+                                    && at.1.is_none()
+                                    && (ctx.shared_creations.contains_key(&at.0)
+                                        || follows.contains_key(&at.0))
+                                {
+                                    return false;
+                                }
+                                let Some(next) = up(at) else { return false };
+                                at = next;
+                            }
+                            !made.contains(&at)
+                        })
+                    };
                 let mut cur: Option<ScopeRef> = Some((g, None));
                 for hop in 0..level {
-                    // Past a shared function, only where its creators agree:
-                    // a copy renames the scope it was created on, no scope
-                    // above it.
+                    // Past a shared function, where its creators agree, or
+                    // each reaches a scope of its own there, which its copy
+                    // renames (`shared_uppers`): TypeScript's `step`, made
+                    // by the `verb` closures of two inlined `__generator`s.
                     if let Some((f, None)) = cur {
                         let above = level - hop - 1;
                         if let Some(creators) = ctx.shared_creations.get(&f).filter(|_| above > 0) {
@@ -1273,7 +1297,7 @@ fn plan_env_levels(
                                 .flatten()
                                 .filter_map(|&s| climb(s, above))
                                 .collect();
-                            if reached.len() != 1 {
+                            if reached.len() != 1 && !own_uppers(creators, above) {
                                 cur = None;
                             }
                         }

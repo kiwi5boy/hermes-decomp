@@ -630,7 +630,19 @@ impl PipelineContext {
                         }
                         // A scope further out, which this creator need not
                         // name: the name its own function gives the slot.
+                        // One the creator builds itself: the body's name, for a
+                        // slot that has none of its own.
+                        None if *tier > 0
+                            && ctx.scope_function(owner) == g
+                            && decided(owner, *slot).is_none()
+                            && !others.contains(old)
+                            && !creator_params.contains(old) =>
+                        {
+                            invented = true;
+                            old.clone()
+                        }
                         None if *tier > 0 => {
+                            invented = ctx.scope_function(owner) == g;
                             let n = ctx
                                 .function_closures
                                 .get(&owner)
@@ -678,7 +690,7 @@ impl PipelineContext {
                             old.clone()
                         }
                     };
-                    if *tier == 0 && invented {
+                    if invented && (*tier == 0 || ctx.scope_function(owner) == g) {
                         let slot = SlotRef { owner, slot: *slot };
                         let given = given.entry(g).or_default();
                         let usable =
