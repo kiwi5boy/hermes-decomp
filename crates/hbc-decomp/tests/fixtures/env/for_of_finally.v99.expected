@@ -1,0 +1,702 @@
+-- around 0 return
+{"value":7,"done":true}
+{"done":true}
+-- around 0 throw
+threw boom
+-- around 1 return
+{"value":"a1","done":false}
+close a
+fin around
+{"value":7,"done":true}
+{"done":true}
+-- around 1 throw
+{"value":"a1","done":false}
+close a
+fin around
+threw boom
+-- around 2 return
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+close a
+fin around
+{"value":7,"done":true}
+{"done":true}
+-- around 2 throw
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+close a
+fin around
+threw boom
+-- around 3 return
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- around 3 throw
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+threw boom
+-- around 4 return
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- around 4 throw
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+{"done":true}
+threw boom
+-- around 5 return
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- around 5 throw
+{"value":"a1","done":false}
+{"value":"a2","done":false}
+fin around
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- inside 0 return
+{"value":7,"done":true}
+{"done":true}
+-- inside 0 throw
+threw boom
+-- inside 1 return
+{"value":"b1","done":false}
+fin inside b1
+close b
+{"value":7,"done":true}
+{"done":true}
+-- inside 1 throw
+{"value":"b1","done":false}
+fin inside b1
+close b
+threw boom
+-- inside 2 return
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+close b
+{"value":7,"done":true}
+{"done":true}
+-- inside 2 throw
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+close b
+threw boom
+-- inside 3 return
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- inside 3 throw
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+threw boom
+-- inside 4 return
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- inside 4 throw
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+{"done":true}
+threw boom
+-- inside 5 return
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- inside 5 throw
+{"value":"b1","done":false}
+fin inside b1
+{"value":"b2","done":false}
+fin inside b2
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- both 0 return
+{"value":7,"done":true}
+{"done":true}
+-- both 0 throw
+threw boom
+-- both 1 return
+{"value":"c1","done":false}
+inner
+close c
+outer
+{"value":7,"done":true}
+{"done":true}
+-- both 1 throw
+{"value":"c1","done":false}
+inner
+close c
+outer
+threw boom
+-- both 2 return
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+close c
+outer
+{"value":7,"done":true}
+{"done":true}
+-- both 2 throw
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+close c
+outer
+threw boom
+-- both 3 return
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- both 3 throw
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+threw boom
+-- both 4 return
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- both 4 throw
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+{"done":true}
+threw boom
+-- both 5 return
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- both 5 throw
+{"value":"c1","done":false}
+inner
+{"value":"c2","done":false}
+inner
+outer
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- twoLoops 0 return
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 0 throw
+threw boom
+-- twoLoops 1 return
+{"value":"d1e1","done":false}
+close e
+close d
+fin two
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 1 throw
+{"value":"d1e1","done":false}
+close e
+close d
+fin two
+threw boom
+-- twoLoops 2 return
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+close e
+close d
+fin two
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 2 throw
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+close e
+close d
+fin two
+threw boom
+-- twoLoops 3 return
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+close e
+close d
+fin two
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 3 throw
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+close e
+close d
+fin two
+threw boom
+-- twoLoops 4 return
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+{"value":"d2e2","done":false}
+close e
+close d
+fin two
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 4 throw
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+{"value":"d2e2","done":false}
+close e
+close d
+fin two
+threw boom
+-- twoLoops 5 return
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+{"value":"d2e2","done":false}
+fin two
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- twoLoops 5 throw
+{"value":"d1e1","done":false}
+{"value":"d1e2","done":false}
+{"value":"d2e1","done":false}
+{"value":"d2e2","done":false}
+fin two
+{"done":true}
+threw boom
+-- apart 0 return
+{"value":7,"done":true}
+{"done":true}
+-- apart 0 throw
+threw boom
+-- apart 1 return
+{"value":"f1","done":false}
+close f
+{"value":7,"done":true}
+{"done":true}
+-- apart 1 throw
+{"value":"f1","done":false}
+close f
+threw boom
+-- apart 2 return
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"value":7,"done":true}
+{"done":true}
+-- apart 2 throw
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+threw boom
+-- apart 3 return
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- apart 3 throw
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+threw boom
+-- apart 4 return
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- apart 4 throw
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+{"done":true}
+threw boom
+-- apart 5 return
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- apart 5 throw
+{"value":"f1","done":false}
+{"value":"mid","done":false}
+fin apart
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- branchy 0 return
+{"value":7,"done":true}
+{"done":true}
+-- branchy 0 throw
+threw boom
+-- branchy 1 return
+{"value":"g2","done":false}
+close g
+fin branchy
+{"value":7,"done":true}
+{"done":true}
+-- branchy 1 throw
+{"value":"g2","done":false}
+close g
+fin branchy
+threw boom
+-- branchy 2 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+close g
+fin branchy
+{"value":7,"done":true}
+{"done":true}
+-- branchy 2 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+close g
+fin branchy
+threw boom
+-- branchy 3 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- branchy 3 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+threw boom
+-- branchy 4 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- branchy 4 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+{"done":true}
+threw boom
+-- branchy 5 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- branchy 5 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+fin branchy
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- quiet 0 return
+{"value":7,"done":true}
+{"done":true}
+-- quiet 0 throw
+threw boom
+-- quiet 1 return
+{"value":"g2","done":false}
+close g
+{"value":7,"done":true}
+{"done":true}
+-- quiet 1 throw
+{"value":"g2","done":false}
+close g
+threw boom
+-- quiet 2 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+close g
+{"value":7,"done":true}
+{"done":true}
+-- quiet 2 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+close g
+threw boom
+-- quiet 3 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- quiet 3 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+threw boom
+-- quiet 4 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- quiet 4 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+{"done":true}
+threw boom
+-- quiet 5 return
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- quiet 5 throw
+{"value":"g2","done":false}
+{"value":"g3","done":false}
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- early 0 return
+{"value":7,"done":true}
+{"done":true}
+-- early 0 throw
+threw boom
+-- early 1 return
+{"value":"h1","done":false}
+close h
+fin early
+{"value":7,"done":true}
+{"done":true}
+-- early 1 throw
+{"value":"h1","done":false}
+close h
+fin early
+threw boom
+-- early 2 return
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"value":7,"done":true}
+{"done":true}
+-- early 2 throw
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+threw boom
+-- early 3 return
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- early 3 throw
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+threw boom
+-- early 4 return
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- early 4 throw
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- early 5 return
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- early 5 throw
+{"value":"h1","done":false}
+close h
+fin early
+{"value":"early","done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- closing 0 return
+{"value":7,"done":true}
+{"done":true}
+-- closing 0 throw
+threw boom
+-- closing 1 return
+{"value":"k1","done":false}
+close k
+fin closing
+{"value":7,"done":true}
+{"done":true}
+-- closing 1 throw
+{"value":"k1","done":false}
+close k
+fin closing
+threw boom
+-- closing 2 return
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- closing 2 throw
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+threw boom
+-- closing 3 return
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- closing 3 throw
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+threw boom
+-- closing 4 return
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- closing 4 throw
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom
+-- closing 5 return
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+{"value":7,"done":true}
+{"done":true}
+-- closing 5 throw
+{"value":"k1","done":false}
+close k
+fin closing
+{"done":true}
+{"done":true}
+{"done":true}
+{"done":true}
+threw boom

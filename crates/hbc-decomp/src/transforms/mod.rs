@@ -93,7 +93,7 @@ pub use patterns::{
     convert_while_true_loops, detect_for_in_loops, detect_for_of_loops, detect_legacy_for_of,
     detect_patterns, detect_short_circuit_logic, expand_iterator_steps, fold_guarded_loops,
     reconstruct_jsx, reconstruct_jsx_timed, restore_hoisted_iterator_steps, unpark_for_in_state,
-    UNRECOVERED_FOR_IN,
+    unpark_for_of_state, UNRECOVERED_FOR_IN,
 };
 pub use propagate::{
     drop_set_globals, propagate, propagate_copies, resolve_global_reads, PropagationConfig,

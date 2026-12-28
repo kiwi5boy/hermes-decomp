@@ -1,4 +1,4 @@
-use super::{is_iterator_call, unwrap_iterator_body};
+use super::is_iterator_call;
 use crate::analysis::rename_registers;
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value};
 use std::collections::BTreeMap;
@@ -162,7 +162,7 @@ fn try_match_for_of(stmts: &[Statement]) -> Option<(usize, Vec<Statement>)> {
             // parameter is copied the same way (`for (v of o)` over the argument `o`).
             Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(_)),
-                value: Expression::Value(Value::Binding(Binding::Register(_)) | Value::Parameter(_)),
+                value: Expression::Value(Value::Binding(_) | Value::Parameter(_)),
             } => {
                 kept.push(stmt.clone());
                 idx += 1;
@@ -188,7 +188,7 @@ fn try_match_for_of(stmts: &[Statement]) -> Option<(usize, Vec<Statement>)> {
     };
 
     // Strip the iterator try/return plumbing and the trailing `// continue`.
-    let mut loop_body = unwrap_iterator_body(body, iter_reg);
+    let mut loop_body = unwrap_iterator_body(body, &iter_aliases);
     // A `break` or `return` out of the loop closes the iterator first. The for-of does
     // that itself, and its iterator has no name in the output: left in, each early
     // exit called `.return()` on an undeclared `iter`.
@@ -205,6 +205,31 @@ fn try_match_for_of(stmts: &[Statement]) -> Option<(usize, Vec<Statement>)> {
         body: detect_for_of_loops(loop_body),
     });
     Some((idx + 1, kept))
+}
+
+// The body without the `try` whose `catch` closes this loop's iterator. A `try` of the
+// source's can be all there is in the loop as well, and stays.
+fn unwrap_iterator_body(body: &[Statement], iter_aliases: &[u32]) -> Vec<Statement> {
+    let inner = match body {
+        [Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        }] if finally_body.is_empty()
+            && catch_body
+                .iter()
+                .any(|s| is_iterator_close(s, iter_aliases)) =>
+        {
+            try_body
+        }
+        _ => body,
+    };
+    inner
+        .iter()
+        .filter(|s| !matches!(s, Statement::Comment(c) if c == "continue"))
+        .cloned()
+        .collect()
 }
 
 // Removes every `<alias>.return()` (IteratorClose) of this loop's iterator, at any depth.

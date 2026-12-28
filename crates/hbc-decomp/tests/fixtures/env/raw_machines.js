@@ -1,8 +1,8 @@
 // versions: 98 99
-// Machines the lift leaves raw today: a yield, and an await, inside a for...of
-// inside try/finally. Their wrappers keep the status, label and parked scope;
-// later states create closures over the parked variables, one of which takes
-// a parameter of the same name as a parked variable.
+// The last machines the lift left raw, until 2026-12-27: a yield, and an await,
+// inside a for...of inside try/finally. Later states create closures over the
+// parked variables, one of which takes a parameter of the same name as a parked
+// variable.
 var out = [];
 function* walk(items, tag) {
   try {

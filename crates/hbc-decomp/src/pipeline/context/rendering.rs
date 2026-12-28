@@ -1235,7 +1235,7 @@ impl PipelineContext {
             );
         }
         let fresh_slots = self.fresh_slot_names(func_id, stmts);
-        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots));
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots, scopes));
         // The same for a block environment it builds, on its own scope or on one
         // above it (it has none, or a generator body's wrapper holds it): no
         // other function's scope binds those slots.
@@ -1514,6 +1514,7 @@ impl PipelineContext {
         func_id: u32,
         stmts: &mut [Statement],
         fresh: &HashSet<String>,
+        scopes: Option<&ScopeIndex>,
     ) -> HashSet<String> {
         let mut names = transforms::loop_variables(stmts);
         names.retain(|n| !fresh.contains(n));
@@ -1533,9 +1534,33 @@ impl PipelineContext {
             .range(from..=to)
             .flat_map(|(slot, n)| n.all.iter().map(|n| (n.as_str(), *slot)))
             .collect();
-        names.retain(|n| slots.contains_key(n.as_str()));
-        let read_by = self.own_slots_read_below(func_id, stmts, &names, &HashMap::new());
-        transforms::store_shared_loop_variables(stmts, &names, &read_by, |n| slots[n])
+        // A generator's variables are slots of a block environment, or (v96) of the
+        // body merged into this function: a closure's read of one names that scope.
+        let within = match (self.closure_ctx.as_ref(), scopes) {
+            (Some(_), Some(ix)) => ix.own_scopes(func_id),
+            (Some(ctx), None) => crate::analysis::closure::stamps::own_scopes(ctx, func_id),
+            (None, _) => HashSet::new(),
+        };
+        // By the slot its stamped mentions agree on: the store of a merged body may
+        // carry none.
+        let mut one: HashMap<&str, Option<crate::ir::SlotRef>> = HashMap::new();
+        for (n, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
+            if let Some(slot) = slot.filter(|_| names.contains(n)) {
+                one.entry(n)
+                    .and_modify(|have| *have = have.filter(|h| *h == slot))
+                    .or_insert(Some(slot));
+            }
+        }
+        let of_blocks: HashMap<String, crate::ir::SlotRef> = one
+            .into_iter()
+            .filter_map(|(n, slot)| Some((n.to_string(), slot?)))
+            .filter(|(_, slot)| slot.owner != func_id && within.contains(&slot.owner))
+            .collect();
+        names.retain(|n| slots.contains_key(n.as_str()) || of_blocks.contains_key(n));
+        let read_by = self.own_slots_read_below(func_id, stmts, &names, &of_blocks);
+        transforms::store_shared_loop_variables(stmts, &names, &read_by, |n| {
+            of_blocks.get(n).copied().unwrap_or_else(|| slots[n])
+        })
     }
 
     // Declare a module factory's variables: codegen binds what the module writes
@@ -1562,7 +1587,7 @@ impl PipelineContext {
         let inside = transforms::assigned_only_in_blocks(stmts);
         own_used.retain(|n| inside.contains(n) && !crate::ir::expr::display::is_builtin_global(n));
         let fresh_slots = self.fresh_slot_names(func_id, stmts);
-        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots));
+        own_used.extend(self.store_shared_loop_variables(func_id, stmts, &fresh_slots, None));
         let read_by = self.own_slots_read_below(func_id, stmts, &own_used, &HashMap::new());
         let none = HashSet::new();
         transforms::insert_declarations_with_slots(

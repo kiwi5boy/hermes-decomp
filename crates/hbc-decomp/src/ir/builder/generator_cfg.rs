@@ -353,6 +353,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
     for &(side, yielded) in sides {
         let back = |r: u32| before(r, yielded);
         let copy = side_region(cfg, side).map(|mut region| {
+            drop_iterator_closes(&mut region);
             // Each write numbered afresh, in block order, reads after it
             // renamed to match.
             let mut defined: BTreeMap<u32, u32> = BTreeMap::new();
@@ -423,6 +424,46 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
         }
     }
     copies
+}
+
+// The `IteratorClose`s of a `.return` side: what leaving a `for...of` or an array
+// pattern does, not a `finally` of the source, and the loop prints with it. Only
+// that opcode is a bare `rN.return()` here (a call of the source's writes its
+// result), and only one opened before the `yield` closes what the body steps.
+fn drop_iterator_closes(region: &mut CFG) {
+    let written: std::collections::HashSet<u32> = region
+        .blocks()
+        .flat_map(|b| &b.statements)
+        .filter_map(|s| match s {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                ..
+            } => Some(*r),
+            _ => None,
+        })
+        .collect();
+    let closes = |s: &Statement| {
+        let Statement::Expr(Expression::Call { callee, arguments }) = s else {
+            return false;
+        };
+        let Expression::Member {
+            object,
+            property: PropertyKey::Ident(name),
+            ..
+        } = callee.as_ref()
+        else {
+            return false;
+        };
+        arguments.is_empty()
+            && name == "return"
+            && matches!(object.as_ref(), Expression::Value(crate::ir::Value::Binding(Binding::Register(r))) if !written.contains(r))
+    };
+    let ids: Vec<BlockId> = region.block_ids().collect();
+    for id in ids {
+        if let Some(b) = region.get_mut(id) {
+            b.statements.retain(|s| !closes(s));
+        }
+    }
 }
 
 // The blocks a `.return` side runs, on their own: one `return`, made `return;`,

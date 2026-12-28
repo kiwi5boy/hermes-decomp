@@ -8,7 +8,9 @@ Last updated 2026-12-27.
 
 ## In flight
 
-Nothing.
+| Branch | What |
+|---|---|
+| `wip/generator-finally` | `finally`s around a `yield` the lifter left as a catch that rethrows; then a lost default parameter, and a dropped `yield` in an array pattern |
 
 ## Order of work
 
@@ -23,8 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/repeated-names` (`44e21b7`), with `--bundles`: no new row; its one failure, Expensify's
-  out-of-order count, was two false rows in module 1065, and the limit was raised with the user's agreement.
+- **Last full gate:** `wip/v96-forof-finally` (`d51f239`), with `--bundles`: clean, no new row.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -35,7 +36,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | CoachRX 2.1.233 | 0 | 3 | 0 | 9 (34) | 5 | 32 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 6 (24) | 0 | 28 |
 | Expensify 9.5.14-3 | 0 | 3 | 0 | 16 (46) | 4 | 133 |
-| Discord 350.8 | 0 | 6 | 0 | 26 (197) | 3 | 220 |
+| Discord 350.8 | 0 | 3 | 0 | 26 (197) | 3 | 217 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
@@ -52,9 +53,12 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| v96: a generator's `.return()` skips the `finally` around a `for...of` | [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) | open | seen in a snippet, `fb40c22`; not counted in the apps |
-| v98, v99: the same function stays raw, and its loop tests the iterator for `undefined` | GENERATOR_LIFT_PLAN.md | open | 0 raw in the five apps; pinned in `machinery/raw_machines.js` |
 | A generator that never yields prints through `HermesBuiltin.createGenerator`, which exists nowhere | GENERATOR_LIFT_PLAN.md | open, minor | Expensify 1 (`_loop2`), `fb40c22`; Discord not looked at |
+| A `yield` inside an array pattern (`const [a = yield 1, b] = src`): v96 drops it without a sign, v98/v99 do not close the iterator on `.return()` | GENERATOR_LIFT_PLAN.md | open | seen in a snippet, `4e1e76a`; not counted in the apps |
+| v98, v99: a native `async function*` prints as an async arrow, its `yield` as `await` | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps (no `_wrapAsyncGenerator` of `HermesAsyncIteratorsInternal`) |
+| v98, v99: a native `for await` stays a raw machine (`makeAsyncIterator`) | GENERATOR_LIFT_PLAN.md | open | 0 in the five apps |
+| v98, v99: an array pattern in a generator, or one with a hole or a rest, prints step by step (right, but long) | GENERATOR_LIFT_PLAN.md | open, readability | steps written out: CoachRX 233 185, Expensify 61, Discord 44 (all causes) |
+| Ten more generator and async forms print wrong or raw, by snippet: `finally` with a `return`, nested or around `yield*`; a default parameter an inner function reads; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | lost default: 0 in the v98/v99 apps; raw: 0; the `finally` ones not counted |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -150,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-27**
 
+- **Generators stopped inside a `for...of`** (`wip/v96-forof-finally`): the iterator is closed and the `finally` runs, v96
+  to v99; 175 loops closed by hand in CoachRX 233, Expensify and Discord are `for...of` again. A closure above such a
+  loop reads the loop's variable.
 - **Closures made in a loop** (`wip/repeated-names`): each round has its own variable again (Redux's `bindActionCreators`).
 - **The last `for-in` loops** (`wip/repeated-names`): over a global, and in generators; `__forInKeys` is 0 on all five apps.
 - **Globals a module declares again** (`wip/repeated-names`) print as `globalThis.X`. 87 → 59 rows.

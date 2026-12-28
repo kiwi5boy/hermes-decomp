@@ -3470,7 +3470,7 @@ fn read_through(stmts: &[Statement]) -> Vec<Statement> {
     }
     let mut map: HashMap<u32, Expression> = HashMap::new();
     let mut out = Vec::with_capacity(stmts.len());
-    for s in stmts {
+    for (i, s) in stmts.iter().enumerate() {
         let mut s = s.clone();
         let mut held = None;
         match &mut s {
@@ -3493,6 +3493,25 @@ fn read_through(stmts: &[Statement]) -> Vec<Statement> {
                 Subst(&map).visit_statement(other);
                 if !matches!(other, Statement::Assign { .. } | Statement::Expr(_)) {
                     map.clear();
+                }
+                // A branch loads what it calls for itself. Not where what it loads
+                // is read after it.
+                if matches!(other, Statement::If { .. }) {
+                    let mut later = Regs::default();
+                    for s in &stmts[i + 1..] {
+                        later.visit_statement(s);
+                    }
+                    crate::ir::map_nested_bodies_mut(other, |b| {
+                        let mut set = Regs::default();
+                        for s in &b {
+                            set.visit_statement(s);
+                        }
+                        if set.defined.is_disjoint(&later.read) {
+                            read_through(&b)
+                        } else {
+                            b
+                        }
+                    });
                 }
             }
         }
@@ -4017,6 +4036,10 @@ pub fn fold_finally(
         // A side inside nested `try`/`finally`s runs each finally in turn,
         // innermost first: a run of folded finallys, one after the other.
         let one = |run: &[Statement]| {
+            // Between them, the iterators of the `for...of`s it leaves.
+            if closes_iterators(run, &out) {
+                return true;
+            }
             let run = essential(run);
             !run.is_empty()
                 && (folded.contains(&canon(&run, body))
@@ -4026,7 +4049,7 @@ pub fn fold_finally(
                     }))
         };
         let matched = !copy.is_empty() && runs_finallys(&copy, &one);
-        if !matched && !closes_iterators(&copy, &out) {
+        if !matched {
             if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
                 log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
                     folded.len(), folded.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join("\n---\n"));
@@ -4237,16 +4260,9 @@ fn returns(list: &[Statement]) -> bool {
 // iterators the body steps with `it.next()`; the loop the body prints closes
 // them the same way once it reads as a `for...of`.
 fn closes_iterators(copy: &[Statement], body: &[Statement]) -> bool {
-    !copy.is_empty() && leading_closes(copy, body) == copy.len()
-}
-
-// How many of a `.return` side's first statements close such iterators: a
-// side inside a `for...of` inside a `try`/`finally` closes the loop's iterator
-// and then runs the finally.
-fn leading_closes(copy: &[Statement], body: &[Statement]) -> usize {
-    let closed: Vec<&Expression> = copy
+    let closed: Option<Vec<&Expression>> = copy
         .iter()
-        .map_while(|s| match s {
+        .map(|s| match s {
             Statement::Expr(Expression::Call { callee, arguments }) if arguments.is_empty() => {
                 match callee.as_ref() {
                     Expression::Member {
@@ -4279,16 +4295,40 @@ fn leading_closes(copy: &[Statement], body: &[Statement]) -> usize {
             self.walk_expression(e);
         }
     }
-    closed
-        .into_iter()
-        .take_while(|of| {
-            let mut steps = Steps { of, found: false };
-            for s in body {
-                steps.visit_statement(s);
+    let stepped = |of: &Expression| {
+        let mut steps = Steps { of, found: false };
+        for s in body {
+            steps.visit_statement(s);
+        }
+        steps.found
+    };
+    // The loop's header loads the iterator from its slot (v98, v99), and an early
+    // `return` closes that copy.
+    struct Loaded<'e>(&'e Expression, Vec<Expression>);
+    impl<'b> Visitor<'b> for Loaded<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(b @ Binding::Register(_)),
+                value: value @ Expression::Value(Value::Binding(_)),
+            } = s
+            {
+                if matches!(self.0, Expression::Value(Value::Binding(of)) if of == b) {
+                    self.1.push(value.clone());
+                }
             }
-            steps.found
-        })
-        .count()
+            self.walk_statement(s);
+        }
+    }
+    let loaded = |of: &Expression| {
+        let mut loads = Loaded(of, Vec::new());
+        for s in body {
+            loads.visit_statement(s);
+        }
+        !loads.1.is_empty() && loads.1.iter().all(stepped)
+    };
+    closed.is_some_and(|closed| {
+        !closed.is_empty() && closed.into_iter().all(|of| stepped(of) || loaded(of))
+    })
 }
 
 // --- the census: this reading against the lifter's (G1's exit) ---
