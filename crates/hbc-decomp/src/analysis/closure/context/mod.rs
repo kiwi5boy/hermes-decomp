@@ -148,6 +148,11 @@ pub struct ClosureContext {
     // (`transforms::uninline_closure_calls`).
     #[serde(default)]
     pub off_chain_reads: BTreeMap<u32, BTreeSet<(u32, Option<u32>)>>,
+    // Function -> whether every scope it reads that nothing places
+    // (`closure_unknown_N`) is the environment of a closure out of a slot: one
+    // inlined into it, whose scope differs per creator.
+    #[serde(default)]
+    pub unplaced_closures: BTreeMap<u32, bool>,
     // The same for a block environment: (creating function, creation site) ->
     // the scope it was built on.
     #[serde(default)]

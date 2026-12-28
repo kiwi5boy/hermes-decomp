@@ -18,14 +18,16 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. **A4b, A4c and A4e** after it, on a new measurement.
+2. **The 10 bad-variable rows that still print wrong code** (of 36; table in IDENTITY_PLAN.md A4): 9 by A4b, slots
+   named by the allocator, tried on those nine first; `_loop2` can wait. A4c and A4e stay on hold.
 3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
    Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: property reads with no
    use, a `require`'s second argument (the package path), `__assign`.
 
 ## Gate state
 
-- **Last full gate:** `wip/a4d-old-passes` (`32fc5de`), with `--bundles`: clean, 2026-12-28; output byte-identical.
+- **Last full gate:** `wip/bad-rows` (`b3f853b`), with `--bundles`, 2026-12-28: clean but for Discord's out of order
+  at 221 against 220, accepted by the user.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 65 s, CoachRX 233 about 13 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -33,14 +35,14 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
 |---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 2 (11) | 0 | 85 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 7 (27) | 5 | 31 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 6 (26) | 5 | 31 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 28 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 15 (42) | 4 | 134 |
-| Discord 350.8 | 0 | 1 | 0 | 19 (57) | 3 | 220 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 10 (37) | 4 | 134 |
+| Discord 350.8 | 0 | 1 | 0 | 15 (48) | 2 | 221 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. The first three number columns are limits. The bad-variable rows are the lists,
-46 in all.
+36 in all.
 
 ## Open items
 
@@ -59,6 +61,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | v98, v99: an array pattern with an object or another array inside (`[a, { b }]`), or one that sets members (`[o.x, o.y]`), prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | about 20 in Discord, 8 in CoachRX 233 |
 | Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
 | Parameter defaults still in the body: Babel's `arguments.length > 1 && arguments[1] !== undefined` (Equinox, CoachRX 230), a default of several statements, one that captures another parameter, and defaults in a destructured parameter (`{ a = 1 }`) | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's: about 1,900 lines test `arguments.length` |
+| A bundle inside a module (browserify): its functions print `module.exports = …` where the parameter is `arg0`, so they write the outer module's exports | none yet | open | about 205 functions: Discord 4790 196, 10939 4; Expensify 248 2; Equinox 7844 3 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | none yet | open, minor | Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | A captured `var` that a closure reads before it is set (`note(); width = box.width; note();`) prints as `const width` at the store, so the first call throws | none yet | open, minor | v96, seen in a snippet; 0 in the five apps (`early_calls.mjs`) |
@@ -81,7 +84,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
-| Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open, four causes left | Expensify 248, 6959, 7875, Discord 1947; `closure_unknown_N` printed: Expensify 19, Discord 3 |
+| Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open; count the causes again first | `closure_unknown_N` printed: 0 in Expensify and Discord |
 | Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open; count again first | as of 2026-12-21: Equinox 397, CoachRX 233 129, Expensify 242 |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
@@ -150,6 +153,12 @@ Finished plans, and the finished stages of open ones, are in
 ## Done, most recent first
 
 One line each. Details are in the merge on `feat/s3` and in the plans under `done/`.
+
+**2026-12-28**
+
+- **Ten wrong names** (`wip/bad-rows`): a `catch` reads what its `try` set (Metro's `guardedLoadModule`, jQuery's
+  `matchesSelector`); no `closure_unknown_N` left in Expensify 6959, 7875 and Discord 1947; joi's `Set` names itself; a
+  copied block keeps its `try` (React's `shim$1()`, and React Native's `reportException`, which had lost a `finally`).
 
 **2026-12-27**
 

@@ -1,0 +1,3 @@
+first a5,second x,first setup1000,second y 0
+{"text":"r:p:hi\nyou!","inline":false,"c":1} {"text":"s:a\n","inline":false,"c":2}
+{"text":"r/p/hi"} {"text":"s/a\n"}

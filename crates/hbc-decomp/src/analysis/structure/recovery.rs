@@ -164,8 +164,30 @@ fn report_lost(cfg: &CFG, root: &Structure, ways: &[super::LostWay]) {
     }
 }
 
-// Whether `r` may be read on some path from `from` before it is written.
-fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32) -> bool {
+// The `for…in` fetch `keys[r]`: `GetPNameList` wrote `r`, which its lowering doesn't
+// say, so what `r` held before is not read.
+fn is_name_fetch(cfg: &CFG, stmt: &Statement) -> bool {
+    use crate::ir::{AssignTarget, Binding, Value};
+    use crate::transforms::patterns::loops::for_in::{is_index_into, is_object_keys_call};
+    let Statement::Assign {
+        value: fetch @ Expression::Member { object, .. },
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let Expression::Value(Value::Binding(Binding::Register(keys))) = object.as_ref() else {
+        return false;
+    };
+    is_index_into(fetch, *keys) && cfg.blocks().flat_map(|b| &b.statements).any(|s| {
+        matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Register(k)), value }
+                if k == keys && is_object_keys_call(value).is_some())
+    })
+}
+
+// Whether `r` may be read on some path from `from` before it is written. With
+// `handlers`, a block in a `try` goes on to its handler too, which no terminator says.
+fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32, handlers: bool) -> bool {
     let mut seen = HashSet::new();
     let mut stack = from;
     while let Some(id) = stack.pop() {
@@ -174,21 +196,38 @@ fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32) -> bool {
         }
         let Some(block) = cfg.get(id) else { continue };
         let mut written = false;
+        // Whether something may throw while `r` still holds its value.
+        let mut throws = false;
         for stmt in &block.statements {
             let mut regs = BlockRegs::default();
             crate::ir::Visitor::visit_statement(&mut regs, stmt);
-            if regs.read.contains(&r) {
+            if regs.read.contains(&r) && !(handlers && is_name_fetch(cfg, stmt)) {
                 return true;
             }
+            // `r = f()` leaves `r` as it was when `f` throws.
+            throws |= !matches!(
+                stmt,
+                Statement::Assign {
+                    target: crate::ir::AssignTarget::Binding(_),
+                    value: Expression::Value(_)
+                }
+            );
             if regs.assigned.contains(&r) {
                 written = true;
                 break;
             }
         }
+        if handlers && (throws || !written) {
+            let around = cfg.exception_handlers.iter();
+            let around = around.filter(|h| h.try_blocks.contains(&id));
+            stack.extend(around.map(|h| h.catch_block));
+        }
         if written {
             continue;
         }
-        if block_regs(block).read.contains(&r) {
+        let mut end = BlockRegs::default();
+        end.visit_end(&block.terminator);
+        if end.read.contains(&r) {
             return true;
         }
         stack.extend(block.successors());
@@ -249,7 +288,10 @@ fn repeated_copy(cfg: &CFG, y_id: BlockId, index: usize) -> bool {
 // after (left by propagation, `r = 1073741824` once the test reads the constant) and a
 // copy the register already holds are dropped. A pure write the test does not read and
 // the `shared` target's paths do not need is returned, to run on the edge to the other
-// target: the exit value a loop's entry test sets, which the loop overwrites.
+// target: the exit value a loop's entry test sets, which the loop overwrites, or a
+// scope's variable the test reads by name and a handler by its register (Metro's
+// `guardedLoadModule`: `if (inGuard || !global.ErrorUtils) … else try { … } catch (e)
+// { global.ErrorUtils… }`).
 fn test_with_reads(
     cfg: &CFG,
     y_id: BlockId,
@@ -302,13 +344,13 @@ fn test_with_reads(
             c.visit_statement(m);
             c.1 > 0
         });
-        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r) {
-            if live_from(cfg, y.successors(), *r) {
+        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r, true) {
+            if live_from(cfg, y.successors(), *r, true) {
                 moved.insert(0, stmt.clone());
             }
             continue;
         }
-        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r) {
+        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r, false) {
             return None;
         }
         Put(*r, value).visit_expression(&mut cond);
@@ -771,13 +813,55 @@ fn reemit_branches(
     if !printed || *budget == 0 {
         return None;
     }
-    // A copy has no `try` of its own to put its blocks in.
-    if !ctx.emitted.contains(&block_id) && ctx.try_starts.contains_key(&block_id) {
-        return None;
+    let block = ctx.cfg.get(block_id)?;
+    let opens = ctx.try_starts.get(&block_id).map(|hs| {
+        hs.iter()
+            .filter(|h| !ctx.open_tries.contains(&h.catch_block))
+            .collect::<Vec<_>>()
+    });
+    if let Some(opens) = opens.filter(|o| !o.is_empty()) {
+        // Copied without its `try`, a block's error got past the `catch`, or its
+        // `finally` did not run. A `try` of one block is copied whole if only one
+        // way runs on from it: the `catch` leaves (a pattern's `yield` default), or
+        // the block always throws (React's `shim$1()`). Another prints once, behind
+        // a label.
+        let [handler] = opens[..] else { return None };
+        let catch = handler.catch_block;
+        let Terminator::Jump(next) = block.terminator else {
+            return None;
+        };
+        // What cannot throw is as well after the `try` as in it.
+        let alone = ctx
+            .cfg
+            .exception_edge_sources(catch)
+            .into_iter()
+            .all(|b| b == block_id || ctx.cfg.get(b).is_some_and(is_quiet));
+        if !ctx.emitted.contains(&block_id) || !alone {
+            return None;
+        }
+        *budget -= 1;
+        copied.insert(block_id);
+        let body = reemit_branches(ctx, catch, loop_stack, budget, copied)?;
+        let (catch_param, catch_body) = super::exceptions::as_catch(ctx.cfg, catch, body);
+        let after = match next == catch {
+            true => None,
+            false if leaves(&catch_body) => {
+                Some(reemit_branches(ctx, next, loop_stack, budget, copied)?)
+            }
+            false => return None,
+        };
+        let whole = Structure::TryCatch {
+            try_body: Box::new(Structure::Block(block_id, block.statements.clone())),
+            catch_param,
+            catch_body: Box::new(catch_body),
+        };
+        return Some(match after {
+            Some(after) => Structure::Sequence(vec![whole, after]),
+            None => whole,
+        });
     }
     *budget -= 1;
     copied.insert(block_id);
-    let block = ctx.cfg.get(block_id)?;
     let mut stmts = block.statements.clone();
     match &block.terminator {
         Terminator::Return(e) => {
@@ -815,11 +899,39 @@ fn reemit_branches(
     }
 }
 
+// Whether nothing runs on past `tree`.
+fn leaves(tree: &Structure) -> bool {
+    match tree {
+        Structure::Block(_, stmts) => {
+            matches!(
+                stmts.last(),
+                Some(Statement::Return(_) | Statement::Throw(_))
+            )
+        }
+        Structure::Sequence(parts) => parts.last().is_some_and(leaves),
+        Structure::If { then_, else_, .. } => leaves(then_) && leaves(else_),
+        Structure::Return(_) | Structure::Break(_) | Structure::Continue(_) => true,
+        _ => false,
+    }
+}
+
 // Registers a block assigns and registers it reads.
 #[derive(Default)]
 struct BlockRegs {
     read: HashSet<u32>,
     assigned: HashSet<u32>,
+}
+
+impl BlockRegs {
+    fn visit_end(&mut self, end: &Terminator) {
+        match end {
+            Terminator::Branch { condition: e, .. }
+            | Terminator::Throw(e)
+            | Terminator::Return(Some(e))
+            | Terminator::Switch { value: e, .. } => crate::ir::Visitor::visit_expression(self, e),
+            _ => {}
+        }
+    }
 }
 
 impl<'a> crate::ir::Visitor<'a> for BlockRegs {
@@ -843,13 +955,7 @@ fn block_regs(block: &crate::ir::BasicBlock) -> BlockRegs {
     for s in &block.statements {
         regs.visit_statement(s);
     }
-    match &block.terminator {
-        Terminator::Branch { condition: e, .. }
-        | Terminator::Throw(e)
-        | Terminator::Return(Some(e))
-        | Terminator::Switch { value: e, .. } => regs.visit_expression(e),
-        _ => {}
-    }
+    regs.visit_end(&block.terminator);
     regs
 }
 
@@ -922,6 +1028,14 @@ fn fresh_registers(ctx: &RecoveryCtx<'_>, tree: &mut Structure, shared: &HashSet
                 walk(then_, rename);
                 walk(else_, rename);
             }
+            Structure::TryCatch {
+                try_body,
+                catch_body,
+                ..
+            } => {
+                walk(try_body, rename);
+                walk(catch_body, rename);
+            }
             _ => {}
         }
     }
@@ -981,6 +1095,19 @@ fn renamable(tree: &Structure) -> Vec<u32> {
                 let mut after_else = defined.clone();
                 walk(else_, &mut after_else, seen);
                 *defined = after_then.intersection(&after_else).copied().collect();
+            }
+            // Only one of the two runs on (`reemit_branches`).
+            Structure::TryCatch {
+                try_body,
+                catch_body,
+                ..
+            } => {
+                let mut after_try = defined.clone();
+                walk(try_body, &mut after_try, seen);
+                walk(catch_body, defined, seen);
+                if leaves(catch_body) {
+                    *defined = after_try;
+                }
             }
             _ => {}
         }
@@ -1657,11 +1784,28 @@ fn try_region_exit(
     can_throw_from(cfg, exit, region).then_some(exit)
 }
 
+// Whether nothing in the block can throw: it moves plain values at most.
+fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
+    let quiet = |e: &Expression| matches!(e, Expression::Value(_));
+    let plain = block.statements.iter().all(|s| match s {
+        Statement::Comment(_) => true,
+        Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(_),
+            value,
+        } => quiet(value),
+        _ => false,
+    });
+    let ends = match &block.terminator {
+        Terminator::Throw(_) => false,
+        Terminator::Return(Some(e)) => quiet(e),
+        _ => true,
+    };
+    plain && ends
+}
+
 // Whether anything from `from` on can throw: printed inside the `try` that ends
 // before it, the throw would run a `catch` it does not run.
 fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
-    use crate::ir::{AssignTarget, Expression, Statement};
-    let quiet = |e: &Expression| matches!(e, Expression::Value(_));
     let mut seen = HashSet::new();
     let mut stack = vec![from];
     while let Some(b) = stack.pop() {
@@ -1669,20 +1813,7 @@ fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
             continue;
         }
         let Some(block) = cfg.get(b) else { continue };
-        let plain = block.statements.iter().all(|s| match s {
-            Statement::Comment(_) => true,
-            Statement::Assign {
-                target: AssignTarget::Binding(_),
-                value,
-            } => quiet(value),
-            _ => false,
-        });
-        let ends = match &block.terminator {
-            Terminator::Throw(_) => false,
-            Terminator::Return(Some(e)) => quiet(e),
-            _ => true,
-        };
-        if !plain || !ends {
+        if !is_quiet(block) {
             return true;
         }
         stack.extend(block.successors());

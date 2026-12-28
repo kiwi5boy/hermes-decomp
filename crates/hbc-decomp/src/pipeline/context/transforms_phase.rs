@@ -362,6 +362,11 @@ impl PipelineContext {
                 all_ir,
                 &transforms::UninlineInput {
                     off_chain: &off_chain,
+                    unplaced: &ctx
+                        .unplaced_closures
+                        .iter()
+                        .filter_map(|(&f, &closure)| closure.then_some(f))
+                        .collect(),
                     scope_chain: &scope_chain,
                     arity: &arity,
                     deleted: &|c: u32| {

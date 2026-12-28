@@ -638,7 +638,7 @@ fn always_jumps(stmts: &[Statement]) -> bool {
 // `Object.keys(obj)` -> Some(obj)
 // The lowering's call has one argument; a call written in the source still has its
 // receiver at this stage, so it has two.
-pub(super) fn is_object_keys_call(expr: &Expression) -> Option<Expression> {
+pub(crate) fn is_object_keys_call(expr: &Expression) -> Option<Expression> {
     match expr {
         Expression::Call { callee, arguments }
             if arguments.len() == 1 && is_object_keys_callee(callee) =>
@@ -663,7 +663,7 @@ fn is_object_keys_callee(callee: &Expression) -> bool {
 // The index is a register GetPNameList writes without the IR knowing, so a
 // constant the register held before can be propagated into it: `keys[1]`,
 // an index key (React's `createElement`, its `defaultProps` loop).
-fn is_index_into(expr: &Expression, base_reg: u32) -> bool {
+pub(crate) fn is_index_into(expr: &Expression, base_reg: u32) -> bool {
     if let Expression::Member {
         object,
         property: PropertyKey::Computed(_) | PropertyKey::Index(_),
