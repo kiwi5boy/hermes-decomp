@@ -1829,7 +1829,8 @@ impl PipelineContext {
         let none = HashSet::new();
         let held = self.captured_by_descendants.get(&func_id).unwrap_or(&none);
         let text = |f: u32| texts.get(&f).cloned();
-        let found = super::param_defaults::take(params, counted, body, held, &text);
+        let found = super::param_defaults::take(params, counted, body, held, &text)
+            .or_else(|| super::arguments_defaults::take(params, counted, body, held, &text));
         if params.len() > counted {
             log::trace!(
                 target: "param_default",

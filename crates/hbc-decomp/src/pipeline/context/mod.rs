@@ -1,6 +1,7 @@
 // PipelineContext: pre-computed analysis context for efficient code generation.
 // Built once (expensive), then used to generate code for individual functions cheaply.
 
+mod arguments_defaults;
 mod async_detection;
 mod awaited;
 mod closures;
