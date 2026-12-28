@@ -11,7 +11,7 @@ Last updated 2026-12-27, with the speed work (`mimalloc` included), `wip/small-u
 
 | Branch | What | Left before merge |
 |---|---|---|
-| `wip/repeated-names` | A global read where the module declares its name (`requestAnimationFrame`, `self`), then loop rounds that share a variable | measuring |
+| `wip/repeated-names` | A global read where the module declares its name (`requestAnimationFrame`, `self`), closures made in a loop, the last `for-in` loops | gate |
 
 ## Order of work
 
@@ -109,7 +109,7 @@ The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md) G3 un
 | Item | State | Latest numbers |
 |---|---|---|
 | Lost blocks that labelled blocks don't reach (G3 open 4) | parked | one jump in zlib's `inflate_fast`, Expensify F60260; the other 11 counted print right or cannot run |
-| A closure inlined in a loop has its slots declared above the loop, so every round shares one | open | seen in a snippet, not counted |
+| Two scopes of one function share a printed name, and the one built in a loop is declared above it, so every round shares it | open, minor | 1 place: Expensify 248 (React DevTools' console override), by `loop_captures.mjs` |
 | Short-circuit shapes left from G3d (`(a && b \|\| c) && d`) (G3 open 3) | open, needs snippets | – |
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
