@@ -624,6 +624,37 @@ fn plan_for(
         }
         slots.insert(s.slot);
     }
+    // It may read nothing itself, and only make functions that do (d3's
+    // `interval.filter`, whose two functions call the interval's `floori`).
+    if read_owner.is_none() {
+        let mut below = BTreeSet::new();
+        let mut work: Vec<u32> = made.iter().copied().collect();
+        while let Some(c) = work.pop() {
+            if c == f || ctx.shared_creations.contains_key(&c) || !below.insert(c) {
+                continue;
+            }
+            work.extend(all_ir.get(&c).map(|b| created(b)).unwrap_or_default());
+        }
+        let theirs = |o: u32| {
+            below.contains(&o)
+                || ctx
+                    .block_function
+                    .get(&o)
+                    .is_some_and(|g| below.contains(g))
+        };
+        for c in &below {
+            let Some(b) = all_ir.get(c) else { continue };
+            for (v, _) in vars(b) {
+                let Some(s) = v.slot else { continue };
+                if own(s.owner) || theirs(s.owner) || outer(s) {
+                    continue;
+                }
+                if read_owner.replace(s.owner).is_some_and(|o| o != s.owner) {
+                    return Err("the functions it creates read several scopes");
+                }
+            }
+        }
+    }
     let read_owner = read_owner.ok_or("reads no captured slot")?;
     // The functions made in it alone read the factory's parameters as it does
     // (gesture-handler's `(item) => items.push(item)`).
