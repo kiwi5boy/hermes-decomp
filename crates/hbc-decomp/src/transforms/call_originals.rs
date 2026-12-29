@@ -2611,6 +2611,14 @@ fn made_below(
 ) -> bool {
     struct Made<'c>(&'c ClosureContext, u32, BTreeSet<(u32, u32)>);
     impl<'a> Visitor<'a> for Made<'_> {
+        // A class's functions are not walked: Babel's error classes, made by a function
+        // hermesc inlined, whose constructor reads what that function was given.
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Class { methods, .. } = s {
+                methods.iter().for_each(|m| self.visit_expression(&m.value));
+            }
+            self.walk_statement(s);
+        }
         fn visit_expression(&mut self, e: &'a Expression) {
             if let Expression::Function { id, env, .. } = e {
                 let on = super::creation_factory::site_scope(self.0, id.0, self.1, *env);

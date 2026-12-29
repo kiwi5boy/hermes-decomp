@@ -1,0 +1,3 @@
+RangeError [BOUNDS]: x is outside true BOUNDS
+TypeError [TYPE]: y is a number true TYPE
+RangeError [RANGE]: z not in 1..2: 3 true RANGE

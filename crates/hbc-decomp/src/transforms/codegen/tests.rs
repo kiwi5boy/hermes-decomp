@@ -845,6 +845,48 @@ fn a_loose_parent_class_is_parenthesized() {
 }
 
 #[test]
+fn an_export_written_twice_is_exported_once() {
+    use crate::ir::{AssignTarget, Constant, Expression, Value};
+    let var = |n: &str| Expression::Value(Value::Binding(crate::ir::Binding::Variable(n.into())));
+    let set = |object: &str, name: &str, value: Expression| Statement::Assign {
+        target: AssignTarget::Member {
+            object: var(object),
+            property: name.into(),
+        },
+        value,
+    };
+    let undefined = || Expression::Value(Value::Constant(Constant::Undefined));
+    let print = |stmts: &[Statement]| {
+        let mut codegen = Codegen::new(CodegenOptions::new()).with_esm_mode(BTreeMap::new());
+        codegen.generate_esm_module(stmts, 1, None)
+    };
+    // rxjs: `exports.async = exports.asyncScheduler = new …`.
+    let output = print(&[
+        set("exports", "async", undefined()),
+        set("exports", "async", var("scheduler")),
+    ]);
+    assert_eq!(output.matches("export const async").count(), 1, "{output}");
+    assert!(
+        output.contains("export const async = scheduler;"),
+        "{output}"
+    );
+    // realm: the class, then the namespace that takes its place.
+    let output = print(&[
+        set("exports", "Realm", var("first")),
+        set("exports", "Realm", var("last")),
+    ]);
+    assert!(output.contains("exports.Realm = first;"), "{output}");
+    assert!(output.contains("export const Realm = last;"), "{output}");
+    assert_eq!(output.matches("export const").count(), 1, "{output}");
+    // ajv: the object the placeholders are on is not the module's.
+    let output = print(&[
+        set("exports", "nil", undefined()),
+        set("module", "exports", var("Ajv")),
+    ]);
+    assert!(!output.contains("nil"), "{output}");
+}
+
+#[test]
 fn an_export_left_undefined_is_printed() {
     use crate::ir::{AssignTarget, Constant, Expression, Value};
     let set = |name: &str, value: Constant| Statement::Assign {

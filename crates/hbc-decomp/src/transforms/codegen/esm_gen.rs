@@ -289,7 +289,22 @@ impl Codegen {
         // and an alias line with its place in the body.
         type Load = (usize, String, String, Option<(usize, String)>);
         let mut reexported_loads: Vec<Load> = Vec::new();
+        let last_writes = last_export_writes(statements);
         for (i, stmt) in statements.iter().enumerate() {
+            // An export given another value later is the last write; what is read of it
+            // before then is the module's own object.
+            if export_write(stmt).is_some_and(|(name, value)| {
+                last_writes
+                    .get(&name)
+                    .is_some_and(|&(at, last)| i < at && value != last)
+            }) && !reexport_skip_stmts.contains(&i)
+            {
+                match self.classify_esm_stmt_with_descriptors(stmt, &descriptor_vars, &rebound) {
+                    EsmClassification::Skip => text_edits::skipped(i),
+                    _ => body_stmts.push(self.generate_stmt(stmt)),
+                }
+                continue;
+            }
             // Skip statements consumed by re-export pattern
             if reexport_skip_stmts.contains(&i) {
                 text_edits::skipped(i);
@@ -586,6 +601,7 @@ impl Codegen {
         // exported value is a different expression from the local, so the local
         // cannot simply be promoted: the export takes a private binding and is
         // published under the name it always had.
+        declare_written_exports(&imports, &mut body_stmts, &exports);
         dedupe_const_export_collisions(&imports, &mut body_stmts, &mut exports);
         dedupe_exported_function_collisions(&imports, &mut body_stmts, &mut exports);
 
@@ -1205,11 +1221,56 @@ fn body_calls_require(lines: &[String]) -> bool {
     calls
 }
 
-// The names of the module's top-level `exports.X = undefined`, in order.
+// Each name the module's top level writes with a value of its own, and the last
+// statement that does: `exports.Realm = Realm; …; exports.Realm = ns`.
+fn last_export_writes(
+    statements: &[Statement],
+) -> std::collections::HashMap<String, (usize, &crate::ir::Expression)> {
+    use crate::ir::{Constant, Expression, Value};
+    let mut last = std::collections::HashMap::new();
+    for (i, s) in statements.iter().enumerate() {
+        if let Some((name, value)) = export_write(s) {
+            if !matches!(
+                value,
+                Expression::Value(Value::Constant(Constant::Undefined))
+            ) {
+                last.insert(name, (i, value));
+            }
+        }
+    }
+    last
+}
+
+// `exports.X = value`, but for the names that stand for the whole module.
+fn export_write(s: &Statement) -> Option<(String, &crate::ir::Expression)> {
+    let Statement::Assign {
+        target: crate::ir::AssignTarget::Member { object, property },
+        value,
+    } = s
+    else {
+        return None;
+    };
+    let name = property.to_string();
+    (super::is_exports_like(&object.to_string())
+        && !matches!(name.as_str(), "default" | "__esModule" | "exports"))
+    .then_some((name, value))
+}
+
+// The names of the module's top-level `exports.X = undefined`, in order. Those before
+// `module.exports = value` are on an object the module does not give.
 fn undefined_exports(statements: &[Statement]) -> Vec<String> {
     use crate::ir::{AssignTarget, Constant, Expression, Value};
     let mut names = Vec::new();
     for s in statements {
+        if let Statement::Assign {
+            target: AssignTarget::Member { object, property },
+            ..
+        } = s
+        {
+            if super::is_module_like(&object.to_string()) && *property == "exports" {
+                names.clear();
+            }
+        }
         if let Statement::Assign {
             target: AssignTarget::Member { object, property },
             value: Expression::Value(Value::Constant(Constant::Undefined)),
@@ -1237,12 +1298,18 @@ fn exported_names(line: &str) -> impl Iterator<Item = &str> {
         None => ("", rest),
     };
     let end = |c: char| !(c.is_alphanumeric() || c == '_' || c == '$');
-    let declared = (one.split(end)).find(|w| {
-        !matches!(
-            *w,
-            "" | "async" | "function" | "class" | "const" | "let" | "var"
-        )
-    });
+    let mut words = one.split(end).filter(|w| !w.is_empty()).peekable();
+    // `async` is a word like any other but in front of `function`.
+    let mut declared = words.next();
+    if declared == Some("async") && words.peek() == Some(&"function") {
+        declared = words.next();
+    }
+    if matches!(
+        declared,
+        Some("function" | "class" | "const" | "let" | "var")
+    ) {
+        declared = words.next();
+    }
     (clause.split(','))
         .filter_map(|c| c.rsplit(" as ").next().map(str::trim))
         .chain(declared)
@@ -1961,6 +2028,17 @@ mod undeclared_tests {
     }
 
     #[test]
+    fn a_name_a_function_writes_is_not_the_export_of_that_name() {
+        let mut body = vec!["function lazy() {\n  X = native.X;\n}\n".to_string()];
+        let mut exports = vec!["export const X = wrap(lazy);".to_string()];
+        super::declare_written_exports(&[], &mut body, &exports);
+        super::dedupe_const_export_collisions(&[], &mut body, &mut exports);
+        assert_eq!(body[0], "let X;\n");
+        assert_eq!(body[2], "const X_export = wrap(lazy);\n");
+        assert_eq!(exports, ["export { X_export as X };"]);
+    }
+
+    #[test]
     fn a_name_written_but_never_bound_is_reported() {
         let body = s(&["closure_0 = arg0;\nclosure_1 = arguments;"]);
         assert_eq!(
@@ -2341,6 +2419,23 @@ fn import_bound_names(line: &str) -> Vec<String> {
         }
     }
     out
+}
+
+// `export const X` is written once, so a function that writes a bare `X` writes a
+// variable of the module's (gesture-handler's `DrawerLayoutAndroid`, the component it
+// loads when first drawn, beside the export that wraps it).
+fn declare_written_exports(imports: &[String], body_stmts: &mut Vec<String>, exports: &[String]) {
+    if !exports.iter().any(|e| e.starts_with("export const ")) {
+        return;
+    }
+    let mut names = undeclared_assignments(imports, body_stmts, &[]);
+    names.retain(|n| {
+        let head = format!("export const {n} = ");
+        exports.iter().any(|e| e.starts_with(&head))
+    });
+    if !names.is_empty() {
+        body_stmts.insert(0, format!("let {};\n", names.join(", ")));
+    }
 }
 
 fn dedupe_const_export_collisions(

@@ -59,7 +59,7 @@ pub fn var_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
     impl<'a> Visitor<'a> for Refs<'a> {
         // A declaration that took over a slot's first write keeps its slot.
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Statement::Let { name, .. } | Statement::Class { name, .. } = s {
                 self.0.push((&name.name, name.slot));
             }
             self.walk_statement(s);

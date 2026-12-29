@@ -211,7 +211,7 @@ fn unstamped_writes(stmts: &[Statement]) -> std::collections::HashSet<String> {
     struct W(std::collections::HashSet<String>);
     impl<'a> Visitor<'a> for W {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 if name.slot.is_none() {
                     self.0.insert(name.name.clone());
                 }
@@ -681,7 +681,7 @@ fn stamp_merged(
     }
     impl MutVisitor for Stamp<'_> {
         fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var_mut() {
                 self.var(name);
             }
             self.walk_statement(s);
