@@ -3974,6 +3974,56 @@ fn one_copy_first(
     Some(out)
 }
 
+// `l: { try { …; break l; … } catch (e) { F; throw e } } F`: a `catch` in there leaves past
+// the code behind its own `try`, and lands on F as the end of the block does. `l`'s block
+// with F in the `finally`, and how many statements F was; None for any other shape.
+fn labelled_finally(
+    labelled: &Statement,
+    after: &[Statement],
+    folded: &mut Vec<String>,
+    kepts: &mut Vec<HashMap<u32, Binding>>,
+    body: BodyPrint,
+    checked: bool,
+) -> Option<(Statement, usize)> {
+    let (_, inner) = crate::analysis::structure::labels::labelled_block(labelled)?;
+    let [Statement::TryCatch {
+        catch_param: Some(p),
+        catch_body,
+        finally_body,
+        ..
+    }] = inner
+    else {
+        return None;
+    };
+    let want = canon(&essential(&rethrown(p, catch_body)?), body);
+    let run = (1..=after.len()).find(|&n| canon(&essential(&after[..n]), body) == want)?;
+    if !finally_body.is_empty() {
+        return None;
+    }
+    let mut list = inner.to_vec();
+    list.extend_from_slice(&after[..run]);
+    let (mut names, mut slots) = (Vec::new(), Vec::new());
+    let mut list = fold_in(list, &mut names, &mut slots, body, checked);
+    let defined = |stmts: &[Statement]| {
+        let mut regs = Regs::default();
+        stmts.iter().for_each(|s| regs.visit_statement(s));
+        regs
+    };
+    let done = matches!(list.as_slice(), [Statement::TryCatch { finally_body, .. }] if !finally_body.is_empty());
+    let read_on = defined(&after[run..]).read;
+    if !done || !defined(&after[..run]).defined.is_disjoint(&read_on) {
+        return None;
+    }
+    let mut out = labelled.clone();
+    if let Statement::DoWhile { body, .. } = &mut out {
+        body.clear();
+        body.append(&mut list);
+    }
+    folded.append(&mut names);
+    kepts.append(&mut slots);
+    Some((out, run))
+}
+
 // `kept` gathers, for each `try` folded with the copy after it, the registers
 // that copy read for slots: the `.return` sides and the `return`s inside the
 // `try` the lifter took copies off may read them the same way.
@@ -3990,6 +4040,12 @@ fn fold_in(
     // From the end: the copy after a `try` may hold a `try` of its own, which
     // compares equal to the one in the catch only once both are folded.
     for i in (0..list.len()).rev() {
+        let after = &list[i + 1..];
+        if let Some((s, run)) = labelled_finally(&list[i], after, folded, kepts, body, checked) {
+            list[i] = s;
+            list.drain(i + 1..i + 1 + run);
+            continue;
+        }
         let code = match &list[i] {
             Statement::TryCatch {
                 catch_param: Some(p),
