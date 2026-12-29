@@ -152,7 +152,11 @@ pub struct EnvFacts {
 
 type State = BTreeMap<u32, Env>;
 
-fn join(into: &mut State, from: &State) -> bool {
+// The environments this function creates that are all it ever stores into one slot,
+// with that slot: read back out of it, the register holds the same one.
+type Saved = BTreeMap<Env, Env>;
+
+fn join(into: &mut State, from: &State, saved: &Saved) -> bool {
     let mut changed = false;
     for (reg, env) in from {
         match into.get(reg) {
@@ -160,6 +164,14 @@ fn join(into: &mut State, from: &State) -> bool {
                 into.insert(*reg, env.clone());
                 changed = true;
             }
+            // One path created it, the other took it out of the slot it was saved in
+            // (a generator's loop, entered from its head and after a `yield`). What the
+            // slot holds is the weaker claim: the scope graph still asks every store.
+            Some(e) if saved.get(e) == Some(env) => {
+                into.insert(*reg, env.clone());
+                changed = true;
+            }
+            Some(e) if saved.get(env) == Some(e) => {}
             Some(e) if e != env && *e != Env::Unknown => {
                 into.insert(*reg, Env::Unknown);
                 changed = true;
@@ -491,45 +503,58 @@ pub fn analyze(
         }
     };
 
-    let mut input: Vec<Option<State>> = vec![None; blocks.len()];
-    if !blocks.is_empty() {
-        input[0] = Some(State::new());
-    }
-    let mut work: VecDeque<usize> = VecDeque::from([0]);
-    let mut queued: BTreeSet<usize> = BTreeSet::from([0]);
-    while let Some(b) = work.pop_front() {
-        queued.remove(&b);
-        let mut state = input[b].clone().unwrap_or_default();
-        let entry = state.clone();
-        run(b, &mut state, None);
-        for &s in &succs[b] {
-            // A handler is entered from the middle of the block too.
-            let from = if handlers
-                .iter()
-                .any(|h| block_of_offset(h.target) == Some(s))
-            {
-                let mut both = entry.clone();
-                join(&mut both, &state);
-                both
-            } else {
-                state.clone()
-            };
-            let changed = match &mut input[s] {
-                Some(existing) => join(existing, &from),
-                slot @ None => {
-                    *slot = Some(from);
-                    true
+    let mut saved = Saved::new();
+    loop {
+        let mut input: Vec<Option<State>> = vec![None; blocks.len()];
+        if !blocks.is_empty() {
+            input[0] = Some(State::new());
+        }
+        let mut work: VecDeque<usize> = VecDeque::from([0]);
+        let mut queued: BTreeSet<usize> = BTreeSet::from([0]);
+        while let Some(b) = work.pop_front() {
+            queued.remove(&b);
+            let mut state = input[b].clone().unwrap_or_default();
+            let entry = state.clone();
+            run(b, &mut state, None);
+            for &s in &succs[b] {
+                // A handler is entered from the middle of the block too.
+                let from = if handlers
+                    .iter()
+                    .any(|h| block_of_offset(h.target) == Some(s))
+                {
+                    let mut both = entry.clone();
+                    join(&mut both, &state, &saved);
+                    both
+                } else {
+                    state.clone()
+                };
+                let changed = match &mut input[s] {
+                    Some(existing) => join(existing, &from, &saved),
+                    slot @ None => {
+                        *slot = Some(from);
+                        true
+                    }
+                };
+                if changed && queued.insert(s) {
+                    work.push_back(s);
                 }
-            };
-            if changed && queued.insert(s) {
-                work.push_back(s);
             }
         }
-    }
-    for (b, entry) in input.into_iter().enumerate() {
-        if let Some(mut state) = entry {
-            run(b, &mut state, Some(&mut facts));
+        for (b, entry) in input.into_iter().enumerate() {
+            if let Some(mut state) = entry {
+                run(b, &mut state, Some(&mut facts));
+            }
         }
+        // Again with what is saved where, if an access goes through a register the
+        // paths disagree on.
+        if !saved.is_empty() || !facts.accesses.iter().any(|a| a.1 == Env::Unknown) {
+            break;
+        }
+        saved = saved_in(&facts);
+        if saved.is_empty() {
+            break;
+        }
+        facts = EnvFacts::default();
     }
     let block_holding = |off: u32| {
         let i = index_of.get(&off)?;
@@ -552,6 +577,30 @@ pub fn analyze(
         }
     }
     facts
+}
+
+fn saved_in(facts: &EnvFacts) -> Saved {
+    let mut out = Saved::new();
+    for (through, slot, value) in &facts.parked {
+        if !matches!(value, Env::Created { .. }) || *through == Env::Unknown {
+            continue;
+        }
+        let stores = |all: &[(Env, u32, Env)]| {
+            all.iter()
+                .filter(|(t, s, v)| (t, s, v) == (through, slot, value))
+                .count()
+        };
+        // Every store that can reach the slot, this value's or not.
+        let all = facts.accesses.iter();
+        let all = all
+            .filter(|(_, t, s, store)| *store && s == slot && (t == through || *t == Env::Unknown))
+            .count();
+        let held = through.clone().in_slot(*slot);
+        if stores(&facts.parked) == all && held != Env::Unknown {
+            out.entry(value.clone()).or_insert(held);
+        }
+    }
+    out
 }
 
 // Whether a path leads from block `from` back to it, without `past`.
@@ -604,11 +653,30 @@ mod tests {
     fn paths_that_disagree_merge_to_unknown() {
         let mut a = State::from([(1, Env::Own), (2, Env::Closure(1))]);
         let b = State::from([(1, Env::Own), (2, Env::Closure(2)), (3, Env::Own)]);
-        assert!(join(&mut a, &b));
+        assert!(join(&mut a, &b, &Saved::new()));
         assert_eq!(a[&1], Env::Own);
         assert_eq!(a[&2], Env::Unknown);
         assert_eq!(a[&3], Env::Own);
-        assert!(!join(&mut a, &b));
+        assert!(!join(&mut a, &b, &Saved::new()));
+    }
+
+    #[test]
+    fn an_environment_and_the_slot_it_was_saved_in_merge_to_the_slot() {
+        let created = Env::Created {
+            site: 4,
+            parent: None,
+        };
+        let held = Env::Closure(1).in_slot(9);
+        let saved = Saved::from([(created.clone(), held.clone())]);
+        let mut a = State::from([(1, created.clone()), (2, held.clone())]);
+        let b = State::from([(1, held.clone()), (2, created.clone())]);
+        assert!(join(&mut a, &b, &saved));
+        assert_eq!((&a[&1], &a[&2]), (&held, &held));
+        assert!(!join(&mut a, &b, &saved));
+        // Another slot's value is another matter.
+        let other = State::from([(1, Env::Closure(1).in_slot(8)), (2, held.clone())]);
+        assert!(join(&mut a, &other, &saved));
+        assert_eq!(a[&1], Env::Unknown);
     }
 }
 
