@@ -188,6 +188,9 @@ impl Codegen {
                         }
                     }
                 }
+                if let Some((name, op)) = self.update_of(target, value) {
+                    return format!("{indent}{name}{op};\n");
+                }
                 let target_str = self.generate_assign_target(target);
                 // `{ a: 1 }.b = v` parses as a block; a parenthesised member
                 // expression is still a valid assignment target.

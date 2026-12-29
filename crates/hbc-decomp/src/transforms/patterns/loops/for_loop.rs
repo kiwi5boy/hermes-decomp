@@ -114,6 +114,14 @@ fn uses_variable(expr: &Expression, target: &AssignTarget) -> bool {
 
 // Check if an expression is the same as an assignment target.
 fn is_same_target(target: &AssignTarget, expr: &Expression) -> bool {
+    let expr = match expr {
+        // `i++`, `i` not known to be a number.
+        Expression::Unary {
+            op: crate::ir::UnaryOp::Numeric,
+            operand,
+        } => operand,
+        _ => expr,
+    };
     match (target, expr) {
         (
             AssignTarget::Binding(Binding::Register(r1)),

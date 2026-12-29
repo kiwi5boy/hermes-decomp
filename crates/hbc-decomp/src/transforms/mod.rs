@@ -20,6 +20,7 @@ pub mod logic_patterns;
 pub mod logic_simplify;
 mod module_hoist;
 mod name_inference;
+pub mod numeric;
 pub mod objects;
 mod optimize;
 pub(crate) mod patterns;
@@ -85,6 +86,7 @@ pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
+pub use numeric::drop_known_numeric;
 pub use optimize::{
     eliminate_dead_stores, flatten_call_guards, flatten_deep_throws, fold_builtin_guards,
     keep_unused_reads, optimize_statements, remove_dead_temp_bindings,

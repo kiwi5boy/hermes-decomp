@@ -97,6 +97,9 @@ impl fmt::Display for BinaryOp {
 pub enum UnaryOp {
     Neg,
     Plus,
+    // The number or BigInt an operand converts to (`ToNumeric`, and what `++` and `--`
+    // add to). Printed as `+`, which throws on a BigInt, where nothing better fits.
+    Numeric,
     BitNot,
     Not,
     TypeOf,
@@ -109,7 +112,7 @@ impl UnaryOp {
     pub fn as_str(&self) -> &'static str {
         match self {
             UnaryOp::Neg => "-",
-            UnaryOp::Plus => "+",
+            UnaryOp::Plus | UnaryOp::Numeric => "+",
             UnaryOp::BitNot => "~",
             UnaryOp::Not => "!",
             UnaryOp::TypeOf => "typeof ",

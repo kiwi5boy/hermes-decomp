@@ -60,6 +60,7 @@ pub fn generate_ir(
     transforms::drop_set_globals(&mut cfg);
     crate::pipeline::timing::stage_mark("F2/ ssa");
     transforms::transform_to_ssa(&mut cfg);
+    transforms::drop_known_numeric(&mut cfg);
 
     crate::ir::identity_guard::stage("F3");
     // STAGE F3: Copy/Constant Propagation

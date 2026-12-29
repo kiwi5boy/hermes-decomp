@@ -88,7 +88,10 @@ pub fn handle_inc_dec(name: &str, inst: &Instruction) -> Option<Statement> {
 
     Some(Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(dst)),
-        value: Expression::binary(op, src, one),
+        // `x++` on a string counts, and `x + 1` appends to it.
+        // `transforms::drop_known_numeric` takes the conversion out where `x` is a
+        // number already.
+        value: Expression::binary(op, Expression::unary(UnaryOp::Numeric, src), one),
     })
 }
 
@@ -98,7 +101,8 @@ pub fn handle_coercion(name: &str, inst: &Instruction) -> Option<Statement> {
     let src = reg_expr(&inst.operands, 1)?;
 
     let value = match name {
-        "ToNumber" | "ToNumeric" => {
+        "ToNumeric" => Expression::unary(UnaryOp::Numeric, src),
+        "ToNumber" => {
             // +x (unary plus coerces to number)
             Expression::Unary {
                 op: crate::ir::UnaryOp::Plus,

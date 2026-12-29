@@ -309,6 +309,10 @@ fn is_place(key: &Expression, places: &std::collections::HashSet<u32>) -> bool {
             left,
             right,
         } => is_place(left, places) && is_place(right, places),
+        Expression::Unary {
+            op: crate::ir::UnaryOp::Numeric,
+            operand,
+        } => is_place(operand, places),
         _ => false,
     }
 }
