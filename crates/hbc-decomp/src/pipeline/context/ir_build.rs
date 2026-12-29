@@ -148,6 +148,14 @@ impl PipelineContext {
         }
         if let Some(ctx) = closure_ctx.as_mut() {
             ctx.propagate_async_to_generators();
+            let made: std::collections::BTreeSet<u32> =
+                ctx.generator_functions.iter().copied().collect();
+            ctx.babel_async = super::awaited::babel_async(&made, &all_ir, registry, ctx);
+            log::debug!(
+                "[pipeline] given to Babel's asyncToGenerator: {} of {} generators",
+                ctx.babel_async.len(),
+                made.len()
+            );
         }
         log::debug!("[pipeline] closure analyze + insert: {:.2?}", t.elapsed());
         timing::record("W3-W4/ closure analyze + insert", t.elapsed());

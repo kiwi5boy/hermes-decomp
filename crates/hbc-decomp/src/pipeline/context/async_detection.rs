@@ -11,7 +11,15 @@ use std::collections::BTreeMap;
 // Detect the Babel async-to-generator pattern: `asyncGeneratorStep.default(function*() { ... })`
 // or `_asyncToGenerator(function*() { ... })`. Returns the function IDs of generator functions
 // that are actually async function bodies.
-pub(super) fn detect_async_generator_wrappers(all_ir: &BTreeMap<u32, Vec<Statement>>) -> Vec<u32> {
+//
+// Any call given a generator looks like one: only a generator that `spawnAsync` or a
+// helper that awaits it is given (`awaited::babel_async`, from the bytecode) is one.
+// Babel's `_wrapAsyncGenerator(function* () {…})` and a library's own runner take the
+// generator as one, whose `yield`s are not awaits.
+pub(super) fn detect_async_generator_wrappers(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+) -> Vec<u32> {
     let mut async_func_ids = Vec::new();
 
     for stmts in all_ir.values() {
@@ -25,7 +33,11 @@ pub(super) fn detect_async_generator_wrappers(all_ir: &BTreeMap<u32, Vec<Stateme
     // which no `await` can say. It stays a generator.
     // The generator passed is often still the thin wrapper; the yields are in
     // the inner body it creates.
+    let spawned = spawned_functions(all_ir);
     async_func_ids.retain(|id| {
+        if !ctx.babel_async.contains(id) && !spawned.contains(id) {
+            return false;
+        }
         let mut at = *id;
         for _ in 0..MAX_WRAPPER_CHAIN_DEPTH {
             let Some(body) = all_ir.get(&at) else {
@@ -43,6 +55,36 @@ pub(super) fn detect_async_generator_wrappers(all_ir: &BTreeMap<u32, Vec<Stateme
     });
 
     async_func_ids
+}
+
+// The functions `HermesBuiltin.spawnAsync` is given.
+fn spawned_functions(all_ir: &BTreeMap<u32, Vec<Statement>>) -> std::collections::HashSet<u32> {
+    use crate::ir::{Expression, Visitor};
+    use rayon::prelude::*;
+    struct Find(Vec<u32>);
+    impl<'a> Visitor<'a> for Find {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Call { callee, arguments } = e {
+                if super::awaited::spawns(callee) {
+                    self.0.extend(arguments.iter().filter_map(|a| match a {
+                        Expression::Function { id, .. } => Some(id.0),
+                        _ => None,
+                    }));
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    all_ir
+        .par_iter()
+        .flat_map_iter(|(_, body)| {
+            let mut f = Find(Vec::new());
+            for s in body {
+                f.visit_statement(s);
+            }
+            f.0
+        })
+        .collect()
 }
 
 // The body has a `yield*` of its own (nested functions are their own bodies)
@@ -424,6 +466,72 @@ fn strip_redundant_async_helper_expr(
     }
 }
 
+// `asyncToGenerator(async () => {…})` → `async () => {…}`. The helper steps a
+// generator; given the `async` function its generator prints as, it throws
+// (`gen[key] is not a function`), and the function it returned is that `async`
+// function. Told by what the bytecode hands over (`awaited::babel_async`), not
+// by the callee's name. Returns the calls dropped.
+pub(super) fn drop_babel_helpers(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &crate::analysis::ClosureContext,
+) -> usize {
+    use crate::ir::{Constant, Expression};
+    use rayon::prelude::*;
+    struct Drop<'c>(&'c crate::analysis::ClosureContext, usize);
+    impl Drop<'_> {
+        // The function `e` hands to the helper, where `e` is such a call.
+        fn given<'e>(&self, e: &'e mut Expression) -> Option<&'e mut Expression> {
+            let ctx = self.0;
+            let Expression::Call { arguments, .. } = e else {
+                return None;
+            };
+            let f = match arguments.as_mut_slice() {
+                [f] | [Expression::Value(Value::Constant(Constant::Undefined)), f] => f,
+                _ => return None,
+            };
+            let Expression::Function { id, .. } = f else {
+                return None;
+            };
+            let drop = ctx.babel_async.contains(&id.0)
+                && ctx.is_async(id.0)
+                && !ctx.async_generators.contains(&id.0);
+            drop.then_some(f)
+        }
+    }
+    impl crate::ir::MutVisitor for Drop<'_> {
+        // Before what is inside: a call around the helper's is then given the
+        // function itself, and is no helper.
+        fn visit_expression(&mut self, e: &mut Expression) {
+            let Some(f) = self.given(e) else {
+                self.walk_expression(e);
+                return;
+            };
+            let mut f = std::mem::replace(f, Expression::Value(Value::This));
+            if let Expression::Function {
+                is_async,
+                is_generator,
+                ..
+            } = &mut f
+            {
+                (*is_async, *is_generator) = (true, false);
+            }
+            *e = f;
+            self.1 += 1;
+        }
+    }
+    if ctx.babel_async.is_empty() {
+        return 0;
+    }
+    all_ir
+        .par_iter_mut()
+        .map(|(_, body)| {
+            let mut d = Drop(ctx, 0);
+            d.visit_statement_list(body);
+            d.1
+        })
+        .sum()
+}
+
 // Unwrap Babel async-to-generator wrapper functions.
 //
 // Pattern (after variable inlining):
@@ -466,6 +574,7 @@ pub(super) fn unwrap_async_wrappers(
     originals: &mut Unwrapped,
 ) -> usize {
     // Step 1: Detect wrappers, collect (wrapper_id, inner_generator_id)
+    let spawned = spawned_functions(all_ir);
     let mut wrappers: Vec<(u32, u32)> = Vec::new();
 
     let mut async_keys: Vec<_> = all_ir.keys().copied().collect();
@@ -473,7 +582,9 @@ pub(super) fn unwrap_async_wrappers(
     for func_id in async_keys {
         let stmts = &all_ir[&func_id];
         if let Some(inner_id) = detect_async_wrapper_pattern(stmts) {
-            wrappers.push((func_id, inner_id));
+            if closure_ctx.babel_async.contains(&inner_id) || spawned.contains(&inner_id) {
+                wrappers.push((func_id, inner_id));
+            }
         }
     }
 
