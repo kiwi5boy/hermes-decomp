@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/v96-async-helper` (`3a534b2`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/never-set` (`e3310a8`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
