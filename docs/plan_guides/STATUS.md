@@ -25,9 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/work-check` (`9f9c60b`), with `--bundles`, 2026-12-29: every gate passed, clippy on a second run (Windows could not start it on the first); CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/move-rule-rest` (`2f9cb68`), with `--bundles`, 2026-12-29: every gate passed but eight raised work counts, then accepted (three causes: the image `srcset` reader, React's scheduler, `prepareFreshStack`); the lists were checked again after. CoachRX 230 run beside it.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
-- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
+- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
@@ -35,10 +35,10 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 30 | 2 |
 | CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 133 | 5 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 130 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
-| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 47 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 221 | 2 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 45 | 1 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 213 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
@@ -154,13 +154,19 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **One rule for when code may move, the rest** (`wip/move-rule-rest`). Literals moved down, the property fold before JSX and the fills ask the
+  shared rule, told which captured variables a call may change; a temporary and a captured variable share a name only while both hold the
+  same value (`closure/apart/together.rs`). *Real cases fixed:* React Native's image `srcset` reader (five apps), React's scheduler comparing
+  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named.rs`): 253 work-count rows
+  gone. Fixtures `env/{moves_literals_down,copy_then_change,moves_put_back,read_once}`. *Left:* one literal inside another between two calls
+  prints right but stays open ([MOVES.md](04_transforms/MOVES.md)).
 - **Work done once is printed once** (2026-12-29): a sum, a join or a looked-up key read in several places stays in its variable
   (`inline_named.rs`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
   how often each function does its work (`work_check.py`, `work_counts.sh`).
 - **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
   the inliners' rule (`inline/eval_order.rs`; [MOVES.md](04_transforms/MOVES.md) lists every pass that moves code). *Real cases fixed:* a join
   added twice in BlueWallet 2634 (`</svg>`), Equinox 649 and Discord 1714 and 1457. *Left:* a property read beside a spread whose own
-  iterator changes it (`env/moves_keep_values`, on the known list; no app case). *Next:* literals moved down, then the open literals.
+  iterator changes it (`env/moves_keep_values`, on the known list; no app case). *Next:* done below.
 - **Statement order, self-inlined helpers, `finally`s that leave** (`wip/merge-finally-order`). *Order:* an export the module uses
   while it loads is set where the app sets it (74 uses in five apps read it too early: Discord's pako and chrono, Expensify's
   Reanimated flags), counted by `early_exports.mjs` in the gate; an object literal's calls keep their order (Equinox 5900 ran a

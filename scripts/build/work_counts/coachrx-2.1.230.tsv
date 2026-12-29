@@ -236,7 +236,6 @@
 1271	15508	<	1	getAbsoluteTime app 1, ours 0
 1273	15522	read .WINDOW	1	app 1, ours 2
 1273	15529	<	1	makeDOMEventHandler app 1, ours 0
-1275	15545	read .WINDOW	1	getNativeImplementation app 4, ours 5
 1276	15559	===	2	apply app 0, ours 2
 1277	15567	<	1	getBodyString app 1, ours 0
 1277	15568	<	1	getFetchRequestArgBody app 1, ours 0
@@ -751,7 +750,6 @@
 153	2032	===	5	processUpdateQueue app 27, ours 32
 153	2032	read .payload	1	processUpdateQueue app 4, ours 5
 153	2055	read .action	1	updateReducerImpl app 4, ours 5
-153	2055	read .baseQueue	1	updateReducerImpl app 1, ours 2
 153	2055	read .eagerState	2	updateReducerImpl app 4, ours 6
 153	2055	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 153	2085	read .flags	1	updateEffectImpl app 1, ours 2
@@ -1218,10 +1216,9 @@
 2277	28640	===	1	getRouteHistory app 7, ours 6
 2278	28654	===	2	getStateForAction app 29, ours 31
 2278	28654	read .key	1	getStateForAction app 13, ours 14
-2278	28654	read .name	3	getStateForAction app 28, ours 31
-2278	28654	read .payload	3	getStateForAction app 48, ours 51
+2278	28654	read .name	2	getStateForAction app 28, ours 30
+2278	28654	read .payload	2	getStateForAction app 48, ours 50
 2278	28654	read .push	3	getStateForAction app 1, ours 4
-2278	28654	read .routeGetIdList	1	getStateForAction app 2, ours 3
 2278	28654	read .routes	1	getStateForAction app 17, ours 18
 2278	28665	<	1	pop app 1, ours 0
 2296	28806	===	2	useSyncState app 3, ours 5
@@ -1252,7 +1249,6 @@
 2323	29054	read .params	1	app 2, ours 3
 2323	29054	read .state	1	app 2, ours 3
 2328	29107	===	2	useDescriptors app 0, ours 2
-2328	29109	read .key	1	app 3, ours 4
 2328	29109	read .push	1	app 0, ours 1
 2328	29112	read .key	1	app 2, ours 3
 234	3287	read .__r	1	<module> app 0, ours 1
@@ -1679,7 +1675,6 @@
 262	3592	===	5	processUpdateQueue app 27, ours 32
 262	3592	read .payload	1	processUpdateQueue app 4, ours 5
 262	3615	read .action	1	updateReducerImpl app 4, ours 5
-262	3615	read .baseQueue	1	updateReducerImpl app 1, ours 2
 262	3615	read .eagerState	2	updateReducerImpl app 4, ours 6
 262	3615	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 262	3645	read .flags	1	updateEffectImpl app 1, ours 2
@@ -2962,7 +2957,7 @@
 3519	39380	read .State	1	app 3, ours 2
 3519	39380	read .TextInput	1	app 3, ours 2
 3527	39418	===	1	YesNoButton app 5, ours 6
-353	5215	===	1	app 2, ours 3
+353	5215	===	2	app 2, ours 4
 3531	39437	===	7	ChatThread app 1, ours 8
 3531	39455	<	2	?anon_0_ app 2, ours 0
 3531	39462	<	2	?anon_0_ app 2, ours 0
@@ -3650,7 +3645,6 @@
 4295	46534	read .type	6	reconcileChildFibersImpl app 5, ours 11
 4295	46543	===	1	findFirstSuspended app 14, ours 15
 4295	46561	read .action	1	updateReducerImpl app 4, ours 5
-4295	46561	read .baseQueue	1	updateReducerImpl app 1, ours 2
 4295	46561	read .eagerState	2	updateReducerImpl app 4, ours 6
 4295	46561	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 4295	46590	read .flags	1	updateEffectImpl app 1, ours 2
@@ -4036,8 +4030,6 @@
 4358	47724	neg	2	_ref app 0, ours 2
 4358	47744	read .touch0	2	touchmoved app 7, ours 9
 4358	47744	read .touch1	2	touchmoved app 6, ours 8
-436	5900	===	4	VirtualView app 1, ours 5
-436	5900	read .VirtualViewRenderState	1	VirtualView app 0, ours 1
 436	5901	read .VirtualViewMode	5	handleModeChange app 0, ours 5
 4361	47790	read .yesdrag	1	<module> app 0, ours 1
 4362	47811	read .pointer	1	gesture app 1, ours 2
@@ -4055,7 +4047,6 @@
 4443	48336	read .DOMMatrix	1	parseCss app 1, ours 2
 4443	48336	read .WebKitCSSMatrix	1	parseCss app 0, ours 1
 4455	48394	==	1	_ref app 1, ours 2
-4456	48403	read .tween	1	start app 2, ours 3
 4456	48406	==	1	stop app 0, ours 1
 4456	48406	===	1	stop app 0, ours 1
 4457	48415	read .now	1	<module> app 0, ours 1
@@ -4467,7 +4458,7 @@
 699	8408	read .__closure	1	reactNativeReanimated_BaseAnimationBuilderTs2 app 0, ours 1
 699	8408	read .getReduceMotionFromConfig	1	reactNativeReanimated_BaseAnimationBuilderTs2 app 0, ours 1
 699	8408	read .reduceMotion	1	reactNativeReanimated_BaseAnimationBuilderTs2 app 0, ours 1
-701	8470	read .definitions	3	app 1, ours 4
+701	8470	read .definitions	1	app 1, ours 2
 701	8483	read .__closure	1	reactNativeReanimated_KeyframeTs3 app 0, ours 1
 701	8483	read .getReduceMotionFromConfig	1	reactNativeReanimated_KeyframeTs3 app 0, ours 1
 701	8483	read .reduceMotion	1	reactNativeReanimated_KeyframeTs3 app 0, ours 1
@@ -5423,7 +5414,6 @@
 939	11178	read .fromCodePoint	1	parseQuery app 1, ours 2
 939	11178	read .query	1	parseQuery app 2, ours 3
 939	11178	read .url	1	parseQuery app 7, ours 8
-94	1350	read .Manager	1	get app 1, ours 2
 940	11226	+	5	utf8ToBytes app 13, ours 18
 940	11226	<	5	utf8ToBytes app 18, ours 23
 942	11304	<<	1	digitToBasic app 1, ours 0
@@ -5432,7 +5422,6 @@
 944	11324	<	1	serializeUrlencoded app 2, ours 1
 944	11324	===	2	serializeUrlencoded app 8, ours 10
 945	11327	===	2	next app 3, ours 5
-945	11327	read .iterInternalSymbol	1	next app 1, ours 2
 945	11330	<	1	convert app 1, ours 0
 945	11335	<	2	setup app 2, ours 0
 946	11357	===	2	URLSearchParamsImpl app 8, ours 10
