@@ -1,8 +1,27 @@
 use super::registry::{MetroModule, MetroRegistry};
 use crate::ir::{Binding, Expression, Statement, Value};
-use std::collections::HashMap;
+use crate::transforms::collapse_registry::callee_is_define;
+use std::collections::{HashMap, HashSet};
 
 pub struct MetroDetector;
+
+// What the registers and variables read so far hold.
+#[derive(Default)]
+struct Held {
+    functions: HashMap<String, u32>,
+    arrays: HashMap<String, DepList>,
+    integers: HashMap<String, i64>,
+    // `r8 = __d`.
+    defines: HashSet<String>,
+}
+
+fn held_name(b: &Binding) -> Option<String> {
+    match b {
+        Binding::Register(r) => Some(format!("r{r}")),
+        Binding::Variable(n) => Some(n.name.clone()),
+        _ => None,
+    }
+}
 
 impl MetroDetector {
     // Metro uses `__d(undefined, factory, moduleId, dependencyMap)` to register modules.
@@ -12,69 +31,47 @@ impl MetroDetector {
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
-        let mut reg_functions: HashMap<String, u32> = HashMap::new();
-        let mut reg_arrays: HashMap<String, DepList> = HashMap::new();
-        let mut reg_integers: HashMap<String, i64> = HashMap::new();
-
+        let mut held = Held::default();
         for stmt in statements {
-            Self::analyze_stmt(
-                stmt,
-                &mut reg_functions,
-                &mut reg_arrays,
-                &mut reg_integers,
-                registry,
-                param_counts,
-            );
+            Self::analyze_stmt(stmt, &mut held, registry, param_counts);
         }
     }
 
     fn analyze_stmt(
         stmt: &Statement,
-        reg_functions: &mut HashMap<String, u32>,
-        reg_arrays: &mut HashMap<String, DepList>,
-        reg_integers: &mut HashMap<String, i64>,
+        held: &mut Held,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
         match stmt {
             Statement::Assign { target, value } => {
                 let var_name = match target {
-                    crate::ir::AssignTarget::Binding(Binding::Register(r)) => Some(format!("r{r}")),
-                    crate::ir::AssignTarget::Binding(Binding::Variable(n)) => Some(n.name.clone()),
+                    crate::ir::AssignTarget::Binding(b) => held_name(b),
                     _ => None,
                 };
 
                 if let Some(name) = var_name {
-                    if let Expression::Function { id, .. } = value {
-                        reg_functions.insert(name.clone(), id.0);
+                    if callee_is_define(value) {
+                        held.defines.insert(name.clone());
+                    } else {
+                        held.defines.remove(&name);
                     }
-                    if let Some(deps) = extract_dep_list(value, Some(reg_integers)) {
-                        reg_arrays.insert(name.clone(), deps);
+                    if let Expression::Function { id, .. } = value {
+                        held.functions.insert(name.clone(), id.0);
+                    }
+                    if let Some(deps) = extract_dep_list(value, Some(&held.integers)) {
+                        held.arrays.insert(name.clone(), deps);
                     }
                     if let Some(n) = extract_integer(value) {
-                        reg_integers.insert(name.clone(), n);
+                        held.integers.insert(name.clone(), n);
                     }
                 }
 
-                Self::check_for_d_call(
-                    value,
-                    reg_functions,
-                    reg_arrays,
-                    reg_integers,
-                    registry,
-                    param_counts,
-                );
+                Self::check_for_d_call(value, held, registry, param_counts);
             }
             // A bundle whose last statement registers a module returns the call.
             Statement::Expr(expr) | Statement::Return(Some(expr)) => {
-                Self::check_for_d_call(
-                    expr,
-                    reg_functions,
-                    reg_arrays,
-                    reg_integers,
-                    registry,
-                    param_counts,
-                );
+                Self::check_for_d_call(expr, held, registry, param_counts);
             }
             Statement::If {
                 then_body,
@@ -82,60 +79,25 @@ impl MetroDetector {
                 ..
             } => {
                 for s in then_body {
-                    Self::analyze_stmt(
-                        s,
-                        reg_functions,
-                        reg_arrays,
-                        reg_integers,
-                        registry,
-                        param_counts,
-                    );
+                    Self::analyze_stmt(s, held, registry, param_counts);
                 }
                 for s in else_body {
-                    Self::analyze_stmt(
-                        s,
-                        reg_functions,
-                        reg_arrays,
-                        reg_integers,
-                        registry,
-                        param_counts,
-                    );
+                    Self::analyze_stmt(s, held, registry, param_counts);
                 }
             }
             Statement::While { body, .. } => {
                 for s in body {
-                    Self::analyze_stmt(
-                        s,
-                        reg_functions,
-                        reg_arrays,
-                        reg_integers,
-                        registry,
-                        param_counts,
-                    );
+                    Self::analyze_stmt(s, held, registry, param_counts);
                 }
             }
             Statement::For { body, .. } => {
                 for s in body {
-                    Self::analyze_stmt(
-                        s,
-                        reg_functions,
-                        reg_arrays,
-                        reg_integers,
-                        registry,
-                        param_counts,
-                    );
+                    Self::analyze_stmt(s, held, registry, param_counts);
                 }
             }
             Statement::Block(inner) => {
                 for s in inner {
-                    Self::analyze_stmt(
-                        s,
-                        reg_functions,
-                        reg_arrays,
-                        reg_integers,
-                        registry,
-                        param_counts,
-                    );
+                    Self::analyze_stmt(s, held, registry, param_counts);
                 }
             }
             _ => {}
@@ -144,9 +106,7 @@ impl MetroDetector {
 
     fn check_for_d_call(
         expr: &Expression,
-        reg_functions: &HashMap<String, u32>,
-        reg_arrays: &HashMap<String, DepList>,
-        reg_integers: &HashMap<String, i64>,
+        held: &Held,
         registry: &mut MetroRegistry,
         param_counts: &HashMap<u32, u32>,
     ) {
@@ -157,16 +117,18 @@ impl MetroDetector {
             // there the callee has to be `__d`.
             if arguments.len() == 4
                 || (arguments.len() == 3
-                    && crate::transforms::collapse_registry::callee_is_define(callee))
+                    && (callee_is_define(callee)
+                        || matches!(callee.as_ref(), Expression::Value(Value::Binding(b))
+                            if held_name(b).is_some_and(|n| held.defines.contains(&n)))))
             {
                 // Get function ID - either directly or via register/variable lookup
                 let function_id = match &arguments[1] {
                     Expression::Function { id, .. } => Some(id.0),
                     Expression::Value(Value::Binding(Binding::Register(r))) => {
-                        reg_functions.get(&format!("r{r}")).copied()
+                        held.functions.get(&format!("r{r}")).copied()
                     }
                     Expression::Value(Value::Binding(Binding::Variable(n))) => {
-                        reg_functions.get(n.as_str()).copied()
+                        held.functions.get(n.as_str()).copied()
                     }
                     _ => None,
                 };
@@ -175,10 +137,10 @@ impl MetroDetector {
                 let module_id = match &arguments[2] {
                     e @ Expression::Value(Value::Constant(_)) => extract_integer(e),
                     Expression::Value(Value::Binding(Binding::Register(r))) => {
-                        reg_integers.get(&format!("r{r}")).copied()
+                        held.integers.get(&format!("r{r}")).copied()
                     }
                     Expression::Value(Value::Binding(Binding::Variable(n))) => {
-                        reg_integers.get(n.as_str()).copied()
+                        held.integers.get(n.as_str()).copied()
                     }
                     _ => None,
                 };
@@ -186,14 +148,15 @@ impl MetroDetector {
                 // Get dependencies - either directly or via register/variable lookup
                 let dependencies = match arguments.get(3) {
                     Some(deps @ Expression::Array { .. }) => {
-                        extract_dep_list(deps, Some(reg_integers)).unwrap_or_default()
+                        extract_dep_list(deps, Some(&held.integers)).unwrap_or_default()
                     }
-                    Some(Expression::Value(Value::Binding(Binding::Register(r)))) => reg_arrays
+                    Some(Expression::Value(Value::Binding(Binding::Register(r)))) => held
+                        .arrays
                         .get(&format!("r{r}"))
                         .cloned()
                         .unwrap_or_default(),
                     Some(Expression::Value(Value::Binding(Binding::Variable(n)))) => {
-                        reg_arrays.get(n.as_str()).cloned().unwrap_or_default()
+                        held.arrays.get(n.as_str()).cloned().unwrap_or_default()
                     }
                     _ => DepList::default(),
                 };
@@ -411,16 +374,25 @@ mod tests {
             property: crate::ir::PropertyKey::Ident("reduce".into()),
             optional: false,
         };
+        let reg = || Expression::Value(Value::Binding(Binding::Register(8)));
+        let load = |value| Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(Binding::Register(8)),
+            value,
+        };
         let stmts = vec![
             d_call(10, Constant::Integer(7)),
             no_deps(global("__d"), 11, 8),
-            no_deps(reduce, 12, 0),
+            no_deps(reduce.clone(), 12, 0),
+            load(global("__d")),
+            no_deps(reg(), 13, 9),
+            load(reduce),
+            no_deps(reg(), 14, 1),
         ];
         let mut registry = MetroRegistry::new();
         MetroDetector::analyze_statements(&stmts, &mut registry, &HashMap::new());
         let mut found: Vec<u32> = registry.function_to_module.keys().copied().collect();
         found.sort_unstable();
-        assert_eq!(found, vec![10, 11]);
+        assert_eq!(found, vec![10, 11, 13]);
         let module = &registry.modules[&registry.function_to_module[&11]];
         assert_eq!(registry.display_id(module.module_id), 8);
         assert!(module.dependencies.is_empty());
