@@ -21,9 +21,9 @@
 // block, or reading a scope the copy does not read the same way (B2c).
 
 use super::inlined_slices::{
-    binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect, is_constant_literal,
-    is_loop, key, reads_of, region, region_on, scopes_per_creator, scopes_written, whole_slice_on,
-    with_stepped_effects, writes_of, Creations, Part, Slice,
+    assigned_by, binding_writes, body_is_stretch, creates_on, find_slice_on, has_effect,
+    is_constant_literal, is_loop, key, reads_of, region, region_on, scopes_per_creator,
+    scopes_written, whole_slice_on, with_stepped_effects, writes_of, Creations, Part, Slice,
 };
 use crate::analysis::ClosureContext;
 use crate::ir::{
@@ -773,9 +773,11 @@ fn form_as(
         unfold(&mut out, &fill_at);
     }
     canon(&mut out, &mut fill_at, owner, on.fns);
+    // The slice's own variables. One it only stores into (`cache[0] = x`) is the
+    // site's: React's compiled hooks each fill a cache of their caller's.
     let written: HashSet<String> = out
         .iter()
-        .flat_map(writes_of)
+        .flat_map(assigned_by)
         .filter(|k| !k.starts_with('@'))
         .collect();
     let mut r = Rename {
