@@ -49,8 +49,8 @@ use super::DecompileOptionsV2;
 // 28: `ClosureContext.never_stored`. 29: `copy_unset`.
 // 30: `ClosureContext.changing_slots`, `changing_seen`.
 // 31: `ClosureContext.pattern_slots`. 32: `ClosureContext.fresh_slots`.
-// 33: `ClosureContext.async_generators`.
-pub const CACHE_VERSION: u32 = 33;
+// 33: `ClosureContext.async_generators`. 34: `ClosureContext.babel_async`.
+pub const CACHE_VERSION: u32 = 34;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

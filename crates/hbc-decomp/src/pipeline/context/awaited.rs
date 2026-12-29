@@ -22,7 +22,6 @@ pub(super) fn awaited_machines(
     registry: &MetroRegistry,
     ctx: &ClosureContext,
 ) -> HashSet<u32> {
-    use rayon::prelude::*;
     let mut awaited = HashSet::new();
     // Wrapper -> machine, for those that need their own creators looked at.
     let mut wrappers: BTreeMap<u32, u32> = BTreeMap::new();
@@ -39,15 +38,45 @@ pub(super) fn awaited_machines(
             awaited.insert(machine);
         }
     }
-    if wrappers.is_empty() {
-        return awaited;
-    }
     let ids: BTreeSet<u32> = wrappers.keys().copied().collect();
+    awaited.extend(
+        driven(&ids, bodies, registry, ctx, true)
+            .iter()
+            .map(|w| wrappers[w]),
+    );
+    awaited
+}
+
+// Of the generators `ids`, those that Babel's `asyncToGenerator` is given and
+// nothing else ever sees: `helper(function* () {…})` is the `async` function
+// itself (`async_detection::drop_babel_helpers`).
+pub(super) fn babel_async(
+    ids: &BTreeSet<u32>,
+    bodies: &Bodies,
+    registry: &MetroRegistry,
+    ctx: &ClosureContext,
+) -> HashSet<u32> {
+    driven(ids, bodies, registry, ctx, false)
+}
+
+// The functions of `ids` that every creator hands to a helper that awaits
+// them, or to `spawnAsync` where `native`.
+fn driven(
+    ids: &BTreeSet<u32>,
+    bodies: &Bodies,
+    registry: &MetroRegistry,
+    ctx: &ClosureContext,
+    native: bool,
+) -> HashSet<u32> {
+    use rayon::prelude::*;
+    if ids.is_empty() {
+        return HashSet::new();
+    }
     let creators: Vec<(u32, u32)> = bodies
         .par_iter()
         .flat_map_iter(|(&f, body)| {
             let mut made = Made {
-                of: &ids,
+                of: ids,
                 found: BTreeSet::new(),
             };
             for s in body {
@@ -67,18 +96,15 @@ pub(super) fn awaited_machines(
         let ok = handed_over(&bodies[&creator], wrapper).is_some_and(|callees| {
             callees
                 .iter()
-                .all(|c| spawns(c) || helpers.drives(creator, c))
+                .all(|c| native && spawns(c) || helpers.drives(creator, c))
         });
-        log::trace!(target: "genlift", "F{}: wrapper F{wrapper} made in F{creator}, awaited: {ok}", wrappers[&wrapper]);
+        log::trace!(target: "genlift", "wrapper F{wrapper} made in F{creator}, awaited: {ok}");
         *driven.entry(wrapper).or_insert(true) &= ok;
     }
-    awaited.extend(
-        driven
-            .iter()
-            .filter(|(_, &ok)| ok)
-            .map(|(w, _)| wrappers[w]),
-    );
-    awaited
+    driven
+        .into_iter()
+        .filter_map(|(w, ok)| ok.then_some(w))
+        .collect()
 }
 
 // The functions of `of` a body creates.
@@ -142,7 +168,7 @@ fn handed_over(body: &[Statement], function: u32) -> Option<Vec<Expression>> {
 }
 
 // `HermesBuiltin.spawnAsync`.
-fn spawns(callee: &Expression) -> bool {
+pub(super) fn spawns(callee: &Expression) -> bool {
     matches!(callee, Expression::Member { property: PropertyKey::Ident(p) | PropertyKey::String(p), .. } if p == "spawnAsync")
 }
 
@@ -198,29 +224,68 @@ impl Helpers<'_> {
                     }] => {
                         matches!(right.as_ref(), Expression::Function { id, .. } if self.is_helper(id.0))
                     }
-                    [Expression::Value(Value::Binding(local))] => self
-                        .held_by(home, local)
-                        .is_some_and(|value| self.required(home, &value)),
-                    [value] => self.required(home, value),
+                    [value] => self.holds(home, value, &mut Vec::new()),
                     _ => false,
                 }
             }
-            Expression::Value(Value::Binding(local)) => self
-                .held_by(function, local)
-                .is_some_and(|value| self.required(function, &value)),
+            Expression::Value(Value::Binding(_)) => self.holds(function, callee, &mut Vec::new()),
             _ => false,
         }
     }
 
-    // What a local `function` assigns once holds.
-    fn held_by(&self, function: u32, local: &Binding) -> Option<Expression> {
+    // Whether `value`, computed in `function`, is the helper or its module,
+    // whichever way it was reached: Babel's import wrapper, inlined, gives the
+    // module or `{ default: module }`. `seen` are the locals being looked at.
+    fn holds(&mut self, function: u32, value: &Expression, seen: &mut Vec<Binding>) -> bool {
+        match value {
+            Expression::Function { id, .. } => self.is_helper(id.0),
+            Expression::Conditional {
+                then_expr,
+                else_expr,
+                ..
+            } => self.holds(function, then_expr, seen) && self.holds(function, else_expr, seen),
+            Expression::Object { properties } => match properties.as_slice() {
+                [p] if matches!(&p.key, PropertyKey::Ident(k) | PropertyKey::String(k) if k == "default") => {
+                    self.holds(function, &p.value, seen)
+                }
+                _ => false,
+            },
+            Expression::Value(Value::Binding(local)) => {
+                if seen.contains(local) {
+                    return false;
+                }
+                let values = self.values_of(function, local);
+                seen.push(local.clone());
+                let all =
+                    !values.is_empty() && values.iter().all(|v| self.holds(function, v, seen));
+                seen.pop();
+                all
+            }
+            _ => self.required(function, value),
+        }
+    }
+
+    // Every value a local of `function` is given, past the `undefined` it may
+    // start with. An empty object filled by one store, `o = {}; o.default = m`,
+    // is `{ default: m }`.
+    fn values_of(&self, function: u32, local: &Binding) -> Vec<Expression> {
         struct Values<'b> {
             local: &'b Binding,
             found: Vec<&'b Expression>,
+            filled: Vec<(&'b str, &'b Expression)>,
         }
         impl<'a: 'b, 'b> Visitor<'a> for Values<'b> {
             fn visit_statement(&mut self, s: &'a Statement) {
                 match s {
+                    Statement::Assign {
+                        target:
+                            AssignTarget::Member {
+                                object: Expression::Value(Value::Binding(b)),
+                                property,
+                                ..
+                            },
+                        value,
+                    } if b == self.local => self.filled.push((property.as_str(), value)),
                     Statement::Assign {
                         target: AssignTarget::Binding(b),
                         value,
@@ -236,14 +301,23 @@ impl Helpers<'_> {
         let mut values = Values {
             local,
             found: Vec::new(),
+            filled: Vec::new(),
         };
-        for s in self.bodies.get(&function)? {
+        for s in self.bodies.get(&function).into_iter().flatten() {
             values.visit_statement(s);
         }
-        match values.found.as_slice() {
-            [one] => Some((*one).clone()),
-            _ => None,
-        }
+        let filled = values.filled;
+        values
+            .found
+            .into_iter()
+            .filter(|v| !matches!(v, Expression::Value(Value::Constant(Constant::Undefined))))
+            .map(|v| match (v, filled.as_slice()) {
+                (Expression::Object { properties }, [("default", m)]) if properties.is_empty() => {
+                    (*m).clone()
+                }
+                _ => v.clone(),
+            })
+            .collect()
     }
 
     // Whether `value`, computed in the module function `factory`, is the module
@@ -263,6 +337,10 @@ impl Helpers<'_> {
         let Some(target) = self.registry.modules.get(&dep) else {
             return false;
         };
+        let factory = target.function_id;
+        if let Some(&known) = self.known.get(&factory) {
+            return known;
+        }
         let children: Vec<u32> = self
             .ctx
             .parent_function
@@ -270,10 +348,6 @@ impl Helpers<'_> {
             .filter(|(_, &p)| p == target.function_id)
             .map(|(&c, _)| c)
             .collect();
-        let factory = target.function_id;
-        if let Some(&known) = self.known.get(&factory) {
-            return known;
-        }
         let is = children.iter().any(|&c| self.is_helper(c));
         self.known.insert(factory, is);
         is

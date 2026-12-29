@@ -25,6 +25,10 @@ pub struct ClosureContext {
     /// (`pipeline::context::awaited`).
     #[serde(default)]
     pub awaited_machines: HashSet<u32>,
+    // Generators only ever given to Babel's `asyncToGenerator`: once one reads
+    // as `async`, the helper's call says nothing more.
+    #[serde(default)]
+    pub babel_async: HashSet<u32>,
     // Set of function IDs that are generators (created with CreateGeneratorClosure)
     pub generator_functions: HashSet<u32>,
     // A block environment a function built on top of its own (a class

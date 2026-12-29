@@ -155,6 +155,68 @@ fn wrapper(body: &[Statement]) -> Option<(u32, bool)> {
     }
 }
 
+// The generator a body makes and returns after work of its own, `function f() { …;
+// return (function* () {…})(); }`: v96 keeps in the function that makes the generator
+// what hermesc hoists out of it (functions its first `yield` comes after).
+pub(super) fn generator_made_last(body: &[Statement]) -> Option<u32> {
+    use crate::ir::{AssignTarget, Binding, Expression, Value};
+    let made = |e: &Expression| match e {
+        Expression::Call { callee, arguments } if arguments.is_empty() => match callee.as_ref() {
+            Expression::Function {
+                id,
+                is_generator: true,
+                ..
+            } => Some(id.0),
+            _ => None,
+        },
+        _ => None,
+    };
+    let rest: Vec<&Statement> = body
+        .iter()
+        .filter(|s| !matches!(s, Statement::Comment(_)))
+        .collect();
+    match rest.as_slice() {
+        [.., Statement::Return(Some(e @ Expression::Call { .. }))] => made(e),
+        [.., Statement::Assign {
+            target: AssignTarget::Binding(b),
+            value,
+        }, Statement::Return(Some(Expression::Value(Value::Binding(r))))]
+            if b == r =>
+        {
+            made(value)
+        }
+        [.., Statement::Let { name, value, .. }, Statement::Return(Some(Expression::Value(Value::Binding(Binding::Variable(r)))))]
+            if name == r =>
+        {
+            made(value)
+        }
+        _ => None,
+    }
+}
+
+// Whether a body reads its call's arguments or `this`.
+pub(super) fn reads_its_call(body: &[Statement]) -> bool {
+    use crate::ir::{Binding, Expression, Value, Visitor};
+    struct Reads(bool);
+    impl<'a> Visitor<'a> for Reads {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            self.0 |= match e {
+                Expression::Value(Value::Parameter(_) | Value::This | Value::Arguments) => true,
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    v.local.is_some_and(|l| l.is_param())
+                }
+                _ => false,
+            };
+            self.walk_expression(e);
+        }
+    }
+    let mut r = Reads(false);
+    for s in body {
+        r.visit_statement(s);
+    }
+    r.0
+}
+
 fn is_iterator_next(stmt: &Statement, name: &str) -> bool {
     use crate::ir::{Expression, PropertyKey, Value};
     let Expression::Call { callee, arguments } = (match stmt {

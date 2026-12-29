@@ -1,7 +1,9 @@
 // Transform pipeline stages (inline, async, generator collapse, folding).
 use super::super::ir_gen::convert_yields_to_awaits;
 use super::async_detection;
-use super::generator_wrapper::{generator_wrapper_steps_once, generator_wrapper_target};
+use super::generator_wrapper::{
+    generator_made_last, generator_wrapper_steps_once, generator_wrapper_target, reads_its_call,
+};
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::file::BytecodeFile;
@@ -97,7 +99,7 @@ impl PipelineContext {
         // STAGE W14: Detect async generator patterns (yield → await)
         let t = timing::start("W14 async generators");
         if let Some(ctx) = closure_ctx.as_mut() {
-            let async_gen_ids = async_detection::detect_async_generator_wrappers(all_ir);
+            let async_gen_ids = async_detection::detect_async_generator_wrappers(all_ir, ctx);
             for func_id in &async_gen_ids {
                 ctx.mark_async(*func_id);
             }
@@ -970,38 +972,7 @@ impl PipelineContext {
         closure_ctx: &mut ClosureContext,
         stepping: &BTreeMap<u32, u32>,
     ) {
-        use crate::ir::{Expression, MutVisitor, Value};
-        struct Plain<'a>(&'a BTreeMap<u32, u32>);
-        impl MutVisitor for Plain<'_> {
-            fn visit_expression(&mut self, e: &mut Expression) {
-                if let Expression::Function {
-                    id, is_generator, ..
-                } = e
-                {
-                    *is_generator &= !self.0.contains_key(&id.0);
-                }
-                self.walk_expression(e);
-            }
-        }
-        struct Pass(u32);
-        impl MutVisitor for Pass {
-            fn visit_expression(&mut self, e: &mut Expression) {
-                if let Expression::Call { callee, arguments } = e {
-                    if matches!(callee.as_ref(), Expression::Function { id, .. } if id.0 == self.0)
-                    {
-                        let made =
-                            std::mem::replace(callee.as_mut(), Expression::Value(Value::Arguments));
-                        **callee = Expression::member(made, "apply");
-                        *arguments = vec![
-                            Expression::Value(Value::This),
-                            Expression::Value(Value::Arguments),
-                        ];
-                        return;
-                    }
-                }
-                self.walk_expression(e);
-            }
-        }
+        use crate::ir::MutVisitor;
         if stepping.is_empty() {
             return;
         }
@@ -1023,6 +994,38 @@ impl PipelineContext {
         }
         for body in all_ir.values_mut() {
             Plain(stepping).visit_statement_list(body);
+        }
+    }
+
+    // A function that works before it returns the generator it makes is a plain
+    // function: as `function*` it gave its caller the generator only as its return
+    // value, and yielded nothing. An `async` one's result is the same either way.
+    fn keep_making_wrappers(
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        closure_ctx: &mut ClosureContext,
+        making: &BTreeMap<u32, u32>,
+    ) {
+        use crate::ir::MutVisitor;
+        for (&fid, &inner) in making {
+            log::trace!(target: "genlift", "F{fid} makes F{inner} last, async {}", closure_ctx.is_async(fid));
+            let reads = all_ir.get(&inner).is_some_and(|b| reads_its_call(b));
+            if let Some(body) = all_ir.get_mut(&fid).filter(|_| reads) {
+                Pass(inner).visit_statement_list(body);
+            }
+        }
+        let plain: BTreeMap<u32, u32> = making
+            .iter()
+            .filter(|(&f, _)| !closure_ctx.is_async(f))
+            .map(|(&f, &g)| (f, g))
+            .collect();
+        if plain.is_empty() {
+            return;
+        }
+        for fid in plain.keys() {
+            closure_ctx.generator_functions.remove(fid);
+        }
+        for body in all_ir.values_mut() {
+            Plain(&plain).visit_statement_list(body);
         }
     }
 
@@ -1054,6 +1057,8 @@ impl PipelineContext {
         // Wrappers that step their generator once, past a parameter prologue:
         // the machine's first suspend is that step's, not the source's.
         let mut stepped_once: std::collections::HashSet<u32> = Default::default();
+        // Generators v96 makes in a function that does more than that.
+        let mut making: BTreeMap<u32, u32> = BTreeMap::new();
         // The wrappers that stay, by their generator.
         let mut stepping: BTreeMap<u32, u32> = BTreeMap::new();
         for (&fid, body) in all_ir.iter() {
@@ -1105,6 +1110,10 @@ impl PipelineContext {
                 } else if inner != fid && all_ir.contains_key(&inner) {
                     replacements.push((fid, inner, Self::parameter_captures(body)));
                 }
+            } else if closure_ctx.is_generator(fid) {
+                if let Some(inner) = generator_made_last(body).filter(|&g| g != fid) {
+                    making.insert(fid, inner);
+                }
             }
         }
         // A factory that returns a generator *function* (`function make() {
@@ -1117,6 +1126,7 @@ impl PipelineContext {
             replacements.iter().map(|(fid, _, _)| *fid).collect();
         replacements.retain(|(_, inner, _)| !wrappers.contains(inner));
         Self::keep_stepping_wrappers(all_ir, closure_ctx, &stepping);
+        Self::keep_making_wrappers(all_ir, closure_ctx, &making);
         tt.end();
         let tt = crate::pipeline::timing::start("W16b/ keep raw machines");
         Self::keep_raw_machines(all_ir, closure_ctx, param_names, async_originals, &raw);
@@ -1277,7 +1287,7 @@ impl PipelineContext {
         // Re-scan and convert now that bodies are flat.
         tt.end();
         let tt = crate::pipeline::timing::start("W16b/ async rescans");
-        let async_ids = async_detection::detect_async_generator_wrappers(all_ir);
+        let async_ids = async_detection::detect_async_generator_wrappers(all_ir, closure_ctx);
         for func_id in &async_ids {
             closure_ctx.mark_async(*func_id);
         }
@@ -1311,6 +1321,8 @@ impl PipelineContext {
             }
         }
         async_detection::strip_redundant_async_helpers(all_ir, closure_ctx);
+        let n = async_detection::drop_babel_helpers(all_ir, closure_ctx);
+        log::debug!("[pipeline] asyncToGenerator calls dropped: {n}");
         let raw: std::collections::HashSet<u32> = raw.iter().flat_map(|&(f, g)| [f, g]).collect();
         async_detection::fold_async_generators(all_ir, closure_ctx, param_names, &raw);
 
@@ -1471,6 +1483,40 @@ impl PipelineContext {
                 b
             });
         });
+    }
+}
+
+// Those functions print without a `*`.
+struct Plain<'a>(&'a BTreeMap<u32, u32>);
+impl crate::ir::MutVisitor for Plain<'_> {
+    fn visit_expression(&mut self, e: &mut crate::ir::Expression) {
+        use crate::ir::Expression;
+        if let Expression::Function {
+            id, is_generator, ..
+        } = e
+        {
+            *is_generator &= !self.0.contains_key(&id.0);
+        }
+        self.walk_expression(e);
+    }
+}
+// `(function* () {…})()` is given the call's own `this` and arguments.
+struct Pass(u32);
+impl crate::ir::MutVisitor for Pass {
+    fn visit_expression(&mut self, e: &mut crate::ir::Expression) {
+        use crate::ir::{Expression, Value};
+        if let Expression::Call { callee, arguments } = e {
+            if matches!(callee.as_ref(), Expression::Function { id, .. } if id.0 == self.0) {
+                let made = std::mem::replace(callee.as_mut(), Expression::Value(Value::Arguments));
+                **callee = Expression::member(made, "apply");
+                *arguments = vec![
+                    Expression::Value(Value::This),
+                    Expression::Value(Value::Arguments),
+                ];
+                return;
+            }
+        }
+        self.walk_expression(e);
     }
 }
 

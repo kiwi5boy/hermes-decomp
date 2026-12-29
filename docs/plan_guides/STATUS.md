@@ -61,7 +61,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | `x++` whose value was not known to be a number and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs` | open | not counted |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
 | RxJS's `mergeInternals` inlined itself, several times: the `doInnerSub` in it is not rebuilt, and its copies read names nothing declares (it throws); v98, v99 | `call_originals/traced.rs`; fixture `rx_merge_in`, on the `KNOWN` list | open | 0 in the seven apps: the bad-variable check flags the fixture, and no app has an undeclared row. The same refusal is logged for 41 helpers (Expensify 18, CoachRX 233 9, Rocket.Chat 6, BlueWallet 4, Discord 4), none with such a row |
-| v96: a function given to Babel's `_asyncToGenerator` prints as `async`, with the helper's call kept: `helper(async () => …)` reads well and throws if run, since the helper wants a generator | `pipeline/context/async_detection.rs` | open | Equinox 762 calls of the form `module_368.default(async …)` |
 | A `finally { return }` in a generator prints wrong or raw, by snippet | GENERATOR_LIFT_PLAN.md, syntax sweep | open | 0 in the five apps |
 | Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
@@ -154,6 +153,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **v96 `async` functions** (`wip/v96-async-helper`): `helper(function* () {…})` with Babel's `_asyncToGenerator`, recognised by what
+  the helper does, prints as a plain `async` function (Equinox 854 calls, CoachRX 230 901). Only a generator such a helper or
+  `spawnAsync` is given prints as `async`: Babel's async generators and TypeScript's `__awaiter` keep their helper and their `yield`s.
+  A v96 function that sets up shared variables and returns the generator it makes is a plain function again, so the generator runs.
 - **A4e closed** (`wip/known-inline-gap`): two passes that changed nothing are gone; a v96 fixture for a redeclared `async` parameter;
   RxJS's `mergeInternals` inlined into itself is on the `KNOWN` list.
 - **Two new apps, the rest** (`wip/two-apps-never`): a function that returns nothing is called again, or built again, from its
