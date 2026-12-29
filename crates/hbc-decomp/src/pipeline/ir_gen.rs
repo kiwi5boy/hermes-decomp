@@ -469,7 +469,12 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F9", &statements);
         crate::ir::identity_guard::stage("F9");
         // STAGE F9: Concatenation Propagation
-        let statements = transforms::data_flow::propagate_concatenation(statements);
+        let statements = {
+            let changing = closure_ctx.map(|c| c.may_change(function_id, &statements));
+            transforms::data_flow::propagate_concatenation(statements, &|b| {
+                changing.as_ref().is_some_and(|c| c(b))
+            })
+        };
         checkpoint(function_id, "before F10", &statements);
         crate::ir::identity_guard::stage("F10");
         // STAGE F10: Pattern Detection (string concat, nullish, optional chaining, short-circuit)
