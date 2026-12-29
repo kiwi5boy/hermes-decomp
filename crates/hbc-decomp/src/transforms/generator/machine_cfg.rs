@@ -13,7 +13,7 @@
 
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, BlockId, Constant, Expression, MutVisitor, ObjectProperty,
-    PropertyKey, Statement, Terminator, Value, Visitor, CFG,
+    PropertyKey, Statement, Terminator, UnaryOp, Value, Visitor, CFG,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
@@ -122,6 +122,90 @@ fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Expression> {
                     out.insert(r, value.clone());
                 }
             }
+        }
+    }
+    out
+}
+
+// Registers with one definition, outside `body`: a test of the resume value against
+// constants (`(yield x) === "true"`), which hermesc computes once, in front of the
+// dispatch. Every step computes it again, so each read of one is a read of the
+// value sent in. The tests are those that run no code of the program's.
+fn tested_early(
+    cfg: &CFG,
+    alias: &HashMap<u32, Src>,
+    constants: &HashMap<u32, Expression>,
+    body: &BTreeSet<BlockId>,
+) -> HashMap<u32, Expression> {
+    let known = |e: &Expression, out: &HashMap<u32, Expression>| -> Option<Expression> {
+        let sent = || Expression::Value(Value::Parameter(RESUME));
+        match e {
+            Expression::Value(Value::Constant(_)) => Some(e.clone()),
+            Expression::Value(Value::Parameter(RESUME)) => Some(sent()),
+            Expression::Value(Value::Binding(Binding::Register(r))) => match alias.get(r) {
+                Some(Src::Param(RESUME)) => Some(sent()),
+                Some(Src::Int(n)) => Some(Expression::constant(Constant::Integer(*n))),
+                Some(_) => None,
+                None => constants.get(r).or_else(|| out.get(r)).cloned(),
+            },
+            _ => None,
+        }
+    };
+    let nullish = |e: &Expression| {
+        matches!(
+            e,
+            Expression::Value(Value::Constant(Constant::Null | Constant::Undefined))
+        )
+    };
+    let mut written: HashMap<u32, usize> = HashMap::new();
+    let mut tests = Vec::new();
+    for b in cfg.blocks() {
+        for s in &b.statements {
+            let mut one = Regs::default();
+            one.visit_statement(s);
+            for r in one.defined {
+                *written.entry(r).or_default() += 1;
+            }
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value: value @ (Expression::Binary { .. } | Expression::Unary { .. }),
+            } = s
+            {
+                if !body.contains(&b.id) {
+                    tests.push((*r, value));
+                }
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for (r, value) in tests {
+        if written.get(&r) != Some(&1) {
+            continue;
+        }
+        let read = match value {
+            Expression::Binary { op, left, right } => {
+                let (Some(l), Some(r)) = (known(left, &out), known(right, &out)) else {
+                    continue;
+                };
+                let plain = match op {
+                    BinaryOp::StrictEq | BinaryOp::StrictNeq => true,
+                    BinaryOp::Eq | BinaryOp::Neq => nullish(&l) || nullish(&r),
+                    _ => false,
+                };
+                plain.then(|| Expression::Binary {
+                    op: *op,
+                    left: Box::new(l),
+                    right: Box::new(r),
+                })
+            }
+            Expression::Unary {
+                op: op @ (UnaryOp::Not | UnaryOp::TypeOf),
+                operand,
+            } => known(operand, &out).map(|e| Expression::unary(*op, e)),
+            _ => None,
+        };
+        if let Some(e) = read {
+            out.insert(r, e);
         }
     }
     out
@@ -849,6 +933,9 @@ impl<'a> Reader<'a> {
         dispatch: BlockId,
     ) -> Result<CatchChain, &'static str> {
         const NOT: &str = "a try in the source: not one catch chain";
+        if let Some(table) = self.catch_table(catch, status, label, dispatch) {
+            return Ok(table);
+        }
         let Some((Src::Slot(slot), 0, on, mut n)) = self.test(catch) else {
             return Err(NOT);
         };
@@ -868,6 +955,44 @@ impl<'a> Reader<'a> {
         }
         let default = self.catch_arm(n, label, dispatch).ok_or(NOT)?;
         Ok((slot, arms, default))
+    }
+
+    // The same tests as a jump table, which hermesc makes of ten states or more.
+    fn catch_table(
+        &self,
+        catch: BlockId,
+        status: Slot,
+        label: Slot,
+        dispatch: BlockId,
+    ) -> Option<CatchChain> {
+        let Terminator::Switch {
+            value,
+            cases,
+            default,
+        } = &self.cfg.get(catch)?.terminator
+        else {
+            return None;
+        };
+        let Some(Src::Slot(slot)) = self.src(value) else {
+            return None;
+        };
+        if slot == status || slot == label {
+            return None;
+        }
+        let mut arms = Vec::new();
+        let mut rethrows = false;
+        for (k, to) in cases {
+            let Some(Src::Int(k)) = self.src(k) else {
+                return None;
+            };
+            if k == 0 {
+                rethrows = self.own_catch(*to, status);
+                continue;
+            }
+            arms.push((k, self.catch_arm(self.skip(*to, status), label, dispatch)?));
+        }
+        let default = self.catch_arm(self.skip(*default, status), label, dispatch)?;
+        rethrows.then_some((slot, arms, default))
     }
 
     fn slot_of(&self, s: &Statement) -> Option<(Slot, Option<Src>)> {
@@ -1878,6 +2003,8 @@ impl MutVisitor for Subst<'_> {
             if !self.defined.contains(r) {
                 if let Some(c) = self.constants.get(r) {
                     *e = c.clone();
+                    // A test of the resume value reads it (`tested_early`).
+                    self.walk_expression(e);
                     return;
                 }
             }
@@ -1984,7 +2111,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
     // Read in the body and written nowhere in the function: hermesc reads such
     // a register at the first label (the slots the body keeps `this` in, say).
     let never: BTreeSet<u32> = regs.read.difference(&all.defined).copied().collect();
-    let constants = hoisted_constants(cfg);
+    let mut constants = hoisted_constants(cfg);
+    let tested = tested_early(cfg, &alias, &constants, &m.body);
+    constants.extend(tested.iter().map(|(&r, e)| (r, e.clone())));
     // A register holding the label or the status, read only on the first
     // entry: 0 there (`first_run`).
     let suspend_stores: BTreeSet<BlockId> = m.suspends.iter().map(|s| s.stores).collect();
@@ -2028,6 +2157,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
     // the rest. Entries a block reads the value of either share one: `(await a) ||
     // (await b)` tests the value after the join. No value outlives the next suspend,
     // so a shared register never holds one that is still wanted.
+    let holds_sent = |r: &u32| alias.get(r) == Some(&Src::Param(RESUME)) || tested.contains_key(r);
     let reads_resume = |id: BlockId| {
         let mut one = Regs::default();
         if let Some(b) = cfg.get(id) {
@@ -2046,7 +2176,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
             || one
                 .read
                 .iter()
-                .any(|r| !defined.contains(r) && alias.get(r) == Some(&Src::Param(RESUME)))
+                .any(|r| !defined.contains(r) && holds_sent(r))
     };
     let stores: BTreeSet<BlockId> = m.suspends.iter().map(|s| s.stores).collect();
     let returns_of: BTreeMap<BlockId, BlockId> =
@@ -2120,7 +2250,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
             || one
                 .read
                 .iter()
-                .any(|r| !defined.contains(r) && alias.get(r) == Some(&Src::Param(RESUME)))
+                .any(|r| !defined.contains(r) && holds_sent(r))
     };
     for (k, f) in &m.fronts {
         if let Some(&to) = m.resumes.get(k).filter(|_| reads_sent(f)) {
@@ -4508,15 +4638,26 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
         // The copy after the `try`, unless neither B nor C runs on past it.
         let rest = &list[i + 1..];
         let falls = !matches!(try_body.last(), Some(Statement::Throw(_))) || !ends;
-        let after = if falls {
-            match (1..=rest.len()).find(|&n| matches(&rest[..n])) {
-                Some(n) if !reads_after(&rest[..n], &rest[n..]) => n,
-                _ => continue,
-            }
-        } else {
-            0
+        let copy = |rest: &[Statement]| {
+            (1..=rest.len())
+                .find(|&n| matches(&rest[..n]))
+                .filter(|&n| !reads_after(&rest[..n], &rest[n..]))
         };
-        list.drain(i + 1..i + 1 + after);
+        if falls {
+            let past = match copy(rest) {
+                Some(n) => rest[n..].to_vec(),
+                // Several ways out of B, each with a copy of its own.
+                None => match one_copy_first(rest, &matches) {
+                    Some(one) => match copy(&one) {
+                        Some(n) => one[n..].to_vec(),
+                        None => continue,
+                    },
+                    None => continue,
+                },
+            };
+            list.truncate(i + 1);
+            list.extend(past);
+        }
         if let Statement::TryCatch {
             catch_body,
             finally_body,

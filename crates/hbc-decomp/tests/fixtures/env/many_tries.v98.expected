@@ -1,0 +1,14 @@
+0 d, end 86
+1 a bad1, d, m sent12, end 74
+2 b bad2, d, l sent11, end 75
+3 c bad3, d, k sent10, end 76
+4 d, out bad4
+5 d, e bad5, end left
+6 d, f sent7, h g, end 79
+7 d, h sent6, end 73
+8 d, e sent5, end left
+9 d, out sent4
+10 c sent3, d, k bad10, end 83
+11 b sent2, d, l bad11, end 84
+12 a sent1, d, m bad12, end 85
+13 d, end 86
