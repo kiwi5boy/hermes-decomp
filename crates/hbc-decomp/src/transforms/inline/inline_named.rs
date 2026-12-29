@@ -292,6 +292,7 @@ fn inline_named_with_candidates(
     // later all the same, it goes in front of that copy: `n = file.name; kept = n;
     // n?.trim()` read the property twice.
     let mut copied: BTreeMap<String, String> = BTreeMap::new();
+    let mut unfolded: std::collections::BTreeSet<String> = Default::default();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
     // Where each was assigned: its `held` statement in `result`.
@@ -406,6 +407,33 @@ fn inline_named_with_candidates(
             retired.insert(name, (value, pos + 1));
         }
         let before_stmt = result.len();
+        // The statement that ends a property read, and reads it itself, keeps the
+        // variable until the end: only if nothing later reads it is it folded there.
+        // `y = x && f(x); g(x)` read the property again in front of `y`.
+        let deferred = match &stmt {
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                value,
+            }
+            | Statement::Let { name, value, .. } => {
+                inline_candidates.contains(name.as_str())
+                    || dead_candidates.contains(name.as_str())
+                    || multi_use_candidates.contains(name.as_str()) && is_simple_pure_expr(value)
+            }
+            _ => false,
+        };
+        if !deferred {
+            for name in &stale_after {
+                if matches!(multi_use_defs.get(name), Some(Expression::Member { .. }))
+                    && stmt_reads_variable(&stmt, name)
+                {
+                    if let Some(value) = multi_use_defs.remove(name) {
+                        unfolded.insert(name.clone());
+                        stale.insert(name.clone(), (value, before_stmt));
+                    }
+                }
+            }
+        }
         // Extract variable name and value for both Assign and Let statements
         let var_info = match &stmt {
             Statement::Assign {
@@ -525,6 +553,12 @@ fn inline_named_with_candidates(
         }
     }
 
+    for name in &unfolded {
+        if let Some((value, at)) = stale.get(name) {
+            let fold = BTreeMap::from([(name.clone(), value.clone())]);
+            apply_multi_use_to_stmt(&mut result[*at], &fold);
+        }
+    }
     flush_pending(&mut pending, &order, &mut result);
 
     // Phase 3: Recurse into sub-blocks to apply inlining there too, reusing the

@@ -1,6 +1,12 @@
 classify 2 name
 once ["ABt","ABt"] name
+guard "ABt" name
+pass ["AB",{"x":"AB2"}] name
 classify undefined name
 once ["",""] name
+guard "no null" name
+pass [null,{"x":2}] name
 classify undefined name
 once ["xt","xt"] name
+guard "no x" name
+pass ["x",null] name
