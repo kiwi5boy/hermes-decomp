@@ -331,43 +331,8 @@ impl PipelineContext {
                 || (ctx.is_block_scope(s.owner) || ctx.parked_scopes.contains(&s.owner))
                     && ancestors.contains(&ctx.scope_function(s.owner))
         };
-        let captured_names = |body: &[Statement], into: &mut HashSet<String>| {
-            for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
-                if slot.as_ref().is_some_and(outer) {
-                    into.insert(name.to_string());
-                }
-            }
-        };
-        let mut captures: HashSet<String> = HashSet::new();
-        captured_names(stmts, &mut captures);
-        let mut seen = HashSet::new();
-        let mut visit = |roots: Vec<u32>, creations: bool, into: &mut HashSet<String>| {
-            let mut stack = roots;
-            while let Some(f) = stack.pop() {
-                if !seen.insert(f) {
-                    continue;
-                }
-                if let Some(body) = self.all_ir.get(&f) {
-                    captured_names(body, into);
-                    if creations {
-                        collect_function_refs(body, &mut stack);
-                    }
-                }
-                if let Some(kids) = self.child_functions.get(&f) {
-                    stack.extend(kids.iter().copied());
-                }
-            }
-        };
-        let children = self.child_functions.get(&func_id);
-        visit(children.cloned().unwrap_or_default(), false, &mut captures);
-        // What the body creates beyond its children: a function inlined here
-        // brought those it creates (Expensify 10287, `result`). One of them may be
-        // shared, and stamped with another creator's scope: a name this
-        // function's own copy of the parameter has is that copy there.
-        let mut inlined: HashSet<String> = HashSet::new();
-        let mut created = Vec::new();
-        collect_function_refs(stmts, &mut created);
-        visit(created, true, &mut inlined);
+        let (mut captures, inlined) =
+            names_read_from_outside(func_id, stmts, &self.all_ir, &self.child_functions, outer);
         let (held, copied) = params_held_by_slots(func_id, params, stmts);
         let mut locals = params_held_by_locals(func_id, params, stmts);
         // The parameter's copy keeps the name, so moving the parameter would
@@ -2982,6 +2947,102 @@ mod params_held_by_slots_tests {
         let copied = params_held_by_slots(F, &names, &body).1;
         assert_eq!(copied, HashSet::from([1]));
         assert!(held(&[]).is_empty());
+    }
+}
+
+// The names a body and the functions nested in it read slots under that `outer` says
+// are not its own; and those the functions it creates do beyond its children. A
+// function inlined here brought those it creates (Expensify 10287, `result`). One of
+// them may be shared, and stamped with another creator's scope: a name this
+// function's own copy of the parameter has is that copy there.
+fn names_read_from_outside(
+    func_id: u32,
+    stmts: &[Statement],
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    child_functions: &BTreeMap<u32, Vec<u32>>,
+    outer: impl Fn(&crate::ir::SlotRef) -> bool,
+) -> (HashSet<String>, HashSet<String>) {
+    let captured_names = |body: &[Statement], into: &mut HashSet<String>| {
+        for (name, slot) in crate::analysis::closure::stamps::var_refs(body) {
+            if slot.as_ref().is_some_and(&outer) {
+                into.insert(name.to_string());
+            }
+        }
+    };
+    let mut seen = HashSet::new();
+    let mut visit = |roots: Vec<u32>, creations: bool, into: &mut HashSet<String>| {
+        let mut stack = roots;
+        while let Some(f) = stack.pop() {
+            if !seen.insert(f) {
+                continue;
+            }
+            if let Some(body) = all_ir.get(&f) {
+                captured_names(body, into);
+                if creations {
+                    collect_function_refs(body, &mut stack);
+                }
+            }
+            if let Some(kids) = child_functions.get(&f) {
+                stack.extend(kids.iter().copied());
+            }
+        }
+        // The second walk goes further from the same children: to a shared callback
+        // one of them creates (react-navigation's `dispatch`). What a factory made
+        // here creates reads the factory's parameter under the outer variable's own
+        // identity, which is no capture.
+        if !crate::transforms::creation_factory::is_factory(func_id) {
+            seen.clear();
+        }
+    };
+    let mut captures = HashSet::new();
+    captured_names(stmts, &mut captures);
+    let children = child_functions.get(&func_id);
+    visit(children.cloned().unwrap_or_default(), false, &mut captures);
+    let mut inlined = HashSet::new();
+    let mut created = Vec::new();
+    collect_function_refs(stmts, &mut created);
+    visit(created, true, &mut inlined);
+    (captures, inlined)
+}
+
+#[cfg(test)]
+mod names_read_from_outside_tests {
+    use super::*;
+    use crate::ir::{Binding, Expression, SlotRef, Value, Var};
+
+    fn makes(id: u32) -> Vec<Statement> {
+        vec![Statement::Expr(Expression::Function {
+            id: crate::ir::FunctionId(id),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        })]
+    }
+
+    // 1 holds `item`, read by the callback 9 of the shared 4; 2's child 3 has that
+    // callback inlined, which is no child of 3's.
+    #[test]
+    fn a_shared_callback_a_child_creates_is_followed() {
+        let slot = SlotRef { owner: 1, slot: 1 };
+        let read = Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(Var {
+            name: "item".to_string(),
+            slot: Some(slot),
+            local: None,
+        }))));
+        let factory = crate::transforms::creation_factory::FIRST_FACTORY_ID;
+        let all_ir = BTreeMap::from([(3, makes(9)), (4, makes(9)), (9, vec![read])]);
+        let kids = BTreeMap::from([
+            (1, vec![2, 4]),
+            (2, vec![3]),
+            (factory, vec![3]),
+            (4, vec![9]),
+        ]);
+        let outer = |s: &SlotRef| s.owner == 1;
+        let of = |f| names_read_from_outside(f, &makes(3), &all_ir, &kids, outer);
+        assert_eq!(of(2).1, HashSet::from(["item".to_string()]));
+        assert!(of(factory).1.is_empty());
     }
 }
 

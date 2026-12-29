@@ -553,6 +553,11 @@ fn has_receiver(callee: &Expression, arguments: &[Expression]) -> bool {
     else {
         return false;
     };
+    // `Object.keys(require(1))`, of `export * from`: what `Object` makes of a module is
+    // not the module. Named after it, the keys took the default export's variable.
+    if object.to_string() == "Object" {
+        return true;
+    }
     // `PlatformUtils.isAndroid()`: until it is taken off, the receiver is the
     // first argument.
     if arguments.len() == 1 && arguments[0] == **object {
@@ -696,4 +701,20 @@ mod tests {
         assert!(!has_receiver(&method, &[undefined, var("PlatformUtils")]));
         assert!(!has_receiver(&var("interop"), &[var("PlatformUtils")]));
     }
+}
+
+#[test]
+fn what_object_makes_of_a_module_is_not_the_module() {
+    let member = |object: &str, key: &str| Expression::Member {
+        object: Box::new(Expression::Value(Value::Binding(Binding::Variable(
+            object.into(),
+        )))),
+        property: crate::ir::PropertyKey::Ident(key.to_string()),
+        optional: false,
+    };
+    let module = [Expression::Value(Value::Binding(Binding::Variable(
+        "tmp".into(),
+    )))];
+    assert!(has_receiver(&member("Object", "keys"), &module));
+    assert!(!has_receiver(&member("interop", "default"), &module));
 }

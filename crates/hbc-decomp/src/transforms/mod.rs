@@ -107,7 +107,7 @@ pub use ssa::transform_to_ssa;
 pub use ternary_returns::optimize_ternary_returns;
 pub use var_kind::promote_const_bindings;
 pub use var_naming::{
-    infer_variable_names, inherit_slot_names, rename_closure_variables,
+    infer_variable_names, inherit_slot_names, name_components, rename_closure_variables,
     rename_closure_variables_cross_function, rename_closures_from_definitions, sanitize_slot_names,
     sync_slot_names,
 };

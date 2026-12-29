@@ -111,6 +111,22 @@ impl ClosureInfo {
                 // Non-regex then regex ⇒ slot reuse; drop RegExp so we never
                 // emit `re{N}` for mixed slots.
                 ClosureSlotValue::RegExp => ClosureSlotValue::Unknown,
+                // A loop's variable, stored in a slot that held something before it,
+                // is not what the slot is: under its name the two are one (valibot's
+                // `discriminatorKey = currentKey`, compared with the loop's key).
+                // The constant a slot starts with is no such value, nor another loop's.
+                ClosureSlotValue::Variable(v)
+                    if crate::ir::placeholder::is_loop_var(v)
+                        && match prev {
+                            ClosureSlotValue::Constant(_) => false,
+                            ClosureSlotValue::Variable(p) => {
+                                !crate::ir::placeholder::is_loop_var(p)
+                            }
+                            _ => true,
+                        } =>
+                {
+                    prev.clone()
+                }
                 // Temp / intermediate Variable must not rename a stable slot.
                 ClosureSlotValue::Variable(v) if is_ephemeral_slot_name(v) => {
                     // Prefer an existing Constant/Function/stable Variable name.

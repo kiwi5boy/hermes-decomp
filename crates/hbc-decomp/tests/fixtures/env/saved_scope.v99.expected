@@ -1,0 +1,13 @@
+read race,value true 5
+read race,value,race,value true 7
+read race true stopped
+read race,value,race true stopped
+wait race,value true 5
+wait race,value,race,value true 7
+wait race true undefined
+wait race,value,race true undefined
+once race,value true 5
+once race,value,race,value true 7
+once race true undefined
+once race,value,race true undefined
+given  true 3
