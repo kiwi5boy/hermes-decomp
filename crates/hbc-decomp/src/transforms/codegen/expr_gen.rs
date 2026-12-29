@@ -474,7 +474,16 @@ impl Codegen {
                     }
                 }
 
-                self.format_call(&callee_str, Some(callee.as_ref()), arguments, &comment)
+                let text =
+                    self.format_call(&callee_str, Some(callee.as_ref()), arguments, &comment);
+                match arguments.as_slice() {
+                    [_, _, target @ Expression::Function { .. }]
+                        if callee_str.ends_with("Reflect.construct") =>
+                    {
+                        with_constructor_target(text, &self.generate_expr(target))
+                    }
+                    _ => text,
+                }
             }
             Expression::New { callee, arguments } => {
                 // `new f()()` calls what `new f()` built, and `new a.b().c()` news
@@ -727,6 +736,18 @@ impl Codegen {
             .map(|e| self.generate_expr(e))
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+// `Reflect.construct(C, [], () => {})` throws, since an arrow is no constructor: Babel's
+// `_isNativeReflectConstruct` then said no where the app's says yes.
+fn with_constructor_target(call: String, target: &str) -> String {
+    let parts = target
+        .strip_prefix("() => {")
+        .zip(call.strip_suffix(&format!("{target})")));
+    match parts {
+        Some((body, head)) => format!("{head}function() {{{body})"),
+        None => call,
     }
 }
 
