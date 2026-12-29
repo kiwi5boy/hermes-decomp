@@ -25,10 +25,10 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/move-rule` (`6786453`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/work-check` (`9f9c60b`), with `--bundles`, 2026-12-29: every gate passed, clippy on a second run (Windows could not start it on the first); CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
-- **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
+- **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 133 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 47 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 223 | 2 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 221 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
@@ -69,6 +69,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
 | Calls and stores in another order than the app's | docs/GATES.md | read on 2026-12-29 (Done, statement order): what is left is by design, or two like functions compared | table above |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, mostly unread | rows: Discord 16,304, Expensify 10,648, Equinox 6,731, CoachRX 230 5,473, CoachRX 233 4,716, BlueWallet 4,168, Rocket.Chat 3,832; of about 45 opened, none gives a wrong value, some are things we print twice |
 | A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it | `transforms/objects/slot_fills.rs` | open, readability | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 
 ### Closure model and naming (one branch at a time)
@@ -153,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Work done once is printed once** (2026-12-29): a sum, a join or a looked-up key read in several places stays in its variable
+  (`inline_named.rs`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
+  how often each function does its work (`work_check.py`, `work_counts.sh`).
 - **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
   the inliners' rule (`inline/eval_order.rs`; [MOVES.md](04_transforms/MOVES.md) lists every pass that moves code). *Real cases fixed:* a join
   added twice in BlueWallet 2634 (`</svg>`), Equinox 649 and Discord 1714 and 1457. *Left:* a property read beside a spread whose own
