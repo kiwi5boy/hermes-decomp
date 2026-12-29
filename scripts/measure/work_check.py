@@ -9,10 +9,12 @@ the app's is outside both. A template counts one join for each piece but the fir
 two builds' rows: most rows of one build are the compiler's doing (a block copied into two
 places, a folded constant), an import, or a literal filled another way.
 
-usage: python scripts/measure/work_check.py <bundle.hbc> <decompiled.js> --rows <out.tsv>
+usage: python scripts/measure/work_check.py <bundle.hbc> <decompiled.js> [--rows <out.tsv>]
+           [--counts <out.tsv>]
            [--decomp <exe>] [--hermesc <exe>] [--app-dis <cached disassembly>] [--jobs N]
 
 rows: module, function id in the app, its name, fact, count in the app, count in ours
+counts: the rows of work_counts.sh, without the facts a compiler or a literal moves (SOFT)
 """
 
 import argparse
@@ -47,6 +49,12 @@ for fam, ops in {
 HEAD = re.compile(r'function (\d+)(?: \("((?:[^"\\]|\\.)*)"\))?')
 GET = re.compile(r'(?:Try)?GetById\w* r\d+, r\d+, .*"((?:[^"\\]|\\.)*)"')
 PUT = re.compile(r'(?:Try)?PutById\w* .*"((?:[^"\\]|\\.)*)"')
+
+
+def soft(fact):
+    """Counts that differ for other reasons than our printing: how a literal is filled, how a
+    call or an indexed read is compiled, a `throw` hermesc adds for a `const`."""
+    return fact in ("call", "read []", "put []", "throw") or fact.startswith("put .")
 
 
 def base_op(op):
@@ -205,7 +213,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bundle")
     ap.add_argument("js")
-    ap.add_argument("--rows", required=True)
+    ap.add_argument("--rows")
+    ap.add_argument("--counts", help="write the rows of work_counts.sh here")
     ap.add_argument("--decomp", default=os.path.join(rc.HERE, "../../target/release/hermes-decomp.exe"))
     ap.add_argument("--hermesc")
     ap.add_argument("--app-dis")
@@ -254,9 +263,17 @@ def main():
             found = [x for x in found if not min(x[2:]) <= x[1] <= max(x[2:])]
             n["differ"] += bool(found)
             rows += [(m, i, name, k, a_, min((b, o), key=lambda v: abs(v - a_))) for k, a_, b, o in found]
-    with open(a.rows, "w", encoding="utf-8", newline="\n") as f:
-        f.writelines("\t".join(map(str, r)).replace("\n", " ") + "\n" for r in rows)
+    def write(path, lines):
+        if path:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.writelines("\t".join(map(str, r)).replace("\n", " ").replace("\r", " ") + "\n" for r in lines)
+
+    write(a.rows, rows)
+    hard = [(m, i, k, abs(x - y), f"{name} app {x}, ours {y}".strip()) for m, i, name, k, x, y in rows if not soft(k)]
+    write(a.counts, hard)
     kinds = Counter((("more" if r[5] > r[4] else "fewer"), re.sub(r"(read|put) \..*|(call) .*", r"\1\2 name", r[3])) for r in rows)
+    print(f"counted apart: {len(hard)} in {len({r[1] for r in hard})} functions; "
+          f"{n['unpaired']} functions with no counterpart")
     print(dict(n), "rows", len(rows))
     print(kinds.most_common(40))
     hold.cleanup()

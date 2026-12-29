@@ -19,6 +19,10 @@
 # (recompile_losses.sh). Skipped, and says so, without a hermesc for the bundle's
 # bytecode version.
 #
+# And the work-count ratchet, on the same recompiled output, function by function
+# (scripts/measure/work_check.py): how often each does a sum, a test or a read, against
+# scripts/build/work_counts/<label>.tsv (work_counts.sh). Bundles only, not samples.
+#
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
 # (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
@@ -83,6 +87,7 @@ census() { # <planb log>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <hidden_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" hidden_max="${12}" size="${13}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
+  local work worked= worker=
   local lost unprinted parse consts raw enum early called never hidden order status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
@@ -103,6 +108,17 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
     census "$keep/planb.log" > "$keep/census.tsv"
   fi
   rm -f "$trace"
+  # Beside the checks below: it compiles the output twice.
+  work="$ROOT/target/ratchets/$label.work.tsv"
+  rm -f "$work"
+  case "$label" in
+    sample-*) ;;
+    *)
+      python -I "$MEASURE/work_check.py" "$path" "$out" --decomp "$DECOMP" --counts "$work" --jobs 3 \
+        >"$WORK/$n.worked" 2>&1 </dev/null &
+      worker=$!
+      ;;
+  esac
   parse=$(node --max-old-space-size=12000 "$MEASURE/undeclared.mjs" "$out" --per-module --module-dump "$pairs" \
     | head -1 | sed -n 's/.*"unparsedChunks":\([0-9]*\).*/\1/p')
   consts=$(node --max-old-space-size=12000 "$MEASURE/const_assign.mjs" "$out" \
@@ -137,6 +153,11 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   # Empty with no hermesc for the bundle's version: not checked, as the lost text.
   order=$(printf '%s\n' "$recompiled" | sed -n 's/.*in another order: \([0-9]*\) .*/\1/p')
   [ -n "$keep" ] && [ -f "$WORK/$n.recompile" ] && cp "$WORK/$n.recompile" "$keep/recompile.tsv"
+  if [ -n "$worker" ]; then
+    wait "$worker"
+    worked="$(tr -d '\r' < "$WORK/$n.worked")"
+  fi
+  [ -n "$keep" ] && [ -f "$work" ] && cp "$work" "$keep/work.tsv"
   if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
   [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
@@ -163,6 +184,20 @@ $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
     esac
     names="$names
      lost text: not checked, ${recompiled##*$'\n'}"
+  fi
+  if [ -f "$work" ]; then
+    # A list left out of a commit reads as nothing to check against.
+    [ -f "$ROOT/scripts/build/work_counts/$label.tsv" ] || status=FAIL
+    names="$names
+$(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
+     ${worked%%$'\n'*}" || status=FAIL
+  elif [ -n "$worker" ]; then
+    case "$worked" in
+      *'no hermesc'*) ;;
+      *) status=FAIL ;;
+    esac
+    names="$names
+     work counts: not checked, ${worked##*$'\n'}"
   fi
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ] || [ "$early" -gt "$early_max" ] ||
     [ "$never" -gt "$never_max" ] || [ "${order:-0}" -gt "$order_max" ] || [ "$hidden" -gt "$hidden_max" ]; then

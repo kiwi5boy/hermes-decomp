@@ -52,6 +52,23 @@ all of them, so one site fixed and another broken by as many references cancel o
 
 ### Pausing an app
 
+### Work counts
+
+The same recompiled output, function by function: `output_ratchets.sh` also fails when a function
+does a sum, a test or a named read more or less often than the app's, by more than
+`scripts/build/work_counts/<label>.tsv` lists (`module, function, fact, by how much, note`). A
+join printed twice shows here and nowhere else.
+
+```bash
+bash scripts/build/work_counts.sh lower  <label>                            # rows went away: shrink the list
+bash scripts/build/work_counts.sh accept <label> <module> <function> <fact> # no fault (say why in the commit)
+```
+
+The lists were written from a run and few of their rows were read, so a listed row says nothing
+about whether it is a fault: a block hermesc copied, a folded constant and two functions paired
+wrongly are in there with sums we print twice. Every count of calls, indexed reads, writes and
+throws is in `work_check.py --rows` only.
+
 A row whose size is `paused` keeps its limits and lists but is skipped, also with `--bundles`.
 `output_ratchets.sh --only <label>` still runs it: do that before setting it back to `large`.
 
