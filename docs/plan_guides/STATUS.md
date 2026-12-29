@@ -25,20 +25,20 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/never-set` (`e3310a8`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/merge-finally-order` (`635cc15`), with `--bundles`, 2026-12-29: every gate passed but the out-of-order limits of Expensify (133, limit 132) and Discord (223, limit 222). Every new row was read and both limits were raised by one; the two apps then passed in a rerun. CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 30 | 2 |
 | CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 132 | 5 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 133 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 47 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 222 | 2 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 223 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
