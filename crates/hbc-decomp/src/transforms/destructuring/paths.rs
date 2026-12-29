@@ -13,6 +13,9 @@
 // a property read of an element, or an inner pattern, which was read off first and is
 // one statement by then, belongs to that element.
 //
+// A member the pattern sets (`[o.x, o.y] = src`) is a place like a register: the nth store
+// of a way goes to the nth of them, which stands for the same target on every way.
+//
 // Runs on registers, before inlining (F5a), where `iter.next()` with no argument is
 // always the opcode: it sets `iter` to undefined when done (`for_of/steps.rs`).
 
@@ -91,6 +94,22 @@ struct Way {
     closed: bool,
     // The iterator ran out filling the rest element's array, `steps` elements before it.
     rested: bool,
+    // The members set, in order.
+    members: Vec<MemberStore>,
+}
+
+#[derive(Clone)]
+struct MemberStore {
+    // How many elements had been stepped to, and values computed, when it was set.
+    after: usize,
+    made: usize,
+    // The values computed for its object and its key.
+    reads: Vec<usize>,
+}
+
+// The register that stands for the `k`th member set.
+fn member_register(k: usize) -> u32 {
+    u32::MAX - k as u32
 }
 
 impl Way {
@@ -105,6 +124,8 @@ struct Run<'a> {
     bindings: &'a mut BTreeMap<Loc, Binding>,
     // The elements a slot or register held at some time.
     held: BTreeMap<Loc, BTreeSet<usize>>,
+    // What each member store sets.
+    members: Vec<AssignTarget>,
 }
 
 type Refused = &'static str;
@@ -246,6 +267,59 @@ impl Run<'_> {
         }
     }
 
+    // `o.x = v` or `o[k] = v`.
+    fn set_member(
+        &mut self,
+        mut way: Way,
+        target: &AssignTarget,
+        value: &Expression,
+    ) -> Result<Way, Refused> {
+        let v = match self.value(&way, value) {
+            Some(Val::Iter | Val::Bool(_) | Val::Source) => return Err("a member set otherwise"),
+            Some(v) => v,
+            None => {
+                let made = self.compute(&way, value)?;
+                way.made.push(made);
+                Val::Made(way.made.len() - 1)
+            }
+        };
+        let mut reads = Vec::new();
+        let mut put = |e: &Expression| -> Result<Expression, Refused> {
+            let mut e = self.compute(&way, e)?.value;
+            unmark(&mut e, &mut reads);
+            let mut unfit = Unfit(None);
+            unfit.visit_expression(&e);
+            match unfit.0 {
+                Some(why) => Err(why),
+                None => Ok(e),
+            }
+        };
+        let target = match target {
+            AssignTarget::Member { object, property } => AssignTarget::Member {
+                object: put(object)?,
+                property: property.clone(),
+            },
+            AssignTarget::Index { object, key } => AssignTarget::Index {
+                object: put(object)?,
+                key: put(key)?,
+            },
+            _ => return Err("a statement beside the protocol"),
+        };
+        let k = way.members.len();
+        match self.members.get(k) {
+            Some(t) if *t != target => return Err("members set in another order by way"),
+            Some(_) => {}
+            None => self.members.push(target),
+        }
+        way.members.push(MemberStore {
+            after: way.steps,
+            made: way.made.len(),
+            reads,
+        });
+        self.set(&mut way, &Binding::Register(member_register(k)), v)?;
+        Ok(way)
+    }
+
     fn run(&mut self, ways: Vec<Way>, stmts: &[Statement]) -> Result<Vec<Way>, Refused> {
         let mut ways = ways;
         for s in stmts {
@@ -341,6 +415,10 @@ impl Run<'_> {
                 }
                 Ok(vec![way])
             }
+            Statement::Assign {
+                target: target @ (AssignTarget::Member { .. } | AssignTarget::Index { .. }),
+                value,
+            } => Ok(vec![self.set_member(way, target, value)?]),
             _ => Err("a statement beside the protocol"),
         }
     }
@@ -538,6 +616,21 @@ fn marked(m: usize, value: Expression) -> Expression {
             operands: vec![m.to_string()],
         }),
         arguments: vec![value],
+    }
+}
+
+// Why a member's object or key cannot be written in the pattern: an element stands in it,
+// or a new object does, which something else may hold too.
+struct Unfit(Option<Refused>);
+impl<'a> Visitor<'a> for Unfit {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        match e {
+            Expression::Unknown { .. } => self.0 = Some("a member of an element is set"),
+            Expression::Object { .. } | Expression::Array { .. } | Expression::Function { .. } => {
+                self.0 = Some("a member of an object made here is set");
+            }
+            _ => self.walk_expression(e),
+        }
     }
 }
 
@@ -849,6 +942,7 @@ pub fn read(
         ways: 0,
         bindings: &mut bindings,
         held: BTreeMap::new(),
+        members: Vec::new(),
     };
     let mut start = Way {
         at: BTreeMap::new(),
@@ -858,6 +952,7 @@ pub fn read(
         made: Vec::new(),
         closed: false,
         rested: false,
+        members: Vec::new(),
     };
     if let Some(l) = loc_in(source) {
         start.at.insert(l, Val::Source);
@@ -865,6 +960,10 @@ pub fn read(
     start.at.insert(Loc::Reg(iter), Val::Iter);
     let ways = run.run(vec![start], range)?;
     let held = run.held;
+    let members = run.members;
+    if ways.iter().any(|w| w.members.len() != members.len()) {
+        return Err("a member set on some ways only");
+    }
     if ways.iter().any(|w| w.closed == w.done) {
         return Err("a way out leaves the iterator open");
     }
@@ -912,6 +1011,16 @@ pub fn read(
     if ways.iter().any(|w| w.made.iter().any(|m| m.counts)) {
         wanted.sort_by_key(|l| matches!(l, Loc::Reg(_)));
     }
+    // First: a register that holds the element too is then a copy of the member, refused
+    // below, and not the reverse.
+    let of_member = |l: &Loc| matches!(l, Loc::Reg(r) if u32::MAX - r < members.len() as u32);
+    wanted.retain(|l| !of_member(l));
+    unread.retain(|l| !of_member(l));
+    for k in 0..members.len() {
+        let l = Loc::Reg(member_register(k));
+        out.place(l, &bindings[&l], &ways, source)?;
+        out.member_in_order(k, &ways)?;
+    }
     for &l in &wanted {
         out.place(l, &bindings[&l], &ways, source)?;
     }
@@ -949,7 +1058,66 @@ pub fn read(
     if !(0..count).any(|i| out.binds(i)) && !rests {
         return Err("nothing is bound");
     }
-    Ok((end + 1, out.statements(source)?))
+    out.members_apart(&ways)?;
+    let mut new = out.statements(source)?;
+    if !members.is_empty() {
+        put_members(&mut new, &members)?;
+    }
+    Ok((end + 1, new))
+}
+
+// The members in place of the registers that stand for them. One anywhere but as an
+// element or the rest would read the member back.
+fn put_members(stmts: &mut [Statement], members: &[AssignTarget]) -> Result<(), Refused> {
+    let member = |b: &Binding| match b {
+        Binding::Register(r) => members.get((u32::MAX - r) as usize),
+        _ => None,
+    };
+    let put = |t: &mut AssignTarget| {
+        if let AssignTarget::Binding(b) = t {
+            if let Some(m) = member(b) {
+                *t = m.clone();
+            }
+        }
+    };
+    for s in stmts.iter_mut() {
+        match s {
+            Statement::Assign {
+                target: AssignTarget::DestructuringArray(items),
+                ..
+            } => items.iter_mut().flatten().for_each(|(t, _)| put(t)),
+            Statement::Assign {
+                target: AssignTarget::DestructuringArrayRest { elements, rest },
+                ..
+            } => {
+                elements.iter_mut().flatten().for_each(|(t, _)| put(t));
+                put(rest);
+            }
+            _ => {}
+        }
+    }
+    struct Left<'m>(&'m dyn Fn(&Binding) -> bool, bool);
+    impl<'a> Visitor<'a> for Left<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                self.1 |= (self.0)(b);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(b) = t {
+                self.1 |= (self.0)(b);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let is_member = |b: &Binding| member(b).is_some();
+    let mut left = Left(&is_member, false);
+    stmts.iter().for_each(|s| left.visit_statement(s));
+    match left.1 {
+        true => Err("a member set is no element of its own"),
+        false => Ok(()),
+    }
 }
 
 // The pattern an element is taken apart by.
@@ -995,6 +1163,61 @@ struct Pattern {
 impl Pattern {
     fn binds(&self, i: usize) -> bool {
         self.elements[i].is_some() || self.inner[i].is_some()
+    }
+
+    // The element, or the rest, that the `k`th member gets.
+    fn member_at(&self, k: usize) -> Option<usize> {
+        let is = |b: &Option<Binding>| *b == Some(Binding::Register(member_register(k)));
+        let at = self.elements.iter().position(is);
+        at.or(is(&self.rest).then_some(self.elements.len()))
+    }
+
+    // A pattern computes the object before it steps, and stores before it steps again.
+    fn member_in_order(&mut self, k: usize, ways: &[Way]) -> Result<(), Refused> {
+        const NOT: Refused = "a member set out of order";
+        let i = self
+            .member_at(k)
+            .ok_or("a member set is no element of its own")?;
+        for (w, used) in ways.iter().zip(&mut self.used) {
+            let m = &w.members[k];
+            if m.after > i + 1 {
+                return Err(NOT);
+            }
+            for &r in &m.reads {
+                let made = &w.made[r];
+                // A captured variable read once for two members: hermesc does that only
+                // where nothing in between can set it, so each may read it.
+                if !made.acts {
+                    continue;
+                }
+                if made.after != i.min(w.steps) || used.iter().any(|u| u.1 == r) {
+                    return Err(NOT);
+                }
+                used.insert((i, r));
+            }
+        }
+        Ok(())
+    }
+
+    // Each member is set after what its element computes, and before what a later one does.
+    fn members_apart(&self, ways: &[Way]) -> Result<(), Refused> {
+        for (w, used) in ways.iter().zip(&self.used) {
+            let mut last = None;
+            for (k, m) in w.members.iter().enumerate() {
+                let i = self.member_at(k);
+                if i.is_none() || i <= last {
+                    return Err("members set in another order than their elements");
+                }
+                last = i;
+                if used
+                    .iter()
+                    .any(|&(e, made)| (Some(e) > i) != (made >= m.made))
+                {
+                    return Err("a member set out of order");
+                }
+            }
+        }
+        Ok(())
     }
 
     // `l` holds a property of an element, or what an inner pattern took out of it.
@@ -1480,6 +1703,28 @@ mod tests {
             pattern(&two(vec![default], close())),
             Ok(vec![Some(None), Some(Some(reg(13)))])
         );
+    }
+
+    #[test]
+    fn a_member_is_set_as_an_element() {
+        let store = |object: Expression, of: u32| Statement::Assign {
+            target: AssignTarget::Member {
+                object,
+                property: "x".into(),
+            },
+            value: reg(of),
+        };
+        // `r14` is read by the store alone.
+        let mut good = two(vec![store(reg(30), 14)], close());
+        good.pop();
+        good.push(Statement::Expr(Expression::call(reg(20), vec![reg(13)])));
+        assert_eq!(pattern(&good), Ok(vec![Some(None); 2]));
+        // The first element's, after the second was stepped to.
+        assert!(pattern(&two(vec![store(reg(30), 13)], close())).is_err());
+        // An element's own member, and one of an object made in between.
+        assert!(pattern(&two(vec![store(reg(13), 14)], close())).is_err());
+        let made = set(15, Expression::Object { properties: vec![] });
+        assert!(pattern(&two(vec![made, store(reg(15), 14)], close())).is_err());
     }
 
     #[test]
