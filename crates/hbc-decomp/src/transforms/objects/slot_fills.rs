@@ -2,6 +2,7 @@ use super::is_reg_used;
 use crate::ir::{
     stmt_has_side_effects, AssignTarget, Binding, Expression, ObjectProperty, Statement, Value,
 };
+use crate::transforms::inline::eval_order::{Changing, Crossed};
 use std::collections::HashMap;
 
 // Fold `obj = { k0:v0, k1:<placeholder>, ... }; obj[N] = val` (a slot-index
@@ -17,8 +18,8 @@ use std::collections::HashMap;
 // into a shape the reconstructor used to miss. Nested fills therefore stay as
 // separate statements, but they are still renamed to their key by
 // `rewrite_slot_index_names`, which does recurse.
-pub fn fold_slot_index_fills(statements: &mut Vec<Statement>) {
-    fold_slot_index_fills_here(statements);
+pub fn fold_slot_index_fills(statements: &mut Vec<Statement>, changing: Changing<'_>) {
+    fold_slot_index_fills_here(statements, changing);
 }
 
 // The same fold in every nested body too. Only for after generator
@@ -31,23 +32,23 @@ pub fn fold_slot_index_fills(statements: &mut Vec<Statement>) {
 // a deeply nested body was quadratic in the depth. Once is the same: a level's
 // fold reads only its own list (a nested statement stops its scan), and the
 // outermost renaming sees every shape an inner one would, with the same keys.
-pub fn fold_slot_index_fills_nested(statements: &mut Vec<Statement>) {
-    fold_slot_index_fills_nested_unnamed(statements);
+pub fn fold_slot_index_fills_nested(statements: &mut Vec<Statement>, changing: Changing<'_>) {
+    fold_slot_index_fills_nested_unnamed(statements, changing);
     rewrite_slot_index_names(statements);
 }
 
-fn fold_slot_index_fills_nested_unnamed(statements: &mut Vec<Statement>) {
+fn fold_slot_index_fills_nested_unnamed(statements: &mut Vec<Statement>, changing: Changing<'_>) {
     for stmt in statements.iter_mut() {
         crate::ir::map_nested_bodies_mut(stmt, |mut body| {
-            fold_slot_index_fills_nested_unnamed(&mut body);
+            fold_slot_index_fills_nested_unnamed(&mut body, changing);
             body
         });
     }
-    fold_slot_index_fills_unnamed(statements);
+    fold_slot_index_fills_unnamed(statements, changing);
 }
 
-pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
-    fold_slot_index_fills_unnamed(statements);
+pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>, changing: Changing<'_>) {
+    fold_slot_index_fills_unnamed(statements, changing);
     // Fills we could not hoist (forward-ref values, or an `if` between slots)
     // still use a slot index. Rewrite `obj[N] = val` to `obj.key = val` from
     // the literal's Nth property name so the output matches the shape instead
@@ -56,7 +57,7 @@ pub(super) fn fold_slot_index_fills_here(statements: &mut Vec<Statement>) {
 }
 
 // The folds of `fold_slot_index_fills_here`, without the renaming.
-fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
+fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>, changing: Changing<'_>) {
     // Mark consumed fills and drop them all in one pass. Removing each fill inside
     // the loop shifts the tail on every fill, which is O(n^2) on a large function.
     let mut consumed = vec![false; statements.len()];
@@ -95,7 +96,10 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
         let mut env_write_seen = false;
         let mut skipped_fill = false;
         let mut sink_to: Option<usize> = None;
-        let mut passed = Passed::default();
+        // What stays below the literal, which a value folded into it moves above:
+        // `{ amenities: xs.map(f), popular: ys.some(g) }` ran `g` first, its
+        // `xs = item.amenities` having kept only the first of the two below.
+        let mut crossed: Option<Crossed> = None;
 
         let mut j = i + 1;
         while j < statements.len() {
@@ -110,16 +114,18 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                     // slot after its value exists) but keep folding the object's other
                     // slots, whose clean literal values can still be hoisted safely.
                     skipped_fill = true;
-                    passed.add(&val);
+                    crossed
+                        .get_or_insert_with(|| Crossed::from(statements, i, changing))
+                        .past(&statements[j]);
                     j += 1;
                     continue;
                 }
                 // A literal that moves down leaves the value where it is.
-                let past = passed.holds(&val);
+                let past = crossed.as_ref().is_some_and(|c| !c.lets(&val));
                 if env_write_seen
                     && has_closure(&val)
                     && !skipped_fill
-                    && (!past || all_plain(&statements[i]))
+                    && goes_down(&statements[i], crossed.as_ref())
                     && sinkable(
                         &statements[i],
                         &val,
@@ -156,9 +162,9 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                 break;
             }
             env_write_seen |= writes_env_slot(&statements[j]);
-            if let Statement::Assign { value, .. } | Statement::Let { value, .. } = &statements[j] {
-                passed.add(value);
-            }
+            crossed
+                .get_or_insert_with(|| Crossed::from(statements, i, changing))
+                .past(&statements[j]);
             record_defs(
                 &statements[j],
                 &mut defined_after_regs,
@@ -172,35 +178,14 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
         i += 1;
     }
     drop_consumed(statements, consumed, sinks);
-    fold_named_placeholder_fills_here(statements);
+    fold_named_placeholder_fills_here(statements, changing);
 }
 
-// What the values left below a literal do, which one folded into it moves above. A call moves
-// above nothing but reads of bindings and constants, and a property read above no call:
-// `{ amenities: xs.map(f), popular: ys.some(g) }` ran `g` first, its `xs = item.amenities`
-// having kept only the first of the two below.
-#[derive(Default)]
-struct Passed {
-    reads: bool,
-    calls: bool,
-}
-
-impl Passed {
-    fn add(&mut self, value: &Expression) {
-        if !super::sink::is_plain(value) {
-            self.reads = true;
-            self.calls |= value.has_side_effects();
-        }
-    }
-
-    fn holds(&self, value: &Expression) -> bool {
-        self.reads && !super::sink::is_plain(value) && (self.calls || value.has_side_effects())
-    }
-}
-
-// Whether the literal's values so far only read bindings and constants.
-fn all_plain(lit: &Statement) -> bool {
-    object_properties(lit).is_some_and(|ps| ps.iter().all(|p| super::sink::is_plain(&p.value)))
+// Whether the values the literal has so far may move below what `crossed` holds.
+fn goes_down(lit: &Statement, crossed: Option<&Crossed>) -> bool {
+    crossed.is_none_or(|c| {
+        object_properties(lit).is_some_and(|ps| ps.iter().all(|p| c.lets_down(&p.value)))
+    })
 }
 
 // Drop the fills folded away, and put each sunk literal in the place of its last
@@ -238,7 +223,7 @@ fn drop_consumed(
 
 // `obj = { url: null, body: null }; obj.body = val` after slot-index fills have
 // already become named members. Fold the placeholder property into the literal.
-fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
+fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>, changing: Changing<'_>) {
     let mut consumed = vec![false; statements.len()];
     let mut sinks: HashMap<usize, usize> = HashMap::new();
     let mut i = 0;
@@ -257,7 +242,10 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
         let mut defined_after_regs: Vec<u32> = Vec::new();
         let mut env_write_seen = false;
         let mut sink_to: Option<usize> = None;
-        let mut passed = Passed::default();
+        // What stays below the literal, which a value folded into it moves above:
+        // `{ amenities: xs.map(f), popular: ys.some(g) }` ran `g` first, its
+        // `xs = item.amenities` having kept only the first of the two below.
+        let mut crossed: Option<Crossed> = None;
         let mut j = i + 1;
         while j < statements.len() {
             if let Some((prop, val)) = named_member_fill(&statements[j], &obj)
@@ -267,13 +255,15 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                 if val_refs_forward(&val, &defined_after_regs, &defined_after_vars)
                     || super::reads_own_object(&statements[i], &val)
                 {
-                    passed.add(&val);
+                    crossed
+                        .get_or_insert_with(|| Crossed::from(statements, i, changing))
+                        .past(&statements[j]);
                     j += 1;
                     continue;
                 }
-                let past = passed.holds(&val);
+                let past = crossed.as_ref().is_some_and(|c| !c.lets(&val));
                 if env_write_seen && calls_with_closure(&val) {
-                    if (past && !all_plain(&statements[i]))
+                    if !goes_down(&statements[i], crossed.as_ref())
                         || !sinkable(
                             &statements[i],
                             &val,
@@ -314,9 +304,9 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                 break;
             }
             env_write_seen |= writes_env_slot(&statements[j]);
-            if let Statement::Assign { value, .. } | Statement::Let { value, .. } = &statements[j] {
-                passed.add(value);
-            }
+            crossed
+                .get_or_insert_with(|| Crossed::from(statements, i, changing))
+                .past(&statements[j]);
             record_defs(
                 &statements[j],
                 &mut defined_after_regs,

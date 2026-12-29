@@ -1279,10 +1279,10 @@ impl PipelineContext {
                 let keep = captured.get(&fid).unwrap_or(&none);
                 let changing = closure_ctx.may_change(fid, &body);
                 body = transforms::inline_named_variables_keeping(body, keep, &changing);
-                transforms::fold_slot_index_fills(&mut body);
+                transforms::fold_slot_index_fills(&mut body, &changing);
                 let changing = closure_ctx.may_change(fid, &body);
                 body = transforms::inline_named_variables_keeping(body, keep, &changing);
-                transforms::fold_slot_index_fills(&mut body);
+                transforms::fold_slot_index_fills(&mut body, &changing);
                 body = transforms::remove_dead_temp_bindings_keeping(body, keep, keep);
                 body = transforms::eliminate_dead_stores(body, keep);
                 let own = crate::analysis::closure::stamps::own_scopes(closure_ctx, fid);
@@ -1380,7 +1380,8 @@ impl PipelineContext {
                 let mut s = transforms::sink_literals_to_fills(old);
                 steps[0] += at.elapsed();
                 let at = std::time::Instant::now();
-                transforms::fold_slot_index_fills_nested(&mut s);
+                let changing = closure_ctx.may_change(fid, &s);
+                transforms::fold_slot_index_fills_nested(&mut s, &changing);
                 steps[1] += at.elapsed();
                 let at = std::time::Instant::now();
                 let s = transforms::fold_object_literals(s);
@@ -1540,7 +1541,7 @@ fn post_ipa_body(stmts: &mut Vec<Statement>) {
     // Rename reserved JS keywords used as variable names (default → _default)
     transforms::rename_reserved_words(stmts);
     // Fold incremental object/array construction into literals
-    transforms::fold_slot_index_fills(stmts);
+    transforms::fold_slot_index_fills(stmts, &|_| false);
     let old = std::mem::take(stmts);
     *stmts = transforms::fold_object_literals(old);
     let old = std::mem::take(stmts);

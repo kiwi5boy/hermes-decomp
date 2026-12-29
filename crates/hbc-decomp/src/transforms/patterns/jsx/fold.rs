@@ -44,6 +44,8 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         written: HashMap<String, usize>,
         read: HashMap<String, usize>,
         effect: usize,
+        // The last store into an object something else may read.
+        store: usize,
         function: usize,
         // The last step that read each property, of any object, and the last
         // that read one by a computed key or copied an object's properties.
@@ -53,6 +55,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut objects: BTreeMap<String, Open> = BTreeMap::new();
     let mut seen = Seen::default();
     let mut step = 0usize;
+    let mut fresh = crate::transforms::inline::FreshLiterals::default();
     let mut out: Vec<Statement> = Vec::with_capacity(stmts.len());
     for stmt in stmts {
         // Whether `stmt` folded into a literal (it then runs nowhere else).
@@ -84,6 +87,8 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                             .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
                         || (effects
                             && (value.has_side_effects() || reads_property(value) || escaped))
+                        || (seen.store > since
+                            && (value.has_side_effects() || reads_property(value)))
                         || property_read
                         || overwrites_effect;
                     if blocked {
@@ -133,6 +138,9 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             if crate::ir::stmt_has_side_effects(&stmt) {
                 seen.effect = step;
             }
+            if fresh.stores_to_shared(&stmt) {
+                seen.store = step;
+            }
             let reads = statement_reads(&stmt);
             if reads.function {
                 seen.function = step;
@@ -147,6 +155,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                 seen.any_property = step;
             }
         }
+        fresh.step(&stmt);
         let open = |at: usize| Open { at, step };
         match stmt {
             Statement::Let { name, value, kind } => {

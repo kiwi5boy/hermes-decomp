@@ -47,7 +47,7 @@ fn folds_named_let_slot_fills() {
         index_assign("obj", 0, themes("DEFAULT")),
         index_assign("obj", 1, themes("ACTIVE")),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts.len(), 1, "fills should be consumed: {stmts:?}");
     match &stmts[0] {
         Statement::Let {
@@ -93,7 +93,7 @@ fn folds_named_member_placeholder_assigns() {
             },
         },
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts.len(), 1, "member fill should be consumed: {stmts:?}");
     match &stmts[0] {
         Statement::Let {
@@ -150,7 +150,7 @@ fn does_not_fold_forward_referenced_value() {
         ),
         index_assign("obj", 1, themes("ACTIVE")),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     // The forward-ref fill for slot 0 stays (as `obj.a = config`, not hoisted);
     // the config def stays; slot 1 folds into the literal.
     let has_forward_fill = stmts.iter().any(|s| {
@@ -230,7 +230,7 @@ fn does_not_fold_slot_fills_inside_switch() {
         )],
         default: None,
     }];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     match &stmts[0] {
         Statement::Switch { cases, .. } => {
             assert_eq!(
@@ -277,7 +277,7 @@ fn rewrites_forward_ref_slot_index_to_named_member() {
             Expression::Value(Value::Binding(Binding::Variable("user_id".into()))),
         ),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts.len(), 3, "forward-ref fill stays: {stmts:?}");
     match &stmts[2] {
         Statement::Assign {
@@ -303,7 +303,7 @@ fn does_not_fold_non_placeholder_numeric_key() {
         },
         index_assign("obj", 0, themes("DEFAULT")),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts.len(), 2, "non-placeholder must stay: {stmts:?}");
 }
 
@@ -358,7 +358,7 @@ fn a_literal_of_closures_moves_below_the_stores_they_capture() {
         stamped_let("tagB", 1, s("B")),
         index_assign("obj", 1, closure(1)),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts.len(), 3, "{stmts:?}");
     assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "tagA"));
     assert!(matches!(&stmts[1], Statement::Let { name, .. } if name.name == "tagB"));
@@ -388,7 +388,7 @@ fn a_literal_reading_a_name_bound_before_its_last_fill_stays() {
         },
         index_assign("obj", 1, closure(1)),
     ];
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert!(
         matches!(&stmts[0], Statement::Let { name, .. } if name.name == "obj"),
         "{stmts:?}"
@@ -420,7 +420,7 @@ fn a_call_given_a_closure_is_not_folded_above_the_store_it_captures() {
             stamped_let("f", 0, closure(1)),
             fill(by_name),
         ];
-        fold_slot_index_fills(&mut stmts);
+        fold_slot_index_fills(&mut stmts, &|_| false);
         assert_eq!(stmts.len(), 2, "{stmts:?}");
         assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "f"));
 
@@ -435,7 +435,7 @@ fn a_call_given_a_closure_is_not_folded_above_the_store_it_captures() {
             },
             fill(by_name),
         ];
-        fold_slot_index_fills(&mut stmts);
+        fold_slot_index_fills(&mut stmts, &|_| false);
         assert_eq!(stmts.len(), 4, "{stmts:?}");
         assert!(matches!(&stmts[0], Statement::Let { name, .. } if name.name == "obj"));
     }
@@ -496,7 +496,7 @@ fn a_fill_does_not_move_above_a_destructuring_that_binds_what_it_reads() {
         },
     ];
     let before = stmts.clone();
-    fold_slot_index_fills(&mut stmts);
+    fold_slot_index_fills(&mut stmts, &|_| false);
     assert_eq!(stmts, before);
 }
 
@@ -526,7 +526,7 @@ fn an_outer_literal_does_not_read_an_inner_one_above_its_definition() {
         put(1, "outer", reg(2)),
         Statement::Return(Some(reg(1))),
     ];
-    transform_object_literals(&mut stmts);
+    transform_object_literals(&mut stmts, &|_| false);
     let mut set = Vec::new();
     for stmt in &stmts {
         for r in 1..=3 {
@@ -567,7 +567,7 @@ fn a_literal_does_not_read_a_key_above_its_definition() {
         Statement::Return(Some(reg(1))),
     ];
     let mut folded = stmts.clone();
-    transform_object_literals(&mut folded);
+    transform_object_literals(&mut folded, &|_| false);
     assert_eq!(folded, stmts);
 }
 
@@ -589,6 +589,6 @@ fn a_literal_a_branch_replaces_is_not_inlined() {
         Statement::Expr(Expression::call(reg(7), vec![reg(1)])),
     ];
     let before = stmts.clone();
-    transform_object_literals(&mut stmts);
+    transform_object_literals(&mut stmts, &|_| false);
     assert_eq!(stmts, before);
 }

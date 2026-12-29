@@ -120,7 +120,7 @@ pub fn decompile_function_v2_with_context(
         // The whole-program W16i and W16e: fold HBC >= 97 placeholder literals
         // (in branches too), then rebuild JSX from the completed props.
         statements = crate::transforms::sink_literals_to_fills(statements);
-        crate::transforms::fold_slot_index_fills_nested(&mut statements);
+        crate::transforms::fold_slot_index_fills_nested(&mut statements, &|_| false);
         statements = crate::transforms::fold_object_literals(statements);
         statements = crate::transforms::fold_array_literals(statements);
         crate::transforms::lower_hermes_builtins(&mut statements);

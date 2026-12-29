@@ -2,6 +2,7 @@ use crate::ir::{
     expr_uses_register, stmt_has_side_effects, AssignTarget, Binding, Expression, ObjectProperty,
     PropertyKey, Statement, Value, Var,
 };
+use crate::transforms::inline::eval_order::{Changing, Crossed};
 use std::collections::HashSet;
 
 mod inline_literals;
@@ -94,14 +95,14 @@ pub(super) fn reads_own_object(def: &Statement, value: &Expression) -> bool {
     r.1
 }
 
-pub fn transform_object_literals(statements: &mut Vec<Statement>) {
+pub fn transform_object_literals(statements: &mut Vec<Statement>, changing: Changing<'_>) {
     // HBC ≥97 emits a shape-table object literal with placeholder values for
     // non-serializable properties (`{a:1, b:null}`), then fills them via
     // `PutOwnBySlotIdx obj, val, slot`, which lowers to `obj[slot] = val`. Fold
     // those slot fills back into the literal's Nth property before the rest of
     // the object-literal handling runs. Nested if/switch bodies are left
     // alone (see fold_slot_index_fills): folding them broke v98 generators.
-    fold_slot_index_fills(statements);
+    fold_slot_index_fills(statements, changing);
 
     // A register assigned more than once in the whole body is a genuine
     // re-assignment: referencing it as a property value is unsafe because its
@@ -131,6 +132,12 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
             // The object itself is one: `o.self = o`.
             let mut set_between: Vec<u32> = vec![obj_reg];
             let mut exempt_between: Vec<u32> = Vec::new();
+            let mut crossed: Option<Crossed> = None;
+            // The literals made in between, with what fills them. A value that reads one
+            // takes this literal below it (`move_below_definitions`): then the values
+            // before that one move down past them, and later ones pass nothing.
+            let mut made: Option<Crossed> = None;
+            let mut below = false;
 
             while j < statements.len() {
                 let stmt = &statements[j];
@@ -148,17 +155,31 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
                                 .computed()
                                 .is_some_and(|k| expr_uses_register(k, r))
                     };
+                    let goes_below = exempt_between.iter().any(|r| reads(*r));
+                    let passes = |c: &Crossed, p: &ObjectProperty| {
+                        c.lets(&p.value) && p.key.computed().is_none_or(|k| c.lets(k))
+                    };
+                    let before = &properties[..properties.len() - 1];
                     if value_uses_any_reg(&prop.value, &multi_assigned)
                         || prop
                             .key
                             .computed()
                             .is_some_and(|k| value_uses_any_reg(k, &multi_assigned))
                         || set_between.iter().any(|r| reads(*r))
+                        || crossed.as_ref().is_some_and(|c| !passes(c, prop))
+                        || made.as_ref().is_some_and(|c| {
+                            if goes_below {
+                                !below && !before.iter().all(|p| passes(c, p))
+                            } else {
+                                !below && !passes(c, prop)
+                            }
+                        })
                     {
                         // Value references a re-assigned register: unsafe to fold.
                         properties.pop();
                         break;
                     }
+                    below |= goes_below;
                     read_early.extend(exempt_between.iter().filter(|r| reads(**r)));
                     consumed_indices.push(j);
                 } else if is_reg_used(stmt, obj_reg) || is_reg_assigned(stmt, obj_reg) {
@@ -189,6 +210,32 @@ pub fn transform_object_literals(statements: &mut Vec<Statement>) {
                         AssignTarget::Binding(_) => break,
                         _ => {}
                     }
+                }
+                if consumed_indices.last() != Some(&j) {
+                    let of = match &statements[j] {
+                        Statement::Assign {
+                            target:
+                                AssignTarget::Binding(Binding::Register(r))
+                                | AssignTarget::Member {
+                                    object: Expression::Value(Value::Binding(Binding::Register(r))),
+                                    ..
+                                }
+                                | AssignTarget::Index {
+                                    object: Expression::Value(Value::Binding(Binding::Register(r))),
+                                    ..
+                                },
+                            ..
+                        } => Some(*r),
+                        _ => None,
+                    };
+                    let part = if of.is_some_and(|r| exempt_between.contains(&r)) {
+                        below = false;
+                        &mut made
+                    } else {
+                        &mut crossed
+                    };
+                    part.get_or_insert_with(|| Crossed::from(statements, i, changing))
+                        .past(&statements[j]);
                 }
                 j += 1;
             }
