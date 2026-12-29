@@ -34,6 +34,9 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("inlined_mutual_pair", 99, "env: functions creating each other: one helper is called by every copy, but their capture of `outer`'s `t` is unplaced (`closure_unknown_0`)"),
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
+    ("moves_keep_values", 96, "other: a value moves above or below a store or call that changes it: object folds, string joins, spread (04_transforms/MOVES.md). No app case known"),
+    ("moves_keep_values", 98, "other: a value moves above or below a store or call that changes it: object folds, string joins, spread (04_transforms/MOVES.md). No app case known"),
+    ("moves_keep_values", 99, "other: a value moves above or below a store or call that changes it: object folds, string joins, spread (04_transforms/MOVES.md). No app case known"),
     ("gen_finally_jumps", 96, "other: a `finally` that breaks or continues, in a generator: `.return()` there leaves with its value, not by the jump. No app has one"),
 ];
 
