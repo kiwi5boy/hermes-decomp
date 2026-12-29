@@ -1,0 +1,4 @@
+pad "007" 1
+rate true 1
+sum [13,0] 1
+bits "none" 1

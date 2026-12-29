@@ -1,5 +1,5 @@
 # The per-row ratchets' commands (check, lower, accept, init), shared by
-# bad_variables.sh and recompile_losses.sh, which source this after setting:
+# bad_variables.sh, recompile_losses.sh and work_counts.sh, which source this after setting:
 #   SCRIPT  the script's own path, for its usage and the commands it prints
 #   DIR     where the committed lists are, one <label>.tsv per bundle
 #   RUN     the suffix of a run's rows, target/ratchets/<label>.<RUN>.tsv
