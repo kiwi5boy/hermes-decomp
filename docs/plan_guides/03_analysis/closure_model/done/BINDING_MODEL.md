@@ -150,7 +150,8 @@ not read after that write. Otherwise the store is kept and render names the func
 apart (`split_same_spelled_locals`: `value2`, `arr2_2`). **The local side is renamed, never the
 slot**: renaming a slot leaked into shared-body and inlined copies, which take slot names by
 spelling (CoachRX `obj2_2`, `obj2_3` undeclared). Slot/slot pairs go through
-`separate_same_spelled_slot_stores`, which on all four bundles leaves every `closure_N` pair.
+`separate_same_spelled_slot_stores`, which on all four bundles leaves every `closure_N` pair. (Removed 2026-12-29: it
+changed nothing in any app.)
 
 Census after (CoachRX 233 / Equinox): cleanup param/local 114 → 92 / 111 → 71 pairs; locals named
 apart 27 / 42; merges proved equivalent and kept 70 / 0. Changed lines against `52e0d88239ba`:

@@ -69,7 +69,7 @@ call that always throws. 20 print wrong code:
 - **A4c — parameters that clash.** Reduced: no allocator. A parameter whose name a capture, local or slot
   has prints `arg<i>` today (Equinox 87, CoachRX 233 87, CoachRX 230 58 parameters at `b78aee5`); it now
   takes its own name with a number (`value2`), done 2026-12-28. Names dropped for weak evidence stay dropped.
-- **A4e — cleanup.** A4d (declarations by identity) is merged into this step: its i to iii are done, and
+- **A4e — cleanup: closed 2026-12-29.** A4d (declarations by identity) is merged into this step: its i to iii are done, and
   most of iv and v. No output defect waits for any of it. Left:
   - functions that create themselves: no bad row left (2026-12-28). All 242 (54 CoachRX 233, 87 Expensify,
     101 Discord, none on v96) are created on scopes of the same size at every site. The 11 whose sites
@@ -82,7 +82,17 @@ call that always throws. 20 print wrong code:
     18 lines in CoachRX 233, and a fixture fails), `extra_writes_from_nested_bodies` (1,000 to 1,700
     lines an app: every `let` a closure assigns). They go when the declaration is decided by identity.
     `shared_parents` was not tried: it is a table many passes read, not a pass.
-  - enforce I1 and I2 (was A4d2). A closing check: their counts and ceilings go to 0.
+  - **measured 2026-12-29** (`0e15b11`): 31 switches over the naming and declaration passes, each turned off
+    alone on Equinox and both CoachRX versions; the 13 that changed under 40 lines on Equinox and CoachRX
+    233 also on BlueWallet, Rocket.Chat and Expensify. Three change no line in any of the seven apps,
+    together. Two of them are gone: `separate_same_spelled_slot_stores` and the W16b call of
+    `repair_switch_clobbers` (the render call does the work). The third, `bind_parked_slots`, stays: it
+    declares the slots of a machine left raw, and no app has one today. The others all still change
+    output and stay. `drop_slot_lets_of_params` had no test; the fixture `async_param_kept` (v96) is one.
+  - I1 and I2 are not enforced (was A4d2). At codegen I1 is 0 or 1 and I2 58 to 138 in the four apps
+    counted (Equinox, CoachRX 233, BlueWallet, Rocket.Chat). About ten rows were read in the output and
+    all are right. They compare names per function; the wrong-variable check (`bindings.rs`, gated by
+    `scripts/build/bad_variables/`) resolves each printed reference, and lists none of them. Use that one.
   - retire the spelling (was A4d3). The placeholder parsers are no longer asked where a `Var` has an
     identity; debug names (P1b, [PLAN.md](PLAN.md)) become a candidate like any other.
   - the remaining patches: `stamp_merged`, the hoister's `stay_at_sites`.

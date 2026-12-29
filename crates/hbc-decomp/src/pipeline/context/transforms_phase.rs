@@ -397,20 +397,6 @@ impl PipelineContext {
         t.end();
         crate::analysis::closure::stamps::report("after W16j", all_ir, closure_ctx.as_ref());
 
-        // BINDING_MODEL.md §5 step 2: a slot stored from another variable of
-        // its spelling that cleanup keeps (another slot, or a local stored into
-        // several slots) is named apart, so the store renders.
-        let t = timing::start("slots apart from same-spelled stores");
-        let apart = transforms::separate_same_spelled_slot_stores(
-            all_ir,
-            &global_analysis.param_names,
-            closure_ctx.as_mut(),
-        );
-        log::debug!(
-            "[pipeline] slots apart from same-spelled stores: {}",
-            apart.len()
-        );
-        t.end();
         // PARENT_CYCLES_PLAN.md §8: an own slot spelled like a slot the body
         // captures is named apart, so the capture is not shadowed.
         let t = timing::start("own slots apart from captures");
@@ -1472,19 +1458,6 @@ impl PipelineContext {
             }
         }
 
-        tt.end();
-        let tt = crate::pipeline::timing::start("W16b/ switch clobbers");
-        // After inlining, a discriminant copy can land on the scrutinee
-        // (`kind = kind.kind`) and the later `kind.voiceState` reads the string.
-        {
-            use rayon::prelude::*;
-            let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
-            bodies.par_iter_mut().for_each(|(fid, stmts)| {
-                let _here = crate::ir::in_function(**fid);
-                let old = std::mem::take(*stmts);
-                **stmts = transforms::repair_switch_clobbers(old);
-            });
-        }
         tt.end();
     }
 
