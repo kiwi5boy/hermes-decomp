@@ -192,6 +192,7 @@ pub fn hoist_repeated_closures_checked(
     // scope -> names this pass already gave out there. Three different
     // helpers all named `T` must not all become `T2`.
     let mut planned: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
+    let maker_of = makers(&sites, all_ir);
     for (&fid, found) in &sites {
         if factories.contains_key(&fid) {
             continue;
@@ -261,7 +262,18 @@ pub fn hoist_repeated_closures_checked(
                 holders = entries;
             }
         }
-        let scopes: Vec<u32> = match common_scope(&holders, parent_of, all_ir) {
+        // A function that reads nothing of its module can close over a scope of the
+        // global function's (Ajv's `shouldUseGroup`). Its sites are in the module all
+        // the same: declared in the global function, the name is in no module's reach.
+        let mut up = parent_of;
+        let mut shared = common_scope(&holders, parent_of, all_ir);
+        if shared.is_some_and(|s| !parent_of.contains_key(&s) && !holders.contains(&s)) {
+            let made = common_scope(&holders, &maker_of, all_ir);
+            if made.is_some_and(|m| parent_of.contains_key(&m)) {
+                (up, shared) = (&maker_of, made);
+            }
+        }
+        let scopes: Vec<u32> = match shared {
             Some(scope) if scc.component.get(&scope) != Some(&own) => vec![scope],
             // No shared ancestor is known: declare in every holder. That keeps
             // one copy per holder, which is finite, where a cycle is not.
@@ -302,7 +314,7 @@ pub fn hoist_repeated_closures_checked(
                         {
                             return true;
                         }
-                        match parent_of.get(&cur) {
+                        match up.get(&cur) {
                             Some(&p) => cur = p,
                             None => break,
                         }
@@ -373,7 +385,7 @@ pub fn hoist_repeated_closures_checked(
                 let mut hops = 0;
                 while cur != scope && hops < 64 {
                     check.insert(cur);
-                    match parent_of.get(&cur) {
+                    match up.get(&cur) {
                         Some(&p) => cur = p,
                         None => break,
                     }
@@ -752,6 +764,44 @@ fn strongly_connected(
     }
 }
 
+// Each function's maker: the one whose body creates it, or the innermost function
+// around all of them where several do. Not the scope it closes over, which can be
+// further out than its maker.
+fn makers(
+    sites: &BTreeMap<u32, Vec<Site>>,
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+) -> BTreeMap<u32, u32> {
+    let mut out: BTreeMap<u32, u32> = BTreeMap::new();
+    let mut several: Vec<(u32, BTreeSet<u32>)> = Vec::new();
+    for (&fid, found) in sites {
+        let by: BTreeSet<u32> = found
+            .iter()
+            .map(|s| s.holder)
+            .filter(|h| *h != fid)
+            .collect();
+        match by.len() {
+            0 => {}
+            1 => out.extend(by.first().map(|&h| (fid, h))),
+            _ => several.push((fid, by)),
+        }
+    }
+    // One made by several can be above another: again while that settles any.
+    while !several.is_empty() {
+        let before = several.len();
+        several.retain(|(fid, by)| match common_scope(by, &out, all_ir) {
+            Some(scope) if scope != *fid => {
+                out.insert(*fid, scope);
+                false
+            }
+            _ => true,
+        });
+        if several.len() == before {
+            break;
+        }
+    }
+    out
+}
+
 // The innermost function that contains every holder: a holder itself when
 // there is one, else the closure parent they all share, walking up as far
 // as the chain goes. A set with no common ancestor is left alone.
@@ -1083,6 +1133,29 @@ mod tests {
                 Expression::Value(Value::Binding(Binding::Variable("getRawTag".into())))
             );
         }
+    }
+
+    // A module's functions that read nothing of it close over the global function's
+    // scope: what they share is still declared in the module that makes them.
+    #[test]
+    fn sites_that_close_over_the_global_scope_declare_in_their_maker() {
+        let mut all_ir = BTreeMap::new();
+        all_ir.insert(0, vec![Statement::Expr(func(1, "factory"))]);
+        all_ir.insert(
+            1,
+            vec![Statement::Expr(func(2, "a")), Statement::Expr(func(3, "b"))],
+        );
+        all_ir.insert(2, vec![iife(9, "getRawTag")]);
+        all_ir.insert(3, vec![iife(9, "getRawTag")]);
+        let parent_of: BTreeMap<u32, u32> = [(1, 0), (2, 0), (3, 0), (9, 0)].into_iter().collect();
+        let n =
+            hoist_repeated_closures(&mut all_ir, &parent_of, &BTreeMap::new(), &BTreeSet::new());
+        assert_eq!(n, 1);
+        assert!(matches!(
+            &all_ir[&1][0],
+            Statement::Let { value: Expression::Function { id, .. }, .. } if id.0 == 9
+        ));
+        assert_eq!(all_ir[&0].len(), 1);
     }
 
     #[test]
