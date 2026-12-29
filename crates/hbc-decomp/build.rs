@@ -121,7 +121,7 @@ fn main() {
 }
 
 // Emit a compile-time fingerprint of the decompiler build: its version, every
-// source file, and the embedded format and builtin tables. The analysis cache
+// source file, the locked dependencies, and the embedded format and builtin tables. The analysis cache
 // keys on this so a rebuilt decompiler never reuses a cache produced by an older
 // build. It is computed here, at compile time, so the runtime never has to read
 // the executable.
@@ -140,6 +140,12 @@ fn emit_build_fingerprint(manifest_dir: &Path) {
     );
 
     let mut files = Vec::new();
+    // The same sources built against other dependency versions are another build.
+    let lock = manifest_dir.join("../../Cargo.lock");
+    if lock.is_file() {
+        println!("cargo:rerun-if-changed={}", lock.display());
+        files.push(lock);
+    }
     collect_files(&src_dir, "rs", &mut files);
     collect_files(&manifest_dir.join("resources"), "json", &mut files);
     files.sort();
