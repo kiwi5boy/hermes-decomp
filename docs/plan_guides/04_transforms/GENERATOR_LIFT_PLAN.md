@@ -27,20 +27,13 @@ Wrong, and nothing in the output says so:
 | Snippet | Versions | What prints |
 |---|---|---|
 | `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-| `function* f(a = (() => { throw e; })()) {}`, or a default of several statements | v96, v98, v99 | the default runs at the first `next()`, not at the call |
 
 Wrong, and visible:
 
 | Snippet | Versions | What prints |
 |---|---|---|
-| `(await a) \|\| (await b)`, `(yield 1) && (yield 2)` | v98, v99 | raw: "a block reads the resume value of two entries" |
 | `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v98, v99 | raw: "a `.return` side runs something else" |
 | `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
-
-The late default is where a wrapper that steps its generator once is folded away
-(`generator_wrapper_steps_once`). A default printed in the parameter list runs at the call
-(`pipeline/context/param_defaults.rs`, 2026-12-27); one the pass leaves in the body is late still. No app shows
-it: every such default that reads a property or calls is in a function an async helper steps at once.
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
 ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async
@@ -55,6 +48,13 @@ And on `wip/generator-patterns`: on v98 and v99 a `finally` around a `yield*` (`
 ways out of the `return` arm go to the machine reader, as on v96); an array pattern in a generator or async
 function (`env/generator_patterns`), whose dead `try` labels left it raw; and a `.return()` at a `yield` inside
 one (`env/generator_pattern_yields`), which closes the iterator. v96's own VM does not close it there.
+
+On `wip/small-items` (2026-12-28): a block that reads the resume value of two entries, `(await a) || (await b)`
+(`env/two_resumes`; the entries share one register, since no resume value outlives the next suspend); and a
+default that throws or takes several statements, which ran at the first `next()` (`env/late_defaults`). There the
+wrapper stays as hermesc built it, `const iter = (function* () { … yield undefined; … })(); iter.next(); return
+iter;` (`prologue_acts`). No app has one. A parameter only taken apart (`function* f({ a, b })`) is still folded, so
+a missing argument throws at the first step; CoachRX 233 has eight, all called by an async helper.
 
 ## Harder to read, still right
 
