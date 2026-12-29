@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/two-apps` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
+| `wip/two-apps-names` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
 
 ## Order of work
 
@@ -18,8 +18,9 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators, lost blocks and modules
-   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 7 and 17 rows, used before
-   declared 19 and 0, never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
+   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 7 and 16 rows (four of Rocket.Chat's
+   are RxJS's `doInnerSub`, copied into three places with no original: a helper that returns nothing is not rebuilt
+   yet), used before declared 18 and 0 (all bignumber.js's own order, nothing to fix), never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
 2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
    (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
@@ -28,7 +29,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/two-apps` (`db9f2c7`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/two-apps-names` (`fefc262`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -152,6 +153,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Two new apps, names** (`wip/two-apps-names`): a shared helper is declared in the module that makes its users, not in the
+  global function; a module loaded again keeps its import's name (no `X_mod` and late local `X`).
 - **Two new apps, first part** (`wip/two-apps`): modules registered without a dependency list are found (about 1,600 in the
   two), machines that test the resumed value early lift, `__awaiter` gets a generator, an export written twice compiles,
   classes that share a constructor print apart, and nothing falls into a handler behind a call that always throws.
