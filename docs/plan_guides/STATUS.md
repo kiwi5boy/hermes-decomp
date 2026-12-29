@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/v96-async-helper` (`3a534b2`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/never-set` (`e3310a8`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -33,7 +33,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
-| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 5 | 30 | 2 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 30 | 2 |
 | CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 132 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
@@ -58,7 +58,7 @@ This code parses and does something else, or may. Small ones that need no other 
 |---|---|---|---|
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | not counted |
-| `x++` whose value was not known to be a number and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs` | open | not counted |
+| `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
 | RxJS's `mergeInternals` inlined itself, several times: the `doInnerSub` in it is not rebuilt, and its copies read names nothing declares (it throws); v98, v99 | `call_originals/traced.rs`; fixture `rx_merge_in`, on the `KNOWN` list | open | 0 in the seven apps: the bad-variable check flags the fixture, and no app has an undeclared row. The same refusal is logged for 41 helpers (Expensify 18, CoachRX 233 9, Rocket.Chat 6, BlueWallet 4, Discord 4), none with such a row |
 | A `finally { return }` in a generator prints wrong or raw, by snippet | GENERATOR_LIFT_PLAN.md, syntax sweep | open | 0 in the five apps |
@@ -68,7 +68,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
-| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open | table above |
+| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 
 ### Closure model and naming (one branch at a time)
@@ -153,6 +153,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Reads nothing sets, and `x++` on a BigInt** (`wip/never-set`): an import named like a function of the module is numbered
+  (`downloadAsync2`), where it stayed `closure_3` and a method read nothing (CoachRX 233's asset download, Sentry's
+  `captureEnvelope`); a BigInt counts by `1n` (BlueWallet's descriptor checksum and curve code threw); `x--` prints `x - 1`.
 - **v96 `async` functions** (`wip/v96-async-helper`): `helper(function* () {…})` with Babel's `_asyncToGenerator`, recognised by what
   the helper does, prints as a plain `async` function (Equinox 854 calls, CoachRX 230 901). Only a generator such a helper or
   `spawnAsync` is given prints as `async`: Babel's async generators and TypeScript's `__awaiter` keep their helper and their `yield`s.
