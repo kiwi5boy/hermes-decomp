@@ -4,27 +4,25 @@ One page for every open item, with its latest number and the commit it was measu
 hold the design; finished ones are in the `done/` folders. When an item changes, update its row here.
 A finished item leaves its table and becomes one line under Done, at the bottom.
 
-Last updated 2026-12-28.
+Last updated 2026-12-29.
 
 ## In flight
 
 | Branch | What |
 |---|---|
-| `wip/two-apps-never` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
+| none | |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators, lost blocks and modules
-   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 2 and 7 rows (four of Rocket.Chat's
-   are RxJS's `doInnerSub`, copied into three places with no original: a helper that returns nothing is not rebuilt
-   yet), used before declared 18 and 0 (all bignumber.js's own order, nothing to fix), never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
-   The never-set and hidden rows are read: all are the app's own `undefined` but the four hidden ones of Rocket.Chat's
-   2022 and 3433, RxJS's `retry`, which print wrong code (the count of tries starts again on every error). Same gap:
-   `subscribeForRetry` returns nothing, so its inlined copies are not called again (`call_originals.rs`), and one
-   handler stands for all its scopes. A sample that fails on v98 and v99 exists; not a fixture until fixed.
+1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): every known fault is fixed and every
+   row left is read, the out-of-order ones by group and sample; none prints wrong code. BlueWallet and Rocket.Chat: bad
+   variables 1 and 2 rows (`global`, the name the top-level function prints under; two exclusive halves of the stream
+   polyfill's `tee` that share a name), used before declared 18 and 0 (bignumber.js's own order), never set 2 and 2, out of
+   order 73 and 47, hidden 5 and 1 (all the app's own `undefined`), lost text 7 and 5 rows (reads and comparisons that do nothing).
+   Next: they join the gate with these as limits.
 2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
    (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
@@ -33,7 +31,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/two-apps-tick` (`efaf3f4`), with `--bundles`, 2026-12-29: all gates passed.
+- **Last full gate:** `wip/two-apps-never` (`435775d`), with `--bundles`, 2026-12-29: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -44,7 +42,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 5 | 30 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 132 | 5 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 223 | 2 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 222 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
@@ -65,6 +63,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | v96: an array pattern with a rest element that sets members prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | not counted |
 | `x++` whose value was not known to be a number and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs` | open | not counted |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
+| RxJS's `mergeInternals` inlined itself, several times: the `doInnerSub` in it is not rebuilt, and the copies share one count; v98, v99 | `call_originals/traced.rs` | open, by snippet | 0 in the seven apps |
 | A `finally { return }` in a generator prints wrong or raw, by snippet | GENERATOR_LIFT_PLAN.md, syntax sweep | open | 0 in the five apps |
 | Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
@@ -154,6 +153,13 @@ Finished plans, and the finished stages of open ones, are in
 ## Done, most recent first
 
 One line each. Details are in the merge on `feat/s3` and in the plans under `done/`.
+
+**2026-12-29**
+
+- **Two new apps, the rest** (`wip/two-apps-never`): a function that returns nothing is called again, or built again, from its
+  inlined copies (RxJS's `retry`, `mergeInternals`, `combineLatest`, `timeout`; React's scheduler); a module read is not hidden by
+  a local of the same name; a local does not take the name of a global the function reads (`self = self || globalThis.self` was
+  dropped from 21 UMD headers in Equinox); a function made at several places finds its module through each creator.
 
 **2026-12-28**
 
