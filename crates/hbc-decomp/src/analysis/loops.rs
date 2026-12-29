@@ -23,8 +23,12 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
     let mut loops = Vec::new();
     let mut back_edges = Vec::new();
 
-    // Find back edges (edge to a dominator)
-    for block in cfg.blocks() {
+    // Find back edges (edge to a dominator). Every block dominates one nothing reaches,
+    // so each jump out of such a block looked like one: a generator's `.return` side,
+    // cut off once its suspend is a `yield`, made a loop header of the block after the
+    // real loop, which then printed without its `return`.
+    let live: HashSet<BlockId> = cfg.reverse_postorder().into_iter().collect();
+    for block in cfg.blocks().filter(|b| live.contains(&b.id)) {
         for succ in block.successors() {
             if dominators
                 .get(&block.id)
@@ -46,7 +50,7 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
         body.insert(header);
 
         for (from, _) in &edges {
-            collect_loop_body(cfg, *from, header, &mut body);
+            collect_loop_body(cfg, &live, *from, header, &mut body);
         }
 
         // Find loop exit (successor of header not in body, or branch target out of body)
@@ -73,7 +77,13 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
     loops
 }
 
-fn collect_loop_body(cfg: &CFG, node: BlockId, header: BlockId, body: &mut BTreeSet<BlockId>) {
+fn collect_loop_body(
+    cfg: &CFG,
+    live: &HashSet<BlockId>,
+    node: BlockId,
+    header: BlockId,
+    body: &mut BTreeSet<BlockId>,
+) {
     if body.contains(&node) {
         return;
     }
@@ -86,8 +96,8 @@ fn collect_loop_body(cfg: &CFG, node: BlockId, header: BlockId, body: &mut BTree
         preds.extend(cfg.exception_edge_sources(node));
     }
     for pred in preds {
-        if pred != header {
-            collect_loop_body(cfg, pred, header, body);
+        if pred != header && live.contains(&pred) {
+            collect_loop_body(cfg, live, pred, header, body);
         }
     }
 }
@@ -221,4 +231,34 @@ pub fn compute_dominators(cfg: &CFG) -> BTreeMap<BlockId, HashSet<BlockId>> {
     }
 
     dom
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // `entry -> body <-> body -> tail`, and a block nothing reaches that jumps to `tail`:
+    // one loop, and `tail` is not its header.
+    #[test]
+    fn a_jump_out_of_an_unreachable_block_is_no_back_edge() {
+        let mut cfg = CFG::new();
+        let body = cfg.create_block();
+        let tail = cfg.create_block();
+        let dead = cfg.create_block();
+        let entry = cfg.entry;
+        let mut end = |b: BlockId, t: Terminator| cfg.get_mut(b).unwrap().set_terminator(t);
+        end(entry, Terminator::Jump(body));
+        end(
+            body,
+            Terminator::Branch {
+                condition: crate::ir::Expression::constant(crate::ir::Constant::Bool(true)),
+                true_target: body,
+                false_target: tail,
+            },
+        );
+        end(tail, Terminator::Return(None));
+        end(dead, Terminator::Jump(tail));
+        let headers: Vec<BlockId> = detect_loops(&cfg).iter().map(|l| l.header).collect();
+        assert_eq!(headers, vec![body]);
+    }
 }
