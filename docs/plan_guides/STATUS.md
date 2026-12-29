@@ -10,15 +10,16 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/two-apps` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) print wrong or raw: generators first |
+| `wip/two-apps` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators 23 and 3, unparsable
-   modules 1 and 4, bad variables 20 and 24 rows before any fix. They join the gate once clean.
+1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators, lost blocks and modules
+   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 7 and 17 rows, used before
+   declared 19 and 0, never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
 2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
    (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
@@ -27,7 +28,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/param-names` (`60fb0b1`, with `wip/recount` in it), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/two-apps` (`db9f2c7`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -35,14 +36,14 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
-| CoachRX 2.1.233 | 0 | 1 | 0 | 2 (20) | 5 | 30 | 2 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 5 | 30 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 | 0 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 | 5 |
-| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 | 2 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 5 (28) | 4 | 132 | 5 |
+| Discord 350.8 | 0 | 0 | 0 | 7 (39) | 2 | 223 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
-21 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+18 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -151,6 +152,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Two new apps, first part** (`wip/two-apps`): modules registered without a dependency list are found (about 1,600 in the
+  two), machines that test the resumed value early lift, `__awaiter` gets a generator, an export written twice compiles,
+  classes that share a constructor print apart, and nothing falls into a handler behind a call that always throws.
 - **A parameter that clashes** (`wip/param-names`) prints its name with a number (`event2`), not `arg0`.
 - **The recount** (`wip/recount`, `--log slots=debug`) builds its lookups once: CoachRX 230 276 s to 28 s. A4b closed,
   A4d merged into A4e.
