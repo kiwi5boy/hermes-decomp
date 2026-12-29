@@ -469,7 +469,12 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F9", &statements);
         crate::ir::identity_guard::stage("F9");
         // STAGE F9: Concatenation Propagation
-        let statements = transforms::data_flow::propagate_concatenation(statements);
+        let statements = {
+            let changing = closure_ctx.map(|c| c.may_change(function_id, &statements));
+            transforms::data_flow::propagate_concatenation(statements, &|b| {
+                changing.as_ref().is_some_and(|c| c(b))
+            })
+        };
         checkpoint(function_id, "before F10", &statements);
         crate::ir::identity_guard::stage("F10");
         // STAGE F10: Pattern Detection (string concat, nullish, optional chaining, short-circuit)
@@ -485,7 +490,12 @@ fn statements_from_cfg(
         checkpoint(function_id, "before F12", &statements);
         crate::ir::identity_guard::stage("F12");
         // STAGE F12: Object/Array Literal Reconstruction
-        transforms::transform_object_literals(&mut statements);
+        {
+            let changing = closure_ctx.map(|c| c.may_change(function_id, &statements));
+            transforms::transform_object_literals(&mut statements, &|b| {
+                changing.as_ref().is_some_and(|c| c(b))
+            });
+        }
         transforms::arrays::transform_array_literals(&mut statements);
         checkpoint(function_id, "before F13", &statements);
         crate::ir::identity_guard::stage("F13");
@@ -586,7 +596,7 @@ fn statements_from_cfg(
 
         // Shape-table slot fills (`obj[N] = val`) only fold while the object is
         // still a Register. After naming they are Variable/Let — fold again.
-        transforms::fold_slot_index_fills(&mut statements);
+        transforms::fold_slot_index_fills(&mut statements, &|_| false);
 
         checkpoint(function_id, "before F25", &statements);
         crate::ir::identity_guard::stage("F25");

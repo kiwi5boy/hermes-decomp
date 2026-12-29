@@ -26,6 +26,7 @@ pub use declarations::{
 };
 pub use eval_order::Changing;
 pub use folding::{fold_array_literals, fold_object_literals};
+pub(crate) use inline_named::FreshLiterals;
 pub use inline_named::{
     eliminate_immutable_aliases, inline_named_variables, inline_named_variables_keeping,
 };

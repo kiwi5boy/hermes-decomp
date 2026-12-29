@@ -1,6 +1,7 @@
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value, Visitor,
 };
+use crate::transforms::inline::eval_order::{copy_holds, Changing};
 use std::collections::{BTreeMap, BTreeSet};
 
 // Propagates string concatenations across multiple assignments to reconstruct
@@ -18,20 +19,28 @@ use std::collections::{BTreeMap, BTreeSet};
 // ...
 // console.log(`User ${name} signed in.`);
 // ```
-pub fn propagate_concatenation(mut stmts: Vec<Statement>) -> Vec<Statement> {
-    let mut visitor = ConcatPropagator::new();
+//
+// A string that reads a property or a captured slot is only copied up to what may change it:
+// `s = "b" + o.x; o.x = 2; return s` returned the new `o.x`.
+pub fn propagate_concatenation(
+    mut stmts: Vec<Statement>,
+    changing: Changing<'_>,
+) -> Vec<Statement> {
+    let mut visitor = ConcatPropagator::new(changing);
     visitor.visit_statement_list(&mut stmts);
     stmts
 }
 
-struct ConcatPropagator {
+struct ConcatPropagator<'c> {
+    changing: Changing<'c>,
     // Maps a register to its current known TemplateLiteral state
     tracked_strings: BTreeMap<u32, Expression>,
 }
 
-impl ConcatPropagator {
-    fn new() -> Self {
+impl<'c> ConcatPropagator<'c> {
+    fn new(changing: Changing<'c>) -> Self {
         Self {
+            changing,
             tracked_strings: BTreeMap::new(),
         }
     }
@@ -138,7 +147,7 @@ impl ConcatPropagator {
     }
 }
 
-impl MutVisitor for ConcatPropagator {
+impl MutVisitor for ConcatPropagator<'_> {
     fn visit_statement_list(&mut self, stmts: &mut Vec<Statement>) {
         // We process top-down linearly to follow data flow. A nested list
         // starts from what held before its statement, and what it tracks stays
@@ -147,7 +156,28 @@ impl MutVisitor for ConcatPropagator {
         // "T")` compared `"C"` with `"T"`).
         let before = self.tracked_strings.clone();
         for stmt in stmts.iter_mut() {
+            let changing = self.changing;
+            let mut ended = Vec::new();
+            self.tracked_strings.retain(|r, template| {
+                let (here, after) = copy_holds(*r, template, stmt, changing);
+                if here && !after {
+                    ended.push(*r);
+                }
+                here
+            });
+            let set = match &*stmt {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } => Some(*r),
+                _ => None,
+            };
             self.visit_statement(stmt);
+            for r in ended {
+                if set != Some(r) {
+                    self.tracked_strings.remove(&r);
+                }
+            }
         }
         self.tracked_strings = before;
     }
@@ -267,23 +297,29 @@ mod tests {
         };
         let set = |s: &str| Statement::assign_reg(1, text(s));
         let x = || Expression::Value(Value::Binding(Binding::Variable("x".into())));
-        let out = propagate_concatenation(vec![Statement::If {
-            condition: x(),
-            then_body: vec![set("C")],
-            else_body: vec![is_t.clone()],
-        }]);
+        let out = propagate_concatenation(
+            vec![Statement::If {
+                condition: x(),
+                then_body: vec![set("C")],
+                else_body: vec![is_t.clone()],
+            }],
+            &|_| false,
+        );
         let Statement::If { else_body, .. } = &out[0] else {
             panic!("{out:?}");
         };
         assert_eq!(format!("{:?}", else_body[0]), format!("{is_t:?}"));
         // A loop reads what its last round assigned.
-        let out = propagate_concatenation(vec![
-            set("S"),
-            Statement::While {
-                condition: x(),
-                body: vec![is_t.clone(), set("C")],
-            },
-        ]);
+        let out = propagate_concatenation(
+            vec![
+                set("S"),
+                Statement::While {
+                    condition: x(),
+                    body: vec![is_t.clone(), set("C")],
+                },
+            ],
+            &|_| false,
+        );
         let Statement::While { body, .. } = &out[1] else {
             panic!("{out:?}");
         };
@@ -321,7 +357,7 @@ mod tests {
             Statement::Return(Some(Expression::register(3))),
         ];
 
-        let result = propagate_concatenation(stmts);
+        let result = propagate_concatenation(stmts, &|_| false);
 
         // r3 should be replaced in the return statement
         if let Statement::Return(Some(Expression::TemplateLiteral {

@@ -930,10 +930,10 @@ fn assigned_variable_names(stmt: &Statement) -> Vec<String> {
 // Variables holding an object or array literal that nothing else has seen yet
 // (`crate::ir::FreshObjects`, for names).
 #[derive(Default)]
-struct FreshLiterals(std::collections::HashSet<String>);
+pub(crate) struct FreshLiterals(std::collections::HashSet<String>);
 
 impl FreshLiterals {
-    fn stores_to_shared(&self, stmt: &Statement) -> bool {
+    pub(crate) fn stores_to_shared(&self, stmt: &Statement) -> bool {
         let Statement::Assign {
             target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
             ..
@@ -944,7 +944,7 @@ impl FreshLiterals {
         !matches!(object, Expression::Value(Value::Binding(Binding::Variable(v))) if self.0.contains(&v.name))
     }
 
-    fn step(&mut self, stmt: &Statement) {
+    pub(crate) fn step(&mut self, stmt: &Statement) {
         use crate::ir::Visitor;
         struct Escapes<'f>(&'f mut std::collections::HashSet<String>);
         impl<'a> Visitor<'a> for Escapes<'_> {

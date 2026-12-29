@@ -487,6 +487,100 @@ pub(crate) fn mark_written_out(
     }
 }
 
+// What a value moves above when it goes up past statements that stay where they are, and
+// whether it may: the question every fold that lifts a value asks. A store into a literal
+// nothing else has seen yet changes nothing the value can read.
+pub(crate) struct Crossed<'c> {
+    changing: Changing<'c>,
+    registers: crate::ir::FreshObjects,
+    names: super::inline_named::FreshLiterals,
+    all: Nature,
+}
+
+// How far back a literal still counts as new.
+const LOOK_BACK: usize = 64;
+
+impl<'c> Crossed<'c> {
+    // For values that move up to the statement `at` of `list`.
+    pub(crate) fn from(list: &[Statement], at: usize, changing: Changing<'c>) -> Self {
+        let mut c = Crossed {
+            changing,
+            registers: Default::default(),
+            names: Default::default(),
+            all: NOTHING,
+        };
+        for s in &list[at.saturating_sub(LOOK_BACK)..=at] {
+            c.look(s);
+        }
+        c
+    }
+
+    fn look(&mut self, stmt: &Statement) {
+        self.registers.step(stmt);
+        self.names.step(stmt);
+    }
+
+    // `stmt` stays, below the place the values move to.
+    pub(crate) fn past(&mut self, stmt: &Statement) {
+        let mut events = Events {
+            changing: self.changing,
+            keys: &[],
+            list: Vec::new(),
+            maybe: false,
+        };
+        events.visit_statement(stmt);
+        let mut events = events.list;
+        if is_store(stmt)
+            && !(self.registers.stores_to_shared(stmt) && self.names.stores_to_shared(stmt))
+        {
+            // The store comes last.
+            events.pop();
+        }
+        self.all.add(sum(&events));
+        self.look(stmt);
+    }
+
+    pub(crate) fn lets(&self, value: &Expression) -> bool {
+        self.all.is_none() || nature_of(value, self.changing).swaps_with(self.all)
+    }
+
+    // The same for a value that goes down past them, where the caller has looked at the
+    // captured slots they store: a call that ran before a slot was first set has no use
+    // for it, while one moved above that store would miss it.
+    pub(crate) fn lets_down(&self, value: &Expression) -> bool {
+        let all = Nature {
+            slots_written: 0,
+            ..self.all
+        };
+        all.is_none() || nature_of(value, self.changing).swaps_with(all)
+    }
+}
+
+// Whether the copy of `value` the register `r` holds is still right where `stmt` reads
+// it, and after `stmt`.
+pub(crate) fn copy_holds(
+    r: u32,
+    value: &Expression,
+    stmt: &Statement,
+    changing: Changing<'_>,
+) -> (bool, bool) {
+    let n = nature_of(value, changing);
+    if n.is_none() {
+        return (true, true);
+    }
+    let mut out = [false];
+    let list = [(Key::Register(r), value)];
+    mark_written_out(stmt, &list, Place::default(), changing, &mut out);
+    let mut events = Events {
+        changing,
+        keys: &[],
+        list: Vec::new(),
+        maybe: false,
+    };
+    events.visit_statement(stmt);
+    (!out[0], n.swaps_with(sum(&events.list)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

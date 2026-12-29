@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/merge-finally-order` (`635cc15`), with `--bundles`, 2026-12-29: every gate passed but the out-of-order limits of Expensify (133, limit 132) and Discord (223, limit 222). Every new row was read and both limits were raised by one; the two apps then passed in a rerun. CoachRX 230 run beside it, at its limits.
+- **Last full gate:** `wip/move-rule` (`6786453`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -153,6 +153,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
+  the inliners' rule (`inline/eval_order.rs`; [MOVES.md](04_transforms/MOVES.md) lists every pass that moves code). *Real cases fixed:* a join
+  added twice in BlueWallet 2634 (`</svg>`), Equinox 649 and Discord 1714 and 1457. *Left:* a property read beside a spread whose own
+  iterator changes it (`env/moves_keep_values`, on the known list; no app case). *Next:* literals moved down, then the open literals.
 - **Statement order, self-inlined helpers, `finally`s that leave** (`wip/merge-finally-order`). *Order:* an export the module uses
   while it loads is set where the app sets it (74 uses in five apps read it too early: Discord's pako and chrono, Expensify's
   Reanimated flags), counted by `early_exports.mjs` in the gate; an object literal's calls keep their order (Equinox 5900 ran a
