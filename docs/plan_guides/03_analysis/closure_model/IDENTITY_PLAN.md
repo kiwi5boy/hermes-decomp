@@ -28,7 +28,7 @@ the level model answering only what is counted.
   at every checkpoint from W6 on. At `b78aee5` it reads 0 after W6 in Equinox, CoachRX 230 and
   CoachRX 233 (it was 397 in Equinox and 129 in 233). Later checkpoints do not: Equinox 14 after W16h
   and 2,311 at codegen, CoachRX 230 13 and 1,854, CoachRX 233 30,882 after W16g and 81 at codegen.
-  Expensify (242 on 2026-12-21) and Discord are still to count.
+  Expensify 9 after W6 (242 on 2026-12-21) and 96 at codegen; Discord 5 and 28 (`0f68365`).
 - **A3 exit:** the guard and the dropped-stamp census at 0, I1 at the shared-body floor, a passing
   fixture for the defect class of each patch deleted.
 
@@ -67,8 +67,8 @@ call that always throws. 20 print wrong code:
   | better evidence for the slot (`weaker`) | 28 | 7 | 18 | 57 | 81 |
   | right today (`taken`) | 9 | 63 | 4 | 163 | 99 |
 - **A4c — parameters that clash.** Reduced: no allocator. A parameter whose name a capture, local or slot
-  has prints `arg<i>` today (Equinox 87, CoachRX 233 87, CoachRX 230 58 parameters at `b78aee5`); it is
-  to take its own name with a number first. Names dropped for weak evidence stay dropped.
+  has prints `arg<i>` today (Equinox 87, CoachRX 233 87, CoachRX 230 58 parameters at `b78aee5`); it now
+  takes its own name with a number (`value2`), done 2026-12-28. Names dropped for weak evidence stay dropped.
 - **A4e — cleanup.** A4d (declarations by identity) is merged into this step: its i to iii are done, and
   most of iv and v. No output defect waits for any of it. Left:
   - functions that create themselves: no bad row left (2026-12-28). All 242 (54 CoachRX 233, 87 Expensify,
