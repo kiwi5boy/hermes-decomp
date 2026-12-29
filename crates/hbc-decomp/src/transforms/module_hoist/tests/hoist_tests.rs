@@ -449,3 +449,42 @@ fn a_binding_keeps_clear_of_a_name_as_it_prints() {
     };
     assert_eq!(name.name, "react_native2");
 }
+
+// The module has `utils = require(20)`; F2 has a `utils` of its own and reads
+// `require(20).Script`, as does F3, which it makes: both read it by a name F2
+// does not hide. F4 reads the module's variable.
+#[test]
+fn a_local_of_the_same_name_does_not_hide_the_module() {
+    let set = |name: &str, value: Expression| Statement::Let {
+        name: name.into(),
+        value,
+        kind: VarKind::Const,
+    };
+    let script = || set("Script", member(call("require", int(20)), "Script"));
+    let mut all_ir = BTreeMap::from([
+        (1u32, vec![set("utils", call("require", int(20)))]),
+        (2, vec![set("utils", var("curve")), script()]),
+        (3, vec![script()]),
+        (4, vec![script()]),
+    ]);
+    let reg = empty_registry_with_factory(1, 10, vec![20], &[]);
+    let children = BTreeMap::from([(1, vec![2, 4]), (2, vec![3])]);
+    hoist(&mut all_ir, &reg, &children);
+    let read = |s: &Statement| match s {
+        Statement::Let {
+            value: Expression::Member { object, .. },
+            ..
+        } => match object.as_ref() {
+            Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => v.name.clone(),
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(read(&all_ir[&4][0]), "utils");
+    let other = read(&all_ir[&2][1]);
+    assert_ne!(other, "utils");
+    assert_eq!(read(&all_ir[&3][0]), other);
+    assert!(all_ir[&1]
+        .iter()
+        .any(|s| matches!(s, Statement::Let { name, .. } if name.name == other)));
+}
