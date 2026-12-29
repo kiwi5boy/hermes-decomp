@@ -118,9 +118,9 @@ each round sets anew and a function made in the round reads. It is no gate: Herm
 `const` of a loop one variable a call, so a row is wrong only where the bytecode builds an environment
 in the loop. Read the `kept` rows; a function used up in its round does no harm.
 
-## Never set, and out of order
+## Never set, out of order, and hidden
 
-Two more columns of `output_baseline.tsv`, both 2026-12-26:
+Three more columns of `output_baseline.tsv`:
 
 - **Never set:** `scripts/measure/never.mjs <out.js> [<rows.tsv>]` counts a `let` that is read but
   never given a value. The declaration check passes it, and every read is `undefined`. The gate
@@ -131,8 +131,14 @@ Two more columns of `output_baseline.tsv`, both 2026-12-26:
   only a property read moved, are listed but not gated). About 40-46% of the stretches can be
   compared; the rest differ in content. A slot filled with `undefined` is not counted as a store. Placement hermesc is free to choose shows too, so a row is a
   place to read and not a bug by itself.
+- **Hidden:** `scripts/measure/hidden.mjs <out.js> [<rows.tsv>]` counts variables read before anything
+  can have set them. `hidden` rows have the name of an outer variable, which the code may have meant (a
+  module's cache behind a `let` of the function's own). `throws` rows are `X.y` or `X()` above the
+  write that gives `X` its value. `value` rows are variables named `NaN` or `Infinity`. The `hidden`
+  rows left are the app's own `undefined`.
 
-The rows of the last run are in `target/ratchets/<label>.never.tsv` and `<label>.order.tsv`.
+The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
+and `<label>.hidden.tsv`.
 
 ## The lost-text ratchet
 
