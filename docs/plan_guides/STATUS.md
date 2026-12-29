@@ -25,18 +25,18 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/hidden-check` (`61bf5fa`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/other-forks` (`7e37896`, with `wip/small-items` in it), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 3 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 | 3 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
+| CoachRX 2.1.233 | 0 | 1 | 0 | 2 (20) | 5 | 30 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 | 0 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 | 8 |
-| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 | 5 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 | 5 |
+| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
@@ -53,10 +53,11 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| Babel classes the rebuild does not match stay functions: Equinox 2 (`GraphQLError`, `CODE128AUTO`), CoachRX 230 3 (`FirebaseServerAppImpl`, `NodeError`, `AssertionError`) | `transforms/class_patterns/babel.rs` | open, readability | rebuilt: Equinox 645, CoachRX 230 588 |
 | v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
-| v98, v99: an array pattern that sets members (`[o.x, o.y]`) prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | CoachRX 233 3; other forms left: Discord 8, Expensify 4, CoachRX 233 7 |
-| Five more generator and async forms print wrong or raw, by snippet: `finally { return }`; a default that throws, or takes several statements, runs late; `(await a) \|\| (await b)` | GENERATOR_LIFT_PLAN.md, syntax sweep | open | `finally`s: 0 in the five apps, `8a6b352`; raw: 0; late defaults: seen by nobody in the five apps (all 22 on CoachRX 233 and Expensify, and those of Discord, are in async helpers that step at once) |
+| v96: an array pattern with a rest element that sets members prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | not counted |
+| `x++` whose value was not known to be a number and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs` | open | not counted |
+| A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
+| A `finally { return }` in a generator prints wrong or raw, by snippet | GENERATOR_LIFT_PLAN.md, syntax sweep | open | 0 in the five apps |
 | Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
@@ -79,9 +80,9 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
 | Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open; count the causes again first | `closure_unknown_N` printed: 0 in Expensify and Discord |
-| Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open; count again first | as of 2026-12-21: Equinox 397, CoachRX 233 129, Expensify 242 |
+| Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open; Expensify and Discord still to count | renames with no identity after W6: 0 in Equinox, CoachRX 230 and CoachRX 233 (were 397 and 129 on Equinox and 233); at codegen: Equinox 2,311, CoachRX 230 1,854, CoachRX 233 81; at `b78aee5` |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
-| Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | Expensify 559, Discord 429, as of 2026-10-30 |
+| Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open; Expensify and Discord still to count again | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. Expensify 559, Discord 429, as of 2026-10-30 |
 | Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
 | Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: CoachRX 233 29, Expensify 39, at `fb40c22` |
 | Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
@@ -150,6 +151,15 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **From another fork's fixes** (`wip/other-forks`): `x++` converts to a number as Hermes does, `[a, ...b]` with `b` made
+  after the literal, `"s" + (n + 1)` keeps its sum, module ids too large for an integer, and `Cargo.lock` counts in the
+  cache's fingerprint. Largest functions first was tried: same output, no faster, dropped.
+- **A `finally` around a labelled block** (Discord 17107): a `catch` that leaves past the code behind its `try` folds.
+- **Five small items** (`wip/small-items`): Babel classes the rebuild missed (`Reflect.construct`, wrapped natives), member
+  array patterns, generator defaults that act run at the call, a resume register shared by several entries, setters that
+  stored into a throwaway local (react-query's `notifyManager`), `try` ranges and `catch` exits (lodash's
+  `defineProperty`, prop-types, React's scheduler), and two more kinds in the hidden-variable check, lost writes and reads
+  in a loop before the write.
 - **Variables read before they are set** (`wip/hidden-check`): `scripts/measure/hidden.mjs` counts them, and the gate
   has a limit on it. It found 41 modules that threw as they loaded (`let Icon; Icon.x; … Icon = Icon_mod;`,
   Equinox 22, Discord 16, Expensify 3), and caches hidden behind a `let` of the function that reads them

@@ -66,7 +66,7 @@
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	86	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	3	0	0	5	31	2
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	1	0	0	5	30	2
 coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	27	0
 expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	3	0	0	4	132	5
 discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	1	0	0	2	224	2

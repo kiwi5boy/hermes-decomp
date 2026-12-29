@@ -17,16 +17,18 @@ Where an identity is missing, the decision falls back to the name.
 
 `GetClosureEnvironment` is placed. Left, for the level model to answer (Expensify / Discord,
 2026-10-30): the closure is unresolved and the chain broken (354 / 350), paths disagree or nest too
-deep (146 / 39), resolved but not on the chain (59 / 40). Exit: every bucket counted by cause, and
+deep (146 / 39), resolved but not on the chain (59 / 40). Counted again at `b78aee5`: CoachRX 233
+1,932 closures unresolved, 201 off the chain and 7 others; Equinox and CoachRX 230 none unresolved. Exit: every bucket counted by cause, and
 the level model answering only what is counted.
 
 ## A3 — an identity for every variable, what is left
 
 - **5b, `separate_copy_names`:** one creator holding several live copies needs their names apart.
 - **5c, passes that still rename by spelling.** Exit: the guard (`slots=debug`, `--no-cache`) reads 0
-  at every checkpoint from W6 on. Last counted 2026-12-21, before parent cycles and B3 were merged:
-  Equinox 397, nearly all closures of 29 generator wrappers whose creator expression was lifted away
-  before the context scans it; CoachRX 233 129; Expensify 242. Count again first.
+  at every checkpoint from W6 on. At `b78aee5` it reads 0 after W6 in Equinox, CoachRX 230 and
+  CoachRX 233 (it was 397 in Equinox and 129 in 233). Later checkpoints do not: Equinox 14 after W16h
+  and 2,311 at codegen, CoachRX 230 13 and 1,854, CoachRX 233 30,882 after W16g and 81 at codegen.
+  Expensify (242 on 2026-12-21) and Discord are still to count.
 - **A3 exit:** the guard and the dropped-stamp census at 0, I1 at the shared-body floor, a passing
   fixture for the defect class of each patch deleted.
 
