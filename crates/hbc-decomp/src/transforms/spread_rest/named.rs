@@ -33,8 +33,25 @@ fn fold_list(stmts: &mut Vec<Statement>) {
         if let Some((name, mut elements)) = array_def(&stmts[i]) {
             let mut j = i + 1;
             let mut folded = false;
+            let mut target = i;
+            // Whether the literal now stands below statements not looked at yet.
+            let mut moved = false;
+            // The variables the stepped-over statements set.
+            let mut set: Vec<String> = Vec::new();
             while j < stmts.len() {
                 if let Some(src) = spread_into(&stmts[j], &name, elements.len()) {
+                    // `X = [a]; Y = [b]; spread(X, Y, 1)`: Y is there only from
+                    // its own line on, so the literal goes down to the spread,
+                    // unless an element reads what was set on the way.
+                    if reads_any(&src, &set) {
+                        if elements.iter().any(|e| reads_any(e, &set)) {
+                            break;
+                        }
+                        stmts[target..j].rotate_left(1);
+                        target = j - 1;
+                        moved = true;
+                        set.clear();
+                    }
                     elements.push(Expression::Spread(Box::new(src)));
                     stmts.remove(j);
                     folded = true;
@@ -43,10 +60,14 @@ fn fold_list(stmts: &mut Vec<Statement>) {
                 if !steps_over(&stmts[j], &name) {
                     break;
                 }
+                set.extend(assigned_name(&stmts[j]));
                 j += 1;
             }
             if folded {
-                set_array(&mut stmts[i], elements);
+                set_array(&mut stmts[target], elements);
+            }
+            if moved {
+                continue;
             }
         }
         i += 1;
@@ -98,6 +119,34 @@ fn spread_into(stmt: &Statement, name: &str, len: usize) -> Option<Expression> {
 
 fn is_var(e: &Expression, name: &str) -> bool {
     matches!(e, Expression::Value(Value::Binding(Binding::Variable(v))) if v.name == name)
+}
+
+fn reads_any(e: &Expression, names: &[String]) -> bool {
+    struct Reads<'n>(&'n [String], bool);
+    impl<'a> Visitor<'a> for Reads<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.1 |= self.0.contains(&v.name);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut r = Reads(names, false);
+    if !names.is_empty() {
+        r.visit_expression(e);
+    }
+    r.1
+}
+
+fn assigned_name(stmt: &Statement) -> Option<String> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(v)),
+            ..
+        } => Some(v.name.clone()),
+        Statement::Let { name, .. } => Some(name.name.clone()),
+        _ => None,
+    }
 }
 
 // A statement the spread may be moved above: a load into a variable other than
@@ -260,6 +309,30 @@ mod tests {
             callee: Box::new(Expression::member(v("HermesBuiltin"), name)),
             arguments: args,
         }
+    }
+
+    #[test]
+    fn a_literal_goes_below_the_array_it_spreads() {
+        // x = [a]; y = [b]; arraySpread(x, y, 1)
+        let list = |e: &str| Expression::Array {
+            elements: vec![Some(v(e))],
+        };
+        let set = |n: &str, value| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(n.into())),
+            value,
+        };
+        let one = Expression::Value(Value::Constant(Constant::Integer(1)));
+        let spread = Statement::Expr(builtin("arraySpread", vec![v("x"), v("y"), one]));
+        let mut stmts = vec![set("x", list("a")), set("y", list("b")), spread.clone()];
+        fold_named_spreads(&mut stmts);
+        let text: Vec<String> = stmts.iter().map(|s| s.to_string()).collect();
+        assert_eq!(stmts.len(), 2, "{text:?}");
+        assert!(text[0].contains("y = [b]"), "{text:?}");
+        assert!(text[1].contains("x = [a, ...y]"), "{text:?}");
+        // x = [y]; y = [b]: the element reads what is set on the way.
+        let mut stmts = vec![set("x", list("y")), set("y", list("b")), spread];
+        fold_named_spreads(&mut stmts);
+        assert_eq!(stmts.len(), 3);
     }
 
     #[test]
