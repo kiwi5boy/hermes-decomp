@@ -2763,6 +2763,37 @@ fn recover_tries(
         entered.insert(k, from);
         order.push(k);
     }
+    // A catch that goes straight out of the `try` around it (`catch { continue }`)
+    // restores only the state it lands in, the stores on the way being dead. Its
+    // `try` ending inside the one it was entered from, past that one's start, says
+    // it is in there; its head, which only keeps the exception, runs there too.
+    for (&k, &p) in &entered {
+        let Some(h) = head_of.get(&k) else { continue };
+        let r = forced[h];
+        if p == 0 || p == r || parent.get(&k) != Some(&r) || !head_of.contains_key(&p) {
+            continue;
+        }
+        let of = |b: &BlockId| state.get(b).copied();
+        let back = state.iter().any(|(b, &st)| {
+            st == k
+                && cfg.get(*b).is_some_and(|x| {
+                    x.successors().iter().any(|t| {
+                        of(t) == Some(p)
+                            && cfg
+                                .predecessors(*t)
+                                .iter()
+                                .all(|f| of(f).is_none_or(|f| f == p || f == k))
+                    })
+                })
+        });
+        let around = std::iter::successors(Some(p), |s| parent.get(s).copied())
+            .take(order.len() + 1)
+            .any(|s| s == r);
+        if back && (around || r == 0) {
+            parent.insert(k, p);
+            state.insert(*h, p);
+        }
+    }
     // A state first entered from inside itself (from the inner state, whose
     // catch says so) was entered, with its store dropped, where that inner
     // state was.
@@ -2810,7 +2841,7 @@ fn recover_tries(
         }
         (s == 0).then_some(d)
     };
-    let mut fresh = {
+    let (mut fresh, read) = {
         let mut regs = Regs::default();
         for b in cfg.blocks() {
             for s in &b.statements {
@@ -2820,7 +2851,7 @@ fn recover_tries(
                 regs.visit_expression(e);
             }
         }
-        regs.max + 1
+        (regs.max + 1, regs.read)
     };
     let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
@@ -2874,6 +2905,56 @@ fn recover_tries(
                     exits.insert(t);
                 }
             }
+        }
+        // Ways out that meet with nothing on the way are one.
+        if exits.len() > 1 {
+            // A load nothing reads (the exception, at a catch that ignores it) is nothing.
+            let idle = |s: &Statement| match s {
+                Statement::Comment(_) => true,
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(_),
+                } => !read.contains(r),
+                _ => false,
+            };
+            let lands = |mut id: BlockId| {
+                for _ in 0..16 {
+                    match cfg.get(id) {
+                        Some(b) if b.statements.iter().all(idle) => match b.terminator {
+                            Terminator::Jump(t) if !inside.contains(&t) => id = t,
+                            _ => break,
+                        },
+                        _ => break,
+                    }
+                }
+                id
+            };
+            let mut first: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            // The one furthest from where they meet: it keeps the state around alive.
+            let mut by_way: Vec<BlockId> = exits.iter().copied().collect();
+            by_way.sort_by_key(|&t| lands(t) == t);
+            let mut to: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            for t in by_way {
+                let kept = *first.entry(lands(t)).or_insert(t);
+                if kept != t {
+                    to.insert(t, kept);
+                }
+            }
+            for &b in &try_blocks {
+                match cfg.get_mut(b).map(|b| &mut b.terminator) {
+                    Some(Terminator::Jump(t)) => *t = *to.get(t).unwrap_or(t),
+                    Some(Terminator::Branch {
+                        true_target,
+                        false_target,
+                        ..
+                    }) => {
+                        *true_target = *to.get(true_target).unwrap_or(true_target);
+                        *false_target = *to.get(false_target).unwrap_or(false_target);
+                    }
+                    _ => {}
+                }
+            }
+            exits.retain(|t| !to.contains_key(t));
         }
         // A `return` inside a `try`/`finally` leaves it through a copy of the
         // finally and then returns: one way out more for each. All but one
