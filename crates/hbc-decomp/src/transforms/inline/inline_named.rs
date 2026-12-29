@@ -163,480 +163,654 @@ pub fn inline_named_variables_keeping(
     keep: &std::collections::HashSet<String>,
     changing: Changing<'_>,
 ) -> Vec<Statement> {
-    // Phase 1: Count definitions and uses of all variables over the WHOLE
-    // function (count_var_defs_uses recurses into nested blocks). The candidate
-    // sets are derived once here and reused for nested blocks, recomputing them
-    // per-block is unsound: a variable assigned inside an `if` branch but read
-    // *after* the `if` has a block-local use count of 0, so it would be wrongly
-    // treated as dead and its branch (then the whole `if`) eliminated.
-    let mut def_count: BTreeMap<String, usize> = BTreeMap::new();
-    let mut use_count: BTreeMap<String, usize> = BTreeMap::new();
-    count_var_defs_uses(&stmts, &mut def_count, &mut use_count);
-    let read_outside = names_read_outside_their_block(&stmts);
-    let two_variables = names_also_read_as_a_capture(&stmts);
-
-    let inline_candidates: std::collections::HashSet<String> = def_count
-        .iter()
-        .filter(|(name, &defs)| {
-            if defs != 1
-                || !is_inlinable_name(name)
-                || keep.contains(*name)
-                || read_outside.contains(*name)
-                || two_variables.contains_key(*name)
-            {
-                return false;
-            }
-            use_count.get(*name).copied().unwrap_or(0) == 1
-        })
-        .map(|(name, _)| name.clone())
-        .collect();
-
-    // A loop body is not substituted into (`recurse_inline_blocks`), but a
-    // multi-use definition is dropped once folded: read in a loop, the read
-    // was left with nothing defining it (`Object.defineProperty(obj1, …)` in
-    // the loop of a constructor whose `obj1 = this` went).
-    let read_in_loops = names_read_in_loops(&stmts);
-    let multi_use_candidates: std::collections::HashSet<String> = def_count
-        .iter()
-        .filter(|(name, &defs)| {
-            if defs != 1
-                || !is_inlinable_name(name)
-                || keep.contains(*name)
-                || read_in_loops.contains(*name)
-                || read_outside.contains(*name)
-                || two_variables.contains_key(*name)
-            {
-                return false;
-            }
-            let uses = use_count.get(*name).copied().unwrap_or(0);
-            // Allow more multi-use pure inlines (cheap member chains / consts).
-            uses > 1 && uses <= 48
-        })
-        .map(|(name, _)| name.clone())
-        .collect();
-
-    // A global loaded into a local of its name, and every read of it printed as
-    // the global: the load says nothing.
-    let global_loads = loads_of_its_own_global(&stmts);
-    let dead_candidates: std::collections::HashSet<String> = def_count
-        .iter()
-        .filter(|(name, &defs)| {
-            defs >= 1
-                && (use_count.get(*name).copied().unwrap_or(0) == 0
-                    || two_variables.get(*name) == Some(&false))
-                && (is_dead_inlinable_name(name) || global_loads.get(*name) == Some(&defs))
-                && !keep.contains(*name)
-        })
-        .map(|(name, _)| name.clone())
-        .collect();
-
-    if inline_candidates.is_empty() && dead_candidates.is_empty() && multi_use_candidates.is_empty()
-    {
+    let candidates = Candidates::of(&stmts, keep, changing);
+    if candidates.is_empty() {
         return stmts;
     }
-    let result = inline_named_with_candidates(
-        stmts,
-        &inline_candidates,
-        &multi_use_candidates,
-        &dead_candidates,
-        &BTreeMap::new(),
-        changing,
-        &read_in_loops,
-    );
-    // Phase 4: Clean up noise, once: it recurses into every nested body
-    // itself. Run at each level of the recursion above, it re-cleaned (and
-    // deep-copied) each block once per enclosing block, quadratic in nesting
-    // depth: Discord's deepest state machines (590 levels) took two minutes
-    // each, and this pass most of the bundle's run time.
-    cleanup_noise(result)
+    // Clean up noise, once: it recurses into every nested body itself. Run at
+    // each level of the recursion, it re-cleaned (and deep-copied) each block
+    // once per enclosing block, quadratic in nesting depth: Discord's deepest
+    // state machines (590 levels) took two minutes each, and this pass most of
+    // the bundle's run time.
+    cleanup_noise(candidates.inline(stmts, &BTreeMap::new()))
 }
 
-// Process statements using PRE-COMPUTED (whole-function) candidate sets, and
-// recurse into nested blocks with the SAME sets, see `inline_named_variables`.
-fn inline_named_with_candidates(
-    stmts: Vec<Statement>,
-    inline_candidates: &std::collections::HashSet<String>,
-    multi_use_candidates: &std::collections::HashSet<String>,
-    dead_candidates: &std::collections::HashSet<String>,
-    inherited_defs: &BTreeMap<String, Expression>,
-    changing: Changing<'_>,
-    read_in_loops: &std::collections::HashSet<String>,
-) -> Vec<Statement> {
-    if inline_candidates.is_empty() && dead_candidates.is_empty() && multi_use_candidates.is_empty()
-    {
-        return stmts;
+// The variables of a whole function that may go, by how they do. A nested block
+// uses the same sets (`Candidates::of`).
+struct Candidates<'c> {
+    // Read once: the value waits for that read.
+    once: std::collections::HashSet<String>,
+    // Read several times: a value cheap enough is folded into every read.
+    many: std::collections::HashSet<String>,
+    // Never read: only what the value does is kept.
+    dead: std::collections::HashSet<String>,
+    read_in_loops: std::collections::HashSet<String>,
+    changing: Changing<'c>,
+}
+
+// What becomes of a statement's own variable.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Once,
+    Many,
+    Dead,
+    // It stays, or the statement assigns none.
+    Kept,
+}
+
+impl<'c> Candidates<'c> {
+    fn of(
+        stmts: &[Statement],
+        keep: &std::collections::HashSet<String>,
+        changing: Changing<'c>,
+    ) -> Self {
+        // Phase 1: Count definitions and uses of all variables over the WHOLE
+        // function (count_var_defs_uses recurses into nested blocks). The candidate
+        // sets are derived once here and reused for nested blocks, recomputing them
+        // per-block is unsound: a variable assigned inside an `if` branch but read
+        // *after* the `if` has a block-local use count of 0, so it would be wrongly
+        // treated as dead and its branch (then the whole `if`) eliminated.
+        let mut def_count: BTreeMap<String, usize> = BTreeMap::new();
+        let mut use_count: BTreeMap<String, usize> = BTreeMap::new();
+        count_var_defs_uses(stmts, &mut def_count, &mut use_count);
+        let read_outside = names_read_outside_their_block(stmts);
+        let two_variables = names_also_read_as_a_capture(stmts);
+
+        let once: std::collections::HashSet<String> = def_count
+            .iter()
+            .filter(|(name, &defs)| {
+                if defs != 1
+                    || !is_inlinable_name(name)
+                    || keep.contains(*name)
+                    || read_outside.contains(*name)
+                    || two_variables.contains_key(*name)
+                {
+                    return false;
+                }
+                use_count.get(*name).copied().unwrap_or(0) == 1
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+
+        // A loop body is not substituted into (`inline_nested`), but a
+        // multi-use definition is dropped once folded: read in a loop, the read
+        // was left with nothing defining it (`Object.defineProperty(obj1, …)` in
+        // the loop of a constructor whose `obj1 = this` went).
+        let read_in_loops = names_read_in_loops(stmts);
+        let many: std::collections::HashSet<String> = def_count
+            .iter()
+            .filter(|(name, &defs)| {
+                if defs != 1
+                    || !is_inlinable_name(name)
+                    || keep.contains(*name)
+                    || read_in_loops.contains(*name)
+                    || read_outside.contains(*name)
+                    || two_variables.contains_key(*name)
+                {
+                    return false;
+                }
+                let uses = use_count.get(*name).copied().unwrap_or(0);
+                // Allow more multi-use pure inlines (cheap member chains / consts).
+                uses > 1 && uses <= 48
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+
+        // A global loaded into a local of its name, and every read of it printed as
+        // the global: the load says nothing.
+        let global_loads = loads_of_its_own_global(stmts);
+        let dead: std::collections::HashSet<String> = def_count
+            .iter()
+            .filter(|(name, &defs)| {
+                defs >= 1
+                    && (use_count.get(*name).copied().unwrap_or(0) == 0
+                        || two_variables.get(*name) == Some(&false))
+                    && (is_dead_inlinable_name(name) || global_loads.get(*name) == Some(&defs))
+                    && !keep.contains(*name)
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+
+        Self {
+            once,
+            many,
+            dead,
+            read_in_loops,
+            changing,
+        }
     }
 
-    // Phase 2: Process statements
-    // For multi-use candidates, we collect their definitions first, then do a substitution pass.
-    // A definition the enclosing block already folded away is visible here too,
-    // otherwise `length = arr.length` vanished from the outer block while the
-    // `else if (1 === length)` chain nested inside it kept reading the name.
-    let mut multi_use_defs: BTreeMap<String, Expression> = inherited_defs.clone();
-    // Where in `result` each definition was folded, so a nested block only
-    // inherits the definitions that precede it.
-    let mut def_pos: BTreeMap<String, usize> = BTreeMap::new();
-    // A folded value stops being foldable once a statement writes what it reads: a name
-    // in it, for a property read any store or call, for a captured variable a call that
-    // may set it. `t = +n; n = t + 1; o.done = t >
-    // 1` printed `+n > 1`, reading `n` after the write. The writing statement still reads
-    // the old value. Past it the value is `stale`, with the place before that statement;
-    // only if something reads it later is the assignment written out there, and the
-    // reads use the variable. `retired` keeps what was written out, for nested blocks.
-    let mut retired: BTreeMap<String, (Expression, usize)> = BTreeMap::new();
-    let mut stale: BTreeMap<String, (Expression, usize)> = BTreeMap::new();
-    let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
-    // Those a call may change.
-    let mut captured: std::collections::BTreeSet<String> = Default::default();
-    // The variable a folded property read was copied to. If the read is written out
+    fn is_empty(&self) -> bool {
+        self.once.is_empty() && self.many.is_empty() && self.dead.is_empty()
+    }
+
+    fn role(&self, stmt: &Statement) -> Role {
+        let Some((name, value)) = assigned(stmt) else {
+            return Role::Kept;
+        };
+        // A function may be read through a closure slot, so it always stays.
+        if matches!(value, Expression::Function { .. }) {
+            Role::Kept
+        } else if self.once.contains(name.as_str())
+            && !crate::transforms::builtins::is_object_rest(value)
+        {
+            Role::Once
+        } else if self.many.contains(name.as_str()) {
+            Role::Many
+        } else if self.dead.contains(name.as_str()) {
+            Role::Dead
+        } else {
+            Role::Kept
+        }
+    }
+
+    // Whether the statement may leave its place, for one of its reads or for good.
+    fn may_go(&self, stmt: &Statement) -> bool {
+        assigned(stmt).is_some_and(|(name, value)| {
+            self.once.contains(name.as_str())
+                || self.dead.contains(name.as_str())
+                || self.many.contains(name.as_str()) && is_simple_pure_expr(value)
+        })
+    }
+
+    // One block. `inherited` holds the definitions the blocks around it folded
+    // away in front of it: without them `length = arr.length` vanished from the
+    // outer block while the `else if (1 === length)` chain nested inside it kept
+    // reading the name.
+    fn inline(
+        &self,
+        stmts: Vec<Statement>,
+        inherited: &BTreeMap<String, Expression>,
+    ) -> Vec<Statement> {
+        if self.is_empty() {
+            return stmts;
+        }
+        let mut block = Block::new(self, inherited);
+        for stmt in stmts {
+            block.step(stmt);
+        }
+        block.finish()
+    }
+
+    // The blocks inside a statement, EXCEPT loop bodies (`has_nested_bodies`).
+    // Inlining inside a loop from isolated def/use counts is unsound: a
+    // loop-carried variable defined in the body but read in the condition or after
+    // the loop (via the back-edge) looks dead/single-use locally and would be wrongly
+    // eliminated (e.g. `sum = sum + i` dropped).
+    fn inline_nested(&self, stmt: &mut Statement, inherited: &BTreeMap<String, Expression>) {
+        map_nested_bodies_mut(stmt, |body| self.inline(body, inherited));
+    }
+}
+
+// The variable a statement assigns or declares, with its value.
+fn assigned(stmt: &Statement) -> Option<(&crate::ir::Var, &Expression)> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value,
+        }
+        | Statement::Let { name, value, .. } => Some((name, value)),
+        _ => None,
+    }
+}
+
+fn into_assigned(stmt: Statement) -> Option<(crate::ir::Var, Expression)> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value,
+        }
+        | Statement::Let { name, value, .. } => Some((name, value)),
+        _ => None,
+    }
+}
+
+fn assign(name: crate::ir::Var, value: Expression) -> Statement {
+    Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name)),
+        value,
+    }
+}
+
+// A definition one block folded into its reads.
+struct Fold {
+    var: crate::ir::Var,
+    // Where in `Block::result` it was: a nested block only sees those in front of it.
+    at: usize,
+    // It reads a variable a call may set.
+    call_may_change: bool,
+    // The variable the folded property read was copied to. If the read is written out
     // later all the same, it goes in front of that copy: `n = file.name; kept = n;
     // n?.trim()` read the property twice.
-    let mut copied: BTreeMap<String, String> = BTreeMap::new();
-    let mut unfolded: std::collections::BTreeSet<String> = Default::default();
-    let mut result = Vec::new();
-    let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
-    // Where each was assigned: its `held` statement in `result`.
-    let mut order: BTreeMap<String, usize> = BTreeMap::new();
-    let mut fresh = FreshLiterals::default();
+    copied_to: Option<String>,
+    // Set once the value no longer holds. Until then it is in `Block::values`.
+    past: Option<Past>,
+}
 
-    for stmt in stmts {
-        let defers = matches!(&stmt,
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(name)),
-                value,
-            }
-            | Statement::Let { name, value, .. }
-                if inline_candidates.contains(name.as_str())
-                    && !matches!(value, Expression::Function { .. })
-                    && !crate::transforms::builtins::is_object_rest(value));
-        flush_pending_blocked_by(
-            &stmt,
-            &fresh,
-            defers,
-            changing,
-            &mut pending,
-            &order,
-            &mut result,
-        );
-        fresh.step(&stmt);
-        let written = assigned_variable_names(&stmt);
-        let writes_memory = stmt_may_write_memory(&stmt);
-        let assign_of = |name: &str, value: &Expression| Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable(
-                def_var
-                    .get(name)
-                    .cloned()
-                    .unwrap_or_else(|| crate::ir::Var::new(name.to_string())),
-            )),
-            value: value.clone(),
-        };
-        // A stale value read here: its assignment goes where it was still current.
-        let read_now: Vec<String> = stale
-            .keys()
-            .filter(|name| stmt_reads_variable(&stmt, name))
-            .cloned()
-            .collect();
-        let mut write_out: Vec<(String, Expression, usize)> = Vec::new();
-        for name in read_now {
-            if let Some((value, pos)) = stale.remove(&name) {
-                write_out.push((name, value, pos));
+// A folded value stops being foldable once a statement writes what it reads: a name
+// in it, for a property read any store or call, for a captured variable a call that
+// may set it. `t = +n; n = t + 1; o.done = t > 1` printed `+n > 1`, reading `n` after
+// the write. The writing statement still reads the old value.
+enum Past {
+    // Nothing has read it since. Only if something does is the assignment written
+    // out, at `at`, in front of the statement that ended the value.
+    Stale {
+        value: Expression,
+        at: usize,
+        // That statement reads it too, and takes the value if nothing later does.
+        read_at_end: bool,
+    },
+    // Written out: the reads from `until` on use the variable.
+    WrittenOut {
+        value: Expression,
+        until: usize,
+    },
+}
+
+// An assignment to write out: at `at`, or in front of the current statement.
+struct WriteOut {
+    name: String,
+    value: Expression,
+    at: Option<usize>,
+}
+
+// One block on its way through the pass.
+struct Block<'c> {
+    candidates: &'c Candidates<'c>,
+    result: Vec<Statement>,
+    // The folded values that hold here, those of the blocks around this one included.
+    values: BTreeMap<String, Expression>,
+    // The definitions this block folded.
+    folds: BTreeMap<String, Fold>,
+    // The values waiting for their one read, and where each was assigned: its `held`
+    // statement in `result`.
+    pending: BTreeMap<crate::ir::Var, Expression>,
+    places: BTreeMap<String, usize>,
+    fresh: FreshLiterals,
+}
+
+impl<'c> Block<'c> {
+    fn new(candidates: &'c Candidates<'c>, inherited: &BTreeMap<String, Expression>) -> Self {
+        Self {
+            candidates,
+            result: Vec::new(),
+            values: inherited.clone(),
+            folds: BTreeMap::new(),
+            pending: BTreeMap::new(),
+            places: BTreeMap::new(),
+            fresh: FreshLiterals::default(),
+        }
+    }
+
+    fn step(&mut self, stmt: Statement) {
+        let role = self.candidates.role(&stmt);
+        self.flush_blocked_by(&stmt, role == Role::Once);
+        self.fresh.step(&stmt);
+
+        let mut out = self.take_stale_read_by(&stmt);
+        let ended = self.end_values(&stmt, &mut out);
+        self.write_out(out);
+
+        let here = self.result.len();
+        // The statement that ends a property read, and reads it itself, keeps the
+        // variable until the end: only if nothing later reads it is it folded there.
+        // `y = x && f(x); g(x)` read the property again in front of `y`.
+        if !self.candidates.may_go(&stmt) {
+            for name in &ended {
+                if matches!(self.values.get(name), Some(Expression::Member { .. }))
+                    && stmt_reads_variable(&stmt, name)
+                {
+                    self.set_stale(name, here, true);
+                }
             }
         }
-        let invalidated: Vec<String> = if written.is_empty() && !writes_memory {
-            Vec::new()
-        } else {
-            multi_use_defs
-                .iter()
-                .filter(|(name, value)| {
-                    def_pos.contains_key(*name)
-                        && (written
-                            .iter()
-                            .any(|w| w != *name && expr_reads_variable(value, w))
-                            || (writes_memory && reads_property(value)))
-                })
-                .map(|(name, _)| name.clone())
-                .collect()
-        };
-        let mut read_late: Vec<String> = Vec::new();
-        let mut invalidated = invalidated;
-        for name in &captured {
-            let Some(value) = multi_use_defs.get(name) else {
+        self.place(stmt, role);
+        for name in &ended {
+            self.set_stale(name, here, false);
+        }
+    }
+
+    // The stale values the statement reads: each assignment goes where it still held.
+    fn take_stale_read_by(&mut self, stmt: &Statement) -> Vec<WriteOut> {
+        let mut out = Vec::new();
+        for (name, fold) in &mut self.folds {
+            if !matches!(fold.past, Some(Past::Stale { .. })) || !stmt_reads_variable(stmt, name) {
+                continue;
+            }
+            if let Some(Past::Stale { value, at, .. }) = fold.past.take() {
+                out.push(WriteOut {
+                    name: name.clone(),
+                    value,
+                    at: Some(at),
+                });
+            }
+        }
+        out
+    }
+
+    // The folded values that do not hold past the statement. Those it may read past
+    // its own write go to `out`.
+    fn end_values(&mut self, stmt: &Statement, out: &mut Vec<WriteOut>) -> Vec<String> {
+        let written = assigned_variable_names(stmt);
+        let writes_memory = stmt_may_write_memory(stmt);
+        let mut ended: Vec<String> = Vec::new();
+        if writes_memory || !written.is_empty() {
+            let ends = |name: &String, value: &Expression| {
+                written
+                    .iter()
+                    .any(|w| w != name && expr_reads_variable(value, w))
+                    || (writes_memory && reads_property(value))
+            };
+            ended.extend(
+                self.values
+                    .iter()
+                    .filter(|(name, value)| self.folds.contains_key(*name) && ends(name, value))
+                    .map(|(name, _)| name.clone()),
+            );
+        }
+        let mut read_late: Vec<&String> = Vec::new();
+        for (name, _) in self.folds.iter().filter(|(_, f)| f.call_may_change) {
+            let Some(value) = self.values.get(name) else {
                 continue;
             };
-            let (here, after) = copy_holds(Key::Name(name), value, &stmt, changing);
+            let (here, after) = copy_holds(Key::Name(name), value, stmt, self.candidates.changing);
             if !here {
-                read_late.push(name.clone());
+                read_late.push(name);
             }
-            if !(here && after) && !invalidated.contains(name) {
-                invalidated.push(name.clone());
+            if !(here && after) && !ended.contains(name) {
+                ended.push(name.clone());
             }
         }
         // Read inside this statement's own blocks, it may be read past the write
         // there: those reads use the variable, assigned before the statement.
-        let mut stale_after: Vec<String> = Vec::new();
-        for name in invalidated {
-            if read_late.contains(&name)
-                || has_nested_bodies(&stmt) && stmt_reads_variable(&stmt, &name)
-            {
-                if let Some(value) = multi_use_defs.remove(&name) {
-                    write_out.push((name, value, usize::MAX));
-                }
-            } else {
-                stale_after.push(name);
+        let (before, after): (Vec<String>, Vec<String>) = ended.into_iter().partition(|name| {
+            read_late.contains(&name) || has_nested_bodies(stmt) && stmt_reads_variable(stmt, name)
+        });
+        for name in before {
+            if let Some(value) = self.values.remove(&name) {
+                out.push(WriteOut {
+                    name,
+                    value,
+                    at: None,
+                });
             }
         }
-        for i in 0..write_out.len() {
-            let (name, value, pos) = write_out[i].clone();
-            let copy = copied.get(&name).and_then(|to| {
-                let from = *def_pos.get(&name)?;
-                copy_reads(&mut result, from, to, &value, def_var.get(&name)?)
+        after
+    }
+
+    fn write_out(&mut self, out: Vec<WriteOut>) {
+        let mut waiting = std::collections::VecDeque::from(out);
+        while let Some(WriteOut { name, value, at }) = waiting.pop_front() {
+            let Some(fold) = self.folds.get(&name) else {
+                continue;
+            };
+            let var = fold.var.clone();
+            let copy = fold
+                .copied_to
+                .as_ref()
+                .and_then(|to| copy_reads(&mut self.result, fold.at, to, &value, &var));
+            let at = copy.or(at).unwrap_or(self.result.len());
+            self.result.insert(at, assign(var, value.clone()));
+            self.make_room(at);
+            for later in waiting.iter_mut().filter_map(|w| w.at.as_mut()) {
+                *later += usize::from(*later >= at);
+            }
+            if let Some(fold) = self.folds.get_mut(&name) {
+                fold.past = Some(Past::WrittenOut {
+                    value,
+                    until: at + 1,
+                });
+            }
+        }
+    }
+
+    // A statement was inserted at `at`: every place from there on is one further.
+    fn make_room(&mut self, at: usize) {
+        for place in self.places.values_mut() {
+            *place += usize::from(*place >= at);
+        }
+        for fold in self.folds.values_mut() {
+            fold.at += usize::from(fold.at >= at);
+            match &mut fold.past {
+                Some(Past::Stale { at: end, .. }) => *end += usize::from(*end >= at),
+                Some(Past::WrittenOut { until, .. }) => *until += usize::from(*until > at),
+                None => {}
+            }
+        }
+    }
+
+    // The value held up to the statement at `at`, if it was still folded.
+    fn set_stale(&mut self, name: &str, at: usize, read_at_end: bool) {
+        let Some(value) = self.values.remove(name) else {
+            return;
+        };
+        if let Some(fold) = self.folds.get_mut(name) {
+            fold.past = Some(Past::Stale {
+                value,
+                at,
+                read_at_end,
             });
-            let pos = copy.unwrap_or(pos).min(result.len());
-            result.insert(pos, assign_of(&name, &value));
-            for p in (def_pos.values_mut())
-                .chain(order.values_mut())
-                .chain(stale.values_mut().map(|(_, p)| p))
-                .chain(write_out[i + 1..].iter_mut().map(|(_, _, p)| p))
-                .filter(|p| **p >= pos && **p != usize::MAX)
-            {
-                *p += 1;
-            }
-            for (_, end) in retired.values_mut().filter(|(_, e)| *e > pos) {
-                *end += 1;
-            }
-            retired.insert(name, (value, pos + 1));
         }
-        let before_stmt = result.len();
-        // The statement that ends a property read, and reads it itself, keeps the
-        // variable until the end: only if nothing later reads it is it folded there.
-        // `y = x && f(x); g(x)` read the property again in front of `y`.
-        let deferred = match &stmt {
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(name)),
-                value,
-            }
-            | Statement::Let { name, value, .. } => {
-                inline_candidates.contains(name.as_str())
-                    || dead_candidates.contains(name.as_str())
-                    || multi_use_candidates.contains(name.as_str()) && is_simple_pure_expr(value)
-            }
-            _ => false,
-        };
-        if !deferred {
-            for name in &stale_after {
-                if matches!(multi_use_defs.get(name), Some(Expression::Member { .. }))
-                    && stmt_reads_variable(&stmt, name)
-                {
-                    if let Some(value) = multi_use_defs.remove(name) {
-                        unfolded.insert(name.clone());
-                        stale.insert(name.clone(), (value, before_stmt));
-                    }
-                }
-            }
+    }
+
+    // The statement itself, or what is left of it.
+    fn place(&mut self, stmt: Statement, role: Role) {
+        if role == Role::Kept {
+            self.note_copy(&stmt);
+            self.emit(stmt);
+            return;
         }
-        // Extract variable name and value for both Assign and Let statements
-        let var_info = match &stmt {
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(name)),
-                value,
-            } => Some((name.clone(), value.clone(), false)),
-            Statement::Let { name, value, .. } => Some((name.clone(), value.clone(), true)),
-            _ => None,
+        let Some((name, value)) = into_assigned(stmt) else {
+            unreachable!("only an assignment has a role");
         };
-
-        if let Some((name, value, _is_let)) = var_info {
-            // Never inline/defer/eliminate function definitions -- they may be accessed via closure
-            if matches!(value, Expression::Function { .. }) {
-                let mut stmt = stmt;
-                apply_pending_to_stmt(&mut stmt, &mut pending);
-                if !multi_use_defs.is_empty() {
-                    apply_multi_use_to_stmt(&mut stmt, &multi_use_defs);
-                }
-                result.push(stmt);
-            } else if inline_candidates.contains(name.as_str())
-                && !crate::transforms::builtins::is_object_rest(&value)
-            {
-                // Single-use inline candidate: defer until usage
-                let mut value = value;
-                let consumed = value.clone();
-                substitute_vars_in_expr(&mut value, &pending);
-                remove_used_from_pending(&consumed, &mut pending);
-                substitute_vars_in_expr(&mut value, &multi_use_defs);
-
-                // Constants go to multi_use_defs so they work in nested blocks,
-                // but no loop body is substituted into.
-                if is_constant_expr(&value) && read_in_loops.contains(name.as_str()) {
-                    result.push(assign_of(&name, &value));
-                } else if is_constant_expr(&value) {
-                    def_pos.insert(name.name.clone(), result.len());
-                    multi_use_defs.insert(name.name.clone(), value);
-                } else {
-                    if value.has_side_effects() && pending.values().any(|e| e.has_side_effects()) {
-                        flush_pending(&mut pending, &order, &mut result);
-                    }
-                    order.insert(name.name.clone(), result.len());
-                    result.push(held());
-                    pending.insert(name.clone(), value);
-                }
-            } else if multi_use_candidates.contains(name.as_str()) {
-                // Multi-use candidate: only inline if value is simple (no side effects, short)
-                let mut value = value;
-                let consumed = value.clone();
-                substitute_vars_in_expr(&mut value, &pending);
-                remove_used_from_pending(&consumed, &mut pending);
-                substitute_vars_in_expr(&mut value, &multi_use_defs);
+        match role {
+            Role::Once => self.defer(name, value),
+            Role::Many => {
+                let value = self.substituted(value);
                 if is_simple_pure_expr(&value) {
-                    def_pos.insert(name.name.clone(), result.len());
-                    def_var.insert(name.name.clone(), name.clone());
-                    if reads_changing(&value, changing) {
-                        captured.insert(name.name.clone());
-                    }
-                    multi_use_defs.insert(name.name.clone(), value);
-                    // Don't emit the assignment -- it will be substituted at use sites
+                    self.fold(name, value);
                 } else {
-                    // Not simple enough: emit as normal
-                    let mut stmt = Statement::Assign {
-                        target: AssignTarget::Binding(Binding::Variable(name.clone())),
-                        value,
-                    };
-                    apply_pending_to_stmt(&mut stmt, &mut pending);
-                    result.push(stmt);
+                    let mut stmt = assign(name, value);
+                    apply_pending_to_stmt(&mut stmt, &mut self.pending);
+                    self.result.push(stmt);
                 }
-            } else if dead_candidates.contains(name.as_str()) {
-                // Dead assignment: keep only the side effect
-                // NEVER drop function definitions -- they may be accessed via closure slots
-                if matches!(value, Expression::Function { .. }) {
-                    let mut stmt = stmt;
-                    apply_pending_to_stmt(&mut stmt, &mut pending);
-                    if !multi_use_defs.is_empty() {
-                        apply_multi_use_to_stmt(&mut stmt, &multi_use_defs);
-                    }
-                    result.push(stmt);
-                } else if value.has_side_effects() {
-                    let mut value = value;
-                    let consumed = value.clone();
-                    substitute_vars_in_expr(&mut value, &pending);
-                    remove_used_from_pending(&consumed, &mut pending);
-                    substitute_vars_in_expr(&mut value, &multi_use_defs);
-                    result.push(Statement::Expr(value));
+            }
+            Role::Dead if value.has_side_effects() => {
+                let value = self.substituted(value);
+                self.result.push(Statement::Expr(value));
+            }
+            Role::Dead | Role::Kept => {}
+        }
+    }
+
+    fn note_copy(&mut self, stmt: &Statement) {
+        if let Some((name, Expression::Value(Value::Binding(Binding::Variable(v))))) =
+            assigned(stmt)
+        {
+            if matches!(self.values.get(&v.name), Some(Expression::Member { .. })) {
+                if let Some(fold) = self.folds.get_mut(&v.name) {
+                    fold.copied_to = Some(name.name.clone());
                 }
-                // else: pure expression assigned to dead var -- drop entirely
+            }
+        }
+    }
+
+    // A folded definition reaches every later use, an assignment to an ordinary
+    // variable included: left out there, its definition was gone and
+    // `m = _default.mark` read nothing.
+    fn emit(&mut self, mut stmt: Statement) {
+        apply_pending_to_stmt(&mut stmt, &mut self.pending);
+        if !self.values.is_empty() {
+            apply_multi_use_to_stmt(&mut stmt, &self.values);
+        }
+        self.result.push(stmt);
+    }
+
+    // The value with what waits for it and what is folded written in.
+    fn substituted(&mut self, mut value: Expression) -> Expression {
+        let consumed = value.clone();
+        substitute_vars_in_expr(&mut value, &self.pending);
+        remove_used_from_pending(&consumed, &mut self.pending);
+        substitute_vars_in_expr(&mut value, &self.values);
+        value
+    }
+
+    // A value read once waits for that read.
+    fn defer(&mut self, name: crate::ir::Var, value: Expression) {
+        let value = self.substituted(value);
+        if is_constant_expr(&value) {
+            // A constant is folded, so that it reaches nested blocks, but no loop
+            // body is substituted into.
+            if self.candidates.read_in_loops.contains(name.as_str()) {
+                self.result
+                    .push(assign(crate::ir::Var::new(name.name), value));
             } else {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = &value {
-                    if matches!(multi_use_defs.get(&v.name), Some(Expression::Member { .. })) {
-                        copied.insert(v.name.clone(), name.name.clone());
-                    }
-                }
-                let mut stmt = stmt;
-                apply_pending_to_stmt(&mut stmt, &mut pending);
-                // A folded definition reaches every later use, an assignment
-                // to an ordinary variable included: left out here, its
-                // definition was gone and `m = _default.mark` read nothing.
-                if !multi_use_defs.is_empty() {
-                    apply_multi_use_to_stmt(&mut stmt, &multi_use_defs);
-                }
-                result.push(stmt);
+                self.fold(name, value);
             }
-        } else {
-            let mut stmt = stmt;
-            apply_pending_to_stmt(&mut stmt, &mut pending);
-            // Also substitute multi-use definitions
-            if !multi_use_defs.is_empty() {
-                apply_multi_use_to_stmt(&mut stmt, &multi_use_defs);
-            }
-            result.push(stmt);
+            return;
         }
-        for name in stale_after {
-            if let Some(value) = multi_use_defs.remove(&name) {
-                stale.insert(name, (value, before_stmt));
-            }
+        if value.has_side_effects() && self.pending.values().any(|e| e.has_side_effects()) {
+            flush_pending(&mut self.pending, &self.places, &mut self.result);
         }
+        self.places.insert(name.name.clone(), self.result.len());
+        self.result.push(held());
+        self.pending.insert(name, value);
     }
 
-    for name in &unfolded {
-        if let Some((value, at)) = stale.get(name) {
-            let fold = BTreeMap::from([(name.clone(), value.clone())]);
-            apply_multi_use_to_stmt(&mut result[*at], &fold);
-        }
+    // The assignment goes: the value is written in at every read.
+    fn fold(&mut self, var: crate::ir::Var, value: Expression) {
+        let name = var.name.clone();
+        let fold = Fold {
+            at: self.result.len(),
+            call_may_change: reads_changing(&value, self.candidates.changing),
+            copied_to: None,
+            past: None,
+            var,
+        };
+        self.folds.insert(name.clone(), fold);
+        self.values.insert(name, value);
     }
-    flush_pending(&mut pending, &order, &mut result);
 
-    // Phase 3: Recurse into sub-blocks to apply inlining there too, reusing the
-    // whole-function candidate sets and the definitions folded before the block.
-    for (i, stmt) in result.iter_mut().enumerate() {
-        if !has_nested_bodies(stmt) {
-            continue;
+    fn finish(mut self) -> Vec<Statement> {
+        for (name, fold) in &self.folds {
+            if let Some(Past::Stale {
+                value,
+                at,
+                read_at_end: true,
+            }) = &fold.past
+            {
+                let value = BTreeMap::from([(name.clone(), value.clone())]);
+                apply_multi_use_to_stmt(&mut self.result[*at], &value);
+            }
         }
-        let visible: BTreeMap<String, Expression> = multi_use_defs
+        flush_pending(&mut self.pending, &self.places, &mut self.result);
+
+        let mut result = std::mem::take(&mut self.result);
+        for (i, stmt) in result.iter_mut().enumerate() {
+            if has_nested_bodies(stmt) {
+                self.candidates.inline_nested(stmt, &self.values_at(i));
+            }
+        }
+        drop_held(&mut result);
+        result
+    }
+
+    // The folded values a block nested in statement `i` may read.
+    fn values_at(&self, i: usize) -> BTreeMap<String, Expression> {
+        let current = self
+            .values
             .iter()
-            .filter(|(name, _)| def_pos.get(*name).is_none_or(|p| *p <= i))
+            .filter(|(name, _)| self.folds.get(*name).is_none_or(|f| f.at <= i));
+        let past = self
+            .folds
+            .iter()
+            .filter(|(_, f)| f.at <= i)
+            .filter_map(|(name, f)| match f.past.as_ref()? {
+                Past::Stale { value, at, .. } => (i < *at).then_some((name, value)),
+                Past::WrittenOut { value, until } => (i + 1 < *until).then_some((name, value)),
+            });
+        current
+            .chain(past)
             .map(|(name, value)| (name.clone(), value.clone()))
-            .chain(
-                stale
-                    .iter()
-                    .filter(|(name, (_, pos))| {
-                        def_pos.get(*name).is_some_and(|p| *p <= i) && i < *pos
-                    })
-                    .map(|(name, (value, _))| (name.clone(), value.clone())),
-            )
-            .chain(
-                retired
-                    .iter()
-                    .filter(|(name, (_, end))| {
-                        def_pos.get(*name).is_some_and(|p| *p <= i) && i < *end - 1
-                    })
-                    .map(|(name, (value, _))| (name.clone(), value.clone())),
-            )
-            .collect();
-        recurse_inline_blocks(
-            stmt,
-            inline_candidates,
-            multi_use_candidates,
-            dead_candidates,
-            &visible,
-            changing,
-            read_in_loops,
-        );
+            .collect()
     }
 
-    drop_held(&mut result);
-    result
-}
-
-// Recursively apply inlining to inner blocks of structured statements, EXCEPT
-// loop bodies. Inlining inside a loop from isolated def/use counts is unsound: a
-// loop-carried variable defined in the body but read in the condition or after
-// the loop (via the back-edge) looks dead/single-use locally and would be wrongly
-// eliminated (e.g. `sum = sum + i` dropped). Non-loop blocks (if/try/switch/block)
-// are recursed with the SHARED whole-function candidate sets (passed in) so a
-// variable used after the block is not treated as dead inside it.
-fn recurse_inline_blocks(
-    stmt: &mut Statement,
-    inline_candidates: &std::collections::HashSet<String>,
-    multi_use_candidates: &std::collections::HashSet<String>,
-    dead_candidates: &std::collections::HashSet<String>,
-    inherited_defs: &BTreeMap<String, Expression>,
-    changing: Changing<'_>,
-    read_in_loops: &std::collections::HashSet<String>,
-) {
-    match stmt {
-        // Loop bodies: leave untouched (correctness over extra inlining).
-        Statement::While { .. }
-        | Statement::DoWhile { .. }
-        | Statement::For { .. }
-        | Statement::ForIn { .. }
-        | Statement::ForOf { .. } => {}
-        _ => map_nested_bodies_mut(stmt, |s| {
-            inline_named_with_candidates(
-                s,
-                inline_candidates,
-                multi_use_candidates,
-                dead_candidates,
-                inherited_defs,
-                changing,
-                read_in_loops,
-            )
-        }),
+    // A deferred value only moves past a statement that cannot change what it
+    // evaluates to. Before a statement with effects (a call, a store, any nested
+    // control flow), everything but a plain constant or name read is written out
+    // where it was. A name read is written out before a statement that writes
+    // that name anywhere inside it. `r = f.call(x)` was carried across a whole
+    // try/catch this way and came out after it.
+    fn flush_blocked_by(&mut self, stmt: &Statement, defers: bool) {
+        if self.pending.is_empty() {
+            return;
+        }
+        // `apply_pending_to_stmt` substitutes into flat statements only, so a
+        // structured statement is where every deferred value gets written out.
+        let structured = !matches!(
+            stmt,
+            Statement::Assign { .. }
+                | Statement::Let { .. }
+                | Statement::Expr(_)
+                | Statement::Return(_)
+                | Statement::Throw(_)
+                | Statement::Delete { .. }
+                | Statement::Comment(_)
+        );
+        let effects = crate::ir::stmt_has_side_effects(stmt);
+        let writes_memory = stmt_may_write_memory(stmt);
+        let written = assigned_variable_names(stmt);
+        // `currentHook = 1` before `useReducer(...)`: a call carried past the store
+        // of a captured variable reads the new value, or overwrites it. The store
+        // that takes the call's own result (`seen = new Set()`) runs it first. A
+        // property is as open to the call, unless its object is a literal still
+        // being filled in: `p.x = x` before `lineTo(p.x, x)`.
+        let stores_shared = stores_captured_variable(stmt) || self.fresh.stores_to_shared(stmt);
+        let blocked: Vec<crate::ir::Var> = self
+            .pending
+            .iter()
+            .filter(|(name, value)| {
+                if structured || written.iter().any(|w| expr_reads_variable(value, w)) {
+                    return true;
+                }
+                if matches!(value, Expression::Value(_)) {
+                    return false;
+                }
+                // A value that runs code keeps its place among the other effects. A
+                // value that only reads memory (`a.b.c`) may cross a literal or a
+                // plain copy, but not a call or a store, which could change it.
+                if value.has_side_effects() {
+                    effects || (stores_shared && !stmt_reads_variable(stmt, name.as_str()))
+                } else {
+                    writes_memory
+                }
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+        let mut waiting: Vec<(&crate::ir::Var, &Expression)> = self.pending.iter().collect();
+        waiting.sort_by_key(|(name, _)| self.places.get(name.as_str()).copied());
+        let mut out: Vec<bool> = waiting.iter().map(|(n, _)| blocked.contains(n)).collect();
+        let values: Vec<_> = waiting
+            .iter()
+            .map(|(n, e)| (Key::Name(n.as_str()), *e))
+            .collect();
+        let place = Place {
+            defers,
+            fills_fresh: is_store(stmt) && !self.fresh.stores_to_shared(stmt),
+        };
+        mark_written_out(stmt, &values, place, self.candidates.changing, &mut out);
+        let blocked: Vec<crate::ir::Var> = waiting
+            .iter()
+            .zip(&out)
+            .filter(|(_, out)| **out)
+            .map(|((name, _), _)| (*name).clone())
+            .collect();
+        for name in blocked {
+            if let Some((name, value)) = self.pending.remove_entry(name.as_str()) {
+                let at = self.places[name.as_str()];
+                self.result[at] = assign(name, value);
+            }
+        }
     }
 }
 
@@ -849,95 +1023,6 @@ fn has_nested_bodies(stmt: &Statement) -> bool {
 // Check if an expression is a simple constant (integer, string, bool, null, undefined).
 fn is_constant_expr(expr: &Expression) -> bool {
     matches!(expr, Expression::Value(Value::Constant(_)))
-}
-
-// Check if an expression is simple and pure (safe to duplicate for multi-use inlining).
-// A deferred value only moves past a statement that cannot change what it
-// evaluates to. Before a statement with effects (a call, a store, any nested
-// control flow), everything but a plain constant or name read is written out
-// where it was. A name read is written out before a statement that writes
-// that name anywhere inside it. `r = f.call(x)` was carried across a whole
-// try/catch this way and came out after it.
-fn flush_pending_blocked_by(
-    stmt: &Statement,
-    fresh: &FreshLiterals,
-    defers: bool,
-    changing: Changing<'_>,
-    pending: &mut BTreeMap<crate::ir::Var, Expression>,
-    order: &BTreeMap<String, usize>,
-    result: &mut [Statement],
-) {
-    if pending.is_empty() {
-        return;
-    }
-    // `apply_pending_to_stmt` substitutes into flat statements only, so a
-    // structured statement is where every deferred value gets written out.
-    let structured = !matches!(
-        stmt,
-        Statement::Assign { .. }
-            | Statement::Let { .. }
-            | Statement::Expr(_)
-            | Statement::Return(_)
-            | Statement::Throw(_)
-            | Statement::Delete { .. }
-            | Statement::Comment(_)
-    );
-    let effects = crate::ir::stmt_has_side_effects(stmt);
-    let writes_memory = stmt_may_write_memory(stmt);
-    let written = assigned_variable_names(stmt);
-    // `currentHook = 1` before `useReducer(...)`: a call carried past the store
-    // of a captured variable reads the new value, or overwrites it. The store
-    // that takes the call's own result (`seen = new Set()`) runs it first. A
-    // property is as open to the call, unless its object is a literal still
-    // being filled in: `p.x = x` before `lineTo(p.x, x)`.
-    let stores_shared = stores_captured_variable(stmt) || fresh.stores_to_shared(stmt);
-    let blocked: Vec<crate::ir::Var> = pending
-        .iter()
-        .filter(|(name, value)| {
-            if structured || written.iter().any(|w| expr_reads_variable(value, w)) {
-                return true;
-            }
-            if matches!(value, Expression::Value(_)) {
-                return false;
-            }
-            // A value that runs code keeps its place among the other effects. A
-            // value that only reads memory (`a.b.c`) may cross a literal or a
-            // plain copy, but not a call or a store, which could change it.
-            if value.has_side_effects() {
-                effects || (stores_shared && !stmt_reads_variable(stmt, name.as_str()))
-            } else {
-                writes_memory
-            }
-        })
-        .map(|(name, _)| name.clone())
-        .collect();
-    let mut waiting: Vec<(&crate::ir::Var, &Expression)> = pending.iter().collect();
-    waiting.sort_by_key(|(name, _)| order.get(name.as_str()).copied());
-    let mut out: Vec<bool> = waiting.iter().map(|(n, _)| blocked.contains(n)).collect();
-    let values: Vec<_> = waiting
-        .iter()
-        .map(|(n, e)| (Key::Name(n.as_str()), *e))
-        .collect();
-    let place = Place {
-        defers,
-        fills_fresh: is_store(stmt) && !fresh.stores_to_shared(stmt),
-    };
-    mark_written_out(stmt, &values, place, changing, &mut out);
-    let blocked: Vec<crate::ir::Var> = waiting
-        .iter()
-        .zip(&out)
-        .filter(|(_, out)| **out)
-        .map(|((name, _), _)| (*name).clone())
-        .collect();
-    for name in blocked {
-        if let Some((name, value)) = pending.remove_entry(name.as_str()) {
-            let at = order[name.as_str()];
-            result[at] = Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable(name)),
-                value,
-            };
-        }
-    }
 }
 
 // Whether a flat statement can change what a property read evaluates to: it
@@ -1192,6 +1277,7 @@ fn names_read_in_loops(stmts: &[Statement]) -> std::collections::HashSet<String>
     out
 }
 
+// Check if an expression is simple and pure (safe to duplicate for multi-use inlining).
 fn is_simple_pure_expr(expr: &Expression) -> bool {
     is_simple_pure_expr_depth(expr, 0) || is_test_of_locals(expr)
 }
