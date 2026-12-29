@@ -1,0 +1,9 @@
+{"value":"s5","done":false} {"value":"found","done":true}
+{"value":"s1","done":false} threw closed
+{"value":"s9","done":false} threw nine
+threw closed
+closed it
+{"value":"s5","done":false} {"value":"r","done":false} {"value":"found","done":true}
+{"value":"s1","done":false} {"value":"s1","done":false} threw closed
+closed it
+{"value":"s9","done":false} {"value":"r","done":false} threw nine

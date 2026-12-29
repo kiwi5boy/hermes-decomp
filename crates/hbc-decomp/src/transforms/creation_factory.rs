@@ -18,9 +18,16 @@
 // factory is a synthetic function (an id from `FIRST_FACTORY_ID`) whose
 // parameters are the slots read; the function's reads of the slots become
 // reads of those parameters. A slot it only stores, for the creator to read,
-// is a parameter that stores it (`setter`). Anything else stays as it is.
+// is a parameter that stores it (`setter`), and one something else changes later is a
+// parameter that reads it (`getter`). Anything else stays as it is.
+//
+// A function that only a callback of its own creates again is the same case: a list's item
+// callback, whose nested lists go through an inlined copy of the same `map` call. Those
+// wait until B2 and B3 have had their turn (`Turn::Callbacks`): put back as a function,
+// the copies no longer make each other.
 
 mod filled;
+mod getter;
 mod lowered;
 mod setter;
 
@@ -57,8 +64,8 @@ pub(super) fn site_scope(ctx: &ClosureContext, f: u32, g: u32, env: Option<u32>)
     owners.contains(&owner).then_some(owner)
 }
 
-// Every creation site of `f`: (holder, env, its top-level statement).
-fn sites(all_ir: &BTreeMap<u32, Vec<Statement>>, f: u32) -> Vec<(u32, Option<u32>, usize)> {
+// The environment each creation of `f` in `stmts` is on.
+fn creation_envs(stmts: &[Statement], f: u32) -> Vec<Option<u32>> {
     struct S(u32, Vec<Option<u32>>);
     impl<'a> Visitor<'a> for S {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -70,12 +77,20 @@ fn sites(all_ir: &BTreeMap<u32, Vec<Statement>>, f: u32) -> Vec<(u32, Option<u32
             self.walk_expression(e);
         }
     }
+    let mut s = S(f, Vec::new());
+    for st in stmts {
+        s.visit_statement(st);
+    }
+    s.1
+}
+
+// Every creation site of `f`: (holder, env, its top-level statement).
+fn sites(all_ir: &BTreeMap<u32, Vec<Statement>>, f: u32) -> Vec<(u32, Option<u32>, usize)> {
     let mut out = Vec::new();
     for (&g, stmts) in all_ir {
         for (i, st) in stmts.iter().enumerate() {
-            let mut s = S(f, Vec::new());
-            s.visit_statement(st);
-            out.extend(s.1.into_iter().map(|env| (g, env, i)));
+            let envs = creation_envs(std::slice::from_ref(st), f);
+            out.extend(envs.into_iter().map(|env| (g, env, i)));
         }
     }
     out
@@ -182,6 +197,35 @@ fn created(stmts: &[Statement]) -> BTreeSet<u32> {
         c.visit_statement(s);
     }
     c.0
+}
+
+// Which functions a call of `make_creation_factories` is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Turn {
+    // Those that create themselves.
+    Itself,
+    // Those that only the functions made in them create again.
+    Callbacks,
+}
+
+// The functions made in `f` alone, however deep: not itself, nor what others make too. One
+// made elsewhere as well (Reanimated's `f18340`, from `isInlineStyleTransform`) is declared
+// once out there, and `f` has a copy on each scope that ends at its name.
+fn made_below(makers: &BTreeMap<u32, Vec<u32>>, f: u32) -> BTreeSet<u32> {
+    let mut below = BTreeSet::new();
+    loop {
+        let more: Vec<u32> = makers
+            .iter()
+            .filter(|(c, by)| {
+                **c != f && !below.contains(*c) && by.iter().all(|g| *g == f || below.contains(g))
+            })
+            .map(|(c, _)| *c)
+            .collect();
+        if more.is_empty() {
+            return below;
+        }
+        below.extend(more);
+    }
 }
 
 // Where a statement sits: at each level, its index and which of the
@@ -435,7 +479,13 @@ fn family_placement(
     let holders = |members: &BTreeSet<u32>| -> BTreeSet<u32> {
         members
             .iter()
-            .flat_map(|m| plans[m].as_ref().unwrap().sites.iter().map(|(g, ..)| *g))
+            .filter_map(|m| plans[m].as_ref().ok())
+            .flat_map(|p| {
+                p.sites
+                    .iter()
+                    .map(|(g, ..)| *g)
+                    .filter(|g| !p.below.contains(g))
+            })
             .filter(|g| !group.contains(g))
             .collect()
     };
@@ -531,6 +581,10 @@ struct Plan {
     itself: Option<u32>,
     // The slots it only stores: their parameters store the site's variable.
     set: BTreeSet<u32>,
+    // Those something else changes later: their parameters read the site's variable.
+    get: BTreeSet<u32>,
+    // The functions made in it alone, which name its factory: they are inside it.
+    below: BTreeSet<u32>,
     // The sites whose creation moves down to its first use, past the slots
     // filled after it.
     lowered: BTreeSet<(u32, Option<u32>)>,
@@ -543,10 +597,38 @@ fn plan_for(
     lookup: &Lookup,
     f: u32,
     setters: bool,
+    below: &BTreeSet<u32>,
+) -> Result<Plan, &'static str> {
+    let mut get = BTreeSet::new();
+    loop {
+        let mut live = None;
+        let plan = plan_reading(all_ir, ctx, lookup, f, setters, below, &get, &mut live);
+        match live {
+            Some(k) if !below.is_empty() && plan.is_err() && get.insert(k) => {
+                let why = plan.err();
+                log::trace!(target: "sc2c", "SC2c F{f}: slot {k} read when used: {why:?}");
+            }
+            _ => return plan,
+        }
+    }
+}
+
+// The plan with the slots of `get` read when they are used. Where a slot not in it stands in
+// the way by changing after a creation, `live` says which.
+#[allow(clippy::too_many_arguments)]
+fn plan_reading(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    lookup: &Lookup,
+    f: u32,
+    setters: bool,
+    below: &BTreeSet<u32>,
+    get: &BTreeSet<u32>,
+    live: &mut Option<u32>,
 ) -> Result<Plan, &'static str> {
     let body = all_ir.get(&f).ok_or("no body")?;
     let creators = ctx.shared_creations.get(&f).ok_or("not shared")?;
-    if !creators.contains_key(&f) {
+    if !creators.keys().any(|g| *g == f || below.contains(g)) {
         return Err("does not create itself");
     }
     // A creator it creates in turn, which does not create itself, would put
@@ -556,6 +638,7 @@ fn plan_for(
     if creators.keys().any(|&g| {
         g != f
             && made.contains(&g)
+            && !below.contains(&g)
             && !ctx
                 .shared_creations
                 .get(&g)
@@ -574,6 +657,7 @@ fn plan_for(
     // `optional`): those sit below it, and their chain is its own.
     let outside_creator = |g: u32| {
         g != f
+            && !below.contains(&g)
             && !ctx
                 .shared_creations
                 .get(&g)
@@ -722,6 +806,24 @@ fn plan_for(
         }
     }
     let read_owner = read_owner.ok_or(READS_NOTHING)?;
+    // Under such a stamp a function made in it names that scope as its own, not the one the
+    // function was made on.
+    if below.contains(&ctx.scope_function(read_owner)) {
+        return Err("reads by a scope below it");
+    }
+    // Made elsewhere as well, and by those below it only on scopes of theirs (the upload's
+    // timer, which each retry sets again): what it names is there.
+    let made_on_below = |c: u32| {
+        !below.is_empty()
+            && !below.contains(&c)
+            && std::iter::once(&f).chain(below).all(|g| {
+                all_ir.get(g).is_none_or(|b| {
+                    creation_envs(b, c).into_iter().all(|env| {
+                        env.is_some_and(|l| l == 0 || l >= crate::ir::NESTED_ENV_LEVEL_BASE)
+                    })
+                })
+            })
+    };
     // The functions made in it alone read the factory's parameters as it does
     // (gesture-handler's `(item) => items.push(item)`).
     let mut inner = BTreeSet::new();
@@ -734,6 +836,7 @@ fn plan_for(
                 .shared_creations
                 .get(&c)
                 .is_some_and(|cr| cr.contains_key(&f))
+            || made_on_below(c)
         {
             continue;
         }
@@ -808,12 +911,15 @@ fn plan_for(
         };
         let mut at = at;
         let mut me = None;
-        if slots
+        let late = slots
             .iter()
-            .filter(|k| !set.contains(k))
-            .any(|k| filled_at(*k).iter().any(|w| !comes_before(w, &at)))
-        {
+            .filter(|k| !set.contains(k) && !get.contains(k))
+            .find(|k| filled_at(**k).iter().any(|w| !comes_before(w, &at)));
+        if let Some(&late) = late {
             let Some((to, given)) = lowered::lowered(holder, &at, f, env) else {
+                if !stored.contains(&late) {
+                    *live = Some(late);
+                }
                 return Err("a slot is not filled before the site");
             };
             me = given.iter().find_map(|(p, v)| {
@@ -837,7 +943,7 @@ fn plan_for(
                 owner: scope,
                 slot: k,
             };
-            if set.contains(&k) {
+            if set.contains(&k) || get.contains(&k) {
                 let mut var = vars(holder).into_iter().map(|(v, _)| v);
                 let var = var.find(|v| v.slot == Some(slot));
                 held.push(Some(var.ok_or("the holder never names a slot")?));
@@ -891,6 +997,9 @@ fn plan_for(
                 .get(&slot)
                 .is_some_and(|w| w.iter().any(|&h| h != g && !(mine && h == f)))
             {
+                if !mine {
+                    *live = Some(k);
+                }
                 return Err("another function writes a slot");
             }
             if mine {
@@ -935,7 +1044,7 @@ fn plan_for(
         }
         out.push((g, env, held));
     }
-    if !out.iter().any(|(g, ..)| *g != f) {
+    if !out.iter().any(|(g, ..)| *g != f && !below.contains(g)) {
         return Err("no outside site");
     }
     let name = ctx
@@ -951,6 +1060,8 @@ fn plan_for(
         sites: out,
         itself,
         set,
+        get: get.clone(),
+        below: below.clone(),
         lowered: moved,
         name,
     })
@@ -1018,6 +1129,7 @@ impl MutVisitor for ReplaceSites<'_> {
 // parameters.
 struct ReadParams<'a> {
     owner: u32,
+    get: &'a BTreeSet<u32>,
     params: &'a BTreeMap<u32, (LocalRef, String)>,
 }
 
@@ -1034,7 +1146,15 @@ impl ReadParams<'_> {
 impl MutVisitor for ReadParams<'_> {
     fn visit_expression(&mut self, e: &mut Expression) {
         if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            let slot = v.slot.filter(|s| s.owner == self.owner).map(|s| s.slot);
             self.point(v);
+            if slot.is_some_and(|k| self.get.contains(&k)) {
+                *e = Expression::Call {
+                    callee: Box::new(e.clone()),
+                    arguments: Vec::new(),
+                };
+                return;
+            }
         }
         self.walk_expression(e);
     }
@@ -1062,19 +1182,89 @@ const READ_ELSEWHERE: &str = "writes a slot something else reads";
 // It reads nothing captured, or is made on one scope at every site.
 const READS_NOTHING: &str = "reads no captured slot";
 
+// What makes a function again: the functions made in it alone, and those that make any
+// function of its circle from outside.
+#[derive(Default)]
+struct Around {
+    below: BTreeSet<u32>,
+    entries: BTreeSet<u32>,
+}
+
+// The shared functions that do not create themselves, but for the functions made in them
+// alone.
+fn through_callbacks(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+) -> BTreeMap<u32, Around> {
+    let makes: BTreeMap<u32, BTreeSet<u32>> =
+        all_ir.iter().map(|(&g, b)| (g, created(b))).collect();
+    let mut out = BTreeMap::new();
+    for (&f, creators) in &ctx.shared_creations {
+        if creators.contains_key(&f) {
+            continue;
+        }
+        // What it reaches; only those, so `made_below` need not look at the program.
+        let mut reached = BTreeSet::new();
+        let mut work = vec![f];
+        while let Some(g) = work.pop() {
+            for &c in makes.get(&g).into_iter().flatten() {
+                if reached.insert(c) {
+                    work.push(c);
+                }
+            }
+        }
+        if !reached.contains(&f) {
+            continue;
+        }
+        let mut makers: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+        for (&g, made) in &makes {
+            for c in made.iter().filter(|c| reached.contains(c)) {
+                makers.entry(*c).or_default().push(g);
+            }
+        }
+        let below = made_below(&makers, f);
+        let by = &makers[&f];
+        if !by.iter().any(|g| below.contains(g)) || by.iter().all(|g| below.contains(g)) {
+            continue;
+        }
+        let mut circle = BTreeSet::from([f]);
+        let mut work = vec![f];
+        while let Some(c) = work.pop() {
+            for &g in &makers[&c] {
+                if reached.contains(&g) && circle.insert(g) {
+                    work.push(g);
+                }
+            }
+        }
+        let entries = circle.iter().flat_map(|c| &makers[c]);
+        let entries = entries.filter(|g| !circle.contains(g)).copied().collect();
+        out.insert(f, Around { below, entries });
+    }
+    out
+}
+
 // Gives each self-creating shared function that qualifies its factory.
 pub fn make_creation_factories(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     ctx: &mut ClosureContext,
     param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    turn: Turn,
 ) -> Census {
     let mut census = Census::default();
-    let candidates: Vec<u32> = ctx
-        .shared_creations
-        .iter()
-        .filter(|(f, c)| c.contains_key(f))
-        .map(|(f, _)| *f)
-        .collect();
+    let candidates: BTreeMap<u32, Around> = match turn {
+        Turn::Itself => ctx
+            .shared_creations
+            .iter()
+            .filter(|(f, c)| c.contains_key(f))
+            .map(|(f, _)| (*f, Around::default()))
+            .collect(),
+        Turn::Callbacks => through_callbacks(all_ir, ctx),
+    };
+    if candidates.is_empty() {
+        return census;
+    }
+    let around = candidates;
+    let candidates: Vec<u32> = around.keys().copied().collect();
     // SC3: functions that create each other (`optional` creating `and`,
     // which creates `optional`) are one family. Each gets its factory, or
     // none does: a member's factory would otherwise create the member whose
@@ -1087,8 +1277,9 @@ pub fn make_creation_factories(
         .iter()
         .map(|&f| {
             // Every site on one scope: what it reads there is one variable.
-            let plan = match plan_for(all_ir, ctx, &lookup, f, false) {
-                Err(READ_ELSEWHERE) => plan_for(all_ir, ctx, &lookup, f, true),
+            let below = &around[&f].below;
+            let plan = match plan_for(all_ir, ctx, &lookup, f, false, below) {
+                Err(READ_ELSEWHERE) => plan_for(all_ir, ctx, &lookup, f, true, below),
                 plan => plan,
             };
             let plan = plan.map_err(|why| {
@@ -1163,8 +1354,14 @@ pub fn make_creation_factories(
     // One index for every factory's unshadowing, the bodies each factory
     // changes indexed again before the next renames.
     let mut renamer = crate::analysis::closure::rename::SlotRenamer::default();
-    let mut next = FIRST_FACTORY_ID;
-    let mut factory_names: BTreeSet<String> = BTreeSet::new();
+    // Past the factories of an earlier turn, and distinct from their names.
+    let made = all_ir.range(FIRST_FACTORY_ID..super::call_originals::FIRST_HELPER_ID);
+    let made: Vec<u32> = made.map(|(&id, _)| id).collect();
+    let mut next = made.last().map_or(FIRST_FACTORY_ID, |id| id + 1);
+    let mut factory_names: BTreeSet<String> = made
+        .iter()
+        .filter_map(|id| ctx.get_function_name(*id).map(str::to_string))
+        .collect();
     for f in candidates {
         let group = &group_of[&f];
         let plan = match plans.remove(&f).unwrap() {
@@ -1193,7 +1390,8 @@ pub fn make_creation_factories(
         // A name the function's body already uses would be that variable
         // inside it: the function's own name for the slot first, then the
         // outside site's, then a fresh one.
-        if !plan.sites.iter().any(|(g, ..)| !group.contains(g)) {
+        let inside = |g: &u32| group.contains(g) || plan.below.contains(g);
+        if !plan.sites.iter().any(|(g, ..)| !inside(g)) {
             *census
                 .refused
                 .entry("no site outside its family")
@@ -1236,11 +1434,12 @@ pub fn make_creation_factories(
             let outside_name = plan
                 .sites
                 .iter()
-                .filter(|(g, ..)| !group.contains(g))
+                .filter(|(g, ..)| !inside(g))
                 .find_map(|(_, _, held)| held.get(i)?.as_ref())
                 .map_or_else(|| format!("closure_{k}"), |v| v.name.clone());
             let set = |n: String| match plan.set.contains(&k) {
                 true => setter::param_name(&n),
+                false if plan.get.contains(&k) => getter::param_name(&n),
                 false => n,
             };
             let outside_name = set(outside_name);
@@ -1320,6 +1519,13 @@ pub fn make_creation_factories(
                 .zip(&plan.slots)
                 .map(|(v, k)| {
                     let v = v.as_ref()?;
+                    if plan.get.contains(k) {
+                        let (made, body) = getter::getter(next, v);
+                        ctx.function_names.insert(next, params[k].1.clone());
+                        setters.push((next, v.slot, body));
+                        next += 1;
+                        return Some(made);
+                    }
                     if !plan.set.contains(k) {
                         return Some(Expression::Value(Value::Binding(Binding::Variable(
                             v.clone(),
@@ -1334,7 +1540,7 @@ pub fn make_creation_factories(
             let held = held.as_slice();
             let make = |e: Option<u32>| -> Option<Expression> {
                 (e == *env).then(|| {
-                    if group.contains(g) {
+                    if inside(g) {
                         let me = Var::with_local(fac_name.clone(), LocalRef::made(*g));
                         if crate::analysis::closure::bindings::enabled() {
                             crate::ir::merges::names_function(&me, fac);
@@ -1364,9 +1570,11 @@ pub fn make_creation_factories(
                 }
             }
             for (id, slot, body) in setters {
+                if !matches!(body[..], [Statement::Return(_)]) {
+                    param_names.insert(id, vec![Some(setter::PARAM.to_string())]);
+                }
                 all_ir.insert(id, body);
                 renamer.changed(id);
-                param_names.insert(id, vec![Some(setter::PARAM.to_string())]);
                 // On the scope whose slot it stores, a block of the holder's.
                 ctx.parent_function.insert(id, slot.map_or(*g, |s| s.owner));
                 if let Some(s) = slot {
@@ -1392,6 +1600,7 @@ pub fn make_creation_factories(
             if let Some(stmts) = all_ir.get_mut(g) {
                 let mut r = ReadParams {
                     owner: plan.read_owner,
+                    get: &plan.get,
                     params: &params,
                 };
                 r.visit_statement_list(stmts);
@@ -1403,9 +1612,17 @@ pub fn make_creation_factories(
         // W16g declares the factory where its outside sites meet: the
         // deepest function every outside holder sits in. A function that
         // creates itself has no parent of its own to inherit.
+        // Through callbacks, that is where its circle is entered: another member can
+        // close over a scope further out (RxJS's `onNext`, over `mergeInternals`').
         let mut meet: Option<BTreeSet<u32>> = None;
-        for (g, ..) in plan.sites.iter().filter(|(g, ..)| !group.contains(g)) {
-            let a = ancestors_of(ctx, *g, &mut BTreeSet::new());
+        let entries = &around[&f].entries;
+        let outside = plan.sites.iter().map(|(g, ..)| g).filter(|g| !inside(g));
+        let outside: Vec<u32> = match entries.is_empty() {
+            true => outside.copied().collect(),
+            false => entries.iter().copied().collect(),
+        };
+        for g in outside {
+            let a = ancestors_of(ctx, g, &mut BTreeSet::new());
             meet = Some(match meet {
                 None => a,
                 Some(x) => x.intersection(&a).copied().collect(),

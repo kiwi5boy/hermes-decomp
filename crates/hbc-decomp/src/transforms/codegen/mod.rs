@@ -5,6 +5,7 @@ mod esm_classify;
 mod esm_descriptors;
 mod esm_gen;
 mod esm_imports;
+mod esm_order;
 mod esm_patterns;
 mod expr_gen;
 mod format;

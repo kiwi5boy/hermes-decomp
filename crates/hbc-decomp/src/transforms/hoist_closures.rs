@@ -198,6 +198,7 @@ pub fn hoist_repeated_closures_checked(
             continue;
         }
         let shape = &shapes[&fid];
+        let full = &scc;
         let named_iife = found.iter().any(|s| s.iife) && shape.name.is_some();
         let scc = if by_name.contains(&fid) {
             &scc
@@ -259,6 +260,32 @@ pub fn hoist_repeated_closures_checked(
                     && slots_lost_by_hoist(ctx, fid, &children, all_ir, &[scope]).is_empty()
             };
             if holders.is_empty() || seen_from_all() {
+                holders = entries;
+            }
+        }
+        // A function that makes such a factory's function and that it makes in turn names the
+        // factory too: declared further out, by the scope one of them closes over, it would not
+        // see it (RxJS's `onNext`, made again in `mergeInternals`' `_loop_1`).
+        let circle = full.component[&fid];
+        if !by_name.contains(&fid) && full.members(circle).any(|m| by_name.contains(&m)) {
+            let entries: BTreeSet<u32> = full
+                .members(circle)
+                .filter_map(|m| sites.get(&m))
+                .flatten()
+                .map(|s| s.holder)
+                .filter(|h| full.component.get(h) != Some(&circle))
+                .collect();
+            let inner = common_scope(&entries, parent_of, all_ir);
+            let now = common_scope(&holders, parent_of, all_ir);
+            let deeper = |i: u32| {
+                now.is_some_and(|n| {
+                    std::iter::successors(Some(i), |c| parent_of.get(c).copied())
+                        .skip(1)
+                        .take(64)
+                        .any(|p| p == n)
+                })
+            };
+            if inner.is_some_and(deeper) {
                 holders = entries;
             }
         }
@@ -379,6 +406,11 @@ pub fn hoist_repeated_closures_checked(
             .filter(|n| crate::util::is_valid_identifier(n))
             .filter(|n| !crate::constants::is_reserved_word(n))
             .map(str::to_string)
+            .or_else(|| {
+                // A made function's number is nobody's.
+                let of = ctx.filter(|_| CALLED_BY_NAME.contains(&fid))?;
+                of.get_function_name(fid).map(str::to_string)
+            })
             .unwrap_or_else(|| format!("f{fid}"));
         let mut check: BTreeSet<u32> = holders.clone();
         check.extend(scopes.iter().copied());
@@ -432,7 +464,9 @@ pub fn hoist_repeated_closures_checked(
     // site keeps reading its creator's locals. Hoisted beside its creator it
     // reads them from where they are not declared (jQuery's `mightThrow`
     // reading `resolve`'s `that` / `args`, CoachRX's upload retry reading the
-    // error callback's details: PARENT_CYCLES_PLAN.md §7).
+    // error callback's details: PARENT_CYCLES_PLAN.md §7). So does one made at its one
+    // site inside a member that stays at its own (`_loop_1` in RxJS's `mergeInternals`,
+    // whose scheduled callback reads its `bufferedValue`).
     let declared_outside = |f: u32| -> bool {
         let own = scc.component.get(&f);
         sites.get(&f).is_some_and(|found| {
@@ -443,20 +477,23 @@ pub fn hoist_repeated_closures_checked(
             !scopes.is_empty() && scopes.iter().all(|sc| scc.component.get(sc) != own)
         })
     };
+    let one_holder = |fid: u32| -> Option<u32> {
+        let [only] = sites.get(&fid)?.as_slice() else {
+            return None;
+        };
+        let own = scc.component.get(&fid)?;
+        (only.holder != fid
+            && scc.cyclic.contains(own)
+            && scc.component.get(&only.holder) == Some(own))
+        .then_some(only.holder)
+    };
     let at_site: Vec<u32> = plan
         .keys()
         .copied()
         .filter(|&fid| {
-            let own = scc.component.get(&fid);
-            match sites.get(&fid).map(Vec::as_slice) {
-                Some([only]) => {
-                    only.holder != fid
-                        && scc.cyclic.contains(&scc.component[&fid])
-                        && scc.component.get(&only.holder) == own
-                        && declared_outside(only.holder)
-                }
-                _ => false,
-            }
+            std::iter::successors(one_holder(fid), |&f| one_holder(f))
+                .take(plan.len() + 1)
+                .any(declared_outside)
         })
         .collect();
     for fid in at_site {

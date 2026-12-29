@@ -95,6 +95,7 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
         let mut env_write_seen = false;
         let mut skipped_fill = false;
         let mut sink_to: Option<usize> = None;
+        let mut passed = Passed::default();
 
         let mut j = i + 1;
         while j < statements.len() {
@@ -109,22 +110,26 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                     // slot after its value exists) but keep folding the object's other
                     // slots, whose clean literal values can still be hoisted safely.
                     skipped_fill = true;
+                    passed.add(&val);
                     j += 1;
                     continue;
                 }
-                if env_write_seen && has_closure(&val) {
-                    if !skipped_fill
-                        && sinkable(
-                            &statements[i],
-                            &val,
-                            &statements[i + 1..j],
-                            &consumed[i + 1..j],
-                        )
-                    {
-                        sink_to = Some(j);
-                    } else if calls_with_closure(&val) {
-                        break;
-                    }
+                // A literal that moves down leaves the value where it is.
+                let past = passed.holds(&val);
+                if env_write_seen
+                    && has_closure(&val)
+                    && !skipped_fill
+                    && (!past || all_plain(&statements[i]))
+                    && sinkable(
+                        &statements[i],
+                        &val,
+                        &statements[i + 1..j],
+                        &consumed[i + 1..j],
+                    )
+                {
+                    sink_to = Some(j);
+                } else if past || (env_write_seen && calls_with_closure(&val)) {
+                    break;
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if is_placeholder(&properties[slot].value) {
@@ -151,6 +156,9 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                 break;
             }
             env_write_seen |= writes_env_slot(&statements[j]);
+            if let Statement::Assign { value, .. } | Statement::Let { value, .. } = &statements[j] {
+                passed.add(value);
+            }
             record_defs(
                 &statements[j],
                 &mut defined_after_regs,
@@ -165,6 +173,34 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
     }
     drop_consumed(statements, consumed, sinks);
     fold_named_placeholder_fills_here(statements);
+}
+
+// What the values left below a literal do, which one folded into it moves above. A call moves
+// above nothing but reads of bindings and constants, and a property read above no call:
+// `{ amenities: xs.map(f), popular: ys.some(g) }` ran `g` first, its `xs = item.amenities`
+// having kept only the first of the two below.
+#[derive(Default)]
+struct Passed {
+    reads: bool,
+    calls: bool,
+}
+
+impl Passed {
+    fn add(&mut self, value: &Expression) {
+        if !super::sink::is_plain(value) {
+            self.reads = true;
+            self.calls |= value.has_side_effects();
+        }
+    }
+
+    fn holds(&self, value: &Expression) -> bool {
+        self.reads && !super::sink::is_plain(value) && (self.calls || value.has_side_effects())
+    }
+}
+
+// Whether the literal's values so far only read bindings and constants.
+fn all_plain(lit: &Statement) -> bool {
+    object_properties(lit).is_some_and(|ps| ps.iter().all(|p| super::sink::is_plain(&p.value)))
 }
 
 // Drop the fills folded away, and put each sunk literal in the place of its last
@@ -221,6 +257,7 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
         let mut defined_after_regs: Vec<u32> = Vec::new();
         let mut env_write_seen = false;
         let mut sink_to: Option<usize> = None;
+        let mut passed = Passed::default();
         let mut j = i + 1;
         while j < statements.len() {
             if let Some((prop, val)) = named_member_fill(&statements[j], &obj)
@@ -230,19 +267,25 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                 if val_refs_forward(&val, &defined_after_regs, &defined_after_vars)
                     || super::reads_own_object(&statements[i], &val)
                 {
+                    passed.add(&val);
                     j += 1;
                     continue;
                 }
+                let past = passed.holds(&val);
                 if env_write_seen && calls_with_closure(&val) {
-                    if !sinkable(
-                        &statements[i],
-                        &val,
-                        &statements[i + 1..j],
-                        &consumed[i + 1..j],
-                    ) {
+                    if (past && !all_plain(&statements[i]))
+                        || !sinkable(
+                            &statements[i],
+                            &val,
+                            &statements[i + 1..j],
+                            &consumed[i + 1..j],
+                        )
+                    {
                         break;
                     }
                     sink_to = Some(j);
+                } else if past {
+                    break;
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if let Some(slot) = properties.iter().position(|p| p.key.is_named(&prop)) {
@@ -271,6 +314,9 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                 break;
             }
             env_write_seen |= writes_env_slot(&statements[j]);
+            if let Statement::Assign { value, .. } | Statement::Let { value, .. } = &statements[j] {
+                passed.add(value);
+            }
             record_defs(
                 &statements[j],
                 &mut defined_after_regs,

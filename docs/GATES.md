@@ -116,6 +116,9 @@ is its ceiling. A use in a nested function is not counted there, as it may run l
 reaches (by name, where it stands, or through `map`, `reduce` and the like). The rows of the last
 gate run are in `target/ratchets/<label>.early.tsv` and `<label>.early_calls.tsv`.
 
+`scripts/measure/early_exports.mjs`, in that column too, counts `exports.X` used by code that runs
+while the module loads, above the `export` of X (`<label>.early_exports.tsv`).
+
 ## Shared by every round of a loop
 
 `scripts/measure/loop_captures.mjs <out.js> [<rows.tsv>]` counts variables declared above a loop that

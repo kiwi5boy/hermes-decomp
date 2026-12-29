@@ -670,12 +670,20 @@ impl<'a> Reader<'a> {
         let ids: Vec<BlockId> = region.block_ids().collect();
         for b in ids {
             let block = region.get(b)?;
+            let mut own = None;
             let object = match &block.terminator {
                 Terminator::Jump(_) | Terminator::Branch { .. } => None,
                 Terminator::Return(Some(e)) => {
                     let (v, done) = self.result(b, e)?;
-                    if !done || self.src(&v) != Some(Src::Param(RESUME)) {
+                    if !done {
                         return None;
+                    }
+                    // `finally { return x }`: the value sent in is dropped. A slot may hold
+                    // that value, which `side_copy` tells.
+                    match self.src(&v) {
+                        Some(Src::Param(RESUME)) => {}
+                        Some(Src::Slot(_)) => return None,
+                        _ => own = Some(v),
                     }
                     match e {
                         Expression::Value(Value::Binding(Binding::Register(r))) => Some(*r),
@@ -716,7 +724,7 @@ impl<'a> Reader<'a> {
             let block = region.get_mut(b)?;
             block.statements = kept;
             if returns {
-                block.terminator = Terminator::Return(None);
+                block.terminator = Terminator::Return(own);
             }
         }
         if !left_try {
@@ -728,7 +736,7 @@ impl<'a> Reader<'a> {
                 .to_statements(&region)
         }));
         // The region's one way out, last; anything else is not a finally's shape.
-        if !matches!(out.pop(), Some(Statement::Return(None))) {
+        if !end_of_side(&mut out) {
             return None;
         }
         struct Exits(bool);
@@ -736,7 +744,7 @@ impl<'a> Reader<'a> {
             fn visit_statement(&mut self, s: &'b Statement) {
                 self.0 |= matches!(
                     s,
-                    Statement::Return(_) | Statement::Break(_) | Statement::Continue(_)
+                    Statement::Return(None) | Statement::Break(_) | Statement::Continue(_)
                 );
                 self.walk_statement(s);
             }
@@ -1814,12 +1822,18 @@ pub fn side_copy(
         Some(Src::Slot(s)) => stores.get(&(s.level, s.slot)).is_some_and(|x| x == &[true]),
         _ => false,
     };
+    let mut own = BTreeSet::new();
     for &id in &m.completes {
         let Some(Terminator::Return(Some(e))) = cfg.get(id).map(|b| &b.terminator) else {
             return Err(OTHER);
         };
-        if !matches!(r.result(id, e), Some((v, true)) if sent(&v)) {
-            return Err(OTHER);
+        match r.result(id, e) {
+            Some((v, true)) if sent(&v) => {}
+            // `finally { return x }`: a value of its own.
+            Some((_, true)) => {
+                own.insert(id);
+            }
+            _ => return Err(OTHER),
         }
     }
     let mut why = OTHER;
@@ -1831,6 +1845,9 @@ pub fn side_copy(
         }
         // Every `return` left is a completion, checked above.
         for b in lifted.block_ids().collect::<Vec<_>>() {
+            if own.contains(&b) {
+                continue;
+            }
             if let Some(b) = lifted.get_mut(b) {
                 if matches!(b.terminator, Terminator::Return(_)) {
                     b.terminator = Terminator::Return(None);
@@ -1852,10 +1869,16 @@ pub fn side_copy(
             tree = drop_cut_catches(tree);
         }
         drop_end(&mut tree);
+        if !own.is_empty() {
+            tree = returns_first(tree);
+            if matches!(tree.last(), Some(Statement::Return(None))) {
+                tree.pop();
+            }
+        }
         if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
             log::trace!(target: "genlift_finally", "side {side:?}, {lost} lost:\n{}", crate::pipeline::stage_dump::render(&tree));
         }
-        if lost == 0 && !returns(&tree) {
+        if lost == 0 && !returns_sent(&tree) {
             return Ok(tree);
         }
     }
@@ -2853,6 +2876,8 @@ fn recover_tries(
         }
         (regs.max + 1, regs.read)
     };
+    // From here on, the notes `join_exits` makes, which the code after a `try` reads.
+    let notes = fresh;
     let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
         by_depth.push((depth(k).ok_or(NESTING)?, k));
@@ -2914,31 +2939,82 @@ fn recover_tries(
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(r)),
                     value: Expression::Value(_),
-                } => !read.contains(r),
+                } => *r < notes && !read.contains(r),
                 _ => false,
             };
-            let lands = |mut id: BlockId| {
+            let is_note = |s: &Statement| {
+                matches!(s, Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(Value::Constant(_)),
+                } if *r >= notes)
+            };
+            // Where a way out comes to, and what it notes on the way.
+            let lands_noting = |mut id: BlockId| {
+                let mut noted: Vec<Statement> = Vec::new();
                 for _ in 0..16 {
                     match cfg.get(id) {
-                        Some(b) if b.statements.iter().all(idle) => match b.terminator {
-                            Terminator::Jump(t) if !inside.contains(&t) => id = t,
-                            _ => break,
-                        },
+                        Some(b) if b.statements.iter().all(|s| idle(s) || is_note(s)) => {
+                            match b.terminator {
+                                Terminator::Jump(t) if !inside.contains(&t) => {
+                                    noted.extend(
+                                        b.statements.iter().filter(|s| is_note(s)).cloned(),
+                                    );
+                                    id = t;
+                                }
+                                _ => break,
+                            }
+                        }
                         _ => break,
                     }
                 }
-                id
+                (id, noted)
             };
+            let ways: BTreeMap<BlockId, (BlockId, Vec<Statement>)> =
+                exits.iter().map(|&t| (t, lands_noting(t))).collect();
+            let lands = |id: BlockId| ways[&id].0;
             let mut first: BTreeMap<BlockId, BlockId> = BTreeMap::new();
             // The one furthest from where they meet: it keeps the state around alive.
             let mut by_way: Vec<BlockId> = exits.iter().copied().collect();
             by_way.sort_by_key(|&t| lands(t) == t);
             let mut to: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            // Where a way notes something before they meet, all of them go straight there,
+            // each making its note inside: one that is dropped sends a `return` on into
+            // the code after the `try`.
+            let mut met: BTreeMap<BlockId, usize> = BTreeMap::new();
+            for (at, _) in ways.values() {
+                *met.entry(*at).or_default() += 1;
+            }
+            let noting: BTreeSet<BlockId> = ways
+                .values()
+                .filter(|(at, noted)| met[at] > 1 && !noted.is_empty())
+                .map(|(at, _)| *at)
+                .collect();
+            let mut made: Vec<(BlockId, BlockId, Vec<Statement>)> = Vec::new();
             for t in by_way {
-                let kept = *first.entry(lands(t)).or_insert(t);
+                let (at, noted) = &ways[&t];
+                if noting.contains(at) {
+                    if !noted.is_empty() {
+                        made.push((t, *at, noted.clone()));
+                    } else if t != *at {
+                        to.insert(t, *at);
+                    }
+                    continue;
+                }
+                let kept = *first.entry(*at).or_insert(t);
                 if kept != t {
                     to.insert(t, kept);
                 }
+            }
+            let mut inner: Vec<BlockId> = Vec::new();
+            for (t, at, noted) in made {
+                let note = cfg.create_block();
+                if let Some(b) = cfg.get_mut(note) {
+                    b.statements = noted;
+                    b.terminator = Terminator::Jump(at);
+                }
+                state.insert(note, k);
+                to.insert(t, note);
+                inner.push(note);
             }
             for &b in &try_blocks {
                 match cfg.get_mut(b).map(|b| &mut b.terminator) {
@@ -2955,6 +3031,14 @@ fn recover_tries(
                 }
             }
             exits.retain(|t| !to.contains_key(t));
+            exits.extend(noting);
+            // Inside every `try` already placed around this one, too.
+            for h in &mut cfg.exception_handlers {
+                if h.try_blocks.iter().any(|b| inside.contains(b)) {
+                    h.try_blocks.extend(&inner);
+                }
+            }
+            try_blocks.extend(inner);
         }
         // A `return` inside a `try`/`finally` leaves it through a copy of the
         // finally and then returns: one way out more for each. All but one
@@ -4314,104 +4398,139 @@ fn fold_in(
             list.drain(i + 1..i + 1 + run);
             continue;
         }
-        let code = match &list[i] {
-            Statement::TryCatch {
-                catch_param: Some(p),
-                catch_body,
-                finally_body,
-                ..
-            } if finally_body.is_empty() => rethrown(p, catch_body),
-            _ => None,
-        };
-        if let Some(code) = code
-            .map(|c| essential(&c))
-            .filter(|c| !read_through(c).is_empty())
-        {
-            let want = canon(&code, body);
-            if !checked {
-                let Statement::TryCatch { try_body, .. } = &list[i] else {
-                    unreachable!("the statement matched above");
-                };
-                if leaves(&code) || skips(try_body, &want, body) {
-                    continue;
-                }
+        if fold_at(&mut list, i, folded, kepts, body, checked) || !checked {
+            continue;
+        }
+        // `if (a) { F; …; return x } F; …` after the `try`: what follows the `if` is its
+        // other way, which `one_copy_first` reads where it is an `else`.
+        let apart = matches!(list.get(i + 1), Some(Statement::If { then_body, else_body, .. })
+            if else_body.is_empty() && never_ends(then_body));
+        if apart && list.len() > i + 2 {
+            let mut other = list.clone();
+            let rest = other.split_off(i + 2);
+            if let Some(Statement::If { else_body, .. }) = other.last_mut() {
+                *else_body = rest;
             }
-            let kept = kept_in_slots(&list[..i], &list[i]);
-            // The copy on the way out of the `try`, right after it.
-            let matches =
-                |run: &[Statement]| canon(&read_from_slots(essential(run), &kept), body) == want;
-            let copy_after = |list: &[Statement]| {
-                (1..list.len() - i).find(|&n| matches(&list[i + 1..i + 1 + n]))
+            if fold_at(&mut other, i, folded, kepts, body, checked) {
+                list = other;
+            }
+        }
+    }
+    list
+}
+
+// `fold_in` for the `try` at `i`, what is inside it done. Whether it folded.
+fn fold_at(
+    list: &mut Vec<Statement>,
+    i: usize,
+    folded: &mut Vec<String>,
+    kepts: &mut Vec<HashMap<u32, Binding>>,
+    body: BodyPrint,
+    checked: bool,
+) -> bool {
+    let code = match &list[i] {
+        Statement::TryCatch {
+            catch_param: Some(p),
+            catch_body,
+            finally_body,
+            ..
+        } if finally_body.is_empty() => rethrown(p, catch_body),
+        _ => None,
+    };
+    if let Some(code) = code
+        .map(|c| essential(&c))
+        .filter(|c| !read_through(c).is_empty())
+    {
+        let want = canon(&code, body);
+        if !checked {
+            let Statement::TryCatch { try_body, .. } = &list[i] else {
+                unreachable!("the statement matched above");
             };
-            let mut len = copy_after(&list);
-            if len.is_none() {
-                if let Some(rest) = one_copy_first(&list[i + 1..], &matches) {
-                    list.truncate(i + 1);
-                    list.extend(rest);
-                    len = copy_after(&list);
-                }
+            if leaves(&code) || skips(try_body, &want, body) {
+                return false;
             }
-            if let Some(n) = len {
-                let mut defined = Regs::default();
-                let mut later = Regs::default();
-                for s in &list[i + 1..i + 1 + n] {
-                    defined.visit_statement(s);
-                }
-                for s in &list[i + 1 + n..] {
-                    later.visit_statement(s);
-                }
-                if defined.defined.is_disjoint(&later.read) {
-                    list.drain(i + 1..i + 1 + n);
-                    if let Statement::TryCatch {
-                        try_body,
-                        catch_param,
-                        catch_body,
-                        finally_body,
-                    } = &mut list[i]
-                    {
-                        strip_returns(try_body, &want, body);
-                        *catch_param = None;
-                        catch_body.clear();
-                        *finally_body = code;
-                    }
-                    folded.push(want);
-                    if !kept.is_empty() {
-                        kepts.push(kept);
-                    }
-                }
-            } else if let Statement::TryCatch {
-                try_body,
-                catch_param,
-                catch_body,
-                finally_body,
-            } = &mut list[i]
-            {
-                // The copy on the way out inside the `try` itself (v96: the
-                // structurer runs the `try` on past it), or at the end of a
-                // `catch` the `try` ends in. What follows the copy is past the
-                // `try`.
-                if let Some(after) =
-                    cut_inner(try_body, &want, body).or_else(|| cut_branches(try_body, &want, body))
+        }
+        let kept = kept_in_slots(&list[..i], &list[i]);
+        // The copy on the way out of the `try`, right after it.
+        let matches =
+            |run: &[Statement]| canon(&read_from_slots(essential(run), &kept), body) == want;
+        let copy_after =
+            |list: &[Statement]| (1..list.len() - i).find(|&n| matches(&list[i + 1..i + 1 + n]));
+        let mut len = copy_after(list);
+        if len.is_none() {
+            if let Some(rest) = one_copy_first(&list[i + 1..], &matches) {
+                list.truncate(i + 1);
+                list.extend(rest);
+                len = copy_after(list);
+            }
+        }
+        if let Some(n) = len {
+            let mut defined = Regs::default();
+            let mut later = Regs::default();
+            for s in &list[i + 1..i + 1 + n] {
+                defined.visit_statement(s);
+            }
+            for s in &list[i + 1 + n..] {
+                later.visit_statement(s);
+            }
+            if defined.defined.is_disjoint(&later.read) {
+                list.drain(i + 1..i + 1 + n);
+                if let Statement::TryCatch {
+                    try_body,
+                    catch_param,
+                    catch_body,
+                    finally_body,
+                } = &mut list[i]
                 {
                     strip_returns(try_body, &want, body);
                     *catch_param = None;
                     catch_body.clear();
                     *finally_body = code;
-                    let at = i + 1;
-                    list.splice(at..at, after);
-                    folded.push(want);
-                } else if never_ends(try_body) && !skips_any(try_body, &want, body, true) {
-                    // No way out but `return`s and jumps, each with its copy.
-                    strip_outs(try_body, &want, body, true);
-                    *catch_param = None;
-                    catch_body.clear();
-                    *finally_body = code;
-                    folded.push(want);
                 }
+                folded.push(want);
+                if !kept.is_empty() {
+                    kepts.push(kept);
+                }
+                return true;
+            }
+        } else if let Statement::TryCatch {
+            try_body,
+            catch_param,
+            catch_body,
+            finally_body,
+        } = &mut list[i]
+        {
+            // What follows a copy in there would come after the `try`, where these land.
+            if jumps_past(try_body) {
+                return false;
+            }
+            // The copy on the way out inside the `try` itself (v96: the
+            // structurer runs the `try` on past it), or at the end of a
+            // `catch` the `try` ends in. What follows the copy is past the
+            // `try`.
+            if let Some(after) =
+                cut_inner(try_body, &want, body).or_else(|| cut_branches(try_body, &want, body))
+            {
+                strip_returns(try_body, &want, body);
+                *catch_param = None;
+                catch_body.clear();
+                *finally_body = code;
+                let at = i + 1;
+                list.splice(at..at, after);
+                folded.push(want);
+                return true;
+            } else if never_ends(try_body) && !skips_any(try_body, &want, body, true) {
+                // No way out but `return`s and jumps, each with its copy.
+                strip_outs(try_body, &want, body, true);
+                *catch_param = None;
+                catch_body.clear();
+                *finally_body = code;
+                folded.push(want);
+                return true;
             }
         }
     }
-    list
+    false
 }
 
 // The `finally` copy (its canonical form `want`) inside a `try` body, the way out of it: its last
@@ -4553,8 +4672,165 @@ pub fn fold_finally(
     if copies.is_empty() {
         return Ok(stmts);
     }
+    let bare = without_label(&stmts);
+    fold_tree(stmts, copies, body).or_else(|why| {
+        let (bare, block) = bare.ok_or(why)?;
+        with_label(fold_tree(bare, copies, body)?, block).ok_or(why)
+    })
+}
+
+// What a jump to the end of a block `without_label` took away names instead.
+const PAST: &str = "past the try";
+
+// `l: { try { …; break l; … } … }` with the block taken away: `break l` lands where the end
+// of the `try` does, so for folding a `finally` the two are one way out. The block too,
+// emptied, for `with_label`. Only at the top, and only one.
+fn without_label(stmts: &[Statement]) -> Option<(Vec<Statement>, Statement)> {
+    struct Renamed<'l>(&'l str);
+    impl MutVisitor for Renamed<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            match s {
+                Statement::Break(Some(l)) if l == self.0 => *l = PAST.to_string(),
+                _ => self.walk_statement(s),
+            }
+        }
+    }
+    let at = stmts
+        .iter()
+        .position(|s| crate::analysis::structure::labels::labelled_block(s).is_some())?;
+    let (label, inner) = crate::analysis::structure::labels::labelled_block(&stmts[at])?;
+    let [tried @ Statement::TryCatch { .. }] = inner else {
+        return None;
+    };
+    let mut tried = tried.clone();
+    Renamed(label).visit_statement(&mut tried);
+    let mut block = stmts[at].clone();
+    if let Statement::DoWhile { body, .. } = &mut block {
+        body.clear();
+    }
+    let mut out = stmts.to_vec();
+    out[at] = tried;
+    Some((out, block))
+}
+
+// The block put back around the `try` its jumps are in; None where they are in no one `try`.
+fn with_label(mut stmts: Vec<Statement>, mut block: Statement) -> Option<Vec<Statement>> {
+    struct Named<'l>(&'l str);
+    impl MutVisitor for Named<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            match s {
+                Statement::Break(Some(l)) if l == PAST => *l = self.0.to_string(),
+                _ => self.walk_statement(s),
+            }
+        }
+    }
+    let within: Vec<usize> = (0..stmts.len())
+        .filter(|&i| jumps_past(&stmts[i..=i]))
+        .collect();
+    let [at] = within[..] else {
+        return within.is_empty().then_some(stmts);
+    };
+    if !matches!(stmts[at], Statement::TryCatch { .. }) {
+        return None;
+    }
+    let label = crate::analysis::structure::labels::labelled_block(&block)?
+        .0
+        .to_string();
+    Named(&label).visit_statement(&mut stmts[at]);
+    std::mem::swap(&mut stmts[at], &mut block);
+    if let Statement::DoWhile { body, .. } = &mut stmts[at] {
+        body.push(block);
+    }
+    Some(stmts)
+}
+
+// Whether a jump of the block `without_label` took away is in there: a way out that runs on
+// past the `try` without coming to the end of it.
+fn jumps_past(list: &[Statement]) -> bool {
+    struct Past(bool);
+    impl<'b> Visitor<'b> for Past {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.0 |= matches!(s, Statement::Break(Some(l)) if l == PAST);
+            self.walk_statement(s);
+        }
+    }
+    let mut past = Past(false);
+    list.iter().for_each(|s| past.visit_statement(s));
+    past.0
+}
+
+// `l: { try { …; break l } … }`: a jump at the very end of its own block goes where the end
+// does. Drops those, and the block once nothing jumps out of it. A copy of a `finally` in
+// one compares unequal to the `finally`, and would be left to run beside it.
+fn idle_labels_dropped(list: Vec<Statement>) -> Vec<Statement> {
+    use crate::analysis::structure::labels::labelled_block;
+    fn tails(list: &mut Vec<Statement>, label: &str) {
+        if matches!(list.last(), Some(Statement::Break(Some(l))) if l == label) {
+            list.pop();
+        }
+        match list.last_mut() {
+            Some(Statement::If {
+                then_body: a,
+                else_body: b,
+                ..
+            })
+            | Some(Statement::TryCatch {
+                try_body: a,
+                catch_body: b,
+                ..
+            }) => {
+                tails(a, label);
+                tails(b, label);
+            }
+            Some(s) if labelled_block(s).is_some() => {
+                if let Statement::DoWhile { body, .. } = s {
+                    tails(body, label);
+                }
+            }
+            _ => {}
+        }
+    }
+    struct Jumps<'l>(&'l str, bool);
+    impl<'b> Visitor<'b> for Jumps<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.1 |= matches!(s, Statement::Break(Some(l)) | Statement::Continue(Some(l)) if l == self.0);
+            self.walk_statement(s);
+        }
+    }
+    let mut out = Vec::new();
+    for mut s in list {
+        crate::ir::map_nested_bodies_mut(&mut s, idle_labels_dropped);
+        let Some((label, inner)) = labelled_block(&s) else {
+            out.push(s);
+            continue;
+        };
+        let mut inner = inner.to_vec();
+        tails(&mut inner, label);
+        let mut jumps = Jumps(label, false);
+        inner.iter().for_each(|s| jumps.visit_statement(s));
+        // A plain `break` or `continue` belongs to the loop around either way.
+        if jumps.1 {
+            out.push(s);
+        } else {
+            out.extend(inner);
+        }
+    }
+    out
+}
+
+fn fold_tree(
+    stmts: Vec<Statement>,
+    copies: &[Vec<Statement>],
+    body: BodyPrint,
+) -> Result<Vec<Statement>, &'static str> {
+    let stmts = idle_labels_dropped(stmts);
     let stmts = if copies.iter().any(|c| throws_or_yields(c)) {
         throws_first(errors_kept_once(stmts))
+    } else {
+        stmts
+    };
+    let stmts = if copies.iter().any(|c| returns_own(c)) {
+        returns_first(stmts)
     } else {
         stmts
     };
@@ -4575,6 +4851,23 @@ pub fn fold_finally(
     }
     let mut kepts = Vec::new();
     let mut out = fold_in(stmts, &mut folded, &mut kepts, body, true);
+    // The finallys that return, each the end of a side (inner ones may come before it).
+    let ends = |c: &[Statement]| -> Vec<Vec<Statement>> {
+        if !matches!(c.last(), Some(Statement::Return(Some(_)))) {
+            return Vec::new();
+        }
+        (0..c.len()).map(|k| essential(&c[k..])).collect()
+    };
+    for code in copies.iter().flat_map(|c| ends(c)) {
+        let want = canon(&code, body);
+        let sides = copies
+            .iter()
+            .filter(|c| ends(c).iter().any(|e| canon(e, body) == want))
+            .count();
+        if !folded.contains(&want) && fold_returning(&mut out, &code, &want, sides, body) {
+            folded.push(want);
+        }
+    }
     for copy in &copies {
         let copy = essential(copy);
         let want = canon(&copy, body);
@@ -4685,8 +4978,17 @@ fn skips(try_body: &[Statement], want: &str, body: BodyPrint) -> bool {
 
 // With `jumps`, a `break` or `continue` out of the body may have a copy too.
 fn skips_any(try_body: &[Statement], want: &str, body: BodyPrint, jumps: bool) -> bool {
-    // `return`s, a jump out of the body, and how many of its loops the walk is in: what
-    // breaks off or goes on with one of those stays in the body.
+    let mut rest = try_body.to_vec();
+    let cut = strip_outs(&mut rest, want, body, jumps);
+    // The `return`s of the copies themselves went with them.
+    ways_out(try_body, jumps).1 || ways_out(&rest, jumps).0 != cut
+}
+
+// The `return`s in a `try` body (and with `jumps`, a `break` or `continue` of the loop
+// around it), and whether it has another jump out.
+fn ways_out(list: &[Statement], jumps: bool) -> (usize, bool) {
+    // The third is how many of its loops the walk is in: what breaks off or goes on with
+    // one of those stays in the body.
     struct Outs(usize, bool, usize, bool);
     impl<'b> Visitor<'b> for Outs {
         fn visit_statement(&mut self, s: &'b Statement) {
@@ -4704,10 +5006,10 @@ fn skips_any(try_body: &[Statement], want: &str, body: BodyPrint, jumps: bool) -
         }
     }
     let mut outs = Outs(0, false, 0, jumps);
-    for s in try_body {
+    for s in list {
         outs.visit_statement(s);
     }
-    outs.1 || outs.0 != strip_outs(&mut try_body.to_vec(), want, body, jumps)
+    (outs.0, outs.1)
 }
 
 // `try { B } catch (e) { C } finally { F }` whose catch cannot throw: hermesc
@@ -4756,7 +5058,11 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
         };
         // A catch that throws or suspends has its own copy to rethrow from; a
         // `finally` beside it would run F twice.
-        if !finally_body.is_empty() || returns(try_body) || throws_or_yields(catch_body) {
+        if !finally_body.is_empty()
+            || returns(try_body)
+            || throws_or_yields(catch_body)
+            || jumps_past(try_body)
+        {
             continue;
         }
         let ends = matches!(catch_body.last(), Some(Statement::Return(_)));
@@ -4940,15 +5246,163 @@ fn never_ends(list: &[Statement]) -> bool {
 
 // Whether a `return` is anywhere in the list, nested bodies too.
 fn returns(list: &[Statement]) -> bool {
+    any_return(list, &|_| true)
+}
+
+// In a `.return` side's copy: whether some way in it ends the side with the value sent
+// in (`return;`), or with one of the `finally`'s own.
+fn returns_sent(list: &[Statement]) -> bool {
+    any_return(list, &|v| v.is_none())
+}
+
+fn returns_own(list: &[Statement]) -> bool {
+    any_return(list, &|v| v.is_some())
+}
+
+fn any_return(list: &[Statement], which: &dyn Fn(&Option<Expression>) -> bool) -> bool {
     list.iter().any(|s| {
-        let mut found = matches!(s, Statement::Return(_));
+        let mut found = matches!(s, Statement::Return(v) if which(v));
         let mut s = s.clone();
         crate::ir::map_nested_bodies_mut(&mut s, |b| {
-            found |= returns(&b);
+            found |= any_return(&b, which);
             b
         });
         found
     })
+}
+
+// A side's end: the one `return;` of the value sent in, taken off, or a `return` of the
+// finally's own, which stays. False for anything else.
+pub(crate) fn end_of_side(out: &mut Vec<Statement>) -> bool {
+    if returns_own(out) {
+        *out = returns_first(std::mem::take(out));
+    }
+    match out.last() {
+        Some(Statement::Return(None)) => {
+            out.pop();
+            true
+        }
+        Some(Statement::Return(Some(_))) => true,
+        _ => false,
+    }
+}
+
+// An `if` with a side that returns a value, and code on the other: the `return` first,
+// the rest after it. The copies of a `finally` that returns print either way.
+fn returns_first(list: Vec<Statement>) -> Vec<Statement> {
+    let own = |b: &[Statement]| matches!(b.last(), Some(Statement::Return(Some(_))));
+    let mut out = Vec::new();
+    for mut s in list {
+        crate::ir::map_nested_bodies_mut(&mut s, returns_first);
+        match s {
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } if own(&then_body) && !else_body.is_empty() => {
+                out.push(Statement::If {
+                    condition,
+                    then_body,
+                    else_body: Vec::new(),
+                });
+                out.extend(else_body);
+            }
+            Statement::If {
+                condition,
+                then_body,
+                else_body,
+            } if own(&else_body) => {
+                out.push(Statement::If {
+                    condition: Expression::unary(UnaryOp::Not, condition),
+                    then_body: else_body,
+                    else_body: Vec::new(),
+                });
+                out.extend(then_body);
+            }
+            s => out.push(s),
+        }
+    }
+    out
+}
+
+// `try { B } finally { F; return x }`: hermesc gives it a catch that rethrows nothing, and
+// `F; return x` there, on the way out of B, before each `return` in B (whose own value is
+// dropped) and on each `.return` side. Folds the outermost `try` whose catch is that
+// (`want`), where every way out of B runs it. `sides` is how many `.return` sides end in
+// it: a `try` with more `yield`s than that has a catch of the source's which reads the same.
+fn fold_returning(
+    list: &mut Vec<Statement>,
+    code: &[Statement],
+    want: &str,
+    sides: usize,
+    body: BodyPrint,
+) -> bool {
+    let is_copy = |run: &[Statement]| canon(&essential(run), body) == want;
+    // Each `F; return x` in the list made a bare `return;`.
+    fn bare(list: &mut Vec<Statement>, is_copy: &dyn Fn(&[Statement]) -> bool) {
+        let mut j = list.len();
+        while j > 0 {
+            j -= 1;
+            if !matches!(list[j], Statement::Return(Some(_))) {
+                continue;
+            }
+            if let Some(k) = (0..=j).rev().find(|&k| is_copy(&list[k..=j])) {
+                list.splice(k..=j, [Statement::Return(None)]);
+                j = k;
+            }
+        }
+        for s in list.iter_mut() {
+            crate::ir::map_nested_bodies_mut(s, |mut b| {
+                bare(&mut b, is_copy);
+                b
+            });
+        }
+    }
+    for i in 0..list.len() {
+        let mut folded = None;
+        if let Statement::TryCatch {
+            try_body,
+            catch_param: Some(_),
+            catch_body,
+            finally_body,
+        } = &list[i]
+        {
+            if finally_body.is_empty()
+                && is_copy(catch_body)
+                && count_yields(try_body) <= sides
+                && !returns_sent(try_body)
+            {
+                let rest = &list[i + 1..];
+                let after = (1..=rest.len()).find(|&n| is_copy(&rest[..n]));
+                let mut tried = try_body.clone();
+                bare(&mut tried, &is_copy);
+                let left = never_ends(&tried);
+                if (left || after.is_some()) && !returns_own(&tried) && !ways_out(&tried, false).1 {
+                    drop_end(&mut tried);
+                    folded = Some((tried, after.filter(|_| !left).unwrap_or(0)));
+                }
+            }
+        }
+        if let Some((tried, n)) = folded {
+            list.drain(i + 1..i + 1 + n);
+            list[i] = Statement::TryCatch {
+                try_body: tried,
+                catch_param: None,
+                catch_body: Vec::new(),
+                finally_body: code.to_vec(),
+            };
+            return true;
+        }
+        let mut done = false;
+        crate::ir::map_nested_bodies_mut(&mut list[i], |mut b| {
+            done = done || fold_returning(&mut b, code, want, sides, body);
+            b
+        });
+        if done {
+            return true;
+        }
+    }
+    false
 }
 
 // A `.return` side inside a `for...of` closes the loop's iterator: hermesc's

@@ -22,22 +22,15 @@ No machine is left raw by the ratchet's count on any of the five apps.
 reading `genGeneratorFunction` (v96), `genResumeGenerator` (v96) and the head of
 `LowerGeneratorFunction.cpp` (v99). What is not listed here ran right.
 
-Wrong, and nothing in the output says so:
-
-| Snippet | Versions | What prints |
-|---|---|---|
-| `try { yield 1; } finally { return "F"; }` | v96 | a `catch`; `.return()` skips it. v98/v99 stay raw |
-
-Wrong, and visible:
-
-| Snippet | Versions | What prints |
-|---|---|---|
-| `for (…) { try { if (…) continue; yield i; if (…) return "r"; } finally { … } }` | v98, v99 | raw: "a `.return` side runs something else" |
-| `for (…) { if (…) continue; s += await i; } while (s < 9) s += await 3;` | v98, v99 | `closure_unknown_0` |
+One is left. On v96 a `finally` that leaves by `break` or `continue` ends a `.return()` with its value, where
+it should jump (`env/gen_finally_jumps`, on the `KNOWN` list).
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
 ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async
 functions, where nothing calls `.return()` (2026-12-27).
+
+Fixed on `wip/merge-finally-order`: `finally { return }` (`env/gen_finally_returns`), a `finally` in a loop whose
+`try` continues, yields and returns, and an `await` in two loops that follow each other (v98, v99).
 
 Fixed since, on `wip/generator-finally`: v96 `finally`s that hold a `yield`, are left by `continue` or
 `return`, or are around a `yield*` (`env/finally_leaves`); a captured parameter's default

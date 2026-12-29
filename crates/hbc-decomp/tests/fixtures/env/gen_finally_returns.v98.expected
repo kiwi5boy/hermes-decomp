@@ -1,0 +1,21 @@
+plain 1 | {"value":1,"done":false} {"value":2,"done":false} {"value":"f","done":true} | {"value":1,"done":false} {"value":2,"done":false} {"value":"f","done":true} | {"value":1,"done":false} {"value":2,"done":false} {"value":"f","done":true}
+plain 4 | {"value":4,"done":false} {"value":5,"done":false} {"value":"f","done":true} | {"value":4,"done":false} {"value":5,"done":false} {"value":"f","done":true} | {"value":4,"done":false} {"value":5,"done":false} {"value":"f","done":true}
+plain 7 | {"value":7,"done":false} {"value":8,"done":false} {"value":"f","done":true} | {"value":7,"done":false} {"value":8,"done":false} {"value":"f","done":true} | {"value":7,"done":false} {"value":8,"done":false} {"value":"f","done":true}
+body 1 | {"value":1,"done":false} {"value":"f1","done":true} | {"value":1,"done":false} {"value":"f1","done":true} | {"value":1,"done":false} {"value":"f1","done":true}
+body 4 | {"value":4,"done":false} {"value":"f4","done":true} | {"value":4,"done":false} {"value":"f4","done":true} | {"value":4,"done":false} {"value":"f4","done":true}
+body 7 | {"value":"f7","done":true} | {"value":"f7","done":true} | {"value":"f7","done":true}
+some 1 | {"value":1,"done":false} {"value":9,"done":false} {"value":"f","done":true} | {"value":1,"done":false} {"value":9,"done":false} {"value":"f","done":true} | {"value":1,"done":false} {"value":9,"done":false} {"value":"f","done":true}
+fin 4
+fin 4
+fin 4
+some 4 | {"value":4,"done":false} {"value":9,"done":false} {"value":"after","done":false} {"value":"end","done":true} | {"value":4,"done":false} {"value":9,"done":false} {"value":"R","done":true} | {"value":4,"done":false} {"value":9,"done":false} threw t
+fin 7
+fin 7
+fin 7
+some 7 | {"value":7,"done":false} {"value":9,"done":false} {"value":"after","done":false} {"value":"end","done":true} | {"value":7,"done":false} {"value":9,"done":false} {"value":"R","done":true} | {"value":7,"done":false} {"value":9,"done":false} threw t
+pause 1 | {"value":1,"done":false} {"value":"in","done":false} {"value":2,"done":true} | {"value":1,"done":false} {"value":"in","done":false} {"value":"R","done":true} | {"value":1,"done":false} {"value":"in","done":false} threw t
+pause 4 | {"value":4,"done":false} {"value":"in","done":false} {"value":2,"done":true} | {"value":4,"done":false} {"value":"in","done":false} {"value":"R","done":true} | {"value":4,"done":false} {"value":"in","done":false} threw t
+pause 7 | {"value":7,"done":false} {"value":"in","done":false} {"value":2,"done":true} | {"value":7,"done":false} {"value":"in","done":false} {"value":"R","done":true} | {"value":7,"done":false} {"value":"in","done":false} threw t
+both 1 | {"value":1,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":1,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":1,"done":false} {"value":"y","done":false} {"value":"z","done":true}
+both 4 | {"value":4,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":4,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":4,"done":false} {"value":"y","done":false} {"value":"z","done":true}
+both 7 | {"value":7,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":7,"done":false} {"value":"y","done":false} {"value":"z","done":true} | {"value":7,"done":false} {"value":"y","done":false} {"value":"z","done":true}

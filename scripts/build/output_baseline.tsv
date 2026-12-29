@@ -69,13 +69,13 @@
 # 1812, 1553, 7483, 5462 -> 2885, 1111, 479, 5697, 3781 is mostly a stricter count, not fewer losses: a
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	86	1
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	85	1
 coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	0	0	0	3	30	2
 coachrx-2.1.230	paused	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	29	0
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	1	0	0	4	132	5
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	1	0	0	4	133	5
 bluewallet-8.0.5	large	C:/apks/bench/bluewallet-8.0.5.hbc	0	0	0	0	0	18	2	73	5
 rocketchat-4.80.0	large	C:/apks/bench/rocketchat-4.80.0.hbc	0	0	0	0	0	0	2	47	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	0	0	0	2	222	2
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	0	0	0	2	223	2
 # 2026-12-28, a copied block keeps its `try`: Discord out of order 220 to 221, in module 13837, whose
 # statements run as before; a second copy of them is gone. Accepted by the user.
 # 2026-12-27, a loop round's variables declared in it: Expensify out of order 131 to 133, both in module
@@ -100,6 +100,8 @@ sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/sh
 sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0	0
 sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0	0
 sample-declared_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v98.hbc	0	0	0	0	0	0	0	0
+sample-exports_used_while_loading-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v98.hbc	0	0	0	0	0	0	0	2
+sample-exports_used_while_loading-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v99.hbc	0	0	0	0	0	0	0	2
 sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0	1
 sample-declared_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v99.hbc	0	0	0	0	0	0	0	0
 sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0	1

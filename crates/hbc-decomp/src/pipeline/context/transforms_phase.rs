@@ -256,6 +256,7 @@ impl PipelineContext {
                 all_ir,
                 ctx,
                 &mut global_analysis.param_names,
+                transforms::creation_factory::Turn::Itself,
             );
             log::debug!(target: "slots", "SC2c: made {}, refused {:?}", c.made, c.refused);
             sc2c_outcome = c.outcome;
@@ -273,6 +274,20 @@ impl PipelineContext {
                 &mut global_analysis.param_names,
             );
             log::debug!(target: "planb", "B2: {c:?}");
+        }
+        t.end();
+
+        // SC2c again: the shared functions that their own callbacks create.
+        let t = timing::start("SC2c creation factories, through callbacks");
+        if let Some(ctx) = closure_ctx.as_mut() {
+            let c = transforms::creation_factory::make_creation_factories(
+                all_ir,
+                ctx,
+                &mut global_analysis.param_names,
+                transforms::creation_factory::Turn::Callbacks,
+            );
+            log::debug!(target: "slots", "SC2c through callbacks: made {}, refused {:?}", c.made, c.refused);
+            sc2c_outcome.extend(c.outcome);
         }
         t.end();
 
