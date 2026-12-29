@@ -1,6 +1,6 @@
 // Which generator machines only `next` and `throw` ever step: the body of an
-// `async` function, driven by `spawnAsync` (native, HBC 97 up) or by Babel's
-// `asyncToGenerator` helper. Neither calls `.return`, so what such a machine's
+// `async` function, driven by `spawnAsync` (native, HBC 97 up), by Babel's
+// `asyncToGenerator` helper or by TypeScript's `__awaiter`. None calls `.return`, so what such a machine's
 // `.return` sides run is dead (GENERATOR_LIFT_PLAN.md G3b).
 //
 // The driver is read from the bytecode, not from names: a machine is awaited
@@ -9,7 +9,7 @@
 use super::generator_wrapper::generator_wrapper_target;
 use crate::analysis::{ClosureContext, MetroModule, MetroRegistry};
 use crate::ir::{
-    AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor,
+    AssignTarget, BinaryOp, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -98,8 +98,8 @@ impl<'a> Visitor<'a> for Made<'_> {
     }
 }
 
-// The callees `body` passes `function` to as the first argument, or None if it
-// does anything else with it.
+// The callees `body` passes `function` to as the first argument, or as the last of
+// `__awaiter`'s four, or None if it does anything else with it.
 fn handed_over(body: &[Statement], function: u32) -> Option<Vec<Expression>> {
     struct Find {
         function: u32,
@@ -118,8 +118,10 @@ fn handed_over(body: &[Statement], function: u32) -> Option<Vec<Expression>> {
                         }
                         all => all.first(),
                     };
-                    if matches!(first, Some(Expression::Function { id, .. }) if id.0 == self.function)
-                    {
+                    let is_it = |e: &Expression| matches!(e, Expression::Function { id, .. } if id.0 == self.function);
+                    let awaiter =
+                        matches!(arguments.len(), 4 | 5) && arguments.last().is_some_and(is_it);
+                    if first.is_some_and(is_it) || awaiter {
                         self.callees.push(callee.as_ref().clone());
                     }
                 }
@@ -188,6 +190,14 @@ impl Helpers<'_> {
                 });
                 match stores.values.as_slice() {
                     [Expression::Function { id, .. }] => self.is_helper(id.0),
+                    // `this.__awaiter || function (thisArg, _arguments, P, generator) {…}`.
+                    [Expression::Binary {
+                        op: BinaryOp::Or | BinaryOp::LogicalOr,
+                        right,
+                        ..
+                    }] => {
+                        matches!(right.as_ref(), Expression::Function { id, .. } if self.is_helper(id.0))
+                    }
                     [Expression::Value(Value::Binding(local))] => self
                         .held_by(home, local)
                         .is_some_and(|value| self.required(home, &value)),

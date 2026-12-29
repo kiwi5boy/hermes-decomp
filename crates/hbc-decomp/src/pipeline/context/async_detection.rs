@@ -195,7 +195,16 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
                 matches!(a, Expression::Value(Value::Constant(c))
                     if !matches!(c, Constant::Undefined | Constant::Null))
             });
-            for arg in arguments {
+            // The helper is given the generator alone, past the call's `this`. TypeScript's
+            // `__awaiter(this, void 0, void 0, function* () {…})` steps one itself, and an
+            // `async` function in its place would crash.
+            let own = match arguments.as_slice() {
+                [Expression::Value(Value::Constant(crate::ir::Constant::Undefined)), rest @ ..] => {
+                    rest
+                }
+                all => all,
+            };
+            if let Some(arg) = own.first() {
                 if let Expression::Function {
                     id, is_generator, ..
                 } = arg
