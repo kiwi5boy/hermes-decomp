@@ -17,15 +17,15 @@ Last updated 2026-12-29.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
-   (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
+1. **A4e, cleanup, is closed** (2026-12-29): measured, two passes removed, the rest still do work and stay
+   (IDENTITY_PLAN.md A4e). Retiring them means deciding declarations by identity; no known output fault waits for it.
 2. **The `lost` lists are read** for all seven apps, the rows whose text is elsewhere in the module by group
    and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
    string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
 
 ## Gate state
 
-- **Last full gate:** `wip/two-apps-gate` (`4f848c3`), with `--bundles`, 2026-12-29: all gates passed.
+- **Last full gate:** `wip/known-inline-gap` (`7705ab4`), with `--bundles`, 2026-12-29: all gates passed; CoachRX 230 run beside it, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -78,7 +78,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A4e, cleanup (A4d merged in): older declaration passes and the remaining patches, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4e | open | 2 of 6 passes gone |
+| Declarations decided by identity, which would retire the older declaration passes and the placeholder parsers | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4e | parked: large, no known output fault needs it | 31 passes measured, 28 still change output |
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
@@ -154,6 +154,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **A4e closed** (`wip/known-inline-gap`): two passes that changed nothing are gone; a v96 fixture for a redeclared `async` parameter;
+  RxJS's `mergeInternals` inlined into itself is on the `KNOWN` list.
 - **Two new apps, the rest** (`wip/two-apps-never`): a function that returns nothing is called again, or built again, from its
   inlined copies (RxJS's `retry`, `mergeInternals`, `combineLatest`, `timeout`; React's scheduler); a module read is not hidden by
   a local of the same name; a local does not take the name of a global the function reads (`self = self || globalThis.self` was
