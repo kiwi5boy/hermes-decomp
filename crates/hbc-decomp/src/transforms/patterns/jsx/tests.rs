@@ -57,7 +57,7 @@ fn folds_assigned_props_and_keeps_the_earlier_child() {
             ],
         ))),
     ];
-    let out = reconstruct_jsx(stmts);
+    let out = reconstruct_jsx(stmts, &|_| true);
     // The prop assigns fold into the literal, the overwrite is dropped, and
     // the object definition goes with the call that absorbed it.
     assert_eq!(out.len(), 1, "prop assigns folded, definition consumed");
@@ -90,7 +90,7 @@ fn resolves_props_variable_one_hop() {
             ],
         )),
     ];
-    let out = reconstruct_jsx(stmts);
+    let out = reconstruct_jsx(stmts, &|_| true);
     assert_eq!(out.len(), 1, "the props definition is consumed by the call");
     match &out[0] {
         Statement::Expr(Expression::JSXElement {
@@ -235,7 +235,7 @@ fn props_substitution_stops_at_a_direct_cycle() {
         },
         Statement::Return(Some(create_element(props_ref()))),
     ];
-    let out = reconstruct_jsx(stmts);
+    let out = reconstruct_jsx(stmts, &|_| true);
     let text = format!("{out:?}");
     assert!(
         text.contains("props"),
@@ -277,7 +277,7 @@ fn self_referential_props_binding_terminates() {
             Expression::Value(Value::Binding(Binding::Variable("p".into()))),
         ))),
     ];
-    let out = reconstruct_jsx(stmts);
+    let out = reconstruct_jsx(stmts, &|_| true);
     match &out[1] {
         Statement::Return(Some(Expression::JSXElement {
             tag, attributes, ..
@@ -321,7 +321,7 @@ fn property_write_invalidates_recorded_props() {
             ],
         )),
     ];
-    let out = reconstruct_jsx(stmts);
+    let out = reconstruct_jsx(stmts, &|_| true);
     match out.last() {
         Some(Statement::Expr(Expression::JSXElement { attributes, .. })) => {
             let has = |key: &str| attributes.iter().any(|(k, _)| k == key);
@@ -389,7 +389,7 @@ fn nested_block_write_invalidates_recorded_props() {
             },
             jsx_p(),
         ];
-        let out = reconstruct_jsx(stmts);
+        let out = reconstruct_jsx(stmts, &|_| true);
         match &out[2] {
             Statement::Expr(Expression::JSXElement { attributes, .. }) => {
                 assert!(
@@ -402,19 +402,22 @@ fn nested_block_write_invalidates_recorded_props() {
     }
 
     // Without any write the one-hop resolution still applies.
-    let out = reconstruct_jsx(vec![
-        Statement::Let {
-            name: "p".into(),
-            value: props_literal(),
-            kind: VarKind::Let,
-        },
-        Statement::If {
-            condition: Expression::Value(Value::Binding(Binding::Variable("c".into()))),
-            then_body: vec![Statement::Break(None)],
-            else_body: vec![],
-        },
-        jsx_p(),
-    ]);
+    let out = reconstruct_jsx(
+        vec![
+            Statement::Let {
+                name: "p".into(),
+                value: props_literal(),
+                kind: VarKind::Let,
+            },
+            Statement::If {
+                condition: Expression::Value(Value::Binding(Binding::Variable("c".into()))),
+                then_body: vec![Statement::Break(None)],
+                else_body: vec![],
+            },
+            jsx_p(),
+        ],
+        &|_| true,
+    );
     // `p` feeds only the call, so its definition is consumed and dropped.
     assert_eq!(out.len(), 2, "the props definition is consumed by the call");
     match &out[1] {
@@ -525,7 +528,7 @@ fn a_store_reading_a_later_assignment_is_not_folded_up() {
             value: Expression::call(Expression::member(v("p"), "resolve"), vec![v("x")]),
         },
     ];
-    let out = fold::fold_prop_assignments(stmts);
+    let out = fold::fold_prop_assignments(stmts, &|_| true);
     assert_eq!(out.len(), 3, "the store stays after `p = …`: {out:?}");
 }
 
@@ -571,10 +574,10 @@ fn a_store_does_not_move_above_a_call_that_sees_the_object() {
         ]
     };
     let sees = Statement::Expr(Expression::call(var("copy"), vec![var("n")]));
-    assert_eq!(fold::fold_prop_assignments(stmts(sees)).len(), 3);
+    assert_eq!(fold::fold_prop_assignments(stmts(sees), &|_| true).len(), 3);
     // A call that cannot reach `n` does not stop the fold.
     let blind = Statement::Expr(Expression::call(var("log"), vec![var("m")]));
-    let out = fold::fold_prop_assignments(stmts(blind));
+    let out = fold::fold_prop_assignments(stmts(blind), &|_| true);
     assert_eq!(out.len(), 2, "{out:?}");
 }
 
@@ -602,7 +605,7 @@ fn a_store_does_not_move_above_a_computed_one() {
             value: var("b"),
         },
     ];
-    assert_eq!(fold::fold_prop_assignments(stmts.clone()), stmts);
+    assert_eq!(fold::fold_prop_assignments(stmts.clone(), &|_| true), stmts);
 }
 
 // `obj = { children: null }; obj.children = jsx(Icon, {})`: the null is a
@@ -614,24 +617,27 @@ fn an_element_fills_a_null_placeholder() {
         var("jsx"),
         vec![var("Icon"), Expression::Object { properties: vec![] }],
     );
-    let out = fold::fold_prop_assignments(vec![
-        Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable("obj".into())),
-            value: Expression::Object {
-                properties: vec![crate::ir::ObjectProperty {
-                    key: PropertyKey::Ident("children".into()),
-                    value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
-                }],
+    let out = fold::fold_prop_assignments(
+        vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("obj".into())),
+                value: Expression::Object {
+                    properties: vec![crate::ir::ObjectProperty {
+                        key: PropertyKey::Ident("children".into()),
+                        value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
+                    }],
+                },
             },
-        },
-        Statement::Assign {
-            target: AssignTarget::Member {
-                object: var("obj"),
-                property: "children".into(),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("obj"),
+                    property: "children".into(),
+                },
+                value: element.clone(),
             },
-            value: element.clone(),
-        },
-    ]);
+        ],
+        &|_| true,
+    );
     let [Statement::Assign {
         value: Expression::Object { properties },
         ..
@@ -655,21 +661,24 @@ fn the_later_children_are_the_elements() {
         var("jsx"),
         vec![var("View"), Expression::Object { properties: vec![] }],
     );
-    let out = fold::fold_prop_assignments(vec![
-        Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable("obj".into())),
-            value: Expression::Object {
-                properties: vec![children(var("first"))],
+    let out = fold::fold_prop_assignments(
+        vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("obj".into())),
+                value: Expression::Object {
+                    properties: vec![children(var("first"))],
+                },
             },
-        },
-        Statement::Assign {
-            target: AssignTarget::Member {
-                object: var("obj"),
-                property: "children".into(),
+            Statement::Assign {
+                target: AssignTarget::Member {
+                    object: var("obj"),
+                    property: "children".into(),
+                },
+                value: element.clone(),
             },
-            value: element.clone(),
-        },
-    ]);
+        ],
+        &|_| true,
+    );
     let [Statement::Assign {
         value: Expression::Object { properties },
         ..

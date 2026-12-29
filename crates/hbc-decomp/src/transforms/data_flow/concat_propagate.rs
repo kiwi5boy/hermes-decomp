@@ -2,7 +2,7 @@ use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value, Visitor,
 };
 use crate::transforms::chain_access::{count_register_defs, count_register_uses};
-use crate::transforms::inline::eval_order::{copy_holds, Changing};
+use crate::transforms::inline::eval_order::{copy_holds, Changing, Key};
 use std::collections::{BTreeMap, BTreeSet};
 
 // Propagates string concatenations across multiple assignments to reconstruct
@@ -176,7 +176,7 @@ impl MutVisitor for ConcatPropagator<'_> {
             let changing = self.changing;
             let mut ended = Vec::new();
             self.tracked_strings.retain(|r, template| {
-                let (here, after) = copy_holds(*r, template, stmt, changing);
+                let (here, after) = copy_holds(Key::Register(*r), template, stmt, changing);
                 if here && !after {
                     ended.push(*r);
                 }

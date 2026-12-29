@@ -141,7 +141,7 @@ impl PipelineContext {
 
         // STAGE W16: Post-IPA transforms (reserved words, object/array folding, arguments simplification)
         let t = timing::start("W16 post-IPA transforms");
-        Self::apply_post_ipa_transforms(all_ir);
+        Self::apply_post_ipa_transforms(all_ir, closure_ctx.as_ref());
         t.end();
         let t = timing::start("W16b restore inlined constructors");
         // `new C(...)` hermesc inlined, whose body names C's private fields
@@ -190,7 +190,13 @@ impl PipelineContext {
                 .collect();
             entries.par_iter_mut().for_each(|(id, stmts)| {
                 let old = std::mem::take(stmts);
-                *stmts = timing::each("W16a3 JSX", *id, old, transforms::reconstruct_jsx);
+                *stmts = timing::each("W16a3 JSX", *id, old, |old| match closure_ctx.as_ref() {
+                    Some(c) => {
+                        let changing = c.may_change(*id, &old);
+                        transforms::reconstruct_jsx(old, &changing)
+                    }
+                    None => transforms::reconstruct_jsx(old, &|_| true),
+                });
             });
             for (id, stmts) in entries {
                 all_ir.insert(id, stmts);
@@ -1377,17 +1383,17 @@ impl PipelineContext {
             let old = std::mem::take(stmts);
             *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
                 let at = std::time::Instant::now();
-                let mut s = transforms::sink_literals_to_fills(old);
+                let changing = closure_ctx.may_change(fid, &old);
+                let mut s = transforms::sink_literals_to_fills(old, &changing);
                 steps[0] += at.elapsed();
                 let at = std::time::Instant::now();
-                let changing = closure_ctx.may_change(fid, &s);
                 transforms::fold_slot_index_fills_nested(&mut s, &changing);
                 steps[1] += at.elapsed();
                 let at = std::time::Instant::now();
-                let s = transforms::fold_object_literals(s);
+                let s = transforms::fold_object_literals(s, &changing);
                 steps[2] += at.elapsed();
                 let at = std::time::Instant::now();
-                let s = transforms::fold_array_literals(s);
+                let s = transforms::fold_array_literals(s, &changing);
                 steps[3] += at.elapsed();
                 s
             });
@@ -1425,7 +1431,9 @@ impl PipelineContext {
             let mut steps = [std::time::Duration::ZERO; 3];
             let n = stmts.len();
             let at = std::time::Instant::now();
-            *stmts = transforms::reconstruct_jsx_timed(std::mem::take(stmts), &mut steps);
+            let changing = closure_ctx.may_change(fid, stmts);
+            *stmts =
+                transforms::reconstruct_jsx_timed(std::mem::take(stmts), &changing, &mut steps);
             (steps, (at.elapsed(), fid, n))
         };
         let done: Vec<_> = {
@@ -1489,13 +1497,22 @@ impl PipelineContext {
         tt.end();
     }
 
-    pub(super) fn apply_post_ipa_transforms(all_ir: &mut BTreeMap<u32, Vec<Statement>>) {
+    pub(super) fn apply_post_ipa_transforms(
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        closure_ctx: Option<&ClosureContext>,
+    ) {
         use rayon::prelude::*;
         let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
         bodies.par_iter_mut().for_each(|(id, stmts)| {
             let body = std::mem::take(*stmts);
             **stmts = super::super::timing::each("W16 post-IPA transforms", **id, body, |mut b| {
-                post_ipa_body(&mut b);
+                match closure_ctx {
+                    Some(c) => {
+                        let changing = c.may_change(**id, &b);
+                        post_ipa_body(&mut b, &changing);
+                    }
+                    None => post_ipa_body(&mut b, &|_| true),
+                }
                 b
             });
         });
@@ -1537,15 +1554,15 @@ impl crate::ir::MutVisitor for Pass {
 }
 
 // The per-body passes of W16 (see STAGE W16), each body on its own.
-fn post_ipa_body(stmts: &mut Vec<Statement>) {
+fn post_ipa_body(stmts: &mut Vec<Statement>, changing: transforms::Changing<'_>) {
     // Rename reserved JS keywords used as variable names (default → _default)
     transforms::rename_reserved_words(stmts);
     // Fold incremental object/array construction into literals
-    transforms::fold_slot_index_fills(stmts, &|_| false);
+    transforms::fold_slot_index_fills(stmts, changing);
     let old = std::mem::take(stmts);
-    *stmts = transforms::fold_object_literals(old);
+    *stmts = transforms::fold_object_literals(old, changing);
     let old = std::mem::take(stmts);
-    *stmts = transforms::fold_array_literals(old);
+    *stmts = transforms::fold_array_literals(old, changing);
     // Spread calls the register-level pass could not see (W16).
     transforms::fold_named_spreads(stmts);
     // Simplify Babel arguments-to-array copy pattern
@@ -1563,10 +1580,11 @@ fn post_ipa_body(stmts: &mut Vec<Statement>) {
 // program, and a restored wrapper only hands its arguments to `spawnAsync`.
 fn catch_up_w16(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut stmts = stmts;
-    post_ipa_body(&mut stmts);
+    // Which captured variables a call sets is not known here.
+    post_ipa_body(&mut stmts, &|_| true);
     let stmts = transforms::convert_while_true_loops(stmts);
     let stmts = transforms::fold_guarded_loops(stmts);
-    transforms::reconstruct_jsx(stmts)
+    transforms::reconstruct_jsx(stmts, &|_| true)
 }
 
 // After a collapse the machine's body is the wrapper's, but its variables are

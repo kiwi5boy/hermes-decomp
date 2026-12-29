@@ -456,7 +456,7 @@ fn statements_from_cfg(
                 let changing = c.may_change(function_id, &statements);
                 inline_expressions(statements, &changing)
             }
-            None => inline_expressions(statements, &|_| false),
+            None => inline_expressions(statements, &|_| true),
         };
 
         checkpoint(function_id, "before F8", &statements);
@@ -596,7 +596,13 @@ fn statements_from_cfg(
 
         // Shape-table slot fills (`obj[N] = val`) only fold while the object is
         // still a Register. After naming they are Variable/Let — fold again.
-        transforms::fold_slot_index_fills(&mut statements, &|_| false);
+        match closure_ctx {
+            Some(c) => {
+                let changing = c.may_change(function_id, &statements);
+                transforms::fold_slot_index_fills(&mut statements, &changing);
+            }
+            None => transforms::fold_slot_index_fills(&mut statements, &|_| true),
+        }
 
         checkpoint(function_id, "before F25", &statements);
         crate::ir::identity_guard::stage("F25");

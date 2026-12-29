@@ -56,6 +56,7 @@ pub use generator::{
     reconstruct_generator_v98, simplify_state_machine, try_reconstruct_generator_v98,
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};
+pub(crate) use inline::Changing;
 pub use inline::{
     assigned_here_first, assigned_only_in_blocks, assigned_only_in_loops, cleanup_noise,
     eliminate_immutable_aliases, extra_writes_from_nested_bodies,

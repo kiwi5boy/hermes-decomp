@@ -49,18 +49,13 @@
 1053	21854	read .history	2	getStateForAction app 12, ours 10
 1053	21854	read .push	2	getStateForAction app 0, ours 2
 1055	21861	===	1	getStateForAction app 39, ours 40
-1055	21861	read .routes	3	getStateForAction app 10, ours 13
+1055	21861	read .routes	1	getStateForAction app 10, ours 11
 1055	9045	===	2	getRouteHistory app 9, ours 7
-1055	9046	read .routes	1	changeIndex app 2, ours 3
 10553706002862	30865	===	3	matchTransparentColor app 1, ours 4
 1057	21870	+	1	getStateForAction app 12, ours 13
 1057	21870	<	1	getStateForAction app 6, ours 7
-1057	21870	read .name	3	getStateForAction app 28, ours 31
-1057	21870	read .payload	3	getStateForAction app 41, ours 44
 1057	21870	read .push	4	getStateForAction app 3, ours 7
-1057	21870	read .routeGetIdList	3	getStateForAction app 5, ours 8
 1057	9051	<	1	pop app 1, ours 0
-1062	21873	read .current	1	app 3, ours 4
 10699661546505	18638	<	1	reactNativeReanimated_ColorsTs14 app 1, ours 0
 10731829724420	30872	===	5	reactNativeReanimated_backgroundImageTs23 app 19, ours 24
 10769240624032	30873	<	4	ActionsTsx2 app 8, ours 12
@@ -78,7 +73,6 @@
 10948145738775	5493	read .__r	1	<module> app 0, ours 1
 1095	21908	===	2	app 2, ours 4
 1095	32117	read .create	1	_loop2 app 0, ours 1
-1095	32117	read .name	1	_loop2 app 3, ours 4
 1095	32117	read .routes	1	_loop2 app 2, ours 3
 10956189172389	30880	===	3	decomposeMatrix app 1, ours 4
 1098	9121	+	1	getPatternParts app 15, ours 16
@@ -176,7 +170,6 @@
 117	6415	read .payload	1	processUpdateQueue app 4, ours 5
 117	6419	===	1	findFirstSuspended app 14, ours 15
 117	6433	read .action	1	updateReducerImpl app 4, ours 5
-117	6433	read .baseQueue	1	updateReducerImpl app 1, ours 2
 117	6433	read .eagerState	2	updateReducerImpl app 4, ours 6
 117	6433	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 117	6441	===	2	runActionStateAction app 6, ours 4
@@ -558,7 +551,6 @@
 1432	9842	+	6	getNativeModule app 27, ours 33
 1432	9843	+	2	getAppModule app 15, ours 13
 1433	22585	read .push	1	getStackWithMessage app 0, ours 1
-1436	9846	read .NativeModules	1	getReactNativeModule app 1, ours 2
 1438	1440	read .__r	1	<module> app 0, ours 1
 1438	9848	===	2	getDataUrlParts app 0, ours 2
 1438	9856	<	2	createMessage app 2, ours 0
@@ -851,7 +843,6 @@
 1718	10534	+	1	resolveBlurhashString app 2, ours 1
 1718	10535	+	1	resolveThumbhashString app 2, ours 1
 172	19529	read .create	1	app 0, ours 1
-172	19530	read .promise	2	app 4, ours 6
 172	6829	read .create	1	app 0, ours 1
 1721	10541	<	2	useImage app 2, ours 0
 1723	10544	<	1	handleImageLoaded app 1, ours 0
@@ -1362,7 +1353,6 @@
 211	31385	read .slice	2	app 4, ours 6
 211	31385	read .toString	1	app 2, ours 3
 211	37531	read .create	1	app 0, ours 1
-211	37535	read .headers	1	app 1, ours 2
 211	6919	read .create	1	app 1, ours 2
 211	6919	read .self	3	app 1, ours 4
 2113	11437	read .f	1	getOwnPropertyDescriptor app 1, ours 2
@@ -1579,7 +1569,6 @@
 2535	2537	read .__r	1	<module> app 0, ours 1
 2537	11964	<	1	parse app 1, ours 0
 2541	2543	read .process	3	<module> app 4, ours 1
-2542	2544	read .COERCE	1	<module> app 1, ours 2
 2569	12019	read .create	2	app 0, ours 2
 2569	12020	read .create	2	app 0, ours 2
 2569	12035	read .create	4	app 0, ours 4
@@ -2374,10 +2363,8 @@
 3587	38545	read .current	1	app 2, ours 3
 3587	38546	read .current	1	app 2, ours 3
 359	20288	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
-3598	14838	read .source	2	toNativeRegexConfig app 1, ours 3
 3598	14839	read .dotAll	1	toNativeTextLinkRegexConfig app 1, ours 2
 3598	14839	read .ignoreCase	1	toNativeTextLinkRegexConfig app 1, ours 2
-3598	14839	read .source	2	toNativeTextLinkRegexConfig app 1, ours 3
 360	20295	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
 3601	14845	===	1	EnrichedMarkdownText app 15, ours 16
 3604	27191	===	2	app 0, ours 2
@@ -2440,7 +2427,7 @@
 3751	15136	*	1	toolbarRowHeight app 3, ours 2
 3755	15141	===	2	useFloatingDate app 13, ours 15
 3755	3757	read .__r	1	<module> app 0, ours 1
-376	20354	===	1	app 2, ours 3
+376	20354	===	2	app 2, ours 4
 3760	15152	===	2	ReanimatedPositionViewStickyComponent app 4, ours 6
 3760	15153	===	1	ReanimatedPositionViewComponent app 7, ours 8
 3760	15155	===	2	AnimatedLegendList2 app 0, ours 2
@@ -2844,7 +2831,6 @@
 4244	16478	===	10	RecordAudio app 51, ours 61
 4249	16484	===	2	Duration app 7, ours 9
 4262	16501	===	2	app 82, ours 84
-4262	35938	read .current	1	toolbarMention app 2, ours 3
 4262	39802	read .actions	1	?anon_0_ app 1, ours 2
 4262	39802	read .getState	1	?anon_0_ app 1, ours 2
 4262	39802	read .msg	2	?anon_0_ app 2, ours 4
@@ -2937,7 +2923,6 @@
 4430	36140	read .AbortController	2	?anon_0_ app 0, ours 2
 4435	16940	<	1	computeNextBackoffInterval app 6, ours 5
 4438	16946	===	2	parseTrigger app 11, ours 9
-4438	16946	read .date	1	parseTrigger app 1, ours 2
 4456	16978	===	2	useLastNotificationResponse app 0, ours 2
 4466	4468	read .DeviceType	1	<module> app 0, ours 1
 4466	4468	read .__r	1	<module> app 0, ours 1
@@ -3104,7 +3089,6 @@
 4785	4787	read .__r	1	<module> app 0, ours 1
 4787	17671	==	2	CallButtons app 1, ours 3
 4787	4789	read .__r	1	<module> app 0, ours 1
-4791	39158	read .current	1	?anon_0_ app 1, ours 2
 4814	17707	===	1	Drawer app 16, ours 17
 4814	4816	read .__r	1	<module> app 0, ours 1
 4821	4823	read .__r	1	<module> app 0, ours 1

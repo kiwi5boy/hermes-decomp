@@ -28,7 +28,7 @@ pub type Changing<'a> = &'a (dyn Fn(&Binding) -> bool + Sync);
 // What a value or a part of a statement touches: properties, captured slots, and
 // whether it runs other code, which may touch any property and any changing slot.
 #[derive(Clone, Copy, Default, Debug)]
-struct Nature {
+pub(crate) struct Nature {
     reads: bool,
     writes: bool,
     runs: bool,
@@ -39,7 +39,7 @@ struct Nature {
 }
 
 impl Nature {
-    fn swaps_with(self, other: Nature) -> bool {
+    pub(crate) fn swaps_with(self, other: Nature) -> bool {
         let before = |a: Nature, b: Nature| {
             (a.writes && (b.reads || b.writes))
                 || (a.runs && (b.reads_changing || b.slots_written != 0))
@@ -48,7 +48,7 @@ impl Nature {
         !before(self, other) && !before(other, self)
     }
 
-    fn add(&mut self, n: Nature) {
+    pub(crate) fn add(&mut self, n: Nature) {
         self.reads |= n.reads;
         self.writes |= n.writes;
         self.runs |= n.runs;
@@ -216,7 +216,7 @@ impl<'a> Visitor<'a> for Events<'_> {
                 let builtin = matches!(object.as_ref(), Expression::Value(Value::Global))
                     && matches!(property, PropertyKey::Ident(n)
                         if crate::ir::expr::display::is_builtin_global(n));
-                if !builtin {
+                if !builtin && !matches!(object.as_ref(), Expression::Value(Value::Constant(_))) {
                     self.list.push(READ);
                 }
             }
@@ -233,7 +233,8 @@ impl<'a> Visitor<'a> for Events<'_> {
                     self.visit_expression(a);
                 }
                 // `Object.create(p)`, a constructor's new object, runs no other code.
-                if !super::strip_this::is_object_create(callee) {
+                if !super::strip_this::is_object_create(callee) && !is_text_call(callee, arguments)
+                {
                     self.list.push(CALL);
                 }
             }
@@ -353,13 +354,38 @@ impl<'a> Visitor<'a> for Events<'_> {
     }
 }
 
+// `"a_b".split("_")`: a constant's own method, given constants.
+fn is_text_call(callee: &Expression, arguments: &[Expression]) -> bool {
+    let constant = |e: &Expression| matches!(e, Expression::Value(Value::Constant(_)));
+    matches!(callee, Expression::Member { object, property, .. }
+        if constant(object) && property.computed().is_none())
+        && arguments.iter().all(constant)
+}
+
 fn runs_once(condition: &Expression) -> bool {
     matches!(condition, Expression::Unary { op: UnaryOp::Not, operand }
         if matches!(operand.as_ref(),
             Expression::Value(Value::Constant(crate::ir::Constant::String(s))) if !s.is_empty()))
 }
 
-fn nature_of(e: &Expression, changing: Changing<'_>) -> Nature {
+// What a statement does; for a store into an object, without and with the store.
+pub(crate) fn nature_of_statement(stmt: &Statement, changing: Changing<'_>) -> (Nature, Nature) {
+    let mut v = Events {
+        changing,
+        keys: &[],
+        list: Vec::new(),
+        maybe: false,
+    };
+    v.visit_statement(stmt);
+    let all = sum(&v.list);
+    if is_store(stmt) {
+        // The store comes last.
+        v.list.pop();
+    }
+    (sum(&v.list), all)
+}
+
+pub(crate) fn nature_of(e: &Expression, changing: Changing<'_>) -> Nature {
     let mut v = Events {
         changing,
         keys: &[],
@@ -556,10 +582,123 @@ impl<'c> Crossed<'c> {
     }
 }
 
-// Whether the copy of `value` the register `r` holds is still right where `stmt` reads
-// it, and after `stmt`.
+// Whether `value` may go in the place of the property `at`: it runs before those that
+// follow, and ran after them.
+pub(crate) fn passes_later(
+    properties: &[crate::ir::ObjectProperty],
+    at: usize,
+    value: &Expression,
+    changing: Changing<'_>,
+) -> bool {
+    let later = &properties[at + 1..];
+    let n = nature_of(value, changing);
+    n.is_none()
+        || later.iter().all(|p| {
+            n.swaps_with(nature_of(&p.value, changing))
+                && (p.key.computed()).is_none_or(|k| n.swaps_with(nature_of(k, changing)))
+        })
+}
+
+// The same for the element `at` of an array.
+pub(crate) fn passes_later_elements(
+    elements: &[Option<Expression>],
+    at: usize,
+    value: &Expression,
+    changing: Changing<'_>,
+) -> bool {
+    let later = elements.get(at + 1..).unwrap_or_default();
+    let n = nature_of(value, changing);
+    n.is_none() || (later.iter().flatten()).all(|e| n.swaps_with(nature_of(e, changing)))
+}
+
+// What ran, by step (1, 2, …), for values that move up to places at different steps:
+// the last step that did each thing.
+pub(crate) struct Ran {
+    reads: usize,
+    writes: usize,
+    runs: usize,
+    reads_changing: usize,
+    slots_read: [usize; 64],
+    slots_written: [usize; 64],
+}
+
+impl Default for Ran {
+    fn default() -> Self {
+        Ran {
+            reads: 0,
+            writes: 0,
+            runs: 0,
+            reads_changing: 0,
+            slots_read: [0; 64],
+            slots_written: [0; 64],
+        }
+    }
+}
+
+impl Ran {
+    // `fills_fresh`: the statement stores into a literal nothing else has seen yet.
+    pub(crate) fn step(
+        &mut self,
+        step: usize,
+        stmt: &Statement,
+        fills_fresh: bool,
+        changing: Changing<'_>,
+    ) {
+        let (without, whole) = nature_of_statement(stmt, changing);
+        let n = if fills_fresh { without } else { whole };
+        for (did, last) in [
+            (n.reads, &mut self.reads),
+            (n.writes, &mut self.writes),
+            (n.runs, &mut self.runs),
+            (n.reads_changing, &mut self.reads_changing),
+        ] {
+            if did {
+                *last = step;
+            }
+        }
+        for (bits, last) in [
+            (n.slots_read, &mut self.slots_read),
+            (n.slots_written, &mut self.slots_written),
+        ] {
+            let mut bits = bits;
+            while bits != 0 {
+                last[bits.trailing_zeros() as usize] = step;
+                bits &= bits - 1;
+            }
+        }
+    }
+
+    // Whether `value` may move above everything after the step `since`.
+    pub(crate) fn lets(&self, since: usize, value: &Expression, changing: Changing<'_>) -> bool {
+        let n = nature_of(value, changing);
+        if n.is_none() {
+            return true;
+        }
+        let slots = |last: &[usize; 64]| {
+            (0..64)
+                .filter(|&i| last[i] > since)
+                .fold(0u64, |all, i| all | 1 << i)
+        };
+        n.swaps_with(Nature {
+            reads: self.reads > since,
+            writes: self.writes > since,
+            runs: self.runs > since,
+            reads_changing: self.reads_changing > since,
+            slots_read: slots(&self.slots_read),
+            slots_written: slots(&self.slots_written),
+        })
+    }
+}
+
+// Whether a function called from here may change what `value` reads of the captured slots.
+pub(crate) fn reads_changing(value: &Expression, changing: Changing<'_>) -> bool {
+    nature_of(value, changing).reads_changing
+}
+
+// Whether the copy of `value` that `key` holds is still right where `stmt` reads it, and
+// after `stmt`.
 pub(crate) fn copy_holds(
-    r: u32,
+    key: Key<'_>,
     value: &Expression,
     stmt: &Statement,
     changing: Changing<'_>,
@@ -569,7 +708,7 @@ pub(crate) fn copy_holds(
         return (true, true);
     }
     let mut out = [false];
-    let list = [(Key::Register(r), value)];
+    let list = [(key, value)];
     mark_written_out(stmt, &list, Place::default(), changing, &mut out);
     let mut events = Events {
         changing,
