@@ -160,11 +160,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 - **One rule for when code may move, the rest** (`wip/move-rule-rest`). Literals moved down, the property fold before JSX and the fills ask the
   shared rule, told which captured variables a call may change; a temporary and a captured variable share a name only while both hold the
   same value (`closure/apart/together.rs`). *Real cases fixed:* React Native's image `srcset` reader (five apps), React's scheduler comparing
-  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named.rs`): 253 work-count rows
+  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named/block.rs`): 253 work-count rows
   gone. Fixtures `env/{moves_literals_down,copy_then_change,moves_put_back,read_once}`. *Left:* one literal inside another between two calls
   prints right but stays open ([MOVES.md](04_transforms/MOVES.md)).
 - **Work done once is printed once** (2026-12-29): a sum, a join or a looked-up key read in several places stays in its variable
-  (`inline_named.rs`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
+  (`inline_named/`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
   how often each function does its work (`work_check.py`, `work_counts.sh`).
 - **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
   the inliners' rule (`inline/eval_order.rs`; [MOVES.md](04_transforms/MOVES.md) lists every pass that moves code). *Real cases fixed:* a join

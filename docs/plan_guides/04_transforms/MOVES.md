@@ -7,7 +7,7 @@ change the value, and nothing it passes sees the value's effect. Each pass below
 
 | Pass | Where | What it moves | Its rule | Holds? |
 |---|---|---|---|---|
-| Inliners (F7, W13) | `inline/eval_order.rs`, used by `inline/mod.rs`, `inline_named.rs` | a value read once, to its use | the full model: property reads and writes, captured slots, called code, order within the statement | yes |
+| Inliners (F7, W13) | `inline/eval_order.rs`, used by `inline/mod.rs`, `inline_named/` | a value read once, to its use | the full model: property reads and writes, captured slots, called code, order within the statement | yes |
 | Chain access (F19) | `chain_access/mod.rs` | a property read, to its use | the model above, and `FreshObjects` for stores | yes |
 | Literals moved down (W16i) | `objects/sink.rs` | a literal, to its last fill | the shared rule: `nature_of` for each statement it passes | yes |
 | Object folds (F12) | `objects/mod.rs` | `o.a = v`, up into `o = {}` | stops at a call and at a register `v` reads; `Crossed` for what stays below | yes |
@@ -61,7 +61,7 @@ In the apps: React Native's image `srcset` reader (Equinox 374, BlueWallet 390, 
 scale instead of only for `1x`, and React's scheduler (CoachRX 4470) compared the root after the call instead of before it.
 
 A property read copied into a captured variable and read again later is read once (`env/read_once`): written out late, it
-goes in front of the copy (`copy_reads` in `inline_named.rs`), where the read used to be printed twice.
+goes in front of the copy (`copy_reads` in `inline_named/block.rs`), where the read used to be printed twice.
 
 ## Next
 
