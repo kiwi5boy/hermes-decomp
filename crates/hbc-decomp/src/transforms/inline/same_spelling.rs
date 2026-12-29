@@ -11,17 +11,11 @@
 // reads the same as the bytecode (`merge_is_safe`), or named apart, so the
 // store prints and each name means one variable.
 //
-// Two places, because a slot is seen by every body that reads it and a local by
-// its own body only:
-// - `split_same_spelled_locals`, per body at render, after the render cleanup
-//   (the parameter names are applied there): a local of the body takes a fresh
-//   name in that body. The slot keeps its name, so every copy of every body
-//   that reads it still agrees.
-// - `separate_same_spelled_slot_stores`, whole-program, after the transforms,
-//   for a store between two slots (no local to rename): the target slot takes a
-//   fresh name everywhere its stamp is, through `rename_slots`, only where every
-//   reader is printed after the store and no shared body's copy can pick the
-//   name up by spelling.
+// `split_same_spelled_locals`, per body at render, after the render cleanup (the
+// parameter names are applied there): a local of the body takes a fresh name in
+// that body. The slot keeps its name, so every copy of every body that reads it
+// still agrees. A store between two slots has no local to rename and stays
+// merged.
 
 use super::cleanup::rename_slots_apart;
 use crate::ir::{
@@ -53,168 +47,6 @@ fn same_spelled_store(s: &Statement) -> Option<(&Var, &Var)> {
 
 fn is_own_local(v: &Var) -> Option<LocalRef> {
     v.local.filter(|l| v.slot.is_none() && !l.is_param())
-}
-
-// A slot stored from another slot of its spelling (cleanup keeps a store
-// between two slots, codegen drops it) takes a fresh name, `{name}_{k}`, where
-// that is safe to print; see below. Returns the names given.
-pub fn separate_same_spelled_slot_stores(
-    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
-    param_names: &BTreeMap<u32, Vec<Option<String>>>,
-    ctx: Option<&mut crate::analysis::ClosureContext>,
-) -> BTreeMap<SlotRef, String> {
-    // Without the context nothing says where a slot is read: leave them.
-    let Some(ctx) = ctx else {
-        return BTreeMap::new();
-    };
-    struct Scan<'a> {
-        function: u32,
-        // slot -> (its name, the bodies storing into it this way)
-        found: &'a mut BTreeMap<SlotRef, (String, BTreeSet<u32>)>,
-    }
-    impl<'a> Visitor<'a> for Scan<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Some((t, v)) = same_spelled_store(s) {
-                if let Some(slot) = t.slot {
-                    let apart = v.slot.is_some();
-                    log::trace!(
-                        target: "binding",
-                        "same-spelled slot store F{} `{}`: {:?} <- {:?}, apart {apart}",
-                        self.function,
-                        t.name,
-                        t.identity(),
-                        v.identity()
-                    );
-                    if apart {
-                        self.found
-                            .entry(slot)
-                            .or_insert_with(|| (t.name.clone(), BTreeSet::new()))
-                            .1
-                            .insert(self.function);
-                    }
-                }
-            }
-            self.walk_statement(s);
-        }
-    }
-    let mut found: BTreeMap<SlotRef, (String, BTreeSet<u32>)> = BTreeMap::new();
-    for (&function, stmts) in all_ir.iter() {
-        let mut scan = Scan {
-            function,
-            found: &mut found,
-        };
-        for s in stmts {
-            scan.visit_statement(s);
-        }
-    }
-    if found.is_empty() {
-        return BTreeMap::new();
-    }
-    // Only where every body that reads the slot is the storing body or nested
-    // in it, and printed once: the store then declares the new name above
-    // each reader. A slot read from elsewhere (a shared body's copies, an
-    // inlined helper's copy reading another copy's scope) keeps the spelling
-    // that reaches it today; naming those copies is step 3's.
-    let mut users: BTreeMap<SlotRef, BTreeSet<u32>> = BTreeMap::new();
-    for (&fid, stmts) in all_ir.iter() {
-        for (_, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
-            if let Some(s) = slot.filter(|s| found.contains_key(s)) {
-                users.entry(s).or_default().insert(fid);
-            }
-        }
-    }
-    // The scopes a shared body is created on, and theirs above: its copies
-    // name those scopes' slots from the context, at every creation site,
-    // whether the store is in reach there or not.
-    let mut shared_scopes: HashSet<u32> = HashSet::new();
-    for creators in ctx.shared_creations.values() {
-        for scopes in creators.values() {
-            for &r in scopes {
-                if let Some(id) = ctx.known_scope_id(r) {
-                    if shared_scopes.insert(id) {
-                        shared_scopes.extend(ctx.ancestors_of(id));
-                    }
-                }
-            }
-        }
-    }
-    // And the spellings a shared body uses: its copies are renamed per
-    // creator by spelling (`shared_body_variants`), from the names the
-    // context gives the creator's slots, so a slot of that spelling renamed
-    // here can reach a copy printed where its store is not.
-    let shared_names = crate::analysis::closure::rename::names_in_bodies(
-        all_ir,
-        ctx.shared_creations.keys().chain(ctx.shared_parents.keys()),
-    );
-    let mut split: BTreeMap<SlotRef, String> = BTreeMap::new();
-    for (slot, (name, stores)) in found {
-        if shared_scopes.contains(&slot.owner) || shared_names.contains(&name) {
-            crate::ir::drop_census::split(crate::ir::drop_census::SPLIT_SLOT_LEFT, || {
-                format!(
-                    "slot {}:{} `{name}` (a shared body's scope)",
-                    slot.owner, slot.slot
-                )
-            });
-            continue;
-        }
-        let readers = users.get(&slot).cloned().unwrap_or_default();
-        let under = readers.iter().all(|&u| {
-            if stores.contains(&u) {
-                return true;
-            }
-            // A shared body renders once per creator, each copy naming the
-            // slots for its own creator's scope (S3.3), and a body reading
-            // off its chain reads another function's scope: neither is
-            // under the store as printed.
-            if ctx.shared_parents.contains_key(&u)
-                || ctx.shared_creations.contains_key(&u)
-                || ctx.off_chain_reads.contains_key(&u)
-            {
-                return false;
-            }
-            let up = crate::analysis::closure::rename::enclosing(ctx, u);
-            stores.iter().any(|f| up.contains(f))
-        }) && {
-            // And after the store as printed: in the storing body, every
-            // reference and every creation of a reader (or of a function
-            // around one) follows a store to the slot in its statement list.
-            // A function created at several sites, some before the store
-            // (hermesc's inlined copies), would read the new name where
-            // nothing declares it.
-            let mut around: HashSet<u32> = HashSet::new();
-            for &u in &readers {
-                around.extend(crate::analysis::closure::rename::enclosing(ctx, u));
-            }
-            stores.iter().all(|f| {
-                let mut created = around.clone();
-                created.remove(f);
-                all_ir
-                    .get(f)
-                    .is_none_or(|b| after_store(b, slot, &created, false))
-            })
-        };
-        log::trace!(
-            target: "binding",
-            "slot {}:{} `{name}`: stored in {stores:?}, read in {:?}, under {under}",
-            slot.owner,
-            slot.slot,
-            users.get(&slot)
-        );
-        if under {
-            split.insert(slot, name);
-        } else {
-            crate::ir::drop_census::split(crate::ir::drop_census::SPLIT_SLOT_LEFT, || {
-                format!("slot {}:{} `{name}`", slot.owner, slot.slot)
-            });
-        }
-    }
-    let done = rename_slots_apart(all_ir, param_names, Some(ctx), split);
-    for (slot, name) in &done {
-        crate::ir::drop_census::split(crate::ir::drop_census::SPLIT_SLOT, || {
-            format!("slot {}:{} -> `{name}`", slot.owner, slot.slot)
-        });
-    }
-    done
 }
 
 // A body that reads an enclosing function's slot and one of its own scopes'
@@ -316,84 +148,6 @@ pub fn separate_own_slots_from_captures(
         split.entry(slot).or_insert(name);
     }
     rename_slots_apart(all_ir, param_names, Some(ctx), split)
-}
-
-// Whether, in `stmts`, every reference to `slot` and every creation of a
-// function in `created` comes after a store to the slot in its own statement
-// list (or a list enclosing it); `tail` says the list is already past one.
-fn after_store(stmts: &[Statement], slot: SlotRef, created: &HashSet<u32>, tail: bool) -> bool {
-    // What a statement holds outside its nested statement lists.
-    struct Own<'a> {
-        slot: SlotRef,
-        created: &'a HashSet<u32>,
-        depth: u32,
-        found: bool,
-    }
-    impl<'a> Visitor<'a> for Own<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if self.depth > 0 {
-                return;
-            }
-            if let Statement::Let { name, .. } = s {
-                self.found |= name.slot == Some(self.slot);
-            }
-            self.depth += 1;
-            self.walk_statement(s);
-            self.depth -= 1;
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            match e {
-                Expression::Value(Value::Binding(Binding::Variable(v))) => {
-                    self.found |= v.slot == Some(self.slot);
-                }
-                Expression::Function { id, .. } => {
-                    self.found |= self.created.contains(&id.0);
-                }
-                _ => {}
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.found |= v.slot == Some(self.slot);
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut tail = tail;
-    for s in stmts {
-        if tail {
-            return true;
-        }
-        let store = matches!(
-            s,
-            Statement::Assign { target: AssignTarget::Binding(Binding::Variable(t)), .. }
-                | Statement::Let { name: t, .. }
-                if t.slot == Some(slot)
-        );
-        if store {
-            tail = true;
-            continue;
-        }
-        let mut own = Own {
-            slot,
-            created,
-            depth: 0,
-            found: false,
-        };
-        own.visit_statement(s);
-        if own.found {
-            return false;
-        }
-        let mut ok = true;
-        crate::ir::for_each_nested_body(s, &mut |b| {
-            ok &= after_store(b, slot, created, false);
-        });
-        if !ok {
-            return false;
-        }
-    }
-    true
 }
 
 // Whether printing `target` and `value` (two identities of one spelling) as
@@ -604,8 +358,8 @@ fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
 // In one body about to render: each store between two variables of one
 // spelling where one side is a local of the body (a register or a made
 // binding, not a parameter, whose name the signature prints) as the target
-// gives that local a fresh name in the body. A slot stored from a local is
-// `separate_same_spelled_slot_stores`'s, or left merged where it leaves it. Names
+// gives that local a fresh name in the body. A slot stored from another
+// slot is left merged. Names
 // in `outer` (what nested functions read from above, the parameters) are not
 // given. Returns how many locals were renamed.
 pub fn split_same_spelled_locals(stmts: &mut [Statement], outer: &HashSet<String>) -> usize {

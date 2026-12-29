@@ -97,7 +97,7 @@ missing from it or used twice. It had drifted badly before that test existed; se
   JSX pass, W16b generator-wrapper collapse — which itself runs W16c HBC ≥ 97 generator
   lift (fail-closed: an unlifted machine is kept as decoded), an async re-scan, W16d v98 +
   Babel array destructuring and a second short-circuit pass, W16e a third JSX pass,
-  re-inlining and `repair_switch_clobbers` — then W16f object-key closure naming and W16g
+  re-inlining — then W16f object-key closure naming and W16g
   `hoist_repeated_closures`.
 - Worklet source recovery; parent→children inversion; **W16h** import hoisting
   (`hoist_module_loaders`).

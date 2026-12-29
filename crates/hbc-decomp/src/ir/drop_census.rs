@@ -182,12 +182,9 @@ pub fn record(site: &'static str, target: &Var, value: &Var) {
 // was split: count and a capped sample.
 static SPLITS: Mutex<BTreeMap<&'static str, (u64, Vec<String>)>> = Mutex::new(BTreeMap::new());
 
-pub const SPLIT_SLOT: &str = "slot named apart";
 pub const SPLIT_LOCAL: &str = "local named apart";
 // A store of one spelling kept merged: printing the two as one reads the same.
 pub const MERGE_SAFE: &str = "kept merged (equivalent)";
-// A slot read from a body outside the one storing into it: left merged.
-pub const SPLIT_SLOT_LEFT: &str = "slot left (read outside the storing body)";
 
 // One variable named apart from another of its spelling; `sample` describes it.
 pub fn split(what: &'static str, sample: impl FnOnce() -> String) {

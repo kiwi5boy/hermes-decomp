@@ -50,7 +50,7 @@ of those — guide 05 § The stage spine has the executed order and the drift.
   diamonds, F5), `eliminate_dead_stores`, `dead_bindings.rs::remove_dead_temp_bindings*`
   (late unread pure temps, keyed on a keep-set of names nested functions read), and
   `switch_clobber/::repair_switch_clobbers` (`kind = kind.kind` after renaming) — the last
-  in the W16 tail and again at render time.
+  at render time.
 - `ternary_returns.rs::optimize_ternary_returns` — `if(c) return a; return b` →
   `return c?a:b` (F20).
 - `logic_patterns.rs::transform_logic` — `&&`/`||`/`??` short-circuit reconstruction (F8).
