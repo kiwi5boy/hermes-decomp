@@ -275,6 +275,67 @@ fn comes_before(w: &Path, c: &Path) -> bool {
     }
 }
 
+// Whether `w` and `c` are in the two arms of one `if`, in no loop: only one of them runs
+// (hermesc inlines a helper into both arms, each with its own environment, and the two
+// are one block to the builder).
+fn in_other_arm(body: &[Statement], w: &[(usize, usize)], c: &[(usize, usize)]) -> bool {
+    let (Some((&(wi, wl), w)), Some((&(ci, cl), c))) = (w.split_first(), c.split_first()) else {
+        return false;
+    };
+    if wi != ci || wl == HEAD || cl == HEAD {
+        return false;
+    }
+    let inner = match body.get(wi) {
+        Some(Statement::If { .. }) if wl != cl => return true,
+        Some(Statement::If { then_body, .. }) if wl == 0 => then_body,
+        Some(Statement::If { else_body, .. }) => else_body,
+        Some(Statement::Block(b)) => b,
+        // A labelled block: `do { … } while (!"label0")`.
+        Some(Statement::DoWhile {
+            body,
+            condition:
+                Expression::Unary {
+                    op: crate::ir::UnaryOp::Not,
+                    operand,
+                },
+        }) if matches!(&**operand, Expression::Value(Value::Constant(Constant::String(s))) if !s.is_empty()) => {
+            body
+        }
+        _ => return false,
+    };
+    in_other_arm(inner, w, c)
+}
+
+#[test]
+fn writes_in_the_other_arm_are_told_from_the_creations_own() {
+    let text = |s: &str| Expression::constant(Constant::String(s.to_string()));
+    let arms = || Statement::If {
+        condition: text("c"),
+        then_body: vec![Statement::Break(None)],
+        else_body: vec![Statement::Break(None)],
+    };
+    let (then_arm, else_arm) = ([(0, 0), (0, HEAD)], [(0, 1), (0, HEAD)]);
+    assert!(in_other_arm(&[arms()], &else_arm, &then_arm));
+    assert!(!in_other_arm(&[arms()], &then_arm, &then_arm));
+    // In a labelled block, but not in a loop: the next round may take the other arm.
+    let not = |e: Expression| Expression::Unary {
+        op: crate::ir::UnaryOp::Not,
+        operand: Box::new(e),
+    };
+    let within = |condition| {
+        let around = [Statement::DoWhile {
+            body: vec![arms()],
+            condition,
+        }];
+        let at = |arm: &[(usize, usize)]| [&[(0, 0)], arm].concat();
+        in_other_arm(&around, &at(&else_arm), &at(&then_arm))
+    };
+    assert!(within(not(text("label0"))));
+    assert!(!within(not(Expression::Value(Value::Binding(
+        Binding::Variable("done".into())
+    )))));
+}
+
 // The factory declares the function where its outside sites meet, so the
 // function now reads the scopes around them by their names: a slot of its own
 // (or of a block it builds) under one of those names would hide the outer one
@@ -727,6 +788,7 @@ fn plan_for(
             })
             .next()
             .ok_or("a site has no path")?;
+        let at_first = at.clone();
         // Made ahead of a slot it reads: it is as if made where it is first
         // used, unless something in between could call it. A slot given the
         // function holds the function itself.
@@ -740,6 +802,9 @@ fn plan_for(
                     .iter()
                     .any(|(v, wr)| *wr && v.slot == Some(slot))
             })
+            .into_iter()
+            .filter(|w| comes_before(w, &at_first) || !in_other_arm(holder, w, &at_first))
+            .collect::<Vec<Path>>()
         };
         let mut at = at;
         let mut me = None;

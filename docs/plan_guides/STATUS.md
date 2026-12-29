@@ -10,7 +10,7 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| `wip/two-apps-tick` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
+| `wip/two-apps-never` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) still print wrong: bad variables, use before declaration, order, hidden |
 
 ## Order of work
 
@@ -18,7 +18,7 @@ Closure naming is one subsystem, so its branches run one after another. Generato
 tooling may run beside them. Checks and small samples come before more naming work.
 
 1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators, lost blocks and modules
-   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 4 and 12 rows (four of Rocket.Chat's
+   the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 2 and 7 rows (four of Rocket.Chat's
    are RxJS's `doInnerSub`, copied into three places with no original: a helper that returns nothing is not rebuilt
    yet), used before declared 18 and 0 (all bignumber.js's own order, nothing to fix), never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
 2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
@@ -29,8 +29,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/two-apps-vars` (`0bbbf43`), with `--bundles`, 2026-12-29: all passed but CoachRX 230's order, 29 over 27,
-  raised with the user's approval (3147 and 3149 now match the app closely enough to be compared; `import` runs first there).
+- **Last full gate:** `wip/two-apps-tick` (`efaf3f4`), with `--bundles`, 2026-12-29: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -40,12 +39,12 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 5 | 30 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 5 (28) | 4 | 132 | 5 |
-| Discord 350.8 | 0 | 0 | 0 | 7 (39) | 2 | 223 | 2 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 132 | 5 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 223 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
-18 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+14 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -154,6 +153,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Two new apps, `tick` and three more** (`wip/two-apps-tick`): a self-creating function inlined into both arms of an `if`
+  gets its factory; a slot named after a reserved word is told from a local of that name (`_else`); two variables of one name,
+  one of them captured under an `if`, are told apart; a rebuilt helper is given the object it only stores into (React's hook
+  caches, Sentry's `setCause`).
 - **Two new apps, variables** (`wip/two-apps-vars`): what a shared function makes is declared above every creator; a scope and
   the slot it was saved in are one where two paths meet; a parameter is told apart from what a shared callback two levels down
   reads; a slot or local used as a JSX tag is named as a component; `Object.keys(module)` is not named after the module (the

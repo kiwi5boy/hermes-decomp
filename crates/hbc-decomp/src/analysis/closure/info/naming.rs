@@ -50,8 +50,18 @@ impl ClosureInfo {
         }
     }
 
-    /// The name a slot's value suggests, ignoring any decided name.
+    /// The name a slot's value suggests, ignoring any decided name. A reserved
+    /// word is spelled as it will print (`_else`): kept as it is, nothing told
+    /// the slot from a variable of the body already called that.
     pub fn derived_slot_name(&self, slot: u32) -> SlotName {
+        let name = self.suggested_slot_name(slot);
+        SlotName {
+            text: crate::transforms::renamed_reserved(&name.text),
+            ..name
+        }
+    }
+
+    fn suggested_slot_name(&self, slot: u32) -> SlotName {
         use NameSource::*;
         let named = |text: String, source| SlotName { text, source };
         // The raw slot index (the key may be level-encoded for ancestor scopes).

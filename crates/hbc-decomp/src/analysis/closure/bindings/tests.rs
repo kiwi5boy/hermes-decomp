@@ -481,3 +481,28 @@ fn variables_that_stand_alone_come_apart() {
     );
     assert!(apart(vec![declare(&a, num(1)), call(&a), call(&b)]).is_empty());
 }
+
+// `let x; if (1) { x = 1; f(() => x()); } x(other) = 2; x(other)()`: the closure is
+// made with its own variable there. That the `if` can be passed by says nothing of it.
+#[test]
+fn a_closure_made_in_a_branch_stands_on_its_own_value() {
+    let (a, b) = (slot("x", 1), slot("x", 2));
+    let undefined = Expression::Value(Value::Constant(Constant::Undefined));
+    let mut found = findings(Case {
+        body: vec![
+            declare(&Var::from("x"), undefined),
+            Statement::If {
+                condition: num(1),
+                then_body: vec![set(&a, num(1)), Statement::Expr(function(None))],
+                else_body: Vec::new(),
+            },
+            set(&b, num(2)),
+            call(&b),
+        ],
+        inner: (&[], "function() {}", vec![call(&a)]),
+        ..Case::default()
+    });
+    assert_eq!(found.hidden.len(), 1, "{:?}", found.hidden);
+    let ids = |v: &Var| vec![v.identity().unwrap()];
+    assert_eq!(found.hidden.remove(0).apart, [ids(&a), ids(&b)]);
+}

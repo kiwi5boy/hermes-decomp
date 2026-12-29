@@ -1,0 +1,5 @@
+head 1/false/n/head 1
+head 2/true/m/head 2
+ootherotrue
+false
+1,head 1,empty,empty;true,fn;2,head 2,empty,empty;false,fn;other,o,empty;false,fn;false,fn

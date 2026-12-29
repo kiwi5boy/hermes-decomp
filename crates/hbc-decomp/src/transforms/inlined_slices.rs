@@ -418,6 +418,29 @@ pub(crate) fn writes_of(s: &Statement) -> HashSet<String> {
     w.0
 }
 
+// The variables a statement gives a value, by `key`: not those whose object it
+// changes, which `writes_of` has too.
+pub(crate) fn assigned_by(s: &Statement) -> HashSet<String> {
+    struct W(HashSet<String>);
+    impl<'a> Visitor<'a> for W {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Let { name, .. } = s {
+                self.0.insert(key(name));
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.0.insert(key(v));
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut w = W(HashSet::new());
+    w.visit_statement(s);
+    w.0
+}
+
 pub(crate) fn reads_of(s: &Statement) -> HashSet<String> {
     struct R(HashSet<String>);
     impl<'a> Visitor<'a> for R {
