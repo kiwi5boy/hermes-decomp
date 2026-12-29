@@ -317,3 +317,48 @@ fn captured_slot_names_takes_ancestors_only() {
     assert_eq!(names.len(), 1, "{names:?}");
     assert!(names["fiber"].contains(&SlotRef { owner: 1, slot: 0 }));
 }
+
+// A scope reached through a closure's environment, made by a helper that ran in an
+// ancestor: the inlined call reads and writes that helper's variable. As a local of the
+// reader, htmlparser's `decodeHTML` added to an empty `sum` of its own in a loop, and
+// Discord's `VoiceEngine` saved a callback where nothing read it. No output check sees
+// either (`hidden.mjs` skips reads a loop's write may reach, and lost writes).
+#[test]
+fn a_slot_reached_through_a_closure_is_captured_read_or_written() {
+    use super::stamps::captured_slot_names;
+    use crate::ir::{AssignTarget, Binding, SlotRef, Var};
+    let of = |name: &str, owner: u32| {
+        Binding::Variable(Var {
+            name: name.to_string(),
+            slot: Some(SlotRef { owner, slot: 0 }),
+            local: None,
+        })
+    };
+    let set = |b: Binding, value: Expression| Statement::Assign {
+        target: AssignTarget::Binding(b),
+        value,
+    };
+    // 60: the helper's scope in module 1. 61: the same kind in 7, no ancestor of 5.
+    let mut ctx = ClosureContext::new();
+    ctx.parent_function.insert(5, 1);
+    for (scope, function) in [(60, 1), (61, 7)] {
+        ctx.block_function.insert(scope, function);
+        ctx.closure_reached.insert(ctx.scope_ref(scope));
+    }
+    let sum = Expression::Value(Value::Binding(of("sum", 60)));
+    let body = vec![
+        Statement::While {
+            condition: var("more"),
+            body: vec![set(
+                of("sum", 60),
+                Expression::binary(crate::ir::BinaryOp::Add, sum, var("x")),
+            )],
+        },
+        set(of("callback", 60), var("arg0")),
+        set(of("elsewhere", 61), var("arg0")),
+    ];
+    let names = captured_slot_names(&ctx, 5, &body);
+    let mut names: Vec<&str> = names.keys().map(String::as_str).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["callback", "sum"]);
+}
