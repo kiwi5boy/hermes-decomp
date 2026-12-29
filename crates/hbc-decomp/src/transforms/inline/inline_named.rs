@@ -11,7 +11,9 @@ use super::counting::{
     apply_pending_to_stmt, count_var_defs_uses, flush_pending, remove_used_from_pending,
     substitute_vars_in_expr,
 };
-use super::eval_order::{drop_held, held, is_store, mark_written_out, Changing, Key, Place};
+use super::eval_order::{
+    copy_holds, drop_held, held, is_store, mark_written_out, reads_changing, Changing, Key, Place,
+};
 
 // Inline named variables (tmp*, closure_*, etc.) that are assigned once and used once,
 // AND eliminate dead assignments (assigned but never read).
@@ -275,7 +277,8 @@ fn inline_named_with_candidates(
     // inherits the definitions that precede it.
     let mut def_pos: BTreeMap<String, usize> = BTreeMap::new();
     // A folded value stops being foldable once a statement writes what it reads: a name
-    // in it, or for a property read any store or call. `t = +n; n = t + 1; o.done = t >
+    // in it, for a property read any store or call, for a captured variable a call that
+    // may set it. `t = +n; n = t + 1; o.done = t >
     // 1` printed `+n > 1`, reading `n` after the write. The writing statement still reads
     // the old value. Past it the value is `stale`, with the place before that statement;
     // only if something reads it later is the assignment written out there, and the
@@ -283,6 +286,8 @@ fn inline_named_with_candidates(
     let mut retired: BTreeMap<String, (Expression, usize)> = BTreeMap::new();
     let mut stale: BTreeMap<String, (Expression, usize)> = BTreeMap::new();
     let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
+    // Those a call may change.
+    let mut captured: std::collections::BTreeSet<String> = Default::default();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
     // Where each was assigned: its `held` statement in `result`.
@@ -360,11 +365,27 @@ fn inline_named_with_candidates(
                 .map(|(name, _)| name.clone())
                 .collect()
         };
+        let mut read_late: Vec<String> = Vec::new();
+        let mut invalidated = invalidated;
+        for name in &captured {
+            let Some(value) = multi_use_defs.get(name) else {
+                continue;
+            };
+            let (here, after) = copy_holds(Key::Name(name), value, &stmt, changing);
+            if !here {
+                read_late.push(name.clone());
+            }
+            if !(here && after) && !invalidated.contains(name) {
+                invalidated.push(name.clone());
+            }
+        }
         // Read inside this statement's own blocks, it may be read past the write
         // there: those reads use the variable, assigned before the statement.
         let mut stale_after: Vec<String> = Vec::new();
         for name in invalidated {
-            if has_nested_bodies(&stmt) && stmt_reads_variable(&stmt, &name) {
+            if read_late.contains(&name)
+                || has_nested_bodies(&stmt) && stmt_reads_variable(&stmt, &name)
+            {
                 if let Some(value) = multi_use_defs.remove(&name) {
                     result.push(assign_of(&name, &value));
                     retired.insert(name, (value, result.len()));
@@ -428,6 +449,9 @@ fn inline_named_with_candidates(
                 if is_simple_pure_expr(&value) {
                     def_pos.insert(name.name.clone(), result.len());
                     def_var.insert(name.name.clone(), name.clone());
+                    if reads_changing(&value, changing) {
+                        captured.insert(name.name.clone());
+                    }
                     multi_use_defs.insert(name.name.clone(), value);
                     // Don't emit the assignment -- it will be substituted at use sites
                 } else {

@@ -11,8 +11,11 @@ use crate::ir::{
     Binding, Constant, Expression, MutVisitor, ObjectProperty, PropertyKey, Statement, Value,
 };
 
-pub fn reconstruct_jsx(mut stmts: Vec<Statement>) -> Vec<Statement> {
-    stmts = fold::fold_prop_assignments(stmts);
+pub fn reconstruct_jsx(
+    mut stmts: Vec<Statement>,
+    changing: super::super::Changing<'_>,
+) -> Vec<Statement> {
+    stmts = fold::fold_prop_assignments(stmts, changing);
     stmts = props::resolve_prop_object_vars(stmts);
     JSXReconstructor::new().visit_statement_list(&mut stmts);
     stmts
@@ -22,10 +25,11 @@ pub fn reconstruct_jsx(mut stmts: Vec<Statement>) -> Vec<Statement> {
 // the `timing` log's W16e sub-timers.
 pub fn reconstruct_jsx_timed(
     mut stmts: Vec<Statement>,
+    changing: super::super::Changing<'_>,
     steps: &mut [std::time::Duration; 3],
 ) -> Vec<Statement> {
     let at = std::time::Instant::now();
-    stmts = fold::fold_prop_assignments(stmts);
+    stmts = fold::fold_prop_assignments(stmts, changing);
     steps[0] += at.elapsed();
     let at = std::time::Instant::now();
     stmts = props::resolve_prop_object_vars(stmts);

@@ -9,7 +9,10 @@
 // Every reference to such a temporary carries its register, so all of them
 // move and the text means what the bytecode does whichever pair is split. A
 // temporary the slot is stored from, or that was loaded from it, is left with
-// the name: the two hold one value and the copy reads as one variable.
+// the name while the two hold one value wherever either is read (`together`): the
+// copy reads as one variable. That goes for the slots of enclosing scopes too.
+
+mod together;
 
 use crate::analysis::closure::stamps::ScopeIndex;
 use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, Visitor};
@@ -22,12 +25,17 @@ struct Names {
     own_slot: HashSet<String>,
     // Slot and temporary of the name are copied one to the other.
     copied: HashSet<String>,
+    // A function of that name is given to the temporary, and the slot is this function's.
+    makes: HashSet<String>,
+    // The ones whose slot a call may store.
+    changing: HashSet<String>,
     // Names held as plain text (a `catch` parameter, a loop variable, a class).
     text: HashSet<String>,
 }
 
 struct Scan<'s> {
     own: &'s HashSet<u32>,
+    changing: &'s dyn Fn(&Binding) -> bool,
     names: Names,
 }
 
@@ -37,6 +45,11 @@ impl Scan<'_> {
             Some(s) => {
                 if self.own.contains(&s.owner) {
                     self.names.own_slot.insert(v.name.clone());
+                }
+                if !self.names.changing.contains(&v.name)
+                    && (self.changing)(&Binding::Variable(v.clone()))
+                {
+                    self.names.changing.insert(v.name.clone());
                 }
             }
             None => {
@@ -48,6 +61,11 @@ impl Scan<'_> {
     }
 
     fn copy(&mut self, to: &Var, value: &Expression) {
+        if let Expression::Function { name: Some(n), .. } = value {
+            if *n == to.name && to.slot.is_none() {
+                self.names.makes.insert(n.clone());
+            }
+        }
         if let Expression::Value(Value::Binding(Binding::Variable(from))) = value {
             if from.name == to.name && from.slot.is_some() != to.slot.is_some() {
                 self.names.copied.insert(to.name.clone());
@@ -150,10 +168,12 @@ pub fn split_temporaries(
     owned: HashSet<String>,
     module: bool,
     above: impl FnOnce() -> HashSet<String>,
+    changing: &dyn Fn(&Binding) -> bool,
 ) -> usize {
     let own = scopes.own_scopes(func);
     let mut scan = Scan {
         own: &own,
+        changing,
         names: Names::default(),
     };
     for s in stmts.iter() {
@@ -166,18 +186,33 @@ pub fn split_temporaries(
     } else {
         names.own_slot.extend(owned);
     }
+    names.makes.retain(|n| names.own_slot.contains(n));
+    let temporary = |n: &String| {
+        let refs = names.unstamped.get(n);
+        refs.is_some_and(|(all, local)| all == local) && !names.text.contains(n)
+    };
     let mut clash: Vec<&String> = names
         .own_slot
         .iter()
-        .filter(|n| {
-            names
-                .unstamped
-                .get(*n)
-                .is_some_and(|(all, local)| all == local)
-                && !names.copied.contains(*n)
-                && !names.text.contains(*n)
-        })
+        .filter(|n| temporary(n) && !names.copied.contains(*n))
         .collect();
+    if !module {
+        let copied: Vec<&str> = (names.copied.iter())
+            // `self` is the temporary's by right, and a function made here keeps its name:
+            // the slot is renamed.
+            .filter(|n| temporary(n) && *n != "self" && !names.makes.contains(*n))
+            .map(String::as_str)
+            .collect();
+        if !copied.is_empty() {
+            let apart = together::apart(
+                stmts,
+                &copied,
+                |n| names.changing.contains(n),
+                |n| names.own_slot.contains(n),
+            );
+            clash.extend(names.copied.iter().filter(|n| apart.contains(&n.as_str())));
+        }
+    }
     if clash.is_empty() {
         return 0;
     }
@@ -252,6 +287,7 @@ mod tests {
             HashSet::from(["push".to_string()]),
             module,
             || HashSet::from(["obj2".to_string()]),
+            &|_| false,
         )
     }
 

@@ -239,6 +239,10 @@ fn fills_placeholder(before: &[Statement], target: &AssignTarget) -> bool {
 
 // The global object, however it is spelled, should never be destructured.
 fn is_global_object(e: &Expression) -> bool {
+    // Nor are the reads of a text's own methods a destructuring (`"a_b".split`).
+    if matches!(e, Expression::Value(crate::ir::Value::Constant(_))) {
+        return true;
+    }
     use crate::ir::Value;
     match e {
         Expression::Value(Value::Global) => true,

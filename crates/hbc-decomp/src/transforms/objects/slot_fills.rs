@@ -2,7 +2,7 @@ use super::is_reg_used;
 use crate::ir::{
     stmt_has_side_effects, AssignTarget, Binding, Expression, ObjectProperty, Statement, Value,
 };
-use crate::transforms::inline::eval_order::{Changing, Crossed};
+use crate::transforms::inline::eval_order::{passes_later, Changing, Crossed};
 use std::collections::HashMap;
 
 // Fold `obj = { k0:v0, k1:<placeholder>, ... }; obj[N] = val` (a slot-index
@@ -138,7 +138,9 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>, changing: Chan
                     break;
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
-                    if is_placeholder(&properties[slot].value) {
+                    if is_placeholder(&properties[slot].value)
+                        && passes_later(properties, slot, &val, changing)
+                    {
                         properties[slot].value = val;
                         consumed[j] = true;
                         record_defs(
@@ -279,7 +281,9 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>, changing: 
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if let Some(slot) = properties.iter().position(|p| p.key.is_named(&prop)) {
-                        if is_placeholder(&properties[slot].value) {
+                        if is_placeholder(&properties[slot].value)
+                            && passes_later(properties, slot, &val, changing)
+                        {
                             properties[slot].value = val;
                             consumed[j] = true;
                             record_defs(

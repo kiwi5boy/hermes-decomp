@@ -157,6 +157,7 @@ impl PipelineContext {
                         .flat_map(|info| info.slots.keys().map(|&slot| info.get_slot_name(slot)))
                         .collect()
                 };
+                let changing = ctx.may_change(i, stmts);
                 let split = crate::analysis::closure::apart::split_temporaries(
                     i,
                     stmts,
@@ -164,6 +165,7 @@ impl PipelineContext {
                     names_of(scopes.own_scopes(i).into_iter().collect()),
                     registry.function_to_module.contains_key(&i),
                     || names_of(ctx.ancestors_of(i)),
+                    &changing,
                 );
                 Some((i, baked, owners, split))
             })

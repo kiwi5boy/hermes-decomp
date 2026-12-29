@@ -5,12 +5,14 @@ use crate::ir::{
     Statement, Value, VarKind,
 };
 
+use super::eval_order::{passes_later, passes_later_elements, Changing};
+
 // === Object literal folding pass ===
 // Folds `obj = {}; obj.a = 1; obj.b = 2;` -> `obj = { a: 1, b: 2 }`
 
 // Fold sequential property assignments into the preceding object literal initialization.
 // Works on both `let obj = {}; obj.a = 1;` and `obj = {}; obj.a = 1;` patterns.
-pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
+pub fn fold_object_literals(stmts: Vec<Statement>, changing: Changing<'_>) -> Vec<Statement> {
     let mut result: Vec<Statement> = Vec::with_capacity(stmts.len());
     let mut iter = stmts.into_iter().peekable();
 
@@ -28,7 +30,7 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
             } => (name.clone(), properties.clone(), false, None),
             _ => {
                 let mut s = stmt;
-                fold_object_literals_recurse(&mut s);
+                fold_object_literals_recurse(&mut s, changing);
                 result.push(s);
                 continue;
             }
@@ -61,8 +63,7 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                         // The overwritten value ran, and the new one runs after
                         // the values that follow it.
                         if properties[at].value.has_side_effects()
-                            || (value.has_side_effects()
-                                && properties[at..].iter().any(|p| p.value.has_side_effects()))
+                            || !passes_later(&properties, at, value, changing)
                         {
                             break;
                         }
@@ -117,11 +118,11 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                     value: obj_expr,
                 }
             };
-            fold_object_literals_recurse(&mut s);
+            fold_object_literals_recurse(&mut s, changing);
             result.push(s);
         } else {
             let mut s = stmt;
-            fold_object_literals_recurse(&mut s);
+            fold_object_literals_recurse(&mut s, changing);
             result.push(s);
         }
     }
@@ -129,8 +130,8 @@ pub fn fold_object_literals(stmts: Vec<Statement>) -> Vec<Statement> {
     result
 }
 
-fn fold_object_literals_recurse(stmt: &mut Statement) {
-    map_nested_bodies_mut(stmt, fold_object_literals);
+fn fold_object_literals_recurse(stmt: &mut Statement, changing: Changing<'_>) {
+    map_nested_bodies_mut(stmt, |b| fold_object_literals(b, changing));
 }
 
 // Check if an expression references a specific variable name.
@@ -193,7 +194,7 @@ fn expr_references_var(expr: &Expression, var_name: &str) -> bool {
 // Also handles sparse arrays: `items = [, ]; items[0] = x; items[1] = y;` -> `items = [x, y]`
 
 // Fold sequential index assignments into the preceding array literal initialization.
-pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
+pub fn fold_array_literals(stmts: Vec<Statement>, changing: Changing<'_>) -> Vec<Statement> {
     let mut result: Vec<Statement> = Vec::with_capacity(stmts.len());
     let mut iter = stmts.into_iter().peekable();
 
@@ -211,7 +212,7 @@ pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
             } => (name.clone(), elements.clone(), false, None),
             _ => {
                 let mut s = stmt;
-                fold_array_literals_recurse(&mut s);
+                fold_array_literals_recurse(&mut s, changing);
                 result.push(s);
                 continue;
             }
@@ -238,7 +239,9 @@ pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                         _ => break,
                     };
                     // Don't fold if value references the array itself
-                    if expr_references_var(value, &arr_name) {
+                    if expr_references_var(value, &arr_name)
+                        || !passes_later_elements(&elements, idx, value, changing)
+                    {
                         break;
                     }
                     // Extend elements array if needed
@@ -267,11 +270,11 @@ pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
                     value: arr_expr,
                 }
             };
-            fold_array_literals_recurse(&mut s);
+            fold_array_literals_recurse(&mut s, changing);
             result.push(s);
         } else {
             let mut s = stmt;
-            fold_array_literals_recurse(&mut s);
+            fold_array_literals_recurse(&mut s, changing);
             result.push(s);
         }
     }
@@ -279,8 +282,8 @@ pub fn fold_array_literals(stmts: Vec<Statement>) -> Vec<Statement> {
     result
 }
 
-fn fold_array_literals_recurse(stmt: &mut Statement) {
-    map_nested_bodies_mut(stmt, fold_array_literals);
+fn fold_array_literals_recurse(stmt: &mut Statement, changing: Changing<'_>) {
+    map_nested_bodies_mut(stmt, |b| fold_array_literals(b, changing));
 }
 
 #[cfg(test)]
@@ -313,13 +316,16 @@ mod tests {
             value: Expression::Object { properties: vec![] },
         };
         // The second `o.x` may overwrite what `o[j]` stored: it stays a store.
-        let out = fold_object_literals(vec![
-            new,
-            index("k", "a"),
-            named("b"),
-            index("j", "c"),
-            named("d"),
-        ]);
+        let out = fold_object_literals(
+            vec![
+                new,
+                index("k", "a"),
+                named("b"),
+                index("j", "c"),
+                named("d"),
+            ],
+            &|_| true,
+        );
         assert_eq!(out.len(), 2, "{out:?}");
         let Statement::Assign {
             value: Expression::Object { properties },
@@ -335,24 +341,27 @@ mod tests {
     // `o = { 0: null }; o["0"] = a` is `{ 0: a }`, not the key twice.
     #[test]
     fn a_numeric_key_replaces_the_literals_own() {
-        let out = fold_object_literals(vec![
-            Statement::Assign {
-                target: AssignTarget::Binding(Binding::Variable("o".into())),
-                value: Expression::Object {
-                    properties: vec![ObjectProperty {
-                        key: PropertyKey::Index(0),
-                        value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
-                    }],
+        let out = fold_object_literals(
+            vec![
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable("o".into())),
+                    value: Expression::Object {
+                        properties: vec![ObjectProperty {
+                            key: PropertyKey::Index(0),
+                            value: Expression::Value(Value::Constant(crate::ir::Constant::Null)),
+                        }],
+                    },
                 },
-            },
-            Statement::Assign {
-                target: AssignTarget::Member {
-                    object: var("o"),
-                    property: "0".into(),
+                Statement::Assign {
+                    target: AssignTarget::Member {
+                        object: var("o"),
+                        property: "0".into(),
+                    },
+                    value: var("a"),
                 },
-                value: var("a"),
-            },
-        ]);
+            ],
+            &|_| true,
+        );
         let [Statement::Assign {
             value: Expression::Object { properties },
             ..

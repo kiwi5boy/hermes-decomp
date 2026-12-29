@@ -2,6 +2,7 @@ use crate::ir::{
     map_nested_bodies_mut, AssignTarget, Binding, Expression, ObjectProperty, PropertyKey,
     Statement, Value,
 };
+use crate::transforms::inline::eval_order::{passes_later, Changing, Ran};
 use std::collections::{BTreeMap, HashMap};
 
 // Fold a straight-line run of `obj.prop = value` into the object `obj` holds,
@@ -9,8 +10,8 @@ use std::collections::{BTreeMap, HashMap};
 //
 // The store's value moves up to the literal, so nothing between the two may
 // change what it reads: a statement in between that writes a variable the
-// value reads, or one with an effect when the value has one too or reads a
-// property, ends the run for that object (W16i moves the literal down instead). A raw generator step built its result as `obj5 = { value:
+// value reads, or one the inliners' rule (`inline/eval_order.rs`) does not let it
+// pass, ends the run for that object (W16i moves the literal down instead). A raw generator step built its result as `obj5 = { value:
 // null }; _Promise = globalThis.Promise; obj5.value = _Promise.resolve(…)`, and
 // the fold read `_Promise` before it was assigned (then the dead store went).
 //
@@ -29,7 +30,10 @@ use std::collections::{BTreeMap, HashMap};
 //
 // Nor may the value read the object itself (`context.Provider = context`): in
 // the literal it is what the variable held before.
-pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
+pub(super) fn fold_prop_assignments(
+    stmts: Vec<Statement>,
+    changing: Changing<'_>,
+) -> Vec<Statement> {
     // An object literal in progress: the index in `out` of the statement that
     // holds it, and the step that wrote it. What ran since is read off `seen`.
     struct Open {
@@ -44,8 +48,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
         written: HashMap<String, usize>,
         read: HashMap<String, usize>,
         effect: usize,
-        // The last store into an object something else may read.
-        store: usize,
+        ran: Ran,
         function: usize,
         // The last step that read each property, of any object, and the last
         // that read one by a computed key or copied an object's properties.
@@ -75,22 +78,22 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
                             || property_name(&key)
                                 .and_then(|k| seen.property.get(k))
                                 .is_some_and(|&s| s > since));
-                    let overwrites_effect = matches!(
+                    let overwrites = matches!(
                         binding_value_mut(&mut out[o.at]),
                         Some(Expression::Object { properties }) if properties
                             .iter()
-                            .any(|p| prop_key_eq(&p.key, &key) && p.value.has_side_effects())
+                            .position(|p| prop_key_eq(&p.key, &key))
+                            .is_some_and(|at| properties[at].value.has_side_effects()
+                                || !passes_later(properties, at, value, changing))
                     );
                     let blocked = crate::transforms::objects::reads_own_object(&out[o.at], value)
                         || reads
                             .iter()
                             .any(|r| seen.written.get(r).is_some_and(|&s| s > since))
-                        || (effects
-                            && (value.has_side_effects() || reads_property(value) || escaped))
-                        || (seen.store > since
-                            && (value.has_side_effects() || reads_property(value)))
+                        || (effects && escaped)
+                        || !seen.ran.lets(since, value, changing)
                         || property_read
-                        || overwrites_effect;
+                        || overwrites;
                     if blocked {
                         objects.remove(&obj_name);
                     } else if let Some(Expression::Object { properties }) =
@@ -138,9 +141,8 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             if crate::ir::stmt_has_side_effects(&stmt) {
                 seen.effect = step;
             }
-            if fresh.stores_to_shared(&stmt) {
-                seen.store = step;
-            }
+            let fills_fresh = !fresh.stores_to_shared(&stmt);
+            seen.ran.step(step, &stmt, fills_fresh, changing);
             let reads = statement_reads(&stmt);
             if reads.function {
                 seen.function = step;
@@ -178,7 +180,7 @@ pub(super) fn fold_prop_assignments(stmts: Vec<Statement>) -> Vec<Statement> {
             }
             other => {
                 let mut s = other;
-                map_nested_bodies_mut(&mut s, fold_prop_assignments);
+                map_nested_bodies_mut(&mut s, |b| fold_prop_assignments(b, changing));
                 out.push(s);
             }
         }
@@ -221,12 +223,6 @@ fn statement_reads(s: &Statement) -> Reads {
     r
 }
 
-fn reads_property(e: &Expression) -> bool {
-    let mut r = Reads::default();
-    crate::ir::Visitor::visit_expression(&mut r, e);
-    r.any_property || !r.properties.is_empty()
-}
-
 fn property_name(key: &PropertyKey) -> Option<&str> {
     match key {
         PropertyKey::Ident(name) | PropertyKey::String(name) => Some(name),
@@ -256,7 +252,7 @@ fn variables_written(s: &Statement) -> std::collections::HashSet<String> {
     struct W(std::collections::HashSet<String>);
     impl<'a> Visitor<'a> for W {
         fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
+            if let Some(name) = s.declared_var() {
                 self.0.insert(name.name.clone());
             }
             self.walk_statement(s);

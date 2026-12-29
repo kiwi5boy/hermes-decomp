@@ -20,9 +20,11 @@
 //   see it, so creating it later is unobservable);
 // - every moved value (the literal's own and each earlier fill's) reads no
 //   binding a statement in between writes;
-// - a moved value that is more than a read of bindings and constants (a call, a
-//   property read) crosses no statement with an effect and no store into an
-//   object other than a literal made in between.
+// - the two may change places by the inliners' rule (`inline/eval_order.rs`): a
+//   call passes no property read, a captured variable no call that may set it. A
+//   store into a literal made in between counts for nothing;
+// - a moved value that is more than a read of bindings and constants passes no
+//   statement that may leave the list.
 // The existing folds then take the now-adjacent fills (`fold_slot_index_fills`,
 // `fold_named_placeholder_fills_here`, `fold_array_literals`).
 //
@@ -40,12 +42,13 @@ use crate::ir::{
     map_nested_bodies, AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value,
     Visitor,
 };
+use crate::transforms::inline::eval_order::{nature_of, nature_of_statement, Changing, Nature};
 use std::collections::HashSet;
 
-pub fn sink_literals_to_fills(stmts: Vec<Statement>) -> Vec<Statement> {
+pub fn sink_literals_to_fills(stmts: Vec<Statement>, changing: Changing<'_>) -> Vec<Statement> {
     let mut stmts: Vec<Statement> = stmts
         .into_iter()
-        .map(|s| map_nested_bodies(s, sink_literals_to_fills))
+        .map(|s| map_nested_bodies(s, |b| sink_literals_to_fills(b, changing)))
         .collect();
     let mut infos: Vec<Option<Info>> = Vec::new();
     // After a move the statements that were between come up to `i`; look at
@@ -56,7 +59,7 @@ pub fn sink_literals_to_fills(stmts: Vec<Statement>) -> Vec<Statement> {
         if infos.is_empty() && literal_def(&stmts[i]).is_some() {
             infos.resize_with(stmts.len(), || None);
         }
-        if let Some(new_order) = plan(&stmts, &mut infos, i) {
+        if let Some(new_order) = plan(&stmts, &mut infos, i, changing) {
             // `new_order` is a permutation of `i..=t`: reorder that stretch in
             // place, leaving the tail after it where it is.
             let t = i + new_order.len() - 1;
@@ -91,7 +94,12 @@ enum Kind {
 
 // The new order of `stmts[i..=t]` when the literal at `i` should move, as
 // absolute indices; `None` to leave it.
-fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec<usize>> {
+fn plan(
+    stmts: &[Statement],
+    infos: &mut [Option<Info>],
+    i: usize,
+    changing: Changing<'_>,
+) -> Option<Vec<usize>> {
     let (obj, kind) = literal_def(&stmts[i])?;
     let key = obj_key(&obj);
     // Scan the run of statements that leave the object alone, noting its fills.
@@ -99,7 +107,7 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
     let mut end = i + 1;
     while end < stmts.len() {
         let s = &stmts[end];
-        let info = infos[end].get_or_insert_with(|| Info::of(s));
+        let info = infos[end].get_or_insert_with(|| Info::of(s, changing));
         if fill_value(s, &obj, kind).is_some() {
             fills.push(end);
         } else if info.mentions.contains(&key) {
@@ -156,7 +164,7 @@ fn plan(stmts: &[Statement], infos: &mut [Option<Info>], i: usize) -> Option<Vec
                 .filter(|&k| k > m)
                 .map(info)
                 .collect();
-            movable(&stmts[m], &crossed)
+            movable(&stmts[m], &crossed, changing)
         });
         if ok {
             let mut order = between;
@@ -287,13 +295,12 @@ struct Info {
     writes: HashSet<Key>,
     // Whether it creates a function.
     functions: bool,
-    // `reads_heap`: true whatever is fresh (a call, `new`, or a property read
-    // off something other than a binding) ...
-    heap_always: bool,
-    // ... otherwise true when one of these property-read objects is not fresh.
-    heap_objects: Vec<Key>,
+    // What it does, without its own store into an object, and with it.
+    nature: (Nature, Nature),
     // `is_barrier`, against the literals made in between.
     barrier: Barrier,
+    // Neither a store, a declaration nor a comment: it may leave the list.
+    other: bool,
     // The binding it sets to a new literal, if it does (`fresh_literals`).
     fresh: Option<Key>,
 }
@@ -307,11 +314,9 @@ enum Barrier {
 }
 
 impl Info {
-    fn of(stmt: &Statement) -> Info {
+    fn of(stmt: &Statement, changing: Changing<'_>) -> Info {
         let mut r = Refs::default();
         r.visit_statement(stmt);
-        let mut h = Heap::default();
-        h.visit_statement(stmt);
         let writes: HashSet<Key> = r.writes.into_iter().collect();
         let mut mentions: HashSet<Key> = r.reads.into_iter().collect();
         mentions.extend(writes.iter().cloned());
@@ -319,15 +324,23 @@ impl Info {
             mentions,
             writes,
             functions: r.functions,
-            heap_always: h.always,
-            heap_objects: h.objects,
+            nature: nature_of_statement(stmt, changing),
             barrier: barrier_of(stmt),
+            other: !matches!(
+                stmt,
+                Statement::Assign { .. } | Statement::Let { .. } | Statement::Comment(_)
+            ),
             fresh: fresh_of(stmt),
         }
     }
 
-    fn reads_heap(&self, fresh: &HashSet<&Key>) -> bool {
-        self.heap_always || self.heap_objects.iter().any(|k| !fresh.contains(k))
+    fn nature(&self, fresh: &HashSet<&Key>) -> Nature {
+        match &self.barrier {
+            Barrier::Store {
+                object: Some(k), ..
+            } if fresh.contains(k) => self.nature.0,
+            _ => self.nature.1,
+        }
     }
 
     fn is_barrier(&self, fresh: &HashSet<&Key>) -> bool {
@@ -339,29 +352,6 @@ impl Info {
                 !into_fresh || *effects
             }
         }
-    }
-}
-
-// Whether a statement reads anything a call could change: a property of an
-// object other than a literal made in between. Collected without the fresh
-// set, which differs per move: `Info::reads_heap` applies it.
-#[derive(Default)]
-struct Heap {
-    always: bool,
-    objects: Vec<Key>,
-}
-
-impl<'a> Visitor<'a> for Heap {
-    fn visit_expression(&mut self, e: &'a Expression) {
-        match e {
-            Expression::Member { object, .. } => match object.as_ref() {
-                Expression::Value(Value::Binding(b)) => self.objects.push(key_of(b)),
-                _ => self.always = true,
-            },
-            Expression::Call { .. } | Expression::New { .. } => self.always = true,
-            _ => {}
-        }
-        self.walk_expression(e);
     }
 }
 
@@ -439,7 +429,7 @@ fn evaluated(stmt: &Statement) -> Vec<&Expression> {
 }
 
 // Whether the statement `m` can be evaluated after `crossed` instead of before.
-fn movable(m: &Statement, crossed: &[&Info]) -> bool {
+fn movable(m: &Statement, crossed: &[&Info], changing: Changing<'_>) -> bool {
     let written: HashSet<&Key> = crossed.iter().flat_map(|c| c.writes.iter()).collect();
     let fresh: HashSet<&Key> = crossed.iter().filter_map(|c| c.fresh.as_ref()).collect();
     for e in evaluated(m) {
@@ -448,13 +438,11 @@ fn movable(m: &Statement, crossed: &[&Info]) -> bool {
         if r.reads.iter().any(|k| written.contains(k)) {
             return false;
         }
-        if !is_plain(e) && crossed.iter().any(|c| c.is_barrier(&fresh)) {
+        if !is_plain(e) && crossed.iter().any(|c| c.other) {
             return false;
         }
-        // A value with effects (a call) can change what a property read in
-        // between sees: `items[0] = em.addListener(..); em2 = this._eventEmitter`
-        // must not become the read first.
-        if e.has_side_effects() && crossed.iter().any(|c| c.reads_heap(&fresh)) {
+        let value = nature_of(e, changing);
+        if crossed.iter().any(|c| !value.swaps_with(c.nature(&fresh))) {
             return false;
         }
     }
@@ -526,7 +514,7 @@ mod tests {
             set(3, call(9)),
             index(1, 1, reg(3)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         let want = vec![
             stmts[2].clone(),
             stmts[0].clone(),
@@ -550,7 +538,7 @@ mod tests {
             set(2, call(9)),
             index(1, 1, reg(2)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         assert_eq!(order(&out), order(&stmts));
     }
 
@@ -568,7 +556,7 @@ mod tests {
             set(3, call(9)),
             index(1, 1, reg(3)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         assert_eq!(order(&out), order(&stmts));
     }
 
@@ -594,7 +582,7 @@ mod tests {
             index(3, 0, reg(4)),
             index(1, 1, reg(3)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         let want = vec![
             stmts[3].clone(),
             stmts[2].clone(),
@@ -625,7 +613,7 @@ mod tests {
             set(3, read),
             index(1, 1, reg(3)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         assert_eq!(order(&out), order(&stmts));
     }
 
@@ -644,7 +632,7 @@ mod tests {
             set(3, call(9)),
             index(1, 0, reg(3)),
         ];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         assert_eq!(order(&out), order(&stmts));
     }
 
@@ -658,7 +646,7 @@ mod tests {
             }],
         };
         let stmts = vec![set(1, obj), set(3, call(9)), index(1, 0, reg(3))];
-        let out = sink_literals_to_fills(stmts.clone());
+        let out = sink_literals_to_fills(stmts.clone(), &|_| true);
         let want = vec![stmts[1].clone(), stmts[0].clone(), stmts[2].clone()];
         assert_eq!(order(&out), order(&want));
     }
