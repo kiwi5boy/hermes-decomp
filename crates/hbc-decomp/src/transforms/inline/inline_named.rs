@@ -288,6 +288,10 @@ fn inline_named_with_candidates(
     let mut def_var: BTreeMap<String, crate::ir::Var> = BTreeMap::new();
     // Those a call may change.
     let mut captured: std::collections::BTreeSet<String> = Default::default();
+    // The variable a folded property read was copied to. If the read is written out
+    // later all the same, it goes in front of that copy: `n = file.name; kept = n;
+    // n?.trim()` read the property twice.
+    let mut copied: BTreeMap<String, String> = BTreeMap::new();
     let mut result = Vec::new();
     let mut pending: BTreeMap<crate::ir::Var, Expression> = BTreeMap::new();
     // Where each was assigned: its `held` statement in `result`.
@@ -331,23 +335,10 @@ fn inline_named_with_candidates(
             .filter(|name| stmt_reads_variable(&stmt, name))
             .cloned()
             .collect();
+        let mut write_out: Vec<(String, Expression, usize)> = Vec::new();
         for name in read_now {
             if let Some((value, pos)) = stale.remove(&name) {
-                result.insert(pos, assign_of(&name, &value));
-                for p in def_pos
-                    .values_mut()
-                    .chain(order.values_mut())
-                    .filter(|p| **p >= pos)
-                {
-                    *p += 1;
-                }
-                for (_, end) in retired.values_mut().filter(|(_, e)| *e > pos) {
-                    *end += 1;
-                }
-                for (_, p) in stale.values_mut().filter(|(_, p)| *p >= pos) {
-                    *p += 1;
-                }
-                retired.insert(name, (value, pos + 1));
+                write_out.push((name, value, pos));
             }
         }
         let invalidated: Vec<String> = if written.is_empty() && !writes_memory {
@@ -387,12 +378,32 @@ fn inline_named_with_candidates(
                 || has_nested_bodies(&stmt) && stmt_reads_variable(&stmt, &name)
             {
                 if let Some(value) = multi_use_defs.remove(&name) {
-                    result.push(assign_of(&name, &value));
-                    retired.insert(name, (value, result.len()));
+                    write_out.push((name, value, usize::MAX));
                 }
             } else {
                 stale_after.push(name);
             }
+        }
+        for i in 0..write_out.len() {
+            let (name, value, pos) = write_out[i].clone();
+            let copy = copied.get(&name).and_then(|to| {
+                let from = *def_pos.get(&name)?;
+                copy_reads(&mut result, from, to, &value, def_var.get(&name)?)
+            });
+            let pos = copy.unwrap_or(pos).min(result.len());
+            result.insert(pos, assign_of(&name, &value));
+            for p in (def_pos.values_mut())
+                .chain(order.values_mut())
+                .chain(stale.values_mut().map(|(_, p)| p))
+                .chain(write_out[i + 1..].iter_mut().map(|(_, _, p)| p))
+                .filter(|p| **p >= pos && **p != usize::MAX)
+            {
+                *p += 1;
+            }
+            for (_, end) in retired.values_mut().filter(|(_, e)| *e > pos) {
+                *end += 1;
+            }
+            retired.insert(name, (value, pos + 1));
         }
         let before_stmt = result.len();
         // Extract variable name and value for both Assign and Let statements
@@ -483,6 +494,11 @@ fn inline_named_with_candidates(
                 }
                 // else: pure expression assigned to dead var -- drop entirely
             } else {
+                if let Expression::Value(Value::Binding(Binding::Variable(v))) = &value {
+                    if matches!(multi_use_defs.get(&v.name), Some(Expression::Member { .. })) {
+                        copied.insert(v.name.clone(), name.name.clone());
+                    }
+                }
                 let mut stmt = stmt;
                 apply_pending_to_stmt(&mut stmt, &mut pending);
                 // A folded definition reaches every later use, an assignment
@@ -1083,6 +1099,31 @@ fn expr_reads_variable(expr: &Expression, name: &str) -> bool {
     let mut c = C(name, false);
     c.visit_expression(expr);
     c.1
+}
+
+// The variable `to`, given the property read folded for `name`, reads `name` instead.
+// Returns where: `name` is assigned in front of it.
+fn copy_reads(
+    result: &mut [Statement],
+    from: usize,
+    to: &str,
+    value: &Expression,
+    name: &crate::ir::Var,
+) -> Option<usize> {
+    let at = (from..result.len()).find(|i| match &result[*i] {
+        Statement::Let {
+            name: n, value: v, ..
+        }
+        | Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(n)),
+            value: v,
+        } => n == to && v == value,
+        _ => false,
+    })?;
+    if let Statement::Let { value: v, .. } | Statement::Assign { value: v, .. } = &mut result[at] {
+        *v = Expression::Value(Value::Binding(Binding::Variable(name.clone())));
+    }
+    Some(at)
 }
 
 // Variables read inside a loop, its header included, but not in a `while` or

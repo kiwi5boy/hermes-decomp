@@ -53,12 +53,15 @@ In the apps, the string joins were wrong: `s += "x"; return s`, with `s` used by
 and so added `"x"` twice (`env/captured_text`; four places: Reanimated's `convertAnimationObjectToKeyframes` in Equinox 649 and Discord 1714, `encodeQR` in BlueWallet 2634, `LRUCache` in Discord 1457). The first
 count, which read 42 joins past a call or store and found none wrong, missed it.
 
-`env/moves_literals_down` (42 cases, 7 wrong before on v98 and v99) and `env/copy_then_change` (28 cases, 8 wrong before):
+`env/moves_literals_down` (42 cases, 12 wrong before on v98 and v99, 10 on v96) and `env/copy_then_change` (28 cases, 10 wrong before, 9 on v96):
 literals and copies that passed a call changing the captured variable they read, among them a save and restore whose
-restore was gone. `env/moves_put_back` (16 cases): two wrong before.
+restore was gone. `env/moves_put_back` (16 cases): two wrong before, one on v96.
 
 In the apps: React Native's image `srcset` reader (Equinox 374, BlueWallet 390, Rocket.Chat 376) set its flag to `false` for every
 scale instead of only for `1x`, and React's scheduler (CoachRX 4470) compared the root after the call instead of before it.
+
+A property read copied into a captured variable and read again later is read once (`env/read_once`): written out late, it
+goes in front of the copy (`copy_reads` in `inline_named.rs`), where the read used to be printed twice.
 
 ## Next
 

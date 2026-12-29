@@ -139,7 +139,8 @@ fn whole_program_topbar_reads_what_it_wrote() {
     let Some(js) = topbar_module_js() else { return };
     // The slot is written under the name its nested reader uses.
     assert!(
-        js.contains("let { navigation, leftText, rightIcon } = arg0;"),
+        js.contains("let { navigation, leftText, rightIcon: rightIcon2 } = arg0;")
+            && js.contains("const rightIcon = rightIcon2;"),
         "{js}"
     );
     assert!(js.contains("navigation.goBack()"), "{js}");
