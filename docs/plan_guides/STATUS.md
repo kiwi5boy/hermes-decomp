@@ -10,15 +10,17 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/recount` | the recount's checks build their lookups once (CoachRX 230: 276 s to 28 s); these docs |
+| `wip/param-names` | a parameter that clashes keeps its name with a number, not `arg0` (A4c) |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. A4b, A4c and A4e stay on hold.
+1. **A4c, reduced:** a parameter whose name clashes keeps it with a number (`value2`) instead of `arg0`.
+2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
+   (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
    and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
    string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
@@ -64,7 +66,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
-| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
+| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 
 ### Closure model and naming (one branch at a time)
@@ -73,9 +75,8 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A4d: the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | 2 of 6 gone |
-| A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
-| Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
+| A4e, cleanup (A4d merged in): older declaration passes and the remaining patches, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4e | open | 2 of 6 passes gone |
+| Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | in progress, `wip/param-names` | at `b78aee5`: Equinox 87, CoachRX 233 87, CoachRX 230 58 parameters |
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
