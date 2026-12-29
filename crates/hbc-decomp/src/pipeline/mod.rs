@@ -180,6 +180,7 @@ pub(crate) fn apply_register_naming(
     // a name (`let {x, y}` clashing with a register also named `x`).
     crate::pipeline::timing::stage_mark("F23/ existing names");
     collect_existing_var_names(&statements, &mut used_names);
+    collect_bare_globals(&statements, &mut used_names);
 
     crate::pipeline::timing::stage_mark("F23/ generate names");
     let mut next_suffix = std::collections::HashMap::new();
@@ -204,6 +205,35 @@ pub(crate) fn apply_register_naming(
 // Collect every source-level variable name appearing in `statements` (variable
 // values/targets and destructuring-pattern names), so register naming can reserve
 // them and avoid collisions.
+// The globals a function reads by their bare name. A local must not take one:
+// `let self = this` made `typeof self !== "undefined"` ask about the local.
+fn collect_bare_globals(
+    statements: &[crate::ir::Statement],
+    out: &mut std::collections::HashSet<String>,
+) {
+    use crate::ir::{expr::display::is_builtin_global, Expression, PropertyKey, Value, Visitor};
+    struct C<'a>(&'a mut std::collections::HashSet<String>);
+    impl<'b> Visitor<'b> for C<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Expression::Member {
+                object,
+                property: PropertyKey::Ident(name),
+                ..
+            } = e
+            {
+                if matches!(**object, Expression::Value(Value::Global)) && is_builtin_global(name) {
+                    self.0.insert(name.clone());
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut globals = C(out);
+    for s in statements {
+        globals.visit_statement(s);
+    }
+}
+
 pub(crate) fn collect_existing_var_names(
     statements: &[crate::ir::Statement],
     out: &mut std::collections::HashSet<String>,
