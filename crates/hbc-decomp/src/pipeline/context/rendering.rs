@@ -613,7 +613,14 @@ impl PipelineContext {
             }
         }
         self.copy_unset = variants.undeclared;
-        self.copy_unset.retain(|g, _| !prepared.contains_key(g));
+        // Those of a function outside every module too: it prints as a factory does.
+        let below = |g: &u32| {
+            self.closure_ctx
+                .as_ref()
+                .is_some_and(|c| c.parent_function.contains_key(g))
+        };
+        self.copy_unset
+            .retain(|g, _| !prepared.contains_key(g) || !below(g));
         for (&func, (_, stmts)) in &prepared {
             crate::analysis::closure::stamps::record_render(self.closure_ctx.as_ref(), func, stmts);
         }
