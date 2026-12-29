@@ -84,8 +84,8 @@ start=$(date +%s)
   printf 'bundles\t%s\n' "${ONLY:-all}"
 } > "$dir/meta.txt"
 
-# One bundle at a time: the large ones would not fit side by side anyway.
-RATCHET_KEEP="$dir" bash "$ROOT/scripts/build/output_ratchets.sh" --jobs 1 \
+# Side by side, under the lock this run holds.
+RATCHET_KEEP="$dir" bash "$ROOT/scripts/build/output_ratchets.sh" --jobs "${RATCHET_JOBS:-3}" \
   ${ONLY:+--only "$ONLY"} $([ -z "$ONLY" ] && echo --bundles) | tee "$dir/ratchets.txt"
 status=${PIPESTATUS[0]}
 printf 'took\t%ss\nratchets\t%s\n' "$(( $(date +%s) - start ))" "$([ "$status" -eq 0 ] && echo pass || echo FAIL)" >> "$dir/meta.txt"

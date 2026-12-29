@@ -6,7 +6,7 @@ the one before it produced; none of them decompiles a bundle twice.
 | Tier | Command | Time | What it says |
 |---|---|---|---|
 | unit + env fixtures | `cargo nextest run -p hbc-decomp` | minutes | the shape you fixed, in a 30-line program run on the real VM |
-| gate | `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
+| gate | `bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
 | gate + samples | add `--sample` | +seconds | the sample modules of those bundles, against the latest snapshot |
 | large ratchets | add `--bundles` | +~12 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
 | compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
@@ -234,7 +234,7 @@ added the timers.
 
 ## The large-run lock
 
-Discord takes ~6 minutes and up to 12 GB; two large runs at once starve each other.
+A run over the bundles fills the machine, so two at once starve each other.
 Every script that decompiles a large bundle takes `large.lock` in the snapshot root
 first (`scripts/measure/large_lock.sh`; `HD_LARGE_LOCK` moves it). Its `owner` file
 says who holds it. A hand-run that holds the lock by some other means sets

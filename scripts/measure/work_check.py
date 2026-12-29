@@ -178,13 +178,14 @@ def pair(app, ours):
     return same, pairs, [f for i, f in enumerate(left) if i not in di]
 
 
-def batch(args):
-    decomp, hermesc, work, index = args
+def compiled(args, tag, flags):
+    """The functions of one batch, compiled with these flags."""
+    decomp, hermesc, work, index = args[:4]
     with open(f"{work}/w{index}.json", encoding="utf-8") as f:
         modules = json.load(f)
     found = {}
 
-    def go(tag, part, flags, found):
+    def go(tag, part):
         js, hbc, dis = (f"{work}/{tag}.{x}" for x in ("js", "hbc", "dis"))
         with open(js, "w", encoding="utf-8", newline="\n") as f:
             f.write("".join(t for _, t in part))
@@ -198,15 +199,83 @@ def batch(args):
         bad = 0 if len(part) == 1 else rc.at_line(part, int(m[1])) if m else None
         if bad is None:
             half = len(part) // 2
-            go(tag + "a", part[:half], flags, found)
-            go(tag + "b", part[half:], flags, found)
+            go(tag + "a", part[:half])
+            go(tag + "b", part[half:])
         elif part[:bad] + part[bad + 1:]:
-            go(tag + "r", part[:bad] + part[bad + 1:], flags, found)
+            go(tag + "r", part[:bad] + part[bad + 1:])
 
-    go(f"b{index}", modules, [], found)
-    apart = {}
-    go(f"c{index}", modules, ["-fno-inline"], apart)
-    return found, apart
+    go(f"{tag}{index}", modules)
+    return found
+
+
+def batch(args):
+    return compiled(args, "b", []), compiled(args, "c", ["-fno-inline"])
+
+
+def read_app(decomp, bundle, dis):
+    """The app's own functions."""
+    r = rc.run([decomp, "modules", "--json", bundle])
+    factory = {m["function_id"]: m["module_id"] for m in json.loads(r.stdout[r.stdout.index("{"):])["modules"]}
+    if not os.path.exists(dis):
+        rc.disassemble(decomp, bundle, dis)
+    return app_functions(dis, factory)
+
+
+def app_functions(dis, factory):
+    with open(dis, encoding="utf-8", errors="replace") as f:
+        return functions(f, lambda i, _: factory.get(i))
+
+
+def compared(app, ours, apart):
+    """What `compare` takes, in parts for a pool."""
+    both = [(m, app[m], ours[m], apart.get(m, [])) for m in sorted(app.keys() & ours.keys())]
+    return [both[i:i + 100] for i in range(0, len(both), 100)]
+
+
+def gather(parts):
+    rows, n = [], Counter()
+    for found, count in parts:
+        rows += found
+        n += count
+    return rows, n
+
+
+def write(path, lines):
+    if path:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines("\t".join(map(str, r)).replace("\n", " ").replace("\r", " ") + "\n" for r in lines)
+
+
+def write_counts(path, rows, n):
+    """The rows of work_counts.sh, and the line that sums them up."""
+    hard = [(m, i, k, abs(x - y), f"{name} app {x}, ours {y}".strip()) for m, i, name, k, x, y in rows if not soft(k)]
+    write(path, hard)
+    return (f"counted apart: {len(hard)} in {len({r[1] for r in hard})} functions; "
+            f"{n['unpaired']} functions with no counterpart")
+
+
+def compare(modules):
+    """The rows of some modules, each `(id, app, ours, ours without inlining)`."""
+    rows, n = [], Counter()
+    for m, app, ours, apart in modules:
+        # Compiled with and without inlining: what the app has should be either, or between.
+        by = []
+        for side in (ours, apart):
+            same, pairs, alone = pair(app, side)
+            by.append({x[0]: y[2] for x, y in pairs})
+            n["same"] += same
+            by.append({x[0] for x in alone})
+        in_, gone, out, lost = by
+        for i, name, c in app:
+            if i in gone or i in lost:
+                n["unpaired"] += 1
+                continue
+            sides = [in_.get(i, c), out.get(i, c)]
+            found = [(k, c[k], *(s[k] for s in sides)) for k in sorted(set(c) | set(sides[0]) | set(sides[1]))]
+            found = [x for x in found if not min(x[2:]) <= x[1] <= max(x[2:])]
+            n["differ"] += bool(found)
+            rows += [(m, i, name, k, a_, min((b, o), key=lambda v: abs(v - a_))) for k, a_, b, o in found]
+    return rows, n
 
 
 def main():
@@ -225,55 +294,24 @@ def main():
     hermesc = a.hermesc or rc.find_hermesc(version)
     hold = tempfile.TemporaryDirectory(prefix="work_")
     work = hold.name
-    r = rc.run([a.decomp, "modules", "--json", a.bundle])
-    factory = {m["function_id"]: m["module_id"] for m in json.loads(r.stdout[r.stdout.index("{"):])["modules"]}
-    wrap = [os.path.join(rc.HERE, "recompile_wrap.mjs"), a.js, work, str(rc.BATCH)]
-    r = rc.run(["node", "--max-old-space-size=8192", *wrap, *(["--lower"] if version < 98 else [])])
-    if r.returncode:
-        sys.exit(r.stderr[-800:])
-    with open(f"{work}/wrap.json", encoding="utf-8") as f:
-        batches = json.load(f)["batches"]
     ours, apart = {}, {}
     with cf.ProcessPoolExecutor(a.jobs) as pool:
-        jobs = pool.map(batch, [(a.decomp, hermesc, work, i) for i in range(batches)])
-        dis = a.app_dis or f"{work}/app.dis"
-        if not os.path.exists(dis):
-            rc.disassemble(a.decomp, a.bundle, dis)
-        with open(dis, encoding="utf-8", errors="replace") as f:
-            app = functions(f, lambda i, _: factory.get(i))
-        for found, other in jobs:
+        app = pool.submit(read_app, a.decomp, a.bundle, a.app_dis or f"{work}/app.dis")
+        wrap = [os.path.join(rc.HERE, "recompile_wrap.mjs"), a.js, work, str(rc.BATCH)]
+        lower = ["--lower"] if version < 98 else []
+        r = rc.run(["node", "--max-old-space-size=8192", *wrap, *lower])
+        if r.returncode:
+            sys.exit(r.stderr[-800:])
+        with open(f"{work}/wrap.json", encoding="utf-8") as f:
+            batches = json.load(f)["batches"]
+        for found, other in pool.map(batch, [(a.decomp, hermesc, work, i) for i in range(batches)]):
             ours.update(found)
             apart.update(other)
-    rows, n = [], Counter()
-    for m in sorted(app.keys() & ours.keys()):
-        # Compiled with and without inlining: what the app has should be either, or between.
-        by = []
-        for side in (ours[m], apart.get(m, [])):
-            same, pairs, alone = pair(app[m], side)
-            by.append({x[0]: y[2] for x, y in pairs})
-            n["same"] += same
-            by.append({x[0] for x in alone})
-        in_, gone, out, lost = by
-        for i, name, c in app[m]:
-            if i in gone or i in lost:
-                n["unpaired"] += 1
-                continue
-            sides = [in_.get(i, c), out.get(i, c)]
-            found = [(k, c[k], *(s[k] for s in sides)) for k in sorted(set(c) | set(sides[0]) | set(sides[1]))]
-            found = [x for x in found if not min(x[2:]) <= x[1] <= max(x[2:])]
-            n["differ"] += bool(found)
-            rows += [(m, i, name, k, a_, min((b, o), key=lambda v: abs(v - a_))) for k, a_, b, o in found]
-    def write(path, lines):
-        if path:
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.writelines("\t".join(map(str, r)).replace("\n", " ").replace("\r", " ") + "\n" for r in lines)
-
+        app = app.result()
+        rows, n = gather(pool.map(compare, compared(app, ours, apart)))
     write(a.rows, rows)
-    hard = [(m, i, k, abs(x - y), f"{name} app {x}, ours {y}".strip()) for m, i, name, k, x, y in rows if not soft(k)]
-    write(a.counts, hard)
     kinds = Counter((("more" if r[5] > r[4] else "fewer"), re.sub(r"(read|put) \..*|(call) .*", r"\1\2 name", r[3])) for r in rows)
-    print(f"counted apart: {len(hard)} in {len({r[1] for r in hard})} functions; "
-          f"{n['unpaired']} functions with no counterpart")
+    print(write_counts(a.counts, rows, n))
     print(dict(n), "rows", len(rows))
     print(kinds.most_common(40))
     hold.cleanup()

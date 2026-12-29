@@ -40,8 +40,8 @@
 # summary in a fixed order with the tail of every failing log.
 #
 # RATCHET_JOBS (default 3) and ROUNDTRIP_JOBS (default: cores) cap the fan-out
-# inside those two gates. Memory is what limits the ratchets: each bundle holds a
-# decompile and a 12 GB node heap.
+# inside those two gates. Cores are what limits the ratchets: six bundles, three at once,
+# peak at 15 GB together.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
