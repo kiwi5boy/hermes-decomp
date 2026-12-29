@@ -75,8 +75,13 @@ pub fn is_generator_state_machine_v98(body: &[Statement]) -> bool {
 // the step; this only finds the suspend, and leaves the body as it is when the
 // first suspend is anything else.
 pub fn drop_initial_suspend(body: &mut Vec<Statement>) {
-    let first = body.iter().position(has_suspend_deep);
-    let Some(i) = first else { return };
+    if let Some(i) = initial_suspend(body) {
+        body.remove(i);
+    }
+}
+
+fn initial_suspend(body: &[Statement]) -> Option<usize> {
+    let i = body.iter().position(has_suspend_deep)?;
     let undefined =
         |e: &Expression| matches!(e, Expression::Value(Value::Constant(Constant::Undefined)));
     let initial = match &body[i] {
@@ -87,9 +92,36 @@ pub fn drop_initial_suspend(body: &mut Vec<Statement>) {
         Statement::Expr(Expression::Await(value)) => undefined(value),
         _ => false,
     };
-    if initial {
-        body.remove(i);
+    initial.then_some(i)
+}
+
+// Whether the prologue above that suspend does something the call must do and no
+// parameter list can say: `if (a === undefined) { log("a"); a = 1; }`. Folded into one
+// `function*`, it would run at the generator's first step. A single value given to an
+// unset parameter is left to the parameter list, and one only taken apart to the body.
+pub fn prologue_acts(body: &[Statement]) -> bool {
+    use crate::ir::Visitor;
+    struct Calls(bool);
+    impl<'b> Visitor<'b> for Calls {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            self.0 |= matches!(e, Expression::Call { .. } | Expression::New { .. });
+            self.walk_expression(e);
+        }
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.0 |= matches!(s, Statement::Throw(_));
+            self.walk_statement(s);
+        }
     }
+    let Some(end) = initial_suspend(body) else {
+        return false;
+    };
+    body[..end].iter().any(|s| {
+        let default = matches!(s, Statement::If { then_body, else_body, .. }
+            if else_body.is_empty() && matches!(then_body.as_slice(), [Statement::Assign { .. }]));
+        let mut calls = Calls(false);
+        calls.visit_statement(s);
+        calls.0 && !default
+    })
 }
 
 fn has_suspend_deep(s: &Statement) -> bool {

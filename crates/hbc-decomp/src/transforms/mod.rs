@@ -51,7 +51,7 @@ pub use destructuring::{
 };
 pub use generator::{
     cleanup_generator_comments, detect_generator_patterns, drop_initial_suspend,
-    has_generator_patterns, is_generator_state_machine_v98, lift_generator_v98,
+    has_generator_patterns, is_generator_state_machine_v98, lift_generator_v98, prologue_acts,
     reconstruct_generator_v98, simplify_state_machine, try_reconstruct_generator_v98,
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};

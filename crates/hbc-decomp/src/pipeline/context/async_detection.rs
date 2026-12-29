@@ -189,12 +189,18 @@ fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mu
                 property: crate::ir::PropertyKey::Ident(p) | crate::ir::PropertyKey::String(p),
                 ..
             } if p != "default");
+            // No helper is given text or a number beside it: `run("name", function* () {…})`.
+            let beside = arguments.iter().any(|a| {
+                use crate::ir::Constant;
+                matches!(a, Expression::Value(Value::Constant(c))
+                    if !matches!(c, Constant::Undefined | Constant::Null))
+            });
             for arg in arguments {
                 if let Expression::Function {
                     id, is_generator, ..
                 } = arg
                 {
-                    if helper || *is_generator && !method && !native {
+                    if helper || *is_generator && !method && !native && !beside {
                         results.push(id.0);
                     }
                 }

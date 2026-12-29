@@ -12,7 +12,7 @@ pub use analysis::*;
 pub use cleanup::cleanup_generator_comments;
 pub use state_machine::simplify_state_machine;
 pub use state_machine_v98::{
-    drop_initial_suspend, is_generator_state_machine_v98, lift_generator_v98,
+    drop_initial_suspend, is_generator_state_machine_v98, lift_generator_v98, prologue_acts,
     reconstruct_generator_v98, try_reconstruct_generator_v98,
 };
 
