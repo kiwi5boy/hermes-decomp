@@ -25,9 +25,9 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/move-rule-rest` (`2f9cb68`), with `--bundles`, 2026-12-29: every gate passed but eight raised work counts, then accepted (three causes: the image `srcset` reader, React's scheduler, `prepareFreshStack`); the lists were checked again after. CoachRX 230 run beside it.
+- **Last full gate:** `wip/gate-speed` (`949ed17`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
-- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 12 min. Per pass: `--log timing=debug` (docs/USAGE.md).
+- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
@@ -154,6 +154,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **The full gate in half the time** (`wip/gate-speed`): 12.5 min to 5 (6.5 when the decompiler has to be built). The bundles run side by side, a bundle's
+  checks together, and one compile of the output feeds the lost text and the work counts. Every result file is the same. Cores are the limit now, not memory
+  (15 GB at the peak); each step's seconds are in `target/ratchets/<label>.times.tsv`.
 - **One rule for when code may move, the rest** (`wip/move-rule-rest`). Literals moved down, the property fold before JSX and the fills ask the
   shared rule, told which captured variables a call may change; a temporary and a captured variable share a name only while both hold the
   same value (`closure/apart/together.rs`). *Real cases fixed:* React Native's image `srcset` reader (five apps), React's scheduler comparing

@@ -19,15 +19,15 @@
 # (recompile_losses.sh). Skipped, and says so, without a hermesc for the bundle's
 # bytecode version.
 #
-# And the work-count ratchet, on the same recompiled output, function by function
-# (scripts/measure/work_check.py): how often each does a sum, a test or a read, against
+# And the work-count ratchet, from the same compile, function by function
+# (recompile_check.py --counts, scripts/measure/work_check.py): how often each does a sum, a test or a read, against
 # scripts/build/work_counts/<label>.tsv (work_counts.sh). Bundles only, not samples.
 #
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
 # (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
-# compare_snapshot.sh read these. Large rows take the large-run lock
-# (scripts/measure/large_lock.sh) for their decompile.
+# compare_snapshot.sh read these. A run with large rows holds the large-run lock
+# (scripts/measure/large_lock.sh) until they are done.
 #
 # Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N] [--only L1,L2]
 #   --bundles  also the `large` rows (each takes 10-25 minutes)
@@ -36,11 +36,13 @@
 #              re-check the bundle a fix was aimed at without waiting on the rest.
 #              Not a gate result: a fix that moves one bundle can move another.
 #   --jobs N   measure up to N bundles at once (default $RATCHET_JOBS, else 3).
-#              Each one holds a decompile and a node heap of up to 12 GB, so
-#              memory sets the ceiling, not cores. --jobs 1 is the old serial run.
+#              Three at once peak at 15 GB (Discord's decompile takes 5, a node 2.4),
+#              and fill 24 cores.
 #
-# Rows run concurrently but print in baseline order, one line each, so the
-# output reads the same whatever the job count.
+# Rows run concurrently, the biggest bundle first, but print in baseline order, one
+# line each, so the output reads the same whatever the job count. The checks of one
+# row run together too, each over the whole output, and the samples beside the bundles; how long each step took is in
+# target/ratchets/<label>.times.tsv (seconds from the row's start, then its length).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -68,7 +70,7 @@ if [ ! -d "$MEASURE/node_modules" ]; then
 fi
 
 WORK="$(mktemp -d -t ratchets_XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'rm -rf "$WORK"; large_lock_release' EXIT
 mkdir -p "$ROOT/target/ratchets"
 # shellcheck source=../measure/large_lock.sh
 . "$MEASURE/large_lock.sh"
@@ -81,22 +83,31 @@ census() { # <planb log>
   sed -n 's/.*B2   \[.*\]: original \(F[0-9]* [^,]*\), \([0-9]*\) of \([0-9]*\) copies called.*/original\t\1\t\2\t\3/p' "$1" | LC_ALL=C sort
 }
 
+# A check's own output on stdout, and a line in the row's times.
+timed() { # <times file> <row start> <name> <command...>
+  local times="$1" from="$2" name="$3" t0=$SECONDS rc
+  shift 3
+  "$@"
+  rc=$?
+  printf '%s\t%s\t%s\n' "$name" $((t0 - from)) $((SECONDS - t0)) >> "$times"
+  return "$rc"
+}
+
 # Measure one row. Writes its report to $WORK/<n>.out and, when the row fails,
 # touches $WORK/<n>.fail. Nothing it does is shared with another row: its own
 # temp files, and --no-cache so no .hdcache is written beside the bundle.
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <hidden_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" hidden_max="${12}" size="${13}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local work worked= worker=
+  local work worked counts=() times="$ROOT/target/ratchets/$label.times.tsv" from=$SECONDS soon
+  local node=(node --max-old-space-size=12000) rows="$ROOT/target/ratchets/$label"
   local lost unprinted parse consts raw enum early called never hidden order status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
-  [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
   wrong="$ROOT/target/ratchets/$label.wrong.tsv"
   bad="$ROOT/target/ratchets/$label.bad.tsv"
-  rm -f "$wrong" "$wrong.vars" "$bad"
-  HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
-  [ "$size" = large ] && large_lock_release
+  rm -f "$wrong" "$wrong.vars" "$bad" "$times"
+  HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug timed "$times" "$from" decompile "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   # `F?` is the first pass, which reads each function for its closure variables and
   # prints nothing: reported on its own line, with no ceiling.
   unprinted=$(grep -a 'lost block' "$trace" | grep -ac ': F?: ')
@@ -108,55 +119,49 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
     census "$keep/planb.log" > "$keep/census.tsv"
   fi
   rm -f "$trace"
-  # Beside the checks below: it compiles the output twice.
   work="$ROOT/target/ratchets/$label.work.tsv"
   rm -f "$work"
-  case "$label" in
-    sample-*) ;;
-    *)
-      python -I "$MEASURE/work_check.py" "$path" "$out" --decomp "$DECOMP" --counts "$work" --jobs 3 \
-        >"$WORK/$n.worked" 2>&1 </dev/null &
-      worker=$!
-      ;;
-  esac
-  parse=$(node --max-old-space-size=12000 "$MEASURE/undeclared.mjs" "$out" --per-module --module-dump "$pairs" \
-    | head -1 | sed -n 's/.*"unparsedChunks":\([0-9]*\).*/\1/p')
-  consts=$(node --max-old-space-size=12000 "$MEASURE/const_assign.mjs" "$out" \
-    | sed -n 's/.*"constsWritten":\([0-9]*\).*/\1/p')
+  # A bundle's work counts come from the same compile as its lost text.
+  case "$label" in sample-*) ;; *) counts=(--counts "$work") ;; esac
+  # Each reads the whole output on its own, and writes only its own files.
+  timed "$times" "$from" undeclared "${node[@]}" "$MEASURE/undeclared.mjs" "$out" --per-module --module-dump "$pairs" >"$WORK/$n.c.parse" &
+  timed "$times" "$from" const_assign "${node[@]}" "$MEASURE/const_assign.mjs" "$out" >"$WORK/$n.c.consts" &
+  timed "$times" "$from" tdz "${node[@]}" "$MEASURE/tdz.mjs" "$out" "$rows.early.tsv" >"$WORK/$n.c.early" &
+  # And those a call reaches: a nested function that reads the name, run above it.
+  timed "$times" "$from" early_calls "${node[@]}" "$MEASURE/early_calls.mjs" "$out" "$rows.early_calls.tsv" >"$WORK/$n.c.called" &
+  # And the module's exports used above the `export` that sets them.
+  timed "$times" "$from" early_exports "${node[@]}" "$MEASURE/early_exports.mjs" "$out" "$rows.early_exports.tsv" >"$WORK/$n.c.soon" &
+  { timed "$times" "$from" never "${node[@]}" "$MEASURE/never.mjs" "$out" "$rows.never.tsv" >/dev/null && : >"$WORK/$n.c.never"; } &
+  { timed "$times" "$from" hidden "${node[@]}" "$MEASURE/hidden.mjs" "$out" "$rows.hidden.tsv" >/dev/null && : >"$WORK/$n.c.hidden"; } &
+  losses="$rows.recompile.tsv"
+  rm -f "$losses"
+  timed "$times" "$from" recompile_check python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" --jobs 12 \
+    --report "$WORK/$n.recompile" --losses "$losses" \
+    --order "$rows.order.tsv" ${counts[@]+"${counts[@]}"} >"$WORK/$n.recompiled" 2>&1 </dev/null &
   raw=$(grep -c 'Generator functions may not be called on executing generators' "$out")
   enum=$(grep -c '__forInKeys(' "$out")
+  wait
+  parse=$(head -1 "$WORK/$n.c.parse" | sed -n 's/.*"unparsedChunks":\([0-9]*\).*/\1/p')
+  consts=$(sed -n 's/.*"constsWritten":\([0-9]*\).*/\1/p' "$WORK/$n.c.consts")
+  early=$(sed -n 's/.*"uses":\([0-9]*\).*/\1/p' "$WORK/$n.c.early")
+  called=$(sed -n 's/.*"variables":\([0-9]*\).*/\1/p' "$WORK/$n.c.called")
+  soon=$(sed -n 's/.*"uses":\([0-9]*\).*/\1/p' "$WORK/$n.c.soon")
+  if [ -n "$early" ] && [ -n "$called" ] && [ -n "$soon" ]; then early=$((early + called + soon)); else early=; fi
   enum_max=${enum_max:-0}
   early_max=${early_max:-0}
-  early=$(node --max-old-space-size=12000 "$MEASURE/tdz.mjs" "$out" "$ROOT/target/ratchets/$label.early.tsv" \
-    | sed -n 's/.*"uses":\([0-9]*\).*/\1/p')
-  # And those a call reaches: a nested function that reads the name, run above it.
-  called=$(node --max-old-space-size=12000 "$MEASURE/early_calls.mjs" "$out" "$ROOT/target/ratchets/$label.early_calls.tsv" \
-    | sed -n 's/.*"variables":\([0-9]*\).*/\1/p')
-  # And the module's exports used above the `export` that sets them.
-  soon=$(node --max-old-space-size=12000 "$MEASURE/early_exports.mjs" "$out" "$ROOT/target/ratchets/$label.early_exports.tsv" \
-    | sed -n 's/.*"uses":\([0-9]*\).*/\1/p')
-  if [ -n "$early" ] && [ -n "$called" ] && [ -n "$soon" ]; then early=$((early + called + soon)); else early=; fi
   never_max=${never_max:-0}
   order_max=${order_max:-0}
   # Only the reads that throw: the rest are often the app's own `undefined`.
-  never=$(node --max-old-space-size=12000 "$MEASURE/never.mjs" "$out" "$ROOT/target/ratchets/$label.never.tsv" >/dev/null \
-    && awk -F'\t' '$5 == "called" || $5 == "property"' "$ROOT/target/ratchets/$label.never.tsv" | wc -l | tr -d ' ')
+  never= hidden=
+  [ -f "$WORK/$n.c.never" ] && never=$(awk -F'\t' '$5 == "called" || $5 == "property"' "$rows.never.tsv" | wc -l | tr -d ' ')
   # An inner variable read where the outer one of its name is meant, reads above the only write
   # that throw, and variables named as a value.
-  hidden=$(node --max-old-space-size=12000 "$MEASURE/hidden.mjs" "$out" "$ROOT/target/ratchets/$label.hidden.tsv" >/dev/null \
-    && wc -l < "$ROOT/target/ratchets/$label.hidden.tsv" | tr -d ' ')
-  losses="$ROOT/target/ratchets/$label.recompile.tsv"
-  rm -f "$losses"
-  recompiled="$(python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" \
-    --report "$WORK/$n.recompile" --losses "$losses" \
-    --order "$ROOT/target/ratchets/$label.order.tsv" 2>&1 </dev/null | tr -d '\r')"
+  [ -f "$WORK/$n.c.hidden" ] && hidden=$(wc -l < "$rows.hidden.tsv" | tr -d ' ')
+  recompiled="$(tr -d '\r' < "$WORK/$n.recompiled")"
   # Empty with no hermesc for the bundle's version: not checked, as the lost text.
   order=$(printf '%s\n' "$recompiled" | sed -n 's/.*in another order: \([0-9]*\) .*/\1/p')
   [ -n "$keep" ] && [ -f "$WORK/$n.recompile" ] && cp "$WORK/$n.recompile" "$keep/recompile.tsv"
-  if [ -n "$worker" ]; then
-    wait "$worker"
-    worked="$(tr -d '\r' < "$WORK/$n.worked")"
-  fi
+  worked="$(printf '%s\n' "$recompiled" | grep '^counted apart')"
   [ -n "$keep" ] && [ -f "$work" ] && cp "$work" "$keep/work.tsv"
   if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
@@ -190,14 +195,14 @@ $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
     [ -f "$ROOT/scripts/build/work_counts/$label.tsv" ] || status=FAIL
     names="$names
 $(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
-     ${worked%%$'\n'*}" || status=FAIL
-  elif [ -n "$worker" ]; then
-    case "$worked" in
+     $worked" || status=FAIL
+  elif [ -n "${counts[*]-}" ]; then
+    case "$recompiled" in
       *'no hermesc'*) ;;
       *) status=FAIL ;;
     esac
     names="$names
-     work counts: not checked, ${worked##*$'\n'}"
+     work counts: not checked, ${recompiled##*$'\n'}"
   fi
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ] || [ "$early" -gt "$early_max" ] ||
     [ "$never" -gt "$never_max" ] || [ "${order:-0}" -gt "$order_max" ] || [ "$hidden" -gt "$hidden_max" ]; then
@@ -218,8 +223,8 @@ $(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
 }
 
 n=0
-running=0
 matched=
+rows=()
 while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max early_max never_max order_max hidden_max; do
   case "$label" in ''|'#'*) continue ;; esac
   n=$((n+1))
@@ -241,14 +246,33 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
     printf 'skip: %s is not on this machine\n' "$label" > "$WORK/$n.out"
     continue
   fi
-  if [ "$running" -ge "$JOBS" ]; then
-    wait -n
-    running=$((running-1))
-  fi
-  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" "${early_max:-0}" "${never_max:-0}" "${order_max:-0}" "${hidden_max:-0}" "$size" &
-  running=$((running+1))
+  rows+=("$(wc -c < "$path" | tr -d ' ')"$'\t'"$n"$'\t'"$path"$'\t'"$label"$'\t'"$size"$'\t'"$parse_max $consts_max $raw_max $lost_max $enum_max ${early_max:-0} ${never_max:-0} ${order_max:-0} ${hidden_max:-0}")
 done < "$BASELINE"
+# Up to <jobs> of the rows on stdin at once.
+pool() { # <jobs>
+  local jobs="$1" running=0 i path label size ceilings
+  while IFS=$'\t' read -r _ i path label size ceilings; do
+    [ -n "$i" ] || continue
+    if [ "$running" -ge "$jobs" ]; then
+      wait -n
+      running=$((running-1))
+    fi
+    # shellcheck disable=SC2086
+    measure "$i" "$label" "$path" $ceilings "$size" </dev/null &
+    running=$((running+1))
+  done
+  wait
+}
+# The small samples do not wait for a bundle to finish: each takes little memory.
+sorted="$(printf '%s\n' ${rows[@]+"${rows[@]}"} | LC_ALL=C sort -t $'\t' -k1,1nr -k2,2n)"
+# One run at a time over the large bundles, across worktrees; its own go side by side.
+large=
+for row in ${rows[@]+"${rows[@]}"}; do case "$row" in *$'\tlarge\t'*) large=1 ;; esac; done
+[ -n "$large" ] && large_lock_acquire "output_ratchets ($ROOT)"
+printf '%s\n' "$sorted" | grep -v $'\tsample-' | pool "$JOBS" &
+printf '%s\n' "$sorted" | grep $'\tsample-' | pool 3 &
 wait
+[ -n "$large" ] && large_lock_release
 
 failed=0
 if [ -n "$ONLY" ]; then

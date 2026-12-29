@@ -42,7 +42,7 @@ large_lock_acquire() {
       printf 'waiting for %s (held by: %s)\n' "$lock" "$(cat "$lock/owner" 2>/dev/null || echo '?')" >&2
       said=1
     fi
-    sleep 60
+    sleep 1
   done
   printf '%s, since %s, pid %s\n' "${1:-?}" "$(date '+%F %T')" "$$" > "$lock/owner"
   export HD_LARGE_LOCK_HELD=1

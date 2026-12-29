@@ -6,9 +6,9 @@ the one before it produced; none of them decompiles a bundle twice.
 | Tier | Command | Time | What it says |
 |---|---|---|---|
 | unit + env fixtures | `cargo nextest run -p hbc-decomp` | minutes | the shape you fixed, in a 30-line program run on the real VM |
-| gate | `RATCHET_JOBS=1 bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
+| gate | `bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
 | gate + samples | add `--sample` | +seconds | the sample modules of those bundles, against the latest snapshot |
-| large ratchets | add `--bundles` | +~12 min | Expensify, Discord, CoachRX 2.1.230 too, one at a time under the lock |
+| large ratchets | add `--bundles` | ~6.5 min in all | the other bundles too (all but the paused CoachRX 2.1.230), three at once under the lock |
 | compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
 | snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~15 min | the new baseline, after a merge |
 | recompile | `python -I scripts/measure/recompile_check.py <bundle> <out.js> --report <tsv>` | ~1 min | our output, compiled again with the bundle's own hermesc, holds the names, strings, numbers and calls of the app's bytecode; the ratchets run it on every bundle they decompile and fail on lost text |
@@ -234,7 +234,7 @@ added the timers.
 
 ## The large-run lock
 
-Discord takes ~6 minutes and up to 12 GB; two large runs at once starve each other.
+A run over the bundles fills the machine, so two at once starve each other.
 Every script that decompiles a large bundle takes `large.lock` in the snapshot root
 first (`scripts/measure/large_lock.sh`; `HD_LARGE_LOCK` moves it). Its `owner` file
 says who holds it. A hand-run that holds the lock by some other means sets

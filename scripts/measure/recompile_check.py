@@ -29,6 +29,7 @@ usage: python -I scripts/measure/recompile_check.py <bundle.hbc> <decompiled.js>
            [--decomp <hermes-decomp>] [--hermesc <hermesc.exe>] [--work <dir>] [--jobs N]
            [--base <earlier report.tsv>]    list only the rows that report lacks
            [--order <rows.tsv>]             the stretches in another order, and how many were comparable
+           [--counts <rows.tsv>]            also what work_check.py counts, from the same compile
            [--losses <rows.tsv>]            the gone and refused rows, as recompile_losses.sh reads them
 
 hermesc is --hermesc, else $HERMESC_V<version>, else beside $HERMES_VM_V<version>, else
@@ -48,6 +49,7 @@ import tempfile
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 BATCH = 200
 
 # What Babel, Metro, hermesc and our printer spell differently for the same code: IDIOM on
@@ -382,10 +384,12 @@ def compile_batch(args):
 
     The error's line says which module that is; halving is for an error without one.
     """
-    decomp, hermesc, work, index = args
+    decomp, hermesc, work, index, counts = args
     with open(f"{work}/w{index}.json", encoding="utf-8") as f:
         modules = json.load(f)
-    found, refused = {}, []
+    found, refused, does = {}, [], {}
+    if counts:
+        import work_check
 
     def go(tag, part):
         js, hbc, dis = (f"{work}/{tag}.{x}" for x in ("js", "hbc", "dis"))
@@ -395,7 +399,10 @@ def compile_batch(args):
         if r.returncode == 0:
             disassemble(decomp, hbc, dis)
             with open(dis, encoding="utf-8", errors="replace") as f:
-                found.update(facts(f, wrapped_root))
+                lines = f.readlines()
+            found.update(facts(lines, wrapped_root))
+            if counts:
+                does.update(work_check.functions(lines, wrapped_root))
             for x in (js, hbc, dis):
                 os.remove(x)
             return
@@ -412,7 +419,8 @@ def compile_batch(args):
             go(tag + "b", part[half:])
 
     go(f"b{index}", modules)
-    return found, refused
+    apart = work_check.compiled(args, "c", ["-fno-inline"]) if counts else {}
+    return found, refused, does, apart
 
 
 def known(kind, x, side):
@@ -430,6 +438,22 @@ def find_hermesc(version):
     sys.exit(f"recompile_check: no hermesc for bytecode v{version}; pass --hermesc")
 
 
+def open_app(decomp, bundle, dis):
+    """The app's disassembly, written to `dis`, and which module each factory makes."""
+    r = run([decomp, "modules", "--json", bundle])
+    if r.returncode:
+        sys.exit(f"recompile_check: modules failed: {r.stderr[-400:]}")
+    modules = json.loads(r.stdout[r.stdout.index("{"):])["modules"]
+    factory = {m["function_id"]: m["module_id"] for m in modules}
+    disassemble(decomp, bundle, dis)
+    return factory
+
+
+def app_facts(dis, factory):
+    with open(dis, encoding="utf-8", errors="replace") as f:
+        return facts(f, lambda i, _: factory.get(i))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("bundle")
@@ -441,6 +465,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--base")
     ap.add_argument("--order", help="write the stretches of code in another order here")
+    ap.add_argument("--counts", help="write the rows of work_counts.sh here (work_check.py)")
     ap.add_argument("--losses", help="write the gone and refused rows here, for recompile_losses.sh")
     a = ap.parse_args()
 
@@ -453,34 +478,34 @@ def main():
         a.work = hold.name
     os.makedirs(a.work, exist_ok=True)
 
-    r = run([a.decomp, "modules", "--json", a.bundle])
-    if r.returncode:
-        sys.exit(f"recompile_check: modules failed: {r.stderr[-400:]}")
-    modules = json.loads(r.stdout[r.stdout.index("{"):])["modules"]
-    factory = {m["function_id"]: m["module_id"] for m in modules}
-
     lower = ["--lower"] if version < 98 else []
     wrap = [os.path.join(HERE, "recompile_wrap.mjs"), a.js, a.work, str(BATCH), *lower]
-    r = run(["node", "--max-old-space-size=8192", *wrap])
-    if r.returncode:
-        sys.exit(f"recompile_check: wrap failed: {r.stderr[-800:]}")
-    with open(f"{a.work}/wrap.json", encoding="utf-8") as f:
-        wrapped = json.load(f)
-
-    def original():
-        dis = f"{a.work}/app.dis"
-        disassemble(a.decomp, a.bundle, dis)
-        with open(dis, encoding="utf-8", errors="replace") as f:
-            return facts(f, lambda i, _: factory.get(i))
-
-    ours, refused = {}, [(m, f"wrap: {e}") for m, e in wrapped["failed"]]
-    work = [(a.decomp, hermesc, a.work, i) for i in range(wrapped["batches"])]
+    ours, does, apart = {}, {}, {}
+    app_dis = f"{a.work}/app.dis"
+    counted = None
     with cf.ProcessPoolExecutor(a.jobs) as pool:
-        batches = pool.map(compile_batch, work)
-        app = original()
-        for found, bad in batches:
+        opened = pool.submit(open_app, a.decomp, a.bundle, app_dis)
+        r = run(["node", "--max-old-space-size=8192", *wrap])
+        if r.returncode:
+            sys.exit(f"recompile_check: wrap failed: {r.stderr[-800:]}")
+        with open(f"{a.work}/wrap.json", encoding="utf-8") as f:
+            wrapped = json.load(f)
+        refused = [(m, f"wrap: {e}") for m, e in wrapped["failed"]]
+        factory = opened.result()
+        original = pool.submit(app_facts, app_dis, factory)
+        if a.counts:
+            import work_check
+            app_does = pool.submit(work_check.app_functions, app_dis, factory)
+        work = [(a.decomp, hermesc, a.work, i, bool(a.counts)) for i in range(wrapped["batches"])]
+        for found, bad, did, other in pool.map(compile_batch, work):
             ours.update(found)
             refused += bad
+            does.update(did)
+            apart.update(other)
+        app = original.result()
+        if a.counts:
+            parts = work_check.compared(app_does.result(), does, apart)
+            counted = work_check.write_counts(a.counts, *work_check.gather(pool.map(work_check.compare, parts)))
 
     with open(a.js, encoding="utf-8", errors="replace") as f:
         parts = re.split(r"(?m)^(?=// === Module -?\d+)", f.read())[1:]
@@ -555,6 +580,8 @@ def main():
     kinds = Counter(r[0] for r in moved)
     print(f"  in another order: {kinds['effect']} stretches of code by calls and stores, "
           f"{kinds['read']} by reads only; {comparable} of {stretches} could be compared")
+    if counted:
+        print(counted)
     if a.base:
         with open(a.base, encoding="utf-8") as f:
             old = set(f.read().splitlines())
