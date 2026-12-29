@@ -390,12 +390,7 @@ impl PipelineContext {
         taken.extend(captures.iter().cloned());
         let mut renames: HashMap<u32, String> = HashMap::new();
         for i in clashing {
-            let mut fresh = format!("arg{i}");
-            let mut k = 2;
-            while taken.contains(&fresh) {
-                fresh = format!("arg{i}_{k}");
-                k += 1;
-            }
+            let fresh = numbered_name(&params[i], &taken);
             taken.insert(fresh.clone());
             log::debug!(target: "slots", "F{func_id}: parameter {i} `{}` is a capture's name; now `{fresh}`", params[i]);
             params[i] = fresh.clone();
@@ -2646,6 +2641,27 @@ mod retain_read_slots_tests {
         retain_read_slots(1, &[], &mut ns, &all_ir, &children, |_, _| false);
         assert!(ns.is_empty());
     }
+}
+
+// `name` with the first number that makes it free: `value2`, or `base64_2` for a
+// name that ends in a digit.
+fn numbered_name(name: &str, taken: &HashSet<String>) -> String {
+    let sep = if name.ends_with(|c: char| c.is_ascii_digit()) {
+        "_"
+    } else {
+        ""
+    };
+    (2..)
+        .map(|k| format!("{name}{sep}{k}"))
+        .find(|n| !taken.contains(n))
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_clashing_name_takes_the_first_free_number() {
+    let taken = HashSet::from(["value", "value2", "item3"].map(String::from));
+    assert_eq!(numbered_name("value", &taken), "value3");
+    assert_eq!(numbered_name("item3", &taken), "item3_2");
 }
 
 // The parameters whose name a slot of this function holds that is another
