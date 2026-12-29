@@ -50,6 +50,11 @@ another variable (it runs, and is wrong) is the same row. "printed as" shows whi
 that makes a scope at several sites (a loop body, an inlined helper) has one row per slot for
 all of them, so one site fixed and another broken by as many references cancel out.
 
+### Pausing an app
+
+A row whose size is `paused` keeps its limits and lists but is skipped, also with `--bundles`.
+`output_ratchets.sh --only <label>` still runs it: do that before setting it back to `large`.
+
 ### Samples of large-app regressions
 
 When a fault shows only on a large app, cut its shape down to a small bundle:
