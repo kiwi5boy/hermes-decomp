@@ -154,6 +154,8 @@ pub(crate) fn name_from_constant_text(c: &str) -> Option<String> {
     if matches!(
         s,
         "undefined"
+            | "NaN"
+            | "Infinity"
             | "null"
             | "true"
             | "false"
