@@ -116,6 +116,14 @@ fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Expression> {
             if let Statement::Assign { value, .. } = s {
                 let kept = match value {
                     Expression::Value(Value::Constant(c)) => !matches!(c, Constant::Integer(_)),
+                    // `-4n`: a BigInt literal has no sign.
+                    Expression::Unary {
+                        op: UnaryOp::Neg,
+                        operand,
+                    } => matches!(
+                        **operand,
+                        Expression::Value(Value::Constant(Constant::BigInt(_)))
+                    ),
                     e => is_engine_builtin(e),
                 };
                 if kept {
@@ -933,9 +941,6 @@ impl<'a> Reader<'a> {
         dispatch: BlockId,
     ) -> Result<CatchChain, &'static str> {
         const NOT: &str = "a try in the source: not one catch chain";
-        if let Some(table) = self.catch_table(catch, status, label, dispatch) {
-            return Ok(table);
-        }
         let Some((Src::Slot(slot), 0, on, mut n)) = self.test(catch) else {
             return Err(NOT);
         };
@@ -955,44 +960,6 @@ impl<'a> Reader<'a> {
         }
         let default = self.catch_arm(n, label, dispatch).ok_or(NOT)?;
         Ok((slot, arms, default))
-    }
-
-    // The same tests as a jump table, which hermesc makes of ten states or more.
-    fn catch_table(
-        &self,
-        catch: BlockId,
-        status: Slot,
-        label: Slot,
-        dispatch: BlockId,
-    ) -> Option<CatchChain> {
-        let Terminator::Switch {
-            value,
-            cases,
-            default,
-        } = &self.cfg.get(catch)?.terminator
-        else {
-            return None;
-        };
-        let Some(Src::Slot(slot)) = self.src(value) else {
-            return None;
-        };
-        if slot == status || slot == label {
-            return None;
-        }
-        let mut arms = Vec::new();
-        let mut rethrows = false;
-        for (k, to) in cases {
-            let Some(Src::Int(k)) = self.src(k) else {
-                return None;
-            };
-            if k == 0 {
-                rethrows = self.own_catch(*to, status);
-                continue;
-            }
-            arms.push((k, self.catch_arm(self.skip(*to, status), label, dispatch)?));
-        }
-        let default = self.catch_arm(self.skip(*default, status), label, dispatch)?;
-        rethrows.then_some((slot, arms, default))
     }
 
     fn slot_of(&self, s: &Statement) -> Option<(Slot, Option<Src>)> {
@@ -1140,6 +1107,88 @@ fn live_front(cfg: &CFG, to: BlockId, front: Vec<Statement>) -> Vec<Statement> {
         out.push(s);
     }
     out.reverse();
+    out
+}
+
+// A copy of the machine whose catch tests the try state one by one: from ten states
+// on, hermesc makes a jump table of the tests. None if it has no such table.
+pub fn chain_catch_table(cfg: &CFG) -> Option<CFG> {
+    let r = Reader::new(cfg, false);
+    let mut out: Option<CFG> = None;
+    let catches: BTreeSet<BlockId> = (cfg.exception_handlers.iter())
+        .map(|h| h.catch_block)
+        .collect();
+    for catch in catches {
+        let Some(Terminator::Switch {
+            value,
+            cases,
+            default,
+        }) = cfg.get(catch).map(|b| &b.terminator)
+        else {
+            continue;
+        };
+        if !matches!(r.src(value), Some(Src::Slot(_))) {
+            continue;
+        }
+        // State 0 rethrows; every other stores its label and rejoins the dispatch.
+        let mut rethrow = None;
+        let mut joins = BTreeSet::new();
+        let mut arm = |to: BlockId| {
+            let b = cfg.get(to)?;
+            let Terminator::Jump(dispatch) = b.terminator else {
+                return None;
+            };
+            let stored = b.statements.iter().rev().find_map(|s| match r.slot_of(s) {
+                Some((slot, Some(Src::Int(_)))) => Some(slot),
+                _ => None,
+            })?;
+            joins.insert((dispatch, stored.level, stored.slot));
+            Some(())
+        };
+        let mut tests = Vec::new();
+        let mut read = arm(*default).is_some();
+        for (k, to) in cases {
+            if matches!(r.src(k), Some(Src::Int(0))) {
+                rethrow = Some((k.clone(), *to));
+            } else {
+                read &= matches!(r.src(k), Some(Src::Int(_))) && arm(*to).is_some();
+                tests.push((k.clone(), *to));
+            }
+        }
+        let Some(rethrow) = rethrow.filter(|&(_, to)| {
+            read && matches!(
+                cfg.get(to).map(|b| &b.terminator),
+                Some(Terminator::Throw(_))
+            )
+        }) else {
+            continue;
+        };
+        if joins.len() != 1 {
+            continue;
+        }
+        tests.insert(0, rethrow);
+        let out = out.get_or_insert_with(|| cfg.clone());
+        let mut at = catch;
+        for (i, (k, to)) in tests.iter().enumerate() {
+            let next = if i + 1 < tests.len() {
+                out.create_block()
+            } else {
+                *default
+            };
+            if let Some(b) = out.get_mut(at) {
+                b.set_terminator(Terminator::Branch {
+                    condition: Expression::Binary {
+                        op: BinaryOp::StrictEq,
+                        left: Box::new(value.clone()),
+                        right: Box::new(k.clone()),
+                    },
+                    true_target: *to,
+                    false_target: next,
+                });
+            }
+            at = next;
+        }
+    }
     out
 }
 
@@ -3814,7 +3863,8 @@ pub type BodyPrint<'a> = &'a dyn Fn(u32) -> Option<u64>;
 // its own, a function of its own for every function in it, created on the
 // environment that copy runs in. Those stand for their bytecode, so two copies
 // agree only where each closure of one has the same body as the other's, and
-// their environments are left out.
+// their environments are left out. So is a slot's `ScopeTag`, which one copy may have
+// and another not.
 fn canon(stmts: &[Statement], body: BodyPrint) -> String {
     struct Number<'b>(HashMap<u32, u32>, BodyPrint<'b>);
     impl Number<'_> {
@@ -3850,6 +3900,9 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
         fn visit_expression(&mut self, e: &mut Expression) {
             match e {
                 Expression::Value(Value::Binding(Binding::Register(r))) => self.of(r),
+                Expression::Value(Value::Binding(Binding::ClosureVar { scope, .. })) => {
+                    *scope = Default::default()
+                }
                 Expression::Function { id, env, name, .. } => {
                     // The body's print stands for the function, across lists;
                     // an unknown body only for itself.
@@ -3866,8 +3919,12 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
             self.walk_expression(e);
         }
         fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Register(r)) = t {
-                self.of(r);
+            match t {
+                AssignTarget::Binding(Binding::Register(r)) => self.of(r),
+                AssignTarget::Binding(Binding::ClosureVar { scope, .. }) => {
+                    *scope = Default::default()
+                }
+                _ => {}
             }
             self.walk_assign_target(t);
         }

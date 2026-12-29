@@ -1,0 +1,4 @@
+return: number false, abort, close, 7, undefined true
+throw: number false, abort, close, threw no
+error: number false, abort, close, threw bad
+wait: object false, string false, object false, abort, close, 8

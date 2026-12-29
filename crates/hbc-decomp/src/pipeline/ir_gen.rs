@@ -111,9 +111,11 @@ pub fn generate_ir(
     let census = log::log_enabled!(target: "genlift", log::Level::Debug);
     if options.recover_structures {
         crate::ir::identity_guard::stage("G2 rewrite");
+        let chained = machine_cfg::chain_catch_table(&cfg);
+        let cfg = chained.as_ref().unwrap_or(&cfg);
         // L4: a machine's `yield*` loops, each one `yield*` statement first.
-        let delegating = crate::ir::yield_star::lift_machine(&cfg, function_id);
-        let cfg = delegating.as_ref().map_or(&cfg, |d| &d.cfg);
+        let delegating = crate::ir::yield_star::lift_machine(cfg, function_id);
+        let cfg = delegating.as_ref().map_or(cfg, |d| &d.cfg);
         let ended = machine_cfg::cut_dead_ends(cfg);
         let cfg = ended.as_ref().unwrap_or(cfg);
         let reading = machine_cfg::read(cfg, false);

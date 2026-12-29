@@ -12,3 +12,8 @@
 11 b sent2, d, l bad11, end 84
 12 a sent1, d, m bad12, end 85
 13 d, end 86
+0 b sent2, inner, got in, end 48
+1 a bad1, inner, e sentin, end 50
+5 inner, got in, g sent7, end 43
+10 inner, got in, j bad10, end 50
+20 inner, e bad20, end 50
