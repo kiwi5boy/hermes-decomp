@@ -114,22 +114,22 @@ fn fold_slot_index_fills_unnamed(statements: &mut Vec<Statement>) {
                     j += 1;
                     continue;
                 }
-                if passed.holds(&val) {
+                // A literal that moves down leaves the value where it is.
+                let past = passed.holds(&val);
+                if env_write_seen
+                    && has_closure(&val)
+                    && !skipped_fill
+                    && (!past || all_plain(&statements[i]))
+                    && sinkable(
+                        &statements[i],
+                        &val,
+                        &statements[i + 1..j],
+                        &consumed[i + 1..j],
+                    )
+                {
+                    sink_to = Some(j);
+                } else if past || (env_write_seen && calls_with_closure(&val)) {
                     break;
-                }
-                if env_write_seen && has_closure(&val) {
-                    if !skipped_fill
-                        && sinkable(
-                            &statements[i],
-                            &val,
-                            &statements[i + 1..j],
-                            &consumed[i + 1..j],
-                        )
-                    {
-                        sink_to = Some(j);
-                    } else if calls_with_closure(&val) {
-                        break;
-                    }
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if is_placeholder(&properties[slot].value) {
@@ -196,6 +196,11 @@ impl Passed {
     fn holds(&self, value: &Expression) -> bool {
         self.reads && !super::sink::is_plain(value) && (self.calls || value.has_side_effects())
     }
+}
+
+// Whether the literal's values so far only read bindings and constants.
+fn all_plain(lit: &Statement) -> bool {
+    object_properties(lit).is_some_and(|ps| ps.iter().all(|p| super::sink::is_plain(&p.value)))
 }
 
 // Drop the fills folded away, and put each sunk literal in the place of its last
@@ -266,19 +271,21 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>) {
                     j += 1;
                     continue;
                 }
-                if passed.holds(&val) {
-                    break;
-                }
+                let past = passed.holds(&val);
                 if env_write_seen && calls_with_closure(&val) {
-                    if !sinkable(
-                        &statements[i],
-                        &val,
-                        &statements[i + 1..j],
-                        &consumed[i + 1..j],
-                    ) {
+                    if (past && !all_plain(&statements[i]))
+                        || !sinkable(
+                            &statements[i],
+                            &val,
+                            &statements[i + 1..j],
+                            &consumed[i + 1..j],
+                        )
+                    {
                         break;
                     }
                     sink_to = Some(j);
+                } else if past {
+                    break;
                 }
                 if let Some(properties) = object_properties_mut(&mut statements[i]) {
                     if let Some(slot) = properties.iter().position(|p| p.key.is_named(&prop)) {
