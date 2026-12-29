@@ -425,7 +425,7 @@ fn inline_named_with_candidates(
                 substitute_vars_in_expr(&mut value, &pending);
                 remove_used_from_pending(&consumed, &mut pending);
                 substitute_vars_in_expr(&mut value, &multi_use_defs);
-                if is_simple_pure_expr(&value) && !is_property_with_fallback(&value) {
+                if is_simple_pure_expr(&value) {
                     def_pos.insert(name.name.clone(), result.len());
                     def_var.insert(name.name.clone(), name.clone());
                     multi_use_defs.insert(name.name.clone(), value);
@@ -1094,20 +1094,28 @@ fn names_read_in_loops(stmts: &[Statement]) -> std::collections::HashSet<String>
 }
 
 fn is_simple_pure_expr(expr: &Expression) -> bool {
-    is_simple_pure_expr_depth(expr, 0)
+    is_simple_pure_expr_depth(expr, 0) || is_test_of_locals(expr)
 }
 
-// `o.message || ""` read in several places stays in its variable: written out at
-// each, it asks the object again every time, and reads as a new question.
-fn is_property_with_fallback(expr: &Expression) -> bool {
-    use crate::ir::BinaryOp;
-    matches!(
-        expr,
+// `method === "GET"`, `!found`, `typeof f`: it asks no object for anything, and says more
+// in each place it is read than the name of a variable would.
+fn is_test_of_locals(expr: &Expression) -> bool {
+    use crate::ir::{BinaryOp, UnaryOp};
+    match expr {
+        Expression::Value(
+            Value::Binding(Binding::Variable(_)) | Value::Parameter(_) | Value::Constant(_),
+        ) => true,
+        Expression::Unary {
+            op: UnaryOp::Not | UnaryOp::TypeOf,
+            operand,
+        } => is_test_of_locals(operand),
         Expression::Binary {
-            op: BinaryOp::LogicalOr | BinaryOp::LogicalAnd | BinaryOp::NullishCoalesce,
-            ..
-        }
-    ) && reads_property(expr)
+            op: BinaryOp::StrictEq | BinaryOp::StrictNeq | BinaryOp::Eq | BinaryOp::Neq,
+            left,
+            right,
+        } => is_test_of_locals(left) && is_test_of_locals(right),
+        _ => false,
+    }
 }
 
 fn is_simple_pure_expr_depth(expr: &Expression, depth: u8) -> bool {
@@ -1132,12 +1140,14 @@ fn is_simple_pure_expr_depth(expr: &Expression, depth: u8) -> bool {
                     _ => true,
                 }
         }
+        // `-1`, `!0`. Any other operator is work, which the app did once and every read of
+        // the variable would do again: `h = o["a" + k]`, `sum = lo + x >>> 0`. `+n` is what
+        // `n++` reads.
         Expression::Unary { op, operand } => {
-            *op != crate::ir::UnaryOp::Delete && is_simple_pure_expr_depth(operand, depth + 1)
-        }
-        Expression::Binary { left, right, .. } => {
-            is_simple_pure_expr_depth(left, depth + 1)
-                && is_simple_pure_expr_depth(right, depth + 1)
+            *op != crate::ir::UnaryOp::Delete
+                && (matches!(operand.as_ref(), Expression::Value(Value::Constant(_)))
+                    || matches!(op, crate::ir::UnaryOp::Plus | crate::ir::UnaryOp::Numeric)
+                        && is_simple_pure_expr_depth(operand, depth + 1))
         }
         _ => false,
     }

@@ -1,6 +1,7 @@
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value, Visitor,
 };
+use crate::transforms::chain_access::{count_register_defs, count_register_uses};
 use crate::transforms::inline::eval_order::{copy_holds, Changing};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,23 +27,39 @@ pub fn propagate_concatenation(
     mut stmts: Vec<Statement>,
     changing: Changing<'_>,
 ) -> Vec<Statement> {
-    let mut visitor = ConcatPropagator::new(changing);
+    let (mut reads, mut sets) = (BTreeMap::new(), BTreeMap::new());
+    for s in &stmts {
+        count_register_uses(s, &mut reads);
+        count_register_defs(s, &mut sets);
+    }
+    // A block printed in two branches sets and reads the register once in each.
+    reads.retain(|r, n| *n > sets.get(r).copied().unwrap_or(1));
+    let mut visitor = ConcatPropagator::new(changing, reads);
     visitor.visit_statement_list(&mut stmts);
     stmts
 }
 
 struct ConcatPropagator<'c> {
     changing: Changing<'c>,
+    // The registers read more often than they are set: a join in one stays where it is.
+    reads: BTreeMap<u32, usize>,
     // Maps a register to its current known TemplateLiteral state
     tracked_strings: BTreeMap<u32, Expression>,
 }
 
 impl<'c> ConcatPropagator<'c> {
-    fn new(changing: Changing<'c>) -> Self {
+    fn new(changing: Changing<'c>, reads: BTreeMap<u32, usize>) -> Self {
         Self {
             changing,
+            reads,
             tracked_strings: BTreeMap::new(),
         }
+    }
+
+    // Whether copying `text` to the reads of `r` would join it more than once.
+    fn joined_twice(&self, r: u32, text: &Expression) -> bool {
+        matches!(text, Expression::TemplateLiteral { expressions, .. } if !expressions.is_empty())
+            && self.reads.contains_key(&r)
     }
 
     fn build_template_literal(s: &str) -> Expression {
@@ -209,7 +226,7 @@ impl MutVisitor for ConcatPropagator<'_> {
                             if let Some(new_tmpl) = Self::append_to_template(&base, right) {
                                 // Copied into every read of `r`: a call or a
                                 // `yield` inside would run once per read.
-                                if new_tmpl.has_side_effects() {
+                                if new_tmpl.has_side_effects() || self.joined_twice(*r, &new_tmpl) {
                                     self.tracked_strings.remove(r);
                                 } else {
                                     self.tracked_strings.insert(*r, new_tmpl.clone());
@@ -222,7 +239,9 @@ impl MutVisitor for ConcatPropagator<'_> {
                             self.tracked_strings.remove(r);
                         }
                     }
-                    Expression::TemplateLiteral { .. } if !value.has_side_effects() => {
+                    Expression::TemplateLiteral { .. }
+                        if !value.has_side_effects() && !self.joined_twice(*r, value) =>
+                    {
                         // Re-assignment of a tracked template literal
                         self.tracked_strings.insert(*r, value.clone());
                     }

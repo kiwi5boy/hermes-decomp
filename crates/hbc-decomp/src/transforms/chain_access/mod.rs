@@ -6,7 +6,8 @@ use crate::transforms::inline::eval_order::{is_store, mark_written_out, Key, Pla
 use inlining::inline_chains_in_stmt;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
-use usage::{count_register_defs, count_register_uses, is_chain_candidate, read_after_their_body};
+pub(crate) use usage::{count_register_defs, count_register_uses};
+use usage::{is_chain_candidate, read_after_their_body};
 
 pub fn optimize_chain_access(stmts: Vec<Statement>) -> Vec<Statement> {
     let read_later = read_after_their_body(&stmts);
