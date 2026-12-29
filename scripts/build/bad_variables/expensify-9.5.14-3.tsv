@@ -1,5 +1,2 @@
-3421	slot F75181:1	1	authToken2 (local<-slot)
 708	slot F98025:2	2	closure_1_2 (local<-slot)
-8694	slot F86276:0	2	last2 (local<-slot), last3 (local<-slot)
-8694	slot F86276:5	8	last3 (local<-slot)
 orphan	name global	15	global (self<-global)
