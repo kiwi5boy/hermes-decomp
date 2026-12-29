@@ -80,7 +80,27 @@ impl Codegen {
             let mut writes: HashMap<String, u32> = HashMap::new();
             {
                 let mut w = W(&mut writes);
+                // Loading the same module again into the name is no other value: one
+                // import. With a local for it, a function called above the local's
+                // declaration read it too early (BlueWallet 2132's `utils`).
+                let mut loaded: HashMap<&str, i64> = HashMap::new();
                 for stmt in statements {
+                    let load = match stmt {
+                        Statement::Let { name, value, .. }
+                        | Statement::Assign {
+                            target: AssignTarget::Binding(crate::ir::Binding::Variable(name)),
+                            value,
+                        } => self
+                            .resolve_require_module_id(value)
+                            .map(|(_, id)| (name.name.as_str(), id)),
+                        _ => None,
+                    };
+                    if let Some((name, id)) = load {
+                        if loaded.get(name) == Some(&id) {
+                            continue;
+                        }
+                        loaded.entry(name).or_insert(id);
+                    }
                     w.visit_statement(stmt);
                 }
             }
@@ -379,6 +399,7 @@ impl Codegen {
                     exports.push(exp);
                 }
                 EsmClassification::ImportAndBody(imp, line) => {
+                    let (imp, line) = alias_of_its_own(&imports, imp, line);
                     if !is_reexport_import || !imports.contains(&imp) {
                         imports.push(imp);
                     }
@@ -2120,6 +2141,35 @@ mod undeclared_tests {
     }
 }
 
+// A name two modules are loaded into has an import of each, and what each load sets
+// is its own module: `X_mod`, then `X_mod2`, never one name for both.
+fn alias_of_its_own(imports: &[String], imp: String, line: String) -> (String, String) {
+    let Some((alias, from)) = imp
+        .strip_prefix("import ")
+        .and_then(|rest| rest.split_once(" from "))
+        .filter(|(alias, _)| alias.ends_with("_mod"))
+    else {
+        return (imp, line);
+    };
+    let of_another = |name: &str| {
+        let head = format!("import {name} from ");
+        imports
+            .iter()
+            .any(|i| i.strip_prefix(&head).is_some_and(|rest| rest != from))
+    };
+    let mut own = alias.to_string();
+    let mut n = 2;
+    while of_another(&own) {
+        own = format!("{alias}{n}");
+        n += 1;
+    }
+    if own == alias {
+        return (imp, line);
+    }
+    let set = line.replace(&format!("= {alias};"), &format!("= {own};"));
+    (format!("import {own} from {from}"), set)
+}
+
 // The local alias for a re-bound module load, declared once per module.
 //
 // A module can load the same dependency from several places, and every load
@@ -2127,7 +2177,8 @@ mod undeclared_tests {
 // a parser rejects outright, so the first occurrence declares and the rest
 // assign to what it declared.
 fn alias_line_once(line: String, declared: &mut std::collections::HashSet<String>) -> String {
-    if declared.insert(line.clone()) {
+    let name = line.split(" = ").next().unwrap_or(&line);
+    if declared.insert(name.to_string()) {
         return line;
     }
     match line.strip_prefix("let ") {

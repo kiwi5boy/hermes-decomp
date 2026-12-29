@@ -435,9 +435,16 @@ mod nested_write_import_tests {
     }
 
     fn generate(nested: &[(&str, usize)]) -> String {
-        let stmts = vec![Statement::let_stmt("React", require_module(0))];
+        generate_from(
+            vec![Statement::let_stmt("React", require_module(0))],
+            nested,
+        )
+    }
+
+    fn generate_from(stmts: Vec<Statement>, nested: &[(&str, usize)]) -> String {
         let mut import_map = BTreeMap::new();
         import_map.insert(0u32, "react".to_string());
+        import_map.insert(1u32, "preact".to_string());
         let mut writes = BTreeMap::new();
         for (name, count) in nested {
             writes.insert((*name).to_string(), *count);
@@ -460,6 +467,46 @@ mod nested_write_import_tests {
             !out.contains("React_mod"),
             "nothing forced an alias, got: {out}"
         );
+    }
+
+    fn load_again(id: i32) -> Statement {
+        Statement::Assign {
+            target: crate::ir::AssignTarget::Binding(Binding::Variable("React".into())),
+            value: require_module(id),
+        }
+    }
+
+    // The app loads a dependency again wherever it uses it. A local for the import
+    // is declared at the first load, below what a function called above it reads.
+    #[test]
+    fn a_module_loaded_again_into_its_name_stays_a_plain_import() {
+        let first = Statement::let_stmt("React", require_module(0));
+        let out = generate_from(vec![first, load_again(0), load_again(0)], &[]);
+        assert_eq!(
+            out.matches("import React from \"react\"").count(),
+            1,
+            "{out}"
+        );
+        assert!(!out.contains("React_mod"), "{out}");
+    }
+
+    #[test]
+    fn another_module_loaded_into_the_name_still_gets_its_own_binding() {
+        let first = Statement::let_stmt("React", require_module(0));
+        let out = generate_from(vec![first, load_again(1)], &[]);
+        assert!(out.contains("import React_mod2 from \"preact\""), "{out}");
+        assert!(
+            out.contains("let React = React_mod;\nReact = React_mod2;"),
+            "{out}"
+        );
+    }
+
+    // What the name holds before its first load is another value.
+    #[test]
+    fn a_name_declared_before_its_loads_still_gets_its_own_binding() {
+        let bare = Statement::let_stmt("React", Expression::constant(Constant::Undefined));
+        let out = generate_from(vec![bare, load_again(0), load_again(0)], &[]);
+        assert!(out.contains("React_mod"), "{out}");
     }
 
     #[test]
