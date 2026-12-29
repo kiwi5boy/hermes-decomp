@@ -35,9 +35,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("inlined_self_node", 98, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("inlined_self_node", 99, "env: the self-created `get` reads `make`'s parameter through an environment the graph cannot place (`closure_unknown_0`)"),
     ("gen_finally_jumps", 96, "other: a `finally` that breaks or continues, in a generator: `.return()` there leaves with its value, not by the jump. No app has one"),
-    // `rx_merge` with the outer function inlined as well. The real apps have no row of this kind.
-    ("rx_merge_in", 98, "env: `mergeInternals` is itself inlined at five sites; the `doInnerSub` in each is not rebuilt (\"the closures read a scope the helper is not in\"), and reads slots nothing declares"),
-    ("rx_merge_in", 99, "env: `mergeInternals` is itself inlined at five sites; the `doInnerSub` in each is not rebuilt (\"the closures read a scope the helper is not in\"), and reads slots nothing declares"),
 ];
 
 fn fixture_dir() -> PathBuf {
