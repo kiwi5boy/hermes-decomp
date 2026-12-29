@@ -76,63 +76,44 @@ fn transform_string_concat(expr: Expression) -> Expression {
     }
 }
 
-// Try to extract template literal parts from a string concatenation.
-// Returns None if there are no string literals in the concatenation.
+// The parts of a string concatenation, left to right; None when nothing says `expr`
+// is one. `n + 1` and the group in `s + (n + 1)` add, and stay one part.
+fn concat_parts(expr: &Expression) -> Option<Vec<&Expression>> {
+    match expr {
+        Expression::Value(Value::Constant(Constant::String(_)))
+        | Expression::TemplateLiteral { .. } => Some(vec![expr]),
+        Expression::Binary {
+            op: BinaryOp::Add,
+            left,
+            right,
+        } => {
+            let (l, r) = (concat_parts(left), concat_parts(right));
+            if l.is_none() && r.is_none() {
+                return None;
+            }
+            let mut parts = l.unwrap_or_else(|| vec![left]);
+            parts.extend(r.unwrap_or_else(|| vec![right]));
+            Some(parts)
+        }
+        _ => None,
+    }
+}
+
+// The quasis and expressions of the template literal a concatenation is.
 fn try_extract_template_literal(expr: &Expression) -> Option<(Vec<String>, Vec<Expression>)> {
     let mut quasis = Vec::new();
     let mut expressions = Vec::new();
-    let mut current_string = String::new();
-    let mut has_string = false;
-
-    fn collect_parts(
-        expr: &Expression,
-        quasis: &mut Vec<String>,
-        expressions: &mut Vec<Expression>,
-        current: &mut String,
-        has_string: &mut bool,
-    ) -> bool {
-        match expr {
-            Expression::Binary {
-                op: BinaryOp::Add,
-                left,
-                right,
-            } => {
-                if !collect_parts(left, quasis, expressions, current, has_string) {
-                    return false;
-                }
-                collect_parts(right, quasis, expressions, current, has_string)
-            }
-            Expression::Value(Value::Constant(Constant::String(s))) => {
-                current.push_str(s);
-                *has_string = true;
-                true
-            }
-            _ => {
-                // Non-string expression - push current string and the expression
-                quasis.push(std::mem::take(current));
-                expressions.push(expr.clone());
-                true
-            }
+    let mut current = String::new();
+    for part in concat_parts(expr)? {
+        if let Expression::Value(Value::Constant(Constant::String(s))) = part {
+            current.push_str(s);
+        } else {
+            quasis.push(std::mem::take(&mut current));
+            expressions.push(part.clone());
         }
     }
-
-    if collect_parts(
-        expr,
-        &mut quasis,
-        &mut expressions,
-        &mut current_string,
-        &mut has_string,
-    ) {
-        // Push the final string part
-        quasis.push(current_string);
-
-        // Only return if we found at least one string literal
-        if has_string {
-            return Some((quasis, expressions));
-        }
-    }
-
-    None
+    quasis.push(current);
+    Some((quasis, expressions))
 }
 
 // Detect nullish coalescing: `x == null ? default : x` → `x ?? default`
