@@ -25,21 +25,21 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/loop-item-nan` (`421ca72`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/hidden-check` (`61bf5fa`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
 
-| Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order |
-|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 |
-| CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 |
-| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 |
-| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 |
+| Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
+|---|---|---|---|---|---|---|---|
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 3 |
+| CoachRX 2.1.233 | 0 | 3 | 0 | 2 (20) | 5 | 31 | 3 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 27 | 0 |
+| Expensify 9.5.14-3 | 0 | 3 | 0 | 6 (29) | 4 | 132 | 8 |
+| Discord 350.8 | 0 | 1 | 0 | 9 (41) | 2 | 224 | 5 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
-five. The first three number columns are limits. The bad-variable rows are the lists,
+five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
 21 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
@@ -150,6 +150,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **Variables read before they are set** (`wip/hidden-check`): `scripts/measure/hidden.mjs` counts them, and the gate
+  has a limit on it. It found 41 modules that threw as they loaded (`let Icon; Icon.x; … Icon = Icon_mod;`,
+  Equinox 22, Discord 16, Expensify 3), and caches hidden behind a `let` of the function that reads them
+  (Discord 15424's bundled modules ran again on each call, Expensify 2362, htmlparser's text buffer, Discord 2015's
+  callback). Two copies of a helper could take one name for their slots. Fixtures `helper_own_cache`, `lazy_modules`.
 - **A loop's item and a slot holding `NaN`** (`wip/loop-item-nan`): `for (x of xs)` whose body stores `x` again
   printed a second `let x` in the body on v98 and v99, so the body read `undefined` (Expensify 7 loops, Discord 3).
   A captured variable set to `NaN` or `Infinity` took that as its name (`closestIndexTo`). Both were
