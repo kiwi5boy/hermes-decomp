@@ -969,6 +969,77 @@ fn dump_env_facts<'a>(
 // built.
 type ScopeRef = (u32, Option<u32>);
 
+// What `plan_env_levels` knows of the chains while it places the functions their creators
+// make on a scope above their own.
+struct Circle<'a> {
+    // Each function not placed yet: who makes it, how many levels up.
+    sites: &'a BTreeMap<u32, std::collections::BTreeSet<(u32, Option<u32>)>>,
+    shared: &'a BTreeMap<u32, BTreeMap<u32, std::collections::BTreeSet<ScopeRef>>>,
+    parents: &'a BTreeMap<u32, ScopeRef>,
+    blocks: &'a BTreeMap<(u32, u32), ScopeRef>,
+    follows: &'a std::collections::HashMap<u32, (u32, u32)>,
+    built_on: &'a std::collections::HashMap<ScopeRef, u32>,
+}
+
+impl Circle<'_> {
+    // The shared function whose creation scope `child` is made on at every site, when all
+    // the ways there are come to that one. A way that comes back to where it has been
+    // makes the closure on a scope it already had.
+    fn made_beside(&self, child: u32) -> Option<u32> {
+        let mut found = std::collections::BTreeSet::new();
+        let mut seen = std::collections::BTreeSet::from([((child, None), 1)]);
+        for &(g, level) in self.sites.get(&child)? {
+            self.ways((g, None), level?, &mut seen, &mut found)?;
+        }
+        let g = found.pop_first()?;
+        found.is_empty().then_some(g)
+    }
+
+    // Adds to `found` the shared functions whose creation scope is `up` levels above `at`;
+    // None where some way comes to anything else.
+    fn ways(
+        &self,
+        at: ScopeRef,
+        up: u32,
+        seen: &mut std::collections::BTreeSet<(ScopeRef, u32)>,
+        found: &mut std::collections::BTreeSet<u32>,
+    ) -> Option<()> {
+        if up == 0 || up > 64 {
+            return None;
+        }
+        if !seen.insert((at, up)) {
+            return Some(());
+        }
+        let g = at.0;
+        if let Some(site) = at.1 {
+            return match self.blocks.get(&(g, site)) {
+                Some(&on) => self.ways(on, up - 1, seen, found),
+                None => self.ways((g, None), up - 1 + self.built_on.get(&at)?, seen, found),
+            };
+        }
+        if let Some(creators) = self.shared.get(&g) {
+            if up == 1 {
+                found.insert(g);
+                return Some(());
+            }
+            for &s in creators.values().flatten() {
+                self.ways(s, up - 1, seen, found)?;
+            }
+            return Some(());
+        }
+        if let Some(&(creator, level)) = self.follows.get(&g) {
+            return self.ways((creator, None), up - 1 + level, seen, found);
+        }
+        if let Some(&on) = self.parents.get(&g) {
+            return self.ways(on, up - 1, seen, found);
+        }
+        for &(creator, level) in self.sites.get(&g)? {
+            self.ways((creator, None), up - 1 + level?, seen, found)?;
+        }
+        Some(())
+    }
+}
+
 // Where the scope graph's word goes into the closure context (V98_ENV_PLAN.md
 // E4): the parents it resolves, for functions and block environments, and the
 // level of every load and store whose scope it places somewhere the builder's
@@ -1201,6 +1272,24 @@ fn plan_env_levels(
     // one. It goes where its creator goes: its chain is the creator's, and
     // the copy of the creator's body for another scope renames it too.
     let mut follows: HashMap<u32, (u32, u32)> = HashMap::new();
+    // The level of its own function's chain each block was built on that the graph has no
+    // parent for (its function is shared, or in a circle of functions that create each
+    // other).
+    let mut built_on: HashMap<ScopeRef, u32> = HashMap::new();
+    for (g, e) in env {
+        for (site, on) in &e.facts.created {
+            if ctx.block_parents.contains_key(&(*g, *site)) {
+                continue;
+            }
+            let level = on.as_ref().and_then(|on| match on {
+                crate::ir::env_values::Env::Closure(m) => Some(*m),
+                on => graph.chain_level(*g, on),
+            });
+            if let Some(m) = level.filter(|m| *m > 0) {
+                built_on.insert((*g, Some(*site)), m);
+            }
+        }
+    }
     // The level of `g`'s own chain `through` is. One up from a block `g` built
     // is the level it built the block on, also where that level is another
     // scope for each creator: a generator's block, parked in a slot over a
@@ -1268,8 +1357,13 @@ fn plan_env_levels(
                 sites.entry(*child).or_default().insert((*g, level));
             }
         }
+        // Made again by itself on the scope it was made on, it stays there.
+        for (child, sites) in &mut sites {
+            sites.remove(&(*child, Some(1)));
+        }
         sites.retain(|child, sites| {
-            sites.iter().all(|(g, level)| g != child && level.is_some())
+            !sites.is_empty()
+                && sites.iter().all(|(g, level)| g != child && level.is_some())
                 && (!partly.contains(child) || also_on.contains_key(child))
         });
         loop {
@@ -1352,6 +1446,25 @@ fn plan_env_levels(
                 }
                 if let Some(at) = cur.filter(|at| at.0 != child) {
                     placed.push((child, (g, level), at));
+                }
+            }
+            // Functions that make each other wait for each other's place: RxJS's
+            // `mergeInternals`, whose `doInnerSub` hermesc inlined into the callbacks it
+            // makes. Every way out of the circle has to come to one scope.
+            if placed.is_empty() {
+                let circle = Circle {
+                    sites: &sites,
+                    shared: &ctx.shared_creations,
+                    parents: &chain_parents,
+                    blocks: &ctx.block_parents,
+                    follows: &follows,
+                    built_on: &built_on,
+                };
+                for &child in sites.keys().filter(|c| !also_on.contains_key(c)) {
+                    let g = circle.made_beside(child);
+                    if let Some((g, at)) = g.and_then(|g| Some((g, *chain_parents.get(&g)?))) {
+                        placed.push((child, (g, 1), at));
+                    }
                 }
             }
             if placed.is_empty() {
@@ -1437,27 +1550,10 @@ fn plan_env_levels(
     // (a link the graph does not have), and the level model's walk up the
     // lexical parents stays, being right more often than not.
     //
-    // A block the graph has no parent for (its function is shared, or in a
-    // circle of functions that create each other) was still built on some
-    // level of its own function's chain, so the walk goes on from there
-    // (`built_on`). Round a circle it comes back to a question already being
+    // A block the graph has no parent for was built on some level of its own
+    // function's chain, so the walk goes on from there (`built_on`). Round a circle it comes back to a question already being
     // asked, which adds nothing to the ways out of the circle: regenerator's
     // async iterator, whose callbacks create each other (CoachRX module 177).
-    let mut built_on: HashMap<ScopeRef, u32> = HashMap::new();
-    for (g, e) in env {
-        for (site, on) in &e.facts.created {
-            if ctx.block_parents.contains_key(&(*g, *site)) {
-                continue;
-            }
-            let level = on.as_ref().and_then(|on| match on {
-                crate::ir::env_values::Env::Closure(m) => Some(*m),
-                on => graph.chain_level(*g, on),
-            });
-            if let Some(m) = level.filter(|m| *m > 0) {
-                built_on.insert((*g, Some(*site)), m);
-            }
-        }
-    }
     type Answer = std::result::Result<ScopeRef, Option<(u32, u32)>>;
     type Question = (ScopeRef, u32);
     // An answer, with what it rests on: the questions met on the way to it, and
