@@ -16,19 +16,8 @@ pub(super) fn require_callee_names(
     names.insert("require".to_string());
     let mut factory = fid;
     if let Some(ctx) = closure_ctx {
-        let mut current = fid;
-        let mut seen = HashSet::new();
-        seen.insert(current);
-        while let Some(&parent) = ctx.parent_function.get(&current) {
-            if !seen.insert(parent) {
-                break;
-            }
-            if registry.function_to_module.contains_key(&parent) {
-                factory = parent;
-                break;
-            }
-            current = parent;
-        }
+        let known = |f| registry.function_to_module.contains_key(&f).then_some(f);
+        factory = super::above(ctx, fid, known).unwrap_or(factory);
     }
     if registry.function_to_module.contains_key(&fid) {
         factory = fid;
