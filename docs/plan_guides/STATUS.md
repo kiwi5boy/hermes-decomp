@@ -60,8 +60,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | v96: an array pattern with a rest element that sets members prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | not counted |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
-| RxJS's `mergeInternals` inlined itself, several times: the `doInnerSub` in it is not rebuilt, and its copies read names nothing declares (it throws); v98, v99 | `call_originals/traced.rs`; fixture `rx_merge_in`, on the `KNOWN` list | open | 0 in the seven apps: the bad-variable check flags the fixture, and no app has an undeclared row. The same refusal is logged for 41 helpers (Expensify 18, CoachRX 233 9, Rocket.Chat 6, BlueWallet 4, Discord 4), none with such a row |
-| A `finally { return }` in a generator prints wrong or raw, by snippet | GENERATOR_LIFT_PLAN.md, syntax sweep | open | 0 in the five apps |
+| v96: a `finally` in a generator that leaves by `break` or `continue`: `.return()` there ends with its value, where it should jump | fixture `gen_finally_jumps`, on the `KNOWN` list | open | 0 in the seven apps |
 | Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
@@ -69,7 +68,8 @@ This code parses and does something else, or may. Small ones that need no other 
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
-| Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
+| Calls and stores in another order than the app's | docs/GATES.md | read on 2026-12-29 (Done, statement order): what is left is by design, or two like functions compared | table above |
+| A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it | `transforms/objects/slot_fills.rs` | open, readability | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 
 ### Closure model and naming (one branch at a time)
 
@@ -153,6 +153,15 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Statement order, self-inlined helpers, `finally`s that leave** (`wip/merge-finally-order`). *Order:* an export the module uses
+  while it loads is set where the app sets it (74 uses in five apps read it too early: Discord's pako and chrono, Expensify's
+  Reanimated flags), counted by `early_exports.mjs` in the gate; an object literal's calls keep their order (Equinox 5900 ran a
+  filter before the `map` above it). The 590 rows of six apps: all 16 with calls in another order and all 25 with property stores
+  were read. Of 150 slot stores, those that cross a call of the app's were read or checked for touching the slot, the 81 that cross only library calls or
+  module loads were sampled. Of 399 module loads, every row where a call that is not a load could have moved was read (38), five could not be matched to our side, and the rest were settled
+  by script: only the loads moved. *Self-inlined:* a helper inlined into itself through a callback is
+  called again (`mergeInternals`; Rocket.Chat's nested lists, CoachRX 233's photo upload retry and Discord's Spotify and image
+  retries kept the first attempt's values). *`finally`:* `finally { return }` in a generator, and a `return` lost past a `catch` (BlueWallet).
 - **Reads nothing sets, and `x++` on a BigInt** (`wip/never-set`): an import named like a function of the module is numbered
   (`downloadAsync2`), where it stayed `closure_3` and a method read nothing (CoachRX 233's asset download, Sentry's
   `captureEnvelope`); a BigInt counts by `1n` (BlueWallet's descriptor checksum and curve code threw); `x--` prints `x - 1`.
