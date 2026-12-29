@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/two-apps-never` (`435775d`), with `--bundles`, 2026-12-29: all gates passed.
+- **Last full gate:** `wip/two-apps-gate` (`4f848c3`), with `--bundles`, 2026-12-29: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
