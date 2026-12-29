@@ -2025,7 +2025,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
     // Each resume entry has a register for its resume value, read in the blocks
     // it reaches before the next suspend. One register for the whole machine
     // would be declared in the first branch that assigned it, out of scope of
-    // the rest. A block read from two entries has no single answer: it stays raw.
+    // the rest. Entries a block reads the value of either share one: `(await a) ||
+    // (await b)` tests the value after the join. No value outlives the next suspend,
+    // so a shared register never holds one that is still wanted.
     let reads_resume = |id: BlockId| {
         let mut one = Regs::default();
         if let Some(b) = cfg.get(id) {
@@ -2058,6 +2060,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
         .iter()
         .filter_map(|(_, k)| m.resumes.get(k).copied())
         .collect();
+    let mut read_from: BTreeMap<BlockId, BTreeSet<BlockId>> = BTreeMap::new();
     for &entry in &entries {
         let mut seen = BTreeSet::new();
         let mut stack = vec![entry];
@@ -2066,25 +2069,13 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
                 continue;
             }
             if reads_resume(id) {
-                if owner.insert(id, entry).is_some_and(|o| o != entry) {
-                    return Err("a block reads the resume value of two entries");
-                }
-                resume_of.entry(entry).or_insert_with(|| {
-                    next_reg += 1;
-                    next_reg - 1
-                });
+                read_from.entry(id).or_default().insert(entry);
             }
             if stores.contains(&id) {
                 // The suspend's own block, if apart, is folded into this one.
                 if let Some(&r) = returns_of.get(&id).filter(|&&r| r != id) {
                     if reads_resume(r) {
-                        if owner.insert(r, entry).is_some_and(|o| o != entry) {
-                            return Err("a block reads the resume value of two entries");
-                        }
-                        resume_of.entry(entry).or_insert_with(|| {
-                            next_reg += 1;
-                            next_reg - 1
-                        });
+                        read_from.entry(r).or_default().insert(entry);
                     }
                 }
                 continue;
@@ -2093,6 +2084,22 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
                 stack.extend(b.successors());
             }
         }
+    }
+    for (&id, from) in &read_from {
+        let had: BTreeSet<u32> = from
+            .iter()
+            .filter_map(|e| resume_of.get(e))
+            .copied()
+            .collect();
+        let reg = had.first().copied().unwrap_or_else(|| {
+            next_reg += 1;
+            next_reg - 1
+        });
+        for r in resume_of.values_mut().filter(|r| had.contains(r)) {
+            *r = reg;
+        }
+        resume_of.extend(from.iter().map(|&e| (e, reg)));
+        owner.extend(from.first().map(|&e| (id, e)));
     }
     // A label whose protocol copies the resume value into a register needs a
     // register for the value even where nothing else reads it.
