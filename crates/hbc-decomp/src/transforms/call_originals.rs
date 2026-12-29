@@ -2366,6 +2366,37 @@ pub fn call_surviving_originals(
             Ok(o) => o,
             Err(why) => {
                 all_ir.extend(folded);
+                match traced::make_traced(
+                    all_ir,
+                    ctx,
+                    param_names,
+                    fns,
+                    sites,
+                    &scopes,
+                    helper,
+                    &mut helper_names,
+                    &mut slot_counts,
+                    &users,
+                ) {
+                    Ok((done, removed)) => {
+                        next += 1;
+                        settle(all_ir, ctx, (helper, helper), fns, &done);
+                        let family = family_of(all_ir, fns);
+                        users.entry(helper).or_default().extend(family);
+                        made::name_apart(all_ir, ctx, helper);
+                        log::debug!(
+                            target: "planb",
+                            "B3   [{}]: made F{helper} from the steps of {} copies",
+                            fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                            sites.len(),
+                        );
+                        out.made += 1;
+                        out.made_called += done.replaced;
+                        out.statements_removed += removed;
+                        continue;
+                    }
+                    Err(why) => log::trace!(target: "planb", "B3   {fns:?} by steps: {why}"),
+                }
                 log::trace!(target: "planb", "B3   {fns:?} in {sites:?}: no helper: {why}");
                 *out.made_refused.entry(why).or_default() += 1;
                 continue;

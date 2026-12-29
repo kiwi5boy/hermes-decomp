@@ -1,0 +1,43 @@
+a next 10
+a next 0
+a next 20
+a next 1
+a next 30
+a next 2
+a done
+before 10
+b next 10
+before 0
+b next 0
+before 20
+b next 20
+before 1
+b next 1
+before 30
+b next 30
+before 2
+b next 2
+before 40
+b next 40
+before 3
+b next 3
+b done
+final
+c next 1
+c next 0
+c done
+c next 2
+c next 1
+c next 3
+c next 2
+c done
+d next 1
+d next 2
+d next 4
+d next 8
+d next 2
+d next 4
+d next 8
+d done
+e next 1
+e error bad
