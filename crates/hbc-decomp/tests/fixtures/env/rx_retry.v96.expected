@@ -1,0 +1,32 @@
+a try 1
+a next 1
+a try 2
+a next 2
+a try 3
+a next 3
+a error e3
+b try 1
+b next 1
+b try 2
+b next 2
+b try 3
+b next 3
+b error e3
+c try 1
+c next 1
+delay e1 1
+c try 2
+c next 2
+delay e2 2
+c try 3
+c next 3
+c done
+d try 1
+d next 1
+d try 2
+d next 2
+d try 3
+d next 3
+d try 4
+d next 4
+d done
