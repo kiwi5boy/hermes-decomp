@@ -1,0 +1,5 @@
+[{"name":"pool","amenities":["map sauna","map bar"],"isPopular":true,"isSelected":true,"isTemporary":true,"isLast":false}]
+map sauna; map bar; some gym; some pool
+[{"name":"a","subs":[{"name":"pool","amenities":["map sauna","map bar"],"isPopular":false,"isSelected":false,"isTemporary":false,"isLast":false}]}]
+map sauna; map bar; some gym
+{"sums":[1,3,6],"total":6,"max":9,"unit":"kg"}

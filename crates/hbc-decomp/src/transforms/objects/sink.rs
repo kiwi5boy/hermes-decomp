@@ -463,7 +463,7 @@ fn movable(m: &Statement, crossed: &[&Info]) -> bool {
 
 // Reads of bindings and constants, and literals and closures built from them:
 // nothing a statement in between can change except by writing a binding.
-fn is_plain(e: &Expression) -> bool {
+pub(super) fn is_plain(e: &Expression) -> bool {
     match e {
         Expression::Value(_) => true,
         Expression::Unary { operand, .. } => is_plain(operand),
