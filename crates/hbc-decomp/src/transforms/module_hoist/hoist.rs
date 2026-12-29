@@ -16,6 +16,9 @@ use super::names::{
     is_reused_binding,
 };
 
+type ParamNames = BTreeMap<u32, Vec<String>>;
+type Children = BTreeMap<u32, Vec<u32>>;
+
 // Entry point: hoist eager module loads for every Metro module factory.
 // `param_names` is factory + descendant parameter names (IPA or header), used
 // so an injected binding never shadows a child param/local.
@@ -47,7 +50,15 @@ pub fn hoist_module_loaders_checked(
             .get_module_for_function(factory_id)
             .map(|m| m.indexed_dependencies())
             .unwrap_or_default();
-        hoist_one_module(factory_id, members, &deps, ir, registry, param_names, ctx)
+        hoist_one_module(
+            factory_id,
+            members,
+            &deps,
+            ir,
+            registry,
+            (param_names, child_functions),
+            ctx,
+        )
     };
     // A module reads and writes its own functions only, so the modules go side
     // by side, each with its functions taken out of the map. One that shares a
@@ -117,7 +128,7 @@ fn hoist_one_module(
     deps: &[u32],
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     registry: &MetroRegistry,
-    param_names: &BTreeMap<u32, Vec<String>>,
+    (param_names, child_functions): (&ParamNames, &Children),
     ctx: Option<&ClosureContext>,
 ) -> usize {
     // Existing module-scope bindings at factory top: (id, kind) -> name.
@@ -223,12 +234,7 @@ fn hoist_one_module(
         .map(|n| sanitize_identifier(n))
         .collect();
     used.extend(existing_names);
-    for (key, callee) in &hoist {
-        if let Some(name) = existing.get(key) {
-            bindings.insert(*key, name.clone());
-            continue;
-        }
-        let (id, kind) = *key;
+    let mut fresh_name = |(id, kind): HoistKey| {
         let base = registry
             .modules
             .get(&id)
@@ -253,9 +259,52 @@ fn hoist_one_module(
                 }
             }
         });
-        let name = allocate_binding_name(preferred, id, kind, &mut used);
-        bindings.insert(*key, name);
-        inject.push((*key, callee.clone()));
+        allocate_binding_name(preferred, id, kind, &mut used)
+    };
+    // A function with a local of its own named like the module's variable
+    // (`const utils = secp.schnorr.utils` in one that also reads
+    // `require(2127).Script`, which the module has as `utils`), or inside one,
+    // would read that local: it gets the module under another name.
+    let mut apart: BTreeMap<HoistKey, (crate::ir::Var, HashSet<u32>)> = BTreeMap::new();
+    let mut own_names: HashMap<u32, HashSet<String>> = HashMap::new();
+    if hoist.iter().any(|(key, _)| existing.contains_key(key)) {
+        for &f in members.iter().filter(|f| **f != factory_id) {
+            let names = own_names.entry(f).or_default();
+            if let Some(stmts) = all_ir.get(&f) {
+                collect_existing_binding_names(stmts, names);
+            }
+            names.extend(param_names.get(&f).into_iter().flatten().cloned());
+        }
+    }
+    for (key, callee) in &hoist {
+        let Some(name) = existing.get(key) else {
+            bindings.insert(*key, fresh_name(*key));
+            inject.push((*key, callee.clone()));
+            continue;
+        };
+        bindings.insert(*key, name.clone());
+        let hidden: HashSet<u32> = members
+            .iter()
+            .filter(|f| own_names.get(f).is_some_and(|names| names.contains(name)))
+            .flat_map(|f| descendants(*f, child_functions, registry))
+            .filter(|f| {
+                all_ir.get(f).is_some_and(|stmts| {
+                    let aliases = loader_aliases(stmts);
+                    loader_uses(stmts, &aliases, deps)
+                        .iter()
+                        .any(|(id, kind, _)| (*id, *kind) == *key)
+                })
+            })
+            .collect();
+        if !hidden.is_empty() {
+            let var =
+                crate::ir::Var::with_local(fresh_name(*key), crate::ir::LocalRef::made(factory_id));
+            if crate::analysis::closure::bindings::enabled() {
+                crate::ir::merges::names_module(&var, key.1.name(), key.0);
+            }
+            apart.insert(*key, (var, hidden));
+            inject.push((*key, callee.clone()));
+        }
     }
 
     // Each binding's variable: an existing one keeps the identity its `let` or
@@ -294,8 +343,13 @@ fn hoist_one_module(
             if getter_fns.contains(&fid) || is_pure_lazy_getter_body(stmts, &aliases, deps) {
                 continue;
             }
+            let mut own: Option<BTreeMap<HoistKey, crate::ir::Var>> = None;
+            for (key, (var, _)) in apart.iter().filter(|(_, (_, h))| h.contains(&fid)) {
+                own.get_or_insert_with(|| vars.clone())
+                    .insert(*key, var.clone());
+            }
             let mut rw = LoaderRewriter {
-                bindings: &vars,
+                bindings: own.as_ref().unwrap_or(&vars),
                 aliases: &aliases,
                 keys: &hoist_keys,
                 deps,
@@ -317,7 +371,8 @@ fn hoist_one_module(
         if let Some(factory) = all_ir.get_mut(&factory_id) {
             let mut injected: Vec<Statement> = Vec::new();
             for (key, callee) in &inject {
-                let name = vars.get(key).cloned().unwrap_or_default();
+                let apart = apart.get(key).map(|(var, _)| var);
+                let name = apart.or(vars.get(key)).cloned().unwrap_or_default();
                 let id = key.0;
                 injected.push(Statement::Let {
                     name,

@@ -39,12 +39,14 @@ fn is_outer(v: &Var, around: &BTreeSet<u32>) -> bool {
     }
 }
 
-struct ToHelper<'a> {
-    owner: u32,
-    helper: u32,
-    params: &'a BTreeMap<String, u32>,
-    fns: &'a BTreeSet<u32>,
-    refused: bool,
+pub(super) struct ToHelper<'a> {
+    pub owner: u32,
+    pub helper: u32,
+    pub params: &'a BTreeMap<String, u32>,
+    pub fns: &'a BTreeSet<u32>,
+    // The functions made on a scope around the helper, which it makes there.
+    pub others: &'a BTreeSet<u32>,
+    pub refused: bool,
 }
 
 impl ToHelper<'_> {
@@ -85,6 +87,8 @@ impl MutVisitor for ToHelper<'_> {
             Expression::Function { id, env, .. } => {
                 if self.fns.contains(&id.0) {
                     *env = Some(0);
+                } else if self.others.contains(&id.0) {
+                    *env = None;
                 } else {
                     self.refused |= env.is_some();
                 }
@@ -261,22 +265,16 @@ fn groups(
     out
 }
 
-// Adds the function to the program and returns it as an original, with what
-// to put back if too few copies call it.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn from_copies(
-    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
-    ctx: &mut ClosureContext,
-    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+const NOT_ALIKE: &str = "no two copies alike";
+
+// The function a helper for these copies goes in, and the scopes seen there.
+pub(super) fn placed(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
     fns: &BTreeSet<u32>,
     sites: &[(u32, u32)],
-    scopes_in: &dyn Fn(u32) -> usize,
-    helper: u32,
-    names: &mut HashSet<String>,
-) -> Result<Original, &'static str> {
-    let groups = groups(all_ir, ctx, fns, sites, scopes_in);
-    let group = groups.into_iter().next().ok_or("no copy ends in a value")?;
-    let rep = &group[0];
+    members: &[(u32, u32)],
+) -> Result<(u32, BTreeSet<u32>), &'static str> {
     // The closures read the scopes above the helper's as they read those above
     // each copy's.
     let tiers = |g: u32, owner: u32| -> Vec<Option<BTreeMap<u32, u32>>> {
@@ -292,27 +290,27 @@ pub(super) fn from_copies(
             })
             .collect()
     };
-    let above = tiers(rep.g, rep.owner);
+    let above = tiers(members[0].0, members[0].1);
     let mut around: Option<Vec<u32>> = None;
     let mut alike = 0;
     // A copy inside the closures is inside the helper once they are, so the
     // copies outside say where that is. (Two closures that create each other
     // each have the other above them, and nothing past it.)
     let family = family_of(all_ir, fns);
-    let outside = group
+    let outside = members
         .iter()
-        .any(|m| !family.contains(&m.g) && tiers(m.g, m.owner) == above);
-    for m in &group {
-        if tiers(m.g, m.owner) != above {
+        .any(|&(g, owner)| !family.contains(&g) && tiers(g, owner) == above);
+    for &(g, owner) in members {
+        if tiers(g, owner) != above {
             continue;
         }
         alike += 1;
-        if outside && family.contains(&m.g) {
+        if outside && family.contains(&g) {
             continue;
         }
         // Above the copy's scope, which need not be the creator's: a block
         // can be built on the creator's own scope, or beside it.
-        let c = ctx.ancestors_of(m.owner);
+        let c = ctx.ancestors_of(owner);
         around = Some(match around {
             None => c,
             Some(x) => x.into_iter().filter(|a| c.contains(a)).collect(),
@@ -322,13 +320,10 @@ pub(super) fn from_copies(
         log::trace!(
             target: "planb",
             "B3   {fns:?}: {} alike, above {:?}",
-            group.len(),
-            group.iter().map(|m| (m.g, tiers(m.g, m.owner))).collect::<Vec<_>>()
+            members.len(),
+            members.iter().map(|&(g, owner)| (g, tiers(g, owner))).collect::<Vec<_>>()
         );
-        if let [m] = group.as_slice() {
-            log::trace!(target: "planb", "B3 shape of F{}\n{}", m.g, m.form.shape.join("\n"));
-        }
-        return Err("no two copies alike");
+        return Err(NOT_ALIKE);
     }
     let around = around.unwrap_or_default();
     let place = *around.first().ok_or("no function around the copies")?;
@@ -347,6 +342,31 @@ pub(super) fn from_copies(
     if reads_elsewhere(all_ir, ctx, fns, sites, &around) {
         return Err("the closures read a scope the helper is not in");
     }
+    Ok((place, around))
+}
+
+// Adds the function to the program and returns it as an original, with what
+// to put back if too few copies call it.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn from_copies(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    fns: &BTreeSet<u32>,
+    sites: &[(u32, u32)],
+    scopes_in: &dyn Fn(u32) -> usize,
+    helper: u32,
+    names: &mut HashSet<String>,
+) -> Result<Original, &'static str> {
+    let groups = groups(all_ir, ctx, fns, sites, scopes_in);
+    let group = groups.into_iter().next().ok_or("no copy ends in a value")?;
+    let rep = &group[0];
+    let members: Vec<(u32, u32)> = group.iter().map(|m| (m.g, m.owner)).collect();
+    let placed = placed(all_ir, ctx, fns, sites, &members);
+    if let (Err(NOT_ALIKE), [m]) = (&placed, group.as_slice()) {
+        log::trace!(target: "planb", "B3 shape of F{}\n{}", m.g, m.form.shape.join("\n"));
+    }
+    let (place, around) = placed?;
 
     // A slot every copy fills with the same constant is the helper's own.
     let own: BTreeSet<u32> = rep
@@ -416,6 +436,7 @@ pub(super) fn from_copies(
         helper,
         params: &params,
         fns,
+        others: &BTreeSet::new(),
         refused: false,
     };
     let mut made: Vec<Statement> = Vec::new();
@@ -457,14 +478,45 @@ pub(super) fn from_copies(
         return Err("creates a closure on the creator's scope");
     }
 
+    let shape = register(
+        all_ir,
+        ctx,
+        param_names,
+        fns,
+        (helper, made),
+        wanted,
+        (rep.owner, place),
+        names,
+    );
+    let created = HashMap::from([(helper, (1, place, shape))]);
+    let orig = original_for(all_ir, ctx, &created, helper, helper, fns, false);
+    if orig.is_err() {
+        forget(all_ir, ctx, param_names, fns, helper);
+    }
+    orig
+}
+
+// Adds the function to the program, in `place`, on a scope like the copy's
+// `like`, and returns its creation. `wanted`: its parameters' names.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn register(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    ctx: &mut ClosureContext,
+    param_names: &mut BTreeMap<u32, Vec<Option<String>>>,
+    fns: &BTreeSet<u32>,
+    (helper, made): (u32, Vec<Statement>),
+    wanted: Vec<String>,
+    (like, place): (u32, u32),
+    names: &mut HashSet<String>,
+) -> Expression {
     let base = base_name(&made, fns, ctx);
     let name = std::iter::once(base.clone())
         .chain((2u32..).map(|k| format!("{base}{k}")))
         .find(|n| names.insert(n.clone()))
         .unwrap_or(base);
 
-    let info = ctx.function_closures.get(&rep.owner).cloned();
-    let rep_ref = ctx.scope_ref(rep.owner);
+    let info = ctx.function_closures.get(&like).cloned();
+    let rep_ref = ctx.scope_ref(like);
     let here = ctx.scope_ref(helper);
     let mut used: HashSet<String> = HashSet::new();
     let args = wanted
@@ -498,20 +550,14 @@ pub(super) fn from_copies(
             }
         }
     }
-    let shape = Expression::Function {
+    Expression::Function {
         id: FunctionId(helper),
         name: Some(name),
         is_arrow: false,
         is_async: false,
         is_generator: false,
         env: None,
-    };
-    let created = HashMap::from([(helper, (1, place, shape))]);
-    let orig = original_for(all_ir, ctx, &created, helper, helper, fns, false);
-    if orig.is_err() {
-        forget(all_ir, ctx, param_names, fns, helper);
     }
-    orig
 }
 
 // B3b: a helper is named for the closure it makes, or for what it hands that

@@ -56,18 +56,8 @@ pub fn rewrite_dependency_map_indices(
             continue;
         }
         if let Some(ctx) = closure_ctx {
-            let mut current = *fid;
-            let mut seen = HashSet::new();
-            seen.insert(current);
-            while let Some(&parent) = ctx.parent_function.get(&current) {
-                if !seen.insert(parent) {
-                    break;
-                }
-                if let Some(deps) = factory_deps.get(&parent) {
-                    func_deps.insert(*fid, deps);
-                    break;
-                }
-                current = parent;
+            if let Some(deps) = above(ctx, *fid, |f| factory_deps.get(&f)) {
+                func_deps.insert(*fid, deps);
             }
         }
     }
@@ -80,21 +70,9 @@ pub fn rewrite_dependency_map_indices(
             .get(&fid)
             .cloned()
             .or_else(|| {
-                closure_ctx.as_ref().and_then(|ctx| {
-                    let mut current = fid;
-                    let mut seen = HashSet::new();
-                    seen.insert(current);
-                    while let Some(&parent) = ctx.parent_function.get(&current) {
-                        if !seen.insert(parent) {
-                            break;
-                        }
-                        if let Some(r) = factory_roles.get(&parent) {
-                            return Some(r.clone());
-                        }
-                        current = parent;
-                    }
-                    None
-                })
+                closure_ctx
+                    .as_ref()
+                    .and_then(|ctx| above(ctx, fid, |f| factory_roles.get(&f).cloned()))
             })
             .unwrap_or_else(FactoryRoles::standard);
         // Collect local aliases of the dependency array (e.g.
@@ -122,6 +100,33 @@ pub fn rewrite_dependency_map_indices(
             "[metro] late-rewrote {rewrites} dependencyMap[N] indices to absolute module IDs"
         );
     }
+}
+
+// What `of` says of the first function above `f` that it knows. A function made
+// at several places has a creator at each, and one they make between them
+// (RxJS's `retry`, whose handler subscribes the handler again) can have a
+// parent that leads back to it: every creator is followed.
+fn above<T>(ctx: &ClosureContext, f: u32, of: impl Fn(u32) -> Option<T>) -> Option<T> {
+    let mut seen = HashSet::from([f]);
+    let mut work = std::collections::VecDeque::from([f]);
+    while let Some(f) = work.pop_front() {
+        let creators = ctx.shared_creations.get(&f).into_iter().flatten();
+        for &g in ctx
+            .parent_function
+            .get(&f)
+            .into_iter()
+            .chain(creators.map(|(g, _)| g))
+        {
+            if !seen.insert(g) {
+                continue;
+            }
+            if let Some(found) = of(g) {
+                return Some(found);
+            }
+            work.push_back(g);
+        }
+    }
+    None
 }
 
 // Names known to refer to the factory dependency array.
@@ -276,5 +281,30 @@ pub(super) fn expr_is_depmap_root(
         }
         Expression::Value(Value::Parameter(idx)) => roles.deps_idx == Some(*idx),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    // F20 is made by F10, and by F21, which it makes: its one recorded parent
+    // is F21, and the module's function is above F10 only.
+    #[test]
+    fn a_shared_function_is_below_each_of_its_creators() {
+        let mut ctx = ClosureContext::default();
+        ctx.parent_function = BTreeMap::from([(10, 1), (20, 21), (21, 20)]);
+        ctx.shared_creations.insert(
+            20,
+            BTreeMap::from([
+                (10, BTreeSet::from([(10, None)])),
+                (21, BTreeSet::from([(21, None)])),
+            ]),
+        );
+        let module = |f: u32| (f == 1).then_some(f);
+        assert_eq!(above(&ctx, 20, module), Some(1));
+        assert_eq!(above(&ctx, 21, module), Some(1));
+        assert_eq!(above(&ctx, 1, module), None);
     }
 }

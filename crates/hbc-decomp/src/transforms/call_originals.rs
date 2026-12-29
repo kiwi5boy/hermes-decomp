@@ -37,6 +37,7 @@ mod branches;
 mod joined;
 mod made;
 mod one_use;
+mod traced;
 pub use made::FIRST_HELPER_ID;
 
 #[derive(Debug, Default)]
@@ -48,6 +49,8 @@ pub struct CallCensus {
     pub replaced: usize,
     // Helpers whose original returns from its branches.
     pub one_exit: usize,
+    // Helpers whose original returns nothing, matched by what it does.
+    pub by_steps: usize,
     // Statements the replaced copies took, the calls not counted.
     pub statements_removed: usize,
     // Originals refused, and copies left, by reason.
@@ -2260,7 +2263,7 @@ pub fn call_surviving_originals(
                 &users,
                 &mut out,
             );
-            settle(all_ir, ctx, &orig, fns, &done);
+            settle(all_ir, ctx, (orig.id, orig.owner), fns, &done);
             // The closures read the original's scope from here on.
             let family = family_of(all_ir, fns);
             users.entry(orig.owner).or_default().extend(family);
@@ -2295,7 +2298,7 @@ pub fn call_surviving_originals(
             &mut slot_counts,
             &users,
         ) {
-            settle(all_ir, ctx, &orig, fns, &done);
+            settle(all_ir, ctx, (orig.id, orig.owner), fns, &done);
             let family = family_of(all_ir, fns);
             users.entry(orig.owner).or_default().extend(family);
             log::debug!(
@@ -2312,6 +2315,35 @@ pub fn call_surviving_originals(
             out.copies += sites.len() - 1;
             out.replaced += done.replaced;
             out.statements_removed += c.statements_removed;
+            continue;
+        }
+        // An original that returns nothing, by what it does.
+        if let Some((done, orig, removed)) = traced::call_traced(
+            all_ir,
+            ctx,
+            &made,
+            fns,
+            sites,
+            &scopes,
+            &mut slot_counts,
+            &users,
+        ) {
+            settle(all_ir, ctx, (orig, orig), fns, &done);
+            let family = family_of(all_ir, fns);
+            users.entry(orig).or_default().extend(family);
+            log::debug!(
+                target: "planb",
+                "B2   [{}]: original {} by its steps, {} of {} copies called",
+                fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                name(ctx, orig),
+                done.replaced,
+                sites.len() - 1,
+            );
+            out.by_steps += 1;
+            out.helpers += 1;
+            out.copies += sites.len() - 1;
+            out.replaced += done.replaced;
+            out.statements_removed += removed;
             continue;
         }
         // B3a: no original, or one no copy is a copy of (ts-pattern's `not`,
@@ -2334,6 +2366,37 @@ pub fn call_surviving_originals(
             Ok(o) => o,
             Err(why) => {
                 all_ir.extend(folded);
+                match traced::make_traced(
+                    all_ir,
+                    ctx,
+                    param_names,
+                    fns,
+                    sites,
+                    &scopes,
+                    helper,
+                    &mut helper_names,
+                    &mut slot_counts,
+                    &users,
+                ) {
+                    Ok((done, removed)) => {
+                        next += 1;
+                        settle(all_ir, ctx, (helper, helper), fns, &done);
+                        let family = family_of(all_ir, fns);
+                        users.entry(helper).or_default().extend(family);
+                        made::name_apart(all_ir, ctx, helper);
+                        log::debug!(
+                            target: "planb",
+                            "B3   [{}]: made F{helper} from the steps of {} copies",
+                            fns.iter().map(|&f| name(ctx, f)).collect::<Vec<_>>().join(", "),
+                            sites.len(),
+                        );
+                        out.made += 1;
+                        out.made_called += done.replaced;
+                        out.statements_removed += removed;
+                        continue;
+                    }
+                    Err(why) => log::trace!(target: "planb", "B3   {fns:?} by steps: {why}"),
+                }
                 log::trace!(target: "planb", "B3   {fns:?} in {sites:?}: no helper: {why}");
                 *out.made_refused.entry(why).or_default() += 1;
                 continue;
@@ -2392,7 +2455,7 @@ pub fn call_surviving_originals(
                 all_ir.insert(g, body);
             }
         }
-        settle(all_ir, ctx, &orig, fns, &done);
+        settle(all_ir, ctx, (orig.id, orig.owner), fns, &done);
         // The closures read the original's scope from here on.
         let family = family_of(all_ir, fns);
         users.entry(orig.owner).or_default().extend(family);
@@ -2767,7 +2830,7 @@ fn call_copies(
 fn settle(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     ctx: &mut ClosureContext,
-    orig: &Original,
+    (orig, owner): (u32, u32),
     fns: &BTreeSet<u32>,
     Done { gone, .. }: &Done,
 ) {
@@ -2775,13 +2838,13 @@ fn settle(
         return;
     }
     let family = family_of(all_ir, fns);
-    move_scopes(ctx, &family, gone, orig.owner);
-    if restamp(all_ir, &family, gone, orig.id, orig.owner) {
+    move_scopes(ctx, &family, gone, owner);
+    if restamp(all_ir, &family, gone, orig, owner) {
         // The closures now read the original's scope as theirs: it is
         // their place in the tree, as the slots their writes reach.
-        let place = ctx.scope_ref(orig.owner);
+        let place = ctx.scope_ref(owner);
         for &f in fns {
-            ctx.parent_function.insert(f, orig.owner);
+            ctx.parent_function.insert(f, owner);
             ctx.shared_parents.insert(f, place);
         }
     }
