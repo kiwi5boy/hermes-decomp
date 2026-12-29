@@ -19,12 +19,13 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
 2. A4b, A4c and A4e stay on hold.
-3. **Package check, what is left:** the `lost` rows whose text is elsewhere in the module, on CoachRX 230,
-   Expensify and Discord. CoachRX 233 and Equinox are read. Known harmless: a `require`'s second argument (the package path), `__assign`.
+3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
+   and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
+   string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
 
 ## Gate state
 
-- **Last full gate:** `wip/small-gaps` (`f593758`), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/loop-item-nan` (`421ca72`), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -149,6 +150,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A loop's item and a slot holding `NaN`** (`wip/loop-item-nan`): `for (x of xs)` whose body stores `x` again
+  printed a second `let x` in the body on v98 and v99, so the body read `undefined` (Expensify 7 loops, Discord 3).
+  A captured variable set to `NaN` or `Infinity` took that as its name (`closestIndexTo`). Both were
+  found by reading the `lost` lists. Fixtures `loop_item_reassigned`, `slot_holds_nan`.
 - **Small gaps from the lost-text lists** (`wip/small-gaps`): an export that is only ever `undefined` prints
   (`export const X = undefined;`), and a test whose outcomes are equal stays where it reads a property. The recompile
   check leaves out the path Metro passes `require` where the bytecode uses it for nothing else. All 188 rows of
