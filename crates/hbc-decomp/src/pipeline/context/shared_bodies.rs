@@ -101,6 +101,11 @@ impl PipelineContext {
         };
         let mut renames: BTreeMap<SlotRef, String> = BTreeMap::new();
         let mut in_use_of: HashMap<u32, HashSet<String>> = HashMap::new();
+        // The names the functions below a creator have for its slots. It need not
+        // name such a slot itself: a helper's `let` read through the helper's
+        // closure (esbuild's `__commonJS`, `obj3` in each body that asks for the
+        // module).
+        let mut named_below: Option<HashMap<u32, HashSet<String>>> = None;
         let factories = &self.registry.function_to_module;
         for (&f, creators) in &ctx.shared_creations {
             let Some(all) = creators
@@ -184,6 +189,8 @@ impl PipelineContext {
                         }
                         let mut avoid: HashSet<String> = in_use.clone();
                         avoid.extend(locals.iter().cloned());
+                        let below = named_below.get_or_insert_with(|| self.names_by_owner(ctx));
+                        avoid.extend(below.get(&g).into_iter().flatten().cloned());
                         let fresh = fresh_name(&name, &avoid);
                         in_use.insert(fresh.clone());
                         claimed.insert(fresh.clone());
@@ -209,6 +216,21 @@ impl PipelineContext {
         }
         log::debug!(target: "slots", "shared bodies: {n} creation-scope slots renamed apart");
         n
+    }
+
+    // Every name a body has for a slot, by the function whose scope it is.
+    fn names_by_owner(&self, ctx: &ClosureContext) -> HashMap<u32, HashSet<String>> {
+        let mut out: HashMap<u32, HashSet<String>> = HashMap::new();
+        for body in self.all_ir.values() {
+            for (name, slot) in slot_refs(body) {
+                let Some(slot) = slot else { continue };
+                let names = out.entry(ctx.scope_function(slot.owner)).or_default();
+                if !names.contains(name) {
+                    names.insert(name.to_string());
+                }
+            }
+        }
+        out
     }
 
     // INLINED_HELPERS_PLAN.md B0a, log only (`RUST_LOG=planb=debug`): each
