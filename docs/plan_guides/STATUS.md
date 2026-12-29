@@ -21,6 +21,10 @@ tooling may run beside them. Checks and small samples come before more naming wo
    the compiler refuses are 0 in both. Left, BlueWallet and Rocket.Chat: bad variables 2 and 7 rows (four of Rocket.Chat's
    are RxJS's `doInnerSub`, copied into three places with no original: a helper that returns nothing is not rebuilt
    yet), used before declared 18 and 0 (all bignumber.js's own order, nothing to fix), never set 2 and 2, out of order 73 and 47, hidden 5 and 5. They join the gate once clean.
+   The never-set and hidden rows are read: all are the app's own `undefined` but the four hidden ones of Rocket.Chat's
+   2022 and 3433, RxJS's `retry`, which print wrong code (the count of tries starts again on every error). Same gap:
+   `subscribeForRetry` returns nothing, so its inlined copies are not called again (`call_originals.rs`), and one
+   handler stands for all its scopes. A sample that fails on v98 and v99 exists; not a fixture until fixed.
 2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
    (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
