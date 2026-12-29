@@ -432,7 +432,9 @@ pub fn hoist_repeated_closures_checked(
     // site keeps reading its creator's locals. Hoisted beside its creator it
     // reads them from where they are not declared (jQuery's `mightThrow`
     // reading `resolve`'s `that` / `args`, CoachRX's upload retry reading the
-    // error callback's details: PARENT_CYCLES_PLAN.md §7).
+    // error callback's details: PARENT_CYCLES_PLAN.md §7). So does one made at its one
+    // site inside a member that stays at its own (`_loop_1` in RxJS's `mergeInternals`,
+    // whose scheduled callback reads its `bufferedValue`).
     let declared_outside = |f: u32| -> bool {
         let own = scc.component.get(&f);
         sites.get(&f).is_some_and(|found| {
@@ -443,20 +445,23 @@ pub fn hoist_repeated_closures_checked(
             !scopes.is_empty() && scopes.iter().all(|sc| scc.component.get(sc) != own)
         })
     };
+    let one_holder = |fid: u32| -> Option<u32> {
+        let [only] = sites.get(&fid)?.as_slice() else {
+            return None;
+        };
+        let own = scc.component.get(&fid)?;
+        (only.holder != fid
+            && scc.cyclic.contains(own)
+            && scc.component.get(&only.holder) == Some(own))
+        .then_some(only.holder)
+    };
     let at_site: Vec<u32> = plan
         .keys()
         .copied()
         .filter(|&fid| {
-            let own = scc.component.get(&fid);
-            match sites.get(&fid).map(Vec::as_slice) {
-                Some([only]) => {
-                    only.holder != fid
-                        && scc.cyclic.contains(&scc.component[&fid])
-                        && scc.component.get(&only.holder) == own
-                        && declared_outside(only.holder)
-                }
-                _ => false,
-            }
+            std::iter::successors(one_holder(fid), |&f| one_holder(f))
+                .take(plan.len() + 1)
+                .any(declared_outside)
         })
         .collect();
     for fid in at_site {
