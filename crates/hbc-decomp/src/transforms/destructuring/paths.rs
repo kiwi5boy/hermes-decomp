@@ -355,6 +355,16 @@ impl Run<'_> {
             } if finally_body.is_empty() && closes_and_rethrows(catch_body) => {
                 self.run(vec![way], try_body)
             }
+            // The same folded to a `finally` (`fold_awaited`), which runs on the way on too.
+            Statement::TryCatch {
+                try_body,
+                catch_body,
+                finally_body,
+                ..
+            } if catch_body.is_empty() && closes(finally_body) => {
+                let ways = self.run(vec![way], try_body)?;
+                self.run(ways, finally_body)
+            }
             Statement::While { condition, body } if is_true(condition) => {
                 Ok(vec![self.fill(way, body)?])
             }
@@ -725,42 +735,6 @@ fn protocol_call(e: &Expression) -> Option<(&Binding, &str)> {
 // The catch around code of a pattern that can throw: it closes the iterator if it is
 // not done, and rethrows.
 fn closes_and_rethrows(body: &[Statement]) -> bool {
-    fn only_closes(list: &[Statement], closes: &mut bool) -> bool {
-        list.iter().all(|s| match s {
-            Statement::Comment(_) | Statement::Throw(_) => true,
-            Statement::Assign {
-                target: AssignTarget::Binding(_),
-                value: Expression::Value(_),
-            } => true,
-            Statement::Expr(e) => {
-                let close = matches!(protocol_call(e), Some((_, "return")));
-                *closes |= close;
-                close
-            }
-            Statement::If {
-                then_body,
-                else_body,
-                ..
-            } => only_closes(then_body, closes) && only_closes(else_body, closes),
-            // One round, where the close is a block jumped out of.
-            Statement::While { condition, body } => {
-                is_true(condition) && breaks(body) && only_closes(body, closes)
-            }
-            Statement::Break(None) => true,
-            _ => false,
-        })
-    }
-    fn breaks(list: &[Statement]) -> bool {
-        match list.last() {
-            Some(Statement::Break(None)) => true,
-            Some(Statement::If {
-                then_body,
-                else_body,
-                ..
-            }) => breaks(then_body) && breaks(else_body),
-            _ => false,
-        }
-    }
     fn throws(list: &[Statement]) -> bool {
         match list.last() {
             Some(Statement::Throw(_)) => true,
@@ -772,8 +746,51 @@ fn closes_and_rethrows(body: &[Statement]) -> bool {
             _ => false,
         }
     }
+    throws(body) && closes(body)
+}
+
+// A list that closes an iterator, on some way through it, and does nothing else.
+fn closes(body: &[Statement]) -> bool {
     let mut closes = false;
-    throws(body) && only_closes(body, &mut closes) && closes
+    only_closes(body, &mut closes) && closes
+}
+
+fn only_closes(list: &[Statement], closes: &mut bool) -> bool {
+    list.iter().all(|s| match s {
+        Statement::Comment(_) | Statement::Throw(_) => true,
+        Statement::Assign {
+            target: AssignTarget::Binding(_),
+            value: Expression::Value(_),
+        } => true,
+        Statement::Expr(e) => {
+            let close = matches!(protocol_call(e), Some((_, "return")));
+            *closes |= close;
+            close
+        }
+        Statement::If {
+            then_body,
+            else_body,
+            ..
+        } => only_closes(then_body, closes) && only_closes(else_body, closes),
+        // One round, where the close is a block jumped out of.
+        Statement::While { condition, body } => {
+            is_true(condition) && breaks(body) && only_closes(body, closes)
+        }
+        Statement::Break(None) => true,
+        _ => false,
+    })
+}
+
+fn breaks(list: &[Statement]) -> bool {
+    match list.last() {
+        Some(Statement::Break(None)) => true,
+        Some(Statement::If {
+            then_body,
+            else_body,
+            ..
+        }) => breaks(then_body) && breaks(else_body),
+        _ => false,
+    }
 }
 
 // What a pattern binds, in order; none when something in it is computed or is no
@@ -914,7 +931,12 @@ fn closes_in(s: &Statement) -> bool {
             ..
         } => then_body.iter().chain(else_body).any(closes_in),
         Statement::Block(list) => list.iter().any(closes_in),
-        Statement::TryCatch { try_body, .. } => try_body.iter().any(closes_in),
+        Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        } => try_body.iter().any(closes_in) || (catch_body.is_empty() && closes(finally_body)),
         _ => false,
     }
 }

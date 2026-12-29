@@ -425,8 +425,9 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
                         other => subst.visit_statement(other),
                     }
                 }
-                if let Terminator::Branch { condition, .. } | Terminator::Throw(condition) =
-                    &mut b.terminator
+                if let Terminator::Branch { condition, .. }
+                | Terminator::Throw(condition)
+                | Terminator::Return(Some(condition)) = &mut b.terminator
                 {
                     Subst {
                         loads: &loads,
@@ -446,7 +447,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
                     .to_statements(&region)
             });
             out = crate::transforms::generator::machine_cfg::throws_first(out);
-            matches!(out.pop(), Some(Statement::Return(None))).then_some(out)
+            crate::transforms::generator::machine_cfg::end_of_side(&mut out).then_some(out)
         });
         match copy {
             Some(out) if out.iter().all(|s| matches!(s, Statement::Comment(_))) => {}
@@ -497,8 +498,8 @@ fn drop_iterator_closes(region: &mut CFG) {
     }
 }
 
-// The blocks a `.return` side runs, on their own: one `return`, made `return;`,
-// comments gone. None otherwise. A `yield` in it (a `finally` that suspends)
+// The blocks a `.return` side runs, on their own, comments gone: one `return` of the
+// value sent in, made `return;`, or those of a `finally` that returns. None otherwise. A `yield` in it (a `finally` that suspends)
 // runs on to what follows it, as in the body: the side of its own that a
 // `.return()` there takes is one more of `finally_copies`. A `try` in it is the
 // side's own where all it protects is: a `try` around the `yield` protects the
@@ -530,7 +531,7 @@ fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
     if region.block_count() > 32 {
         return None;
     }
-    let mut returns = 0;
+    let (mut returns, mut own) = (0, 0);
     let ids: Vec<BlockId> = region.block_ids().collect();
     for id in ids {
         let sent = match &region.get(id)?.terminator {
@@ -542,15 +543,16 @@ fn side_region(cfg: &CFG, side: BlockId) -> Option<CFG> {
         match &b.terminator {
             // Thrown from the `finally`, on this side as on the others.
             Terminator::Jump(_) | Terminator::Branch { .. } | Terminator::Throw(_) => {}
-            // The value sent in; anything else is a `return` of the `finally`'s own.
             Terminator::Return(_) if sent => {
                 returns += 1;
                 b.set_terminator(Terminator::Return(None));
             }
+            // A `return` of the `finally`'s own, which drops the value sent in.
+            Terminator::Return(Some(_)) => own += 1,
             _ => return None,
         }
     }
-    (returns == 1).then_some(region)
+    (returns == 1 || returns == 0 && own > 0).then_some(region)
 }
 
 // Whether `value`, returned from block `at` of a side, is what the side was entered
