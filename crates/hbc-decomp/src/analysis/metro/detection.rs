@@ -65,7 +65,8 @@ impl MetroDetector {
                     param_counts,
                 );
             }
-            Statement::Expr(expr) => {
+            // A bundle whose last statement registers a module returns the call.
+            Statement::Expr(expr) | Statement::Return(Some(expr)) => {
                 Self::check_for_d_call(
                     expr,
                     reg_functions,

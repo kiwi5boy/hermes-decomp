@@ -127,7 +127,14 @@ fn is_reg_used(stmt: &Statement, reg: u32) -> bool {
                     expr_uses_register(object, reg) || expr_uses_register(key, reg)
                 }
                 AssignTarget::Member { object, .. } => expr_uses_register(object, reg),
-                _ => false,
+                // A pattern's members and defaults.
+                _ => {
+                    let mut hit = false;
+                    crate::ir::for_each_target_expression(target, &mut |e| {
+                        hit |= expr_uses_register(e, reg)
+                    });
+                    hit
+                }
             };
             target_uses || expr_uses_register(value, reg)
         }

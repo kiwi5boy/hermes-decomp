@@ -688,14 +688,41 @@ fn analyze_split(
 // emitted already and printed as nothing at all. A block only marked visited
 // (a merge point or loop exit held back to follow its region) is not.
 // Falling off here reaches `b`: the merge this code is held for, with no loop in between.
-// A `try` or a finished inner loop holds nothing of its own and is fallen out of.
+// A `try` or a finished inner loop holds nothing of its own and is fallen out of, but a
+// `try` with code behind it runs on to that code: a `catch` that jumps past it needs a label.
 fn falls_into(ctx: &RecoveryCtx<'_>, b: BlockId, loop_stack: &[&LoopInfo]) -> bool {
     let top = ctx.falls_to.last().copied().flatten();
     if ctx.raw_machine || top.is_some() {
         return top == Some(b);
     }
     ctx.falls_to.iter().rev().flatten().next() == Some(&b)
+        && runs_on_to(ctx).is_none_or(|n| past_empties(ctx.cfg, n) == past_empties(ctx.cfg, b))
         && innermost_loop(loop_stack).is_none_or(|l| l.body.contains(&b))
+}
+
+// Where falling off the end here leads: the merge of the innermost `if` or the block after
+// the innermost `try`, whichever is closer.
+fn runs_on_to(ctx: &RecoveryCtx<'_>) -> Option<BlockId> {
+    ctx.falls_to.iter().enumerate().rev().find_map(|(i, f)| {
+        f.or_else(|| {
+            let mut exits = ctx.try_exits.iter();
+            exits.find(|(at, _)| *at == i).map(|&(_, exit)| exit)
+        })
+    })
+}
+
+// Through the blocks that do nothing.
+fn past_empties(cfg: &CFG, mut at: BlockId) -> BlockId {
+    for _ in 0..16 {
+        match cfg.get(at) {
+            Some(x) if x.statements.is_empty() => match x.terminator {
+                Terminator::Jump(t) => at = t,
+                _ => break,
+            },
+            _ => break,
+        }
+    }
+    at
 }
 
 // `b` is a merge held outside the innermost loop. It prints after that loop, on the way
@@ -1190,30 +1217,10 @@ fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]
 // `if` or the block after the innermost `try`, whichever is closer, and that is
 // the only way out nothing can stand for.
 fn lost_way(ctx: &RecoveryCtx<'_>, b: BlockId, loop_stack: &[&LoopInfo]) -> bool {
-    // Through the blocks that do nothing.
-    let past = |mut at: BlockId| {
-        for _ in 0..16 {
-            match ctx.cfg.get(at) {
-                Some(x) if x.statements.is_empty() => match x.terminator {
-                    Terminator::Jump(t) => at = t,
-                    _ => break,
-                },
-                _ => break,
-            }
-        }
-        at
-    };
-    let next = ctx.falls_to.iter().enumerate().rev().find_map(|(i, f)| {
-        f.or_else(|| {
-            ctx.try_exits
-                .iter()
-                .find(|(at, _)| *at == i)
-                .map(|&(_, exit)| exit)
-        })
-    });
-    let Some(next) = next else {
+    let Some(next) = runs_on_to(ctx) else {
         return true;
     };
+    let past = |b| past_empties(ctx.cfg, b);
     past(next) != past(b) || innermost_loop(loop_stack).is_some_and(|l| !l.body.contains(&next))
 }
 
@@ -1781,7 +1788,26 @@ fn try_region_exit(
             stack.extend(block.successors());
         }
     }
-    can_throw_from(cfg, exit, region).then_some(exit)
+    // The catch jumps past the start of what follows: `x = e.message` in it, and
+    // `x = undefined` behind the `try` alone. Plain stores like that are the `try`'s
+    // last, and the two meet behind them. Printed after both, they ran for the catch too.
+    let mut at = exit;
+    for _ in 0..16 {
+        match cfg.get(at) {
+            Some(b) if is_quiet(b) => match b.terminator {
+                Terminator::Jump(next) if next != at && !region.contains(&next) => at = next,
+                _ => break,
+            },
+            _ => break,
+        }
+        if seen.contains(&at) {
+            return Some(at);
+        }
+    }
+    if !can_throw_from(cfg, exit, region) {
+        return None;
+    }
+    Some(exit)
 }
 
 // Whether nothing in the block can throw: it moves plain values at most.

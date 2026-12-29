@@ -188,33 +188,9 @@ pub fn explicit_targets(
 
 // Check if an instruction is a conditional jump.
 pub fn is_conditional_jump(name: &str) -> bool {
-    matches!(
-        name,
-        "JmpTrue"
-            | "JmpTrueLong"
-            | "JmpFalse"
-            | "JmpFalseLong"
-            | "JEqual"
-            | "JNotEqual"
-            | "JStrictEqual"
-            | "JStrictNotEqual"
-            | "JLess"
-            | "JLessEqual"
-            | "JGreater"
-            | "JGreaterEqual"
-            | "JLessN"
-            | "JLessEqualN"
-            | "JGreaterN"
-            | "JGreaterEqualN"
-            | "JNotLess"
-            | "JNotLessEqual"
-            | "JNotGreater"
-            | "JNotGreaterEqual"
-            | "JNotLessN"
-            | "JNotLessEqualN"
-            | "JNotGreaterN"
-            | "JNotGreaterEqualN"
-    )
+    // By rule and not by a list: one without `JmpTypeOfIs`, `JmpUndefined` and most of the
+    // `Long` forms left the block after such a jump out of the `try` around it.
+    name.starts_with('J') && !matches!(name, "Jmp" | "JmpLong")
 }
 
 #[cfg(test)]
@@ -225,6 +201,11 @@ mod tests {
     fn test_is_conditional_jump() {
         assert!(is_conditional_jump("JmpTrue"));
         assert!(is_conditional_jump("JStrictEqual"));
+        assert!(is_conditional_jump("JStrictNotEqualLong"));
+        assert!(is_conditional_jump("JmpTypeOfIs"));
+        assert!(is_conditional_jump("JmpUndefinedLong"));
+        assert!(!is_conditional_jump("JmpLong"));
+        assert!(!is_conditional_jump("SaveGenerator"));
         assert!(!is_conditional_jump("Jmp"));
         assert!(!is_conditional_jump("Ret"));
     }

@@ -971,6 +971,71 @@ impl PipelineContext {
         });
     }
 
+    // A wrapper that stays is a plain function: it runs its generator's prologue and
+    // hands the generator back. A v98 one passes the parameters through its environment
+    // and drops the machine's status and label here, now that it is lifted; a v96 one is
+    // made as a generator closure, and `CreateGenerator` passes its call's arguments on.
+    fn keep_stepping_wrappers(
+        all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+        closure_ctx: &mut ClosureContext,
+        stepping: &BTreeMap<u32, u32>,
+    ) {
+        use crate::ir::{Expression, MutVisitor, Value};
+        struct Plain<'a>(&'a BTreeMap<u32, u32>);
+        impl MutVisitor for Plain<'_> {
+            fn visit_expression(&mut self, e: &mut Expression) {
+                if let Expression::Function {
+                    id, is_generator, ..
+                } = e
+                {
+                    *is_generator &= !self.0.contains_key(&id.0);
+                }
+                self.walk_expression(e);
+            }
+        }
+        struct Pass(u32);
+        impl MutVisitor for Pass {
+            fn visit_expression(&mut self, e: &mut Expression) {
+                if let Expression::Call { callee, arguments } = e {
+                    if matches!(callee.as_ref(), Expression::Function { id, .. } if id.0 == self.0)
+                    {
+                        let made =
+                            std::mem::replace(callee.as_mut(), Expression::Value(Value::Arguments));
+                        **callee = Expression::member(made, "apply");
+                        *arguments = vec![
+                            Expression::Value(Value::This),
+                            Expression::Value(Value::Arguments),
+                        ];
+                        return;
+                    }
+                }
+                self.walk_expression(e);
+            }
+        }
+        if stepping.is_empty() {
+            return;
+        }
+        for (&fid, &inner) in stepping {
+            closure_ctx.generator_functions.remove(&fid);
+            let own = crate::analysis::closure::stamps::own_scopes(closure_ctx, fid);
+            let Some(body) = all_ir.get_mut(&fid) else {
+                continue;
+            };
+            let kept = (body.iter())
+                .filter(|s| !matches!(s, Statement::Comment(_)))
+                .count();
+            // `const g = (function*(){…})(); g.next(); return g;`, no environment filled.
+            if kept == 3 {
+                Pass(inner).visit_statement_list(body);
+            } else {
+                *body = drop_unread_bookkeeping(std::mem::take(body), &own);
+            }
+        }
+        for body in all_ir.values_mut() {
+            Plain(stepping).visit_statement_list(body);
+        }
+    }
+
     // See STAGE W16b. Replace each generator wrapper's body with the inner
     // generator body it merely creates and returns.
     pub(super) fn collapse_generator_wrappers(
@@ -999,11 +1064,21 @@ impl PipelineContext {
         // Wrappers that step their generator once, past a parameter prologue:
         // the machine's first suspend is that step's, not the source's.
         let mut stepped_once: std::collections::HashSet<u32> = Default::default();
+        // The wrappers that stay, by their generator.
+        let mut stepping: BTreeMap<u32, u32> = BTreeMap::new();
         for (&fid, body) in all_ir.iter() {
             if let Some(inner) = generator_wrapper_target(body) {
-                if generator_wrapper_steps_once(body) {
+                let stepped = generator_wrapper_steps_once(body);
+                if stepped {
                     stepped_once.insert(fid);
                 }
+                // A prologue that acts runs at the call: the wrapper stays as it is,
+                // stepping a generator of its own.
+                let mut acts = stepped
+                    && !(closure_ctx.is_async(fid) || closure_ctx.is_async(inner))
+                    && all_ir
+                        .get(&inner)
+                        .is_some_and(|b| transforms::prologue_acts(b));
                 // A v98 machine that will not lift stays apart from its
                 // wrapper. Its status and label live in the wrapper's
                 // environment, kept from one call of the machine to the next;
@@ -1020,7 +1095,8 @@ impl PipelineContext {
                     let async_ = closure_ctx.is_async(fid) || closure_ctx.is_async(inner);
                     let kind = if async_ { "async" } else { "generator" };
                     match transforms::lift_generator_v98(b) {
-                        Ok(_) => {
+                        Ok(lifted) => {
+                            acts = stepped && !async_ && transforms::prologue_acts(&lifted);
                             *genlift.entry(format!("{kind}: lifted")).or_default() += 1;
                             false
                         }
@@ -1033,6 +1109,9 @@ impl PipelineContext {
                 });
                 if inner != fid && stays_raw {
                     raw.push((fid, inner));
+                } else if acts {
+                    log::trace!(target: "genlift", "F{fid} keeps its wrapper: F{inner}'s prologue acts");
+                    stepping.insert(fid, inner);
                 } else if inner != fid && all_ir.contains_key(&inner) {
                     replacements.push((fid, inner, Self::parameter_captures(body)));
                 }
@@ -1047,6 +1126,7 @@ impl PipelineContext {
         let wrappers: std::collections::HashSet<u32> =
             replacements.iter().map(|(fid, _, _)| *fid).collect();
         replacements.retain(|(_, inner, _)| !wrappers.contains(inner));
+        Self::keep_stepping_wrappers(all_ir, closure_ctx, &stepping);
         tt.end();
         let tt = crate::pipeline::timing::start("W16b/ keep raw machines");
         Self::keep_raw_machines(all_ir, closure_ctx, param_names, async_originals, &raw);

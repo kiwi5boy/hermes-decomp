@@ -1,0 +1,8 @@
+restoring, next 1 false true, restored s, next undefined true false
+restoring, next 1 false true, failed, throw undefined true false, next undefined true false
+restoring, next 1 false true, restored s, next 5 false true, error 2, next undefined true false
+restoring, next 1 false true, restored s, next 5 false true, out 2 false
+restoring, next 1 false true, return 1 true false
+restoring, next 1 false true, restored s, next 5 false true, return 2 true false
+next undefined true true, next undefined true true
+return 0 true undefined, next undefined true undefined

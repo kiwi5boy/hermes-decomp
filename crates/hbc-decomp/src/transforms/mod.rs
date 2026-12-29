@@ -20,6 +20,7 @@ pub mod logic_patterns;
 pub mod logic_simplify;
 mod module_hoist;
 mod name_inference;
+pub mod numeric;
 pub mod objects;
 mod optimize;
 pub(crate) mod patterns;
@@ -51,7 +52,7 @@ pub use destructuring::{
 };
 pub use generator::{
     cleanup_generator_comments, detect_generator_patterns, drop_initial_suspend,
-    has_generator_patterns, is_generator_state_machine_v98, lift_generator_v98,
+    has_generator_patterns, is_generator_state_machine_v98, lift_generator_v98, prologue_acts,
     reconstruct_generator_v98, simplify_state_machine, try_reconstruct_generator_v98,
 };
 pub use hoist_closures::{hoist_repeated_closures, hoist_repeated_closures_checked};
@@ -85,6 +86,7 @@ pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;
 pub use collapse_registry::collapse_metro_registry;
 pub use logic_patterns::transform_logic;
+pub use numeric::drop_known_numeric;
 pub use optimize::{
     eliminate_dead_stores, flatten_call_guards, flatten_deep_throws, fold_builtin_guards,
     keep_unused_reads, optimize_statements, remove_dead_temp_bindings,

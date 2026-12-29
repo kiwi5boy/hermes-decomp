@@ -134,8 +134,12 @@ Three more columns of `output_baseline.tsv`:
 - **Hidden:** `scripts/measure/hidden.mjs <out.js> [<rows.tsv>]` counts variables read before anything
   can have set them. `hidden` rows have the name of an outer variable, which the code may have meant (a
   module's cache behind a `let` of the function's own). `throws` rows are `X.y` or `X()` above the
-  write that gives `X` its value. `value` rows are variables named `NaN` or `Infinity`. The `hidden`
-  rows left are the app's own `undefined`.
+  write that gives `X` its value. `looped` rows are read in a loop before the write further down it, with
+  no value in the first round. `lost` rows are given a parameter and never read: a setter's store into an
+  outer variable that became a local. `value` rows are variables named `NaN` or `Infinity`. Temporaries
+  (`tmp5`) are left out. The rows left are the app's own `undefined`. A store of anything but a parameter
+  is not checked: about 1,000 to 7,000 values an app are named and never read, and none can be told from a
+  lost one by its text.
 
 The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
 and `<label>.hidden.tsv`.

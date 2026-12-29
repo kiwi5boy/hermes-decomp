@@ -24,6 +24,7 @@ enum Helper {
     Inherits,
     CreateClass,
     CallSuper,
+    CreateSuper,
     PossibleReturn,
     GetPrototypeOf,
 }
@@ -214,6 +215,24 @@ impl Index {
             if interop {
                 index.interop.insert(f);
             }
+        }
+        // `_createSuper(X)`, Babel 7.9 to 7.22, returns the function that calls the parent.
+        let makers: Vec<u32> = (all_ir.par_iter())
+            .filter(|(f, body)| body.len() <= 6 && !index.helpers.contains_key(f))
+            .filter(|(_, body)| {
+                let Some(Statement::Return(Some(Expression::Function { id, .. }))) = body.last()
+                else {
+                    return false;
+                };
+                all_ir.get(&id.0).is_some_and(|inner| {
+                    let text = facts(inner).text;
+                    inner.len() <= 12 && text.contains("construct") && text.contains("apply")
+                })
+            })
+            .map(|(&f, _)| f)
+            .collect();
+        for f in makers {
+            index.helpers.insert(f, Helper::CreateSuper);
         }
         struct Stores<'a>(&'a mut HashMap<Key, Option<Expression>>);
         impl Stores<'_> {
@@ -861,6 +880,22 @@ fn rebuild(
             }
         }
         result = Some(*i);
+    }
+    // `const S = _createSuper(X);`, which only the constructor calls.
+    let maker = (parent.is_some())
+        .then(|| find(Helper::CreateSuper))
+        .flatten()
+        .and_then(|(i, _)| Some((i, store(&list[i])?.0.clone())))
+        .filter(|(i, v)| {
+            *i > place && mentions(list, &v.name) == 1 + declared_unset(list, &v.name)
+        });
+    if let Some((i, v)) = &maker {
+        gone.insert(*i);
+        let unset =
+            |s: &Statement| store(s).is_some_and(|(w, e)| w.name == v.name && is_undefined(e));
+        gone.extend((0..list.len()).filter(|j| unset(&list[*j])));
+    }
+    if let Some((i, _)) = &creates {
         // The class now has its methods from the start.
         if (place + 1..*i).any(|j| !gone.contains(&j) && uses_class(&list[j..=j], name)) {
             return Err("the class is used before its methods are");
@@ -877,7 +912,11 @@ fn rebuild(
     };
     let id = id.0;
     let body = all_ir.get(&id).ok_or("it has no constructor")?;
-    let body = constructor_body(body, name, parent.is_some(), index)?;
+    let body = match &maker {
+        Some((_, v)) => super_through(body, name, v)?,
+        None => body.clone(),
+    };
+    let body = constructor_body(&body, name, parent.is_some(), index)?;
     let default = body.is_empty()
         || (parent.is_some()
             && matches!(body.as_slice(), [Statement::Return(Some(e))] if passes_all_on(e)));
@@ -1183,11 +1222,10 @@ fn constructor_body(
         })
         .collect();
     let [(at, args)] = at.as_slice() else {
-        return Err(if at.is_empty() {
-            "its constructor calls no super"
-        } else {
-            "its constructor calls super more than once"
-        });
+        if at.is_empty() {
+            return Err("its constructor calls no super");
+        }
+        return super_on_paths(out, name, index);
     };
     let mut at = *at;
     // `this` has no value before `super()` has run.
@@ -1238,6 +1276,296 @@ fn constructor_body(
     let mut rewrite = Rewrite { index, args };
     rewrite.visit_statement_list(&mut out);
     Ok(out)
+}
+
+// How many stores of `undefined` (`let S;`) the statements have for `name`.
+fn declared_unset(stmts: &[Statement], name: &str) -> usize {
+    (stmts.iter())
+        .filter(|s| store(s).is_some_and(|(v, e)| v.name == name && is_undefined(e)))
+        .count()
+}
+
+// `S.call(this, a)` and `S.apply(this, list)`, with `S = _createSuper(X)`, as
+// `super(this, X, args)`, which `Index::call` takes for `_callSuper`. `S.call` may stand
+// in a local first: `const call = S.call; call.call(S, this, a)`.
+fn super_through(body: &[Statement], name: &str, s: &Var) -> Result<Vec<Statement>, &'static str> {
+    let is_s = |e: &Expression| variable(e).is_some_and(|v| key(v) == key(s) && v.name == s.name);
+    let method = |e: &Expression, of: &dyn Fn(&Expression) -> bool| match e {
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(p),
+            ..
+        } if of(object) => Some(p.clone()),
+        _ => None,
+    };
+    struct Locals<'f>(Vec<String>, &'f dyn Fn(&Expression) -> bool);
+    impl<'b> Visitor<'b> for Locals<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Some((v, e)) = store(s) {
+                if v.slot.is_none() && (self.1)(e) {
+                    self.0.push(v.name.clone());
+                }
+            }
+            self.walk_statement(s);
+        }
+    }
+    let of_call = |e: &Expression| method(e, &is_s).as_deref() == Some("call");
+    let mut calls = Locals(Vec::new(), &of_call);
+    body.iter().for_each(|s| calls.visit_statement(s));
+    let calls = calls.0;
+
+    struct Rewrite<'f> {
+        arguments: &'f dyn Fn(&Expression) -> Option<Vec<Expression>>,
+        drop: &'f dyn Fn(&Statement) -> bool,
+    }
+    impl MutVisitor for Rewrite<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            self.walk_expression(e);
+            if let Some(arguments) = (self.arguments)(e) {
+                *e = Expression::Call {
+                    callee: Box::new(Expression::Value(Value::Super)),
+                    arguments,
+                };
+            }
+        }
+        fn visit_statement_list(&mut self, list: &mut Vec<Statement>) {
+            list.retain(|s| !(self.drop)(s));
+            self.walk_statement_list(list);
+        }
+    }
+    let x = Expression::Value(Value::Binding(Binding::Variable(Var::from(
+        name.to_string(),
+    ))));
+    let list = |rest: &[Expression]| Expression::Array {
+        elements: rest.iter().cloned().map(Some).collect(),
+    };
+    let in_local = |e: &Expression| variable(e).is_some_and(|v| calls.contains(&v.name));
+    let arguments = |e: &Expression| {
+        let Expression::Call { callee, arguments } = e else {
+            return None;
+        };
+        let args = match (method(callee, &is_s).as_deref(), arguments.as_slice()) {
+            (Some("call"), [_, rest @ ..]) => list(rest),
+            (Some("apply"), [_, args]) => args.clone(),
+            _ => match (method(callee, &in_local).as_deref(), arguments.as_slice()) {
+                (Some("call"), [on, _, rest @ ..]) if is_s(on) => list(rest),
+                _ => return None,
+            },
+        };
+        Some(vec![Expression::Value(Value::This), x.clone(), args])
+    };
+    let drop = |s: &Statement| {
+        store(s).is_some_and(|(v, e)| calls.contains(&v.name) && (of_call(e) || is_undefined(e)))
+    };
+    let mut out = body.to_vec();
+    Rewrite {
+        arguments: &arguments,
+        drop: &drop,
+    }
+    .visit_statement_list(&mut out);
+    if mentions(&out, &s.name) > 0 || calls.iter().any(|c| mentions(&out, c) > 0) {
+        return Err("its super helper is used elsewhere");
+    }
+    Ok(out)
+}
+
+// The local of `const self = this;`.
+fn this_in_local(s: &Statement) -> Option<&str> {
+    match store(s)? {
+        (v, Expression::Value(Value::This)) if v.slot.is_none() => Some(&v.name),
+        _ => None,
+    }
+}
+
+// A constructor that calls super in several branches: every way through it calls super
+// once, and none reads `this` before that.
+fn super_on_paths(
+    mut body: Vec<Statement>,
+    name: &str,
+    index: &Index,
+) -> Result<Vec<Statement>, &'static str> {
+    // How often `s` calls super, and whether it reads `this` for anything else.
+    struct Uses<'i> {
+        index: &'i Index,
+        name: &'i str,
+        selfs: &'i [String],
+        supers: usize,
+        this: bool,
+    }
+    impl<'b> Visitor<'b> for Uses<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Some([_, x, rest @ ..]) = self.index.call(e, Helper::CallSuper) {
+                if self.index.is_class(x, self.name) {
+                    self.supers += 1;
+                    rest.iter().for_each(|e| self.visit_expression(e));
+                    return;
+                }
+            }
+            self.this |= matches!(e, Expression::Value(Value::This))
+                || variable(e).is_some_and(|v| self.selfs.contains(&v.name));
+            self.walk_expression(e);
+        }
+    }
+    struct Paths<'i> {
+        index: &'i Index,
+        name: &'i str,
+        selfs: Vec<String>,
+    }
+    impl Paths<'_> {
+        fn uses(&self, see: &dyn Fn(&mut Uses)) -> (usize, bool) {
+            let mut u = Uses {
+                index: self.index,
+                name: self.name,
+                selfs: &self.selfs,
+                supers: 0,
+                this: false,
+            };
+            see(&mut u);
+            (u.supers, u.this)
+        }
+
+        // Whether super has run after `list`; `None` where its end is not reached.
+        fn block(
+            &self,
+            list: &mut Vec<Statement>,
+            mut called: bool,
+        ) -> Result<Option<bool>, &'static str> {
+            let mut i = 0;
+            while i < list.len() {
+                if let Statement::If {
+                    condition,
+                    then_body,
+                    else_body,
+                } = &mut list[i]
+                {
+                    let (supers, this) = self.uses(&|u| u.visit_expression(condition));
+                    if supers > 0 {
+                        return Err("its constructor calls super in a condition");
+                    }
+                    if this && !called {
+                        return Err("its constructor reads `this` before super");
+                    }
+                    let a = self.block(then_body, called)?;
+                    let b = self.block(else_body, called)?;
+                    called = match (a, b) {
+                        (None, None) => return Ok(None),
+                        (Some(x), None) | (None, Some(x)) => x,
+                        (Some(x), Some(y)) if x == y => x,
+                        _ => return Err("its constructor calls super on some paths only"),
+                    };
+                    i += 1;
+                    continue;
+                }
+                let s = &list[i];
+                let (supers, this) = self.uses(&|u| u.visit_statement(s));
+                if this && !called {
+                    return Err("its constructor reads `this` before super");
+                }
+                match (supers, s) {
+                    (0, Statement::Return(_)) if called => return Ok(None),
+                    (0, Statement::Return(_)) => {
+                        return Err("its constructor returns before super")
+                    }
+                    (0, Statement::Throw(_)) => return Ok(None),
+                    (0, _) => {}
+                    (
+                        1,
+                        Statement::Expr(_)
+                        | Statement::Let { .. }
+                        | Statement::Assign { .. }
+                        | Statement::Return(_),
+                    ) if !called => {
+                        called = true;
+                        let returns = matches!(s, Statement::Return(_));
+                        i -= usize::from(self.rewrite(list, i));
+                        if returns {
+                            return Ok(None);
+                        }
+                    }
+                    _ => return Err("its constructor calls super more than once"),
+                }
+                i += 1;
+            }
+            Ok(Some(called))
+        }
+
+        // Writes the call at `at` as `super(...)`; whether the statement before, the
+        // list of its arguments, went into it.
+        fn rewrite(&self, list: &mut Vec<Statement>, at: usize) -> bool {
+            struct Put<'i> {
+                index: &'i Index,
+                before: &'i [Statement],
+                took: bool,
+            }
+            impl MutVisitor for Put<'_> {
+                fn visit_expression(&mut self, e: &mut Expression) {
+                    if let Some([_, _, rest @ ..]) = self.index.call(e, Helper::CallSuper) {
+                        let none = Expression::Value(Value::Constant(Constant::Undefined));
+                        let args = rest.first().unwrap_or(&none);
+                        let (arguments, literal) = super_arguments(args, self.before);
+                        self.took = literal.is_some();
+                        *e = Expression::Call {
+                            callee: Box::new(Expression::Value(Value::Super)),
+                            arguments,
+                        };
+                        return;
+                    }
+                    self.walk_expression(e);
+                }
+            }
+            let (before, rest) = list.split_at_mut(at);
+            let mut put = Put {
+                index: self.index,
+                before,
+                took: false,
+            };
+            put.visit_statement(&mut rest[0]);
+            let took = put.took;
+            if took {
+                list.remove(at - 1);
+            }
+            took
+        }
+    }
+
+    // `self2 = this` in a branch, which nothing reads.
+    struct Dead(Vec<String>);
+    impl MutVisitor for Dead {
+        fn visit_statement_list(&mut self, list: &mut Vec<Statement>) {
+            list.retain(|s| !(this_in_local(s).is_some_and(|n| self.0.iter().any(|d| d == n))));
+            self.walk_statement_list(list);
+        }
+    }
+    let mut dead = Dead(Vec::new());
+    struct Find<'d>(&'d mut Vec<String>);
+    impl<'b> Visitor<'b> for Find<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.0.extend(this_in_local(s).map(str::to_string));
+            self.walk_statement(s);
+        }
+    }
+    let mut find = Find(&mut dead.0);
+    body.iter().for_each(|s| find.visit_statement(s));
+    dead.0.retain(|n| mentions(&body, n) == 1);
+    dead.visit_statement_list(&mut body);
+
+    // `const self = this`, read by the calls only, goes.
+    let mut selfs = Vec::new();
+    body.retain(|s| match this_in_local(s) {
+        Some(name) => {
+            selfs.push(name.to_string());
+            false
+        }
+        None => true,
+    });
+    let paths = Paths { index, name, selfs };
+    if paths.block(&mut body, false)? == Some(false) {
+        return Err("its constructor calls super on some paths only");
+    }
+    if paths.selfs.iter().any(|n| mentions(&body, n) > 0) {
+        return Err("its constructor keeps `this` in a local");
+    }
+    Ok(body)
 }
 
 // `_callSuper` where hermesc inlined it, or Babel had none yet:

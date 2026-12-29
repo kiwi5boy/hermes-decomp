@@ -41,7 +41,7 @@ fn flush(out: &mut Vec<Statement>, run: &mut Vec<Statement>) {
 }
 
 // A `__d(factory, moduleId, deps)` statement: a bare call to `__d` whose second
-// argument is the integer module id.
+// argument is the module id, a number (a worklet's hash does not fit an integer).
 fn is_module_registration(stmt: &Statement) -> bool {
     let Statement::Expr(Expression::Call { callee, arguments }) = stmt else {
         return false;
@@ -54,10 +54,14 @@ fn is_module_registration(stmt: &Statement) -> bool {
     // at index 2 when index 1 is not the integer.
     matches!(
         arguments.get(1),
-        Some(Expression::Value(Value::Constant(Constant::Integer(_))))
+        Some(Expression::Value(Value::Constant(
+            Constant::Integer(_) | Constant::Number(_)
+        )))
     ) || matches!(
         arguments.get(2),
-        Some(Expression::Value(Value::Constant(Constant::Integer(_))))
+        Some(Expression::Value(Value::Constant(
+            Constant::Integer(_) | Constant::Number(_)
+        )))
     )
 }
 

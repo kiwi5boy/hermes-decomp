@@ -6,13 +6,13 @@ function global() {
     let closure_0 = arg0;
     let closure_1 = arg1;
     const closure_0$2 = closure_1;
-    let item10038;
+    let item10052;
     let closure_2;
     try {
-      for (const item10038 of closure_0) {
-        closure_2 = yield item10038;
+      for (const item10052 of closure_0) {
+        closure_2 = yield item10052;
         let out = globalThis.out;
-        let arr = globalThis.out.push(((arg0) => closure_0$2 + arg0)(item10038) + ":" + closure_2);
+        let arr = globalThis.out.push(((arg0) => closure_0$2 + arg0)(item10052) + ":" + closure_2);
         continue;
       }
     } finally {
@@ -25,13 +25,13 @@ function global() {
     let closure_0 = arg0;
     let closure_1 = d;
     const closure_0$2 = closure_1;
-    let item10040;
+    let item10055;
     let closure_3;
     closure_1$2 = 0;
     try {
-      for (const item10040 of closure_0) {
+      for (const item10055 of closure_0) {
         let _Promise = Promise;
-        closure_3 = await Promise.resolve(item10040 * 10);
+        closure_3 = await Promise.resolve(item10055 * 10);
         let tmp2 = closure_1$2;
         closure_1$2 = tmp2 + ((arg0) => arg0 + 1)(closure_3);
         continue;

@@ -52,6 +52,48 @@ impl Codegen {
         result
     }
 
+    // `x = <x as a number> + 1` is `x++`: (`x`, `++`). Only that spelling converts a
+    // string and leaves a BigInt one.
+    pub(super) fn update_of(
+        &self,
+        target: &crate::ir::AssignTarget,
+        value: &crate::ir::Expression,
+    ) -> Option<(String, &'static str)> {
+        use crate::ir::{BinaryOp, Constant, Expression, UnaryOp, Value};
+        let Expression::Binary { op, left, right } = value else {
+            return None;
+        };
+        let sign = match op {
+            BinaryOp::Add => "++",
+            BinaryOp::Sub => "--",
+            _ => return None,
+        };
+        let one = matches!(
+            right.as_ref(),
+            Expression::Value(Value::Constant(Constant::Integer(1)))
+        );
+        let Expression::Unary {
+            op: UnaryOp::Numeric,
+            operand,
+        } = left.as_ref()
+        else {
+            return None;
+        };
+        let place = matches!(
+            operand.as_ref(),
+            Expression::Value(Value::Binding(_))
+                | Expression::Member {
+                    optional: false,
+                    ..
+                }
+        );
+        if !one || !place || operand.has_side_effects() {
+            return None;
+        }
+        let name = self.generate_assign_target(target);
+        (name == self.generate_expr(operand)).then_some((name, sign))
+    }
+
     fn generate_expr_at_depth(&self, expr: &crate::ir::Expression) -> String {
         use crate::ir::{Constant, Expression, Value};
 
@@ -474,7 +516,16 @@ impl Codegen {
                     }
                 }
 
-                self.format_call(&callee_str, Some(callee.as_ref()), arguments, &comment)
+                let text =
+                    self.format_call(&callee_str, Some(callee.as_ref()), arguments, &comment);
+                match arguments.as_slice() {
+                    [_, _, target @ Expression::Function { .. }]
+                        if callee_str.ends_with("Reflect.construct") =>
+                    {
+                        with_constructor_target(text, &self.generate_expr(target))
+                    }
+                    _ => text,
+                }
             }
             Expression::New { callee, arguments } => {
                 // `new f()()` calls what `new f()` built, and `new a.b().c()` news
@@ -563,6 +614,9 @@ impl Codegen {
                 }
             }
             Expression::Assignment { target, value } => {
+                if let Some((name, op)) = self.update_of(target, value) {
+                    return format!("{op}{name}");
+                }
                 // RHS may be an arrow/function that needs parens under assignment
                 // only when nested further; bare `x = (a) => a` is fine unparenthesized
                 // in JS, but we still parenthesize lower-precedence forms for safety.
@@ -727,6 +781,18 @@ impl Codegen {
             .map(|e| self.generate_expr(e))
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+// `Reflect.construct(C, [], () => {})` throws, since an arrow is no constructor: Babel's
+// `_isNativeReflectConstruct` then said no where the app's says yes.
+fn with_constructor_target(call: String, target: &str) -> String {
+    let parts = target
+        .strip_prefix("() => {")
+        .zip(call.strip_suffix(&format!("{target})")));
+    match parts {
+        Some((body, head)) => format!("{head}function() {{{body})"),
+        None => call,
     }
 }
 

@@ -2771,7 +2771,7 @@ fn settle(
         // their place in the tree, as the slots their writes reach.
         let place = ctx.scope_ref(orig.owner);
         for &f in fns {
-            ctx.parent_function.insert(f, orig.id);
+            ctx.parent_function.insert(f, orig.owner);
             ctx.shared_parents.insert(f, place);
         }
     }

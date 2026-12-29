@@ -1,0 +1,13 @@
+1:r 0 1,2:r 5 1,2,no:undefined 1,2,yes:undefined 1,yes:undefined
+or 1
+and 0
+nullish got 0
+or 2
+and 2
+nullish got 2
+test no
+test yes
+pick 2
+pick 3
+used 4,1
+three 9

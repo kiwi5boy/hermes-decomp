@@ -132,16 +132,9 @@ fn collect_value_reg_uses(stmt: &Statement, counts: &mut std::collections::HashM
     struct C<'a>(&'a mut std::collections::HashMap<u32, usize>);
     impl<'a, 'b> Visitor<'b> for C<'a> {
         fn visit_assign_target(&mut self, target: &'b AssignTarget) {
-            // Count register reads that occur inside a member/index target
-            // (e.g. `r0.b = ...` reads r0), but NOT the plain register def.
-            match target {
-                AssignTarget::Member { object, .. } => self.visit_expression(object),
-                AssignTarget::Index { object, key } => {
-                    self.visit_expression(object);
-                    self.visit_expression(key);
-                }
-                _ => {}
-            }
+            // Count register reads that occur inside a target (e.g. `r0.b = ...` and
+            // `[r0.b, x = r1] = ...` read r0 and r1), but NOT the plain register def.
+            crate::ir::for_each_target_expression(target, &mut |e| self.visit_expression(e));
         }
         fn visit_expression(&mut self, e: &'b Expression) {
             if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
