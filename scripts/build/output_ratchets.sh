@@ -27,6 +27,7 @@
 #
 # Usage: bash scripts/build/output_ratchets.sh [--bundles] [--jobs N] [--only L1,L2]
 #   --bundles  also the `large` rows (each takes 10-25 minutes)
+#              (`paused` rows run only when --only names them)
 #   --only     just these labels (the first column of the baseline), large or not:
 #              re-check the bundle a fix was aimed at without waiting on the rest.
 #              Not a gate result: a fix that moves one bundle can move another.
@@ -190,6 +191,9 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
       *) continue ;;
     esac
     matched="$matched,$label"
+  elif [ "$size" = "paused" ]; then
+    printf 'skip: %s (paused; --only %s)\n' "$label" "$label" > "$WORK/$n.out"
+    continue
   elif [ "$size" = "large" ] && [ "$LARGE" -eq 0 ]; then
     printf 'skip: %s (large; --bundles)\n' "$label" > "$WORK/$n.out"
     continue

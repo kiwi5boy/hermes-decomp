@@ -17,15 +17,9 @@ Last updated 2026-12-29.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): every known fault is fixed and every
-   row left is read, the out-of-order ones by group and sample; none prints wrong code. BlueWallet and Rocket.Chat: bad
-   variables 1 and 2 rows (`global`, the name the top-level function prints under; two exclusive halves of the stream
-   polyfill's `tee` that share a name), used before declared 18 and 0 (bignumber.js's own order), never set 2 and 2, out of
-   order 73 and 47, hidden 5 and 1 (all the app's own `undefined`), lost text 7 and 5 rows (reads and comparisons that do nothing).
-   Next: they join the gate with these as limits.
-2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
+1. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
    (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
-3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
+2. **The `lost` lists are read** for all seven apps, the rows whose text is elsewhere in the module by group
    and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
    string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
 
@@ -40,13 +34,16 @@ tooling may run beside them. Checks and small samples come before more naming wo
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 86 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 5 | 30 | 2 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
+| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 132 | 5 |
+| BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 47 | 1 |
 | Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 222 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
-five. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
-14 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
+(docs/GATES.md): the full gate skips it, so Equinox is the only v96 app there. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
+17 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -159,7 +156,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 - **Two new apps, the rest** (`wip/two-apps-never`): a function that returns nothing is called again, or built again, from its
   inlined copies (RxJS's `retry`, `mergeInternals`, `combineLatest`, `timeout`; React's scheduler); a module read is not hidden by
   a local of the same name; a local does not take the name of a global the function reads (`self = self || globalThis.self` was
-  dropped from 21 UMD headers in Equinox); a function made at several places finds its module through each creator.
+  dropped from 21 UMD headers in Equinox); a function made at several places finds its module through each creator. Both apps are
+  in the full gate, with every row left read (`wip/two-apps-gate`).
 
 **2026-12-28**
 
