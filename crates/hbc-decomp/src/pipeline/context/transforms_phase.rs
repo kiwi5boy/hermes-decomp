@@ -232,6 +232,10 @@ impl PipelineContext {
             let inherited =
                 transforms::inherit_slot_names(all_ir, ctx, &global_analysis.param_names);
             t.end();
+            let t = timing::start("W16f name components");
+            let components = transforms::name_components(all_ir, ctx, &global_analysis.param_names);
+            t.end();
+            log::debug!(target: "slots", "W16f: {components} variables named as components");
             if renamed > 0 || inherited > 0 {
                 log::debug!(
                     "[pipeline] post-reconstruct object-key naming: {renamed} closures, {inherited} inherited"
