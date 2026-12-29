@@ -583,13 +583,22 @@ pub(crate) fn propagate_module_names_to_closures(
                         .get_or_insert_with(|| {
                             crate::analysis::closure::rename::declared_by_owner(ctx)
                         })
-                        .get(&ctx.scope_function(owner))
-                        .is_some_and(|names| names.contains(&name));
+                        .get(&ctx.scope_function(owner));
+                    let is_taken = |n: &str| taken.is_some_and(|names| names.contains(n));
+                    let name = match module_id {
+                        // An import is numbered instead: left as `closure_3`, only
+                        // the module's own statements took the import's name later,
+                        // and a method that read it read nothing (a class with a
+                        // method `downloadAsync`, over the module of that name).
+                        Some(_) if is_taken(&name) => (2u32..)
+                            .map(|i| format!("{name}{i}"))
+                            .find(|n| !is_taken(n)),
+                        _ => Some(name).filter(|n| !is_taken(n)),
+                    };
                     declared_took += at.elapsed();
-                    if taken {
-                        continue;
+                    if let Some(name) = name {
+                        ctx.update_slot_variable(owner, slot, name);
                     }
-                    ctx.update_slot_variable(owner, slot, name);
                 }
             }
         }

@@ -110,6 +110,14 @@ impl Codegen {
             }
             Expression::Value(v) => format!("{v}"),
             Expression::Binary { op, left, right } => {
+                // `-` converts what it takes from by itself: `i--` is `i - 1`.
+                let left = match left.as_ref() {
+                    Expression::Unary {
+                        op: crate::ir::UnaryOp::Numeric,
+                        operand,
+                    } if matches!(op, crate::ir::BinaryOp::Sub) => operand,
+                    _ => left,
+                };
                 let prec = op.precedence();
                 // Exponentiation (**) is right-associative: left needs higher threshold
                 // All other operators are left-associative: right needs higher threshold
