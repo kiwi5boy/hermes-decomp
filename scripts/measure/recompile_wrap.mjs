@@ -15,7 +15,7 @@ const Parser = req('acorn').Parser.extend(req('acorn-jsx')());
 
 const [, , input, work, size, flag] = process.argv;
 const lower = flag === '--lower';
-const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module -?\d+)/m).slice(1);
+const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module -?\d+)/m).filter((p) => /^\/\/ === Module -?\d/.test(p));
 
 function wrap(p) {
   const ast = Parser.parse(p, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true });
