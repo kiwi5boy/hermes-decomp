@@ -220,10 +220,12 @@ pub fn captured_slot_names_with(
             }
             // A block scope belongs to the function that holds it: a parked
             // machine scope is its wrapper's, an ancestor of every body that
-            // reads it.
+            // reads it. So is the scope of a helper made above, whose closure's
+            // environment an inlined call of it reads (its `let` cache).
             Some(s)
                 if ancestors.contains(&s.owner)
-                    || (ctx.parked_scopes.contains(&s.owner)
+                    || ((ctx.parked_scopes.contains(&s.owner)
+                        || through_closure(ctx, s.owner))
                         && ancestors.contains(&ctx.scope_function(s.owner))) =>
             {
                 captured.entry(name).or_default().insert(s);

@@ -1437,6 +1437,16 @@ mod tests {
             body[2..],
             lines(&["let rn = rn_mod;\n", "const b = rn.x;\n"])
         );
+        // The name has a `let` of its own, and the module loads it again below.
+        let mut body = lines(&[
+            "let a;\nlet Icon;\n",
+            "const s = Icon.size;\n",
+            "Icon = Icon_mod;\n",
+            "const t = Icon.get(s);\n",
+        ]);
+        super::raise_alias_lines_over_their_reads(&mut body);
+        assert_eq!(body[0], "let a;\nlet Icon = Icon_mod;\n");
+        assert_eq!(body[2], "Icon = Icon_mod;\n");
     }
 
     // Expo's `if (!Circle || !Circle.__esModule) ...; exports.Circle = ...`: the
@@ -2097,21 +2107,37 @@ fn assign_classes_over_a_value(body: &mut [String]) {
 /// there from the start, so the alias moves above the first statement that reads it.
 fn raise_alias_lines_over_their_reads(body: &mut [String]) {
     for at in 1..body.len() {
-        let Some(name) = body[at]
-            .strip_prefix("let ")
-            .and_then(|rest| rest.split_once(" = "))
+        let declares = body[at].starts_with("let ");
+        let line = body[at].strip_prefix("let ").unwrap_or(&body[at]);
+        let Some(name) = line
+            .split_once(" = ")
             .filter(|(name, value)| value.trim_end() == format!("{name}_mod;"))
             .map(|(name, _)| name.to_string())
         else {
             continue;
         };
+        let hoist = format!("let {name};");
+        let is_hoist = |chunk: &String| chunk.lines().any(|line| line == hoist);
         let first = body[..at].iter().position(|chunk| {
-            let declares = ["function", "async function", "class "];
-            !declares.iter().any(|kw| chunk.starts_with(kw))
+            let kinds = ["function", "async function", "class "];
+            !kinds.iter().any(|kw| chunk.starts_with(kw))
+                && !is_hoist(chunk)
                 && super::replace_whole_word(chunk, &name, "\0") != *chunk
         });
-        if let Some(first) = first {
+        let Some(first) = first else {
+            continue;
+        };
+        if declares {
             body[first..=at].rotate_right(1);
+        } else if let Some(at) = body[..first].iter().position(is_hoist) {
+            // Declared above by itself: the alias is its value from there on.
+            let with_value = |line: &str| match line == hoist {
+                true => format!("let {name} = {name}_mod;"),
+                false => line.to_string(),
+            };
+            let lines: Vec<String> = body[at].lines().map(with_value).collect();
+            let end = if body[at].ends_with('\n') { "\n" } else { "" };
+            body[at] = lines.join("\n") + end;
         }
     }
 }

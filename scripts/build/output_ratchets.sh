@@ -79,10 +79,10 @@ census() { # <planb log>
 # Measure one row. Writes its report to $WORK/<n>.out and, when the row fails,
 # touches $WORK/<n>.fail. Nothing it does is shared with another row: its own
 # temp files, and --no-cache so no .hdcache is written beside the bundle.
-measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <size>
-  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" size="${12}"
+measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <hidden_max> <size>
+  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" hidden_max="${12}" size="${13}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local lost unprinted parse consts raw enum early called never order status names wrong bad covered losses recompiled keep=
+  local lost unprinted parse consts raw enum early called never hidden order status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   [ "$size" = large ] && large_lock_acquire "output_ratchets $label ($ROOT)"
   # A native path: the decompiler opens it.
@@ -121,6 +121,10 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   # Only the reads that throw: the rest are often the app's own `undefined`.
   never=$(node --max-old-space-size=12000 "$MEASURE/never.mjs" "$out" "$ROOT/target/ratchets/$label.never.tsv" >/dev/null \
     && awk -F'\t' '$5 == "called" || $5 == "property"' "$ROOT/target/ratchets/$label.never.tsv" | wc -l | tr -d ' ')
+  # An inner variable read where the outer one of its name is meant, reads above the only write
+  # that throw, and variables named as a value.
+  hidden=$(node --max-old-space-size=12000 "$MEASURE/hidden.mjs" "$out" "$ROOT/target/ratchets/$label.hidden.tsv" >/dev/null \
+    && wc -l < "$ROOT/target/ratchets/$label.hidden.tsv" | tr -d ' ')
   losses="$ROOT/target/ratchets/$label.recompile.tsv"
   rm -f "$losses"
   recompiled="$(python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" \
@@ -135,7 +139,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   [ -f "$pairs" ] && [ -f "$wrong.vars" ] && python -I "$MEASURE/bad_variables.py" "$pairs" "$wrong.vars" "$bad"
   [ -n "$keep" ] && [ -f "$bad" ] && cp "$bad" "$keep/bad.tsv"
   rm -f "$pairs" "$wrong.vars"
-  if [ -z "$parse" ] || [ -z "$consts" ] || [ -z "$early" ] || [ -z "$never" ] || [ ! -f "$wrong" ] || [ ! -f "$bad" ]; then
+  if [ -z "$parse" ] || [ -z "$consts" ] || [ -z "$early" ] || [ -z "$never" ] || [ -z "$hidden" ] || [ ! -f "$wrong" ] || [ ! -f "$bad" ]; then
     printf 'FAIL %s: could not measure\n' "$label" > "$res"
     : > "$WORK/$n.fail"
     return
@@ -157,15 +161,15 @@ $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
      lost text: not checked, ${recompiled##*$'\n'}"
   fi
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ] || [ "$early" -gt "$early_max" ] ||
-    [ "$never" -gt "$never_max" ] || [ "${order:-0}" -gt "$order_max" ]; then
+    [ "$never" -gt "$never_max" ] || [ "${order:-0}" -gt "$order_max" ] || [ "$hidden" -gt "$hidden_max" ]; then
     status=FAIL
   fi
   [ "$status" = FAIL ] && : > "$WORK/$n.fail"
   {
-    printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s), used before declared %s (ceiling %s), never set %s (ceiling %s), out of order %s (ceiling %s)\n' \
-      "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max" "$early" "$early_max" "$never" "$never_max" "${order:-unchecked}" "$order_max"
+    printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s), used before declared %s (ceiling %s), never set %s (ceiling %s), out of order %s (ceiling %s), hidden %s (ceiling %s)\n' \
+      "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max" "$early" "$early_max" "$never" "$never_max" "${order:-unchecked}" "$order_max" "$hidden" "$hidden_max"
     if [ "$status" = OK ] && { [ "$parse" -lt "$parse_max" ] || [ "$consts" -lt "$consts_max" ] || [ "$raw" -lt "$raw_max" ] || [ "$lost" -lt "$lost_max" ] || [ "$enum" -lt "$enum_max" ] || [ "$early" -lt "$early_max" ] ||
-      [ "$never" -lt "$never_max" ] || [ "${order:-$order_max}" -lt "$order_max" ]; }; then
+      [ "$never" -lt "$never_max" ] || [ "${order:-$order_max}" -lt "$order_max" ] || [ "$hidden" -lt "$hidden_max" ]; }; then
       printf '     below the ceiling: lower it in %s\n' "$BASELINE"
     fi
     [ "$unprinted" -gt 0 ] && printf '     lost blocks in the first pass, not printed: %s\n' "$unprinted"
@@ -177,7 +181,7 @@ $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
 n=0
 running=0
 matched=
-while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max early_max never_max order_max; do
+while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max early_max never_max order_max hidden_max; do
   case "$label" in ''|'#'*) continue ;; esac
   n=$((n+1))
   if [ -n "$ONLY" ]; then
@@ -199,7 +203,7 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
     wait -n
     running=$((running-1))
   fi
-  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" "${early_max:-0}" "${never_max:-0}" "${order_max:-0}" "$size" &
+  measure "$n" "$label" "$path" "$parse_max" "$consts_max" "$raw_max" "$lost_max" "$enum_max" "${early_max:-0}" "${never_max:-0}" "${order_max:-0}" "${hidden_max:-0}" "$size" &
   running=$((running+1))
 done < "$BASELINE"
 wait
