@@ -82,6 +82,13 @@ call that always throws. 20 print wrong code:
     18 lines in CoachRX 233, and a fixture fails), `extra_writes_from_nested_bodies` (1,000 to 1,700
     lines an app: every `let` a closure assigns). They go when the declaration is decided by identity.
     `shared_parents` was not tried: it is a table many passes read, not a pass.
+  - **measured 2026-12-29** (`0e15b11`): 31 switches over the naming and declaration passes, each turned off
+    alone on Equinox and CoachRX 233; the 13 that changed under 40 lines on both also on BlueWallet,
+    Rocket.Chat and Expensify. Three change no line in any of the seven apps, together, and fail no test
+    alone: `bind_parked_slots`, `separate_same_spelled_slot_stores`, and the W16b call of
+    `repair_switch_clobbers` (the render call does the work). All others still change output.
+    `drop_slot_lets_of_params` (18 lines, Equinox 4 and CoachRX 230 14, 0 in the others) has no test:
+    the suite passes without it. I2 at codegen: CoachRX 233 95, BlueWallet 70, Equinox 58, Rocket.Chat 138.
   - enforce I1 and I2 (was A4d2). A closing check: their counts and ceilings go to 0.
   - retire the spelling (was A4d3). The placeholder parsers are no longer asked where a `Var` has an
     identity; debug names (P1b, [PLAN.md](PLAN.md)) become a candidate like any other.
