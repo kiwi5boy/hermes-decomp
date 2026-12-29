@@ -28,7 +28,7 @@ the level model answering only what is counted.
   at every checkpoint from W6 on. At `b78aee5` it reads 0 after W6 in Equinox, CoachRX 230 and
   CoachRX 233 (it was 397 in Equinox and 129 in 233). Later checkpoints do not: Equinox 14 after W16h
   and 2,311 at codegen, CoachRX 230 13 and 1,854, CoachRX 233 30,882 after W16g and 81 at codegen.
-  Expensify (242 on 2026-12-21) and Discord are still to count.
+  Expensify 9 after W6 (242 on 2026-12-21) and 96 at codegen; Discord 5 and 28 (`0f68365`).
 - **A3 exit:** the guard and the dropped-stamp census at 0, I1 at the shared-body floor, a passing
   fixture for the defect class of each patch deleted.
 
@@ -56,12 +56,21 @@ call that always throws. 20 print wrong code:
 | Fixed: a copied block without its `try` | 1 | Discord 117, React's `captureCommitPhaseError` |
 | Fixed: a generator that never yields, left raw | 1 | Expensify 10988 `_loop2` |
 
-- **A4b — slots named by the allocator.** Locals keep their names. Unparsable modules and undeclared
-  names must not rise on any bundle.
-- **A4c — locals and parameters named by the allocator.** Needs 5c's exit, else it falls back to the
-  spelling. A parameter that clashes prints `arg<i>` today; the allocator takes the next candidate or
-  renames the other variable. Names dropped for weak evidence come back at the lowest rank.
-- **A4d — declarations by identity.** i to iii are done, and most of iv and v. Left:
+- **A4b — slots named by the allocator: closed, not built (2026-12-28).** The shadow allocator, run on the
+  output at `7e37896`, would change almost nothing; what it was for has been fixed since. Variables:
+
+  | | Equinox | CoachRX 233 | CoachRX 230 | Expensify | Discord |
+  |---|---|---|---|---|---|
+  | all | 434,585 | 255,189 | 230,628 | 926,486 | 1,308,439 |
+  | two under one name (`clash`, `homeless`) | 0 | 2 | 1 | 6 | 7 |
+  | several names (`split`) | 1 | 6 | 0 | 4 | 1 |
+  | better evidence for the slot (`weaker`) | 28 | 7 | 18 | 57 | 81 |
+  | right today (`taken`) | 9 | 63 | 4 | 163 | 99 |
+- **A4c — parameters that clash.** Reduced: no allocator. A parameter whose name a capture, local or slot
+  has prints `arg<i>` today (Equinox 87, CoachRX 233 87, CoachRX 230 58 parameters at `b78aee5`); it now
+  takes its own name with a number (`value2`), done 2026-12-28. Names dropped for weak evidence stay dropped.
+- **A4e — cleanup.** A4d (declarations by identity) is merged into this step: its i to iii are done, and
+  most of iv and v. No output defect waits for any of it. Left:
   - functions that create themselves: no bad row left (2026-12-28). All 242 (54 CoachRX 233, 87 Expensify,
     101 Discord, none on v96) are created on scopes of the same size at every site. The 11 whose sites
     store different slots are read: all are right, four of them (33215, 39842, 80162, 107458) after a fix.
@@ -73,10 +82,10 @@ call that always throws. 20 print wrong code:
     18 lines in CoachRX 233, and a fixture fails), `extra_writes_from_nested_bodies` (1,000 to 1,700
     lines an app: every `let` a closure assigns). They go when the declaration is decided by identity.
     `shared_parents` was not tried: it is a table many passes read, not a pass.
-- **A4d2 — enforce I1 and I2.** A closing check: their counts and ceilings go to 0.
-- **A4d3 — retire the spelling.** The placeholder parsers are no longer asked where a `Var` has an
-  identity; debug names (P1b, [PLAN.md](PLAN.md)) become a candidate like any other.
-- **A4e — the remaining patches:** `stamp_merged`, the hoister's `stay_at_sites`.
+  - enforce I1 and I2 (was A4d2). A closing check: their counts and ceilings go to 0.
+  - retire the spelling (was A4d3). The placeholder parsers are no longer asked where a `Var` has an
+    identity; debug names (P1b, [PLAN.md](PLAN.md)) become a candidate like any other.
+  - the remaining patches: `stamp_merged`, the hoister's `stay_at_sites`.
 
 Exit: those patches deleted, consts written and unparsable modules 0, I1 and I2 at their floors with
 the remaining rows explained.

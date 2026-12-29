@@ -10,22 +10,24 @@ Last updated 2026-12-28.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/two-apps` | what BlueWallet 8.0.5 and Rocket.Chat 4.80.0 (both v99, first run on 2026-12-28) print wrong or raw: generators first |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4d, declarations by identity:** what is left is the older passes it replaces, which still do work (IDENTITY_PLAN.md A4d says what each does).
-2. A4b, A4c and A4e stay on hold.
+1. **Two new apps** (`C:/apks/bench/bluewallet-8.0.5.hbc`, `rocketchat-4.80.0.hbc`): raw generators 23 and 3, unparsable
+   modules 1 and 4, bad variables 20 and 24 rows before any fix. They join the gate once clean.
+2. **A4e, cleanup** (A4d is merged into it): the older passes that declarations by identity replace, which still do work
+   (IDENTITY_PLAN.md A4e says what each does), and the remaining patches. A4b is closed: measured, nothing left for it.
 3. **The `lost` lists are read** for all five apps, the rows whose text is elsewhere in the module by group
    and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
    string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
 
 ## Gate state
 
-- **Last full gate:** `wip/other-forks` (`7e37896`, with `wip/small-items` in it), with `--bundles`, 2026-12-28: all gates passed.
+- **Last full gate:** `wip/param-names` (`60fb0b1`, with `wip/recount` in it), with `--bundles`, 2026-12-28: all gates passed.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 10 min. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists `scripts/build/bad_variables/*.tsv`.
@@ -64,7 +66,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
-| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open, with A4b–A4e | table above |
+| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | open | table above |
 | Calls and stores in another order than the app's. Equinox's are mostly interop calls at the head of a module, printed below the imports | docs/GATES.md | open | table above |
 
 ### Closure model and naming (one branch at a time)
@@ -73,16 +75,14 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A4d: the older passes A4d replaces, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4d | open, next | 2 of 6 gone |
-| A4b, A4c, A4e: names chosen at codegen, and the passes that go with it | IDENTITY_PLAN.md A4 | on hold until measured again | – |
-| Parameter names given up in a clash with a capture, local or slot | IDENTITY_PLAN.md A4c | waits for A4c | at `338cdca`: Equinox 55, CoachRX 233 50, CoachRX 230 37, Expensify at most 123, Discord at most 128 |
+| A4e, cleanup (A4d merged in): older declaration passes and the remaining patches, removed one at a time | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4e | open | 2 of 6 passes gone |
 | Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
 | Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
 | Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open; count the causes again first | `closure_unknown_N` printed: 0 in Expensify and Discord |
-| Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open; Expensify and Discord still to count | renames with no identity after W6: 0 in Equinox, CoachRX 230 and CoachRX 233 (were 397 and 129 on Equinox and 233); at codegen: Equinox 2,311, CoachRX 230 1,854, CoachRX 233 81; at `b78aee5` |
+| Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open | renames with no identity after W6: 0 in Equinox, CoachRX 230 and CoachRX 233 (were 397 and 129 on Equinox and 233); at codegen: Equinox 2,311, CoachRX 230 1,854, CoachRX 233 81, at `b78aee5`; after W6 Expensify 9, Discord 5, at codegen 96 and 28, at `0f68365` |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
-| Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open; Expensify and Discord still to count again | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. Expensify 559, Discord 429, as of 2026-10-30 |
+| Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. At `0f68365`: Expensify 2,615, 495 and 14; Discord 2,924, 3,980 and 9 |
 | Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
 | Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: CoachRX 233 29, Expensify 39, at `fb40c22` |
 | Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
@@ -151,6 +151,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-28**
 
+- **A parameter that clashes** (`wip/param-names`) prints its name with a number (`event2`), not `arg0`.
+- **The recount** (`wip/recount`, `--log slots=debug`) builds its lookups once: CoachRX 230 276 s to 28 s. A4b closed,
+  A4d merged into A4e.
 - **From another fork's fixes** (`wip/other-forks`): `x++` converts to a number as Hermes does, `[a, ...b]` with `b` made
   after the literal, `"s" + (n + 1)` keeps its sum, module ids too large for an integer, and `Cargo.lock` counts in the
   cache's fingerprint. Largest functions first was tried: same output, no faster, dropped.

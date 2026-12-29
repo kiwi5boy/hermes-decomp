@@ -61,7 +61,7 @@ structured until codegen, and give a slot a name with a provenance instead of a 
 - **K3** `SlotName { text, source }` (C6): shipped as far as the code allows; `ir::placeholder`
   holds the spellings, the one parser and the predicates.
 - **K4** carry the capture's identity to codegen (C7, C8): revised to `SlotRef` on `Var`, staged
-  in done/K4_PLAN.md, open stages now plan A's (A3 step 5a, 5a2, A3.0b, A4d2, A4d3).
+  in done/K4_PLAN.md, open stages now plan A's (A3 step 5a, 5a2, A3.0b, A4e).
 - **P1b, afterwards:** fix `variable_map_for_function`'s key space (C1), join the debug scope
   chain to the context (C4), insert one `SlotName` per named slot with `NameSource::Debug` as the
   top rung. Small payoff; waits on the closure model (STATUS.md).

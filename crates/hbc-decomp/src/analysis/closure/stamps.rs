@@ -254,10 +254,11 @@ pub fn captured_slot_names_with(
 // prints as a plain name, which only the body it renders in can resolve.
 pub fn out_of_reach(
     ctx: &ClosureContext,
+    scopes: &ScopeIndex,
     func: u32,
     stmts: &[Statement],
 ) -> Vec<(String, SlotRef)> {
-    let mut reach = own_scopes(ctx, func);
+    let mut reach = scopes.own_scopes(func);
     reach.extend(ctx.ancestors_of(func));
     var_refs(stmts)
         .into_iter()
@@ -277,11 +278,16 @@ fn through_closure(ctx: &ClosureContext, owner: u32) -> bool {
 
 // The stamped references off `func`'s chain into a scope reached through a
 // closure's environment: the ones `out_of_reach` leaves out.
-pub fn reached_through_closure(ctx: &ClosureContext, func: u32, stmts: &[Statement]) -> usize {
+pub fn reached_through_closure(
+    ctx: &ClosureContext,
+    scopes: &ScopeIndex,
+    func: u32,
+    stmts: &[Statement],
+) -> usize {
     if ctx.closure_reached.is_empty() {
         return 0;
     }
-    let mut reach = own_scopes(ctx, func);
+    let mut reach = scopes.own_scopes(func);
     reach.extend(ctx.ancestors_of(func));
     var_refs(stmts)
         .into_iter()
@@ -320,14 +326,19 @@ pub fn lost_on_move(
 // Each function's out-of-reach count at the last checkpoint.
 static REACH: Mutex<Option<HashMap<u32, usize>>> = Mutex::new(None);
 
-fn report_reach(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &ClosureContext) {
+fn report_reach(
+    stage: &str,
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    ctx: &ClosureContext,
+    scopes: &ScopeIndex,
+) {
     let Ok(mut last) = REACH.lock() else { return };
     let before = last.take().unwrap_or_default();
     let mut now = HashMap::with_capacity(all_ir.len());
     let mut total = 0;
     let mut grew = Vec::new();
     for (&func, stmts) in all_ir {
-        let refs = out_of_reach(ctx, func, stmts);
+        let refs = out_of_reach(ctx, scopes, func, stmts);
         total += refs.len();
         let was = before.get(&func).copied().unwrap_or(0);
         if refs.len() > was {
@@ -344,7 +355,7 @@ fn report_reach(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: &Closu
     // through a closure's environment (A2c3's off-chain placement).
     let through: usize = all_ir
         .iter()
-        .map(|(&func, stmts)| reached_through_closure(ctx, func, stmts))
+        .map(|(&func, stmts)| reached_through_closure(ctx, scopes, func, stmts))
         .sum();
     log::debug!(target: TARGET, "{stage:<14} out of reach {total:>6}  new {moved:>5}  through a closure {through:>6}");
     grew.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -363,12 +374,10 @@ type NameCounts = HashMap<String, (usize, usize)>;
 
 // One body's census, and its per-name counts for the next checkpoint.
 fn count(
-    ctx: &ClosureContext,
-    func: u32,
+    own: &HashSet<u32>,
     stmts: &[Statement],
     before: Option<&NameCounts>,
 ) -> (Census, NameCounts) {
-    let own = own_scopes(ctx, func);
     let refs = var_refs(stmts);
     let mut c = Census::default();
     let mut names: NameCounts = HashMap::new();
@@ -438,8 +447,9 @@ pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&
     let mut now = HashMap::with_capacity(all_ir.len());
     let mut total = Census::default();
     let mut worst = Vec::new();
+    let scopes = ScopeIndex::new(ctx);
     for (&func, stmts) in all_ir {
-        let (c, names) = count(ctx, func, stmts, before.get(&func));
+        let (c, names) = count(&scopes.own_scopes(func), stmts, before.get(&func));
         if c.dropped > 0 {
             worst.push((func, c));
         }
@@ -448,8 +458,8 @@ pub fn report(stage: &str, all_ir: &BTreeMap<u32, Vec<Statement>>, ctx: Option<&
     }
     log_census(stage, total);
     report_identity(stage);
-    report_reach(stage, all_ir, ctx);
-    let (ok, off, samples) = class_body_stamps(ctx, all_ir);
+    report_reach(stage, all_ir, ctx, &scopes);
+    let (ok, off, samples) = class_body_stamps(ctx, &scopes, all_ir);
     log::debug!(target: TARGET, "{stage:<14} class-body stamps: {ok} agree, {off} off the method's chain or against its own body");
     for s in samples {
         log::trace!(target: TARGET, "    off-chain: {s}");
@@ -575,7 +585,7 @@ pub fn record_render(ctx: Option<&ClosureContext>, func: u32, stmts: &[Statement
         .lock()
         .ok()
         .and_then(|last| last.as_ref().and_then(|m| m.get(&func).cloned()));
-    let (c, _) = count(ctx, func, stmts, before.as_ref());
+    let (c, _) = count(&own_scopes(ctx, func), stmts, before.as_ref());
     if c.dropped > 0 {
         log::trace!(target: TARGET, "    render F{func}: dropped {}", c.dropped);
     }
@@ -615,6 +625,7 @@ pub fn report_render() {
 // (the visitor leaves method bodies out), so this one does, method by method.
 pub fn class_body_stamps(
     ctx: &ClosureContext,
+    scopes: &ScopeIndex,
     all_ir: &BTreeMap<u32, Vec<Statement>>,
 ) -> (usize, usize, Vec<String>) {
     struct Classes<'a>(Vec<(u32, &'a [Statement])>);
@@ -637,7 +648,7 @@ pub fn class_body_stamps(
             pending.visit_statement(s);
         }
         while let Some((method, body)) = pending.0.pop() {
-            let mut reach = own_scopes(ctx, method);
+            let mut reach = scopes.own_scopes(method);
             reach.extend(ctx.ancestors_of(method));
             // The owners the method's own body (baked at W6 in its own view)
             // gives each slot number: a class copy naming another owner for a

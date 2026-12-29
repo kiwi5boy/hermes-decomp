@@ -21,7 +21,7 @@
 // after the owner reassigns its parameter is exactly C10's `resolveThenable`,
 // which shows up as an I2 shadowing violation in the reader instead.
 
-use super::stamps::{own_scopes, var_refs};
+use super::stamps::{var_refs, ScopeIndex};
 use super::ClosureContext;
 use crate::ir::{Constant, Expression, SlotRef, Statement};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -105,7 +105,13 @@ impl Violations {
 
 // What a body binds by name: its parameters, its declarations, and the
 // functions declared in it.
-fn bindings(ctx: &ClosureContext, func: u32, body: &RenderedBody) -> HashMap<String, Binds> {
+fn bindings(
+    ctx: &ClosureContext,
+    scopes: &ScopeIndex,
+    declared: &HashMap<u32, HashSet<String>>,
+    func: u32,
+    body: &RenderedBody,
+) -> HashMap<String, Binds> {
     let mut out: HashMap<String, Binds> = HashMap::new();
     for p in body.params {
         out.entry(p.clone()).or_default().param = true;
@@ -122,9 +128,13 @@ fn bindings(ctx: &ClosureContext, func: u32, body: &RenderedBody) -> HashMap<Str
         });
     }
     let func = body.copy_of.map_or(func, |(origin, _)| origin);
-    let own = own_scopes(ctx, func);
+    let own = scopes.own_scopes(func);
     let expressions = function_expression_names(body.stmts, &own);
-    for name in ctx.declared_function_names(func) {
+    for name in declared
+        .get(&ctx.scope_function(func))
+        .into_iter()
+        .flatten()
+    {
         // Only a declaration binds a function's name in the enclosing body;
         // an expression's name is visible inside it alone. Babel's
         // self-replacing helpers assign named expressions to the module's
@@ -132,10 +142,10 @@ fn bindings(ctx: &ClosureContext, func: u32, body: &RenderedBody) -> HashMap<Str
         // _getRequireWildcardCache(...)`) or to a local of another name
         // (`_isNativeReflectConstruct2 = function _isNativeReflectConstruct`),
         // which counted as a local beside the capture (IDENTITY_PLAN.md A0).
-        if expressions.contains(&name) {
+        if expressions.contains(name) {
             continue;
         }
-        out.entry(name).or_default().local = true;
+        out.entry(name.clone()).or_default().local = true;
     }
     out
 }
@@ -250,6 +260,8 @@ pub fn check_slot_identity(
     ctx: &ClosureContext,
 ) -> Violations {
     let mut v = Violations::default();
+    let scopes = ScopeIndex::new(ctx);
+    let declared = ctx.declared_function_names();
     // A copy has the scopes of the function it copies, and sits in the body
     // that creates it.
     let origin = |f: u32| bodies.get(&f).and_then(|b| b.copy_of).map_or(f, |(o, _)| o);
@@ -302,12 +314,12 @@ pub fn check_slot_identity(
 
     let binds: BTreeMap<u32, HashMap<String, Binds>> = bodies
         .iter()
-        .map(|(&f, b)| (f, bindings(ctx, f, b)))
+        .map(|(&f, b)| (f, bindings(ctx, &scopes, &declared, f, b)))
         .collect();
 
     // I2.
     for (&func, per) in &uses {
-        let own = own_scopes(ctx, origin(func));
+        let own = scopes.own_scopes(origin(func));
         let my = &binds[&func];
         for (name, u) in per {
             let mut slots = u.slots.iter();
@@ -409,7 +421,7 @@ pub fn check_slot_identity(
     // reference stamped with another scope's slot is a different variable that
     // merely shares the spelling, so it does not keep the declaration alive.
     let read_below = |func: u32, name: &str| -> bool {
-        let own = own_scopes(ctx, origin(func));
+        let own = scopes.own_scopes(origin(func));
         let mut stack: Vec<u32> = children.get(&func).cloned().unwrap_or_default();
         let mut seen = HashSet::new();
         while let Some(f) = stack.pop() {
@@ -447,7 +459,7 @@ pub fn check_slot_identity(
         false
     };
     for (&func, body) in bodies {
-        let own = own_scopes(ctx, origin(func));
+        let own = scopes.own_scopes(origin(func));
         let my = &binds[&func];
         let per = &uses[&func];
         for (name, u) in per {

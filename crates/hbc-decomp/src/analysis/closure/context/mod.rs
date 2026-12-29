@@ -490,18 +490,22 @@ impl ClosureContext {
         self.block_function.get(&id).copied().unwrap_or(id)
     }
 
-    // Names of the functions declared directly in the body of `scope` (block
+    // By function, the names of the functions declared directly in its body (block
     // scopes included): the identifiers a `class X` or `function X` binds at
     // that level, which a variable declared there cannot share.
-    pub fn declared_function_names(&self, scope: u32) -> HashSet<String> {
-        let owner = self.scope_function(scope);
-        self.parent_function
-            .iter()
-            .filter(|(child, parent)| {
-                !self.is_block_scope(**child) && self.scope_function(**parent) == owner
-            })
-            .filter_map(|(child, _)| self.function_names.get(child).cloned())
-            .collect()
+    pub fn declared_function_names(&self) -> HashMap<u32, HashSet<String>> {
+        let mut out: HashMap<u32, HashSet<String>> = HashMap::new();
+        for (child, parent) in &self.parent_function {
+            if self.is_block_scope(*child) {
+                continue;
+            }
+            if let Some(name) = self.function_names.get(child) {
+                out.entry(self.scope_function(*parent))
+                    .or_default()
+                    .insert(name.clone());
+            }
+        }
+        out
     }
 
     pub fn add_child(&mut self, parent: u32, child: u32) {
