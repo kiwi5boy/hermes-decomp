@@ -238,7 +238,18 @@ impl<'a> IRBuilder<'a> {
         for inst in instructions {
             if let Some(&block_id) = offset_to_block.get(&inst.offset) {
                 if block_id != current_block {
-                    self.finalize_block(&mut cfg, current_block, current_stmts, block_id);
+                    // Only an error enters a handler, so the code before one never gets
+                    // there: hermesc drops what follows a call that always throws.
+                    if self
+                        .format
+                        .definitions
+                        .get(inst.opcode as usize)
+                        .is_some_and(|d| d.name == "Catch")
+                    {
+                        self.close_stmts(&mut cfg, current_block, current_stmts);
+                    } else {
+                        self.finalize_block(&mut cfg, current_block, current_stmts, block_id);
+                    }
                     current_stmts = Vec::new();
                     current_block = block_id;
                 }
@@ -437,12 +448,18 @@ impl<'a> IRBuilder<'a> {
         }
     }
 
-    fn finalize_block(&self, cfg: &mut CFG, block: BlockId, stmts: Vec<Statement>, next: BlockId) {
+    // The block's statements; one already closed keeps those it has.
+    fn close_stmts(&self, cfg: &mut CFG, block: BlockId, stmts: Vec<Statement>) {
         if let Some(b) = cfg.get_mut(block) {
-            if !matches!(b.terminator, Terminator::None) && stmts.is_empty() {
-            } else {
+            if matches!(b.terminator, Terminator::None) || !stmts.is_empty() {
                 b.statements = stmts;
             }
+        }
+    }
+
+    fn finalize_block(&self, cfg: &mut CFG, block: BlockId, stmts: Vec<Statement>, next: BlockId) {
+        self.close_stmts(cfg, block, stmts);
+        if let Some(b) = cfg.get_mut(block) {
             if matches!(b.terminator, Terminator::None) {
                 b.set_terminator(Terminator::Jump(next));
             }

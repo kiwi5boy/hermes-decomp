@@ -94,6 +94,11 @@ impl TracedFunction {
     pub(crate) fn set(function: u32) -> Self {
         Self(TRACED_FUNCTION.with(|f| f.replace(Some(function))))
     }
+
+    // A body that is not printed: its lines are `F?`, as the first pass's are.
+    pub(crate) fn none() -> Self {
+        Self(TRACED_FUNCTION.with(|f| f.replace(None)))
+    }
 }
 
 impl Drop for TracedFunction {
