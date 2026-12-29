@@ -219,6 +219,10 @@ pub(super) fn judge(
     let mut held = if given { bit(class[0]) } else { NOBODY };
     // Functions created so far that read, and that write, the place.
     let mut readers: Vec<(usize, usize)> = Vec::new();
+    // Those of them made while it may have held something else. One made with its
+    // own value there has it until a write, which is looked at where it happens:
+    // what else is held at the end is from a path that did not make it.
+    let mut early: std::collections::BTreeSet<usize> = Default::default();
     let mut writers: Held = 0;
     let mut frames: Vec<Frame> = Vec::new();
     let mut pc = 0;
@@ -260,8 +264,13 @@ pub(super) fn judge(
                         class[0]
                     });
                 } else {
-                    if u.reads > 0 && !readers.contains(&(pc, v)) {
-                        readers.push((pc, v));
+                    if u.reads > 0 {
+                        if held != bit(v) {
+                            early.insert(pc);
+                        }
+                        if !readers.contains(&(pc, v)) {
+                            readers.push((pc, v));
+                        }
                     }
                     if u.writes > 0 {
                         writers |= bit(v);
@@ -376,14 +385,14 @@ pub(super) fn judge(
                 held = 0;
             }
             Ev::Leave => {
-                leave(held, &readers, &copies, &mut bad);
+                leave(held, &readers, &early, &copies, &mut bad);
                 held = 0;
             }
             _ => {}
         }
         pc += 1;
     }
-    leave(held, &readers, &copies, &mut bad);
+    leave(held, &readers, &early, &copies, &mut bad);
     for &(ev, r) in &readers {
         let others = copies.wrong(writers, r);
         if others != 0 {
@@ -397,10 +406,11 @@ pub(super) fn judge(
 fn leave(
     held: Held,
     readers: &[(usize, usize)],
+    early: &std::collections::BTreeSet<usize>,
     copies: &Copies,
     bad: &mut std::collections::BTreeMap<usize, usize>,
 ) {
-    for &(ev, r) in readers {
+    for &(ev, r) in readers.iter().filter(|(ev, _)| early.contains(ev)) {
         let others = copies.wrong(held, r);
         if others != 0 {
             bad.entry(ev)
