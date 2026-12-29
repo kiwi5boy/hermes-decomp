@@ -116,7 +116,10 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   # And those a call reaches: a nested function that reads the name, run above it.
   called=$(node --max-old-space-size=12000 "$MEASURE/early_calls.mjs" "$out" "$ROOT/target/ratchets/$label.early_calls.tsv" \
     | sed -n 's/.*"variables":\([0-9]*\).*/\1/p')
-  if [ -n "$early" ] && [ -n "$called" ]; then early=$((early + called)); else early=; fi
+  # And the module's exports used above the `export` that sets them.
+  soon=$(node --max-old-space-size=12000 "$MEASURE/early_exports.mjs" "$out" "$ROOT/target/ratchets/$label.early_exports.tsv" \
+    | sed -n 's/.*"uses":\([0-9]*\).*/\1/p')
+  if [ -n "$early" ] && [ -n "$called" ] && [ -n "$soon" ]; then early=$((early + called + soon)); else early=; fi
   never_max=${never_max:-0}
   order_max=${order_max:-0}
   # Only the reads that throw: the rest are often the app's own `undefined`.

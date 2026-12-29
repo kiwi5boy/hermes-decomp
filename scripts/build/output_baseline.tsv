@@ -100,6 +100,8 @@ sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/sh
 sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0	0
 sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0	0
 sample-declared_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v98.hbc	0	0	0	0	0	0	0	0
+sample-exports_used_while_loading-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v98.hbc	0	0	0	0	0	0	0	2
+sample-exports_used_while_loading-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v99.hbc	0	0	0	0	0	0	0	2
 sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0	1
 sample-declared_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v99.hbc	0	0	0	0	0	0	0	0
 sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0	1

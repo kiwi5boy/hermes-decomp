@@ -310,6 +310,9 @@ impl Codegen {
         type Load = (usize, String, String, Option<(usize, String)>);
         let mut reexported_loads: Vec<Load> = Vec::new();
         let last_writes = last_export_writes(statements);
+        let placed = super::esm_order::Placed::find(statements, |i, name| {
+            last_writes.get(name).is_some_and(|&(at, _)| at == i)
+        });
         for (i, stmt) in statements.iter().enumerate() {
             // An export given another value later is the last write; what is read of it
             // before then is the module's own object.
@@ -393,10 +396,14 @@ impl Codegen {
                     }
                     imports.push(line);
                 }
-                EsmClassification::Export(line) => exports.push(line),
+                EsmClassification::Export(line) => {
+                    exports.push(line);
+                    body_stmts.extend(placed.mark(i));
+                }
                 EsmClassification::ImportAndExport(imp, exp) => {
                     imports.push(imp);
                     exports.push(exp);
+                    body_stmts.extend(placed.mark(i));
                 }
                 EsmClassification::ImportAndBody(imp, line) => {
                     let (imp, line) = alias_of_its_own(&imports, imp, line);
@@ -709,6 +716,7 @@ impl Codegen {
         }
 
         super::pattern_decls::declare_module_patterns(&mut body_stmts, &exports);
+        placed.put(&mut body_stmts, &mut exports);
 
         // Build output
         let mut output = String::new();
@@ -1263,7 +1271,7 @@ fn last_export_writes(
 }
 
 // `exports.X = value`, but for the names that stand for the whole module.
-fn export_write(s: &Statement) -> Option<(String, &crate::ir::Expression)> {
+pub(super) fn export_write(s: &Statement) -> Option<(String, &crate::ir::Expression)> {
     let Statement::Assign {
         target: crate::ir::AssignTarget::Member { object, property },
         value,
@@ -1311,7 +1319,7 @@ fn undefined_exports(statements: &[Statement]) -> Vec<String> {
 }
 
 // The names an export line gives: `export const a`, `export function a`, `export { b as a }`.
-fn exported_names(line: &str) -> impl Iterator<Item = &str> {
+pub(super) fn exported_names(line: &str) -> impl Iterator<Item = &str> {
     let rest = line.strip_prefix("export ").unwrap_or("");
     let list = rest.strip_prefix('{').and_then(|r| r.split_once('}'));
     let (clause, one) = match list {
