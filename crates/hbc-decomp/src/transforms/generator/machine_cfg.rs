@@ -2876,6 +2876,8 @@ fn recover_tries(
         }
         (regs.max + 1, regs.read)
     };
+    // From here on, the notes `join_exits` makes, which the code after a `try` reads.
+    let notes = fresh;
     let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
         by_depth.push((depth(k).ok_or(NESTING)?, k));
@@ -2937,31 +2939,82 @@ fn recover_tries(
                 Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(r)),
                     value: Expression::Value(_),
-                } => !read.contains(r),
+                } => *r < notes && !read.contains(r),
                 _ => false,
             };
-            let lands = |mut id: BlockId| {
+            let is_note = |s: &Statement| {
+                matches!(s, Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(Value::Constant(_)),
+                } if *r >= notes)
+            };
+            // Where a way out comes to, and what it notes on the way.
+            let lands_noting = |mut id: BlockId| {
+                let mut noted: Vec<Statement> = Vec::new();
                 for _ in 0..16 {
                     match cfg.get(id) {
-                        Some(b) if b.statements.iter().all(idle) => match b.terminator {
-                            Terminator::Jump(t) if !inside.contains(&t) => id = t,
-                            _ => break,
-                        },
+                        Some(b) if b.statements.iter().all(|s| idle(s) || is_note(s)) => {
+                            match b.terminator {
+                                Terminator::Jump(t) if !inside.contains(&t) => {
+                                    noted.extend(
+                                        b.statements.iter().filter(|s| is_note(s)).cloned(),
+                                    );
+                                    id = t;
+                                }
+                                _ => break,
+                            }
+                        }
                         _ => break,
                     }
                 }
-                id
+                (id, noted)
             };
+            let ways: BTreeMap<BlockId, (BlockId, Vec<Statement>)> =
+                exits.iter().map(|&t| (t, lands_noting(t))).collect();
+            let lands = |id: BlockId| ways[&id].0;
             let mut first: BTreeMap<BlockId, BlockId> = BTreeMap::new();
             // The one furthest from where they meet: it keeps the state around alive.
             let mut by_way: Vec<BlockId> = exits.iter().copied().collect();
             by_way.sort_by_key(|&t| lands(t) == t);
             let mut to: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            // Where a way notes something before they meet, all of them go straight there,
+            // each making its note inside: one that is dropped sends a `return` on into
+            // the code after the `try`.
+            let mut met: BTreeMap<BlockId, usize> = BTreeMap::new();
+            for (at, _) in ways.values() {
+                *met.entry(*at).or_default() += 1;
+            }
+            let noting: BTreeSet<BlockId> = ways
+                .values()
+                .filter(|(at, noted)| met[at] > 1 && !noted.is_empty())
+                .map(|(at, _)| *at)
+                .collect();
+            let mut made: Vec<(BlockId, BlockId, Vec<Statement>)> = Vec::new();
             for t in by_way {
-                let kept = *first.entry(lands(t)).or_insert(t);
+                let (at, noted) = &ways[&t];
+                if noting.contains(at) {
+                    if !noted.is_empty() {
+                        made.push((t, *at, noted.clone()));
+                    } else if t != *at {
+                        to.insert(t, *at);
+                    }
+                    continue;
+                }
+                let kept = *first.entry(*at).or_insert(t);
                 if kept != t {
                     to.insert(t, kept);
                 }
+            }
+            let mut inner: Vec<BlockId> = Vec::new();
+            for (t, at, noted) in made {
+                let note = cfg.create_block();
+                if let Some(b) = cfg.get_mut(note) {
+                    b.statements = noted;
+                    b.terminator = Terminator::Jump(at);
+                }
+                state.insert(note, k);
+                to.insert(t, note);
+                inner.push(note);
             }
             for &b in &try_blocks {
                 match cfg.get_mut(b).map(|b| &mut b.terminator) {
@@ -2978,6 +3031,14 @@ fn recover_tries(
                 }
             }
             exits.retain(|t| !to.contains_key(t));
+            exits.extend(noting);
+            // Inside every `try` already placed around this one, too.
+            for h in &mut cfg.exception_handlers {
+                if h.try_blocks.iter().any(|b| inside.contains(b)) {
+                    h.try_blocks.extend(&inner);
+                }
+            }
+            try_blocks.extend(inner);
         }
         // A `return` inside a `try`/`finally` leaves it through a copy of the
         // finally and then returns: one way out more for each. All but one
@@ -4439,6 +4500,10 @@ fn fold_at(
             finally_body,
         } = &mut list[i]
         {
+            // What follows a copy in there would come after the `try`, where these land.
+            if jumps_past(try_body) {
+                return false;
+            }
             // The copy on the way out inside the `try` itself (v96: the
             // structurer runs the `try` on past it), or at the end of a
             // `catch` the `try` ends in. What follows the copy is past the
@@ -4607,6 +4672,158 @@ pub fn fold_finally(
     if copies.is_empty() {
         return Ok(stmts);
     }
+    let bare = without_label(&stmts);
+    fold_tree(stmts, copies, body).or_else(|why| {
+        let (bare, block) = bare.ok_or(why)?;
+        with_label(fold_tree(bare, copies, body)?, block).ok_or(why)
+    })
+}
+
+// What a jump to the end of a block `without_label` took away names instead.
+const PAST: &str = "past the try";
+
+// `l: { try { …; break l; … } … }` with the block taken away: `break l` lands where the end
+// of the `try` does, so for folding a `finally` the two are one way out. The block too,
+// emptied, for `with_label`. Only at the top, and only one.
+fn without_label(stmts: &[Statement]) -> Option<(Vec<Statement>, Statement)> {
+    struct Renamed<'l>(&'l str);
+    impl MutVisitor for Renamed<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            match s {
+                Statement::Break(Some(l)) if l == self.0 => *l = PAST.to_string(),
+                _ => self.walk_statement(s),
+            }
+        }
+    }
+    let at = stmts
+        .iter()
+        .position(|s| crate::analysis::structure::labels::labelled_block(s).is_some())?;
+    let (label, inner) = crate::analysis::structure::labels::labelled_block(&stmts[at])?;
+    let [tried @ Statement::TryCatch { .. }] = inner else {
+        return None;
+    };
+    let mut tried = tried.clone();
+    Renamed(label).visit_statement(&mut tried);
+    let mut block = stmts[at].clone();
+    if let Statement::DoWhile { body, .. } = &mut block {
+        body.clear();
+    }
+    let mut out = stmts.to_vec();
+    out[at] = tried;
+    Some((out, block))
+}
+
+// The block put back around the `try` its jumps are in; None where they are in no one `try`.
+fn with_label(mut stmts: Vec<Statement>, mut block: Statement) -> Option<Vec<Statement>> {
+    struct Named<'l>(&'l str);
+    impl MutVisitor for Named<'_> {
+        fn visit_statement(&mut self, s: &mut Statement) {
+            match s {
+                Statement::Break(Some(l)) if l == PAST => *l = self.0.to_string(),
+                _ => self.walk_statement(s),
+            }
+        }
+    }
+    let within: Vec<usize> = (0..stmts.len())
+        .filter(|&i| jumps_past(&stmts[i..=i]))
+        .collect();
+    let [at] = within[..] else {
+        return within.is_empty().then_some(stmts);
+    };
+    if !matches!(stmts[at], Statement::TryCatch { .. }) {
+        return None;
+    }
+    let label = crate::analysis::structure::labels::labelled_block(&block)?
+        .0
+        .to_string();
+    Named(&label).visit_statement(&mut stmts[at]);
+    std::mem::swap(&mut stmts[at], &mut block);
+    if let Statement::DoWhile { body, .. } = &mut stmts[at] {
+        body.push(block);
+    }
+    Some(stmts)
+}
+
+// Whether a jump of the block `without_label` took away is in there: a way out that runs on
+// past the `try` without coming to the end of it.
+fn jumps_past(list: &[Statement]) -> bool {
+    struct Past(bool);
+    impl<'b> Visitor<'b> for Past {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.0 |= matches!(s, Statement::Break(Some(l)) if l == PAST);
+            self.walk_statement(s);
+        }
+    }
+    let mut past = Past(false);
+    list.iter().for_each(|s| past.visit_statement(s));
+    past.0
+}
+
+// `l: { try { …; break l } … }`: a jump at the very end of its own block goes where the end
+// does. Drops those, and the block once nothing jumps out of it. A copy of a `finally` in
+// one compares unequal to the `finally`, and would be left to run beside it.
+fn idle_labels_dropped(list: Vec<Statement>) -> Vec<Statement> {
+    use crate::analysis::structure::labels::labelled_block;
+    fn tails(list: &mut Vec<Statement>, label: &str) {
+        if matches!(list.last(), Some(Statement::Break(Some(l))) if l == label) {
+            list.pop();
+        }
+        match list.last_mut() {
+            Some(Statement::If {
+                then_body: a,
+                else_body: b,
+                ..
+            })
+            | Some(Statement::TryCatch {
+                try_body: a,
+                catch_body: b,
+                ..
+            }) => {
+                tails(a, label);
+                tails(b, label);
+            }
+            Some(s) if labelled_block(s).is_some() => {
+                if let Statement::DoWhile { body, .. } = s {
+                    tails(body, label);
+                }
+            }
+            _ => {}
+        }
+    }
+    struct Jumps<'l>(&'l str, bool);
+    impl<'b> Visitor<'b> for Jumps<'_> {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            self.1 |= matches!(s, Statement::Break(Some(l)) | Statement::Continue(Some(l)) if l == self.0);
+            self.walk_statement(s);
+        }
+    }
+    let mut out = Vec::new();
+    for mut s in list {
+        crate::ir::map_nested_bodies_mut(&mut s, idle_labels_dropped);
+        let Some((label, inner)) = labelled_block(&s) else {
+            out.push(s);
+            continue;
+        };
+        let mut inner = inner.to_vec();
+        tails(&mut inner, label);
+        let mut jumps = Jumps(label, false);
+        inner.iter().for_each(|s| jumps.visit_statement(s));
+        // A plain `break` or `continue` belongs to the loop around either way.
+        if jumps.1 {
+            out.push(s);
+        } else {
+            out.extend(inner);
+        }
+    }
+    out
+}
+
+fn fold_tree(
+    stmts: Vec<Statement>,
+    copies: &[Vec<Statement>],
+    body: BodyPrint,
+) -> Result<Vec<Statement>, &'static str> {
+    let stmts = idle_labels_dropped(stmts);
     let stmts = if copies.iter().any(|c| throws_or_yields(c)) {
         throws_first(errors_kept_once(stmts))
     } else {
@@ -4841,7 +5058,11 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
         };
         // A catch that throws or suspends has its own copy to rethrow from; a
         // `finally` beside it would run F twice.
-        if !finally_body.is_empty() || returns(try_body) || throws_or_yields(catch_body) {
+        if !finally_body.is_empty()
+            || returns(try_body)
+            || throws_or_yields(catch_body)
+            || jumps_past(try_body)
+        {
             continue;
         }
         let ends = matches!(catch_body.last(), Some(Statement::Return(_)));
