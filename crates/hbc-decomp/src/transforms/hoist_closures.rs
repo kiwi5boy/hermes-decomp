@@ -262,6 +262,13 @@ pub fn hoist_repeated_closures_checked(
                 holders = entries;
             }
         }
+        // A shared function is printed by each function that creates it: what it
+        // makes is declared where all of them see it, not where the one its scope
+        // is recorded under does (redux-saga's channels, whose `put` and `close`
+        // each make the callback that ends a taker).
+        if let (Some(ctx), false) = (ctx, cyclic) {
+            holders = with_every_creator(holders, ctx, parent_of, all_ir);
+        }
         // A function that reads nothing of its module can close over a scope of the
         // global function's (Ajv's `shouldUseGroup`). Its sites are in the module all
         // the same: declared in the global function, the name is in no module's reach.
@@ -764,6 +771,40 @@ fn strongly_connected(
     }
 }
 
+// `holders`, and for each shared function between one of them and the scope they
+// have in common, the functions that create it.
+fn with_every_creator(
+    mut holders: BTreeSet<u32>,
+    ctx: &crate::analysis::closure::ClosureContext,
+    parent_of: &BTreeMap<u32, u32>,
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+) -> BTreeSet<u32> {
+    while let Some(scope) = common_scope(&holders, parent_of, all_ir) {
+        let mut more: BTreeSet<u32> = BTreeSet::new();
+        for &holder in &holders {
+            let mut cur = holder;
+            for _ in 0..64 {
+                if cur == scope {
+                    break;
+                }
+                if let Some(by) = ctx.shared_creations.get(&cur) {
+                    more.extend(by.keys().filter(|g| all_ir.contains_key(g)));
+                }
+                match parent_of.get(&cur) {
+                    Some(&p) => cur = p,
+                    None => break,
+                }
+            }
+        }
+        let before = holders.len();
+        holders.extend(more);
+        if holders.len() == before {
+            break;
+        }
+    }
+    holders
+}
+
 // Each function's maker: the one whose body creates it, or the innermost function
 // around all of them where several do. Not the scope it closes over, which can be
 // further out than its maker.
@@ -1156,6 +1197,41 @@ mod tests {
             Statement::Let { value: Expression::Function { id, .. }, .. } if id.0 == 9
         ));
         assert_eq!(all_ir[&0].len(), 1);
+    }
+
+    // `put` (4) and `close` (5) are printed by both functions that create them (2 and
+    // 3), and both make the callback 9: declared in 2, the copies in 3 cannot see it.
+    #[test]
+    fn what_shared_functions_make_is_declared_above_every_creator() {
+        let mut all_ir = BTreeMap::new();
+        let makes = |ids: &[u32]| -> Vec<Statement> {
+            ids.iter().map(|&i| Statement::Expr(func(i, "f"))).collect()
+        };
+        all_ir.insert(1, makes(&[2, 3]));
+        all_ir.insert(2, makes(&[4, 5]));
+        all_ir.insert(3, makes(&[4, 5]));
+        all_ir.insert(4, vec![iife(9, "end")]);
+        all_ir.insert(5, vec![iife(9, "end")]);
+        let parent_of: BTreeMap<u32, u32> = [(2, 1), (3, 1), (4, 2), (5, 2), (9, 1)]
+            .into_iter()
+            .collect();
+        let mut ctx = crate::analysis::closure::ClosureContext::default();
+        for shared in [4, 5] {
+            let by = [2, 3].map(|g| (g, BTreeSet::new()));
+            ctx.shared_creations.insert(shared, BTreeMap::from(by));
+        }
+        let n = hoist_repeated_closures_checked(
+            &mut all_ir,
+            &parent_of,
+            &BTreeMap::new(),
+            &BTreeSet::from([4, 5]),
+            Some(&ctx),
+        );
+        assert_eq!(n, 1);
+        assert!(matches!(
+            &all_ir[&1][0],
+            Statement::Let { value: Expression::Function { id, .. }, .. } if id.0 == 9
+        ));
     }
 
     #[test]
