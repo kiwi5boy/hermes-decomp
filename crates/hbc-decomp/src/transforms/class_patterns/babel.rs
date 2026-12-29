@@ -553,38 +553,69 @@ pub fn rebuild_babel_classes(all_ir: &mut Bodies, factories: &BTreeMap<u32, u32>
         census.functions = classes_called(all_ir, &index, BTreeSet::new());
         return census;
     }
-    let mut broken: BTreeSet<(u32, String)> = BTreeSet::new();
-    let holders: Vec<u32> = all_ir
-        .iter()
-        .filter(|(_, b)| b.iter().any(|s| matches!(s, Statement::Class { .. })))
-        .map(|(&f, _)| f)
-        .collect();
-    for f in holders {
-        let names: Vec<String> = all_ir[&f]
-            .iter()
-            .filter_map(|s| match s {
-                Statement::Class { name, .. } => Some(name.name.clone()),
-                _ => None,
-            })
-            .collect();
-        for name in names {
-            match rebuild(&all_ir[&f], &name, all_ir, &index) {
-                Ok(Some(plan)) => {
-                    census.rebuilt += 1;
-                    all_ir.insert(f, plan.list);
-                    if let Some((c, body)) = plan.ctor {
-                        all_ir.insert(c, body);
+    // hermesc inlines a function that makes a class where it is called, and those classes
+    // share their constructor: each is read from what it was, and with one of them left
+    // the others are too, the constructor being one function.
+    let mut refused: BTreeSet<(u32, String)> = BTreeSet::new();
+    let (round, lists, constructors, broken) = loop {
+        let mut round = Census::default();
+        let mut lists: BTreeMap<u32, Vec<Statement>> = BTreeMap::new();
+        let mut constructors: BTreeMap<u32, Vec<Statement>> = BTreeMap::new();
+        let mut made_by: Vec<(u32, (u32, String))> = Vec::new();
+        let mut broken: BTreeSet<(u32, String)> = BTreeSet::new();
+        let mut kept: BTreeSet<u32> = BTreeSet::new();
+        for (&f, body) in all_ir.iter() {
+            for s in body {
+                let Statement::Class { name, methods, .. } = s else {
+                    continue;
+                };
+                let name = &name.name;
+                let list = lists.get(&f).unwrap_or(body);
+                let result = if refused.contains(&(f, name.clone())) {
+                    Err("it shares its constructor with a class that is left")
+                } else {
+                    rebuild(list, name, all_ir, &index)
+                };
+                match result {
+                    Ok(Some(plan)) => {
+                        round.rebuilt += 1;
+                        lists.insert(f, plan.list);
+                        if let Some((c, body)) = plan.ctor {
+                            made_by.push((c, (f, name.clone())));
+                            constructors.insert(c, body);
+                        }
                     }
-                }
-                Ok(None) => {}
-                Err(why) => {
-                    log::debug!(target: "classes", "F{f} {name} is left: {why}");
-                    *census.left.entry(why).or_default() += 1;
-                    broken.insert((f, name));
+                    Ok(None) => {}
+                    Err(why) => {
+                        log::debug!(target: "classes", "F{f} {name} is left: {why}");
+                        *round.left.entry(why).or_default() += 1;
+                        broken.insert((f, name.clone()));
+                        kept.extend(methods.iter().filter_map(|m| match &m.value {
+                            Expression::Function { id, .. }
+                                if m.kind == MethodKind::Constructor =>
+                            {
+                                Some(id.0)
+                            }
+                            _ => None,
+                        }));
+                    }
                 }
             }
         }
-    }
+        let before = refused.len();
+        refused.extend(
+            (made_by.into_iter())
+                .filter(|(c, _)| kept.contains(c))
+                .map(|(_, class)| class),
+        );
+        if refused.len() == before {
+            break (round, lists, constructors, broken);
+        }
+    };
+    census.rebuilt = round.rebuilt;
+    census.left = round.left;
+    all_ir.extend(lists);
+    all_ir.extend(constructors);
     census.functions = classes_called(all_ir, &index, broken);
     census
 }
@@ -916,7 +947,13 @@ fn rebuild(
         Some((_, v)) => super_through(body, name, v)?,
         None => body.clone(),
     };
-    let body = constructor_body(&body, name, parent.is_some(), index)?;
+    let own = shared_name(&body, name, id, all_ir, index);
+    let body = constructor_body(
+        &body,
+        own.as_deref().unwrap_or(name),
+        parent.is_some(),
+        index,
+    )?;
     let default = body.is_empty()
         || (parent.is_some()
             && matches!(body.as_slice(), [Statement::Return(Some(e))] if passes_all_on(e)));
@@ -1157,6 +1194,35 @@ fn definition(
             params: Vec::new(),
         })
         .collect())
+}
+
+// What the constructor `id` calls its class, where classes share it: the name of one of
+// them, which in each is the class itself.
+fn shared_name(
+    body: &[Statement],
+    name: &str,
+    id: u32,
+    all_ir: &Bodies,
+    index: &Index,
+) -> Option<String> {
+    struct Checked<'i, 'b>(&'i Index, Option<&'b Expression>);
+    impl<'b> Visitor<'b> for Checked<'_, 'b> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            if let Some([_, x]) = self.0.call(e, Helper::ClassCallCheck) {
+                self.1 = Some(x);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut checked = Checked(index, None);
+    body.iter().for_each(|s| checked.visit_statement(s));
+    let own = checked.1.filter(|x| !index.is_class(x, name))?;
+    let shares = |s: &Statement| {
+        matches!(s, Statement::Class { name, methods, .. } if index.is_class(own, &name.name)
+            && methods.iter().any(|m| m.kind == MethodKind::Constructor
+                && matches!(&m.value, Expression::Function { id: f, .. } if f.0 == id)))
+    };
+    (all_ir.values().flatten().any(shares)).then(|| variable(own).map(|v| v.name.clone()))?
 }
 
 // The body without `_classCallCheck(this, X)`, `_callSuper(this, X, args)` as `super(args)`.

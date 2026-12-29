@@ -1,0 +1,31 @@
+next 1 false
+clear 1
+next early true
+next undefined true
+next 1 false
+next 2 false
+clear 2
+next late true
+next 1 false
+throw caught true
+next 1 false
+clear 3
+return 9 true
+next 1 false
+next 2 false
+clear 4
+return 8 true
+next 1 false
+next 2 false
+clear 5
+throw caught true
+ping a
+clear 1
+close a
+true
+clear 2
+close slow
+false
+ping bad
+close bad
+false

@@ -109,14 +109,18 @@ pub fn generate_ir(
     // printed it.
     use transforms::generator::machine_cfg;
     let census = log::log_enabled!(target: "genlift", log::Level::Debug);
+    let mut machine = false;
     if options.recover_structures {
         crate::ir::identity_guard::stage("G2 rewrite");
+        let chained = machine_cfg::chain_catch_table(&cfg);
+        let cfg = chained.as_ref().unwrap_or(&cfg);
         // L4: a machine's `yield*` loops, each one `yield*` statement first.
-        let delegating = crate::ir::yield_star::lift_machine(&cfg, function_id);
-        let cfg = delegating.as_ref().map_or(&cfg, |d| &d.cfg);
+        let delegating = crate::ir::yield_star::lift_machine(cfg, function_id);
+        let cfg = delegating.as_ref().map_or(cfg, |d| &d.cfg);
         let ended = machine_cfg::cut_dead_ends(cfg);
         let cfg = ended.as_ref().unwrap_or(cfg);
         let reading = machine_cfg::read(cfg, false);
+        machine = reading.is_ok();
         if let (Some(_), Err(why)) = (&delegating, &reading) {
             log::trace!(target: "yield_star", "F{function_id}: yield* lifted, machine unread: {why}");
         }
@@ -253,6 +257,9 @@ pub fn generate_ir(
             }
         }
     }
+    // A machine read but not lifted is lifted once its wrapper is known, or stays raw
+    // and is counted as that: what this body loses is no loss of the output's.
+    let _untraced = machine.then(crate::analysis::structure::TracedFunction::none);
     // A v96 generator's `.return` sides: the `finally` copies (L3). A function
     // that never suspends has none to miss.
     let finally = if suspends(&cfg) {

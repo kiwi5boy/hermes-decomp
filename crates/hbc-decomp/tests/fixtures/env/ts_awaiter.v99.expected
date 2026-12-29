@@ -1,0 +1,5 @@
+ok undefined: start 1, ack 1, initialized, contact, confirmed, end
+ok undefined: start 2, initialized, contact, confirmed
+ok rejected 3: start 3, initialized, contact, confirmed
+ok undefined: start 4, ack 1, initialized, contact, confirmed, end
+error bad: start 5, failed bad, initialized, contact, confirmed

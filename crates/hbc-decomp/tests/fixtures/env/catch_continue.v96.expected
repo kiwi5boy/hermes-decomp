@@ -1,0 +1,3 @@
+plain: a,b | new a,new b | 0
+bad: a,c | new a,new c | 0
+none:  |  | 0

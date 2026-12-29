@@ -1386,6 +1386,9 @@ impl MutVisitor for RenameSlots<'_> {
             self.visit_expression(value);
             return;
         }
+        if let Statement::Class { name, .. } = s {
+            self.var(name);
+        }
         self.walk_statement(s);
     }
     // A catch, for-in or for-of binding (a `let` is handled above).

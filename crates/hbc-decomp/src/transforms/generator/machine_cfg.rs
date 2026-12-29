@@ -13,7 +13,7 @@
 
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, BlockId, Constant, Expression, MutVisitor, ObjectProperty,
-    PropertyKey, Statement, Terminator, Value, Visitor, CFG,
+    PropertyKey, Statement, Terminator, UnaryOp, Value, Visitor, CFG,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
@@ -116,12 +116,104 @@ fn hoisted_constants(cfg: &CFG) -> HashMap<u32, Expression> {
             if let Statement::Assign { value, .. } = s {
                 let kept = match value {
                     Expression::Value(Value::Constant(c)) => !matches!(c, Constant::Integer(_)),
+                    // `-4n`: a BigInt literal has no sign.
+                    Expression::Unary {
+                        op: UnaryOp::Neg,
+                        operand,
+                    } => matches!(
+                        **operand,
+                        Expression::Value(Value::Constant(Constant::BigInt(_)))
+                    ),
                     e => is_engine_builtin(e),
                 };
                 if kept {
                     out.insert(r, value.clone());
                 }
             }
+        }
+    }
+    out
+}
+
+// Registers with one definition, outside `body`: a test of the resume value against
+// constants (`(yield x) === "true"`), which hermesc computes once, in front of the
+// dispatch. Every step computes it again, so each read of one is a read of the
+// value sent in. The tests are those that run no code of the program's.
+fn tested_early(
+    cfg: &CFG,
+    alias: &HashMap<u32, Src>,
+    constants: &HashMap<u32, Expression>,
+    body: &BTreeSet<BlockId>,
+) -> HashMap<u32, Expression> {
+    let known = |e: &Expression, out: &HashMap<u32, Expression>| -> Option<Expression> {
+        let sent = || Expression::Value(Value::Parameter(RESUME));
+        match e {
+            Expression::Value(Value::Constant(_)) => Some(e.clone()),
+            Expression::Value(Value::Parameter(RESUME)) => Some(sent()),
+            Expression::Value(Value::Binding(Binding::Register(r))) => match alias.get(r) {
+                Some(Src::Param(RESUME)) => Some(sent()),
+                Some(Src::Int(n)) => Some(Expression::constant(Constant::Integer(*n))),
+                Some(_) => None,
+                None => constants.get(r).or_else(|| out.get(r)).cloned(),
+            },
+            _ => None,
+        }
+    };
+    let nullish = |e: &Expression| {
+        matches!(
+            e,
+            Expression::Value(Value::Constant(Constant::Null | Constant::Undefined))
+        )
+    };
+    let mut written: HashMap<u32, usize> = HashMap::new();
+    let mut tests = Vec::new();
+    for b in cfg.blocks() {
+        for s in &b.statements {
+            let mut one = Regs::default();
+            one.visit_statement(s);
+            for r in one.defined {
+                *written.entry(r).or_default() += 1;
+            }
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value: value @ (Expression::Binary { .. } | Expression::Unary { .. }),
+            } = s
+            {
+                if !body.contains(&b.id) {
+                    tests.push((*r, value));
+                }
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for (r, value) in tests {
+        if written.get(&r) != Some(&1) {
+            continue;
+        }
+        let read = match value {
+            Expression::Binary { op, left, right } => {
+                let (Some(l), Some(r)) = (known(left, &out), known(right, &out)) else {
+                    continue;
+                };
+                let plain = match op {
+                    BinaryOp::StrictEq | BinaryOp::StrictNeq => true,
+                    BinaryOp::Eq | BinaryOp::Neq => nullish(&l) || nullish(&r),
+                    _ => false,
+                };
+                plain.then(|| Expression::Binary {
+                    op: *op,
+                    left: Box::new(l),
+                    right: Box::new(r),
+                })
+            }
+            Expression::Unary {
+                op: op @ (UnaryOp::Not | UnaryOp::TypeOf),
+                operand,
+            } => known(operand, &out).map(|e| Expression::unary(*op, e)),
+            _ => None,
+        };
+        if let Some(e) = read {
+            out.insert(r, e);
         }
     }
     out
@@ -1018,6 +1110,88 @@ fn live_front(cfg: &CFG, to: BlockId, front: Vec<Statement>) -> Vec<Statement> {
     out
 }
 
+// A copy of the machine whose catch tests the try state one by one: from ten states
+// on, hermesc makes a jump table of the tests. None if it has no such table.
+pub fn chain_catch_table(cfg: &CFG) -> Option<CFG> {
+    let r = Reader::new(cfg, false);
+    let mut out: Option<CFG> = None;
+    let catches: BTreeSet<BlockId> = (cfg.exception_handlers.iter())
+        .map(|h| h.catch_block)
+        .collect();
+    for catch in catches {
+        let Some(Terminator::Switch {
+            value,
+            cases,
+            default,
+        }) = cfg.get(catch).map(|b| &b.terminator)
+        else {
+            continue;
+        };
+        if !matches!(r.src(value), Some(Src::Slot(_))) {
+            continue;
+        }
+        // State 0 rethrows; every other stores its label and rejoins the dispatch.
+        let mut rethrow = None;
+        let mut joins = BTreeSet::new();
+        let mut arm = |to: BlockId| {
+            let b = cfg.get(to)?;
+            let Terminator::Jump(dispatch) = b.terminator else {
+                return None;
+            };
+            let stored = b.statements.iter().rev().find_map(|s| match r.slot_of(s) {
+                Some((slot, Some(Src::Int(_)))) => Some(slot),
+                _ => None,
+            })?;
+            joins.insert((dispatch, stored.level, stored.slot));
+            Some(())
+        };
+        let mut tests = Vec::new();
+        let mut read = arm(*default).is_some();
+        for (k, to) in cases {
+            if matches!(r.src(k), Some(Src::Int(0))) {
+                rethrow = Some((k.clone(), *to));
+            } else {
+                read &= matches!(r.src(k), Some(Src::Int(_))) && arm(*to).is_some();
+                tests.push((k.clone(), *to));
+            }
+        }
+        let Some(rethrow) = rethrow.filter(|&(_, to)| {
+            read && matches!(
+                cfg.get(to).map(|b| &b.terminator),
+                Some(Terminator::Throw(_))
+            )
+        }) else {
+            continue;
+        };
+        if joins.len() != 1 {
+            continue;
+        }
+        tests.insert(0, rethrow);
+        let out = out.get_or_insert_with(|| cfg.clone());
+        let mut at = catch;
+        for (i, (k, to)) in tests.iter().enumerate() {
+            let next = if i + 1 < tests.len() {
+                out.create_block()
+            } else {
+                *default
+            };
+            if let Some(b) = out.get_mut(at) {
+                b.set_terminator(Terminator::Branch {
+                    condition: Expression::Binary {
+                        op: BinaryOp::StrictEq,
+                        left: Box::new(value.clone()),
+                        right: Box::new(k.clone()),
+                    },
+                    true_target: *to,
+                    false_target: next,
+                });
+            }
+            at = next;
+        }
+    }
+    out
+}
+
 // A copy of the machine whose dead ends are ends: a label's code never runs
 // into another label's protocol, which only the dispatch reaches, so where a
 // call is all that stands in front of one, hermesc found the call never comes
@@ -1878,6 +2052,8 @@ impl MutVisitor for Subst<'_> {
             if !self.defined.contains(r) {
                 if let Some(c) = self.constants.get(r) {
                     *e = c.clone();
+                    // A test of the resume value reads it (`tested_early`).
+                    self.walk_expression(e);
                     return;
                 }
             }
@@ -1984,7 +2160,9 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
     // Read in the body and written nowhere in the function: hermesc reads such
     // a register at the first label (the slots the body keeps `this` in, say).
     let never: BTreeSet<u32> = regs.read.difference(&all.defined).copied().collect();
-    let constants = hoisted_constants(cfg);
+    let mut constants = hoisted_constants(cfg);
+    let tested = tested_early(cfg, &alias, &constants, &m.body);
+    constants.extend(tested.iter().map(|(&r, e)| (r, e.clone())));
     // A register holding the label or the status, read only on the first
     // entry: 0 there (`first_run`).
     let suspend_stores: BTreeSet<BlockId> = m.suspends.iter().map(|s| s.stores).collect();
@@ -2028,6 +2206,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
     // the rest. Entries a block reads the value of either share one: `(await a) ||
     // (await b)` tests the value after the join. No value outlives the next suspend,
     // so a shared register never holds one that is still wanted.
+    let holds_sent = |r: &u32| alias.get(r) == Some(&Src::Param(RESUME)) || tested.contains_key(r);
     let reads_resume = |id: BlockId| {
         let mut one = Regs::default();
         if let Some(b) = cfg.get(id) {
@@ -2046,7 +2225,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
             || one
                 .read
                 .iter()
-                .any(|r| !defined.contains(r) && alias.get(r) == Some(&Src::Param(RESUME)))
+                .any(|r| !defined.contains(r) && holds_sent(r))
     };
     let stores: BTreeSet<BlockId> = m.suspends.iter().map(|s| s.stores).collect();
     let returns_of: BTreeMap<BlockId, BlockId> =
@@ -2120,7 +2299,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
             || one
                 .read
                 .iter()
-                .any(|r| !defined.contains(r) && alias.get(r) == Some(&Src::Param(RESUME)))
+                .any(|r| !defined.contains(r) && holds_sent(r))
     };
     for (k, f) in &m.fronts {
         if let Some(&to) = m.resumes.get(k).filter(|_| reads_sent(f)) {
@@ -2584,6 +2763,37 @@ fn recover_tries(
         entered.insert(k, from);
         order.push(k);
     }
+    // A catch that goes straight out of the `try` around it (`catch { continue }`)
+    // restores only the state it lands in, the stores on the way being dead. Its
+    // `try` ending inside the one it was entered from, past that one's start, says
+    // it is in there; its head, which only keeps the exception, runs there too.
+    for (&k, &p) in &entered {
+        let Some(h) = head_of.get(&k) else { continue };
+        let r = forced[h];
+        if p == 0 || p == r || parent.get(&k) != Some(&r) || !head_of.contains_key(&p) {
+            continue;
+        }
+        let of = |b: &BlockId| state.get(b).copied();
+        let back = state.iter().any(|(b, &st)| {
+            st == k
+                && cfg.get(*b).is_some_and(|x| {
+                    x.successors().iter().any(|t| {
+                        of(t) == Some(p)
+                            && cfg
+                                .predecessors(*t)
+                                .iter()
+                                .all(|f| of(f).is_none_or(|f| f == p || f == k))
+                    })
+                })
+        });
+        let around = std::iter::successors(Some(p), |s| parent.get(s).copied())
+            .take(order.len() + 1)
+            .any(|s| s == r);
+        if back && (around || r == 0) {
+            parent.insert(k, p);
+            state.insert(*h, p);
+        }
+    }
     // A state first entered from inside itself (from the inner state, whose
     // catch says so) was entered, with its store dropped, where that inner
     // state was.
@@ -2631,7 +2841,7 @@ fn recover_tries(
         }
         (s == 0).then_some(d)
     };
-    let mut fresh = {
+    let (mut fresh, read) = {
         let mut regs = Regs::default();
         for b in cfg.blocks() {
             for s in &b.statements {
@@ -2641,7 +2851,7 @@ fn recover_tries(
                 regs.visit_expression(e);
             }
         }
-        regs.max + 1
+        (regs.max + 1, regs.read)
     };
     let mut by_depth = Vec::new();
     for &k in order.iter().skip(1) {
@@ -2695,6 +2905,56 @@ fn recover_tries(
                     exits.insert(t);
                 }
             }
+        }
+        // Ways out that meet with nothing on the way are one.
+        if exits.len() > 1 {
+            // A load nothing reads (the exception, at a catch that ignores it) is nothing.
+            let idle = |s: &Statement| match s {
+                Statement::Comment(_) => true,
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    value: Expression::Value(_),
+                } => !read.contains(r),
+                _ => false,
+            };
+            let lands = |mut id: BlockId| {
+                for _ in 0..16 {
+                    match cfg.get(id) {
+                        Some(b) if b.statements.iter().all(idle) => match b.terminator {
+                            Terminator::Jump(t) if !inside.contains(&t) => id = t,
+                            _ => break,
+                        },
+                        _ => break,
+                    }
+                }
+                id
+            };
+            let mut first: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            // The one furthest from where they meet: it keeps the state around alive.
+            let mut by_way: Vec<BlockId> = exits.iter().copied().collect();
+            by_way.sort_by_key(|&t| lands(t) == t);
+            let mut to: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+            for t in by_way {
+                let kept = *first.entry(lands(t)).or_insert(t);
+                if kept != t {
+                    to.insert(t, kept);
+                }
+            }
+            for &b in &try_blocks {
+                match cfg.get_mut(b).map(|b| &mut b.terminator) {
+                    Some(Terminator::Jump(t)) => *t = *to.get(t).unwrap_or(t),
+                    Some(Terminator::Branch {
+                        true_target,
+                        false_target,
+                        ..
+                    }) => {
+                        *true_target = *to.get(true_target).unwrap_or(true_target);
+                        *false_target = *to.get(false_target).unwrap_or(false_target);
+                    }
+                    _ => {}
+                }
+            }
+            exits.retain(|t| !to.contains_key(t));
         }
         // A `return` inside a `try`/`finally` leaves it through a copy of the
         // finally and then returns: one way out more for each. All but one
@@ -3684,7 +3944,8 @@ pub type BodyPrint<'a> = &'a dyn Fn(u32) -> Option<u64>;
 // its own, a function of its own for every function in it, created on the
 // environment that copy runs in. Those stand for their bytecode, so two copies
 // agree only where each closure of one has the same body as the other's, and
-// their environments are left out.
+// their environments are left out. So is a slot's `ScopeTag`, which one copy may have
+// and another not.
 fn canon(stmts: &[Statement], body: BodyPrint) -> String {
     struct Number<'b>(HashMap<u32, u32>, BodyPrint<'b>);
     impl Number<'_> {
@@ -3720,6 +3981,9 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
         fn visit_expression(&mut self, e: &mut Expression) {
             match e {
                 Expression::Value(Value::Binding(Binding::Register(r))) => self.of(r),
+                Expression::Value(Value::Binding(Binding::ClosureVar { scope, .. })) => {
+                    *scope = Default::default()
+                }
                 Expression::Function { id, env, name, .. } => {
                     // The body's print stands for the function, across lists;
                     // an unknown body only for itself.
@@ -3736,8 +4000,12 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
             self.walk_expression(e);
         }
         fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Register(r)) = t {
-                self.of(r);
+            match t {
+                AssignTarget::Binding(Binding::Register(r)) => self.of(r),
+                AssignTarget::Binding(Binding::ClosureVar { scope, .. }) => {
+                    *scope = Default::default()
+                }
+                _ => {}
             }
             self.walk_assign_target(t);
         }
@@ -4508,15 +4776,26 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
         // The copy after the `try`, unless neither B nor C runs on past it.
         let rest = &list[i + 1..];
         let falls = !matches!(try_body.last(), Some(Statement::Throw(_))) || !ends;
-        let after = if falls {
-            match (1..=rest.len()).find(|&n| matches(&rest[..n])) {
-                Some(n) if !reads_after(&rest[..n], &rest[n..]) => n,
-                _ => continue,
-            }
-        } else {
-            0
+        let copy = |rest: &[Statement]| {
+            (1..=rest.len())
+                .find(|&n| matches(&rest[..n]))
+                .filter(|&n| !reads_after(&rest[..n], &rest[n..]))
         };
-        list.drain(i + 1..i + 1 + after);
+        if falls {
+            let past = match copy(rest) {
+                Some(n) => rest[n..].to_vec(),
+                // Several ways out of B, each with a copy of its own.
+                None => match one_copy_first(rest, &matches) {
+                    Some(one) => match copy(&one) {
+                        Some(n) => one[n..].to_vec(),
+                        None => continue,
+                    },
+                    None => continue,
+                },
+            };
+            list.truncate(i + 1);
+            list.extend(past);
+        }
         if let Statement::TryCatch {
             catch_body,
             finally_body,
