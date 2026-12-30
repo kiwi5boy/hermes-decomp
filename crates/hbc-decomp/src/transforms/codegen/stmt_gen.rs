@@ -1,3 +1,4 @@
+use super::nested_facts::Said;
 use super::{replace_whole_word, sanitize_loop_var, Codegen};
 use crate::ir::{Binding, Statement};
 
@@ -473,18 +474,20 @@ impl Codegen {
 
                 // A private name read anywhere in the class body must be declared
                 // by the class; the bytecode carries no declaration, only the
-                // reads. Nested closures are already text here, so the rendered
-                // body is scanned as well as the IR. A private method declares
-                // its own name.
+                // reads, those in nested functions included. A private method
+                // declares its own name.
                 {
                     let mut names: std::collections::BTreeSet<String> =
                         std::collections::BTreeSet::new();
                     for method in methods {
-                        if let Some(body) = &method.body {
-                            collect_private_names(body, &mut names);
+                        let mut said = Said::of(method.body.as_deref().unwrap_or_default());
+                        names.append(&mut said.private);
+                        if let crate::ir::Expression::Function { id, .. } = &method.value {
+                            said.makes.insert(id.0);
                         }
+                        let made = said.makes.iter().filter_map(|f| self.nested.private.get(f));
+                        names.extend(made.flatten().cloned());
                     }
-                    collect_private_names_in_text(&methods_out, &mut names);
                     for method in methods {
                         if method.key.starts_with('#') {
                             names.remove(&method.key);
@@ -587,50 +590,26 @@ fn params_end(text: &str) -> Option<usize> {
     None
 }
 
-// Every `#name` a rendered class body reads: `x.#name`, `x?.#name` and
-// `#name in x`. Nested function bodies are text by the time a class renders,
-// so this is the only view of the reads inside them.
-fn collect_private_names_in_text(text: &str, out: &mut std::collections::BTreeSet<String>) {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while let Some(rel) = text[i..].find('#') {
-        let at = i + rel;
-        let name_end = at
-            + 1
-            + text[at + 1..]
-                .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
-                .unwrap_or(text.len() - at - 1);
-        i = at + 1;
-        let name = &text[at + 1..name_end];
-        if name.is_empty() || name.as_bytes()[0].is_ascii_digit() {
-            continue;
-        }
-        let after_dot = at > 0 && bytes[at - 1] == b'.';
-        let before_in = text[name_end..].starts_with(" in ");
-        if after_dot || before_in {
-            out.insert(format!("#{name}"));
-        }
-    }
-}
-
-// Every `#name` read through a member access in these statements, nested
-// bodies included; a class declares them once at its top.
-fn collect_private_names(stmts: &[Statement], out: &mut std::collections::BTreeSet<String>) {
-    use crate::ir::{Expression, Visitor};
-    struct C<'a>(&'a mut std::collections::BTreeSet<String>);
-    impl<'a, 'b> Visitor<'b> for C<'a> {
-        fn visit_expression(&mut self, e: &'b Expression) {
-            if let Expression::Member { property, .. } = e {
-                if let Some(name) = crate::ir::expr::display::private_field_name_of(property) {
-                    self.0.insert(format!("#{}", name.trim_start_matches('#')));
-                }
+// `let` for a loop variable the body assigns (`item = tmp147`), else `const`.
+fn loop_var_kind(body: &[Statement], variable: &str) -> &'static str {
+    use crate::ir::{AssignTarget, Visitor};
+    struct W<'a>(&'a str, bool);
+    impl<'b> Visitor<'b> for W<'_> {
+        fn visit_assign_target(&mut self, t: &'b AssignTarget) {
+            if let AssignTarget::Binding(Binding::Variable(v)) = t {
+                self.1 |= v.name == self.0;
             }
-            self.walk_expression(e);
+            self.walk_assign_target(t);
         }
     }
-    let mut c = C(out);
-    for s in stmts {
-        c.visit_statement(s);
+    let mut w = W(variable, false);
+    for s in body {
+        w.visit_statement(s);
+    }
+    if w.1 {
+        "let"
+    } else {
+        "const"
     }
 }
 
@@ -677,42 +656,5 @@ mod method_text_tests {
             Some("go() {\n    return (a || b)(c);\n  }".into())
         );
         assert_eq!(method_from_function_text("x => x", "id", ""), None);
-    }
-}
-
-#[cfg(test)]
-mod private_name_tests {
-    use super::collect_private_names_in_text;
-
-    #[test]
-    fn private_reads_in_rendered_text_are_declared() {
-        let text = "one(x) {\n  return (y) => y.#r.size > 0 && #s in y && a?.#t;\n}\n// #comment and \"#fff\" stay out";
-        let mut names = std::collections::BTreeSet::new();
-        collect_private_names_in_text(text, &mut names);
-        let got: Vec<_> = names.into_iter().collect();
-        assert_eq!(got, vec!["#r", "#s", "#t"]);
-    }
-}
-
-// `let` for a loop variable the body assigns (`item = tmp147`), else `const`.
-fn loop_var_kind(body: &[Statement], variable: &str) -> &'static str {
-    use crate::ir::{AssignTarget, Visitor};
-    struct W<'a>(&'a str, bool);
-    impl<'b> Visitor<'b> for W<'_> {
-        fn visit_assign_target(&mut self, t: &'b AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.1 |= v.name == self.0;
-            }
-            self.walk_assign_target(t);
-        }
-    }
-    let mut w = W(variable, false);
-    for s in body {
-        w.visit_statement(s);
-    }
-    if w.1 {
-        "let"
-    } else {
-        "const"
     }
 }

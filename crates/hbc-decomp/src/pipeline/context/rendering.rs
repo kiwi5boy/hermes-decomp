@@ -692,6 +692,7 @@ impl PipelineContext {
         crate::transforms::drop_parent_reads(&mut prepared, &homes);
         let methods: BTreeSet<u32> = homes.keys().copied().collect();
         self.method_homes = Arc::new(homes);
+        self.nested_facts = Arc::new(self.nested_facts_of(file, prepared.iter()));
         if !methods.is_empty() {
             let empty = Arc::new(BTreeMap::new());
             current.extend(self.render_prepared_bodies(
@@ -818,13 +819,17 @@ impl PipelineContext {
                 &mut current,
                 &imports,
             );
+            let bodies: BTreeMap<u32, _> =
+                (filled.iter()).map(|(&id, f)| (id, f.1.clone())).collect();
+            let all = prepared.iter().filter(|(id, _)| !bodies.contains_key(id));
+            self.nested_facts = Arc::new(self.nested_facts_of(file, all.chain(&bodies)));
             let mut dirty: BTreeSet<u32> = BTreeSet::new();
             for id in filled.keys() {
                 if let Some(parents) = referenced_by.get(id) {
                     dirty.extend(parents.iter().copied());
                 }
             }
-            for (id, body) in filled {
+            for (id, (body, _)) in filled {
                 current.insert(id, body);
             }
             if !dirty.is_empty() {
@@ -1862,6 +1867,17 @@ impl PipelineContext {
             .collect()
     }
 
+    fn nested_facts_of<'b>(
+        &self,
+        file: &BytecodeFile,
+        bodies: impl Iterator<Item = (&'b u32, &'b (Vec<String>, Vec<Statement>))>,
+    ) -> crate::transforms::NestedFacts {
+        crate::transforms::NestedFacts::of(bodies, |f| {
+            let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
+            self.printed_function_name(file, origin)
+        })
+    }
+
     // The name a function expression prints with: the bytecode's, when it is an
     // identifier.
     fn printed_function_name(&self, file: &BytecodeFile, func_id: u32) -> Option<String> {
@@ -1944,6 +1960,7 @@ impl PipelineContext {
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
                 .with_constructed_functions(Arc::clone(&self.constructed_functions))
                 .with_method_homes(Arc::clone(&self.method_homes))
+                .with_nested_facts(Arc::clone(&self.nested_facts))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let taken =

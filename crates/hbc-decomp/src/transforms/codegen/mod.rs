@@ -13,6 +13,7 @@ mod esm_scan;
 mod expr_gen;
 mod format;
 mod method_homes;
+mod nested_facts;
 mod pattern_decls;
 mod proto_literal;
 mod stmt_gen;
@@ -23,6 +24,7 @@ pub(crate) mod text_edits;
 mod tests;
 
 pub use method_homes::{drop_parent_reads, method_homes, reads_super, MethodHomes};
+pub use nested_facts::NestedFacts;
 
 use crate::ir::Statement;
 use esm_lines::{Export, Import};
@@ -264,6 +266,7 @@ enum EsmClassification {
 }
 
 // Code generator.
+#[derive(Clone)]
 pub struct Codegen {
     pub(super) options: CodegenOptions,
     pub(super) indent_level: usize,
@@ -291,6 +294,7 @@ pub struct Codegen {
     // Functions `new` may be called on: `{ P: function P() {} }`, not `{ P() {} }`.
     pub(super) constructed_functions: Arc<std::collections::BTreeSet<u32>>,
     pub(super) method_homes: Arc<MethodHomes>,
+    pub(super) nested: Arc<NestedFacts>,
     // Names written by the function bodies that get inlined into this module, with
     // the child's own `let` declarations already excluded. Those bodies are only
     // available here as rendered strings, so the ESM pass cannot see their writes
@@ -329,6 +333,7 @@ impl Codegen {
             unnamed_functions: Arc::default(),
             constructed_functions: Arc::default(),
             method_homes: Arc::default(),
+            nested: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
             dependency_list: None,
@@ -374,6 +379,11 @@ impl Codegen {
 
     pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, String>>) -> Self {
         self.inline_bodies = bodies;
+        self
+    }
+
+    pub fn with_nested_facts(mut self, facts: Arc<NestedFacts>) -> Self {
+        self.nested = facts;
         self
     }
 

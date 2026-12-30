@@ -1,59 +1,37 @@
-use super::esm_lines::Export;
+use super::esm_lines::{mentions, Export};
 use super::{is_exports_like, Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
-// The value a rendered getter returns: `() => value`, or `function get() { return
-// value; }`. A body that does more first (`const obj = require("tslib"); return
-// obj.__importDefault(…).default;`) has its one local put in the value, and any
-// other is called where it stands: its `return` alone read names nothing declared.
-fn getter_value(rendered: &str) -> Option<String> {
-    let text = rendered.trim();
-    let arrow = text
-        .starts_with('(')
-        .then(|| text.find("=> "))
-        .flatten()
-        .map(|at| text[at + 3..].trim());
-    let body = match arrow {
-        Some(value) if !value.starts_with('{') => return Some(value.to_string()),
-        Some(block) => block,
-        None => &text[text.find('{')?..],
-    };
-    let body = body.strip_prefix('{')?.strip_suffix('}')?.trim();
-    let single = |s: &str| {
-        let value = s.strip_prefix("return ")?.trim();
-        let value = value.strip_suffix(';').unwrap_or(value).trim();
-        (!value.is_empty()).then(|| value.to_string())
-    };
-    if let Some(value) = single(body) {
-        return Some(value);
-    }
-    if !body.contains("return ") {
-        return None;
-    }
-    let folded = || {
-        let (first, rest) = body.split_once('\n')?;
-        let (name, value) = first
-            .strip_prefix("const ")
-            .or_else(|| first.strip_prefix("let "))?
-            .strip_suffix(';')?
-            .split_once(" = ")?;
-        let rest = single(rest.trim())?;
-        let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
-        // Read first and once, so nothing runs before it that did not.
-        let after = rest.strip_prefix(name)?;
-        let again = after.match_indices(name).any(|(at, _)| {
-            !after[..at].ends_with(is_word) && !after[at + name.len()..].starts_with(is_word)
-        });
-        (after.starts_with('.')
-            && !again
-            && crate::util::is_valid_identifier(name)
-            && !value.contains(' '))
-        .then(|| format!("{value}{after}"))
-    };
-    Some(folded().unwrap_or_else(|| format!("(() => {{\n{body}\n}})()")))
-}
-
 impl Codegen {
+    // The value a getter returns. A body that does more first (`const obj =
+    // require("tslib"); return obj.__importDefault(…).default;`) has its one local put
+    // in the value, and any other is called where it stands: its `return` alone read
+    // names nothing declared.
+    fn getter_value(&self, body: &[Statement]) -> Option<String> {
+        if let [Statement::Return(Some(value))] = body {
+            return Some(self.generate_expr(value));
+        }
+        let folded = || {
+            let [Statement::Let { name, value, .. }, Statement::Return(Some(rest))] = body else {
+                return None;
+            };
+            let value = self.generate_expr(value);
+            // Read first and once, so nothing runs before it that did not.
+            let after = self.generate_expr(rest);
+            let after = after.strip_prefix(name.name.as_str())?;
+            (after.starts_with('.') && !mentions(after, &name.name) && !value.contains(' '))
+                .then(|| format!("{value}{after}"))
+        };
+        folded().or_else(|| {
+            let body = Codegen {
+                indent_level: 1,
+                ..self.clone()
+            }
+            .generate_statements(body);
+            Some(format!("(() => {{\n{}\n}})()", body.trim()))
+        })
+    }
+
     // Resolve the exported value from a defineProperty descriptor.
     // Handles both inline descriptors and variable references.
     pub(super) fn resolve_descriptor_value(
@@ -112,11 +90,8 @@ impl Codegen {
                 "get" => {
                     // Extract return value from getter function
                     if let Expression::Function { id, .. } = &prop.value {
-                        // Try to get the rendered body from inline_bodies
-                        {
-                            if let Some(rendered) = self.inline_bodies.get(&id.0) {
-                                getter_return = getter_value(rendered);
-                            }
+                        if let Some(body) = self.nested.getters.get(&id.0) {
+                            getter_return = self.getter_value(body);
                         }
                     }
                 }
@@ -371,10 +346,9 @@ impl Codegen {
             return false;
         };
         arguments.iter().all(|a| match a {
-            Expression::Function { id, .. } => self
-                .inline_bodies
-                .get(&id.0)
-                .is_none_or(|text| text.contains("\"default\"")),
+            Expression::Function { id, .. } => {
+                self.nested.says_default.contains(&id.0) || !self.inline_bodies.contains_key(&id.0)
+            }
             _ => true,
         })
     }
@@ -467,27 +441,60 @@ impl Codegen {
 
 #[cfg(test)]
 mod getter_value_tests {
-    use super::getter_value;
+    use crate::ir::{BinaryOp, Binding, Constant, Expression, Statement, Value, Var, VarKind};
+    use crate::transforms::{Codegen, CodegenOptions};
+
+    fn var(name: &str) -> Expression {
+        Expression::Value(Value::Binding(Binding::Variable(Var::from(
+            name.to_string(),
+        ))))
+    }
+    fn of(name: &str, key: &str) -> Expression {
+        Expression::member(var(name), key)
+    }
+    fn call(callee: Expression, arguments: Vec<Expression>) -> Expression {
+        Expression::Call {
+            callee: Box::new(callee),
+            arguments,
+        }
+    }
+    fn local(name: &str, value: Expression) -> Statement {
+        Statement::Let {
+            name: Var::from(name.to_string()),
+            value,
+            kind: VarKind::Const,
+        }
+    }
+    fn value(body: &[Statement]) -> String {
+        let codegen = Codegen::new(CodegenOptions::default());
+        codegen.getter_value(body).unwrap_or_default()
+    }
 
     #[test]
     fn a_getter_is_read_whole() {
-        let v = |s: &str| getter_value(s).unwrap_or_default();
-        assert_eq!(v("() => a.b"), "a.b");
-        assert_eq!(v("function get() {\n  return a.b;\n}"), "a.b");
+        let give = |e: Expression| Statement::Return(Some(e));
+        assert_eq!(value(&[give(of("a", "b"))]), "a.b");
+        let path = Expression::constant(Constant::String("tslib".to_string()));
+        let one = Expression::constant(Constant::Integer(1));
+        let rest = Expression::member(call(of("obj", "f"), vec![one]), "default");
         assert_eq!(
-            v("function get() {\n  const obj = require(\"tslib\");\n  return obj.f(1).default;\n}"),
+            value(&[local("obj", call(var("require"), vec![path])), give(rest)]),
             "require(\"tslib\").f(1).default"
         );
         // Its local read twice, or a test before the return: called as it is.
-        for body in [
-            "const a = f();\n  return a.b + a.c;",
-            "if (a) {\n    return b;\n  }\n  return c;",
-        ] {
-            assert_eq!(
-                v(&format!("function get() {{\n  {body}\n}}")),
-                format!("(() => {{\n{body}\n}})()")
-            );
-        }
-        assert_eq!(getter_value("function get() {\n  f();\n}"), None);
+        let twice = Expression::binary(BinaryOp::Add, of("a", "b"), of("a", "c"));
+        assert_eq!(
+            value(&[local("a", call(var("f"), vec![])), give(twice)]),
+            "(() => {\nconst a = f();\n  return a.b + a.c;\n})()"
+        );
+        let test = Statement::If {
+            condition: var("a"),
+            then_body: vec![give(var("b"))],
+            else_body: vec![],
+        };
+        assert_eq!(
+            value(&[test, give(var("c"))]),
+            "(() => {\nif (a) {\n    return b;\n  }\n  return c;\n})()"
+        );
     }
 }

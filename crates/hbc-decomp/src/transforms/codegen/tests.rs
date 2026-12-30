@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::{AssignTarget, Binding, Constant, Expression, Value};
+use crate::ir::{AssignTarget, BinaryOp, Binding, Constant, Expression, Value};
 
 #[test]
 fn test_simple_codegen() {
@@ -739,6 +739,19 @@ fn reexport_module(callback: &str, rest: Vec<Statement>) -> String {
         .with_imports(BTreeMap::from([(0u32, "scale".to_string())]))
         .with_esm_mode(BTreeMap::new());
     codegen.inline_bodies = std::sync::Arc::new(BTreeMap::from([(7u32, callback.to_string())]));
+    // The callback's body: the key it leaves out, if any.
+    let left_out = callback.contains("default").then(|| {
+        let key = Expression::constant(Constant::String("default".to_string()));
+        Statement::Expr(Expression::binary(BinaryOp::StrictNeq, var("key"), key))
+    });
+    let bodies = BTreeMap::from([(
+        7u32,
+        (vec!["key".to_string()], left_out.into_iter().collect()),
+    )]);
+    codegen = codegen
+        .with_nested_facts(std::sync::Arc::new(NestedFacts::of(bodies.iter(), |_| {
+            None
+        })));
     codegen.generate_esm_module(&stmts, 42, None)
 }
 

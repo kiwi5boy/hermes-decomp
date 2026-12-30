@@ -48,6 +48,8 @@ pub(super) fn ids_referenced_but_missing(
     ids
 }
 
+type Body = (Vec<String>, Vec<crate::ir::Statement>);
+
 impl PipelineContext {
     // `have` is the map of rendered bodies; each body recovered here is also
     // inserted into it, so the next pass renders against it. The bodies
@@ -59,7 +61,7 @@ impl PipelineContext {
         prepared: &BTreeMap<u32, (Vec<String>, Vec<crate::ir::Statement>)>,
         have: &mut BTreeMap<u32, String>,
         imports: &Arc<BTreeMap<u32, String>>,
-    ) -> BTreeMap<u32, String> {
+    ) -> BTreeMap<u32, (String, Body)> {
         let Ok(format) = BytecodeFormat::for_version(file.header.version) else {
             return BTreeMap::new();
         };
@@ -74,7 +76,7 @@ impl PipelineContext {
         // once, and the results keep its order.
         for _ in 0..4 {
             let map = Arc::new(std::mem::take(have));
-            let gained: Vec<(u32, String)> = missing
+            let gained: Vec<(u32, (String, Body))> = missing
                 .par_iter()
                 .filter_map(|&id| {
                     // Factories are referenced too. A real module body is far past
@@ -106,16 +108,16 @@ impl PipelineContext {
                         .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
                         .unwrap_or(usize::MAX);
                     (rendered.matches(crate::transforms::BODY_HOLE).count() < prev)
-                        .then_some((id, rendered))
+                        .then_some((id, (rendered, (params, stmts))))
                 })
                 .collect();
             *have = Arc::try_unwrap(map).unwrap_or_else(|a| (*a).clone());
             if gained.is_empty() {
                 break;
             }
-            for (id, rendered) in gained {
-                have.insert(id, rendered.clone());
-                out.insert(id, rendered);
+            for (id, body) in gained {
+                have.insert(id, body.0.clone());
+                out.insert(id, body);
             }
         }
         out

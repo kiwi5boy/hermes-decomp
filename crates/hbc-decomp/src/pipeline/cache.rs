@@ -50,8 +50,8 @@ use super::DecompileOptionsV2;
 // 30: `ClosureContext.changing_slots`, `changing_seen`.
 // 31: `ClosureContext.pattern_slots`. 32: `ClosureContext.fresh_slots`.
 // 33: `ClosureContext.async_generators`. 34: `ClosureContext.babel_async`.
-// 36: `constructed_functions`.
-pub const CACHE_VERSION: u32 = 36;
+// 36: `constructed_functions`. 37: `nested_facts`.
+pub const CACHE_VERSION: u32 = 37;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.
@@ -174,6 +174,7 @@ struct PipelineSnapshot {
     unnamed_functions: std::collections::BTreeSet<u32>,
     constructed_functions: std::collections::BTreeSet<u32>,
     method_homes: crate::transforms::MethodHomes,
+    nested_facts: crate::transforms::NestedFacts,
     worklet_sources: crate::transforms::WorkletSources,
     variant_origin: BTreeMap<u32, u32>,
     holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
@@ -194,6 +195,7 @@ struct PipelineSnapshotRef<'a> {
     unnamed_functions: &'a std::collections::BTreeSet<u32>,
     constructed_functions: &'a std::collections::BTreeSet<u32>,
     method_homes: &'a crate::transforms::MethodHomes,
+    nested_facts: &'a crate::transforms::NestedFacts,
     worklet_sources: &'a crate::transforms::WorkletSources,
     variant_origin: &'a BTreeMap<u32, u32>,
     holder_variants: &'a BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
@@ -290,6 +292,7 @@ impl PipelineContext {
             unnamed_functions: Arc::new(snap.unnamed_functions),
             constructed_functions: Arc::new(snap.constructed_functions),
             method_homes: Arc::new(snap.method_homes),
+            nested_facts: Arc::new(snap.nested_facts),
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
             child_functions,
@@ -329,6 +332,7 @@ impl PipelineContext {
             unnamed_functions: &self.unnamed_functions,
             constructed_functions: &self.constructed_functions,
             method_homes: &self.method_homes,
+            nested_facts: &self.nested_facts,
             worklet_sources: &self.worklet_sources,
             variant_origin: &self.variant_origin,
             holder_variants: &self.holder_variants,
@@ -478,6 +482,7 @@ mod tests {
             unnamed_functions: Arc::new(std::collections::BTreeSet::from([42u32])),
             constructed_functions: Arc::new(std::collections::BTreeSet::from([42u32])),
             method_homes: Arc::new(BTreeMap::from([(42u32, Default::default())])),
+            nested_facts: Arc::default(),
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
             child_functions: BTreeMap::new(),
