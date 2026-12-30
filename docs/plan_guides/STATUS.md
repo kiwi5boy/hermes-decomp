@@ -2,7 +2,8 @@
 
 One page for every open item, with its latest number and the commit it was measured on. The plan docs
 hold the design; finished ones are in the `done/` folders. When an item changes, update its row here.
-A finished item leaves its table and becomes one line under Done, at the bottom.
+Open work comes first. A finished item leaves its table and becomes one line under Done, at the bottom;
+what was read and needs no fix is under Settled, just above it.
 
 Last updated 2026-12-29.
 
@@ -10,24 +11,25 @@ Last updated 2026-12-29.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/single-read-names` (`5601aba`) | A name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`), and a property read written out late is made once. Tests pass; the six apps are being measured. Before merging: read the new rows, then the full gate |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. **A4e, cleanup, is closed** (2026-12-29): measured, two passes removed, the rest still do work and stay
-   (IDENTITY_PLAN.md A4e). Retiring them means deciding declarations by identity; no known output fault waits for it.
-2. **The `lost` lists are read** for all seven apps, the rows whose text is elsewhere in the module by group
-   and sample. What is left on them is harmless: enum tables printed as one object, pieces of a joined
-   string, `fn.call(obj, …)`, places in a module's import list, and code the app cannot reach.
+1. `wip/single-read-names`, above.
+2. Then, in no fixed order: Babel classes with an async method, the parameter defaults still in the body,
+   and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
+   `finally` left by `break` or `continue`).
+3. The unread work-count rows: about 67 extra comparisons and 58 rows not matched to our text.
 
 ## Gate state
 
-- **Last full gate:** `wip/leftover-lines` (`54034da`), with `--bundles`, 2026-12-29: all passed but Discord's out-of-order limit, then raised 213 to 214 (module 2022, read: our text runs in the bytecode's order); the per-app check was run again after. CoachRX 230 was run too: within its limits, out of order 29 to 28; only its work-count list, from the old pairing, does not match.
-- **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
+- **Last full gate:** `wip/leftover-lines` (`54034da`), with `--bundles`, 2026-12-29: all passed but Discord's out-of-order limit, then raised 213 to 214 (module 2022, read: our text runs in the bytecode's order); all six apps then passed on the merge itself (`3316161`), in its snapshot run. CoachRX 230 was run too: within its limits, out of order 29 to 28; only its work-count list, from the old pairing, does not match.
+- **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it, now `3316161`; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
+- **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
@@ -56,8 +58,6 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| v98, v99: a native `for await` prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | GENERATOR_LIFT_PLAN.md | open, readability | 0 in the five apps |
-| v96: an array pattern with a rest element that sets members prints step by step (right, but long) | 04_transforms/RISKS.md | open, readability | not counted |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
 | v96: a `finally` in a generator that leaves by `break` or `continue`: `.return()` there ends with its value, where it should jump | fixture `gen_finally_jumps`, on the `KNOWN` list | open | 0 in the seven apps |
@@ -66,11 +66,8 @@ This code parses and does something else, or may. Small ones that need no other 
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
-| Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
-| A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
-| Calls and stores in another order than the app's | docs/GATES.md | read on 2026-12-29 (Done, statement order): what is left is by design, or two like functions compared | table above |
+| Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
 | Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (about 35 functions read, no repeated effect found). **Unread:** about 67 extra comparisons, 58 rows not matched to our text | rows: Discord 16,356, Expensify 13,442, Equinox 8,310, CoachRX 233 6,543, BlueWallet 4,839, Rocket.Chat 4,480; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
-| A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it | `transforms/objects/slot_fills.rs` | open, readability | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 
 ### Closure model and naming (one branch at a time)
 
@@ -93,16 +90,18 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | SC2b: self-creating families read on several scopes | [SELF_CREATING_SHARED_PLAN.md](03_analysis/closure_model/SELF_CREATING_SHARED_PLAN.md) | research | – |
 | SC1: the parent for plain recursion through a helper | SELF_CREATING_SHARED_PLAN.md | blocked: every case also reads level 1 | as of 2026-12-19 |
 
-### Generators and structuring, harder to read but right
+### Harder to read but right
 
-The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md).
+The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md).
 
 | Item | State | Latest numbers |
 |---|---|---|
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
-| A name read once stays a local when an `if` stands in between (`const tmp = X; … new tmp(a)`) | open, tried | folding it as a name read twice is saves about 4,000 lines in an app, but adds out-of-order rows (Discord 216, BlueWallet 74, Rocket.Chat 46) and a bad-variable row in Rocket.Chat, all unread |
 | A Babel class with an async method stays a function and a method list | open | its entry gets the function later (`entry.value = …`); Rocket.Chat 23 |
+| A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
+| v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
+| A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it (`transforms/objects/slot_fills.rs`) | open | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -147,6 +146,17 @@ Each plan's own status line holds its state (see [README.md](README.md) § The l
 
 Finished plans, and the finished stages of open ones, are in
 [03_analysis/closure_model/done/](03_analysis/closure_model/done/) and [04_transforms/done/](04_transforms/done/).
+
+## Settled: read, nothing to fix
+
+- **A `let` read as `x()` or `x.y` that nothing sets:** the 13 left are right. lodash's `createHybrid` (10, two an app), URI.js and
+  RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it.
+- **Calls and stores in another order than the app's:** read on 2026-12-29 (Done, statement order). What is left is by design, or two
+  like functions compared. The limits are in the table above.
+- **The `lost` lists:** read for all seven apps, the rows whose text is elsewhere in the module by group and sample. What is left is
+  harmless: enum tables printed as one object, pieces of a joined string, `fn.call(obj, …)`, places in a module's import list, and
+  code the app cannot reach.
+- **A4e, cleanup:** closed 2026-12-29. Two passes were removed, the rest still do work and stay (IDENTITY_PLAN.md A4e).
 
 ## Done, most recent first
 
