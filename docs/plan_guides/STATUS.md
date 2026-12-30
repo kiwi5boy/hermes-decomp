@@ -18,8 +18,7 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Babel classes with an async method.
-2. Parameter defaults still in the body: first count how many are real defaults.
+1. Parameter defaults still in the body: first count how many are real defaults.
 
 ## Gate state
 
@@ -93,7 +92,8 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 |---|---|---|
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
-| A Babel class with an async method stays a function and a method list | open | its entry gets the function later (`entry.value = …`); Rocket.Chat 23 |
+| A Babel class's async method on v96 stays an entry of `_createClass` | open, minor | the function it is made in is not written out there, so its value is a call: Equinox 128 entries. They are defined after the class body's methods, so the order of the names changes |
+| A Babel class made inside an `if` stays a function and a method list | open, minor | `rebuild_babel_classes` reads a function's own list only; Rocket.Chat 1 (module 1705) |
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
 | A literal stays open where an `if` or another statement comes between its values, or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/slot_fills.rs`, `sink.rs` | open, minor | stores with a block between: Equinox 17, CoachRX 233 1,938, BlueWallet 1,319, Rocket.Chat 1,115; with other statements only: 12, 784, 1,671, 945 |
@@ -165,6 +165,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Babel classes with async methods print as classes** (`wip/async-class-methods`, `class_patterns/babel.rs`): an entry that gets its
+  function later is read whole, a class stored straight into the exports is found, and so is one named `_X`. Rebuilt: BlueWallet 583 to 884,
+  Rocket.Chat 439 to 574, Equinox 647 to 662. Samples `babel_async_methods`, and `async_class_methods` (a bundle).
 - **A literal made for one value of another goes where it is read** (`wip/inner-literals`, `objects/inner.rs`): `{ title: t("a"), prompt: t("b", { count: n }) }`,
   not two literals and a store. Stores left waiting on a later literal: Equinox 24 to 1, CoachRX 233 610 to 295, BlueWallet 368 to 137,
   Rocket.Chat 377 to 79. A `{ key, value }` stays, since a Babel class is read by its entries. Sample `inner_literals`.

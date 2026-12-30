@@ -243,3 +243,25 @@ fn tspattern_matchers_call_one_chainable() {
         assert_eq!(js.matches("and_helper(").count(), 13, "v{v}");
     }
 }
+
+// A Babel class with async methods: each entry of its method list gets its function
+// after the list has it, and the class prints whole all the same.
+#[test]
+fn a_babel_class_with_async_methods_prints_as_one() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [98, 99] {
+        let hbc = bundles.join(format!("async_class_methods.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "class Store {",
+            "  load() {",
+            "  both() {",
+            "  static make() {",
+            "class _Under {",
+            "  get() {",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+        assert!(!js.contains("value: null"), "v{v}: an entry is left");
+    }
+}

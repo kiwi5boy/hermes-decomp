@@ -838,7 +838,9 @@ fn rebuild(
     };
     let value_of = |s: &'_ Statement| match s {
         Statement::Expr(e) | Statement::Return(Some(e)) => Some(e.clone()),
-        s => store(s).map(|(_, e)| e.clone()),
+        // `exports.default = _createClass(X, …)` too.
+        Statement::Let { value, .. } | Statement::Assign { value, .. } => Some(value.clone()),
+        _ => None,
     };
     let find = |h: Helper| {
         list.iter().enumerate().skip(at + 1).find_map(|(i, s)| {
@@ -898,6 +900,7 @@ fn rebuild(
                 match definition(&entry.value, is_static, all_ir) {
                     Ok(found) => {
                         gone.extend(entry.made_at);
+                        gone.extend(entry.fills);
                         methods.extend(found);
                     }
                     Err(why) => {
@@ -1046,7 +1049,8 @@ fn rest_of_call(s: &Statement, rest: &[Vec<Option<Expression>>; 2]) -> Option<Ex
     }
     let call = match s {
         Statement::Expr(e) | Statement::Return(Some(e)) => e,
-        s => store(s)?.1,
+        Statement::Let { value, .. } | Statement::Assign { value, .. } => value,
+        _ => return None,
     };
     let Expression::Call { callee, arguments } = made_new(call) else {
         return None;
@@ -1068,11 +1072,12 @@ fn rest_of_call(s: &Statement, rest: &[Vec<Option<Expression>>; 2]) -> Option<Ex
 }
 
 // An entry of a method list: what the list holds, the descriptor that is, and the
-// statement that made it when the list holds a variable.
+// statements that made and filled it when the list holds a variable.
 struct Entry {
     element: Expression,
     value: Expression,
     made_at: Option<usize>,
+    fills: Vec<usize>,
 }
 
 // The elements of a method list: a literal, or a variable holding one that later
@@ -1131,24 +1136,63 @@ fn elements(
                 element: e.clone(),
                 value: e,
                 made_at: None,
+                fills: Vec::new(),
             },
             Some(v) => {
                 let (i, value) = single_store(before, from, v)?;
-                // Its store and its one place in the list.
-                if mentions(before, &v.name) != 2 && !matches!(arg, Expression::Array { .. })
-                    || matches!(arg, Expression::Array { .. }) && mentions(before, &v.name) != 1
-                {
+                let (value, fills) = filled(value, before, i, v);
+                // Its store, its fills and its one place in the list.
+                let listed = usize::from(!matches!(arg, Expression::Array { .. }));
+                if mentions(before, &v.name) != 1 + fills.len() + listed {
                     return Err("a method's descriptor is used elsewhere");
                 }
                 Entry {
                     element: e.clone(),
-                    value: value.clone(),
+                    value,
                     made_at: Some(i),
+                    fills,
                 }
             }
         });
     }
     Ok(out)
+}
+
+// The descriptor `literal`, made by statement `at`, with what later statements store into
+// it, and those: Babel makes an async method in a function of its own, which hermesc writes
+// out between the two (`entry = { key: "m", value: null }; f = …; entry.value = function`).
+fn filled(
+    literal: &Expression,
+    before: &[Statement],
+    at: usize,
+    v: &Var,
+) -> (Expression, Vec<usize>) {
+    let mut literal = literal.clone();
+    let mut fills = Vec::new();
+    if let Expression::Object { properties } = &mut literal {
+        for (j, s) in before.iter().enumerate().skip(at + 1) {
+            let Statement::Assign {
+                target: AssignTarget::Member { object, property },
+                value: value @ Expression::Function { .. },
+            } = s
+            else {
+                continue;
+            };
+            if !variable(object).is_some_and(|o| o.name == v.name) {
+                continue;
+            }
+            let empty = |e: &Expression| {
+                is_undefined(e) || matches!(e, Expression::Value(Value::Constant(Constant::Null)))
+            };
+            let slot =
+                (properties.iter_mut()).find(|p| p.key.is_named(property) && empty(&p.value));
+            if let Some(slot) = slot {
+                slot.value = value.clone();
+                fills.push(j);
+            }
+        }
+    }
+    (literal, fills)
 }
 
 fn single_store<'s>(

@@ -18,7 +18,8 @@ pub fn get_target_name(target: &AssignTarget) -> Option<String> {
 
 pub fn is_likely_class_name(name: &str) -> bool {
     // Class names typically start with uppercase and don't start with 'r' (register)
-    name.chars()
+    name.trim_start_matches('_')
+        .chars()
         .next()
         .map(|c| c.is_uppercase())
         .unwrap_or(false)
