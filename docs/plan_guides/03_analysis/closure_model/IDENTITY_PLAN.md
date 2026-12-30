@@ -104,12 +104,11 @@ the remaining rows explained.
 
 Background is in [done/BINDING_MODEL.md](done/BINDING_MODEL.md), by section.
 
-- **Class method bodies (§7)** are built at IR generation and no visitor walks them, so their stores
-  between two variables of one spelling are still dropped.
+- **Class method bodies (§7):** no fault. The stores counted there are in the class's own copy of the body, a
+  fallback: a method prints from its rendered function, which `split_same_spelled_locals` sees (2026-12-29).
 - **`closure_N` pairs (§6, §7):** two environments' slots both print `closure_N`, and the store
   between them is lost at render.
-- **Discord's style attributes (§7):** `transform`, `transformOrigin`, `fontVariant` and
-  `aspectRatio` share one name with no store joining them. Cause unknown.
+- **Discord's style attributes (§7):** done, each prints under its own name (seen 2026-12-29).
 - **About 1,200 good parameter names stay lost (§9),** by estimate from a sample: nothing tried tells
   them from the wrong ones.
 

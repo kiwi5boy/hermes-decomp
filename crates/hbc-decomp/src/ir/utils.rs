@@ -1,6 +1,4 @@
-use crate::ir::{
-    AssignTarget, BinaryOp, Binding, Constant, Expression, PropertyKey, Statement, UnaryOp, Value,
-};
+use crate::ir::{AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value};
 
 pub fn expr_uses_register(expr: &Expression, reg: u32) -> bool {
     match expr {
@@ -583,38 +581,6 @@ pub fn is_simple_value(expr: &Expression) -> bool {
             | Expression::Value(Value::This)
             | Expression::Value(Value::Global)
     )
-}
-
-// Check if a condition is `x !== x` or `!(x === x)` (NaN check pattern).
-// This pattern arises from Hermes bytecode and indicates dead code.
-pub fn is_nan_check(condition: &Expression) -> bool {
-    if let Expression::Binary {
-        op: BinaryOp::StrictNeq,
-        left,
-        right,
-    } = condition
-    {
-        if left == right {
-            return true;
-        }
-    }
-    if let Expression::Unary {
-        op: UnaryOp::Not,
-        operand,
-    } = condition
-    {
-        if let Expression::Binary {
-            op: BinaryOp::StrictEq,
-            left,
-            right,
-        } = operand.as_ref()
-        {
-            if left == right {
-                return true;
-            }
-        }
-    }
-    false
 }
 
 pub fn is_undefined_expr(expr: &Expression) -> bool {

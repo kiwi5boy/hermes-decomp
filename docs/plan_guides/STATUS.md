@@ -79,9 +79,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | Declarations decided by identity, which would retire the older declaration passes and the placeholder parsers | [IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4e | parked: large, no known output fault needs it | 31 passes measured, 28 still change output |
-| Class method bodies still drop same-spelled stores | the same | open | Equinox 51 pairs, most of CoachRX's 82 |
 | `closure_N` slot pairs merged at render | the same | open | Equinox 1, CoachRX 6, Expensify 15, Discord 19 |
-| Discord's `transform`, `transformOrigin`, `fontVariant`, `aspectRatio` share one name | the same | open, cause unknown | 4 attributes |
 | Captures with no known variable, and `closure_unknown_N` | [INLINED_HELPERS_PLAN.md](03_analysis/closure_model/INLINED_HELPERS_PLAN.md); IDENTITY_PLAN.md A3 5c | open; count the causes again first | `closure_unknown_N` printed: 0 in Expensify and Discord |
 | Passes that still rename by spelling, and the A3 exit | IDENTITY_PLAN.md A3 | open | renames with no identity after W6: 0 in Equinox, CoachRX 230 and CoachRX 233 (were 397 and 129 on Equinox and 233); at codegen: Equinox 2,311, CoachRX 230 1,854, CoachRX 233 81, at `b78aee5`; after W6 Expensify 9, Discord 5, at codegen 96 and 28, at `0f68365` |
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |

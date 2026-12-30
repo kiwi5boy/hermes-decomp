@@ -1,6 +1,4 @@
-use crate::ir::{
-    is_nan_check, is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value,
-};
+use crate::ir::{is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value};
 
 use super::esm_cleanup::{inline_hoisted_aliases_and_trim, remove_esm_boilerplate};
 
@@ -796,11 +794,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             }
             // Remove trailing bare `return;` if it's the last statement
             Statement::Return(None) if tail && i == stmts.len() - 1 => {
-                continue;
-            }
-            // Remove dead `while (x !== x)` loops (NaN check artifact from Hermes bytecode)
-            // `x !== x` is only true when x is NaN, but these loops are always dead code
-            Statement::While { condition, .. } if is_nan_check(condition) => {
                 continue;
             }
             // Remove empty while/for loops (artifact of structure recovery)

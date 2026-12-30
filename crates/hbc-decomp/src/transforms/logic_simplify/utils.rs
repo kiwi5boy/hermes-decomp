@@ -130,7 +130,5 @@ pub fn is_boolean_expr(expr: &Expression) -> bool {
     }
 }
 
-pub use crate::ir::is_simple_value;
-
 // Re-export from centralized location
 pub use crate::ir::exprs_equal;
