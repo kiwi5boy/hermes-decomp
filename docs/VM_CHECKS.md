@@ -3,6 +3,9 @@
 How to run patched bytecode on a real VM, and the test suites that compare this crate with Hermes itself.
 The gate and its lists are in [GATES.md](GATES.md).
 
+`<hermes>`, `<pins>` and `<bundles>` stand for folders of your choice: where your Hermes clone and its
+builds are, where the pinned sources go, and where your app bundles are.
+
 A patched `.hbc` that reparses is not the same as one that runs. Every defect
 found in the write path's modern branch produced an image that reparsed perfectly
 and was mis-executed or rejected by the real engine, so reparsing is the weaker
@@ -27,7 +30,7 @@ No single VM covers everything. Build the ones you need:
 ```powershell
 # Builds hvm + hermesc for that version into a git worktree beside your clone,
 # applies the MSVC/CMake portability patches, and smoke-tests the result.
-./scripts/build_hermes_vm.ps1 -Version 96 -HermesRepo C:\src\hermes-src -Fixtures
+./scripts/build_hermes_vm.ps1 -Version 96 -HermesRepo <hermes>\hermes-src -Fixtures
 ```
 
 Supported versions are 96 (the layout the Equinox bundles use), 98 and 99. The
@@ -40,7 +43,7 @@ path it derives turns out to be the clone itself.
 
 ```powershell
 96, 98, 99 | ForEach-Object {
-    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo C:\src\hermes-src -Fixtures
+    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo <hermes>\hermes-src -Fixtures
 }
 ```
 
@@ -54,8 +57,8 @@ from the release branch, so that is the dialect this crate encodes.
 ## Running the checks
 
 ```powershell
-$env:HERMES_VM_V96 = 'C:\src\hermes-v96\build\bin\Release\hvm.exe'
-$env:HERMES_VM_V99 = 'C:\src\hermes-v99\build\bin\Release\hvm.exe'
+$env:HERMES_VM_V96 = '<hermes>\hermes-v96\build\bin\Release\hvm.exe'
+$env:HERMES_VM_V99 = '<hermes>\hermes-v99\build\bin\Release\hvm.exe'
 cargo test --test vm_verify
 ```
 
@@ -78,9 +81,9 @@ and tests — see **Requiring the oracles** below for how to make a run refuse t
 | `hbc-decomp-cli/tests/stdout_contract.rs` | the process boundary: stdout, stderr, exit codes | none |
 
 ```powershell
-$env:HERMES_SRC_V99     = 'C:\src\hermes-v99'
-$env:HERMES_HBCDUMP_V96 = 'C:\src\hermes-v96\build\bin\Release\hbcdump.exe'
-$env:HBC_CORPUS_BUNDLE  = 'C:\path\to\index.android.bundle'
+$env:HERMES_SRC_V99     = '<hermes>\hermes-v99'
+$env:HERMES_HBCDUMP_V96 = '<hermes>\hermes-v96\build\bin\Release\hbcdump.exe'
+$env:HBC_CORPUS_BUNDLE  = '<bundles>\index.android.bundle'
 $env:HBC_CORPUS_LIMIT   = '0'   # sweep every function (~9s); default 2000
 cargo test
 ```
@@ -95,8 +98,8 @@ than building VMs — one that also guarantees they are the exact commits the ta
 record:
 
 ```powershell
-python scripts/fetch_pinned_hermes.py C:\src\pins
-# v96: 2afc7b09f -> C:\src\pins\hermes-v96 (fetched)   ... and 97, 98, 99
+python scripts/fetch_pinned_hermes.py <pins>
+# v96: 2afc7b09f -> <pins>\hermes-v96 (fetched)   ... and 97, 98, 99
 ```
 
 Each is a blobless, sparse checkout at that version's `GitCommitHash` — about 1.6 MB
