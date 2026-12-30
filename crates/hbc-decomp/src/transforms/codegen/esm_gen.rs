@@ -9,7 +9,10 @@ use crate::ir::Statement;
 impl Codegen {
     fn line_of(&mut self, stmt: &Statement) -> Line {
         let text = self.generate_stmt(stmt);
-        Line::statement(stmt, text, self.offset_of(stmt))
+        // A class takes in the statics set below it.
+        let alone = self.declares_patterns && !matches!(stmt, Statement::Class { .. });
+        let uses = alone.then(|| self.nested.names_of(stmt));
+        Line::statement(stmt, text, uses, self.offset_of(stmt))
     }
 
     // Generate ESM-style module output from IR statements.
@@ -316,6 +319,7 @@ impl Codegen {
         type Load = (usize, String, Import, Option<(usize, String)>);
         let mut reexported_loads: Vec<Load> = Vec::new();
         let last_writes = last_export_writes(statements);
+        self.declares_patterns = statements.iter().any(super::pattern_decls::is_pattern);
         let placed = super::esm_order::Placed::find(statements, |i, name| {
             last_writes.get(name).is_some_and(|&(at, _)| at == i)
         });

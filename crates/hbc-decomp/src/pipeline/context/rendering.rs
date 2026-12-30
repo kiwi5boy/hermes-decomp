@@ -1675,10 +1675,12 @@ impl PipelineContext {
         file: &BytecodeFile,
         bodies: impl Iterator<Item = (&'b u32, &'b (Vec<String>, Vec<Statement>))>,
     ) -> crate::transforms::NestedFacts {
-        crate::transforms::NestedFacts::of(bodies, |f| {
-            let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
-            self.printed_function_name(file, origin)
-        })
+        let origin = |f: u32| self.variant_origin.get(&f).copied().unwrap_or(f);
+        crate::transforms::NestedFacts::of(
+            bodies,
+            |f| self.printed_function_name(file, origin(f)),
+            |f| self.worklet_source_for(file, origin(f)),
+        )
     }
 
     // The name a function expression prints with: the bytecode's, when it is an

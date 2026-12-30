@@ -751,10 +751,11 @@ fn reexport_module(callback: &str, rest: Vec<Statement>) -> String {
         7u32,
         (vec!["key".to_string()], left_out.into_iter().collect()),
     )]);
-    codegen = codegen
-        .with_nested_facts(std::sync::Arc::new(NestedFacts::of(bodies.iter(), |_| {
-            None
-        })));
+    codegen = codegen.with_nested_facts(std::sync::Arc::new(NestedFacts::of(
+        bodies.iter(),
+        |_| None,
+        |_| None,
+    )));
     codegen.generate_esm_module(&stmts, 42, None)
 }
 

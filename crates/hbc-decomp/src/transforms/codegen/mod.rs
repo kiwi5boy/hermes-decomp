@@ -353,6 +353,8 @@ pub struct Codegen {
     // The static private members of the class statement being rendered, taken
     // from the writes right after it (`class_statics`).
     pub(super) class_statics: Option<class_statics::ClassStatics>,
+    // The module being put together assigns a pattern at its top level.
+    pub(super) declares_patterns: bool,
     // The variable the object literal being printed is bound to: the home object
     // of its methods that read `super` (`proto_literal`).
     pub(super) super_home: Vec<String>,
@@ -381,6 +383,7 @@ impl Codegen {
             dependency_list: None,
             hidden_globals: Arc::default(),
             class_statics: None,
+            declares_patterns: false,
             super_home: Vec::new(),
             offsets: None,
         }

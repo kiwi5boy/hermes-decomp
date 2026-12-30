@@ -52,7 +52,8 @@ use super::DecompileOptionsV2;
 // 33: `ClosureContext.async_generators`. 34: `ClosureContext.babel_async`.
 // 36: `constructed_functions`. 37: `nested_facts`.
 // 38: `inline_bodies` with their parts. 39: `offset_sites`. 40: `file_start` in them.
-pub const CACHE_VERSION: u32 = 40;
+// 41: the variables a function uses in `nested_facts`.
+pub const CACHE_VERSION: u32 = 41;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

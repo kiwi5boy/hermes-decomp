@@ -164,6 +164,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Patterns declared in place** (`wip/patterns-from-code`): `let a; tmp = { a: 1 }; ({ a } = tmp);` is `const { a } = tmp;`. Whether a
+  name is used in between was a search of the text, which took a property or a string for the variable; the code is asked too.
 - **A module's statements as data, step 2** (`wip/module-lines`): a line carries the names its statement declares, and as what; four
   steps ask it instead of parsing the text.
 - **A module's statements as data, step 1** (`wip/module-lines`): three steps that edited its text, and one rename, changed nothing in
