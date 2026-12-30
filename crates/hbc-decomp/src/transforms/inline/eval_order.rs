@@ -515,12 +515,14 @@ pub(crate) fn mark_written_out(
 
 // What a value moves above when it goes up past statements that stay where they are, and
 // whether it may: the question every fold that lifts a value asks. A store into a literal
-// nothing else has seen yet changes nothing the value can read.
+// nothing else has seen yet changes nothing the value can read, unless the value is what
+// sees it next: `inner.children = xs; outer.children = jsx(View, inner)`.
 pub(crate) struct Crossed<'c> {
     changing: Changing<'c>,
     registers: crate::ir::FreshObjects,
     names: super::inline_named::FreshLiterals,
     all: Nature,
+    filled: Vec<Binding>,
 }
 
 // How far back a literal still counts as new.
@@ -534,6 +536,7 @@ impl<'c> Crossed<'c> {
             registers: Default::default(),
             names: Default::default(),
             all: NOTHING,
+            filled: Vec::new(),
         };
         for s in &list[at.saturating_sub(LOOK_BACK)..=at] {
             c.look(s);
@@ -561,13 +564,22 @@ impl<'c> Crossed<'c> {
         {
             // The store comes last.
             events.pop();
+            self.filled.extend(stored_into(stmt).cloned());
         }
         self.all.add(sum(&events));
         self.look(stmt);
     }
 
     pub(crate) fn lets(&self, value: &Expression) -> bool {
-        self.all.is_none() || nature_of(value, self.changing).swaps_with(self.all)
+        self.swaps(value, self.all)
+    }
+
+    fn swaps(&self, value: &Expression, all: Nature) -> bool {
+        if all.is_none() && self.filled.is_empty() {
+            return true;
+        }
+        let n = nature_of(value, self.changing);
+        n.is_none() || n.swaps_with(all) && !names_any(value, |b| self.filled.contains(b))
     }
 
     // The same for a value that goes down past them, where the caller has looked at the
@@ -578,8 +590,42 @@ impl<'c> Crossed<'c> {
             slots_written: 0,
             ..self.all
         };
-        all.is_none() || nature_of(value, self.changing).swaps_with(all)
+        self.swaps(value, all)
     }
+}
+
+// The variable whose object `stmt` stores into.
+fn stored_into(stmt: &Statement) -> Option<&Binding> {
+    match stmt {
+        Statement::Assign {
+            target:
+                AssignTarget::Member {
+                    object: Expression::Value(Value::Binding(b)),
+                    ..
+                }
+                | AssignTarget::Index {
+                    object: Expression::Value(Value::Binding(b)),
+                    ..
+                },
+            ..
+        } => Some(b),
+        _ => None,
+    }
+}
+
+fn names_any(value: &Expression, is: impl Fn(&Binding) -> bool) -> bool {
+    struct Names<F>(F, bool);
+    impl<'a, F: Fn(&Binding) -> bool> Visitor<'a> for Names<F> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                self.1 |= (self.0)(b);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut v = Names(is, false);
+    v.visit_expression(value);
+    v.1
 }
 
 // Whether `value` may go in the place of the property `at`: it runs before those that
@@ -620,6 +666,8 @@ pub(crate) struct Ran {
     reads_changing: usize,
     slots_read: [usize; 64],
     slots_written: [usize; 64],
+    // The new literals stored into, by name (see `Crossed`).
+    filled: std::collections::HashMap<String, usize>,
 }
 
 impl Default for Ran {
@@ -631,6 +679,7 @@ impl Default for Ran {
             reads_changing: 0,
             slots_read: [0; 64],
             slots_written: [0; 64],
+            filled: Default::default(),
         }
     }
 }
@@ -646,6 +695,9 @@ impl Ran {
     ) {
         let (without, whole) = nature_of_statement(stmt, changing);
         let n = if fills_fresh { without } else { whole };
+        if let (true, Some(Binding::Variable(v))) = (fills_fresh, stored_into(stmt)) {
+            self.filled.insert(v.name.clone(), step);
+        }
         for (did, last) in [
             (n.reads, &mut self.reads),
             (n.writes, &mut self.writes),
@@ -673,6 +725,13 @@ impl Ran {
         let n = nature_of(value, changing);
         if n.is_none() {
             return true;
+        }
+        let filled = |b: &Binding| {
+            matches!(b, Binding::Variable(v)
+                if self.filled.get(&v.name).is_some_and(|&s| s > since))
+        };
+        if !self.filled.is_empty() && names_any(value, filled) {
+            return false;
         }
         let slots = |last: &[usize; 64]| {
             (0..64)
@@ -723,6 +782,37 @@ pub(crate) fn copy_holds(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // `inner = {}; outer = {}; inner.x = 1; outer.y = <value>`
+    #[test]
+    fn a_value_does_not_pass_the_filling_of_what_it_reads() {
+        let object = |n: &str| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(crate::ir::Var::free(n))),
+            value: Expression::Object { properties: vec![] },
+        };
+        let list = [object("inner"), object("outer")];
+        let fill = Statement::Assign {
+            target: AssignTarget::Member {
+                object: name("inner"),
+                property: "x".into(),
+            },
+            value: name("v"),
+        };
+        let mut crossed = Crossed::from(&list, 1, &|_| true);
+        crossed.past(&fill);
+        let mut ran = Ran::default();
+        ran.step(2, &fill, true, &|_| true);
+        let made = |of: &str| Expression::call(name("jsx"), vec![name(of)]);
+        for (value, may) in [
+            (made("inner"), false),
+            (made("other"), true),
+            (name("inner"), true),
+        ] {
+            assert_eq!(crossed.lets(&value), may, "{value}");
+            assert_eq!(ran.lets(1, &value, &|_| true), may, "{value}");
+            assert!(ran.lets(2, &value, &|_| true));
+        }
+    }
 
     fn name(n: &str) -> Expression {
         Expression::Value(Value::Binding(Binding::Variable(crate::ir::Var::free(n))))
