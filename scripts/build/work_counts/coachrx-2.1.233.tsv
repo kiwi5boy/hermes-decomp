@@ -3970,7 +3970,8 @@
 3041	36166	read .IDBDatabase	1	has app 0, ours 1
 3041	36166	read .IDBIndex	1	has app 0, ours 1
 3041	36166	read .IDBObjectStore	1	has app 0, ours 1
-3041	47176	===	2	?anon_0_method app 12, ours 10
+3041	47176	===	3	?anon_0_method app 12, ours 9
+3041	47176	read .slice	1	?anon_0_method app 0, ours 1
 3042	23155	read .IDBCursor	7	wrap app 0, ours 7
 3042	23155	read .IDBDatabase	3	wrap app 0, ours 3
 3042	23155	read .IDBIndex	1	wrap app 0, ours 1
@@ -4414,6 +4415,7 @@
 3587	47319	===	2	?anon_0_attachmentPressed app 10, ours 12
 3609	44867	===	2	?anon_0_waitForSaves app 7, ours 9
 3609	48127	===	2	?anon_0_flushPendingSaves app 11, ours 13
+3610	47334	===	1	?anon_0_ app 12, ours 11
 3616	37147	read .flat	1	app 1, ours 2
 3616	37147	read .is_circuit	1	app 2, ours 3
 3616	37147	read .map	1	app 1, ours 2

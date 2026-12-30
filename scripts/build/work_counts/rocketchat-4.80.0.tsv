@@ -1520,7 +1520,6 @@
 2158	2160	read .has	2	<module> app 1, ours 3
 2164	11514	read .ActiveXObject	1	NullProtoObject app 0, ours 1
 2164	11515	read .create	1	create app 0, ours 1
-217	219	read .__r	1	<module> app 0, ours 1
 2178	11527	read .create	1	app 0, ours 1
 218	19730	read .dispatchEvent	1	_setReadyState app 5, ours 4
 218	19734	<	1	readAsText app 1, ours 0
@@ -1654,7 +1653,6 @@
 2522	24266	<	1	Driver app 1, ours 0
 2522	33405	<	1	app 1, ours 0
 2523	24271	<	2	Socket app 2, ours 0
-2523	2525	read .__r	1	<module> app 0, ours 1
 2523	33434	<	1	app 1, ours 0
 2523	33435	<	1	app 1, ours 0
 2523	38077	<	1	app 1, ours 0
@@ -1694,7 +1692,6 @@
 2598	12079	<	1	convert app 1, ours 0
 2598	12083	<	2	setup app 2, ours 0
 2600	24401	===	2	URLImpl app 4, ours 6
-2600	2602	read .__r	1	<module> app 0, ours 1
 2601	12094	<	2	parseIPv4Number app 2, ours 4
 2601	12094	===	2	parseIPv4Number app 6, ours 8
 2601	12094	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -1761,7 +1758,6 @@
 2610	2612	read .URLSearchParams	1	<module> app 0, ours 1
 2610	2612	read .__r	1	<module> app 0, ours 1
 2612	33585	read .push	2	?anon_0_ app 2, ours 4
-2615	2617	read .__r	1	<module> app 0, ours 1
 2622	12266	read .slice	1	toNumber app 1, ours 2
 2636	12280	==	6	arrayLikeKeys app 6, ours 12
 2636	12280	read .push	3	arrayLikeKeys app 1, ours 4
@@ -2845,7 +2841,6 @@
 3878	27862	read .create	1	getInstance app 0, ours 1
 3879	27866	<	1	copyFromChannel app 3, ours 2
 3879	27867	<	1	copyToChannel app 3, ours 2
-3883	3885	read .__r	1	<module> app 0, ours 1
 3884	27891	<	2	connect app 6, ours 4
 3885	27894	<	1	AudioParam app 1, ours 0
 3888	27909	<	2	start app 4, ours 2

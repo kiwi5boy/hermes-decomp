@@ -644,8 +644,13 @@
 1408	20006	read .push	2	~run app 4, ours 6
 1408	20006	read .typed	1	~run app 2, ours 3
 1408	20016	+	2	~run app 4, ours 2
+1408	35635	read .schema	1	?anon_0_ app 0, ours 1
 1408	35639	===	3	?anon_0_ app 9, ours 12
 1408	35639	read .requirement	1	?anon_0_ app 1, ours 2
+1408	35642	===	3	?anon_0_ app 15, ours 12
+1408	35642	read .issues	2	?anon_0_ app 2, ours 0
+1408	35642	read .schema	1	?anon_0_ app 1, ours 0
+1408	35642	read .wrapped	1	?anon_0_ app 0, ours 1
 1408	35646	===	1	?anon_0_ app 15, ours 16
 1408	35652	===	3	?anon_0_ app 15, ours 18
 1408	35654	===	2	?anon_0_ app 22, ours 24
@@ -850,7 +855,6 @@
 1505	1506	read .__r	1	<module> app 0, ours 1
 1506	1507	read .__r	1	<module> app 0, ours 1
 1506	8166	===	2	insertIntoListOfMixed app 1, ours 3
-1509	1510	read .__r	1	<module> app 0, ours 1
 1510	20542	read .slice	1	add app 0, ours 1
 1519	20560	===	1	OrderedCollection app 2, ours 3
 1519	20596	read .slice	1	filtered app 0, ours 1
@@ -858,7 +862,6 @@
 1521	8203	+	2	mixedToBinding app 14, ours 16
 1521	8203	read .constructor	1	mixedToBinding app 3, ours 4
 1521	8203	read .name	1	mixedToBinding app 3, ours 4
-1522	1523	read .__r	1	<module> app 0, ours 1
 1525	1526	read .self	1	<module> app 1, ours 2
 1525	1526	read .window	1	<module> app 1, ours 2
 1526	1527	read .__r	1	<module> app 0, ours 1
@@ -915,6 +918,7 @@
 1576	8352	read .charCodeAt	5	write app 2, ours 7
 1576	8352	read .push	8	write app 3, ours 11
 1582	20907	read .of	1	toBytes app 2, ours 1
+1582	30269	===	3	?anon_0_ app 12, ours 9
 1582	8420	+	1	abytes app 9, ours 10
 1582	8462	read .fill	2	hmacDrbg app 4, ours 6
 1582	8468	===	1	_recover app 1, ours 2
@@ -1310,7 +1314,6 @@
 1959	22387	read .getDescriptor	1	getSecretForExport app 1, ours 2
 1959	22387	read .getMasterFingerprintHex	1	getSecretForExport app 1, ours 2
 1959	22387	read .getSecret	1	getSecretForExport app 2, ours 3
-1965	1966	read .__r	1	<module> app 0, ours 1
 1965	22453	read .create	1	decipher app 0, ours 1
 1965	22455	read .create	1	random app 0, ours 1
 1970	9954	*	1	blockmix_salsa8 app 13, ours 14
@@ -1989,6 +1992,7 @@
 2099	36065	+	4	?anon_0_ app 9, ours 13
 2099	36065	<	1	?anon_0_ app 6, ours 7
 2099	36065	read .inputsLength	1	?anon_0_ app 2, ours 3
+2099	36101	===	3	?anon_0_ app 11, ours 8
 2099	36127	+	1	?anon_0_ app 9, ours 10
 2099	36127	read .thresholdMs	1	?anon_0_ app 1, ours 2
 2099	36133	read .push	1	?anon_0_ app 2, ours 3
@@ -2009,6 +2013,7 @@
 2099	36268	read .push	1	?anon_0_ app 1, ours 2
 2099	36283	read .push	1	?anon_0_ app 1, ours 2
 2099	36314	read .push	3	?anon_0_ app 0, ours 3
+2099	36338	===	3	?anon_0_ app 13, ours 10
 2099	36364	read .push	1	?anon_0_ app 0, ours 1
 2099	36367	read .push	1	?anon_0_ app 0, ours 1
 2099	36375	===	2	?anon_0_ app 27, ours 25
@@ -2022,6 +2027,7 @@
 2099	36398	instanceof	1	?anon_0_ app 1, ours 2
 2099	36398	read .txid	1	?anon_0_ app 5, ours 6
 2099	36398	read .vout	1	?anon_0_ app 3, ours 4
+2099	36422	read ._withTxLock	1	?anon_0_ app 1, ours 0
 2099	36423	+	2	?anon_0_ app 33, ours 35
 2099	36423	<	2	?anon_0_ app 28, ours 30
 2099	36423	===	1	?anon_0_ app 44, ours 45
@@ -2038,11 +2044,14 @@
 2099	36433	read .self	2	?anon_0_ app 0, ours 2
 2099	36434	read .self	2	?anon_0_ app 0, ours 2
 2099	36436	read .handlers	1	?anon_0_ app 2, ours 1
+2099	36446	===	3	?anon_0_ app 9, ours 6
 2099	36450	read .AggregateError	1	?anon_0_ app 0, ours 1
 2099	36451	===	3	?anon_0_ app 12, ours 9
 2099	36493	===	2	?anon_0_ app 12, ours 14
 2099	36493	read .filterApplied	2	?anon_0_ app 1, ours 3
+2099	36509	===	3	?anon_0_ app 15, ours 12
 2099	36523	+	3	?anon_0_ app 2, ours 5
+2099	36543	===	3	?anon_0_ app 11, ours 8
 2099	36545	+	1	?anon_0_ app 11, ours 12
 2099	36545	<	1	?anon_0_ app 14, ours 15
 2099	36545	===	1	?anon_0_ app 30, ours 31
@@ -2138,6 +2147,10 @@
 2123	23915	<	1	fromBytes app 1, ours 0
 2123	23915	===	3	fromBytes app 8, ours 5
 2123	23915	neg	1	fromBytes app 1, ours 0
+2123	32462	===	6	?anon_0_ app 15, ours 9
+2123	32462	read .sha256Async	1	?anon_0_ app 1, ours 0
+2123	32463	read .sha256Async	1	?anon_0_ app 0, ours 1
+2123	32463	read .slice	1	?anon_0_ app 0, ours 1
 2124	11642	===	4	readPsbtMaps app 3, ours 7
 2124	11664	===	2	craftToSignTx app 3, ours 5
 2124	11670	===	2	encodeMusig2Nonces app 1, ours 3
@@ -2151,7 +2164,6 @@
 2124	11692	read .expiresAtHeight	3	canRecoverOnchain app 2, ours 5
 2124	11692	read .height	3	canRecoverOnchain app 2, ours 5
 2124	2125	+	1	<module> app 1, ours 0
-2124	2125	read .__r	1	<module> app 0, ours 1
 2124	23975	read .create	1	decode app 0, ours 1
 2124	23985	read .push	3	encode2 app 0, ours 3
 2124	23990	read .push	3	encode2 app 0, ours 3
@@ -2506,7 +2518,6 @@
 2193	24747	===	2	select app 2, ours 4
 2193	32760	read .customScripts	1	app 1, ours 2
 2193	32760	read .tapLeafScript	2	app 2, ours 4
-2194	2195	read .__r	1	<module> app 0, ours 1
 2194	24750	+	8	HDKey app 12, ours 4
 2194	24761	+	4	_deriveChild app 17, ours 13
 2194	24767	+	12	serialize app 18, ours 6
@@ -3007,7 +3018,6 @@
 2315	2316	read .useStateForPath	1	<module> app 0, ours 1
 2315	2316	read .useTheme	1	<module> app 0, ours 1
 2315	2316	read .validatePathConfig	1	<module> app 0, ours 1
-232	233	read .__r	1	<module> app 0, ours 1
 2325	34016	===	2	app 2, ours 4
 2326	2327	read .BaseRouter	1	<module> app 0, ours 1
 2326	2327	read .DrawerActions	1	<module> app 0, ours 1
