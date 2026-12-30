@@ -319,6 +319,8 @@ fn stmt_var_refs(stmt: &Statement) -> Vec<String> {
             super_class: Some(parent),
             ..
         } => collect_expr_vars(parent, &mut names),
+        // `let id` in both arms of an `if`, then `delete streams[id]`.
+        Statement::Delete { target, .. } => collect_expr_vars(target, &mut names),
         _ => {}
     }
     names
