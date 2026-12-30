@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/gate-speed` (`949ed17`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits.
+- **Last full gate:** `wip/inline-named-split` (`372b93c`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits; its output is unchanged since.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
@@ -154,6 +154,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **The named inliner in steps** (`wip/inline-named-split`): the 330-line main function of `inline_named.rs` is a struct per block with one record per
+  folded definition, in six files under `inline/inline_named/`. All seven apps print the same, byte for byte.
 - **The full gate in half the time** (`wip/gate-speed`): 12.5 min to 5 (6.5 when the decompiler has to be built). The bundles run side by side, a bundle's
   checks together, and one compile of the output feeds the lost text and the work counts. Every result file is the same. Cores are the limit now, not memory
   (15 GB at the peak); each step's seconds are in `target/ratchets/<label>.times.tsv`.
