@@ -1,7 +1,7 @@
 // IR generation: transform bytecode into IR statements.
 // Contains generate_ir() and build_closure_context_from_file().
 
-use crate::analysis::{resolve_closures_recording, ClosureContext, StructureAnalysis};
+use crate::analysis::{ClosureContext, StructureAnalysis};
 use crate::error::Result;
 use crate::file::BytecodeFile;
 use crate::ir::{BinaryOp, Expression, IRBuilder, IRBuilderOptions, Statement, Terminator, CFG};
@@ -633,11 +633,9 @@ fn statements_from_cfg(
     // STAGE F26: Closure Resolution (if context provided)
     if perform_resolve {
         if let Some(ctx) = closure_ctx {
-            let closure_info = ctx.get_closure_info_for(function_id);
-            if !closure_info.slots.is_empty() {
+            if ctx.sees_slots(function_id) {
                 statements =
-                    resolve_closures_recording(statements, &closure_info, Some((ctx, function_id)))
-                        .0;
+                    crate::analysis::closure::resolve_closures_in(statements, ctx, function_id).0;
             }
         }
     }

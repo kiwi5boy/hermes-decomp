@@ -752,20 +752,22 @@ impl ClosureContext {
             }
         }
 
-        let mut decided: BTreeMap<u32, BTreeMap<u32, String>> = BTreeMap::new();
+        // The names each scope has decided. The sets are looked up where they are:
+        // copying them for every scope inside is quadratic in a large function.
+        let mut decided: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
         for scope in order {
             let Some(info) = self.function_closures.get_mut(&scope) else {
                 continue;
             };
             let previous = std::mem::take(&mut info.names);
-            let mut visible: HashSet<String> = HashSet::new();
-            let mut bundler: HashSet<String> = HashSet::new();
+            let mut visible: Vec<&HashSet<String>> = Vec::new();
+            let mut bundler: Vec<&HashSet<String>> = Vec::new();
             let mut outside = self.module_factories.contains(&scope);
             for anc in self.ancestors_of(scope) {
                 if let Some(names) = decided.get(&anc) {
-                    visible.extend(names.values().cloned());
+                    visible.push(names);
                     if outside {
-                        bundler.extend(names.values().cloned());
+                        bundler.push(names);
                     }
                 }
                 outside |= self.module_factories.contains(&anc);
@@ -778,7 +780,7 @@ impl ClosureContext {
                 .into_iter()
                 .flatten()
                 .filter_map(|read| decided.get(read))
-                .flat_map(|names| names.values().cloned())
+                .flat_map(|names| names.iter().cloned())
                 .collect();
             if self.is_block_scope(scope) {
                 // A block renders in its creator's body, so what that body sees
@@ -790,7 +792,7 @@ impl ClosureContext {
                 around.push(function);
                 for anc in around {
                     if let Some(names) = decided.get(&anc) {
-                        visible.extend(names.values().cloned());
+                        visible.push(names);
                     }
                 }
                 // Blocks reached from off their chain are inlined helpers'
@@ -800,7 +802,7 @@ impl ClosureContext {
                 if self.off_chain_blocks.contains(&function) {
                     for (block, names) in &decided {
                         if self.is_block_scope(*block) && self.scope_function(*block) == function {
-                            visible.extend(names.values().cloned());
+                            visible.push(names);
                         }
                     }
                 }
@@ -817,7 +819,7 @@ impl ClosureContext {
                 .into_iter()
                 .flatten()
                 .filter_map(|block| decided.get(block))
-                .flat_map(|names| names.values().cloned())
+                .flat_map(|names| names.iter().cloned())
                 .collect();
             // The names of the function's other blocks. A factory called on the
             // spot is inlined by hermesc, and its scope then prints flat in the
@@ -833,14 +835,14 @@ impl ClosureContext {
                 .into_iter()
                 .flatten()
                 .filter_map(|block| decided.get(block))
-                .flat_map(|names| names.values().cloned())
+                .flat_map(|names| names.iter().cloned())
                 .collect();
             // The globals read where the scope's names are in view: a slot of
             // one's name hides it. TypeScript's `P || (P = Promise)`, `P` a
             // slot named after what is stored there, read itself.
             let globals = globals_below.get(&self.scope_function(scope));
             let info = self.function_closures.get_mut(&scope).unwrap();
-            let mut mine = BTreeMap::new();
+            let mut mine: HashSet<String> = HashSet::new();
             let slots: Vec<u32> = info
                 .slots
                 .keys()
@@ -885,7 +887,8 @@ impl ClosureContext {
                             .and_then(|l| l.get(n))
                             .is_some_and(|to| in_block || !to.contains(&slot))
                     };
-                    visible.contains(n)
+                    mine.contains(n)
+                        || visible.iter().any(|names| names.contains(n))
                         || globals.is_some_and(|g| g.contains(n))
                         || !generated && of_a_local()
                         || placeholder && in_blocks.contains(n)
@@ -922,7 +925,9 @@ impl ClosureContext {
                         };
                         if !is_taken(&candidate)
                             && !siblings.contains(&candidate)
-                            && (generated || !bundler.contains(&base) || !own.contains(&candidate))
+                            && (generated
+                                || !bundler.iter().any(|names| names.contains(&base))
+                                || !own.contains(&candidate))
                         {
                             break candidate;
                         }
@@ -934,8 +939,7 @@ impl ClosureContext {
                 if name != base {
                     info.names.insert(slot, name.clone());
                 }
-                visible.insert(name.clone());
-                mine.insert(slot, name);
+                mine.insert(name);
             }
             decided.insert(scope, mine);
         }
