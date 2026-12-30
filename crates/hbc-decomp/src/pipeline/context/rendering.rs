@@ -1877,8 +1877,12 @@ impl PipelineContext {
         let none = HashSet::new();
         let held = self.captured_by_descendants.get(&func_id).unwrap_or(&none);
         let text = |f: u32| texts.get(&f).cloned();
-        let found = super::param_defaults::take(params, counted, body, held, &text)
-            .or_else(|| super::arguments_defaults::take(params, counted, body, held, &text));
+        let may_change = (self.closure_ctx.as_ref()).map(|c| c.may_change(func_id, body));
+        let changing = |b: &crate::ir::Binding| may_change.as_ref().is_none_or(|f| f(b));
+        let found = super::param_defaults::take(params, counted, body, held, &text, &changing)
+            .or_else(|| {
+                super::arguments_defaults::take(params, counted, body, held, &text, &changing)
+            });
         if params.len() > counted {
             log::trace!(
                 target: "param_default",
@@ -1966,11 +1970,19 @@ impl PipelineContext {
                 .is_some_and(|c| c.prints_star(func_id));
             // Arrow heuristic: anonymous, not generator, doesn't use `this`
             // or `arguments` (an arrow has neither of its own).
-            let uses_this = stmts_use_this(body_stmts) || stmts_use_arguments(body_stmts);
+            let defaults: Vec<Statement> = (taken.iter())
+                .flat_map(|d| d.params.iter().filter_map(|p| p.1.clone()))
+                .map(Statement::Expr)
+                .collect();
+            let uses_this = [body_stmts, defaults.as_slice()]
+                .iter()
+                .any(|s| stmts_use_this(s) || stmts_use_arguments(s));
             // `super` is only legal in a method or in an arrow nested in one:
             // Babel's `_superprop_getX` helpers are arrows in the source, and a
             // `function` declaration reading `super.x` does not parse.
-            let uses_super = crate::transforms::reads_super(body_stmts);
+            let uses_super = [body_stmts, defaults.as_slice()]
+                .iter()
+                .any(|s| crate::transforms::reads_super(s));
             let is_arrow = !is_generator && (!uses_this || uses_super);
             let func_name = self.printed_function_name(file, func_id);
 

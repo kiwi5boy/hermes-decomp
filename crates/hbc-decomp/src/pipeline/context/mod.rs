@@ -6,6 +6,7 @@ mod async_detection;
 mod awaited;
 mod closures;
 mod codegen;
+mod default_steps;
 mod generator_wrapper;
 mod hidden_globals;
 mod hidden_names;
