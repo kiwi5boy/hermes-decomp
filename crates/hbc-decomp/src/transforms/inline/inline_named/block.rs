@@ -8,12 +8,11 @@ use super::super::eval_order::{
     copy_holds, drop_held, held, is_store, mark_written_out, reads_changing, Key, Place,
 };
 use super::effects::{
-    assigned_variable_names, expr_reads_variable, reads_property, stmt_may_write_memory,
-    stmt_reads_variable, stores_captured_variable, FreshLiterals,
+    assigned_variable_names, expr_reads_variable, stmt_may_write_memory, stmt_reads_variable,
+    stores_captured_variable, FreshLiterals,
 };
 use super::{
-    assign, assigned, has_nested_bodies, into_assigned, is_constant_expr, is_simple_pure_expr,
-    Candidates, Role,
+    assign, has_nested_bodies, into_assigned, is_constant_expr, is_free_to_repeat, Candidates, Role,
 };
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
 use std::collections::BTreeMap;
@@ -25,32 +24,19 @@ struct Fold {
     at: usize,
     // It reads a variable a call may set.
     call_may_change: bool,
-    // The variable the folded property read was copied to. If the read is written out
-    // later all the same, it goes in front of that copy: `n = file.name; kept = n;
-    // n?.trim()` read the property twice.
-    copied_to: Option<String>,
     // Set once the value no longer holds. Until then it is in `Block::values`.
     past: Option<Past>,
 }
 
 // A folded value stops being foldable once a statement writes what it reads: a name
-// in it, for a property read any store or call, for a captured variable a call that
-// may set it. `t = +n; n = t + 1; o.done = t > 1` printed `+n > 1`, reading `n` after
+// in it, or for a captured variable a call that may set it. `t = +n; n = t + 1; o.done = t > 1` printed `+n > 1`, reading `n` after
 // the write. The writing statement still reads the old value.
 enum Past {
     // Nothing has read it since. Only if something does is the assignment written
     // out, at `at`, in front of the statement that ended the value.
-    Stale {
-        value: Expression,
-        at: usize,
-        // That statement reads it too, and takes the value if nothing later does.
-        read_at_end: bool,
-    },
+    Stale { value: Expression, at: usize },
     // Written out: the reads from `until` on use the variable.
-    WrittenOut {
-        value: Expression,
-        until: usize,
-    },
+    WrittenOut { value: Expression, until: usize },
 }
 
 // An assignment to write out: at `at`, or in front of the current statement.
@@ -101,21 +87,9 @@ impl<'c> Block<'c> {
         self.write_out(out);
 
         let here = self.result.len();
-        // The statement that ends a property read, and reads it itself, keeps the
-        // variable until the end: only if nothing later reads it is it folded there.
-        // `y = x && f(x); g(x)` read the property again in front of `y`.
-        if !self.candidates.may_go(&stmt) {
-            for name in &ended {
-                if matches!(self.values.get(name), Some(Expression::Member { .. }))
-                    && stmt_reads_variable(&stmt, name)
-                {
-                    self.set_stale(name, here, true);
-                }
-            }
-        }
         self.place(stmt, role);
         for name in &ended {
-            self.set_stale(name, here, false);
+            self.set_stale(name, here);
         }
     }
 
@@ -126,7 +100,7 @@ impl<'c> Block<'c> {
             if !matches!(fold.past, Some(Past::Stale { .. })) || !stmt_reads_variable(stmt, name) {
                 continue;
             }
-            if let Some(Past::Stale { value, at, .. }) = fold.past.take() {
+            if let Some(Past::Stale { value, at }) = fold.past.take() {
                 out.push(WriteOut {
                     name: name.clone(),
                     value,
@@ -141,14 +115,12 @@ impl<'c> Block<'c> {
     // its own write go to `out`.
     fn end_values(&mut self, stmt: &Statement, out: &mut Vec<WriteOut>) -> Vec<String> {
         let written = assigned_variable_names(stmt);
-        let writes_memory = stmt_may_write_memory(stmt);
         let mut ended: Vec<String> = Vec::new();
-        if writes_memory || !written.is_empty() {
+        if !written.is_empty() {
             let ends = |name: &String, value: &Expression| {
                 written
                     .iter()
                     .any(|w| w != name && expr_reads_variable(value, w))
-                    || (writes_memory && reads_property(value))
             };
             ended.extend(
                 self.values
@@ -194,11 +166,7 @@ impl<'c> Block<'c> {
                 continue;
             };
             let var = fold.var.clone();
-            let copy = fold
-                .copied_to
-                .as_ref()
-                .and_then(|to| copy_reads(&mut self.result, fold.at, to, &value, &var));
-            let at = copy.or(at).unwrap_or(self.result.len());
+            let at = at.unwrap_or(self.result.len());
             self.result.insert(at, assign(var, value.clone()));
             self.make_room(at);
             for later in waiting.iter_mut().filter_map(|w| w.at.as_mut()) {
@@ -229,23 +197,18 @@ impl<'c> Block<'c> {
     }
 
     // The value held up to the statement at `at`, if it was still folded.
-    fn set_stale(&mut self, name: &str, at: usize, read_at_end: bool) {
+    fn set_stale(&mut self, name: &str, at: usize) {
         let Some(value) = self.values.remove(name) else {
             return;
         };
         if let Some(fold) = self.folds.get_mut(name) {
-            fold.past = Some(Past::Stale {
-                value,
-                at,
-                read_at_end,
-            });
+            fold.past = Some(Past::Stale { value, at });
         }
     }
 
     // The statement itself, or what is left of it.
     fn place(&mut self, stmt: Statement, role: Role) {
         if role == Role::Kept {
-            self.note_copy(&stmt);
             self.emit(stmt);
             return;
         }
@@ -256,7 +219,7 @@ impl<'c> Block<'c> {
             Role::Once => self.defer(name, value),
             Role::Many => {
                 let value = self.substituted(value);
-                if is_simple_pure_expr(&value) {
+                if is_free_to_repeat(&value) {
                     self.fold(name, value);
                 } else {
                     let mut stmt = assign(name, value);
@@ -269,18 +232,6 @@ impl<'c> Block<'c> {
                 self.result.push(Statement::Expr(value));
             }
             Role::Dead | Role::Kept => {}
-        }
-    }
-
-    fn note_copy(&mut self, stmt: &Statement) {
-        if let Some((name, Expression::Value(Value::Binding(Binding::Variable(v))))) =
-            assigned(stmt)
-        {
-            if matches!(self.values.get(&v.name), Some(Expression::Member { .. })) {
-                if let Some(fold) = self.folds.get_mut(&v.name) {
-                    fold.copied_to = Some(name.name.clone());
-                }
-            }
         }
     }
 
@@ -318,6 +269,16 @@ impl<'c> Block<'c> {
             }
             return;
         }
+        // So is another variable's name, as one read twice is: waiting for its read, it
+        // was written out before the first `if` in between.
+        let is_name = matches!(
+            value,
+            Expression::Value(Value::Binding(Binding::Variable(_)))
+        );
+        if is_name && !self.candidates.read_in_loops.contains(name.as_str()) {
+            self.fold(name, value);
+            return;
+        }
         if value.has_side_effects() && self.pending.values().any(|e| e.has_side_effects()) {
             flush_pending(&mut self.pending, &self.places, &mut self.result);
         }
@@ -332,7 +293,6 @@ impl<'c> Block<'c> {
         let fold = Fold {
             at: self.result.len(),
             call_may_change: reads_changing(&value, self.candidates.changing),
-            copied_to: None,
             past: None,
             var,
         };
@@ -341,17 +301,6 @@ impl<'c> Block<'c> {
     }
 
     pub(super) fn finish(mut self) -> Vec<Statement> {
-        for (name, fold) in &self.folds {
-            if let Some(Past::Stale {
-                value,
-                at,
-                read_at_end: true,
-            }) = &fold.past
-            {
-                let value = BTreeMap::from([(name.clone(), value.clone())]);
-                apply_multi_use_to_stmt(&mut self.result[*at], &value);
-            }
-        }
         flush_pending(&mut self.pending, &self.places, &mut self.result);
 
         let mut result = std::mem::take(&mut self.result);
@@ -375,7 +324,7 @@ impl<'c> Block<'c> {
             .iter()
             .filter(|(_, f)| f.at <= i)
             .filter_map(|(name, f)| match f.past.as_ref()? {
-                Past::Stale { value, at, .. } => (i < *at).then_some((name, value)),
+                Past::Stale { value, at } => (i < *at).then_some((name, value)),
                 Past::WrittenOut { value, until } => (i + 1 < *until).then_some((name, value)),
             });
         current
@@ -461,31 +410,6 @@ impl<'c> Block<'c> {
             }
         }
     }
-}
-
-// The variable `to`, given the property read folded for `name`, reads `name` instead.
-// Returns where: `name` is assigned in front of it.
-fn copy_reads(
-    result: &mut [Statement],
-    from: usize,
-    to: &str,
-    value: &Expression,
-    name: &crate::ir::Var,
-) -> Option<usize> {
-    let at = (from..result.len()).find(|i| match &result[*i] {
-        Statement::Let {
-            name: n, value: v, ..
-        }
-        | Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable(n)),
-            value: v,
-        } => n == to && v == value,
-        _ => false,
-    })?;
-    if let Statement::Let { value: v, .. } | Statement::Assign { value: v, .. } = &mut result[at] {
-        *v = Expression::Value(Value::Binding(Binding::Variable(name.clone())));
-    }
-    Some(at)
 }
 
 fn apply_multi_use_to_stmt(stmt: &mut Statement, defs: &BTreeMap<String, Expression>) {

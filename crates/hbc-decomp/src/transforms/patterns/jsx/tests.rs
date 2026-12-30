@@ -747,3 +747,37 @@ fn props_a_call_may_have_changed_stay_a_variable() {
     )));
     assert!(resolved(Expression::call(var("log"), vec![var("other")])));
 }
+
+// obj = { user: item.user, cutout: obj }; return jsx("Image", obj): the `obj`
+// inside is a captured one, so the definition goes with its one read.
+#[test]
+fn props_named_like_a_value_inside_them_are_not_left_behind() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let property = |name: &str, value: Expression| ObjectProperty {
+        key: PropertyKey::Ident(name.to_string()),
+        value,
+    };
+    let mut slot = crate::ir::Var::free("obj".to_string());
+    slot.slot = Some(crate::ir::SlotRef { owner: 1, slot: 23 });
+    let captured = Expression::Value(Value::Binding(Binding::Variable(slot)));
+    let definition = Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable("obj".into())),
+        value: Expression::Object {
+            properties: vec![
+                property("user", Expression::member(var("item"), "user")),
+                property("cutout", captured.clone()),
+            ],
+        },
+    };
+    let element = || Expression::call(var("jsx"), vec![var("Image"), var("obj")]);
+    let once = vec![definition.clone(), Statement::Return(Some(element()))];
+    let out = super::props::resolve_prop_object_vars(once);
+    assert_eq!(out.len(), 1, "{out:?}");
+    // Read again after the call: it stays.
+    let twice = vec![
+        definition,
+        Statement::Expr(element()),
+        Statement::Return(Some(var("obj"))),
+    ];
+    assert_eq!(super::props::resolve_prop_object_vars(twice).len(), 3);
+}

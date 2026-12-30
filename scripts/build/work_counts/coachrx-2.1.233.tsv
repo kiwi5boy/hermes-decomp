@@ -51,7 +51,6 @@
 1003	10816	+	1	parseOpaquePath app 11, ours 12
 1003	10816	read .path	1	parseOpaquePath app 2, ours 3
 1003	10819	read .create	1	URL app 0, ours 1
-1003	10849	read .index	1	next app 2, ours 3
 1003	10862	read .construct	1	entries app 0, ours 1
 1003	10862	read .getPrototypeOf	1	entries app 0, ours 1
 1003	10863	read .construct	1	keys app 0, ours 1
@@ -143,7 +142,6 @@
 1088	11083	+	3	U app 6, ours 9
 1088	11084	+	1	W app 7, ours 8
 1088	11084	===	1	W app 1, ours 0
-1088	11091	read .index	1	next app 2, ours 3
 1088	11092	===	2	G app 4, ours 6
 1088	11095	+	3	append app 11, ours 8
 1088	11096	+	4	delete app 10, ours 6
@@ -320,11 +318,8 @@
 1169	46443	read .create	1	validate app 0, ours 1
 1169	46452	+	1	validate app 22, ours 23
 1169	46452	read .create	2	validate app 0, ours 2
-1169	46456	read .backHandler	1	app 1, ours 2
-1169	46456	read .props	1	app 1, ours 2
 1169	47889	===	1	DeprecatedComponent app 2, ours 1
 1169	47892	===	1	EnhanceContext app 1, ours 0
-1169	48414	read .ref	1	app 2, ours 3
 1171	11444	read .initialMetrics	1	SafeAreaProvider app 1, ours 2
 1171	11444	read .initialSafeAreaInsets	1	SafeAreaProvider app 1, ours 2
 1171	11444	read .ref	1	SafeAreaProvider app 1, ours 2
@@ -999,7 +994,6 @@
 1320	13801	read .toLowerCase	1	extractOperation app 1, ours 2
 1331	1338	read .fmt	1	<module> app 0, ours 1
 1332	41359	===	1	app 6, ours 7
-134	6042	read .customBubblingEventTypes	1	dispatchNativeEvent app 1, ours 2
 1348	32082	read .GLOBAL_OBJ	1	app 1, ours 2
 1348	32082	read .fill	1	app 1, ours 2
 1349	14014	read .ErrorEvent	1	supportsErrorEvent app 0, ours 1
@@ -1221,11 +1215,8 @@
 1365	14292	read .__	2	z$1 app 2, ours 4
 1365	14292	read .__i	1	z$1 app 1, ours 2
 1365	14292	read .type	1	z$1 app 2, ours 3
-1365	14302	read .__	1	q app 4, ours 5
 1365	14317	read .onFormSubmitted	1	Dialog app 1, ours 2
 1365	14317	read .open	1	Dialog app 1, ours 2
-1365	14326	read .__r	1	app 1, ours 2
-1365	14327	read .__r	1	app 1, ours 2
 1365	32147	+	10	createInput app 10, ours 0
 1365	41383	read .matchMedia	1	app 0, ours 1
 1365	41386	read .getComputedStyle	1	app 0, ours 1
@@ -1722,14 +1713,12 @@
 139	29912	read .create	1	updateElement app 0, ours 1
 139	29912	read .key	1	updateElement app 2, ours 3
 139	29912	read .mode	1	updateElement app 2, ours 3
-139	29912	read .props	7	updateElement app 6, ours 13
-139	29912	read .ref	5	updateElement app 3, ours 8
+139	29912	read .props	4	updateElement app 6, ours 10
+139	29912	read .ref	2	updateElement app 3, ours 5
 139	29912	read .type	1	updateElement app 3, ours 4
 139	29913	read .create	1	updatePortal app 0, ours 1
 139	29914	===	1	createChild app 16, ours 15
 139	29914	read .create	3	createChild app 0, ours 3
-139	29914	read .props	1	createChild app 2, ours 3
-139	29914	read .ref	1	createChild app 1, ours 2
 139	29915	===	1	updateSlot app 23, ours 22
 139	29915	read .create	2	updateSlot app 0, ours 2
 139	29916	===	1	updateFromMap app 20, ours 19
@@ -1812,7 +1801,6 @@
 139	6222	<	5	unwindInterruptedWork app 14, ours 19
 139	6222	===	2	unwindInterruptedWork app 6, ours 8
 139	6222	read .current	1	unwindInterruptedWork app 4, ours 5
-139	6227	read .ref	1	safelyAttachRef app 4, ours 5
 139	6239	+	1	commitEnterViewTransitions app 5, ours 6
 139	6240	===	2	commitDeletedPairViewTransitions app 12, ours 14
 139	6240	read .sibling	2	commitDeletedPairViewTransitions app 1, ours 3
@@ -1921,8 +1909,6 @@
 1397	32176	read .addEventListener	2	app 0, ours 2
 1397	32177	read .addEventListener	2	app 0, ours 2
 1398	14941	read .PerformanceObserver	1	startTrackingLongAnimationFrames app 0, ours 1
-1398	32184	read .metric	2	app 1, ours 3
-1398	32185	read .metric	2	app 1, ours 3
 1398	32188	+	6	app 7, ours 13
 1398	32188	<	4	app 2, ours 6
 1398	32188	===	2	app 7, ours 9
@@ -1940,24 +1926,12 @@
 1399	14963	+	1	htmlTreeAsString app 5, ours 4
 1399	14963	<	1	htmlTreeAsString app 4, ours 3
 1399	14964	read .HTMLElement	1	_htmlElementAsString app 1, ours 2
-1400	32198	read .metric	2	app 1, ours 3
 1401	14976	read .PerformanceObserver	1	supportsWebVital app 0, ours 1
-1403	32206	read .metric	3	app 1, ours 4
-1406	32211	read .metric	2	app 1, ours 3
-1406	32213	read .metric	2	app 1, ours 3
-1408	32223	read .WINDOW	1	app 1, ours 2
 1413	15062	read .Element	1	isElement app 1, ours 2
 1416	1423	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
-1421	41448	read .WINDOW	1	app 1, ours 2
 1422	41450	read .captureSession	1	app 1, ours 2
 1424	32250	+	2	setup app 2, ours 0
 143	150	read .__r	1	<module> app 0, ours 1
-1433	15139	read .SENTRY_XHR_DATA_KEY	1	getRequestPayloadXhrOrFetch app 1, ours 2
-1433	15139	read .xhr	1	getRequestPayloadXhrOrFetch app 1, ours 2
-1433	32268	read .SENTRY_XHR_DATA_KEY	1	app 1, ours 2
-1433	32268	read .xhr	1	app 1, ours 2
-1433	32269	read .SENTRY_XHR_DATA_KEY	1	app 1, ours 2
-1433	32269	read .xhr	1	app 1, ours 2
 1434	32271	===	1	walk app 4, ours 3
 1434	32271	read .HTMLElement	2	walk app 0, ours 2
 1434	32271	read .iterator	1	walk app 0, ours 1
@@ -1968,8 +1942,6 @@
 1435	15178	read .HTMLFormElement	1	getValidTagName app 0, ours 1
 1435	15184	read .href	6	transformAttribute app 7, ours 13
 1435	15184	read .setAttribute	6	transformAttribute app 7, ours 13
-1435	15186	read .classList	1	_isBlockedElement app 3, ours 4
-1435	15187	read .classList	1	elementClassMatchesRegex app 2, ours 3
 1435	15195	read .customElements	1	serializeElementNode app 0, ours 1
 1435	15205	===	1	polyfill app 1, ours 0
 1435	15205	read .Node	2	polyfill app 0, ours 2
@@ -1998,15 +1970,12 @@
 1435	15296	read .warnings	2	_prepareXhrData app 4, ours 6
 1435	15298	read .Document	1	_parseXhrResponse app 0, ours 1
 1435	15325	read .create	1	Mirror app 0, ours 1
-1435	15346	read .id	1	add app 1, ours 2
-1435	15349	read .id	1	generateId app 1, ours 2
 1435	15368	read .CSSRule	1	parseWithConstructableStylesheet app 0, ours 1
 1435	15368	read .CSSStyleSheet	2	parseWithConstructableStylesheet app 1, ours 3
 1435	15377	read .create	1	init app 0, ours 1
 1435	15392	read .create	2	IframeManagerNoop app 0, ours 2
 1435	15396	read .create	2	IframeManager app 0, ours 2
 1435	15413	read .Element	1	init app 0, ours 1
-1435	15414	read .restoreHandlers	1	addShadowRoot app 2, ours 3
 1435	15418	read .create	1	StylesheetManager app 0, ours 1
 1435	15421	read .CSSRule	1	adoptStyleSheets app 0, ours 1
 1435	15430	read .create	1	ClickDetector app 0, ours 1
@@ -2018,7 +1987,6 @@
 1435	15444	===	1	EventBufferSizeExceededError app 0, ours 1
 1435	15444	read .construct	1	EventBufferSizeExceededError app 0, ours 1
 1435	15444	read .getPrototypeOf	1	EventBufferSizeExceededError app 0, ours 1
-1435	15458	read ._id	1	_getAndIncrementId app 1, ours 2
 1435	15459	read .create	2	EventBufferCompressionWorker app 0, ours 2
 1435	15464	read .construct	1	addEvent app 0, ours 1
 1435	15464	read .getPrototypeOf	1	addEvent app 0, ours 1
@@ -2062,9 +2030,7 @@
 1435	41532	read .mapRemoves	1	app 1, ours 2
 1435	41532	read .push	1	app 2, ours 3
 1435	41538	read .ErrorEvent	1	app 0, ours 1
-1435	41546	read .segmentId	1	?anon_2__runFlush app 1, ours 2
 1436	1443	read .charCodeAt	1	<module> app 1, ours 2
-1436	15551	read .classList	1	elementClassMatchesRegex app 2, ours 3
 1436	15553	===	1	hookSetter app 1, ours 0
 1436	15560	read .HTMLCanvasElement	1	serializeArg app 0, ours 1
 1436	15560	read .HTMLImageElement	1	serializeArg app 0, ours 1
@@ -2261,7 +2227,6 @@
 1570	1577	read .setOnFirstTurboModuleRecord	1	<module> app 0, ours 1
 1570	1577	read .wrapAllNativeModules	1	<module> app 0, ours 1
 1570	1577	read .wrapTurboModule	1	<module> app 0, ours 1
-1572	16583	read .buckets	2	recordTurboModuleCall app 2, ours 4
 1573	16602	+	1	warnNotEnumerable app 3, ours 2
 1580	16640	read .slice	1	emit app 0, ours 1
 1581	16645	===	2	defaultNativeLogHandler app 5, ours 3
@@ -2330,7 +2295,6 @@
 1659	41961	read .push	2	app 0, ours 2
 1659	41963	read .push	2	app 0, ours 2
 1666	33169	+	1	app 2, ours 3
-1666	41971	read .pattern	1	app 1, ours 2
 167	6566	read .slice	1	setImmediate app 0, ours 1
 1670	33183	+	2	app 2, ours 4
 1677	17079	read .filter	1	useNavigationBuilder app 1, ours 2
@@ -2341,6 +2305,7 @@
 1677	33205	read .params	1	app 2, ours 3
 1677	33205	read .state	1	app 2, ours 3
 1682	33224	read .push	1	app 0, ours 1
+1682	46660	read .create	1	app 0, ours 1
 1685	33237	read .emit	1	app 1, ours 2
 169	6572	read .slice	1	setTimeout app 0, ours 1
 169	6573	read .slice	1	setInterval app 0, ours 1
@@ -2610,8 +2575,6 @@
 196	203	read .define	3	<module> app 1, ours 4
 196	30066	read .create	2	Request app 0, ours 2
 196	30068	read .create	1	Response app 0, ours 1
-196	30072	read .map	1	app 2, ours 3
-196	30075	read .map	1	app 1, ours 2
 196	30082	read .create	1	app 0, ours 1
 196	40587	read .buffer	1	app 3, ours 4
 196	40587	read .byteLength	1	app 2, ours 3
@@ -2676,7 +2639,6 @@
 1987	33957	delete	1	mergeConfigs app 1, ours 2
 1987	33959	read .Function	1	calendar app 1, ours 2
 1987	33964	read .Function	1	relativeTime app 1, ours 2
-1987	33964	read ._relativeTime	1	relativeTime app 1, ours 2
 1987	33965	read .Function	1	pastFuture app 1, ours 2
 1987	33970	read .Function	1	stringGet app 1, ours 2
 1987	33971	read .Function	1	stringSet app 1, ours 2
@@ -2685,7 +2647,6 @@
 1987	34014	+	1	getLocale app 4, ours 5
 1987	34014	<	2	getLocale app 8, ours 10
 1987	34019	==	1	configFromArray app 27, ours 28
-1987	34019	read ._a	1	configFromArray app 20, ours 21
 1987	34019	read ._pf	3	configFromArray app 8, ours 11
 1987	34021	read .create	1	prepareConfig app 0, ours 1
 1987	34022	==	1	createLocalOrUTC app 2, ours 3
@@ -3154,7 +3115,6 @@
 2264	20510	read .slice	1	omit app 0, ours 1
 2301	20530	+	4	createFA5iconSet app 9, ours 5
 233	6947	==	1	jsxProd app 0, ours 1
-233	6947	read .ref	1	jsxProd app 1, ours 2
 2333	2340	read .darkColors	1	<module> app 0, ours 1
 2333	2340	read .lightColors	1	<module> app 0, ours 1
 2335	2342	read .Symbol	1	<module> app 1, ours 2
@@ -3226,9 +3186,9 @@
 2366	43314	===	3	unzipWith app 4, ours 7
 2366	43315	==	1	zipObject app 1, ours 2
 2366	43321	read .create	1	wrapperCommit app 0, ours 1
-2366	43322	read .__index__	1	wrapperNext app 2, ours 3
 2366	43324	read .create	1	wrapperPlant app 0, ours 1
 2366	43325	read .create	2	wrapperReverse app 0, ours 2
+2366	43365	+	1	conformsTo app 2, ours 1
 2366	43365	in	1	conformsTo app 1, ours 2
 2366	43371	==	1	isEmpty app 5, ours 6
 2366	43399	read .slice	1	toNumber app 2, ours 3
@@ -3316,7 +3276,6 @@
 2460	2467	read .Switch	1	<module> app 1, ours 2
 2462	2469	read .Skeleton	1	<module> app 1, ours 2
 2463	2470	read .Skeleton	1	<module> app 0, ours 1
-2466	35141	read .current	2	app 1, ours 3
 2471	2478	read .Text	1	<module> app 1, ours 2
 2475	2482	read .Tooltip	1	<module> app 1, ours 2
 249	7016	read .create	1	createMutationRecord app 0, ours 1
@@ -3371,7 +3330,6 @@
 2561	21271	read .screenOptions	1	NativeStackNavigator app 1, ours 2
 2562	21277	<	1	SceneView app 1, ours 0
 2562	21277	read .height	1	SceneView app 1, ours 0
-2562	21277	read .key	1	SceneView app 2, ours 3
 2562	21277	read .width	1	SceneView app 1, ours 0
 2564	21296	read .style	1	Background app 1, ours 2
 2565	21298	<	1	getDefaultHeaderHeight app 1, ours 0
@@ -3469,9 +3427,6 @@
 2613	21403	read .showRequiredBadge	1	CustomInput app 1, ours 2
 2613	21403	read .themeStyle	1	CustomInput app 1, ours 2
 2623	2630	read .create	6	<module> app 0, ours 6
-2634	35481	read .props	1	app 1, ours 2
-2634	43776	read .props	1	app 1, ours 2
-2634	43777	read .props	1	app 3, ours 4
 2643	2650	read .BottomSheetBackdrop	1	<module> app 0, ours 1
 2643	2650	read .BottomSheetFlashList	1	<module> app 0, ours 1
 2643	2650	read .BottomSheetFlatList	1	<module> app 0, ours 1
@@ -4152,7 +4107,6 @@
 328	30315	read .onContentSizeChange	1	_defaultRenderScrollComponent app 1, ours 2
 328	7599	read .push	1	_createRenderMask app 0, ours 1
 328	7606	==	1	getDerivedStateFromProps app 7, ours 8
-3290	36669	read .name	1	app 4, ours 5
 3292	23950	read .backBehavior	1	BottomTabNavigator app 1, ours 2
 3292	23950	read .id	1	BottomTabNavigator app 1, ours 2
 3292	23950	read .initialRouteName	1	BottomTabNavigator app 1, ours 2
@@ -4161,10 +4115,6 @@
 3292	23950	read .screenListeners	1	BottomTabNavigator app 1, ours 2
 3292	23950	read .screenOptions	1	BottomTabNavigator app 1, ours 2
 3292	23950	read .tabBarOptions	1	BottomTabNavigator app 1, ours 2
-3293	23952	read .index	1	BottomTabView app 1, ours 2
-3293	23952	read .key	1	BottomTabView app 1, ours 2
-3293	23952	read .routes	1	BottomTabView app 2, ours 3
-3293	36679	read .key	1	app 3, ours 4
 3296	23956	<	3	BottomTabBar app 3, ours 6
 3296	23956	read .height	1	BottomTabBar app 2, ours 3
 3296	23956	read .reduce	1	BottomTabBar app 1, ours 2
@@ -4193,7 +4143,6 @@
 3304	24050	read .visible	1	Badge app 1, ours 2
 3305	24052	read .visible	1	MaybeScreen app 1, ours 2
 3305	24054	read .enabled	1	MaybeScreenContainer app 1, ours 2
-3309	24065	read .clientIdToUserIdMap	1	useIsClientOnline app 1, ours 2
 331	7642	read .first	1	addCells app 10, ours 9
 331	7645	+	1	_findRegion app 5, ours 6
 3310	47234	===	1	?anon_0_ app 14, ours 13
@@ -4532,7 +4481,6 @@
 3732	48142	===	2	?anon_0_run app 7, ours 9
 3734	48144	===	2	?anon_0_loadExactMatch app 10, ours 12
 374	7824	read .stickySectionHeadersEnabled	1	render app 1, ours 2
-3742	25067	read .fme_results	1	Metric app 6, ours 7
 3746	25074	==	2	NotificationLifestyleDetailScreen app 5, ours 7
 3746	25074	read .iterator	1	NotificationLifestyleDetailScreen app 0, ours 1
 3759	47394	===	2	?anon_0_onAvatarChange app 7, ours 9
@@ -4543,7 +4491,7 @@
 377	7830	read .renderNavigationView	1	render app 1, ours 2
 3771	25132	read .onPress	1	AppleAuthenticationButton app 1, ours 2
 3779	45044	===	2	?anon_0_getGoogleIdToken app 11, ours 13
-378	40728	read .hidden	2	app 3, ours 5
+378	40728	read .hidden	1	app 3, ours 4
 378	40728	read .setHidden	1	app 1, ours 2
 378	7841	==	1	setHidden app 1, ours 0
 378	7842	==	1	setBarStyle app 1, ours 0
@@ -4665,7 +4613,6 @@
 3960	25753	read .iterator	1	WorkoutDetails app 0, ours 1
 3965	48171	===	2	?anon_0_handleAppStateChange app 10, ours 12
 3968	48172	===	2	?anon_0_run app 7, ours 9
-3976	25777	read .fme_results	1	Metric app 6, ours 7
 3980	47492	===	3	?anon_0_ app 13, ours 10
 3983	25791	===	1	ChatClient app 11, ours 12
 3985	25801	read .push	2	coachThreadFirst app 0, ours 2
@@ -4716,7 +4663,6 @@
 4073	47539	===	1	app 1, ours 2
 4074	38338	read .create	1	extendStatics app 0, ours 1
 4074	38339	read .create	1	app 1, ours 2
-4074	47546	read .key	2	app 1, ours 3
 4075	38343	read .create	1	extendStatics app 0, ours 1
 4075	38344	read .create	1	app 1, ours 2
 4077	25977	===	4	linear app 0, ours 4
@@ -5066,8 +5012,6 @@
 4350	26905	read .SVGImageElement	1	isNativeBufferWeb app 0, ours 1
 4350	26905	read .VideoFrame	3	isNativeBufferWeb app 1, ours 4
 4357	26925	===	1	encodeToBytes app 2, ours 3
-4357	26925	read .ref	2	encodeToBytes app 2, ours 4
-4357	26927	read .ref	1	readPixels app 1, ours 2
 4357	26928	read .construct	1	makeNonTextureImage app 0, ours 1
 4357	26928	read .getPrototypeOf	1	makeNonTextureImage app 0, ours 1
 4358	26936	read .jest	1	throwNotImplementedOnRNWeb app 1, ours 2
@@ -5122,7 +5066,6 @@
 4463	27230	read .onSize	1	Canvas app 1, ours 2
 4463	27230	read .opaque	1	Canvas app 1, ours 2
 4463	27230	read .ref	1	Canvas app 1, ours 2
-4463	39160	read .current	1	app 1, ours 2
 4463	45857	read .SkiaViewApi	1	makeImageSnapshot app 0, ours 1
 4463	45858	read .SkiaViewApi	1	makeImageSnapshotAsync app 0, ours 1
 4463	45859	read .SkiaViewApi	1	redraw app 0, ours 1
@@ -5182,7 +5125,6 @@
 4470	39297	<	5	unwindInterruptedWork app 11, ours 16
 4470	39297	===	2	unwindInterruptedWork app 7, ours 9
 4470	39297	read .current	1	unwindInterruptedWork app 4, ours 5
-4470	39302	read .ref	1	safelyAttachRef app 1, ours 2
 4470	39307	&	2	getHostSibling app 2, ours 4
 4470	39307	read .flags	2	getHostSibling app 2, ours 4
 4470	39311	&	17	commitBeforeMutationEffects app 4, ours 21
@@ -5255,14 +5197,12 @@
 4470	45874	read .create	1	updateElement app 0, ours 1
 4470	45874	read .key	1	updateElement app 2, ours 3
 4470	45874	read .mode	1	updateElement app 2, ours 3
-4470	45874	read .props	6	updateElement app 5, ours 11
-4470	45874	read .ref	4	updateElement app 2, ours 6
+4470	45874	read .props	4	updateElement app 5, ours 9
+4470	45874	read .ref	2	updateElement app 2, ours 4
 4470	45874	read .type	1	updateElement app 3, ours 4
 4470	45875	read .create	1	updatePortal app 0, ours 1
 4470	45876	===	1	createChild app 16, ours 15
 4470	45876	read .create	3	createChild app 0, ours 3
-4470	45876	read .props	1	createChild app 2, ours 3
-4470	45876	read .ref	1	createChild app 1, ours 2
 4470	45877	===	1	updateSlot app 23, ours 22
 4470	45877	read .create	2	updateSlot app 0, ours 2
 4470	45878	===	1	updateFromMap app 20, ours 19
@@ -5314,7 +5254,6 @@
 4523	45955	===	2	?anon_0_drawAsPicture app 7, ours 9
 4523	45956	===	2	?anon_0_drawAsImage app 7, ours 9
 4525	27607	read .push	1	useBuffer app 0, ours 1
-4529	27621	read .current	1	SkiaPictureView app 1, ours 2
 4529	27628	read .androidWarmup	1	render app 1, ours 2
 4529	27628	read .debug	1	render app 1, ours 2
 4529	27628	read .highBitDepth	1	render app 1, ours 2
@@ -5518,7 +5457,6 @@
 4727	4734	read .identity	1	<module> app 0, ours 1
 4728	28611	read .SVGElement	1	defaultExtent app 0, ours 1
 4728	39971	read .create	1	wheeled app 0, ours 1
-4728	39971	read .mouse	1	wheeled app 6, ours 7
 4728	39971	read .slice	1	wheeled app 0, ours 1
 4728	39972	read .create	1	mousedowned app 0, ours 1
 4728	39972	read .slice	1	mousedowned app 0, ours 1
@@ -5527,14 +5465,11 @@
 4728	39974	read .slice	1	touchstarted app 0, ours 1
 4728	39975	read .create	1	touchmoved app 0, ours 1
 4728	39975	read .slice	1	touchmoved app 0, ours 1
-4728	39975	read .touch0	2	touchmoved app 7, ours 9
-4728	39975	read .touch1	2	touchmoved app 6, ours 8
 4728	39976	read .create	1	touchended app 0, ours 1
 4728	39976	read .slice	1	touchended app 0, ours 1
 4728	46039	read .create	1	app 0, ours 1
 4728	46040	read .create	1	app 0, ours 1
 4728	46041	read .create	1	app 0, ours 1
-4728	46043	read .mouse	1	mousemoved app 2, ours 3
 4728	46047	read .create	1	app 0, ours 1
 4730	28619	read .create	2	dispatch app 0, ours 2
 4730	28624	read .create	1	copy app 0, ours 1
@@ -5709,8 +5644,6 @@
 497	8282	read .ref	1	LegacyBorderlessButton app 1, ours 2
 497	8283	read .ref	1	LegacyPureNativeButton app 1, ours 2
 5	12	read .__r	1	<module> app 0, ours 1
-500	40787	read .nativeEvent	1	onGestureHandlerStateChange app 2, ours 3
-500	40787	read .state	1	onGestureHandlerStateChange app 1, ours 2
 5001	47766	===	1	?anon_0_fetchClientLifestyleTrend app 10, ours 9
 5005	46122	===	2	?anon_0_hasGrantedHealthPermissions app 7, ours 9
 5005	47769	===	2	?anon_0_disconnectConnection app 7, ours 9
@@ -5816,12 +5749,9 @@
 547	8504	read .WorkletsModule	1	createSerializable app 20, ours 21
 547	8504	read .createSerializableUndefined	1	createSerializable app 2, ours 3
 55	5514	===	3	mapIntoArray app 22, ours 19
-55	5514	read .ref	1	mapIntoArray app 1, ours 2
 55	5525	read .process	2	app 3, ours 1
 55	5533	==	1	app 1, ours 2
-55	5533	read .ref	1	app 2, ours 3
 55	5535	==	1	app 1, ours 2
-55	5535	read .ref	1	app 1, ours 2
 55	62	read .create	1	<module> app 0, ours 1
 553	40816	read .slice	1	runOnRuntimeSyncFromId app 0, ours 1
 553	40817	read .slice	1	scheduleOnRuntimeFromId app 0, ours 1
@@ -6035,7 +5965,6 @@
 594	601	read .TRANSITION_CALLBACK_PROP_BY_EVENT_TYPE	1	<module> app 0, ours 1
 594	601	read .getAnimationEventMaskFromProps	1	<module> app 0, ours 1
 594	601	read .getTransitionEventMaskFromProps	1	<module> app 0, ours 1
-599	8931	read .usedBy	1	remove app 3, ours 4
 601	608	read .ReanimatedModule	1	<module> app 0, ours 1
 607	614	+	2	<module> app 2, ours 0
 608	615	read .stylePropsBuilder	1	<module> app 0, ours 1
@@ -6078,7 +6007,6 @@
 632	9078	read .logger	3	_updatePropsJS app 1, ours 4
 632	9078	read .previousStyle	2	_updatePropsJS app 4, ours 2
 632	9078	read .warn	3	_updatePropsJS app 1, ours 4
-634	9091	read .nextSensorId	1	registerSensor app 2, ours 3
 634	9093	read .logger	1	subscribeForKeyboardEvents app 2, ours 1
 634	9093	read .warn	1	subscribeForKeyboardEvents app 2, ours 1
 640	9124	read .create	1	Range app 0, ours 1
@@ -6103,7 +6031,6 @@
 672	9244	read .delete	1	sync app 1, ours 2
 672	9244	read .has	1	sync app 2, ours 3
 672	9244	read .present	2	sync app 5, ours 7
-673	9253	read .currentAnimationID	1	generateNextKeyframeName app 1, ours 2
 680	687	read .createSingleCSSAnimationProperties	1	<module> app 0, ours 1
 680	687	read .getAnimationSettingsUpdates	1	<module> app 0, ours 1
 680	687	read .normalizeAnimationKeyframes	1	<module> app 0, ours 1
@@ -6146,8 +6073,6 @@
 706	9434	read .getPrototypeOf	1	TransitionCallbacks app 0, ours 1
 706	9438	read .construct	2	CSSCallbacksManager app 0, ours 2
 706	9438	read .getPrototypeOf	2	CSSCallbacksManager app 0, ours 2
-706	9441	read .animationCallbacks	1	syncAnimationCallbacks app 1, ours 2
-706	9442	read .transitionCallbacks	1	syncTransitionCallbacks app 1, ours 2
 716	723	read .processSVGGradientStops	1	<module> app 0, ours 1
 716	723	read .processSVGPath	1	<module> app 0, ours 1
 716	723	read .processStrokeDashArray	1	<module> app 0, ours 1
@@ -6183,7 +6108,6 @@
 74	5630	+	2	getConstantsForViewManager app 2, ours 0
 74	5631	+	2	getDefaultEventTypes app 2, ours 0
 74	5636	+	2	getConstants app 2, ours 0
-740	31000	read .initial	1	app 1, ours 2
 743	750	read .makeMutable	1	<module> app 0, ours 1
 743	750	read .startMapper	1	<module> app 0, ours 1
 743	750	read .stopMapper	1	<module> app 0, ours 1
@@ -6228,10 +6152,6 @@
 770	777	read .SLOPE_FACTOR	1	<module> app 0, ours 1
 770	777	read .isValidRubberBandConfig	1	<module> app 0, ours 1
 775	31062	read .slice	1	withSequence app 0, ours 1
-775	47860	read .animationIndex	3	sequence app 4, ours 7
-775	47861	read .animationIndex	1	onStart app 1, ours 2
-786	31116	read .direction	1	app 1, ours 2
-791	46309	read ._tagToJSPropNamesMapping	1	app 1, ours 2
 792	799	read .create	1	<module> app 0, ours 1
 8	5232	read .animating	1	ActivityIndicator app 1, ours 2
 8	5232	read .color	1	ActivityIndicator app 1, ours 2
@@ -6268,8 +6188,6 @@
 812	31158	==	1	app 3, ours 2
 813	40979	read .endsWith	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
 813	40979	read .eventName	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
-814	9908	read .current	1	useEvent app 3, ours 4
-814	9908	read .workletEventHandler	1	useEvent app 1, ours 2
 817	31168	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 836	843	read .createAnimatedComponent	1	<module> app 0, ours 1
 836	843	read .cubicBezier	1	<module> app 0, ours 1
@@ -6278,12 +6196,10 @@
 837	844	read .createAnimatedComponent	1	<module> app 0, ours 1
 846	31209	read .extrapolateRight	2	validateType app 2, ours 4
 847	31220	==	1	toHaveAnimatedProps app 1, ours 2
-847	31220	read .jestAnimatedProps	2	toHaveAnimatedProps app 3, ours 5
-847	31220	read .props	2	toHaveAnimatedProps app 3, ours 5
+847	31220	read .jestAnimatedProps	1	toHaveAnimatedProps app 3, ours 4
+847	31220	read .props	1	toHaveAnimatedProps app 3, ours 4
 847	854	read .cloneWorklet	1	<module> app 0, ours 1
 847	854	read .worklet	1	<module> app 0, ours 1
-847	9973	read .jestAnimatedStyle	1	getCurrentStyle app 1, ours 2
-847	9973	read .props	1	getCurrentStyle app 3, ours 4
 847	9976	==	5	compareAndFormatDifferences app 0, ours 5
 847	9981	read .jest	3	withReanimatedTimer app 0, ours 3
 847	9982	read .jest	2	advanceAnimationByTime app 0, ours 2
@@ -6405,12 +6321,6 @@
 949	10640	read .onGestureHandlerReanimatedEvent	1	LeanReanimatedNativeDetector app 1, ours 2
 949	10640	read .onGestureHandlerReanimatedStateChange	1	LeanReanimatedNativeDetector app 1, ours 2
 949	10640	read .onGestureHandlerReanimatedTouchEvent	1	LeanReanimatedNativeDetector app 1, ours 2
-952	10644	read .gestureRelations	1	configureRelations app 6, ours 7
-952	10644	read .simultaneousHandlers	1	configureRelations app 2, ours 3
-952	10648	read .gestureRelations	1	traverseAndConfigureRelations app 5, ours 6
-952	10648	read .simultaneousHandlers	1	traverseAndConfigureRelations app 2, ours 3
-952	31451	read .gestureRelations	2	app 10, ours 12
-952	31451	read .simultaneousHandlers	2	app 4, ours 6
 959	966	read .useFlingGesture	1	<module> app 0, ours 1
 959	966	read .useHoverGesture	1	<module> app 0, ours 1
 959	966	read .useLongPressGesture	1	<module> app 0, ours 1

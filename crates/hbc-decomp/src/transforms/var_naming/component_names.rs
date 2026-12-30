@@ -2,10 +2,9 @@
 // not the variable, so an element whose tag is a lowercase name cannot be written as
 // JSX: the source's variable was capitalised. Two shapes lose the capital:
 //
-// - a slot filled from a register that copies the component (`tmp = Screen; closure_0
-//   = tmp`), where a slot filled from `Screen` directly is named after it. A shared
-//   body reads it, printed under each creator's own slot, so it is the store that is
-//   looked at, not the tag;
+// - a slot filled from the component, through a register (`tmp = Screen; closure_0 =
+//   tmp`) or, once that copy is folded, directly. A shared body reads it, printed
+//   under each creator's own slot, so it is the store that is looked at, not the tag;
 // - a local named after the call it came from (`rNSentryOnDrawReporter =
 //   getRNSentryOnDrawReporter()`).
 
@@ -117,11 +116,18 @@ pub fn name_components(
         if !crate::ir::placeholder::is_slot_placeholder(&ctx.own_slot_name(slot.owner, slot.slot)) {
             continue;
         }
-        let Some(tmp) = value.as_ref().filter(|v| v.slot.is_none()) else {
+        let Some(value) = value.as_ref() else {
             continue;
         };
-        let component = tmp.local.and_then(|l| found.locals.get(&l)?.as_ref());
-        if let Some(c) = component.filter(|c| capitalised(&c.name)) {
+        let copied = value
+            .local
+            .filter(|_| value.slot.is_none())
+            .and_then(|l| found.locals.get(&l)?.as_ref());
+        let component = [Some(value), copied]
+            .into_iter()
+            .flatten()
+            .find(|v| capitalised(&v.name));
+        if let Some(c) = component {
             wanted.push((*slot, c.name.clone()));
         }
     }
@@ -188,6 +194,13 @@ mod tests {
         ctx.parent_function.insert(2, 1);
         let mut ir = body(None);
         let run = |ir: &mut _| name_components(ir, &mut ctx.clone(), &BTreeMap::new());
+        assert_eq!(run(&mut ir), 1);
+        assert_eq!(ir[&2][0].to_string(), "Screen2;");
+        // The copy folded, the slot is filled from the component itself.
+        let mut ir = BTreeMap::from([
+            (1, vec![set(slot(), read("Screen".into()))]),
+            (2, vec![Statement::Expr(read(slot()))]),
+        ]);
         assert_eq!(run(&mut ir), 1);
         assert_eq!(ir[&2][0].to_string(), "Screen2;");
         // Not once it holds something else too.

@@ -164,22 +164,6 @@ pub(super) fn stmt_reads_variable(stmt: &Statement, name: &str) -> bool {
     c.1
 }
 
-pub(super) fn reads_property(expr: &Expression) -> bool {
-    use crate::ir::Visitor;
-    struct C(bool);
-    impl<'a> Visitor<'a> for C {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if matches!(e, Expression::Member { .. }) {
-                self.0 = true;
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut c = C(false);
-    c.visit_expression(expr);
-    c.0
-}
-
 pub(super) fn expr_reads_variable(expr: &Expression, name: &str) -> bool {
     use crate::ir::Visitor;
     struct C<'n>(&'n str, bool);
