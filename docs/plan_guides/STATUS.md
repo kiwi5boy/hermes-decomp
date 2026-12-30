@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/module-return` (`f981c14`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/status-faults` (`137d8e4`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -34,8 +34,8 @@ Nothing is lined up: pick from the open rows below.
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 24 | 0 |
 | Mattermost 2.47.1 | 0 | 0 | 0 | 1 (9) | 0 | 79 | 2 |
-| Status 2.34.4 | 0 | 2 | 0 | 1 (12) | 0 | 25 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 93 | 5 |
+| Status 2.34.4 | 0 | 0 | 0 | 1 (12) | 0 | 25 | 0 |
+| Expensify 9.5.14-3 | 0 | 0 | 0 | 2 (17) | 4 | 93 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
 | Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 158 | 2 |
@@ -43,8 +43,7 @@ Nothing is lined up: pick from the open rows below.
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 nine, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230,
 Mattermost and Status are v96. The work-count lists of CoachRX 230, Mattermost and Status are as measured, not read. Hidden
-(docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits; Status's two lost
-blocks are wrong code (below). The bad-variable rows are the lists, 19 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+(docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists, 19 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -57,8 +56,6 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
-| A loop that ends with nothing found skips the branch for that case: React's search for a Suspense boundary in Status (F21254 and its copy F19401) goes on to the next unit of work, where the app makes the error "A component suspended while responding to synchronous input" | `analysis/structure` (what `report_lost` traces) | open, wrong code, cause not traced | 2 lost blocks, one function in two copies |
-| `hResult` in Status's module 15 (its main program) is read outside the branch that declares it | none yet | open, not traced | 1 name |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
@@ -101,7 +98,6 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
 | A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor; most of what is left was not read | stores with a block between: Equinox 6, CoachRX 233 1,112, BlueWallet 869, Rocket.Chat 677 (were 17, 1,938, 1,319, 1,115) |
-| Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
 
@@ -169,6 +165,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **No app loses a block** (`wip/status-faults`): a `break` out of a search loop and the loop's own end can meet at one block after it. The labelled
+  block for that ending started inside the loop, at the test that decides both, so the end's way printed as nothing. It starts at the loop where code is lost
+  otherwise. Wrong before: React's search for a Suspense boundary (Status, two copies) and, parked until now as harmless, zlib's `inflate_fast` in
+  Expensify, which did not write back its position and bits at the end of a compressed block. The other seven apps are byte-identical.
+  Fixture `loop_search_then_else`. Status's `hResult` was the `delete` fault below.
 - **Status joins the gate** (`wip/module-return`): all 3,597 modules parse; its first results are its limits. Its four never-set variables are the
   libraries' own unpassed `undefined` and an optional argument. The wrong-variable check walked a function once per merged pair and had not
   finished Status in six minutes; it walks once now, with the same verdicts.
