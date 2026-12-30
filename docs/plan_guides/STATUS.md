@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/module-lines` (`90ed6f4`), with `--bundles`, 2026-12-30: all passed. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/patterns-from-code` (`98badf7`), with `--bundles`, 2026-12-30: all passed. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -164,6 +164,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Patterns declared in place** (`wip/patterns-from-code`): `let a; tmp = { a: 1 }; ({ a } = tmp);` is `const { a } = tmp;`. Whether a
+  name is used in between was a search of the text, which took a property or a string for the variable; the code is asked too. So is it for a
+  module's own `let x;` and `const require`: some were for a name bound over several lines, or in a string.
 - **A module's statements as data, step 2** (`wip/module-lines`): a line carries the names its statement declares, and as what; four
   steps ask it instead of parsing the text.
 - **A module's statements as data, step 1** (`wip/module-lines`): three steps that edited its text, and one rename, changed nothing in

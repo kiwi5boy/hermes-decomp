@@ -2,10 +2,12 @@
 //
 // The declaration pass declares a pattern's names at the top of the block, as
 // two patterns can share a name. Here the block has printed, functions nested
-// in it included, so whether a name occurs between its `let` and the pattern
-// is a question about the text, and every use of it is in the block's text.
+// in it included, and every use of a name is in the block's text. A word of it
+// may be a property or a string all the same, so a name occurs between its
+// `let` and the pattern when the text has it and the code does too.
 
 use super::esm_lines::Line;
+use super::nested_facts::Names;
 use super::Codegen;
 use crate::ir::{AssignTarget, Binding, Expression, Statement};
 use std::collections::{HashMap, HashSet};
@@ -17,25 +19,38 @@ pub(super) type Piece = (usize, String);
 struct Pattern {
     names: Vec<String>,
     // Each with how many of the names are bound before it runs.
-    defaults: Vec<(usize, String)>,
+    defaults: Vec<(usize, Printed)>,
     text: String,
-    value: String,
+    value: Printed,
+}
+
+// Text, and the variables of the code it printed from when it is known to be that alone.
+struct Printed {
+    text: String,
+    names: Option<Names>,
+}
+
+impl Printed {
+    fn mentions(&self, name: &str) -> bool {
+        mentions(&self.text, name) && self.names.as_ref().is_none_or(|n| n.may_have(name))
+    }
+}
+
+pub(super) fn is_pattern(s: &Statement) -> bool {
+    matches!(
+        s,
+        Statement::Assign {
+            target: AssignTarget::DestructuringObject(_)
+                | AssignTarget::DestructuringObjectRest { .. }
+                | AssignTarget::DestructuringArray(_)
+                | AssignTarget::DestructuringArrayRest { .. },
+            ..
+        }
+    )
 }
 
 impl Codegen {
     pub(super) fn declare_patterns(&mut self, statements: &[Statement], pieces: &mut [Piece]) {
-        let is_pattern = |s: &Statement| {
-            matches!(
-                s,
-                Statement::Assign {
-                    target: AssignTarget::DestructuringObject(_)
-                        | AssignTarget::DestructuringObjectRest { .. }
-                        | AssignTarget::DestructuringArray(_)
-                        | AssignTarget::DestructuringArrayRest { .. },
-                    ..
-                }
-            )
-        };
         if !statements.iter().any(is_pattern) {
             return;
         }
@@ -44,12 +59,30 @@ impl Codegen {
             .iter()
             .map(|(i, text)| self.assigned_pattern(&statements[*i], &indent, text))
             .collect();
+        let names: Vec<Option<Names>> = (0..pieces.len())
+            .map(|k| self.names_of_piece(statements, pieces, k))
+            .collect();
         let mut texts: Vec<&mut String> = pieces.iter_mut().map(|(_, t)| t).collect();
-        declare(&indent, patterns, &mut texts, &[]);
+        declare(&indent, patterns, &mut texts, &names, &[]);
+    }
+
+    // The variables of piece `k`, when it is its statement and nothing else: a class takes in
+    // the statics set below it, and a literal the methods its prototype is given.
+    fn names_of_piece(
+        &self,
+        statements: &[Statement],
+        pieces: &[Piece],
+        k: usize,
+    ) -> Option<Names> {
+        let at = pieces[k].0;
+        let next = pieces.get(k + 1).map_or(statements.len(), |p| p.0);
+        let alone = next == at + 1 && (k == 0 || pieces[k - 1].0 < at);
+        let stmt = &statements[at];
+        (alone && !matches!(stmt, Statement::Class { .. })).then(|| self.nested.names_of(stmt))
     }
 
     fn assigned_pattern(&mut self, stmt: &Statement, indent: &str, text: &str) -> Option<Pattern> {
-        let Statement::Assign { target, .. } = stmt else {
+        let Statement::Assign { target, value } = stmt else {
             return None;
         };
         if matches!(target, AssignTarget::Binding(_)) {
@@ -60,13 +93,21 @@ impl Codegen {
         bound_names(target, &mut names, &mut defaults)?;
         let defaults = defaults
             .iter()
-            .map(|(n, d)| (*n, self.generate_expr(d)))
+            .map(|(n, d)| {
+                let names = Some(self.nested.names_of_value(d));
+                let text = self.generate_expr(d);
+                (*n, Printed { text, names })
+            })
             .collect();
         let pattern = self.generate_assign_target(target);
-        let value = unwrapped(text.strip_prefix(indent)?)?
+        let text = unwrapped(text.strip_prefix(indent)?)?
             .strip_prefix(pattern.as_str())?
             .strip_prefix(" = ")?
             .to_string();
+        let value = Printed {
+            text,
+            names: Some(self.nested.names_of_value(value)),
+        };
         Some(Pattern {
             names,
             defaults,
@@ -81,10 +122,12 @@ impl Codegen {
 pub(super) fn declare_module_patterns(lines: &mut [Line], after: &[String]) {
     let mut texts: Vec<String> = lines.iter().map(|l| l.text().into_owned()).collect();
     let patterns: Vec<Option<Pattern>> = texts.iter().map(|l| plain_pattern(l)).collect();
+    let names: Vec<Option<Names>> = lines.iter().map(|l| l.uses().cloned()).collect();
     declare(
         "",
         patterns,
         &mut texts.iter_mut().collect::<Vec<_>>(),
+        &names,
         after,
     );
     for (line, text) in lines.iter_mut().zip(texts) {
@@ -102,7 +145,10 @@ fn plain_pattern(line: &str) -> Option<Pattern> {
         names: names.into_iter().map(str::to_string).collect(),
         defaults: Vec::new(),
         text: pattern.to_string(),
-        value: value.to_string(),
+        value: Printed {
+            text: value.to_string(),
+            names: None,
+        },
     })
 }
 
@@ -154,6 +200,7 @@ fn declare(
     indent: &str,
     patterns: Vec<Option<Pattern>>,
     texts: &mut [&mut String],
+    names: &[Option<Names>],
     after: &[String],
 ) {
     // The names declared with no value so far: the pieces that declare each,
@@ -188,9 +235,11 @@ fn declare(
             for at in p.names.iter().filter_map(|n| open.remove(n)).flatten() {
                 texts[at].clear();
             }
-            *texts[k] = format!("{indent}{kind} {} = {};\n", p.text, p.value);
+            *texts[k] = format!("{indent}{kind} {} = {};\n", p.text, p.value.text);
         }
-        open.retain(|n, _| !mentions(texts[k], n));
+        open.retain(|n, _| {
+            !mentions(texts[k], n) || names[k].as_ref().is_some_and(|names| !names.may_have(n))
+        });
     }
 }
 
@@ -202,11 +251,11 @@ fn declares(p: &Pattern, open: &HashMap<String, Vec<usize>>) -> bool {
         && distinct.len() == p.names.len()
         && p.names.iter().enumerate().all(|(at, n)| {
             open.contains_key(n)
-                && !mentions(&p.value, n)
+                && !p.value.mentions(n)
                 && !p
                     .defaults
                     .iter()
-                    .any(|(set, d)| at >= *set && mentions(d, n))
+                    .any(|(set, d)| at >= *set && d.mentions(n))
         })
 }
 
@@ -307,7 +356,9 @@ fn writes(text: &str, name: &str) -> bool {
 mod tests {
     use super::*;
     use crate::ir::{Constant, Value};
-    use crate::transforms::codegen::CodegenOptions;
+    use crate::transforms::codegen::{CodegenOptions, FunctionText, NestedFacts};
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
 
     fn var(name: &str) -> Expression {
         Expression::Value(Value::Binding(Binding::Variable(name.into())))
@@ -330,6 +381,13 @@ mod tests {
                     .collect(),
             ),
             value,
+        }
+    }
+    // `{ a: value }`
+    fn property_a(value: Expression) -> Expression {
+        let key = crate::ir::PropertyKey::Ident("a".to_string());
+        Expression::Object {
+            properties: vec![crate::ir::ObjectProperty { key, value }],
         }
     }
     fn print(stmts: &[Statement]) -> String {
@@ -409,6 +467,51 @@ mod tests {
         // `const { a } = a` reads the new `a`, which is not set.
         let text = print(&[unset("a"), pattern(&["a"], var("a"))]);
         assert_eq!(text, "let a;\n({ a } = a);\n");
+    }
+
+    // `tmp = { a: x };` between them has a property of the name, and no use of it.
+    #[test]
+    fn a_property_of_the_name_is_no_use_of_it() {
+        let give = |value: Expression| Statement::Assign {
+            target: target("tmp"),
+            value: property_a(value),
+        };
+        let text = |value| print(&[unset("a"), give(value), pattern(&["a"], var("tmp"))]);
+        assert_eq!(text(var("x")), "tmp = { a: x };\nconst { a } = tmp;\n");
+        assert_eq!(text(var("a")), "let a;\ntmp = { a };\n({ a } = tmp);\n");
+    }
+
+    // A function between them is asked too, and one nothing is known of may use the name.
+    #[test]
+    fn a_function_that_uses_the_name_keeps_the_let() {
+        let make = Statement::Assign {
+            target: target("f"),
+            value: Expression::Function {
+                id: crate::ir::FunctionId(1),
+                name: None,
+                is_arrow: true,
+                is_async: false,
+                is_generator: false,
+                env: None,
+            },
+        };
+        let stmts = [unset("a"), make, pattern(&["a"], var("x"))];
+        let declared = |body: Option<Statement>, text: &str| {
+            let bodies: BTreeMap<u32, _> = (body.into_iter())
+                .map(|s| (1, (Vec::new(), vec![s])))
+                .collect();
+            let facts = NestedFacts::of(bodies.iter(), |_| None, |_| None);
+            let printed = FunctionText::arrow(false, "", Ok(text));
+            Codegen::new(CodegenOptions::new())
+                .with_inline_bodies(Arc::new([(1, printed)].into()))
+                .with_nested_facts(Arc::new(facts))
+                .generate_statements(&stmts)
+                .contains("const { a } = x;")
+        };
+        let property = Statement::Expr(property_a(var("x")));
+        assert!(declared(Some(property), "({ a: x })"));
+        assert!(!declared(Some(Statement::Expr(var("a"))), "a"));
+        assert!(!declared(None, "a"));
     }
 
     #[test]

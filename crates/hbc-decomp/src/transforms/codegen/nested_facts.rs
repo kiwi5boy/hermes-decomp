@@ -1,6 +1,8 @@
 // What a module or a class asks about the functions in it, worked out from their bodies
 // before they print: the module may be printed from the cache, which has only their text.
-use crate::ir::{Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, Visitor,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -12,20 +14,61 @@ pub struct NestedFacts {
     pub(super) private: BTreeMap<u32, BTreeSet<String>>,
     // Those that say `"default"`, themselves or in a function they make.
     pub(super) says_default: BTreeSet<u32>,
+    // The outer variables each uses, itself or in a function it makes.
+    outer: BTreeMap<u32, Names>,
+}
+
+// The variables code uses, as they print. What a block in it declares is among them: the
+// same name can be an outer one beside it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct Names {
+    names: BTreeSet<String>,
+    // It prints something with no names to read off it.
+    untold: bool,
+}
+
+impl Names {
+    pub(super) fn may_have(&self, name: &str) -> bool {
+        self.untold || self.names.contains(name)
+    }
+
+    pub(super) fn rename(&mut self, renamed: impl Fn(&str) -> String) {
+        self.names = self.names.iter().map(|n| renamed(n)).collect();
+    }
+
+    // Takes `other` in, and gives what was new.
+    fn add(&mut self, other: Names) -> Option<Names> {
+        let untold = other.untold && !self.untold;
+        self.untold |= untold;
+        let names: BTreeSet<String> = (other.names.into_iter())
+            .filter(|n| self.names.insert(n.clone()))
+            .collect();
+        (untold || !names.is_empty()).then_some(Names { names, untold })
+    }
 }
 
 type Body = (Vec<String>, Vec<Statement>);
 
 impl NestedFacts {
-    // `named`: the name a function prints with.
+    // `named`: the name a function prints with. `source`: what it prints when that is the
+    // app's own text and not its body.
     pub fn of<'b>(
         bodies: impl Iterator<Item = (&'b u32, &'b Body)>,
         named: impl Fn(u32) -> Option<String> + Sync,
+        source: impl Fn(u32) -> Option<String> + Sync,
     ) -> Self {
         use rayon::prelude::*;
         let bodies: Vec<(&u32, &Body)> = bodies.collect();
-        let said: Vec<(u32, Said)> = (bodies.par_iter())
-            .map(|(&id, (_, body))| (id, Said::of(body)))
+        let mut said: Vec<(u32, Said)> = (bodies.par_iter())
+            .map(|(&id, (_, body))| {
+                let mut said = Said::of(body);
+                if let Some(text) = source(id) {
+                    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+                    said.uses = Names::default();
+                    (said.uses.names).extend(text.split(|c| !word(c)).map(str::to_string));
+                }
+                (id, said)
+            })
             .collect();
         let mut makers: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
         for (id, said) in &said {
@@ -33,7 +76,10 @@ impl NestedFacts {
                 makers.entry(made).or_default().push(*id);
             }
         }
-        let mut facts = NestedFacts::default();
+        let mut facts = NestedFacts {
+            outer: outer_names(&bodies, &mut said, &makers),
+            ..NestedFacts::default()
+        };
         let mut todo: Vec<(u32, BTreeSet<String>, bool)> = (said.into_iter())
             .filter(|(_, s)| s.default || !s.private.is_empty())
             .map(|(id, s)| (id, s.private, s.default))
@@ -62,6 +108,85 @@ impl NestedFacts {
     }
 }
 
+// What each function uses of the variables around it.
+fn outer_names(
+    bodies: &[(&u32, &Body)],
+    said: &mut [(u32, Said)],
+    makers: &BTreeMap<u32, Vec<u32>>,
+) -> BTreeMap<u32, Names> {
+    let own: BTreeMap<u32, BTreeSet<String>> = (bodies.iter())
+        .map(|(&id, (params, body))| {
+            let declared = body.iter().filter_map(|s| match s {
+                Statement::Let { name, .. } | Statement::Class { name, .. } => Some(&name.name),
+                _ => None,
+            });
+            (
+                id,
+                params.iter().chain(declared).map(|n| printed(n)).collect(),
+            )
+        })
+        .collect();
+    let mut outer: BTreeMap<u32, Names> = BTreeMap::new();
+    let mut todo: Vec<(u32, Names)> = (said.iter_mut())
+        .map(|(id, said)| (*id, std::mem::take(&mut said.uses)))
+        .collect();
+    // One a body makes and nothing knows can use anything.
+    let unknown = makers.keys().filter(|id| !own.contains_key(id));
+    todo.extend(unknown.map(|&id| {
+        (
+            id,
+            Names {
+                untold: true,
+                ..Names::default()
+            },
+        )
+    }));
+    while let Some((id, mut uses)) = todo.pop() {
+        if let Some(own) = own.get(&id) {
+            uses.names.retain(|n| !own.contains(n));
+        }
+        if let Some(new) = outer.entry(id).or_default().add(uses) {
+            for &by in makers.get(&id).into_iter().flatten() {
+                todo.push((by, new.clone()));
+            }
+        }
+    }
+    outer
+}
+
+fn printed(name: &str) -> String {
+    crate::util::sanitize_identifier(name).to_string()
+}
+
+impl NestedFacts {
+    // The variables a statement uses, in the functions it makes too.
+    pub(super) fn names_of(&self, stmt: &Statement) -> Names {
+        let mut said = Said::default();
+        said.visit_statement(stmt);
+        self.with_functions(said)
+    }
+
+    pub(super) fn names_of_value(&self, value: &Expression) -> Names {
+        let mut said = Said::default();
+        said.visit_expression(value);
+        self.with_functions(said)
+    }
+
+    fn with_functions(&self, said: Said) -> Names {
+        let mut names = said.uses;
+        for id in &said.makes {
+            match self.outer.get(id) {
+                Some(outer) => {
+                    names.names.extend(outer.names.iter().cloned());
+                    names.untold |= outer.untold;
+                }
+                None => names.untold = true,
+            }
+        }
+        names
+    }
+}
+
 fn returns(body: &[Statement]) -> bool {
     struct R(bool);
     impl<'b> Visitor<'b> for R {
@@ -81,6 +206,7 @@ pub(super) struct Said {
     pub(super) private: BTreeSet<String>,
     pub(super) makes: BTreeSet<u32>,
     default: bool,
+    uses: Names,
 }
 
 impl Said {
@@ -111,11 +237,24 @@ impl<'b> Visitor<'b> for Said {
         }
         self.walk_statement(s);
     }
+    fn visit_binding_def(&mut self, name: &'b str) {
+        self.uses.names.insert(printed(name));
+    }
+    fn visit_assign_target(&mut self, t: &'b AssignTarget) {
+        if let AssignTarget::Binding(b) = t {
+            self.uses.names.insert(printed(&b.to_string()));
+        }
+        self.walk_assign_target(t);
+    }
     fn visit_expression(&mut self, e: &'b Expression) {
+        if let Expression::Value(Value::Binding(b)) = e {
+            self.uses.names.insert(printed(&b.to_string()));
+        }
         match e {
             Expression::Value(Value::Binding(Binding::Variable(v))) if v.name.starts_with('#') => {
                 self.private.insert(v.name.clone());
             }
+            Expression::Unknown { .. } => self.uses.untold = true,
             Expression::Value(Value::Constant(Constant::String(s))) => {
                 self.default |= s == "default";
             }
@@ -175,7 +314,11 @@ mod tests {
             (3, body(text("default"))),
             (4, body(text("#no default"))),
         ]);
-        let facts = NestedFacts::of(bodies.iter(), |f| (f == 4).then(|| "named".to_string()));
+        let facts = NestedFacts::of(
+            bodies.iter(),
+            |f| (f == 4).then(|| "named".to_string()),
+            |_| None,
+        );
         assert_eq!(facts.private.keys().copied().collect::<Vec<_>>(), [1, 2]);
         assert!(facts.private[&1].contains("#r"));
         assert_eq!(facts.says_default, BTreeSet::from([1, 2, 3]));

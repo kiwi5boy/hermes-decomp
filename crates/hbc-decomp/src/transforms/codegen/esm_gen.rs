@@ -9,7 +9,10 @@ use crate::ir::Statement;
 impl Codegen {
     fn line_of(&mut self, stmt: &Statement) -> Line {
         let text = self.generate_stmt(stmt);
-        Line::statement(stmt, text, self.offset_of(stmt))
+        // A class takes in the statics set below it.
+        let alone = self.declares_patterns && !matches!(stmt, Statement::Class { .. });
+        let uses = alone.then(|| self.nested.names_of(stmt));
+        Line::statement(stmt, text, uses, self.offset_of(stmt))
     }
 
     // Generate ESM-style module output from IR statements.
@@ -316,6 +319,7 @@ impl Codegen {
         type Load = (usize, String, Import, Option<(usize, String)>);
         let mut reexported_loads: Vec<Load> = Vec::new();
         let last_writes = last_export_writes(statements);
+        self.declares_patterns = statements.iter().any(super::pattern_decls::is_pattern);
         let placed = super::esm_order::Placed::find(statements, |i, name| {
             last_writes.get(name).is_some_and(|&(at, _)| at == i)
         });
@@ -520,7 +524,15 @@ impl Codegen {
         let code: Vec<String> = (body.iter().map(|line| line.text().into_owned()))
             .chain(export_code.iter().cloned())
             .collect();
-        if calls_require(&code) {
+        // The text can say too much: `require` in a string, a variable whose declaration
+        // is spread over several lines. What the module's code never uses it needs no
+        // binding for.
+        let uses = std::cell::LazyCell::new(|| {
+            let names = |stmt| self.nested.names_of(stmt);
+            statements.iter().map(names).collect::<Vec<_>>()
+        });
+        let may_use = |name: &str| uses.iter().any(|names| names.may_have(name));
+        if calls_require(&code) && may_use("require") {
             extra_consts.insert(0, "const require = globalThis.__r;".to_string());
         }
 
@@ -532,6 +544,7 @@ impl Codegen {
         // instead of quietly making a global. The module is the only scope that
         // sees every rendered body, so the binding is declared here.
         let mut dangling = undeclared_assignments(&imports, &code);
+        dangling.retain(|name| may_use(name));
         let written = dangling.clone();
         // So is every slot the module owns: closures read and write it by name,
         // and a function elsewhere in the module declaring the same name for

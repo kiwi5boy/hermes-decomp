@@ -2,6 +2,7 @@
 // moved, merged and renamed while the module is put together, and printed once at the end.
 // Only code that has rendered already (a statement, a value) is text here.
 
+use super::nested_facts::Names;
 use super::offsets::Offset;
 use super::replace_whole_word;
 use crate::constants::is_reserved_word;
@@ -306,6 +307,8 @@ impl fmt::Display for Export {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Code {
     declares: Declares,
+    // The variables in it, where the module has a pattern to declare.
+    uses: Option<Names>,
     text: String,
     at: Option<Offset>,
 }
@@ -379,13 +382,20 @@ impl Line {
         Line::Code(Code {
             declares: Declares::Nothing,
             text: text.into(),
+            uses: None,
             at: None,
         })
     }
 
-    pub(super) fn statement(stmt: &Statement, text: String, at: Option<Offset>) -> Self {
+    pub(super) fn statement(
+        stmt: &Statement,
+        text: String,
+        uses: Option<Names>,
+        at: Option<Offset>,
+    ) -> Self {
         Line::Code(Code {
             declares: Declares::of(stmt, &text),
+            uses,
             text,
             at,
         })
@@ -413,6 +423,7 @@ impl Line {
         Line::Code(Code {
             declares,
             text: text.to_string(),
+            uses: None,
             at: None,
         })
     }
@@ -425,6 +436,7 @@ impl Line {
                 names,
                 valued: false,
             },
+            uses: None,
             at: None,
         })
     }
@@ -454,6 +466,14 @@ impl Line {
     pub(super) fn code_mut(&mut self) -> Option<&mut String> {
         match self {
             Line::Code(code) => Some(&mut code.text),
+            _ => None,
+        }
+    }
+
+    // The variables in it, when they are known.
+    pub(super) fn uses(&self) -> Option<&Names> {
+        match self {
+            Line::Code(code) => code.uses.as_ref(),
             _ => None,
         }
     }
@@ -509,6 +529,7 @@ impl Line {
         let Line::Code(code) = self else { return };
         if let Declares::Variables { names, valued } = &mut code.declares {
             code.text = format!("let {} = {value};\n", names.join(", "));
+            code.uses = None;
             *valued = true;
         }
     }
@@ -543,6 +564,7 @@ pub(super) fn rename_everywhere(
             Line::Code(code) => {
                 code.text = all(&code.text);
                 (code.declares.names_mut().iter_mut()).for_each(|name| *name = all(name));
+                (code.uses.iter_mut()).for_each(|uses| uses.rename(all));
             }
             Line::Alias { name, import, .. } => {
                 *name = all(name);

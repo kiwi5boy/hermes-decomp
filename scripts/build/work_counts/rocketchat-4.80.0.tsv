@@ -1660,7 +1660,6 @@
 2529	24291	read .create	1	HmacSha256 app 0, ours 1
 2529	24295	===	2	createMethod app 2, ours 4
 2529	24295	read .eval	6	createMethod app 0, ours 6
-2529	2531	read .__r	1	<module> app 0, ours 1
 2529	2531	read .create	1	<module> app 0, ours 1
 2529	2531	read .define	4	<module> app 1, ours 5
 2529	2531	read .process	2	<module> app 3, ours 1
@@ -1936,7 +1935,6 @@
 282	7073	===	1	processResponderEvent app 29, ours 30
 282	7073	read .recordTouchTrack	1	processResponderEvent app 1, ours 2
 282	7073	read .setCurrentTarget	1	processResponderEvent app 5, ours 6
-2821	2823	read .__r	1	<module> app 0, ours 1
 2827	2829	read .__r	1	<module> app 0, ours 1
 2830	12937	<	1	getApplicator app 1, ours 0
 2832	2834	read .__r	1	<module> app 0, ours 1
