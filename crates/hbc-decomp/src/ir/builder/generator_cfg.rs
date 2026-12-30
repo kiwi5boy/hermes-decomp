@@ -29,6 +29,7 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     if !has_start_gen {
         return;
     }
+    drop_offsets_in_machinery(cfg);
 
     // `yield*`, lowered to a loop of delegated yields, first.
     let super::yield_star::Lifted {
@@ -206,6 +207,25 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
         // Every block is reached by now (the yields are jumps), so what the
         // lifted loops alone read can go.
         super::yield_star::drop_unread_loads(cfg);
+    }
+}
+
+// `--show-offsets` puts a comment before every instruction. The blocks a generator is
+// read from are told by what comes first or last in them, so there they go.
+fn drop_offsets_in_machinery(cfg: &mut CFG) {
+    let machinery = |s: &Statement| match s {
+        Statement::Comment(c) => c == "StartGenerator" || c.starts_with("__yield_point__:"),
+        Statement::Assign { value, .. } => is_resume_call(value),
+        _ => false,
+    };
+    let ids: Vec<BlockId> = cfg.block_ids().collect();
+    for id in ids {
+        if let Some(b) = cfg.get_mut(id) {
+            if b.statements.iter().any(machinery) {
+                b.statements
+                    .retain(|s| !matches!(s, Statement::Comment(c) if c.starts_with('@')));
+            }
+        }
     }
 }
 
@@ -663,6 +683,35 @@ mod tests {
         let entry = cfg.entry_block();
         assert!(entry.statements.is_empty(), "{:?}", entry.statements);
         assert!(matches!(entry.terminator, Terminator::Jump(_)));
+    }
+
+    // `--show-offsets`: a comment before each instruction, the marker's `Ret` too.
+    #[test]
+    fn offset_comments_do_not_hide_a_yield() {
+        let mut b = crate::ir::builder::CFGBuilder::new();
+        let resumed = b.create_block();
+        let reg = |r| Expression::Value(Value::Binding(Binding::Register(r)));
+        for c in [
+            "@0000",
+            "StartGenerator",
+            "@0010",
+            "__yield_point__:18",
+            "@0016",
+        ] {
+            b.emit(Statement::Comment(c.into()));
+        }
+        b.emit_return(Some(reg(1)));
+        b.set_current_block(resumed);
+        b.emit_return(None);
+        let mut cfg = b.finish();
+        cfg.offset_to_block.insert(18, resumed);
+        transform_generator_cfg(&mut cfg);
+        let entry = cfg.entry_block();
+        assert!(matches!(
+            entry.statements[..],
+            [Statement::Expr(Expression::Yield { .. })]
+        ));
+        assert!(matches!(entry.terminator, Terminator::Jump(to) if to == resumed));
     }
 
     // A suspension nothing converted: the machine stays whole.
