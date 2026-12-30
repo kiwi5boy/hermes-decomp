@@ -7327,6 +7327,7 @@
 17353	76722	read .color	1	CloudDownloadIcon app 1, ours 2
 17353	76722	read .style	1	CloudDownloadIcon app 1, ours 2
 17355	76723	===	2	decimalBytes app 1, ours 3
+17355	76729	+	1	gitInfoRows app 34, ours 33
 17355	76729	===	4	gitInfoRows app 7, ours 11
 17357	76737	===	2	useFrameLifecycleState app 2, ours 4
 1736	1737	read .__r	1	<module> app 0, ours 1
