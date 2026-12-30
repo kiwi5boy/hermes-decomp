@@ -604,4 +604,40 @@ mod tests {
         // Nothing reads the local: it goes, and the capture stays.
         assert_eq!(inline_named_variables(stmts.clone()), stmts[1..]);
     }
+    // tmp = Made; if (c) { text = f(); } return tmp
+    #[test]
+    fn a_name_read_once_past_an_if_is_read_by_its_own_name() {
+        let call = Expression::call(var("f"), vec![]);
+        let when_c = when("c", vec![set("text", call)]);
+        let stmts = vec![
+            set("tmp", var("Made")),
+            when_c.clone(),
+            Statement::Return(Some(var("tmp"))),
+        ];
+        assert_eq!(
+            inline_named_variables(stmts),
+            [when_c, Statement::Return(Some(var("Made")))]
+        );
+        // Not where the variable is written in between.
+        let stmts = vec![
+            set("tmp", var("n")),
+            when("c", vec![set("n", Expression::call(var("f"), vec![]))]),
+            Statement::Return(Some(var("tmp"))),
+        ];
+        assert_eq!(inline_named_variables(stmts.clone()), stmts);
+    }
+
+    // tmp = box.item; kept = tmp; easing = tmp.easing; f(); return tmp
+    #[test]
+    fn a_property_read_written_out_late_is_made_once() {
+        let of = |object: Expression, property: &str| Expression::member(object, property);
+        let stmts = vec![
+            set("tmp", of(var("box"), "item")),
+            set("kept", var("tmp")),
+            set("easing", of(var("tmp"), "easing")),
+            Statement::Expr(Expression::call(var("f"), vec![])),
+            Statement::Return(Some(var("tmp"))),
+        ];
+        assert_eq!(inline_named_variables(stmts.clone()), stmts);
+    }
 }

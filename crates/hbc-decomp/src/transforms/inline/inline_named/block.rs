@@ -16,7 +16,7 @@ use super::{
     Candidates, Role,
 };
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 // A definition one block folded into its reads.
 struct Fold {
@@ -25,10 +25,9 @@ struct Fold {
     at: usize,
     // It reads a variable a call may set.
     call_may_change: bool,
-    // The variable the folded property read was copied to. If the read is written out
-    // later all the same, it goes in front of that copy: `n = file.name; kept = n;
-    // n?.trim()` read the property twice.
-    copied_to: Option<String>,
+    // Where in `Block::result` a statement took the value, itself or through a value
+    // that waited for it.
+    taken: Vec<usize>,
     // Set once the value no longer holds. Until then it is in `Block::values`.
     past: Option<Past>,
 }
@@ -72,6 +71,8 @@ pub(super) struct Block<'c> {
     // statement in `result`.
     pending: BTreeMap<crate::ir::Var, Expression>,
     places: BTreeMap<String, usize>,
+    // The folded property reads inside a value that waits or is itself folded.
+    carried: BTreeMap<String, BTreeSet<String>>,
     fresh: FreshLiterals,
 }
 
@@ -87,6 +88,7 @@ impl<'c> Block<'c> {
             folds: BTreeMap::new(),
             pending: BTreeMap::new(),
             places: BTreeMap::new(),
+            carried: BTreeMap::new(),
             fresh: FreshLiterals::default(),
         }
     }
@@ -113,7 +115,16 @@ impl<'c> Block<'c> {
                 }
             }
         }
+        let taken = self.taken_by(&stmt);
         self.place(stmt, role);
+        // A folded assignment leaves nothing here.
+        if self.result.len() > here {
+            for name in &taken {
+                if let Some(fold) = self.folds.get_mut(name) {
+                    fold.taken.push(here);
+                }
+            }
+        }
         for name in &ended {
             self.set_stale(name, here, false);
         }
@@ -194,11 +205,10 @@ impl<'c> Block<'c> {
                 continue;
             };
             let var = fold.var.clone();
-            let copy = fold
-                .copied_to
-                .as_ref()
-                .and_then(|to| copy_reads(&mut self.result, fold.at, to, &value, &var));
-            let at = copy.or(at).unwrap_or(self.result.len());
+            let first = matches!(value, Expression::Member { .. })
+                .then(|| self.read_variable_again(&name, &value, &var))
+                .flatten();
+            let at = first.or(at).unwrap_or(self.result.len());
             self.result.insert(at, assign(var, value.clone()));
             self.make_room(at);
             for later in waiting.iter_mut().filter_map(|w| w.at.as_mut()) {
@@ -213,6 +223,52 @@ impl<'c> Block<'c> {
         }
     }
 
+    // The folded property reads the statement takes, itself or through a value that
+    // waited for it.
+    fn taken_by(&mut self, stmt: &Statement) -> BTreeSet<String> {
+        let mut taken = BTreeSet::new();
+        let is_member = |v: &Expression| matches!(v, Expression::Member { .. });
+        if !self.values.values().any(is_member) {
+            return taken;
+        }
+        for name in own_reads(stmt) {
+            taken.extend(self.carried.get(&name).into_iter().flatten().cloned());
+            if self.values.get(&name).is_some_and(is_member) {
+                taken.insert(name);
+            }
+        }
+        if let Some((name, _)) = assigned(stmt).filter(|_| !taken.is_empty()) {
+            self.carried.insert(name.name.clone(), taken.clone());
+        }
+        taken
+    }
+
+    // The property read folded for `name` is written out after all, and what took it
+    // reads the variable: `n = file.name; kept = n; n?.trim()` read the property
+    // twice. A read the app makes itself stays: `id = this.next; this.next++`. Returns
+    // the first place that took it, where the assignment goes.
+    fn read_variable_again(
+        &mut self,
+        name: &str,
+        value: &Expression,
+        var: &crate::ir::Var,
+    ) -> Option<usize> {
+        let taken = &self.folds.get(name)?.taken;
+        let mut first: Option<usize> = None;
+        for &at in taken {
+            let mut found = read_as(&mut self.result[at], value, var);
+            for (waiting, v) in &mut self.pending {
+                if self.places[waiting.as_str()] == at {
+                    found |= read_as_in(v, value, var);
+                }
+            }
+            if found {
+                first = Some(first.map_or(at, |f| f.min(at)));
+            }
+        }
+        first
+    }
+
     // A statement was inserted at `at`: every place from there on is one further.
     fn make_room(&mut self, at: usize) {
         for place in self.places.values_mut() {
@@ -220,6 +276,9 @@ impl<'c> Block<'c> {
         }
         for fold in self.folds.values_mut() {
             fold.at += usize::from(fold.at >= at);
+            for place in &mut fold.taken {
+                *place += usize::from(*place >= at);
+            }
             match &mut fold.past {
                 Some(Past::Stale { at: end, .. }) => *end += usize::from(*end >= at),
                 Some(Past::WrittenOut { until, .. }) => *until += usize::from(*until > at),
@@ -245,7 +304,6 @@ impl<'c> Block<'c> {
     // The statement itself, or what is left of it.
     fn place(&mut self, stmt: Statement, role: Role) {
         if role == Role::Kept {
-            self.note_copy(&stmt);
             self.emit(stmt);
             return;
         }
@@ -269,18 +327,6 @@ impl<'c> Block<'c> {
                 self.result.push(Statement::Expr(value));
             }
             Role::Dead | Role::Kept => {}
-        }
-    }
-
-    fn note_copy(&mut self, stmt: &Statement) {
-        if let Some((name, Expression::Value(Value::Binding(Binding::Variable(v))))) =
-            assigned(stmt)
-        {
-            if matches!(self.values.get(&v.name), Some(Expression::Member { .. })) {
-                if let Some(fold) = self.folds.get_mut(&v.name) {
-                    fold.copied_to = Some(name.name.clone());
-                }
-            }
         }
     }
 
@@ -318,6 +364,16 @@ impl<'c> Block<'c> {
             }
             return;
         }
+        // So is another variable's name, as one read twice is: waiting for its read, it
+        // was written out before the first `if` in between.
+        let is_name = matches!(
+            value,
+            Expression::Value(Value::Binding(Binding::Variable(_)))
+        );
+        if is_name && !self.candidates.read_in_loops.contains(name.as_str()) {
+            self.fold(name, value);
+            return;
+        }
         if value.has_side_effects() && self.pending.values().any(|e| e.has_side_effects()) {
             flush_pending(&mut self.pending, &self.places, &mut self.result);
         }
@@ -332,7 +388,7 @@ impl<'c> Block<'c> {
         let fold = Fold {
             at: self.result.len(),
             call_may_change: reads_changing(&value, self.candidates.changing),
-            copied_to: None,
+            taken: Vec::new(),
             past: None,
             var,
         };
@@ -463,29 +519,103 @@ impl<'c> Block<'c> {
     }
 }
 
-// The variable `to`, given the property read folded for `name`, reads `name` instead.
-// Returns where: `name` is assigned in front of it.
-fn copy_reads(
-    result: &mut [Statement],
-    from: usize,
-    to: &str,
-    value: &Expression,
-    name: &crate::ir::Var,
-) -> Option<usize> {
-    let at = (from..result.len()).find(|i| match &result[*i] {
-        Statement::Let {
-            name: n, value: v, ..
+// The variables the statement itself reads, its blocks not included.
+fn own_reads(stmt: &Statement) -> BTreeSet<String> {
+    let mut reads = BTreeSet::new();
+    match stmt {
+        Statement::Assign { target, value } => {
+            crate::ir::for_each_target_expression(target, &mut |e| add_reads(e, &mut reads));
+            add_reads(value, &mut reads);
         }
-        | Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable(n)),
-            value: v,
-        } => n == to && v == value,
-        _ => false,
-    })?;
-    if let Statement::Let { value: v, .. } | Statement::Assign { value: v, .. } = &mut result[at] {
-        *v = Expression::Value(Value::Binding(Binding::Variable(name.clone())));
+        Statement::Let { value: e, .. }
+        | Statement::Expr(e)
+        | Statement::Return(Some(e))
+        | Statement::Throw(e)
+        | Statement::If { condition: e, .. }
+        | Statement::Switch {
+            discriminant: e, ..
+        }
+        | Statement::Delete { target: e, .. } => add_reads(e, &mut reads),
+        _ => {}
     }
-    Some(at)
+    reads
+}
+
+fn add_reads(expr: &Expression, reads: &mut BTreeSet<String>) {
+    use crate::ir::Visitor;
+    struct Reads<'r>(&'r mut BTreeSet<String>);
+    impl<'a> Visitor<'a> for Reads<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            match e {
+                Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                    self.0.insert(v.name.clone());
+                }
+                Expression::Function { .. } => {}
+                _ => self.walk_expression(e),
+            }
+        }
+    }
+    Reads(reads).visit_expression(expr);
+}
+
+// The property read `value`, wherever the statement itself makes it (its blocks not
+// included), is `var` instead. Returns whether there was one.
+fn read_as(stmt: &mut Statement, value: &Expression, var: &crate::ir::Var) -> bool {
+    match stmt {
+        Statement::Assign { target, value: v } => {
+            let mut found = false;
+            crate::ir::for_each_target_expression_mut(target, &mut |e| {
+                found |= read_as_in(e, value, var);
+            });
+            read_as_in(v, value, var) || found
+        }
+        Statement::Let { value: e, .. }
+        | Statement::Expr(e)
+        | Statement::Return(Some(e))
+        | Statement::Throw(e)
+        | Statement::If { condition: e, .. }
+        | Statement::Switch {
+            discriminant: e, ..
+        } => read_as_in(e, value, var),
+        // `delete a.b` is no read of `a.b`.
+        Statement::Delete { target, .. } if target != value => read_as_in(target, value, var),
+        _ => false,
+    }
+}
+
+fn read_as_in(expr: &mut Expression, value: &Expression, var: &crate::ir::Var) -> bool {
+    use crate::ir::MutVisitor;
+    struct ReadAs<'v> {
+        value: &'v Expression,
+        var: &'v crate::ir::Var,
+        found: bool,
+    }
+    impl MutVisitor for ReadAs<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if e == self.value {
+                *e = Expression::Value(Value::Binding(Binding::Variable(self.var.clone())));
+                self.found = true;
+                return;
+            }
+            match e {
+                Expression::Function { .. } => {}
+                // `a.b(x)` hands `a` to the call, `v(x)` does not.
+                Expression::Call { callee, arguments } if **callee == *self.value => {
+                    for a in arguments {
+                        self.visit_expression(a);
+                    }
+                }
+                _ => self.walk_expression(e),
+            }
+        }
+    }
+    let mut r = ReadAs {
+        value,
+        var,
+        found: false,
+    };
+    r.visit_expression(expr);
+    r.found
 }
 
 fn apply_multi_use_to_stmt(stmt: &mut Statement, defs: &BTreeMap<String, Expression>) {
