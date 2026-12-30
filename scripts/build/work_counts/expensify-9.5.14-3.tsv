@@ -388,7 +388,6 @@
 1039	98395	===	3	?anon_0_ app 14, ours 11
 1039	98408	===	3	?anon_0_ app 13, ours 10
 1039	98409	===	3	?anon_0_ app 19, ours 16
-1039	98410	===	3	?anon_0_ app 17, ours 14
 1039	98416	read .Node	1	app 0, ours 1
 1039	98416	read .add	1	app 1, ours 2
 1039	98416	read .droppedSet	1	app 2, ours 3

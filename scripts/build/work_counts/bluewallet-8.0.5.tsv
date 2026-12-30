@@ -187,9 +187,9 @@
 1218	1219	read .__r	1	<module> app 0, ours 1
 1218	1219	read .useClipboard	1	<module> app 0, ours 1
 1219	6900	===	2	useClipboard app 0, ours 2
-1223	35580	===	4	?anon_0_ app 25, ours 21
+1223	35580	===	1	?anon_0_ app 25, ours 24
 1223	35580	read .NONE	1	?anon_0_ app 5, ours 4
-1223	35580	read .debug	2	?anon_0_ app 12, ours 10
+1223	35580	read .debug	1	?anon_0_ app 12, ours 11
 1223	6924	===	2	StorageProvider app 0, ours 2
 1226	6956	===	2	useBatteryLevel app 0, ours 2
 1226	6957	===	2	useBatteryLevelIsLow app 0, ours 2
@@ -601,9 +601,7 @@
 1394	29499	<	4	?anon_0_ app 2, ours 6
 1394	29499	===	6	?anon_0_ app 27, ours 33
 1394	29499	read .split	2	?anon_0_ app 1, ours 3
-1394	29501	===	3	?anon_0_ app 14, ours 11
 1394	29505	===	7	?anon_0_ app 28, ours 35
-1394	29520	===	3	?anon_0_ app 21, ours 18
 1394	29526	===	1	?anon_0_ app 20, ours 21
 1394	29526	read .close	1	?anon_0_ app 7, ours 6
 1394	35626	+	1	app 1, ours 2
@@ -2030,7 +2028,6 @@
 2099	36423	read .dustAmount	1	?anon_0_ app 9, ours 10
 2099	36423	read .push	1	?anon_0_ app 7, ours 8
 2099	36423	read .size	1	?anon_0_ app 7, ours 8
-2099	36426	===	3	?anon_0_ app 16, ours 13
 2099	36428	===	4	?anon_0_ app 30, ours 34
 2099	36430	read .self	6	?anon_0_ app 0, ours 6
 2099	36431	read .self	5	?anon_0_ app 0, ours 5
@@ -2163,8 +2160,6 @@
 2124	24021	<	1	fee app 5, ours 6
 2124	24021	===	1	fee app 2, ours 3
 2124	24021	read .witnessUtxo	1	fee app 2, ours 3
-2124	32470	+	1	?anon_0_ app 4, ours 3
-2124	32470	===	3	?anon_0_ app 17, ours 14
 2124	36613	==	1	?anon_0_ app 20, ours 21
 2124	36613	===	1	?anon_0_ app 23, ours 24
 2124	36613	read .aborted	1	?anon_0_ app 4, ours 5

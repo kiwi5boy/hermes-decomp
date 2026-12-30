@@ -115,6 +115,7 @@
 1100	15480	===	1	isValidSampleRate app 5, ours 4
 1103	15511	read .addEventListener	1	registerInteractionListener app 0, ours 1
 1103	15512	+	4	registerInteractionTransaction app 4, ours 0
+1103	15513	<	1	browserTracingIntegration app 1, ours 0
 1103	15513	read .PerformanceObserver	2	browserTracingIntegration app 1, ours 3
 1103	15513	read .startTrackingLongTasks	2	browserTracingIntegration app 1, ours 3
 1103	15521	<	1	app 1, ours 0
@@ -161,6 +162,7 @@
 1146	15890	===	2	withIsolationScope app 1, ours 3
 1147	15893	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 115	1451	+	1	getAssetUsingResolver app 5, ours 6
+1150	15900	<	1	startIdleSpan app 1, ours 0
 1150	15912	neg	1	apply app 0, ours 1
 1151	15922	read .__SENTRY_TRACING__	1	hasTracingEnabled app 1, ours 2
 1152	15925	<	1	SentryNonRecordingSpan app 1, ours 0
@@ -8142,5 +8144,6 @@
 990	14630	===	2	captureCheckIn app 0, ours 2
 991	14636	+	2	errorCallback app 2, ours 0
 995	14659	<	3	eventFromMessage app 3, ours 0
+998	14673	<	1	startIdleSpan app 1, ours 0
 998	14685	neg	1	apply app 0, ours 1
 999	14721	===	2	_startRootSpan app 2, ours 4

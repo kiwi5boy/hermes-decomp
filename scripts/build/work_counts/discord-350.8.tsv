@@ -9518,7 +9518,6 @@
 18754	152443	read .track	3	?anon_0_ app 6, ours 3
 18754	152443	read .warn	3	?anon_0_ app 5, ours 2
 18756	135884	read .push	4	?anon_0_ app 0, ours 4
-18756	152446	===	2	?anon_0_ app 40, ours 38
 1884	25902	read .ScrollViewComponent	1	app 1, ours 2
 1884	25902	read .applyWorkaroundForContentInsetHitTestBug	1	app 1, ours 2
 1884	25902	read .blankSpace	1	app 1, ours 2
@@ -14791,7 +14790,6 @@
 964	137146	read .exception	1	?anon_0_ app 1, ours 2
 964	137152	===	3	?anon_0_ app 13, ours 10
 964	137153	===	3	?anon_0_ app 19, ours 16
-964	137154	===	3	?anon_0_ app 17, ours 14
 964	137158	read .Node	1	app 0, ours 1
 964	137158	read .add	1	app 1, ours 2
 964	137158	read .droppedSet	1	app 2, ours 3
