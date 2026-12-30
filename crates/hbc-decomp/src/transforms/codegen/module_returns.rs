@@ -2,7 +2,7 @@
 // a function is a syntax error. Each one here goes to the end of the module instead.
 use crate::analysis::structure::labels::{labelled_block, runs_once};
 use crate::ir::{
-    map_nested_bodies_mut, AssignTarget, Binding, Expression, Statement, Value, Visitor,
+    map_nested_bodies_mut, AssignTarget, Binding, Expression, Statement, Value, Var, Visitor,
 };
 use crate::transforms::inline::visit_nested_bodies;
 
@@ -29,8 +29,13 @@ impl<'a> Visitor<'a> for Seen {
 // The steps after the first statement that returns move into a block with it, all but
 // those each `return` has just before it too: a block at the end of the factory is
 // printed on every path into it, and one copy, after the block, does for all
-// (`exports.default = size; return;`).
-pub fn end_module_without_return(statements: &mut Vec<Statement>) {
+// (`exports.default = size; return;`). A load of a module goes ahead of the block: an ES
+// module's own loads run before it does, and in the block only one path would reach it
+// (`loads`: an expression that is one).
+pub fn end_module_without_return(
+    statements: &mut Vec<Statement>,
+    loads: &dyn Fn(&Expression) -> bool,
+) {
     let mut seen = Seen {
         returns: false,
         free: 0,
@@ -54,6 +59,19 @@ pub fn end_module_without_return(statements: &mut Vec<Statement>) {
             rest.extend(value.filter(|e| e.has_side_effects()).map(Statement::Expr))
         }
         last => rest.extend(last),
+    }
+    let mut at = 1;
+    while at < rest.len() {
+        let load = matches!(
+            &rest[at],
+            Statement::Assign { target: AssignTarget::Binding(Binding::Variable(name)), value }
+                if loads(value) && writes(&rest, name) == 1
+        );
+        if load {
+            statements.push(rest.remove(at));
+        } else {
+            at += 1;
+        }
     }
 
     let mut shared = rest.len() - 1;
@@ -95,6 +113,32 @@ pub fn end_module_without_return(statements: &mut Vec<Statement>) {
         statements.extend(body);
     }
     statements.extend(ending);
+}
+
+// How often `list` gives `name` a value.
+fn writes(list: &[Statement], name: &Var) -> usize {
+    struct Count<'n>(&'n Var, usize);
+    impl<'a> Visitor<'a> for Count<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            self.1 += usize::from(match s {
+                Statement::Let { name, .. } => name == self.0,
+                Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } => {
+                    *variable == self.0.name
+                }
+                _ => false,
+            });
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            self.1 += usize::from(matches!(
+                t, AssignTarget::Binding(Binding::Variable(v)) if v == self.0
+            ));
+            self.walk_assign_target(t);
+        }
+    }
+    let mut count = Count(name, 0);
+    list.iter().for_each(|s| count.visit_statement(s));
+    count.1
 }
 
 // How many of the last of `ending` stand before every `return` in `list`.
@@ -218,8 +262,34 @@ mod tests {
         Statement::Expr(yes())
     }
     fn ended(mut s: Vec<Statement>) -> Vec<Statement> {
-        end_module_without_return(&mut s);
+        end_module_without_return(&mut s, &|e| {
+            matches!(e, Expression::Value(Value::Constant(Constant::Integer(_))))
+        });
         s
+    }
+
+    #[test]
+    fn a_load_after_the_return_runs_on_every_path() {
+        let set = |name: &str, value| Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name.into())),
+            value: Expression::Value(Value::Constant(value)),
+        };
+        let load = || set("a", Constant::Integer(4));
+        let gone = || when(vec![work(), Statement::Return(None)]);
+        assert_eq!(ended(vec![gone(), load()]), [load(), when(vec![work()])]);
+        // Another value of the name is read before it.
+        let other = || set("a", Constant::Bool(true));
+        assert_eq!(
+            ended(vec![gone(), other(), load()]).last(),
+            Some(&block(
+                "label0",
+                vec![
+                    when(vec![work(), Statement::Break(Some("label0".into()))]),
+                    other(),
+                    load()
+                ]
+            ))
+        );
     }
 
     #[test]

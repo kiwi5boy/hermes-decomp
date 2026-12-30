@@ -157,6 +157,10 @@ impl Codegen {
         None
     }
 
+    pub(crate) fn loads_module(&self, expr: &crate::ir::Expression) -> bool {
+        self.resolve_require_module_id(expr).is_some()
+    }
+
     // Extract the integer index from a member expression like `dependencyMap[0]`.
     // Handles both PropertyKey::Index(i64) and PropertyKey::Computed(Integer(N)).
     pub(super) fn extract_array_index(expr: &crate::ir::Expression) -> Option<u32> {

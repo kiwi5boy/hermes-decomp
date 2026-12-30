@@ -64,6 +64,32 @@ __d(function (g, r, i, a, m, e, d) {
   }
   m.exports = { decode: function (c) { return values[c]; }, size: letters.length };
 }, 3, []);
+// Equinox 291: the module loads another after the wildcard helper is done, on every way through.
+__d(function (g, r, i, a, m, e, d) {
+  e.debug = function () { return null; };
+  var react = r(d[0]);
+  if (!react || !react.__esModule) {
+    if (react !== null && (typeof react === "object" || typeof react === "function")) {
+      var cache = g.cacheOf();
+      if (!cache || !cache.has(react)) {
+        var copy = {};
+        for (var key in react) {
+          if (key !== "default") copy[key] = react[key];
+        }
+        copy.default = react;
+        if (cache) cache.set(react, copy);
+        g.log.push(Object.keys(copy).join());
+      } else {
+        cache.get(react);
+      }
+    }
+  }
+  r(d[1]);
+}, 4, [2, 5]);
+__d(function (g, r, i, a, m, e, d) {
+  g.log.push("runtime loaded");
+  e.jsx = 1;
+}, 5, []);
 globalThis.letters = "qpzry9x8";
 globalThis.cacheOf = function () { return new Map(); };
-__r(0); __r(1); __r(3);
+__r(0); __r(1); __r(3); __r(4);
