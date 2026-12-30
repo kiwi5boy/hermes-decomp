@@ -181,12 +181,22 @@ fn makes(stmts: &[Statement], class: &Expression) -> bool {
     impl<'a> Visitor<'a> for Makes<'_> {
         fn visit_expression(&mut self, e: &'a Expression) {
             self.1 |= matches!(e, Expression::New { callee, .. } if **callee == *self.0);
-            self.walk_expression(e);
+            if !self.1 {
+                self.walk_expression(e);
+            }
+        }
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if !self.1 {
+                self.walk_statement(s);
+            }
         }
     }
     let mut m = Makes(class, false);
-    stmts.iter().for_each(|s| m.visit_statement(s));
-    m.1
+    // It is right after, as a rule: a function of 18,000 `new`s was walked whole for each.
+    stmts.iter().any(|s| {
+        m.visit_statement(s);
+        m.1
+    })
 }
 
 // An unread copy of a builtin. A variable in an environment slot stays: a

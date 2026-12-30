@@ -1,9 +1,10 @@
 use super::exceptions::recover_catch_body;
+use super::live::Live;
 use super::loops::recover_loop;
 use super::{RecoveryCtx, Structure};
 use crate::analysis::loops::{detect_loops, LoopInfo};
 use crate::ir::{BlockId, Expression, Statement, Terminator, CFG};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 // Recovers high-level structures from CFG.
 //
@@ -164,77 +165,6 @@ fn report_lost(cfg: &CFG, root: &Structure, ways: &[super::LostWay]) {
     }
 }
 
-// The `for…in` fetch `keys[r]`: `GetPNameList` wrote `r`, which its lowering doesn't
-// say, so what `r` held before is not read.
-fn is_name_fetch(cfg: &CFG, stmt: &Statement) -> bool {
-    use crate::ir::{AssignTarget, Binding, Value};
-    use crate::transforms::patterns::loops::for_in::{is_index_into, is_object_keys_call};
-    let Statement::Assign {
-        value: fetch @ Expression::Member { object, .. },
-        ..
-    } = stmt
-    else {
-        return false;
-    };
-    let Expression::Value(Value::Binding(Binding::Register(keys))) = object.as_ref() else {
-        return false;
-    };
-    is_index_into(fetch, *keys) && cfg.blocks().flat_map(|b| &b.statements).any(|s| {
-        matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Register(k)), value }
-                if k == keys && is_object_keys_call(value).is_some())
-    })
-}
-
-// Whether `r` may be read on some path from `from` before it is written. With
-// `handlers`, a block in a `try` goes on to its handler too, which no terminator says.
-fn live_from(cfg: &CFG, from: Vec<BlockId>, r: u32, handlers: bool) -> bool {
-    let mut seen = HashSet::new();
-    let mut stack = from;
-    while let Some(id) = stack.pop() {
-        if !seen.insert(id) {
-            continue;
-        }
-        let Some(block) = cfg.get(id) else { continue };
-        let mut written = false;
-        // Whether something may throw while `r` still holds its value.
-        let mut throws = false;
-        for stmt in &block.statements {
-            let mut regs = BlockRegs::default();
-            crate::ir::Visitor::visit_statement(&mut regs, stmt);
-            if regs.read.contains(&r) && !(handlers && is_name_fetch(cfg, stmt)) {
-                return true;
-            }
-            // `r = f()` leaves `r` as it was when `f` throws.
-            throws |= !matches!(
-                stmt,
-                Statement::Assign {
-                    target: crate::ir::AssignTarget::Binding(_),
-                    value: Expression::Value(_)
-                }
-            );
-            if regs.assigned.contains(&r) {
-                written = true;
-                break;
-            }
-        }
-        if handlers && (throws || !written) {
-            let around = cfg.exception_handlers.iter();
-            let around = around.filter(|h| h.try_blocks.contains(&id));
-            stack.extend(around.map(|h| h.catch_block));
-        }
-        if written {
-            continue;
-        }
-        let mut end = BlockRegs::default();
-        end.visit_end(&block.terminator);
-        if end.read.contains(&r) {
-            return true;
-        }
-        stack.extend(block.successors());
-    }
-    false
-}
-
 // `r = v` (a register or constant) where `r` already holds `v`: the last write of `r`
 // before it, in `y` or up its chain of single predecessors, is the same, and `v` was not
 // written since. A phi copy hermesc repeats on each edge into a merge (React Native's
@@ -294,6 +224,7 @@ fn repeated_copy(cfg: &CFG, y_id: BlockId, index: usize) -> bool {
 // { global.ErrorUtils… }`).
 fn test_with_reads(
     cfg: &CFG,
+    live: &Live,
     y_id: BlockId,
     y: &crate::ir::BasicBlock,
     c2: &Expression,
@@ -344,13 +275,13 @@ fn test_with_reads(
             c.visit_statement(m);
             c.1 > 0
         });
-        if count.1 == 0 && !read_in_moved && !live_from(cfg, vec![shared], *r, true) {
-            if live_from(cfg, y.successors(), *r, true) {
+        if count.1 == 0 && !read_in_moved && !live.from(cfg, vec![shared], *r, true) {
+            if live.from(cfg, y.successors(), *r, true) {
                 moved.insert(0, stmt.clone());
             }
             continue;
         }
-        if count.1 != 1 || read_in_moved || live_from(cfg, y.successors(), *r, false) {
+        if count.1 != 1 || read_in_moved || live.from(cfg, y.successors(), *r, false) {
             return None;
         }
         Put(*r, value).visit_expression(&mut cond);
@@ -461,6 +392,7 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
     let and = |a: Expression, b: Expression| Expression::binary(BinaryOp::LogicalAnd, a, b);
     let not = |e: Expression| Expression::unary(UnaryOp::Not, e);
     let mut out: Option<CFG> = None;
+    let live = Live::default();
     let ids: Vec<BlockId> = cfg.blocks_with_ids().map(|(id, _)| id).collect();
     loop {
         let mut changed = false;
@@ -491,6 +423,12 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
                 else {
                     continue;
                 };
+                let other = if on_true { *f1 } else { *t1 };
+                let shared_true = *t2 == other;
+                if !shared_true && *f2 != other || t2 == f2 {
+                    continue;
+                }
+                // Asked last: it searches the whole graph.
                 if g.predecessors(y_id) != [*x_id]
                     || g.exception_handlers.iter().any(|h| {
                         h.catch_block == y_id
@@ -500,13 +438,8 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
                 {
                     continue;
                 }
-                let other = if on_true { *f1 } else { *t1 };
-                let shared_true = *t2 == other;
-                if !shared_true && *f2 != other || t2 == f2 {
-                    continue;
-                }
                 let shared = if shared_true { *t2 } else { *f2 };
-                let Some((c2, moved)) = test_with_reads(g, y_id, y, c2, shared) else {
+                let Some((c2, moved)) = test_with_reads(g, &live, y_id, y, c2, shared) else {
                     continue;
                 };
                 let (cond, t, f) = match (on_true, shared_true) {
@@ -555,6 +488,8 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
                     y.statements.clear();
                     y.terminator = Terminator::None;
                 }
+                live.forget(*x_id);
+                live.forget(y_id);
                 changed = true;
             }
         }
@@ -620,6 +555,7 @@ fn analyze_split(
     }
 
     let raw_machine = is_raw_machine(cfg);
+    let function_regs = std::cell::OnceCell::new();
     let attempt = |label_at: BTreeMap<BlockId, Vec<BlockId>>| {
         let mut visited = HashSet::new();
         let mut emitted = HashSet::new();
@@ -633,6 +569,7 @@ fn analyze_split(
             try_exits: Vec::new(),
             try_frames: Vec::new(),
             next_reg: std::cell::Cell::new(None),
+            function_regs: &function_regs,
             try_starts: &try_starts,
             open_tries: HashSet::new(),
             raw_machine,
@@ -944,13 +881,13 @@ fn leaves(tree: &Structure) -> bool {
 
 // Registers a block assigns and registers it reads.
 #[derive(Default)]
-struct BlockRegs {
-    read: HashSet<u32>,
-    assigned: HashSet<u32>,
+pub(super) struct BlockRegs {
+    pub(super) read: HashSet<u32>,
+    pub(super) assigned: HashSet<u32>,
 }
 
 impl BlockRegs {
-    fn visit_end(&mut self, end: &Terminator) {
+    pub(super) fn visit_end(&mut self, end: &Terminator) {
         match end {
             Terminator::Branch { condition: e, .. }
             | Terminator::Throw(e)
@@ -976,14 +913,51 @@ impl<'a> crate::ir::Visitor<'a> for BlockRegs {
     }
 }
 
-fn block_regs(block: &crate::ir::BasicBlock) -> BlockRegs {
-    use crate::ir::Visitor;
-    let mut regs = BlockRegs::default();
-    for s in &block.statements {
-        regs.visit_statement(s);
+impl RecoveryCtx<'_> {
+    fn regs(&self) -> &FunctionRegs {
+        self.function_regs
+            .get_or_init(|| FunctionRegs::new(self.cfg))
     }
-    regs.visit_end(&block.terminator);
-    regs
+}
+
+// Where the function's registers are assigned and read, gathered once: a copy asks it
+// of the whole function, and a large one makes hundreds of copies.
+pub(super) struct FunctionRegs {
+    assigned_by: HashMap<BlockId, HashSet<u32>>,
+    // How many blocks assign each register.
+    assigning: HashMap<u32, usize>,
+    read_in: HashMap<u32, Vec<BlockId>>,
+    // The first number no register has.
+    free: u32,
+}
+
+impl FunctionRegs {
+    fn new(cfg: &CFG) -> Self {
+        use crate::ir::Visitor;
+        let mut all = FunctionRegs {
+            assigned_by: HashMap::new(),
+            assigning: HashMap::new(),
+            read_in: HashMap::new(),
+            free: 0,
+        };
+        for (id, block) in cfg.blocks_with_ids() {
+            let mut regs = BlockRegs::default();
+            for s in &block.statements {
+                regs.visit_statement(s);
+            }
+            regs.visit_end(&block.terminator);
+            for r in &regs.read {
+                all.read_in.entry(*r).or_default().push(id);
+            }
+            for r in &regs.assigned {
+                *all.assigning.entry(*r).or_default() += 1;
+            }
+            let most = regs.read.iter().chain(&regs.assigned).max();
+            all.free = all.free.max(most.map_or(0, |m| m + 1));
+            all.assigned_by.insert(id, regs.assigned);
+        }
+        all
+    }
 }
 
 // What the copied blocks assign and something past them reads. In
@@ -992,25 +966,18 @@ fn block_regs(block: &crate::ir::BasicBlock) -> BlockRegs {
 // assigning it already make it one variable declared above them all. A register
 // assigned in one block is read by later passes as one value, so a second
 // assignment there printed names that crash: None, and the copy stays empty.
-fn read_past(cfg: &CFG, from: &[BlockId], copied: &HashSet<BlockId>) -> Option<HashSet<u32>> {
-    let mut assigned = HashSet::new();
-    for id in from {
-        if let Some(b) = cfg.get(*id) {
-            assigned.extend(block_regs(b).assigned);
-        }
-    }
-    let mut past = HashSet::new();
-    for (id, b) in cfg.blocks_with_ids() {
-        if !copied.contains(&id) {
-            past.extend(block_regs(b).read.intersection(&assigned).copied());
-        }
-    }
-    let several = |r: &u32| {
-        cfg.blocks()
-            .filter(|b| block_regs(b).assigned.contains(r))
-            .nth(1)
-            .is_some()
-    };
+fn read_past(regs: &FunctionRegs, copied: &HashSet<BlockId>) -> Option<HashSet<u32>> {
+    let past: HashSet<u32> = copied
+        .iter()
+        .filter_map(|id| regs.assigned_by.get(id))
+        .flatten()
+        .filter(|r| {
+            let read_in = regs.read_in.get(r).into_iter().flatten();
+            read_in.into_iter().any(|id| !copied.contains(id))
+        })
+        .copied()
+        .collect();
+    let several = |r: &u32| regs.assigning.get(r).is_some_and(|n| *n > 1);
     past.iter().all(several).then_some(past)
 }
 
@@ -1021,7 +988,6 @@ fn read_past(cfg: &CFG, from: &[BlockId], copied: &HashSet<BlockId>) -> Option<H
 // A tail `reemit_exit` copies keeps all of its names: renamed, it lost strings.
 fn fresh_registers(ctx: &RecoveryCtx<'_>, tree: &mut Structure, shared: &HashSet<u32>) {
     use crate::ir::MutVisitor;
-    let cfg = ctx.cfg;
     struct Rename(std::collections::HashMap<u32, u32>);
     impl MutVisitor for Rename {
         fn visit_expression(&mut self, e: &mut Expression) {
@@ -1067,15 +1033,7 @@ fn fresh_registers(ctx: &RecoveryCtx<'_>, tree: &mut Structure, shared: &HashSet
         }
     }
     // Copies in one function must not share registers either.
-    let mut next = ctx.next_reg.get().unwrap_or_else(|| {
-        cfg.blocks_with_ids()
-            .flat_map(|(_, b)| {
-                let r = block_regs(b);
-                r.read.into_iter().chain(r.assigned).collect::<Vec<_>>()
-            })
-            .max()
-            .map_or(0, |m| m + 1)
-    });
+    let mut next = ctx.next_reg.get().unwrap_or_else(|| ctx.regs().free);
     let mut map = std::collections::HashMap::new();
     for r in renamable(tree).into_iter().filter(|r| !shared.contains(r)) {
         map.insert(r, next);
@@ -1165,8 +1123,7 @@ fn reemit(ctx: &mut RecoveryCtx<'_>, block_id: BlockId, loop_stack: &[&LoopInfo]
         .or_else(|| {
             let mut copied = HashSet::new();
             let tree = reemit_branches(ctx, block_id, loop_stack, &mut 16, &mut copied)?;
-            let from: Vec<BlockId> = copied.iter().copied().collect();
-            let shared = read_past(ctx.cfg, &from, &copied)?;
+            let shared = read_past(ctx.regs(), &copied)?;
             let mut tree = tree;
             fresh_registers(ctx, &mut tree, &shared);
             let dear = held_further_out(ctx, block_id)

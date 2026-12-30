@@ -1,7 +1,7 @@
 use crate::ir::{AssignTarget, Binding, BlockId, Statement, CFG};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DefSite {
     pub block: BlockId,
     pub stmt_index: usize,
@@ -13,10 +13,65 @@ pub struct DefSite {
 //
 // Use case: Constant Propagation, Copy Propagation.
 // If only one definition reaches a use, and that definition is a constant, we can inline it.
+//
+// Kept as one number per block and register, naming a set. Most registers hold one
+// value across most blocks, so few sets differ: sets of their own for every block took
+// 22 s and 2 GB on a function of 7,000 registers and 4,000 blocks.
 #[derive(Debug)]
 pub struct ReachingDefs {
-    pub reaching_in: BTreeMap<BlockId, HashSet<DefSite>>,
-    pub reaching_out: BTreeMap<BlockId, HashSet<DefSite>>,
+    rows: HashMap<BlockId, usize>,
+    columns: HashMap<u32, usize>,
+    // At each block's entry, by row and then by column.
+    at_entry: Vec<Vec<u32>>,
+    sets: DefSets,
+}
+
+// The distinct sets, each in order; number 0 is the empty one.
+#[derive(Debug)]
+struct DefSets {
+    sets: Vec<Vec<DefSite>>,
+    numbers: HashMap<Vec<DefSite>, u32>,
+    unions: HashMap<(u32, u32), u32>,
+}
+
+impl DefSets {
+    fn new() -> Self {
+        DefSets {
+            sets: vec![Vec::new()],
+            numbers: HashMap::from([(Vec::new(), 0)]),
+            unions: HashMap::new(),
+        }
+    }
+
+    fn number(&mut self, set: Vec<DefSite>) -> u32 {
+        if let Some(&n) = self.numbers.get(&set) {
+            return n;
+        }
+        let n = self.sets.len() as u32;
+        self.sets.push(set.clone());
+        self.numbers.insert(set, n);
+        n
+    }
+
+    fn union(&mut self, a: u32, b: u32) -> u32 {
+        if a == b || b == 0 {
+            return a;
+        }
+        if a == 0 {
+            return b;
+        }
+        let key = (a.min(b), a.max(b));
+        if let Some(&n) = self.unions.get(&key) {
+            return n;
+        }
+        let mut set = self.sets[a as usize].clone();
+        set.extend_from_slice(&self.sets[b as usize]);
+        set.sort_unstable();
+        set.dedup();
+        let n = self.number(set);
+        self.unions.insert(key, n);
+        n
+    }
 }
 
 impl ReachingDefs {
@@ -32,147 +87,205 @@ impl ReachingDefs {
     }
 
     fn analyze_registers(cfg: &CFG, only: Option<&HashSet<u32>>) -> Self {
-        let mut reaching_in: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
-        let mut reaching_out: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
-
-        // GEN and the registers each block defines don't change between
-        // iterations: work them out once.
-        let mut gens: BTreeMap<BlockId, HashSet<DefSite>> = BTreeMap::new();
-        let mut defined: BTreeMap<BlockId, HashSet<u32>> = BTreeMap::new();
-        for id in cfg.block_ids() {
-            let mut gen = compute_gen(cfg, id);
-            let mut regs = defined_registers(cfg, id);
-            if let Some(only) = only {
-                gen.retain(|d| only.contains(&d.register));
-                regs.retain(|r| only.contains(r));
+        let rows: HashMap<BlockId, usize> =
+            cfg.block_ids().enumerate().map(|(i, id)| (id, i)).collect();
+        let mut columns: HashMap<u32, usize> = HashMap::new();
+        let mut sets = DefSets::new();
+        // The last definition of each register in a block, the one that leaves it,
+        // whatever reached the block's entry.
+        let mut leaving: Vec<Vec<(usize, u32)>> = Vec::with_capacity(rows.len());
+        for block in cfg.blocks() {
+            let mut last: BTreeMap<u32, usize> = BTreeMap::new();
+            for (i, stmt) in block.statements.iter().enumerate() {
+                if let Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } = stmt
+                {
+                    if only.is_none_or(|only| only.contains(r)) {
+                        last.insert(*r, i);
+                    }
+                }
             }
-            reaching_in.insert(id, HashSet::new());
-            reaching_out.insert(id, gen.clone());
-            gens.insert(id, gen);
-            defined.insert(id, regs);
+            let made = last.into_iter().map(|(register, stmt_index)| {
+                let next = columns.len();
+                let column = *columns.entry(register).or_insert(next);
+                let site = DefSite {
+                    block: block.id,
+                    stmt_index,
+                    register,
+                };
+                (column, sets.number(vec![site]))
+            });
+            leaving.push(made.collect());
         }
-        let no_defs = HashSet::new();
+        let mut at_entry = vec![vec![0u32; columns.len()]; rows.len()];
+        if columns.is_empty() {
+            return ReachingDefs {
+                rows,
+                columns,
+                at_entry,
+                sets,
+            };
+        }
 
         // Fixed-point iteration using Reverse Postorder (RPO).
         // IN[B] = U(OUT[P]) for P in predecessors(B)
-        // OUT[B] = GEN[B] U (IN[B] - KILL[B])
+        // OUT[B] = B's own last definition of a register it defines, else IN[B]
         // Forward analysis (unlike liveness which is backward).
+        let edges = edges_into(cfg);
         let rpo = cfg.reverse_postorder();
+        let mut out = vec![0u32; columns.len()];
         let mut changed = true;
-
         while changed {
             changed = false;
-
-            for &block_id in &rpo {
-                let mut new_in: HashSet<DefSite> = HashSet::new();
-                for pred in cfg.predecessors(block_id) {
-                    if let Some(pred_out) = reaching_out.get(&pred) {
-                        new_in.extend(pred_out);
+            for block_id in &rpo {
+                let row = rows[block_id];
+                let mut entry = vec![0u32; columns.len()];
+                let mut join = |from: &[u32]| {
+                    for (to, from) in entry.iter_mut().zip(from) {
+                        if to != from {
+                            *to = sets.union(*to, *from);
+                        }
                     }
-                }
+                };
+                let into = &edges[block_id];
                 // A catch block is entered from any point of its protected
                 // range, before or after each definition made there. Every
                 // definition live on entry to a protected block, or made by
                 // it, may therefore reach the catch.
-                for src in cfg.exception_edge_sources(block_id) {
-                    if let Some(src_in) = reaching_in.get(&src) {
-                        new_in.extend(src_in);
-                    }
-                    if let Some(src_out) = reaching_out.get(&src) {
-                        new_in.extend(src_out);
+                for source in &into.exception {
+                    if let Some(&source) = rows.get(source) {
+                        join(&at_entry[source]);
                     }
                 }
-
-                // reaching_out = gen(block) ∪ (reaching_in - kill(block))
-                let gen = gens.get(&block_id).unwrap_or(&no_defs);
-                let kill = compute_kill(
-                    block_id,
-                    defined.get(&block_id).unwrap_or(&HashSet::new()),
-                    &new_in,
-                );
-                let mut new_out = new_in.clone();
-                for k in &kill {
-                    new_out.remove(k);
+                for source in into.normal.iter().chain(&into.exception) {
+                    let Some(&source) = rows.get(source) else {
+                        continue;
+                    };
+                    out.copy_from_slice(&at_entry[source]);
+                    for &(column, set) in &leaving[source] {
+                        out[column] = set;
+                    }
+                    join(&out);
                 }
-                new_out.extend(gen);
-
-                if new_in != *reaching_in.get(&block_id).unwrap_or(&HashSet::new()) {
+                if entry != at_entry[row] {
                     changed = true;
-                    reaching_in.insert(block_id, new_in);
-                }
-                if new_out != *reaching_out.get(&block_id).unwrap_or(&HashSet::new()) {
-                    changed = true;
-                    reaching_out.insert(block_id, new_out);
+                    at_entry[row] = entry;
                 }
             }
         }
 
         ReachingDefs {
-            reaching_in,
-            reaching_out,
+            rows,
+            columns,
+            at_entry,
+            sets,
         }
     }
 
-    pub fn defs_for(&self, block: BlockId, reg: u32) -> Vec<DefSite> {
-        self.reaching_in
-            .get(&block)
-            .map(|s| s.iter().filter(|d| d.register == reg).copied().collect())
-            .unwrap_or_default()
+    // The definitions of `reg` that reach the entry of `block`, in order.
+    pub fn defs_for(&self, block: BlockId, reg: u32) -> &[DefSite] {
+        match (self.rows.get(&block), self.columns.get(&reg)) {
+            (Some(&row), Some(&column)) => &self.sets.sets[self.at_entry[row][column] as usize],
+            _ => &[],
+        }
+    }
+
+    // The registers a definition of reaches the entry of `block`, with those.
+    pub fn at_entry(&self, block: BlockId) -> impl Iterator<Item = (u32, &[DefSite])> {
+        self.columns
+            .keys()
+            .map(move |&reg| (reg, self.defs_for(block, reg)))
+            .filter(|(_, defs)| !defs.is_empty())
     }
 }
 
-fn compute_gen(cfg: &CFG, block_id: BlockId) -> HashSet<DefSite> {
-    // The last definition of each register in the block.
-    let mut last: std::collections::HashMap<u32, DefSite> = std::collections::HashMap::new();
-    if let Some(block) = cfg.get(block_id) {
-        for (i, stmt) in block.statements.iter().enumerate() {
-            if let Statement::Assign {
-                target: AssignTarget::Binding(Binding::Register(r)),
-                ..
-            } = stmt
-            {
-                last.insert(
-                    *r,
-                    DefSite {
-                        block: block_id,
-                        stmt_index: i,
-                        register: *r,
-                    },
-                );
+// The blocks an edge into a block comes from.
+#[derive(Default)]
+struct EdgesInto {
+    normal: Vec<BlockId>,
+    // The protected blocks, for a catch block.
+    exception: Vec<BlockId>,
+}
+
+// Every block's edges, gathered in one walk: `CFG::predecessors` searches the
+// whole graph for one block.
+fn edges_into(cfg: &CFG) -> BTreeMap<BlockId, EdgesInto> {
+    let mut into: BTreeMap<BlockId, EdgesInto> = cfg
+        .block_ids()
+        .map(|id| {
+            let edges = EdgesInto {
+                normal: Vec::new(),
+                exception: cfg.exception_edge_sources(id),
+            };
+            (id, edges)
+        })
+        .collect();
+    for block in cfg.blocks() {
+        for successor in block.successors() {
+            if let Some(edges) = into.get_mut(&successor) {
+                if edges.normal.last() != Some(&block.id) {
+                    edges.normal.push(block.id);
+                }
             }
         }
     }
-    last.into_values().collect()
+    into
 }
 
-// The registers the block assigns.
-fn defined_registers(cfg: &CFG, block_id: BlockId) -> HashSet<u32> {
-    let mut regs = HashSet::new();
-    if let Some(block) = cfg.get(block_id) {
-        for stmt in &block.statements {
-            if let Statement::Assign {
-                target: AssignTarget::Binding(Binding::Register(r)),
-                ..
-            } = stmt
-            {
-                regs.insert(*r);
+// Which blocks can run before which. For a register with one definition this is
+// its whole reaching set: nothing kills the definition, so it reaches the entry
+// of exactly the blocks its own block runs before.
+pub struct BlockReach {
+    position: HashMap<BlockId, usize>,
+    // By position: a bit for each block with a path to this one's entry.
+    before: Vec<Vec<u64>>,
+}
+
+impl BlockReach {
+    pub fn new(cfg: &CFG) -> Self {
+        let position: HashMap<BlockId, usize> =
+            cfg.block_ids().enumerate().map(|(i, id)| (id, i)).collect();
+        let words = position.len().div_ceil(64);
+        let mut before = vec![vec![0u64; words]; position.len()];
+        let edges = edges_into(cfg);
+        // The same order, and so the same blocks left out, as `ReachingDefs`.
+        let rpo = cfg.reverse_postorder();
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for id in &rpo {
+                let to = position[id];
+                let mut set = std::mem::take(&mut before[to]);
+                let into = &edges[id];
+                for source in into.normal.iter().chain(&into.exception) {
+                    let Some(&from) = position.get(source) else {
+                        continue;
+                    };
+                    if from != to {
+                        for (word, other) in set.iter_mut().zip(&before[from]) {
+                            changed |= *other & !*word != 0;
+                            *word |= other;
+                        }
+                    }
+                    let bit = 1u64 << (from % 64);
+                    changed |= set[from / 64] & bit == 0;
+                    set[from / 64] |= bit;
+                }
+                before[to] = set;
             }
         }
+        BlockReach { position, before }
     }
-    regs
-}
 
-// The reaching definitions from other blocks of a register the block assigns.
-fn compute_kill(
-    block_id: BlockId,
-    defined: &HashSet<u32>,
-    reaching: &HashSet<DefSite>,
-) -> HashSet<DefSite> {
-    reaching
-        .iter()
-        .filter(|def| def.block != block_id && defined.contains(&def.register))
-        .copied()
-        .collect()
+    // Whether a path leads from `from` to the entry of `to`.
+    pub fn runs_before(&self, from: BlockId, to: BlockId) -> bool {
+        let (Some(&from), Some(&to)) = (self.position.get(&from), self.position.get(&to)) else {
+            return false;
+        };
+        self.before[to][from / 64] & (1 << (from % 64)) != 0
+    }
 }
 
 #[cfg(test)]

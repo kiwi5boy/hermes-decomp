@@ -2,7 +2,7 @@ use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, Value, Visitor,
 };
 use crate::transforms::chain_access::{count_register_defs, count_register_uses};
-use crate::transforms::inline::eval_order::{copy_holds, Changing, Key};
+use crate::transforms::inline::eval_order::{always_holds, copy_holds, Changing, Key};
 use std::collections::{BTreeMap, BTreeSet};
 
 // Propagates string concatenations across multiple assignments to reconstruct
@@ -45,6 +45,10 @@ struct ConcatPropagator<'c> {
     reads: BTreeMap<u32, usize>,
     // Maps a register to its current known TemplateLiteral state
     tracked_strings: BTreeMap<u32, Expression>,
+    // Those of them a statement may change: each is asked about at every statement,
+    // and a function can hold thousands of constant strings, which nothing changes.
+    // One tracked no longer may still be here.
+    changeable: BTreeSet<u32>,
 }
 
 impl<'c> ConcatPropagator<'c> {
@@ -53,7 +57,17 @@ impl<'c> ConcatPropagator<'c> {
             changing,
             reads,
             tracked_strings: BTreeMap::new(),
+            changeable: BTreeSet::new(),
         }
+    }
+
+    fn track(&mut self, r: u32, template: Expression) {
+        if always_holds(&template, self.changing) {
+            self.changeable.remove(&r);
+        } else {
+            self.changeable.insert(r);
+        }
+        self.tracked_strings.insert(r, template);
     }
 
     // Whether copying `text` to the reads of `r` would join it more than once.
@@ -171,14 +185,21 @@ impl MutVisitor for ConcatPropagator<'_> {
         // in it: the `else` of an `if` does not run after the `then`
         // (react-native-svg's `if (cmd === "S") cmd = "C"; else if (cmd ===
         // "T")` compared `"C"` with `"T"`).
-        let before = self.tracked_strings.clone();
+        let before = (self.tracked_strings.clone(), self.changeable.clone());
         for stmt in stmts.iter_mut() {
             let changing = self.changing;
             let mut ended = Vec::new();
-            self.tracked_strings.retain(|r, template| {
+            let tracked = &mut self.tracked_strings;
+            self.changeable.retain(|r| {
+                let Some(template) = tracked.get(r) else {
+                    return false;
+                };
                 let (here, after) = copy_holds(Key::Register(*r), template, stmt, changing);
                 if here && !after {
                     ended.push(*r);
+                }
+                if !here {
+                    tracked.remove(r);
                 }
                 here
             });
@@ -196,7 +217,7 @@ impl MutVisitor for ConcatPropagator<'_> {
                 }
             }
         }
-        self.tracked_strings = before;
+        (self.tracked_strings, self.changeable) = before;
     }
 
     fn visit_statement(&mut self, stmt: &mut Statement) {
@@ -212,8 +233,7 @@ impl MutVisitor for ConcatPropagator<'_> {
                 match &*value {
                     Expression::Value(Value::Constant(Constant::String(s))) => {
                         // Starts a string chain
-                        self.tracked_strings
-                            .insert(*r, Self::build_template_literal(s));
+                        self.track(*r, Self::build_template_literal(s));
                     }
                     Expression::Binary {
                         op: BinaryOp::Add,
@@ -229,7 +249,7 @@ impl MutVisitor for ConcatPropagator<'_> {
                                 if new_tmpl.has_side_effects() || self.joined_twice(*r, &new_tmpl) {
                                     self.tracked_strings.remove(r);
                                 } else {
-                                    self.tracked_strings.insert(*r, new_tmpl.clone());
+                                    self.track(*r, new_tmpl.clone());
                                 }
                                 *value = new_tmpl; // Update AST inline
                             } else {
@@ -243,7 +263,7 @@ impl MutVisitor for ConcatPropagator<'_> {
                         if !value.has_side_effects() && !self.joined_twice(*r, value) =>
                     {
                         // Re-assignment of a tracked template literal
-                        self.tracked_strings.insert(*r, value.clone());
+                        self.track(*r, value.clone());
                     }
                     _ => {
                         // Destroy tracking for this register

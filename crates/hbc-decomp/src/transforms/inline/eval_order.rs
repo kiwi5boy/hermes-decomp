@@ -759,6 +759,11 @@ pub(crate) fn reads_changing(value: &Expression, changing: Changing<'_>) -> bool
     nature_of(value, changing).reads_changing
 }
 
+// Whether nothing a statement does can change `value`: `copy_holds` is then always so.
+pub(crate) fn always_holds(value: &Expression, changing: Changing<'_>) -> bool {
+    nature_of(value, changing).is_none()
+}
+
 // Whether the copy of `value` that `key` holds is still right where `stmt` reads it, and
 // after `stmt`.
 pub(crate) fn copy_holds(

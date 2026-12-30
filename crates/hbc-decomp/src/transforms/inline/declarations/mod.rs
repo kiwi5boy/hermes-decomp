@@ -276,7 +276,7 @@ fn insert_declarations_impl(
     let free_closures = free_captured_vars(stmts);
 
     let param_set: std::collections::HashSet<&str> = params.iter().map(|s| s.as_str()).collect();
-    let mut declared: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut declared = Declared::default();
 
     // Phase 1b: Hoist loop-carried variables. A variable assigned ONLY inside
     // loop(s) but read OUTSIDE the loop would otherwise get its `let` placed
@@ -365,7 +365,6 @@ fn insert_declarations_impl(
             && !skip_decl(&name)
             && !saved_builtin(&name)
             && !free_closures.contains(&name)
-            && !hoist.contains(&name)
             && is_valid_js_identifier(&name)
         {
             hoist.push(name);
@@ -395,7 +394,6 @@ fn insert_declarations_impl(
         if (free_closures.contains(name) || escaping.contains(name) || early(name))
             && !skip_decl(name)
             && !saved_builtin(name)
-            && !hoist.contains(name)
             && is_valid_js_identifier(name)
         {
             hoist.push(name.clone());
@@ -450,9 +448,53 @@ fn insert_declarations_impl(
     );
 }
 
+// The names declared so far where a statement is: what a block declares is taken back
+// after it, without a copy of the set for each block.
+#[derive(Default)]
+struct Declared {
+    names: HashSet<String>,
+    // What changed since: a name, and whether it was added.
+    log: Vec<(String, bool)>,
+}
+
+impl Declared {
+    fn contains(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    fn insert(&mut self, name: String) -> bool {
+        let new = !self.names.contains(&name);
+        if new {
+            self.names.insert(name.clone());
+            self.log.push((name, true));
+        }
+        new
+    }
+
+    fn remove(&mut self, name: &str) {
+        if self.names.remove(name) {
+            self.log.push((name.to_string(), false));
+        }
+    }
+
+    fn mark(&self) -> usize {
+        self.log.len()
+    }
+
+    fn back_to(&mut self, mark: usize) {
+        for (name, added) in self.log.drain(mark..).rev() {
+            if added {
+                self.names.remove(&name);
+            } else {
+                self.names.insert(name);
+            }
+        }
+    }
+}
+
 struct DeclSkip<'a> {
     outer_names: &'a HashSet<String>,
-    declared: &'a mut HashSet<String>,
+    declared: &'a mut Declared,
     // The own slots some closure created here reads, and which closure does.
     read_by_closures: &'a HashSet<String>,
     read_by: &'a SlotReads,
@@ -469,7 +511,7 @@ fn declare_switch_case(
     free_closures: &HashSet<String>,
     skip: &mut DeclSkip<'_>,
 ) {
-    let saved = skip.declared.clone();
+    let before = skip.declared.mark();
     let mut names = Vec::new();
     collect_pattern_names(body, &mut names);
     names.sort();
@@ -483,7 +525,7 @@ fn declare_switch_case(
     for name in names {
         if params.contains(name.as_str())
             || let_declared.contains(&name)
-            || saved.contains(&name)
+            || skip.declared.contains(&name)
             || skip.outer_names.contains(&name)
             || !is_valid_js_identifier(&name)
         {
@@ -501,7 +543,7 @@ fn declare_switch_case(
         *body = prelude;
     }
     insert_decls_in_block(body, write_count, let_declared, params, free_closures, skip);
-    *skip.declared = saved;
+    skip.declared.back_to(before);
 }
 
 // The names bound by class and function declarations anywhere in `stmts`,
@@ -605,10 +647,11 @@ fn insert_decls_in_block(
     // see it.
     let declared_by_decl = declaration_names(stmts);
     let mut escaping = names_assigned_in_nested_bodies_and_used_outside(stmts);
-    for name in own_slots_escaping_a_body(stmts, skip.read_by_closures, skip.read_by) {
-        if !escaping.contains(&name) {
-            escaping.push(name);
-        }
+    let mut own = own_slots_escaping_a_body(stmts, skip.read_by_closures, skip.read_by);
+    if !own.is_empty() {
+        let have: HashSet<&String> = escaping.iter().collect();
+        own.retain(|name| !have.contains(name));
+        escaping.extend(own);
     }
     let escaping: Vec<String> = escaping
         .into_iter()
@@ -836,7 +879,7 @@ fn nested_block(
     free_closures: &HashSet<String>,
     skip: &mut DeclSkip<'_>,
 ) {
-    let saved = skip.declared.clone();
+    let before = skip.declared.mark();
     insert_decls_in_block(
         stmts,
         write_count,
@@ -845,7 +888,7 @@ fn nested_block(
         free_closures,
         skip,
     );
-    *skip.declared = saved;
+    skip.declared.back_to(before);
 }
 
 // Check if a name is a valid JavaScript identifier (not a number, not a string literal).

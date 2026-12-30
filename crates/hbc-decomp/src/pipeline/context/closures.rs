@@ -130,7 +130,9 @@ impl PipelineContext {
             .map(|(f, body)| (*f, globals_read(body)))
             .filter(|(_, names)| !names.is_empty())
             .collect();
+        let tt = crate::pipeline::timing::start("resolve closures/ slot names");
         closure_ctx.allocate_slot_names();
+        tt.end();
 
         // Each body is resolved against the context as it is now; what the
         // bakes record is added to it after.
@@ -139,17 +141,12 @@ impl PipelineContext {
         let resolved: Vec<_> = all_ir
             .par_iter_mut()
             .filter_map(|(&i, stmts)| {
-                let closure_info = ctx.get_closure_info_for(i);
-                if closure_info.slots.is_empty() && !Self::body_has_closure_var(stmts) {
+                if !ctx.sees_slots(i) && !Self::body_has_closure_var(stmts) {
                     return None;
                 }
                 let old = std::mem::take(stmts);
                 let (resolved, baked, owners) =
-                    crate::analysis::closure::resolve_closures_with_owners(
-                        old,
-                        &closure_info,
-                        Some((ctx, i)),
-                    );
+                    crate::analysis::closure::resolve_closures_in(old, ctx, i);
                 *stmts = resolved;
                 let names_of = |owners: Vec<u32>| -> HashSet<String> {
                     (owners.into_iter())

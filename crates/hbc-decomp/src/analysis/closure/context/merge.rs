@@ -1,9 +1,23 @@
 // Merge ancestor slot maps, reanalyze whole-program, IPA/Metro name hooks.
-use super::super::info::{encode_level_slot, is_own_slot, ClosureInfo, ClosureSlotValue};
+use super::super::info::{
+    encode_level_slot, is_own_slot, level_of_key, slot_of_key, ClosureInfo, ClosureSlotValue,
+    MAX_LEVEL,
+};
 use super::walk::is_parameter_placeholder;
 use super::{ClosureContext, ScopeRef};
 use crate::ir::Statement;
 use std::collections::{BTreeMap, HashSet};
+
+// The entry of the lowest key that holds `slot`.
+fn under<V>(table: &BTreeMap<u32, V>, slot: u32) -> Option<&V> {
+    table.get(&slot).or_else(|| {
+        (table.iter().rev())
+            .take_while(|(k, _)| !is_own_slot(**k))
+            .filter(|(k, _)| slot_of_key(**k) == slot)
+            .last()
+            .map(|(_, v)| v)
+    })
+}
 
 impl ClosureContext {
     // The block scopes `function_id` built and still holds, by builder level.
@@ -116,6 +130,58 @@ impl ClosureContext {
         }
 
         combined
+    }
+
+    /// Whether `get_closure_info_for` has any slot.
+    pub fn sees_slots(&self, function_id: u32) -> bool {
+        let of = |f: u32| self.function_closures.get(&f);
+        let any = |f: u32| of(f).is_some_and(|info| !info.slots.is_empty());
+        any(function_id)
+            || (self.built_blocks(function_id)).any(|(_, scope)| any(scope))
+            || (self.ancestors_of(function_id).into_iter())
+                .filter_map(of)
+                .any(|info| info.slots.keys().any(|&slot| is_own_slot(slot)))
+    }
+
+    /// What `get_closure_info_for` has under `key` alone: in a function of
+    /// thousands of slots, merging them all for each function inside is what took
+    /// the time.
+    pub fn closure_info_of(&self, function_id: u32, key: u32) -> ClosureInfo {
+        let (level, slot) = (level_of_key(key), slot_of_key(key));
+        let mut value = None;
+        let mut name = None;
+        for (_, scope) in self
+            .built_blocks(function_id)
+            .filter(|(built, _)| (*built).min(MAX_LEVEL) == level)
+        {
+            let Some(info) = self.function_closures.get(&scope) else {
+                continue;
+            };
+            // Its own slot, or else one its table holds under a level.
+            value = value.or_else(|| under(&info.slots, slot));
+            name = name.or_else(|| under(&info.names, slot));
+        }
+        if level > 0 {
+            let ancestors = self.ancestors_of(function_id);
+            let count = if level == MAX_LEVEL { usize::MAX } else { 1 };
+            for ancestor in ancestors.iter().skip(level as usize - 1).take(count) {
+                let Some(info) = self.function_closures.get(ancestor) else {
+                    continue;
+                };
+                if let Some(v) = info.slots.get(&slot) {
+                    value = value.or(Some(v));
+                    name = name.or_else(|| info.names.get(&slot));
+                }
+            }
+        }
+        if let Some(own) = self.function_closures.get(&function_id) {
+            value = own.slots.get(&key).or(value);
+            name = own.names.get(&key).or(name);
+        }
+        ClosureInfo {
+            slots: value.map(|v| (key, v.clone())).into_iter().collect(),
+            names: name.map(|n| (key, n.clone())).into_iter().collect(),
+        }
     }
 
     pub fn resolve_closure_var(

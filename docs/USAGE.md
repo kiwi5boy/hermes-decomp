@@ -16,7 +16,8 @@ Binary: **`hermes-decomp`**. Input: a `.hbc` or React Native `.bundle`. `<comman
 
 Log targets: `modname`, `require`, `closure`, `pipeline`, `timing`, `slotname`, `renames`, `decl`, `hoist`,
 `ipa`, `cascade`, `depmap`, `genlift`, `supers`. `timing=debug` prints each pass's time and a sorted
-summary; `timing=trace` adds the 20 slowest functions per pass.
+summary; `timing=trace` adds the 20 slowest functions per pass; `stages=trace` prints a slow function's stages
+as they start.
 
 ## Commands
 

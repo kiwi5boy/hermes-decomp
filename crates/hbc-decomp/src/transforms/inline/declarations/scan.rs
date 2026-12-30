@@ -364,7 +364,8 @@ pub(super) fn names_assigned_in_nested_bodies_and_used_outside(stmts: &[Statemen
             _ => None,
         })
         .collect();
-    let mut seen_nested: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut seen_nested: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    let mut listed: std::collections::HashSet<&str> = std::collections::HashSet::new();
     let mut out: Vec<String> = Vec::new();
     for stmt in stmts {
         if let Statement::Assign {
@@ -377,22 +378,21 @@ pub(super) fn names_assigned_in_nested_bodies_and_used_outside(stmts: &[Statemen
             }
         }
         visit_nested_bodies(stmt, &mut |body| {
-            let mut assigned: Vec<String> = Vec::new();
-            collect_assigned(body, &mut assigned);
+            let assigned = assigned_in(body);
             if assigned.is_empty() {
                 return;
             }
             let mut inside: BTreeMap<String, usize> = BTreeMap::new();
             count_refs(body, &mut inside);
             for name in assigned {
-                seen_nested.insert(name.clone());
-                if assigned_at_top_first.contains(&name) {
+                seen_nested.insert(name);
+                if assigned_at_top_first.contains(name) {
                     continue;
                 }
-                let all = total.get(&name).copied().unwrap_or(0);
-                let here = inside.get(&name).copied().unwrap_or(0);
-                if (all > here || assigned_at_top.contains(name.as_str())) && !out.contains(&name) {
-                    out.push(name);
+                let all = total.get(name).copied().unwrap_or(0);
+                let here = inside.get(name).copied().unwrap_or(0);
+                if (all > here || assigned_at_top.contains(name)) && listed.insert(name) {
+                    out.push(name.to_string());
                 }
             }
         });
@@ -421,23 +421,33 @@ fn count_refs(stmts: &[Statement], counts: &mut BTreeMap<String, usize>) {
     }
 }
 
-fn collect_assigned(stmts: &[Statement], out: &mut Vec<String>) {
-    for stmt in stmts {
-        if let Statement::Assign {
-            target: AssignTarget::Binding(Binding::Variable(name)),
-            ..
-        } = stmt
-        {
-            if !out.contains(name) {
-                out.push(name.name.clone());
+// The variables `stmts` and the bodies nested in them assign, each once, in order.
+fn assigned_in(stmts: &[Statement]) -> Vec<&str> {
+    fn collect<'a>(
+        stmts: &'a [Statement],
+        seen: &mut std::collections::HashSet<&'a str>,
+        out: &mut Vec<&'a str>,
+    ) {
+        for stmt in stmts {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable(name)),
+                ..
+            } = stmt
+            {
+                if seen.insert(name.as_str()) {
+                    out.push(name.as_str());
+                }
             }
+            visit_nested_bodies(stmt, &mut |body| collect(body, seen, out));
         }
-        visit_nested_bodies(stmt, &mut |body| collect_assigned(body, out));
     }
+    let mut out = Vec::new();
+    collect(stmts, &mut std::collections::HashSet::new(), &mut out);
+    out
 }
 
 // Calls `f` on each body a statement nests, one level down.
-fn visit_nested_bodies(stmt: &Statement, f: &mut dyn FnMut(&[Statement])) {
+fn visit_nested_bodies<'a>(stmt: &'a Statement, f: &mut dyn FnMut(&'a [Statement])) {
     match stmt {
         Statement::If {
             then_body,
@@ -496,73 +506,55 @@ pub(super) fn own_slots_escaping_their_block(
     fresh: &std::collections::HashSet<String>,
     read_by: &SlotReads,
 ) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for name in names {
-        if slot_uses(stmts, name, read_by) == 0 {
-            continue;
-        }
-        if escapes_a_body(stmts, name, read_by)
-            || (!fresh.contains(name) && shared_across_iterations(stmts, name, read_by))
-        {
-            out.push(name.clone());
-        }
-    }
+    let mut out = escaping_a_body(stmts, names, read_by);
+    let mut shared = std::collections::HashSet::new();
+    shared_across_iterations(stmts, names, read_by, &mut shared);
+    out.extend(shared.into_iter().filter(|n| !fresh.contains(*n)));
+    let mut out: Vec<String> = out.into_iter().map(str::to_string).collect();
     out.sort();
     out
 }
 
-// A body of one of `stmts` assigns the slot, and a use of it is outside that body.
-fn escapes_a_body(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
-    let all = slot_uses(stmts, name, read_by);
-    all > 0
-        && stmts.iter().any(|stmt| {
-            let mut escapes = false;
-            visit_nested_bodies(stmt, &mut |body| {
-                if escapes {
-                    return;
-                }
-                let mut assigned = Vec::new();
-                collect_assigned(body, &mut assigned);
-                escapes =
-                    assigned.iter().any(|a| a == name) && slot_uses(body, name, read_by) < all;
-            });
-            escapes
-        })
-}
-
-// Bodies of `stmts` assign the slot, and a use of it is outside them all. Two that
-// each use what they assign (one function's block, inlined twice) need no shared
-// declaration, and may hold two variables of one name.
-fn used_beside_its_bodies(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
-    let (mut found, mut inside) = (false, 0);
+// Those of `names` a body of one of `stmts` assigns, with a use outside that body.
+fn escaping_a_body<'a>(
+    stmts: &'a [Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &'a SlotReads,
+) -> std::collections::HashSet<&'a str> {
+    let mut out = std::collections::HashSet::new();
+    let all = slot_uses_of(stmts, names, read_by);
     for stmt in stmts {
         visit_nested_bodies(stmt, &mut |body| {
-            let mut assigned = Vec::new();
-            collect_assigned(body, &mut assigned);
-            if assigned.iter().any(|a| a == name) {
-                found = true;
-                inside += slot_uses(body, name, read_by);
+            let mut assigned = assigned_in(body);
+            assigned.retain(|n| names.contains(*n) && !out.contains(n));
+            if assigned.is_empty() {
+                return;
             }
+            let inside = slot_uses_of(body, names, read_by);
+            out.extend(assigned.into_iter().filter(|n| inside.get(n) < all.get(n)));
         });
     }
-    found && inside < slot_uses(stmts, name, read_by)
+    out
 }
 
-// The first of `stmts` to assign `name` does so at this level: the `let` there is in
-// scope for the rest.
-pub fn assigned_here_first(stmts: &[Statement], name: &str) -> bool {
-    let first = stmts.iter().find(|s| {
-        let mut assigned = Vec::new();
-        collect_assigned(std::slice::from_ref(s), &mut assigned);
-        assigned.iter().any(|a| a == name)
-    });
-    matches!(
-        first,
-        Some(Statement::Assign {
+// The variables whose first assignment among `stmts` is at this level: the `let` there
+// is in scope for the rest.
+pub fn assigned_here_first(stmts: &[Statement]) -> std::collections::HashSet<&str> {
+    let mut seen = std::collections::HashSet::new();
+    let mut here = std::collections::HashSet::new();
+    for stmt in stmts {
+        if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(v)),
             ..
-        }) if v.name == name
-    )
+        } = stmt
+        {
+            if seen.insert(v.as_str()) {
+                here.insert(v.as_str());
+            }
+        }
+        visit_nested_bodies(stmt, &mut |body| seen.extend(assigned_in(body)));
+    }
+    here
 }
 
 // The variables the `for (x of …)` and `for (x in …)` loops of `stmts` bind.
@@ -868,21 +860,20 @@ fn own_name(name: &str, in_use: &mut std::collections::HashSet<String>) -> Strin
 
 // The names a body nested in `stmts` assigns and `stmts` itself does not.
 pub fn assigned_only_in_blocks(stmts: &[Statement]) -> std::collections::HashSet<String> {
-    let mut inside = Vec::new();
+    let mut inside: std::collections::HashSet<&str> = std::collections::HashSet::new();
     for stmt in stmts {
-        visit_nested_bodies(stmt, &mut |body| collect_assigned(body, &mut inside));
+        visit_nested_bodies(stmt, &mut |body| inside.extend(assigned_in(body)));
     }
-    let mut inside: std::collections::HashSet<String> = inside.into_iter().collect();
     for stmt in stmts {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Variable(name)),
             ..
         } = stmt
         {
-            inside.remove(&name.name);
+            inside.remove(name.as_str());
         }
     }
-    inside
+    inside.into_iter().map(str::to_string).collect()
 }
 
 // The own slots a closure made in this block reads that some nested body of it
@@ -892,13 +883,31 @@ pub(super) fn own_slots_escaping_a_body(
     names: &std::collections::HashSet<String>,
     read_by: &SlotReads,
 ) -> Vec<String> {
-    let mut out: Vec<String> = names
-        .iter()
-        .filter(|n| !assigned_here_first(stmts, n) && used_beside_its_bodies(stmts, n, read_by))
-        .cloned()
-        .collect();
-    out.sort();
-    out
+    // Two bodies that each use what they assign (one function's block, inlined twice)
+    // need no shared declaration, and may hold two variables of one name.
+    let mut inside: BTreeMap<&str, usize> = BTreeMap::new();
+    for stmt in stmts {
+        visit_nested_bodies(stmt, &mut |body| {
+            let mut assigned = assigned_in(body);
+            assigned.retain(|n| names.contains(*n));
+            if assigned.is_empty() {
+                return;
+            }
+            let uses = slot_uses_of(body, names, read_by);
+            for n in assigned {
+                *inside.entry(n).or_default() += uses.get(n).copied().unwrap_or(0);
+            }
+        });
+    }
+    if inside.is_empty() {
+        return Vec::new();
+    }
+    let here_first = assigned_here_first(stmts);
+    let all = slot_uses_of(stmts, names, read_by);
+    (inside.into_iter())
+        .filter(|(n, inside)| !here_first.contains(n) && *inside < all.get(n).copied().unwrap_or(0))
+        .map(|(n, _)| n.to_string())
+        .collect()
 }
 
 // A loop body assigns the slot and creates a closure that reads it. The slot
@@ -908,8 +917,13 @@ pub(super) fn own_slots_escaping_a_body(
 // give each iteration its own (block_scopes: `() => tag + i + "/" + sq`
 // printed `t20/0` where the bytecode prints `t22/1`). Not where the function's
 // environment is itself built in the loop (`fresh` in the caller).
-fn shared_across_iterations(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
-    stmts.iter().any(|stmt| {
+fn shared_across_iterations<'a>(
+    stmts: &'a [Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &'a SlotReads,
+    out: &mut std::collections::HashSet<&'a str>,
+) {
+    for stmt in stmts {
         let body = match stmt {
             _ if labelled_block(stmt).is_some() => None,
             Statement::While { body, .. }
@@ -920,56 +934,87 @@ fn shared_across_iterations(stmts: &[Statement], name: &str, read_by: &SlotReads
             _ => None,
         };
         if let Some(body) = body {
-            let mut assigned = Vec::new();
-            collect_assigned(body, &mut assigned);
-            if assigned.iter().any(|a| a == name) && creates_reader(body, name, read_by) {
-                return true;
+            let mut assigned = assigned_in(body);
+            assigned.retain(|n| names.contains(*n) && !out.contains(n));
+            if !assigned.is_empty() {
+                let read = SlotUses::of(body, names, read_by).by_closures;
+                out.extend(assigned.into_iter().filter(|n| read.contains(n)));
             }
         }
-        let mut found = false;
         visit_nested_bodies(stmt, &mut |b| {
-            found |= shared_across_iterations(b, name, read_by);
+            shared_across_iterations(b, names, read_by, out);
         });
-        found
-    })
+    }
 }
 
-// `stmts` create a closure whose functions read `name`.
-fn creates_reader(stmts: &[Statement], name: &str, read_by: &SlotReads) -> bool {
-    use crate::ir::Visitor;
-    struct C<'n> {
-        name: &'n str,
-        read_by: &'n SlotReads,
-        found: bool,
-    }
-    impl<'a> Visitor<'a> for C<'_> {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Function { id, env, .. } = e {
-                self.found |= self
-                    .read_by
-                    .at(id.0, *env)
-                    .is_some_and(|r| r.contains(self.name));
-            }
-            self.walk_expression(e);
+// Reads of each of `names` in `stmts`, counting each closure created there whose
+// functions read it. All of them in one walk: a function can have thousands.
+struct SlotUses<'a, 'n> {
+    names: &'n std::collections::HashSet<String>,
+    read_by: &'a SlotReads,
+    n: std::collections::HashMap<&'a str, usize>,
+    // The ones a closure created there reads.
+    by_closures: std::collections::HashSet<&'a str>,
+}
+
+impl<'a, 'n> SlotUses<'a, 'n> {
+    fn of(
+        stmts: &'a [Statement],
+        names: &'n std::collections::HashSet<String>,
+        read_by: &'a SlotReads,
+    ) -> Self {
+        use crate::ir::Visitor;
+        let mut uses = SlotUses {
+            names,
+            read_by,
+            n: std::collections::HashMap::new(),
+            by_closures: std::collections::HashSet::new(),
+        };
+        for s in stmts {
+            uses.visit_statement(s);
         }
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Class { methods, .. } = s {
-                for m in methods {
-                    self.visit_expression(&m.value);
+        uses
+    }
+}
+
+impl<'a> crate::ir::Visitor<'a> for SlotUses<'a, '_> {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        match e {
+            Expression::Value(Value::Binding(Binding::Variable(v)))
+                if self.names.contains(&v.name) =>
+            {
+                *self.n.entry(&v.name).or_default() += 1;
+            }
+            Expression::Function { id, env, .. } => {
+                let read = self.read_by.at(id.0, *env);
+                for name in read.into_iter().flatten() {
+                    if self.names.contains(name) {
+                        *self.n.entry(name).or_default() += 1;
+                        self.by_closures.insert(name);
+                    }
                 }
             }
-            self.walk_statement(s);
+            _ => {}
         }
+        self.walk_expression(e);
     }
-    let mut c = C {
-        name,
-        read_by,
-        found: false,
-    };
-    for s in stmts {
-        c.visit_statement(s);
+    // Creating a class creates its methods.
+    fn visit_statement(&mut self, s: &'a Statement) {
+        if let Statement::Class { methods, .. } = s {
+            for m in methods {
+                self.visit_expression(&m.value);
+            }
+        }
+        self.walk_statement(s);
     }
-    c.found
+}
+
+fn slot_uses_of<'a>(
+    stmts: &'a [Statement],
+    names: &std::collections::HashSet<String>,
+    read_by: &'a SlotReads,
+) -> std::collections::HashMap<&'a str, usize> {
+    SlotUses::of(stmts, names, read_by).n
 }
 
 // Reads of `name` in `stmts`, counting each closure created there whose

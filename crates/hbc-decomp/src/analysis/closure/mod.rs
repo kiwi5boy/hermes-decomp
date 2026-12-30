@@ -39,7 +39,7 @@ pub fn resolve_closures_recording(
     info: &ClosureInfo,
     scope: Option<(&ClosureContext, u32)>,
 ) -> (Vec<Statement>, BTreeMap<String, (u32, u32)>) {
-    let (out, baked, _) = resolve_closures_with_owners(stmts, info, scope);
+    let (out, baked, _) = resolve_with(stmts, Slots::Given(info), scope);
     (out, baked)
 }
 
@@ -47,9 +47,29 @@ pub fn resolve_closures_recording(
 // (IDENTITY_PLAN.md A1b3): the owner later passes would otherwise walk the
 // chain from the level for.
 #[allow(clippy::type_complexity)]
-pub fn resolve_closures_with_owners(
+pub fn resolve_closures_in(
     stmts: Vec<Statement>,
-    info: &ClosureInfo,
+    ctx: &ClosureContext,
+    func: u32,
+) -> (
+    Vec<Statement>,
+    BTreeMap<String, (u32, u32)>,
+    BTreeMap<String, u32>,
+) {
+    resolve_with(stmts, Slots::Of(ctx, func), Some((ctx, func)))
+}
+
+// Where the slots a function sees are looked up: in a table that has them all, or
+// one by one as the body names them.
+enum Slots<'a> {
+    Given(&'a ClosureInfo),
+    Of(&'a ClosureContext, u32),
+}
+
+#[allow(clippy::type_complexity)]
+fn resolve_with(
+    stmts: Vec<Statement>,
+    slots: Slots,
     scope: Option<(&ClosureContext, u32)>,
 ) -> (
     Vec<Statement>,
@@ -57,7 +77,7 @@ pub fn resolve_closures_with_owners(
     BTreeMap<String, u32>,
 ) {
     let resolver = Resolver {
-        info,
+        slots,
         scope,
         baked: std::cell::RefCell::new(BTreeMap::new()),
         owners: std::cell::RefCell::new(BTreeMap::new()),
@@ -78,13 +98,22 @@ fn resolve_list(stmts: Vec<Statement>, info: &Resolver) -> Vec<Statement> {
 }
 
 struct Resolver<'a> {
-    info: &'a ClosureInfo,
+    slots: Slots<'a>,
     scope: Option<(&'a ClosureContext, u32)>,
     baked: std::cell::RefCell<BTreeMap<String, (u32, u32)>>,
     owners: std::cell::RefCell<BTreeMap<String, u32>>,
 }
 
 impl Resolver<'_> {
+    // The name of a slot of the table, and whether the table has it.
+    fn slot_name(&self, key: u32) -> (String, bool) {
+        let of = |info: &ClosureInfo| (info.get_slot_name(key), info.slots.contains_key(&key));
+        match self.slots {
+            Slots::Given(info) => of(info),
+            Slots::Of(ctx, func) => of(&ctx.closure_info_of(func, key)),
+        }
+    }
+
     // Level 0 is recorded too: the owner's own binding for a slot is what
     // its captures must end up named after.
     fn record(&self, name: &str, level: u32, slot: u32, owner: Option<u32>) {
@@ -105,10 +134,11 @@ impl Resolver<'_> {
         // The scope's id as the context numbers it now.
         let scope = scope.and_then(|r| self.scope.and_then(|(ctx, _)| ctx.known_scope_id(r)));
         let encoded = encode_level_slot(level, slot);
-        let mut name = if self.slots.contains_key(&encoded) {
-            self.get_slot_name(encoded)
+        let (known, has) = self.slot_name(encoded);
+        let mut name = if has {
+            known
         } else if level == 0 {
-            self.get_slot_name(slot)
+            self.slot_name(slot).0
         } else {
             // Unresolved parent-env capture: same family as local `closure_N`.
             crate::ir::Value::closure_var_name(level, slot)
@@ -117,7 +147,7 @@ impl Resolver<'_> {
         if let (Some((ctx, func)), Some(id)) = (self.scope, scope) {
             let scoped = match ctx.function_closures.get(&id) {
                 Some(info) if info.slots.contains_key(&slot) => info.get_slot_name(slot),
-                _ if id == func => self.get_slot_name(slot),
+                _ if id == func => self.slot_name(slot).0,
                 _ => crate::ir::Value::closure_var_name(level, slot),
             };
             let same = scoped == name;
@@ -179,13 +209,6 @@ static SCOPE_NAMES: [std::sync::atomic::AtomicU32; 2] = [
 
 pub fn scope_name_counts() -> [u32; 2] {
     [0, 1].map(|i| SCOPE_NAMES[i].load(Relaxed))
-}
-
-impl std::ops::Deref for Resolver<'_> {
-    type Target = ClosureInfo;
-    fn deref(&self) -> &ClosureInfo {
-        self.info
-    }
 }
 
 fn resolve_stmt(stmt: Statement, info: &Resolver) -> Statement {

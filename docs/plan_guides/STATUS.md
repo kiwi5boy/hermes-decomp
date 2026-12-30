@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/open-literals` (`bfdd957`), with `--bundles`, 2026-12-30: all passed, none of the eight apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/giant-function` (`a31b0a5`), with `--bundles`, 2026-12-30: all passed, none of the eight apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 9.5 min with eight apps (measured beside other work). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the six large apps, Discord among them, without `--bundles`.
@@ -98,7 +98,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
 | A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor; most of what is left was not read | stores with a block between: Equinox 6, CoachRX 233 1,112, BlueWallet 869, Rocket.Chat 677 (were 17, 1,938, 1,319, 1,115) |
-| A ClojureScript app cannot be decompiled: Status 2.34.4 (v96, `status-2.34.4.hbc`) has its whole program in one function of 4.4 MB (F273; the next is 111 KB) | `pipeline/ir_gen.rs`, `analysis/closure` | open | "W1/ build functions" 230 s, then IR generation past 10 minutes and 30 GB, stopped |
+| Status 2.34.4 (ClojureScript, v96, `status-2.34.4.hbc`): faults in its first output | codegen; `analysis/metro` | open, not in the gate | 3 of 3,597 modules do not parse (15, 279, 366). All three keep an early `return;` of the module's own at module level: at the end of the main program in 15, in an inlined `_interopRequireWildcard` in 279 and 366. 60 undeclared (module, name) pairs, all names of browser or React Native globals but `hResult`; 4 variables read and never set (496, 1909, 3582, 3596). Its output has not been read beyond that |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -167,6 +167,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Status finishes** (`wip/giant-function`): 98 s and 4.6 GB, where it was stopped at 10 minutes and 30 GB. Its main function has 601,644
+  instructions, 7,368 registers and about 18,500 constants, and some twelve steps walked the function, or copied a table of its names, once
+  per name, branch or nested function. They now do it once. The output of the eight apps of the gate is byte-identical. New log:
+  `--log stages=trace` prints a slow function's stages as they start.
 - **More literals close** (`wip/open-literals`): a block that cannot leave the list no longer keeps one open, nor a function made in between when
   nothing runs before the last value, and an object read only for its method goes into the call (`title: LANGUAGES.default.t("Chats")`). Open
   literals 4,275 to 3,155 in CoachRX 233, BlueWallet and Rocket.Chat. Fixture `open_literals`. The 7 new order rows and 2 work rows were

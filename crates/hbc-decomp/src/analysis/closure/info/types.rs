@@ -15,6 +15,11 @@ pub fn slot_of_key(key: u32) -> u32 {
     key & ((1 << SLOT_BITS) - 1)
 }
 
+// The level a key holds.
+pub fn level_of_key(key: u32) -> u32 {
+    key >> SLOT_BITS
+}
+
 // Whether a key is a slot of the function's own scope (level 0).
 pub fn is_own_slot(key: u32) -> bool {
     key >> SLOT_BITS == 0

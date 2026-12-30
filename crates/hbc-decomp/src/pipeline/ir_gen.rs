@@ -1,7 +1,7 @@
 // IR generation: transform bytecode into IR statements.
 // Contains generate_ir() and build_closure_context_from_file().
 
-use crate::analysis::{resolve_closures_recording, ClosureContext, StructureAnalysis};
+use crate::analysis::{ClosureContext, StructureAnalysis};
 use crate::error::Result;
 use crate::file::BytecodeFile;
 use crate::ir::{BinaryOp, Expression, IRBuilder, IRBuilderOptions, Statement, Terminator, CFG};
@@ -31,6 +31,7 @@ pub fn generate_ir(
     // or makes a binding without being told which function it works on.
     let _here = crate::ir::in_function(function_id);
     let _traced = crate::analysis::structure::TracedFunction::set(function_id);
+    let _live = crate::pipeline::timing::live_begin(function_id);
     crate::ir::identity_guard::stage("F1");
     // STAGE F1: IR Build (bytecode -> CFG)
     let builder_options = IRBuilderOptions {
@@ -632,11 +633,9 @@ fn statements_from_cfg(
     // STAGE F26: Closure Resolution (if context provided)
     if perform_resolve {
         if let Some(ctx) = closure_ctx {
-            let closure_info = ctx.get_closure_info_for(function_id);
-            if !closure_info.slots.is_empty() {
+            if ctx.sees_slots(function_id) {
                 statements =
-                    resolve_closures_recording(statements, &closure_info, Some((ctx, function_id)))
-                        .0;
+                    crate::analysis::closure::resolve_closures_in(statements, ctx, function_id).0;
             }
         }
     }
@@ -686,11 +685,16 @@ fn build_for_context(
     let mut builder = IRBuilder::new(file, format, builder_options);
     builder.collect_env_facts = plan.is_none();
     builder.env_plan = plan;
+    let _live = crate::pipeline::timing::live_begin(function_id);
     let mut cfg = builder.build_function(function_id).ok()?;
+    crate::pipeline::timing::live_mark("W1/ propagate");
     propagate(&mut cfg, &PropagationConfig::default());
 
+    crate::pipeline::timing::live_mark("W1/ structure");
     let analysis = StructureAnalysis::analyze(&cfg);
+    crate::pipeline::timing::live_mark("W1/ to statements");
     let statements = analysis.root.to_statements(&cfg);
+    crate::pipeline::timing::live_mark("W1/ done");
 
     let debug_names = if let Some(debug_info) = &file.debug_info {
         // Via `function_scopes`, not via the location stream's

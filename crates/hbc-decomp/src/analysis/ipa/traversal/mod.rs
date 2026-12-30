@@ -69,6 +69,7 @@ impl BuiltinUse {
 }
 
 pub fn collect_info(caller_id: u32, stmts: &[Statement], ctx: &mut CollectContext<'_>) {
+    let _live = crate::pipeline::timing::live_begin(caller_id);
     let mut defs = HashMap::new();
     for stmt in stmts {
         collect_definitions(stmt, &mut defs);
@@ -111,14 +112,16 @@ pub fn collect_info(caller_id: u32, stmts: &[Statement], ctx: &mut CollectContex
     // answers as it always did, which keeps every resolution that does not depend
     // on position, notably the ones reached through a path the flow prunes.
     let mut visit = |stmt: &Statement, fact: &Defs<Definition>| {
-        let lookup = |name: &str| match fact.0.get(name) {
+        let lookup = |name: &str| match fact.reach(name) {
             Some(Reach::One(def)) => Some(def.clone()),
             Some(Reach::Many) => defs.get(name).cloned(),
             None => defs.get(name).cloned(),
         };
         visitor::run_on(caller_id, stmt, &lookup, &value_defs, ctx);
     };
+    crate::pipeline::timing::live_mark("W8/ calls");
     crate::analysis::dataflow::solve_observed(&analysis, stmts, entry, &mut visit);
+    crate::pipeline::timing::live_mark("W8/ done");
 }
 
 // Names the body defines exactly one way, and that way is a function id. Function
@@ -154,7 +157,7 @@ fn hoisted_function_definitions(stmts: &[Statement]) -> Defs<Definition> {
     let mut out = Defs::new();
     for (key, def) in seen {
         if let Some(Definition::Function(fid)) = def {
-            out.0.insert(key, Reach::One(Definition::Function(fid)));
+            out.insert(key, Reach::One(Definition::Function(fid)));
         }
     }
     out
@@ -195,9 +198,9 @@ fn add_definitions_the_tree_walk_cannot_reach(
     let analysis = ReachingDefinitions::new(&extract);
     let reached = crate::analysis::dataflow::solve(&analysis, stmts, Defs::new());
 
-    for (key, def) in reached.0 {
+    for (key, def) in reached.iter() {
         if let Reach::One(def) = def {
-            defs.entry(key).or_insert(def);
+            defs.entry(key.clone()).or_insert_with(|| def.clone());
         }
     }
 }
