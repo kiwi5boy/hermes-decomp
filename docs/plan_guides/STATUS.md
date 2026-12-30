@@ -18,8 +18,9 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
-   `finally` left by `break` or `continue`).
+1. Object literals left open when another literal sits between their lines.
+2. Babel classes with an async method.
+3. Parameter defaults still in the body: first count how many are real defaults.
 
 ## Gate state
 
@@ -56,10 +57,8 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
-| A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
-| v96: a `finally` in a generator that leaves by `break` or `continue`: `.return()` there ends with its value, where it should jump | fixture `gen_finally_jumps`, on the `KNOWN` list | open | 0 in the seven apps |
 | Parameter defaults still in the body: one with branches of its own, one that is no literal below other code, and tests inside nested blocks | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open | tests of a parameter against `undefined` at the top of a body, the app's own among them: Equinox 260, CoachRX 233 57, BlueWallet 151, Rocket.Chat 179, Expensify 438, Discord 48; `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
-| `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
+| `decompile --show-offsets` prints wrong code: it puts a comment before every instruction, and the passes match neighbouring statements | GENERATOR_LIFT_PLAN.md | open: needs the offsets kept outside the statements, or the flag kept to `--assembly` and `disasm` | only with that flag: about 210 of 667 samples run wrong, on v96, v98 and v99; the v96 generator part is fixed |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
@@ -167,6 +166,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **The three small known faults** (`wip/small-faults`). A v96 generator's `finally` left by `break` or `continue` prints as one
+  (`gen_finally_jumps`, off the `KNOWN` list; `gen_catch_jumps`). `--show-offsets` finds a v96 generator's yields; the flag turned
+  out to break far more than that (Open items). `return __d(fn, id)` was already found, since `ff73b86`.
 - **Each nested function prints once, after those it makes** (`wip/print-once`, `rendering/in_order.rs`), those built from
   bytecode included; before, all printed with holes and then again until nothing changed. Same output in all six apps.
 - **Methods are put together from a printed function's parts, not its text** (`wip/methods-as-data`, `codegen/function_text.rs`):

@@ -12,9 +12,9 @@ No machine is left raw by the ratchet's count on any of the five apps.
 
 ## Wrong output
 
-- **`--show-offsets` on a v96 generator** prints reads of undeclared temporaries. The generator pass
-  (`generator_cfg.rs`) wants the yield marker last in its block, and the offset comment comes after it.
-  Only with that flag.
+- **`--show-offsets`** puts a comment before every instruction, and passes that match neighbouring statements miss
+  what they look for: about 210 of the 667 samples run wrong with it, on every version (2026-12-30). The v96
+  yields are found (`drop_offsets_in_machinery`). Only with that flag.
 
 ### Found by the syntax sweep (2026-12-27, `4e1e76a`)
 
@@ -22,8 +22,8 @@ No machine is left raw by the ratchet's count on any of the five apps.
 reading `genGeneratorFunction` (v96), `genResumeGenerator` (v96) and the head of
 `LowerGeneratorFunction.cpp` (v99). What is not listed here ran right.
 
-One is left. On v96 a `finally` that leaves by `break` or `continue` ends a `.return()` with its value, where
-it should jump (`env/gen_finally_jumps`, on the `KNOWN` list).
+None is left. The last was a v96 `finally` that leaves by `break` or `continue`, where a `.return()` ended with its
+value (`env/gen_finally_jumps`, `env/gen_catch_jumps`; `mark_jumping_finallys`, `fold_jumping`).
 
 The bad-variable lists and the raw count (0) bound the visible ones. No app has one of the `finally`
 ones: no generator's `catch` rethrows after a copy of the code behind its `try`, but for four async
