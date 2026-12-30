@@ -18,13 +18,12 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Function bodies as data until the module prints: steps 5 and 6 (see Structure below).
-2. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
+1. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
 
 ## Gate state
 
-- **Last full gate:** `wip/methods-as-data` (`6610a61`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/print-once` (`4772c4c`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -108,7 +107,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words. Steps 1 (parameter defaults), 2 (getters, `export *`, private names), 3 (methods, `FunctionText`) and 4 (loop and `catch` variables) are done. Left: import renames, still on text, since the nested functions are text by then (needs 5 and 6); 5, each function printed once; 6, the cache stores the bodies | `rendering.rs` (`prepared`, `inline_bodies`), `codegen/` (`rename_everywhere`) | open | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. Cache, Discord: 561 MB, bodies 242 MB where the text is 121. The import rename touched 2 places in the six apps, both right |
+| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words. Steps 1 (parameter defaults), 2 (getters, `export *`, private names), 3 (methods, `FunctionText`), 4 (loop and `catch` variables) and 5 (printed once, `rendering/in_order.rs`) are done. Left until something needs it: 6, the cache stores the bodies, and with it import renames on variables, still on text since the nested functions are text by then | `rendering.rs` (`prepared`, `inline_bodies`), `codegen/` (`rename_everywhere`) | parked | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. Cache, Discord: 561 MB, bodies 242 MB where the text is 121. The import rename touched 2 places in the six apps, both right |
 
 ### Speed
 
@@ -168,6 +167,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Each nested function prints once, after those it makes** (`wip/print-once`, `rendering/in_order.rs`), those built from
+  bytecode included; before, all printed with holes and then again until nothing changed. Same output in all six apps.
 - **Methods are put together from a printed function's parts, not its text** (`wip/methods-as-data`, `codegen/function_text.rs`):
   90 more async and generator functions print as methods, and a default that is a function loses its parentheses. Loop and
   `catch` variables are renamed in the statements.
