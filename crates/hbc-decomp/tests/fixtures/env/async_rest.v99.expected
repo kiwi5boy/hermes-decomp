@@ -1,0 +1,2 @@
+made; start 2; [{"value":[1,2],"done":false},{"value":1,"done":false},{"value":2,"done":false},{"done":true}]; open aro; open brw; wait; arrow; pull; after
+["aro|1|2","3|4","x2",[1,2],9,[1,2],[1,7],[2],[1,2,3],[1,4]]

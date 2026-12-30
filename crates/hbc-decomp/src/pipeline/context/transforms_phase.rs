@@ -478,7 +478,7 @@ impl PipelineContext {
         let from_caller = |e: &Expression| match e {
             Expression::Value(Value::Parameter(_) | Value::This | Value::Arguments) => true,
             Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => v == "arguments",
-            _ => false,
+            e => super::generator_wrapper::is_rest_parameter(e),
         };
         body.iter()
             .filter(|stmt| {
