@@ -15,6 +15,7 @@ use crate::ir::Statement;
 use crate::opcode::BytecodeFormat;
 use crate::pipeline::get_function_params;
 use crate::pipeline::{generate_ir, DecompileOptionsV2};
+use crate::transforms::FunctionText;
 
 use super::PipelineContext;
 
@@ -23,7 +24,7 @@ const MAX_FILLED_FUNCTIONS: usize = 4_096;
 
 pub(super) fn ids_referenced_but_missing(
     prepared: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-    have: &BTreeMap<u32, String>,
+    have: &BTreeMap<u32, FunctionText>,
     factories: &BTreeMap<u32, u32>,
 ) -> Vec<u32> {
     let mut ids = Vec::new();
@@ -59,9 +60,9 @@ impl PipelineContext {
         file: &BytecodeFile,
         missing: &[u32],
         prepared: &BTreeMap<u32, (Vec<String>, Vec<crate::ir::Statement>)>,
-        have: &mut BTreeMap<u32, String>,
+        have: &mut BTreeMap<u32, FunctionText>,
         imports: &Arc<BTreeMap<u32, String>>,
-    ) -> BTreeMap<u32, (String, Body)> {
+    ) -> BTreeMap<u32, (FunctionText, Body)> {
         let Ok(format) = BytecodeFormat::for_version(file.header.version) else {
             return BTreeMap::new();
         };
@@ -76,7 +77,7 @@ impl PipelineContext {
         // once, and the results keep its order.
         for _ in 0..4 {
             let map = Arc::new(std::mem::take(have));
-            let gained: Vec<(u32, (String, Body))> = missing
+            let gained: Vec<(u32, (FunctionText, Body))> = missing
                 .par_iter()
                 .filter_map(|&id| {
                     // Factories are referenced too. A real module body is far past
@@ -100,15 +101,13 @@ impl PipelineContext {
                         &map,
                         Some(imports),
                     );
-                    if rendered.len() > MAX_FILLED_BODY_CHARS || hole_only(&rendered) {
+                    if rendered.as_str().len() > MAX_FILLED_BODY_CHARS
+                        || hole_only(rendered.as_str())
+                    {
                         return None;
                     }
-                    let prev = map
-                        .get(&id)
-                        .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
-                        .unwrap_or(usize::MAX);
-                    (rendered.matches(crate::transforms::BODY_HOLE).count() < prev)
-                        .then_some((id, (rendered, (params, stmts))))
+                    let prev = map.get(&id).map(|s| s.holes()).unwrap_or(usize::MAX);
+                    (rendered.holes() < prev).then_some((id, (rendered, (params, stmts))))
                 })
                 .collect();
             *have = Arc::try_unwrap(map).unwrap_or_else(|a| (*a).clone());

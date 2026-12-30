@@ -738,7 +738,10 @@ fn reexport_module(callback: &str, rest: Vec<Statement>) -> String {
     let mut codegen = Codegen::new(CodegenOptions::new())
         .with_imports(BTreeMap::from([(0u32, "scale".to_string())]))
         .with_esm_mode(BTreeMap::new());
-    codegen.inline_bodies = std::sync::Arc::new(BTreeMap::from([(7u32, callback.to_string())]));
+    codegen.inline_bodies = std::sync::Arc::new(BTreeMap::from([(
+        7u32,
+        FunctionText::foreign(callback.to_string()),
+    )]));
     // The callback's body: the key it leaves out, if any.
     let left_out = callback.contains("default").then(|| {
         let key = Expression::constant(Constant::String("default".to_string()));
@@ -980,4 +983,71 @@ fn an_export_left_undefined_is_printed() {
         1,
         "{output}"
     );
+}
+
+// A register the naming left prints by the head's name, wherever the body has it, and a
+// string or a property of that spelling stays.
+#[test]
+fn a_register_in_a_loop_or_catch_head_is_named_in_its_body() {
+    let r = || Expression::Value(Value::Binding(Binding::Register(5)));
+    let body = vec![
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(5)),
+            value: Expression::member(var("r5"), "r5"),
+        },
+        Statement::Expr(Expression::call(
+            var("use"),
+            vec![r(), Expression::constant(Constant::String("r5".into()))],
+        )),
+    ];
+    let print = |s: Statement| Codegen::new(CodegenOptions::new()).generate_statements(&[s]);
+    let text = print(Statement::ForOf {
+        variable: "r5".into(),
+        iterable: var("list"),
+        body: body.clone(),
+    });
+    let named = |n: &str| format!("  {n} = {n}.r5;\n  use({n}, \"r5\");\n}}\n");
+    assert_eq!(
+        text,
+        format!("for (let item of list) {{\n{}", named("item"))
+    );
+    let text = print(Statement::TryCatch {
+        try_body: vec![],
+        catch_param: Some("r5".into()),
+        catch_body: body,
+        finally_body: vec![],
+    });
+    assert!(
+        text.ends_with(&format!("catch (err) {{\n{}", named("err"))),
+        "{text}"
+    );
+}
+
+// What a function is, its printed form says: the statement that makes it may not know.
+#[test]
+fn a_literals_async_function_of_its_keys_name_is_a_method() {
+    let function = |id: u32| Expression::Function {
+        id: crate::ir::FunctionId(id),
+        name: Some("push".into()),
+        is_arrow: false,
+        is_async: false,
+        is_generator: false,
+        env: None,
+    };
+    let property = |id: u32| crate::ir::ObjectProperty {
+        key: crate::ir::PropertyKey::Ident("push".into()),
+        value: function(id),
+    };
+    let bodies = BTreeMap::from([
+        (
+            1,
+            FunctionText::function((true, false), Some("push"), "a", "{\n}"),
+        ),
+        (2, FunctionText::function((false, false), None, "a", "{\n}")),
+    ]);
+    let codegen = Codegen::new(CodegenOptions::new()).with_inline_bodies(bodies.into());
+    let text = codegen.format_property(&property(1));
+    assert_eq!(text, "async push(a) {\n}");
+    let text = codegen.format_property(&property(2));
+    assert_eq!(text, "push: function(a) {\n}");
 }

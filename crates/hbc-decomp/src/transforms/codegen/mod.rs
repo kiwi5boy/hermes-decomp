@@ -12,6 +12,7 @@ mod esm_patterns;
 mod esm_scan;
 mod expr_gen;
 mod format;
+mod function_text;
 mod method_homes;
 mod nested_facts;
 mod pattern_decls;
@@ -23,6 +24,7 @@ pub(crate) mod text_edits;
 #[cfg(test)]
 mod tests;
 
+pub use function_text::FunctionText;
 pub use method_homes::{drop_parent_reads, method_homes, reads_super, MethodHomes};
 pub use nested_facts::NestedFacts;
 
@@ -147,13 +149,49 @@ pub(super) fn sanitize_import_name(mod_name: &str) -> String {
     result
 }
 
-// Sanitize a loop variable name: if it's an r10xxx SSA register, use the fallback name.
-pub(super) fn sanitize_loop_var(var: &str, fallback: &str) -> String {
-    if var.starts_with('r') && var[1..].chars().all(|c| c.is_ascii_digit()) {
-        fallback.to_string()
-    } else {
-        var.to_string()
+// A loop or `catch` variable that is still a register prints as `fallback`, and the body
+// reads it so. No function in the body can read a register of this one.
+pub(super) fn named_head<'b>(
+    variable: &str,
+    fallback: &str,
+    body: &'b [Statement],
+) -> (String, std::borrow::Cow<'b, [Statement]>) {
+    use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value};
+    let digits = variable.strip_prefix('r');
+    if !digits.is_some_and(|d| d.bytes().all(|c| c.is_ascii_digit())) {
+        return (variable.to_string(), body.into());
     }
+    struct Rename<'n>(&'n str, &'n str);
+    impl Rename<'_> {
+        fn binding(&self, b: &mut Binding) {
+            if b.to_string() == self.0 {
+                *b = Binding::Variable(self.1.into());
+            }
+        }
+    }
+    impl MutVisitor for Rename<'_> {
+        fn visit_binding_def(&mut self, name: &mut String) {
+            if name == self.0 {
+                *name = self.1.to_string();
+            }
+        }
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                self.binding(b);
+            }
+            self.walk_expression(e);
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(b) = t {
+                self.binding(b);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut body = body.to_vec();
+    let mut rename = Rename(variable, fallback);
+    body.iter_mut().for_each(|s| rename.visit_statement(s));
+    (fallback.to_string(), body.into())
 }
 
 // Replace all whole-word occurrences of `old` with `new_val` in `text`.
@@ -287,7 +325,7 @@ pub struct Codegen {
     // (`MetroRegistry::wide_ids`): what is printed.
     pub(super) wide_ids: Arc<BTreeMap<u32, i64>>,
     // Pre-rendered inline function bodies (function_id -> complete function expression string).
-    pub(super) inline_bodies: Arc<BTreeMap<u32, String>>,
+    pub(super) inline_bodies: Arc<BTreeMap<u32, FunctionText>>,
     // Functions whose own name, on an expression, would hide a variable they
     // use. A method or a declaration binds no name inside, and keeps it.
     pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
@@ -377,7 +415,7 @@ impl Codegen {
         self.wide_ids.get(&id).copied().unwrap_or(i64::from(id))
     }
 
-    pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, String>>) -> Self {
+    pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, FunctionText>>) -> Self {
         self.inline_bodies = bodies;
         self
     }

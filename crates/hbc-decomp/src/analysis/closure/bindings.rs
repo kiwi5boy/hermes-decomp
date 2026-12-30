@@ -57,7 +57,7 @@ pub struct Program<'a> {
     // body's copy under its own id.
     pub bodies: &'a Bodies,
     // The text each printed as.
-    pub texts: &'a BTreeMap<u32, String>,
+    pub texts: &'a BTreeMap<u32, crate::transforms::FunctionText>,
     // Function expressions printed without the name their text carries
     // (rendering/self_names.rs).
     pub unnamed: &'a BTreeSet<u32>,
@@ -1057,7 +1057,7 @@ impl<'a, 'p> Walk<'a, 'p> {
             self.out.coverage.unread += 1;
             return;
         };
-        if text.starts_with("/* worklet") {
+        if text.is_foreign() {
             self.out.coverage.unread += 1;
             return;
         }
@@ -1082,7 +1082,7 @@ impl<'a, 'p> Walk<'a, 'p> {
             }
         };
         let name = (!bare && !self.p.unnamed.contains(&id))
-            .then(|| function_name_in(text))
+            .then(|| text.name())
             .flatten();
         if let Some(name) = name {
             let in_factory = std::mem::replace(&mut self.in_factory, false);
@@ -1334,7 +1334,7 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                             .p
                             .texts
                             .get(&id.0)
-                            .and_then(|t| function_name_in(t))
+                            .and_then(|t| t.name())
                             .is_some_and(|t| t == crate::util::sanitize_identifier(name));
                     self.function(id.0, declares);
                 } else {
@@ -1493,11 +1493,7 @@ impl<'a> Visitor<'a> for Walk<'a, '_> {
                     // else the copy the class took.
                     let whole = match self.p.rendered {
                         false => self.p.bodies.contains_key(&id.0),
-                        true => self
-                            .p
-                            .texts
-                            .get(&id.0)
-                            .is_some_and(|t| !t.contains(crate::transforms::BODY_HOLE)),
+                        true => self.p.texts.get(&id.0).is_some_and(|t| t.holes() == 0),
                     };
                     match &m.body {
                         Some(body) if !whole => {
