@@ -664,7 +664,6 @@ impl HermesService {
             let options = IRBuilderOptions {
                 resolve_strings: true,
                 include_offsets: false,
-                ..Default::default()
             };
             let mut builder = IRBuilder::new(&loaded.file, &loaded.format, options);
             let cfg = builder

@@ -78,7 +78,6 @@ pub fn print_closure_info(
     let options = IRBuilderOptions {
         resolve_strings: true,
         include_offsets: false,
-        ..Default::default()
     };
     let mut builder = IRBuilder::new(file, format, options);
     let cfg = builder.build_function(function_id)?;

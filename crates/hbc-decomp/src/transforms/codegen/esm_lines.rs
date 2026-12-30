@@ -2,6 +2,7 @@
 // moved, merged and renamed while the module is put together, and printed once at the end.
 // Only code that has rendered already (a statement, a value) is text here.
 
+use super::offsets::Offset;
 use super::replace_whole_word;
 use crate::constants::is_reserved_word;
 use crate::util::{escape_js_string, escape_js_string_bare, is_valid_identifier};
@@ -304,7 +305,7 @@ impl fmt::Display for Export {
 pub(super) enum Line {
     // A statement as it rendered, which can be many lines of text, and the offset it comes
     // from (`offsets.rs`): the steps below read and rewrite the text, so it stays out of it.
-    Code(String, Option<u32>),
+    Code(String, Option<Offset>),
     // `let name = import;`: the module writes `name` again, which it cannot do to an
     // import. Without `declares`, `name = import;`.
     Alias {
@@ -332,7 +333,7 @@ impl Line {
         }
     }
 
-    pub(super) fn offset(&self) -> Option<u32> {
+    pub(super) fn offset(&self) -> Option<Offset> {
         match self {
             Line::Code(_, at) => *at,
             _ => None,

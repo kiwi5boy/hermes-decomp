@@ -13,7 +13,6 @@ pub fn run_graphviz(
     let builder_options = hbc_decomp::IRBuilderOptions {
         resolve_strings: true,
         include_offsets: true,
-        absolute_offsets: false,
     };
     let mut builder = hbc_decomp::IRBuilder::new(file, format, builder_options);
     let mut cfg = builder.build_function(function)?;

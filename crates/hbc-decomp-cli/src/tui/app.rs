@@ -1075,7 +1075,6 @@ fn render_cfg_text(
         IRBuilderOptions {
             resolve_strings: true,
             include_offsets: false,
-            absolute_offsets: false,
         },
     );
     let cfg = match builder.build_function(function_id) {

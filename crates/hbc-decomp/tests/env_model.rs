@@ -223,6 +223,10 @@ fn offsets_leave_the_code_alone() {
         include_offsets: true,
         ..options()
     };
+    let assembly = DecompileOptionsV2 {
+        assembly_mode: true,
+        ..with_offsets.clone()
+    };
     let is_offset = |l: &&str| {
         (l.trim().strip_prefix("// @"))
             .is_some_and(|at| at.len() >= 4 && at.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -239,8 +243,11 @@ fn offsets_leave_the_code_alone() {
         .map(|path| {
             let plain = decompile(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
             let placed = decompile_with(path, &with_offsets).expect("the same file");
-            let code: Vec<&str> = placed.lines().filter(|l| !is_offset(l)).collect();
-            assert_eq!(code, plain.lines().collect::<Vec<_>>(), "{path:?}");
+            let in_file = decompile_with(path, &assembly).expect("the same file");
+            for text in [&placed, &in_file] {
+                let code: Vec<&str> = text.lines().filter(|l| !is_offset(l)).collect();
+                assert_eq!(code, plain.lines().collect::<Vec<_>>(), "{path:?}");
+            }
             placed.lines().filter(is_offset).count()
         })
         .sum();
@@ -252,6 +259,15 @@ fn offsets_leave_the_code_alone() {
     let line = js.lines().position(|l| l.contains("iter.next(\"x\")"));
     let above = js.lines().nth(line.expect("the call") - 1);
     assert_eq!(above.map(str::trim), Some("// @00ac"));
+    // The same instruction, counted from the start of the file.
+    let bytes = std::fs::read(&hbc).expect("a sample");
+    let file = BytecodeFile::parse_auto(&bytes).expect("a sample");
+    let start = file.function_headers[0].offset();
+    let js = decompile_with(&hbc, &assembly).expect("a sample");
+    let line = js.lines().position(|l| l.contains("iter.next(\"x\")"));
+    let above = js.lines().nth(line.expect("the call") - 1);
+    let expected = format!("// @{:08x}", start + 0xac);
+    assert_eq!(above.map(str::trim), Some(expected.as_str()));
 }
 
 #[test]

@@ -11,8 +11,9 @@ use super::opcodes_flow::FlowResult;
 #[derive(Debug, Clone, Default)]
 pub struct IRBuilderOptions {
     pub resolve_strings: bool,
+    // A comment with its offset before every instruction, for a graph of the blocks. Passes
+    // match neighbouring statements, so nothing that goes on to them asks for it.
     pub include_offsets: bool,
-    pub absolute_offsets: bool,
 }
 
 pub struct IRBuilder<'a> {
@@ -256,16 +257,7 @@ impl<'a> IRBuilder<'a> {
             }
 
             if self.options.include_offsets {
-                if self.options.absolute_offsets {
-                    let abs_offset = self
-                        .file
-                        .instruction_offset
-                        .wrapping_add(func_bytecode_offset)
-                        .wrapping_add(inst.offset);
-                    current_stmts.push(Statement::Comment(format!("@{abs_offset:08x}")));
-                } else {
-                    current_stmts.push(Statement::Comment(format!("@{:04x}", inst.offset)));
-                }
+                current_stmts.push(Statement::Comment(format!("@{:04x}", inst.offset)));
             }
 
             env_map.at = inst.offset;
