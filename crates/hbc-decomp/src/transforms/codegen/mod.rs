@@ -1,12 +1,15 @@
 mod class_statics;
 mod control_flow;
 mod esm_boilerplate;
+mod esm_clashes;
 mod esm_classify;
 mod esm_descriptors;
 mod esm_gen;
 mod esm_imports;
+mod esm_lines;
 mod esm_order;
 mod esm_patterns;
+mod esm_scan;
 mod expr_gen;
 mod format;
 mod method_homes;
@@ -22,6 +25,7 @@ mod tests;
 pub use method_homes::{drop_parent_reads, method_homes, reads_super, MethodHomes};
 
 use crate::ir::Statement;
+use esm_lines::{Export, Import};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -156,34 +160,19 @@ pub(super) fn replace_whole_word(text: &str, old: &str, new_val: &str) -> String
     if old.is_empty() {
         return text.to_string();
     }
+    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'$';
+    let bytes = text.as_bytes();
     let mut result = String::with_capacity(text.len());
-    let mut remaining = text;
-    while let Some(pos) = remaining.find(old) {
-        // Check left boundary
-        let left_ok = if pos == 0 {
-            true
-        } else {
-            let prev = remaining.as_bytes()[pos - 1];
-            !prev.is_ascii_alphanumeric() && prev != b'_' && prev != b'$'
-        };
-        // Check right boundary
-        let after = pos + old.len();
-        let right_ok = if after >= remaining.len() {
-            true
-        } else {
-            let next = remaining.as_bytes()[after];
-            !next.is_ascii_alphanumeric() && next != b'_' && next != b'$'
-        };
-        if left_ok && right_ok {
-            result.push_str(&remaining[..pos]);
+    let mut done = 0;
+    for (at, _) in text.match_indices(old) {
+        let end = at + old.len();
+        if (at == 0 || !is_word(bytes[at - 1])) && bytes.get(end).is_none_or(|b| !is_word(*b)) {
+            result.push_str(&text[done..at]);
             result.push_str(new_val);
-            remaining = &remaining[after..];
-        } else {
-            result.push_str(&remaining[..pos + old.len()]);
-            remaining = &remaining[after..];
+            done = end;
         }
     }
-    result.push_str(remaining);
+    result.push_str(&text[done..]);
     result
 }
 
@@ -256,18 +245,18 @@ pub(super) struct DescriptorInfo {
 }
 
 // Classification of an IR statement for ESM output generation.
-pub(super) enum EsmClassification {
+enum EsmClassification {
     // Statement resolves to an ESM import (e.g. `import x from "mod"`)
-    Import(String),
+    Import(Import),
     // Statement resolves to an ESM export (e.g. `export const x = ...`)
-    Export(String),
+    Export(Export),
     // Statement generates both an import and an export (e.g. `export default require(dep)(args)`)
-    ImportAndExport(String, String),
-    // Statement generates an import plus a body line binding it to a local name.
+    ImportAndExport(Import, Export),
+    // Statement generates an import, and a local variable that starts as it.
     // Used when the module writes to the name again later: an import binding is
     // immutable, so `invariant = require(31)` followed by `invariant = interop`
     // has to become `import invariant_mod ...` plus `let invariant = invariant_mod`.
-    ImportAndBody(String, String),
+    ImportAndLocal(Import, String),
     // Boilerplate that should be removed from output
     Skip,
     // Regular code to keep in the module body

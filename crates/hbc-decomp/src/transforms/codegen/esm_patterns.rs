@@ -1,9 +1,9 @@
+use super::esm_lines::{Export, Import};
 use super::{is_exports_like, Codegen, DescriptorInfo};
-use crate::util::{escape_js_string_bare, is_valid_identifier, sanitize_identifier};
+use crate::util::sanitize_identifier;
 
 impl Codegen {
     // Try to extract an import statement from a value expression.
-    // Returns `Some("import x from \"ModName\"")` if the pattern matches.
     //
     // Local bindings are always sanitized to valid JS identifiers (e.g.
     // Metro names like `get ActivityIndicator` → `get_ActivityIndicator`) so
@@ -12,7 +12,7 @@ impl Codegen {
         &self,
         var_name: &str,
         value: &crate::ir::Expression,
-    ) -> Option<String> {
+    ) -> Option<Import> {
         use crate::ir::Expression;
 
         let local = sanitize_identifier(var_name);
@@ -22,10 +22,7 @@ impl Codegen {
 
         // Pattern 1: require(N) or arg1(dependencyMap[N]) -> import var from "ModName"
         if let Some((mod_name, id)) = self.resolve_require_module_id(value) {
-            return Some(format!(
-                "import {local} from \"{mod_name}\"{};",
-                id_comment(id)
-            ));
+            return Some(Import::whole(&local, &mod_name, Some(id)));
         }
 
         // Pattern 2: require(N).prop or arg1(dependencyMap[N]).prop -> import { prop as var } from "ModName"
@@ -35,7 +32,7 @@ impl Codegen {
         {
             if let Some((mod_name, id)) = self.resolve_require_module_id(object) {
                 let prop = crate::ir::expr::display::format_key(property);
-                return Some(format_named_import(&prop, &local, &mod_name, Some(id)));
+                return Some(Import::named(&prop, &local, &mod_name, Some(id)));
             }
         }
 
@@ -44,10 +41,7 @@ impl Codegen {
         if let Expression::Call { arguments, .. } = value {
             for arg in Self::effective_args(arguments) {
                 if let Some((mod_name, id)) = self.resolve_require_module_id(arg) {
-                    return Some(format!(
-                        "import {local} from \"{mod_name}\"{};",
-                        id_comment(id)
-                    ));
+                    return Some(Import::whole(&local, &mod_name, Some(id)));
                 }
             }
         }
@@ -61,7 +55,7 @@ impl Codegen {
                 for arg in Self::effective_args(arguments) {
                     if let Some((mod_name, id)) = self.resolve_require_module_id(arg) {
                         let prop = crate::ir::expr::display::format_key(property);
-                        return Some(format_named_import(&prop, &local, &mod_name, Some(id)));
+                        return Some(Import::named(&prop, &local, &mod_name, Some(id)));
                     }
                 }
             }
@@ -72,22 +66,21 @@ impl Codegen {
 
     // Try to detect a side-effect import from a bare expression statement.
     // e.g. `require(N)` or `arg1(dependencyMap[N])` as a standalone statement.
-    pub(super) fn try_side_effect_import(&self, expr: &crate::ir::Expression) -> Option<String> {
+    pub(super) fn try_side_effect_import(&self, expr: &crate::ir::Expression) -> Option<Import> {
         if let Some(mod_name) = self.resolve_require_module(expr) {
-            return Some(format!("import \"{mod_name}\";"));
+            return Some(Import::bare(&mod_name));
         }
         None
     }
 
     // Try to detect Object.defineProperty(exports, "name", { get: ... }) export patterns.
-    // Returns `Some("export const name = ...;")` if the pattern matches.
     // Try to convert defineProperty(exports, "name", descriptor) to ESM export.
     // Uses descriptor_vars map to resolve variable-held descriptors.
     pub(super) fn try_define_property_export_with_descriptors(
         &self,
         expr: &crate::ir::Expression,
         descriptor_vars: &std::collections::HashMap<String, DescriptorInfo>,
-    ) -> Option<String> {
+    ) -> Option<Export> {
         use crate::ir::{Constant, Expression, Value};
 
         let (callee, arguments) = match expr {
@@ -148,87 +141,23 @@ impl Codegen {
 
         // Try to extract the exported value from the descriptor
         let descriptor = &args[desc_idx];
-        let exported_value = self.resolve_descriptor_value(descriptor, descriptor_vars);
+        let value = self
+            .resolve_descriptor_value(descriptor, descriptor_vars)
+            .unwrap_or_else(|| "undefined".to_string());
 
-        if prop_name == "default" {
-            if let Some(val) = exported_value {
-                Some(format!("export default {val};"))
-            } else {
-                Some("export default undefined;".to_string())
-            }
-        } else if let Some(val) = exported_value {
+        Some(if prop_name == "default" {
+            Export::Default(value)
+        } else if value == prop_name {
             // Avoid `export const X = X;` -- use `export { X }` instead
-            if val == prop_name {
-                Some(format!("export {{ {prop_name} }};"))
-            } else {
-                Some(format!("export const {prop_name} = {val};"))
+            Export::Local {
+                local: value,
+                name: prop_name,
             }
         } else {
-            Some(format!("export const {prop_name} = undefined;"))
-        }
-    }
-}
-
-// Format the stable module-id annotation appended to an import, e.g. ` /* 530 */`.
-// The user re-maps modules to real file paths by this id (Metro strips paths), so
-// it is the reliable key kept alongside the readable inferred name.
-pub(super) fn id_comment(id: i64) -> String {
-    format!(" /* {id} */")
-}
-
-// Emit a named import, keeping the module specifier as-is (quoted) while
-// ensuring the local binding is a valid identifier. Invalid export names
-// (spaces, etc.) use a string-named import when possible. An optional module id
-// is appended as a `/* id */` comment for path re-mapping.
-pub(super) fn format_named_import(
-    prop: &str,
-    local: &str,
-    mod_name: &str,
-    id: Option<i64>,
-) -> String {
-    let comment = id.map(id_comment).unwrap_or_default();
-    if is_valid_identifier(prop) {
-        if prop == local {
-            format!("import {{ {prop} }} from \"{mod_name}\"{comment};")
-        } else {
-            format!("import {{ {prop} as {local} }} from \"{mod_name}\"{comment};")
-        }
-    } else {
-        // ES2022 string export names: import { "get Foo" as get_Foo } from "…"
-        let escaped = escape_js_string_bare(prop);
-        format!("import {{ \"{escaped}\" as {local} }} from \"{mod_name}\"{comment};")
-    }
-}
-
-#[cfg(test)]
-mod import_sanitize_tests {
-    use super::format_named_import;
-    use crate::util::sanitize_identifier;
-
-    #[test]
-    fn spaced_default_binding_sanitizes() {
-        let local = sanitize_identifier("get ActivityIndicator");
-        assert_eq!(local, "get_ActivityIndicator");
-        let s = format!("import {local} from \"get ActivityIndicator\";");
-        assert!(s.contains("import get_ActivityIndicator from"));
-        assert!(!s.contains("import get ActivityIndicator from"));
-    }
-
-    #[test]
-    fn spaced_named_export_uses_string_name() {
-        let s = format_named_import("get Foo", "get_Foo", "mod", None);
-        assert_eq!(s, "import { \"get Foo\" as get_Foo } from \"mod\";");
-    }
-
-    #[test]
-    fn valid_named_shorthand() {
-        let s = format_named_import("AppRegistry", "AppRegistry", "react-native", None);
-        assert_eq!(s, "import { AppRegistry } from \"react-native\";");
-    }
-
-    #[test]
-    fn named_import_carries_id_comment() {
-        let s = format_named_import("sendRequest", "sendRequest", "HTTPUtils", Some(530));
-        assert_eq!(s, "import { sendRequest } from \"HTTPUtils\" /* 530 */;");
+            Export::Const {
+                name: prop_name,
+                value,
+            }
+        })
     }
 }

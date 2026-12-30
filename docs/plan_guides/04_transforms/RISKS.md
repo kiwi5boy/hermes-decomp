@@ -69,20 +69,14 @@ wrong" checklist:
   Removal passes take `names_used_by_descendants` / `captured_by_descendants` as a keep-set
   (`*_keeping` variants); a new one that skips it drops stores nested functions read.
 
-## Watch item — ESM repair works on rendered text
+## Watch item — function bodies are text when a module is put together
 
-Not a known defect; registered because it is the stage's least-structured surface.
-`codegen/esm_gen.rs` and `esm_imports.rs` grew (net ~+1.4K lines since 2026-08-28) a suite of
-passes that keep a module parseable — import consolidation/dedupe, export/import/declaration
-collision resolution, alias and `let X;` hoist de-duplication, `undeclared_assignments` — and
-they operate on **rendered lines** (`Vec<String>`), recognising `import`/`export`/`let`/
-`function` heads and identifiers by string matching (`parse_import_line`, `declared_name`,
-`replace_word`), not on IR. Inlined descendant bodies arrive only as strings too, which is why
-`with_nested_writes` exists. The failure mode is the usual one for this stage —
-plausible-but-wrong JS, or a rename applied inside a string literal or a nested scope — and it
-is guarded only by unit tests on hand-written lines (`esm_gen.rs` tests, `codegen/tests.rs`).
-If it bites, the structural fix is to make the collision/dedupe decisions on IR before
-`generate_esm_module` renders, leaving text passes for formatting only.
+Not a known defect. Imports and exports have been data until the module prints since 2026-12-30
+(`codegen/esm_lines.rs`, `esm_clashes.rs`), so merging and clash rules no longer parse them back
+from lines. Bodies still arrive as strings: `esm_scan.rs` finds names in them by scanning, a rename
+in them goes through `replace_whole_word`, and `with_nested_writes` exists for the same reason. The
+failure mode is a rename applied inside a string literal or a nested scope. The structural fix is to
+carry the bodies as IR to the same point.
 
 ## Related open work elsewhere
 

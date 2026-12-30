@@ -73,12 +73,11 @@ pub(super) fn nothing_printed() {
 
 // The names a module's printed text binds at its top level.
 pub(crate) fn top_level_names(text: &str) -> HashSet<String> {
-    let lines: Vec<String> = text
+    let lines: Vec<&str> = text
         .lines()
         .filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()))
-        .map(str::to_string)
         .collect();
-    super::esm_gen::top_level_bound_names(&[], &lines, &[])
+    super::esm_scan::top_level_bound_names(&lines)
         .into_iter()
         .map(str::to_string)
         .collect()

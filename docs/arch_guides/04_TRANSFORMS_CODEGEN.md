@@ -140,20 +140,20 @@ Injected context uses a **`with_*` builder pattern** on `Codegen`:
   bodies (which exist here only as strings), so a write buried in one still invalidates an
   import binding.
 
-ESM output is a large sub-system on its own, entered at `esm_gen.rs::generate_esm_module`:
-`esm_gen`, `esm_imports`, `esm_classify` (`EsmClassification`:
-Import/Export/ImportAndExport/ImportAndBody/Skip/Body — `ImportAndBody` is an import plus a
-`let X = X_mod` body line, for a module that reassigns the name), `esm_patterns`,
-`esm_descriptors` (`Object.defineProperty` getter/value → `export`), `esm_boilerplate`.
-After classification, `esm_gen` and `esm_imports` run a suite of passes over the **rendered
-lines** to keep the module parseable: import consolidation and dedupe
-(`consolidate_imports`, `fold_redundant_imports`, `make_default_imports_distinct`,
-`dedupe_import_bindings`), export/declaration collision resolution
-(`dedupe_function_export_collisions`, `resolve_import_declaration_collisions`, the
-`export const X` private-binding rewrite), alias/hoist de-duplication (`alias_line_once`,
-`demote_alias_lines_shadowed_by_declarations`, `drop_hoists_shadowed_by_declarations`), and
-`undeclared_assignments` (declare names written but never bound). Helpers
-`sanitize_import_name`, `sanitize_loop_var`, `replace_whole_word`, `indent_multiline` handle
+ESM output is a large sub-system on its own, entered at `esm_gen.rs::generate_esm_module`.
+Imports and exports are **data until the module prints** (`esm_lines.rs`: `Import`, `Export`, and
+`Line`, which is code, an alias or a place for an export); only bodies that have rendered already
+are text.
+- `esm_classify`, `esm_patterns`, `esm_descriptors` (`Object.defineProperty` getter/value → `export`)
+  and `esm_boilerplate` turn a statement into an import, an export, both, body code or nothing.
+- `esm_imports` merges imports of one module. The key is the module id, never the name alone:
+  two ids are two modules.
+- `esm_clashes` holds every rule for two bindings of one name (import, export, declaration, alias, hoist).
+- `esm_scan` reads what only the rendered bodies know: names written but never bound, names bound at
+  the top level, calls of `require`.
+- `esm_order` finds the exports that must print in the body, because code that runs while the module
+  loads uses them; the others print below it.
+Helpers `sanitize_import_name`, `sanitize_loop_var`, `replace_whole_word`, `indent_multiline` handle
 identifier hygiene.
 
 ## Interaction with the IR
