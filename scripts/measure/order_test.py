@@ -1,14 +1,17 @@
-"""What recompile_check.py's order check must find, and what it must not take for a finding.
+"""What recompile_check.py's order check and work_check.py must find, and what they must not take for
+a finding.
 
 usage: python -I scripts/measure/order_test.py        (gates.sh runs it with the tests)
 """
 
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recompile_check as rc
+import work_check as wc
 
 
 def function(number, name, *body):
@@ -77,6 +80,23 @@ class Order(unittest.TestCase):
         app = function(1, "f", "Call2 r1, r2, r3, r4", 'PutById r5, r1, 1, "x"', "Ret r1")
         ours = function(1, "f", 'PutById r5, r1, 1, "x"', "Construct r1, r2, 2", "Ret r1")
         self.assertEqual(rows(app, ours), [])
+
+
+class Stores(unittest.TestCase):
+    def listed(self, *rows):
+        full = [(1, 2, name, fact, app, ours) for name, fact, app, ours in rows]
+        with tempfile.TemporaryDirectory() as hold:
+            path = os.path.join(hold, "counts.tsv")
+            wc.write_counts(path, full, {"unpaired": 0})
+            with open(path, encoding="utf-8") as f:
+                return [line.split("\t")[2] for line in f]
+
+    def test_a_store_left_out_is_a_row(self):
+        self.assertEqual(self.listed(("sign", "put []", 4, 3), ("f", "put .refs", 2, 1)), ["put []", "put .refs"])
+
+    def test_a_literal_and_the_exports_are_not(self):
+        rows = [("f", "put []", 1, 0), ("f", "put .x", 1, 2), ("<module>", "put .x", 2, 1), ("f", "call", 4, 3)]
+        self.assertEqual(self.listed(*rows), [])
 
 
 if __name__ == "__main__":

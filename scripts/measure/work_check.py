@@ -14,7 +14,8 @@ usage: python scripts/measure/work_check.py <bundle.hbc> <decompiled.js> [--rows
            [--decomp <exe>] [--hermesc <exe>] [--app-dis <cached disassembly>] [--jobs N]
 
 rows: module, function id in the app, its name, fact, count in the app, count in ours
-counts: the rows of work_counts.sh, without the facts a compiler or a literal moves (SOFT)
+counts: the rows of work_counts.sh, without the facts a compiler or a literal moves (soft), but
+        with a store made fewer times (store_lost)
 """
 
 import argparse
@@ -55,6 +56,13 @@ def soft(fact):
     """Counts that differ for other reasons than our printing: how a literal is filled, how a
     call or an indexed read is compiled, a `throw` hermesc adds for a `const`."""
     return fact in ("call", "read []", "put []", "throw") or fact.startswith("put .")
+
+
+def store_lost(name, fact, app, ours):
+    """A store our function makes fewer times than the app's: `d[31] &= 127; d[31] |= 64` with
+    the first left out. One it never makes is most likely in a literal, and a module's own are
+    its exports."""
+    return fact.startswith("put ") and name != "<module>" and app > ours >= 1
 
 
 def base_op(op):
@@ -264,7 +272,8 @@ def write(path, lines):
 
 def write_counts(path, rows, n):
     """The rows of work_counts.sh, and the line that sums them up."""
-    hard = [(m, i, k, abs(x - y), f"{name} app {x}, ours {y}".strip()) for m, i, name, k, x, y in rows if not soft(k)]
+    hard = [(m, i, k, abs(x - y), f"{name} app {x}, ours {y}".strip()) for m, i, name, k, x, y in rows
+            if not soft(k) or store_lost(name, k, x, y)]
     write(path, hard)
     return (f"counted apart: {len(hard)} in {len({r[1] for r in hard})} functions; "
             f"{n['unpaired']} functions with no counterpart")
