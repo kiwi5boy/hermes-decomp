@@ -1805,7 +1805,7 @@ fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
 }
 
 // Whether a path leads from `from` to `to` without going on through `stops`.
-fn reaches(cfg: &CFG, from: BlockId, to: BlockId, stops: &HashSet<BlockId>) -> bool {
+pub(super) fn reaches(cfg: &CFG, from: BlockId, to: BlockId, stops: &HashSet<BlockId>) -> bool {
     let mut seen = HashSet::new();
     let mut stack = vec![from];
     while let Some(b) = stack.pop() {

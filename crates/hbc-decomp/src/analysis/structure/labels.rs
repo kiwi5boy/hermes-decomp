@@ -14,7 +14,7 @@
 // loop's; codegen prints the block. It takes a place on the loop stack, which gives
 // a `break` or `continue` of a loop around it a label too.
 
-use super::recovery::recover_structure;
+use super::recovery::{reaches, recover_structure};
 use super::{LostWay, RecoveryCtx, Structure};
 use crate::analysis::loops::LoopInfo;
 use crate::ir::{
@@ -343,19 +343,22 @@ pub(super) fn print_the_rest(
 ) -> Option<Reading> {
     let order = Order::new(cfg);
     let mut endings: BTreeSet<BlockId> = BTreeSet::new();
+    // Those lost with a block of their own too: it starts further out.
+    let mut past_loops: BTreeSet<BlockId> = BTreeSet::new();
     let mut best: Option<Reading> = None;
     let mut ways = first.lost.clone();
     let mut copies = first.copies.clone();
     for _ in 0..6 {
-        let known = endings.len();
+        let known = endings.len() + past_loops.len();
+        past_loops.extend(ways.iter().map(|w| w.block).filter(|b| endings.contains(b)));
         endings.extend(ways.iter().map(|w| w.block));
         endings.extend(copies.iter().copied());
-        if endings.len() == known {
+        if endings.len() + past_loops.len() == known {
             break;
         }
         let mut label_at: BTreeMap<BlockId, Vec<BlockId>> = BTreeMap::new();
         for &b in &endings {
-            if let Some(at) = order.place(cfg, loops, b) {
+            if let Some(at) = order.place(cfg, loops, b, past_loops.contains(&b)) {
                 label_at.entry(at).or_default().push(b);
             }
         }
@@ -388,7 +391,7 @@ pub(super) fn print_the_rest(
                 super::traced_function(),
                 w.block,
                 order.idom.get(&w.block),
-                order.place(cfg, loops, w.block),
+                order.place(cfg, loops, w.block, past_loops.contains(&w.block)),
                 loops.iter().any(|l| l.header == w.block),
                 w.why
             );
@@ -529,8 +532,16 @@ impl Order {
     }
 
     // Where the labelled block before `ending` starts: at its immediate dominator,
-    // or at the outermost `try` around that which the ending is not in.
-    fn place(&self, cfg: &CFG, loops: &[LoopInfo], ending: BlockId) -> Option<BlockId> {
+    // or at the outermost `try` around that which the ending is not in, or (`past_loops`) a
+    // loop whose exit runs on to it: a search loop's `break` and its end can meet past the loop
+    // with only a test in the loop above both (React's search for a Suspense boundary).
+    fn place(
+        &self,
+        cfg: &CFG,
+        loops: &[LoopInfo],
+        ending: BlockId,
+        past_loops: bool,
+    ) -> Option<BlockId> {
         // A `catch` is where throws go, not jumps.
         if cfg
             .exception_handlers
@@ -540,7 +551,20 @@ impl Order {
             return None;
         }
         let mut at = *self.idom.get(&ending)?;
-        for _ in 0..=cfg.exception_handlers.len() {
+        for _ in 0..=cfg.exception_handlers.len() + loops.len() {
+            let around = loops.iter().find(|l| {
+                past_loops
+                    && l.header != at
+                    && l.body.contains(&at)
+                    && !l.body.contains(&ending)
+                    && l.exit.is_some_and(|e| {
+                        e != ending && reaches(cfg, e, ending, &HashSet::from([l.header]))
+                    })
+            });
+            if let Some(l) = around {
+                at = l.header;
+                continue;
+            }
             let out = cfg.exception_handlers.iter().find(|h| {
                 let region = cfg.exception_edge_sources(h.catch_block);
                 region.contains(&at)

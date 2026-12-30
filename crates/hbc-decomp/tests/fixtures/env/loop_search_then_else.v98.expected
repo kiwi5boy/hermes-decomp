@@ -1,0 +1,6 @@
+reset; ping 2; found n1 65536 w; complete n2
+reset; found n1 128 w; complete n3
+reset; ping 2; delay; complete n2
+reset; error suspended; root n0; complete n2
+reset; error plain; root n0; complete n2
+reset
