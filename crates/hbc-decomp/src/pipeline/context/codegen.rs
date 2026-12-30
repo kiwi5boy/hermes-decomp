@@ -501,7 +501,9 @@ impl PipelineContext {
                 function_id,
                 &statements,
             );
-            codegen = codegen.with_nested_writes(extra);
+            codegen = codegen
+                .with_nested_writes(extra)
+                .with_offsets(self.offset_sites.get(&function_id), &statements);
             let text = codegen.generate_esm_module(
                 &statements,
                 self.registry.display_id(module.module_id),
@@ -517,6 +519,7 @@ impl PipelineContext {
             self.insert_body_declarations(function_id, &mut statements, &params);
             self.declare_class_methods(&mut statements);
 
+            codegen = codegen.with_offsets(self.offset_sites.get(&function_id), &statements);
             let body = codegen.generate_statements(&statements);
 
             let is_async = self

@@ -1775,6 +1775,7 @@ impl PipelineContext {
                 }
                 None => (params.to_vec(), body_stmts),
             };
+            inner_codegen = inner_codegen.with_offsets(self.offset_sites.get(&func_id), body_stmts);
             let body = inner_codegen.generate_statements(body_stmts);
             // Indent body by one level (2 spaces) for proper nesting inside function { }
             let body_trimmed: String = body

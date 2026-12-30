@@ -56,7 +56,7 @@ This code parses and does something else, or may. Small ones that need no other 
 |---|---|---|---|
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
-| `decompile --show-offsets` prints wrong code: it puts a comment before every instruction, and the passes match neighbouring statements | GENERATOR_LIFT_PLAN.md | open: needs the offsets kept outside the statements, or the flag kept to `--assembly` and `disasm` | only with that flag: about 210 of 667 samples run wrong, on v96, v98 and v99; the v96 generator part is fixed |
+| `decompile --assembly` prints wrong code: it puts a comment before every instruction, and the passes match neighbouring statements | GENERATOR_LIFT_PLAN.md | open: print-time offsets, as `--show-offsets` has now, would leave most of its margin empty | only with that flag; `--show-offsets` ran about 210 of 667 samples wrong the same way |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
@@ -165,6 +165,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **`--show-offsets` prints the same code as without it** (`wip/show-offsets`, `transforms/codegen/offsets.rs`): the offsets were
+  comments among the statements, and about 210 of 667 samples ran wrong. Now a statement gets its offset when it is printed, from a
+  name, string or function its function's bytecode has at one instruction; 18 to 30% of statements have one. A test compares every sample.
 - **An `async` function with a rest parameter threw** (`wip/rest-generators`, `generator_wrapper.rs`): on v98 and v99 it printed as a
   function that calls `.next()` on a promise, a generator as one inside another. 5 `async` functions in CoachRX 233; 11 generators in
   BlueWallet. Samples `async_rest`. And **the defaults left in bodies are counted**: 47 real ones in six apps, two kinds of them placed

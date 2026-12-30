@@ -58,11 +58,15 @@ fn options() -> DecompileOptionsV2 {
 }
 
 fn decompile(path: &Path) -> Result<String, String> {
+    decompile_with(path, &options())
+}
+
+fn decompile_with(path: &Path, options: &DecompileOptionsV2) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let file = BytecodeFile::parse_auto(&bytes).map_err(|e| format!("parse: {e}"))?;
     let format = BytecodeFormat::for_version(file.header.version)
         .map_err(|e| format!("no opcode table for v{}: {e}", file.header.version))?;
-    hbc_decomp::decompile_all_v2_with_closures(&file, &format, &options())
+    hbc_decomp::decompile_all_v2_with_closures(&file, &format, options)
         .map_err(|e| format!("decompile: {e}"))
 }
 
@@ -210,6 +214,46 @@ fn decompiled_fixtures_print_what_their_bytecode_prints() {
 // gives each one factory over its creation block, called at every creation: two
 // declarations, one per compiled function, each inside its factory (the
 // fixture's run is checked with the others).
+// Offsets are found when a statement is printed. As comments among the statements they
+// changed the code of 210 samples.
+#[test]
+fn offsets_leave_the_code_alone() {
+    use rayon::prelude::*;
+    let with_offsets = DecompileOptionsV2 {
+        include_offsets: true,
+        ..options()
+    };
+    let is_offset = |l: &&str| {
+        (l.trim().strip_prefix("// @"))
+            .is_some_and(|at| at.len() >= 4 && at.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    let bundles = fixture_dir().with_file_name("bundles");
+    let samples: Vec<PathBuf> = [fixture_dir(), bundles]
+        .iter()
+        .flat_map(|dir| std::fs::read_dir(dir).expect("fixtures"))
+        .map(|entry| entry.expect("fixture").path())
+        .filter(|path| path.extension().is_some_and(|e| e == "hbc"))
+        .collect();
+    let found: usize = samples
+        .par_iter()
+        .map(|path| {
+            let plain = decompile(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+            let placed = decompile_with(path, &with_offsets).expect("the same file");
+            let code: Vec<&str> = placed.lines().filter(|l| !is_offset(l)).collect();
+            assert_eq!(code, plain.lines().collect::<Vec<_>>(), "{path:?}");
+            placed.lines().filter(is_offset).count()
+        })
+        .sum();
+    assert!(found > 1000, "only {found} statements have an offset");
+
+    // `"x"` is loaded at 0068, far above the call that takes it.
+    let hbc = fixture_dir().join("ts_generator_twice.v98.hbc");
+    let js = decompile_with(&hbc, &with_offsets).expect("a sample");
+    let line = js.lines().position(|l| l.contains("iter.next(\"x\")"));
+    let above = js.lines().nth(line.expect("the call") - 1);
+    assert_eq!(above.map(str::trim), Some("// @00ac"));
+}
+
 #[test]
 fn tspattern_optional_is_one_factory_per_function() {
     for v in [98, 99] {

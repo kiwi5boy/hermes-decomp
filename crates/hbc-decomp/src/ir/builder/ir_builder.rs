@@ -682,7 +682,7 @@ impl ObjectRegs {
     }
 }
 
-pub(super) fn created_function_and_env(
+pub(crate) fn created_function_and_env(
     format: &BytecodeFormat,
     inst: &crate::file::Instruction,
 ) -> Option<(u32, u32)> {

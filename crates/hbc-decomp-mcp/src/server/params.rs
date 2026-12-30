@@ -72,7 +72,9 @@ pub struct FunctionIdParams {
 pub struct DecompileFunctionParams {
     #[schemars(description = "Function ID (0-based index)")]
     pub function_id: u32,
-    #[schemars(description = "Include bytecode offsets as comments")]
+    #[schemars(
+        description = "Put the bytecode offset over each statement that has one certain place in its function"
+    )]
     #[serde(default)]
     pub show_offsets: bool,
     #[schemars(description = "Assembly mode: emit absolute file offsets (Binary Ninja style)")]
