@@ -213,7 +213,7 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     }
 }
 
-// `--assembly` puts a comment before every instruction. The blocks a generator is
+// `graphviz` puts a comment before every instruction. The blocks a generator is
 // read from are told by what comes first or last in them, so there they go.
 fn drop_offsets_in_machinery(cfg: &mut CFG) {
     let machinery = |s: &Statement| match s {
@@ -786,7 +786,7 @@ mod tests {
         assert!(matches!(entry.terminator, Terminator::Jump(_)));
     }
 
-    // `--assembly`: a comment before each instruction, the marker's `Ret` too.
+    // `graphviz`: a comment before each instruction, the marker's `Ret` too.
     #[test]
     fn offset_comments_do_not_hide_a_yield() {
         let mut b = crate::ir::builder::CFGBuilder::new();

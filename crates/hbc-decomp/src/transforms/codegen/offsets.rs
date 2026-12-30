@@ -1,4 +1,4 @@
-//! `--show-offsets`: the bytecode offset a statement comes from, found when it is printed.
+//! `--show-offsets` and `--assembly`: the bytecode offset a statement comes from, found when it is printed.
 //!
 //! No pass sees an offset. As a comment before every instruction they changed what the
 //! passes matched, and so the code. Here a statement is placed by what it says: a name, a
@@ -40,12 +40,21 @@ impl As {
 pub struct Sites {
     strings: BTreeMap<(As, String), u32>,
     functions: BTreeMap<u32, u32>,
+    // Where the function starts in the file, for `--assembly`, which counts from there.
+    file_start: Option<u32>,
+}
+
+/// `@001c` in the function, `@0000014a` in the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Offset {
+    at: u32,
+    in_file: bool,
 }
 
 pub type OffsetSites = BTreeMap<u32, Sites>;
 
 impl Sites {
-    pub fn of(file: &BytecodeFile, format: &BytecodeFormat, function: u32) -> Self {
+    pub fn of(file: &BytecodeFile, format: &BytecodeFormat, function: u32, in_file: bool) -> Self {
         let Ok(code) = file.decode_function_instructions(format, function) else {
             return Self::default();
         };
@@ -85,6 +94,7 @@ impl Sites {
         Self {
             strings: only_one(strings),
             functions: only_one(functions),
+            file_start: in_file.then(|| file.instruction_offset.wrapping_add(start)),
         }
     }
 
@@ -102,7 +112,7 @@ impl Sites {
 
     // The last instruction `stmt` is known to come from, the statements in it aside: what it
     // loads first may have been loaded far above.
-    fn of_statement(&self, stmt: &Statement) -> Option<u32> {
+    fn of_statement(&self, stmt: &Statement) -> Option<Offset> {
         let mut said = Mentions {
             shallow: true,
             ..Mentions::default()
@@ -111,7 +121,11 @@ impl Sites {
         let strings =
             (said.strings.keys()).filter_map(|&(used, s)| self.strings.get(&(used, s.to_string())));
         let functions = said.functions.keys().filter_map(|f| self.functions.get(f));
-        strings.chain(functions).max().copied()
+        let at = *strings.chain(functions).max()?;
+        Some(Offset {
+            at: at.wrapping_add(self.file_start.unwrap_or(0)),
+            in_file: self.file_start.is_some(),
+        })
     }
 }
 
@@ -200,7 +214,7 @@ impl Codegen {
         self
     }
 
-    pub(super) fn offset_of(&self, stmt: &Statement) -> Option<u32> {
+    pub(super) fn offset_of(&self, stmt: &Statement) -> Option<Offset> {
         self.offsets.as_ref()?.of_statement(stmt)
     }
 
@@ -210,9 +224,12 @@ impl Codegen {
     }
 }
 
-pub(super) fn under_offset(at: Option<u32>, indent: &str, text: String) -> String {
+pub(super) fn under_offset(at: Option<Offset>, indent: &str, text: String) -> String {
     match at {
-        Some(at) if !text.trim().is_empty() => format!("{indent}// @{at:04x}\n{text}"),
+        Some(Offset { at, in_file }) if !text.trim().is_empty() => {
+            let width = if in_file { 8 } else { 4 };
+            format!("{indent}// @{at:0width$x}\n{text}")
+        }
         _ => text,
     }
 }

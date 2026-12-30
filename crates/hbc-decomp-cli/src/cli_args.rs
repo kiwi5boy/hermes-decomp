@@ -140,7 +140,8 @@ pub enum Command {
         /// Report unreachable (dead-code) functions.
         #[arg(long)]
         check_dead_code: bool,
-        /// Assembly mode: show absolute binary offsets on each line.
+        /// Assembly mode: the file's sections, and beside each statement that has one
+        /// certain place in its function, that place in the file.
         #[arg(long)]
         assembly: bool,
         /// Emit only these Metro module IDs (ranges/list, e.g. "100-150,200,5").

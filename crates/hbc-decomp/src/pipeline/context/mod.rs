@@ -277,12 +277,16 @@ impl PipelineContext {
                 .for_each(|stmts| crate::transforms::settle_truth(stmts));
         }
 
-        // `--assembly` has its offsets as comments, put there when the IR was built.
-        let offset_sites = if options.include_offsets && !options.assembly_mode {
+        let offset_sites = if options.include_offsets {
             use rayon::prelude::*;
             (0..n_funcs)
                 .into_par_iter()
-                .map(|id| (id, transforms::Sites::of(file, format, id)))
+                .map(|id| {
+                    (
+                        id,
+                        transforms::Sites::of(file, format, id, options.assembly_mode),
+                    )
+                })
                 .collect()
         } else {
             BTreeMap::new()

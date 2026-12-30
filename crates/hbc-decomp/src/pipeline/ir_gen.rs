@@ -35,10 +35,9 @@ pub fn generate_ir(
     // STAGE F1: IR Build (bytecode -> CFG)
     let builder_options = IRBuilderOptions {
         resolve_strings: options.resolve_strings,
-        // As comments among the statements, where no pass reads them. Simplified code gets
-        // its offsets when it is printed (`Codegen::with_offsets`).
-        include_offsets: options.assembly_mode || (options.include_offsets && !options.simplify),
-        absolute_offsets: options.assembly_mode,
+        // Never as comments among the statements: a pass would read them as code. They are
+        // found when a statement is printed (`Codegen::with_offsets`).
+        include_offsets: false,
     };
     let mut builder = IRBuilder::new(file, format, builder_options);
     // The scope graph's levels, as the closure context built this function
@@ -677,7 +676,6 @@ fn build_for_context(
     let builder_options = IRBuilderOptions {
         resolve_strings: true,
         include_offsets: false,
-        absolute_offsets: false,
     };
     let header = &file.function_headers[function_id as usize];
     let name = file
