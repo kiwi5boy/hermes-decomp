@@ -48,6 +48,11 @@ impl Nature {
         !before(self, other) && !before(other, self)
     }
 
+    // Whether it may call a function: any one, so also one that reads what is moved.
+    pub(crate) fn runs_code(self) -> bool {
+        self.runs
+    }
+
     pub(crate) fn add(&mut self, n: Nature) {
         self.reads |= n.reads;
         self.writes |= n.writes;

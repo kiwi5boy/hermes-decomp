@@ -28,6 +28,8 @@
   T("switchBreaks", function (p) { var o = { a: p.x, b: null }; var t; switch (p.y) { case 1: t = "one"; break; case 2: t = "two"; break; default: t = "more"; } o.b = t; return o; });
   // A function made in between.
   T("fnBetween", function (p) { var o = { a: p.x, f: null, b: null }; var f = function () { return p.y; }; o.f = f; o.b = p.y; return [o.a, o.f(), o.b]; });
+  T("fnKept", function (p) { var o = { a: null, b: null, c: null }; var f = function (v) { return v + (o.b || 0); }; o.a = f; o.b = p.y; o.c = f; return [o.a(1), o.b, o.c === o.a]; });
+  T("fnKeptRuns", function (p) { var o = { a: null, b: null, c: null }; var f = function (v) { return v + (o.a ? 1 : 0); }; o.a = f; o.b = f(p.y); o.c = f; return [o.a(1), o.b, o.c === o.a]; });
   T("fnSeesIt", function (p) { var o = { a: 1, b: null }; var f = function () { return o ? o.a : "none"; }; var t = f(); o.b = t; return o; });
   T("fnSeesItInValue", function (p) { var o = { a: 1, b: null }; var f = function () { return o ? o.a : "none"; }; o.b = f(); return o; });
   T("fnSeesItMapped", function (p) { var o = { a: p.x, b: null }; o.b = p.list.map(function (v) { return v + (o ? o.a : 100); }); return o; });

@@ -154,7 +154,13 @@ fn plan(
         let movers: Vec<usize> = std::iter::once(i)
             .chain(fills.iter().copied().filter(|&f| f < t))
             .collect();
-        if obj_is_capturable(&obj) && between.iter().any(|&k| info(k).functions) {
+        // A function made in between may read the object, which is made after it once moved:
+        // the same, unless something runs before the object is whole. Up to its last fill, not
+        // `t`: the folds put the later ones in too.
+        if obj_is_capturable(&obj)
+            && between.iter().any(|&k| info(k).functions)
+            && (i + 1..last).any(|k| info(k).nature.1.runs_code())
+        {
             continue;
         }
         let ok = movers.iter().all(|&m| {
