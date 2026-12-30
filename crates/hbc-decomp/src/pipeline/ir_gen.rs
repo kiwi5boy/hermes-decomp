@@ -362,6 +362,7 @@ fn statements_from_cfg(
             }
             Finally::Awaited => transforms::generator::machine_cfg::fold_awaited(tree, &print),
         };
+        let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
         let mut tree = transforms::fold_builtin_guards(tree);
         transforms::store_caught_registers(&mut tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests
