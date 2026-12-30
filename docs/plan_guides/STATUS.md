@@ -11,14 +11,16 @@ Last updated 2026-12-29.
 
 | Branch | What |
 |---|---|
-| `wip/single-read-names` (`5601aba`) | A name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`), and a property read written out late is made once. Tests pass; the six apps are being measured. Before merging: read the new rows, then the full gate |
+| `wip/single-read-names` | A name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`), and a property read written out late is made once. Before merging: read the new rows, then the full gate |
+| `wip/method-home` | Which object a method reading `super` belongs to is worked out from the bodies, not from their printed text |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. `wip/single-read-names`, above.
+1. The branches above, then one rule for folding a value: a name or constant may be repeated, a property
+   read or a call stays in its variable unless one place reads it.
 2. Then, in no fixed order: Babel classes with an async method, the parameter defaults still in the body,
    and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
@@ -26,7 +28,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/leftover-lines` (`54034da`), with `--bundles`, 2026-12-29: all passed but Discord's out-of-order limit, then raised 213 to 214 (module 2022, read: our text runs in the bytecode's order); all six apps then passed on the merge itself (`3316161`), in its snapshot run. CoachRX 230 was run too: within its limits, out of order 29 to 28; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/jsx-written-props` (`43381ca`), with `--bundles`, 2026-12-29: all passed, the large apps included, with no new row. CoachRX 230 was run too: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it, now `3316161`; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -34,13 +36,13 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 | 1 |
-| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 30 | 2 |
-| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 28 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 130 | 5 |
-| BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
-| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 45 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 214 | 2 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
+| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 25 | 0 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 95 | 5 |
+| BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 37 | 1 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 154 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
@@ -164,6 +166,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Props an element lost** (`wip/jsx-written-props`): `Object.assign(obj, props); jsx(Tag, obj)` printed the literal `obj` started
+  as (`<Tag a={1} />`), and a call moved above the filling of the object it reads (`<View>{null}</View>`, `flatten(items)` before
+  `items` was filled). Only the accepted work-count rows showed any of it (204 gone).
+- **The order check** (`wip/order-check-names`) keeps names past an `if`, knows `new`, and no longer compares two different
+  functions. Out of order on the same output: 577 → 450 in the six apps, limits lowered to match.
 - **Lines nothing uses** (`wip/leftover-lines`): `Object.create(C.prototype);` before `new C()` (885 lines, one left) and an unused `const prototypeOf = …` in methods
   that read `super` (491, none left). A class made for one instance, `new (_createClass(C, …))()`, prints with its methods.
 - **Three tests and sources that printed wrong** (`wip/work-count-read`), found by reading work-count rows. *A test for `NaN` stays:* `x !== x` printed as

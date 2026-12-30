@@ -169,7 +169,6 @@
 10186	53586	===	4	UnifiedGiftModalDetailsScreen app 0, ours 4
 1019	152895	read .push	1	app 0, ours 1
 102	19242	+	1	getAndroidResourceFolderName app 8, ours 9
-10215	53597	read .content	1	SelectedUserField app 1, ours 2
 10219	53604	===	2	SearchableUserList app 80, ours 82
 10219	53605	===	2	SearchableUserList app 17, ours 19
 1022	22238	===	2	instrumentReactRouter app 1, ours 3
@@ -205,7 +204,6 @@
 10229	53661	read .disabled	1	UserRow app 1, ours 2
 10229	53661	read .guildId	1	UserRow app 1, ours 2
 10229	53661	read .handleMessage	1	UserRow app 1, ours 2
-10229	53661	read .id	1	UserRow app 5, ours 6
 10229	53661	read .isGameRelationship	1	UserRow app 1, ours 2
 10229	53661	read .isNameplatedRow	1	UserRow app 1, ours 2
 10229	53661	read .isOwner	1	UserRow app 1, ours 2
@@ -320,14 +318,6 @@
 10280	53760	read .mode	1	GroupDMRow app 1, ours 2
 10280	53760	read .onPress	1	GroupDMRow app 1, ours 2
 10280	53760	read .selected	1	GroupDMRow app 1, ours 2
-10281	53761	read .REFRESH_MEDIUM_10	1	FacepileGroupDMAvatar app 1, ours 2
-10281	53761	read .StatusSizes	1	FacepileGroupDMAvatar app 1, ours 2
-10281	53761	read .firstFace	1	FacepileGroupDMAvatar app 3, ours 4
-10281	53761	read .secondFace	1	FacepileGroupDMAvatar app 3, ours 4
-10281	53762	read .REFRESH_MEDIUM_10	1	FacepileGroupDMAvatar app 1, ours 2
-10281	53762	read .StatusSizes	1	FacepileGroupDMAvatar app 1, ours 2
-10281	53762	read .firstFace	1	FacepileGroupDMAvatar app 1, ours 2
-10281	53762	read .secondFace	1	FacepileGroupDMAvatar app 1, ours 2
 10283	10284	read .__r	1	<module> app 0, ours 1
 10283	10284	read .importDefault	1	<module> app 0, ours 1
 10283	53768	==	1	ChannelRow app 4, ours 5
@@ -535,12 +525,8 @@
 10515	10516	read .importDefault	1	<module> app 0, ours 1
 10515	54440	==	2	UserProfileCustomStatusBubble app 13, ours 15
 10515	54440	===	2	UserProfileCustomStatusBubble app 16, ours 18
-10515	54440	read .CONTROL_SECONDARY_TEXT_DEFAULT	1	UserProfileCustomStatusBubble app 1, ours 2
-10515	54440	read .colors	1	UserProfileCustomStatusBubble app 3, ours 4
 10515	54441	==	2	UserProfileCustomStatusBubble app 13, ours 15
 10515	54441	===	2	UserProfileCustomStatusBubble app 9, ours 11
-10515	54441	read .CONTROL_SECONDARY_TEXT_DEFAULT	1	UserProfileCustomStatusBubble app 1, ours 2
-10515	54441	read .colors	1	UserProfileCustomStatusBubble app 3, ours 4
 10515	54441	read .ref	1	UserProfileCustomStatusBubble app 1, ours 2
 1052	84607	read .slice	1	emit app 0, ours 1
 10528	10529	read .__r	1	<module> app 0, ours 1
@@ -760,7 +746,6 @@
 10712	55110	===	4	ConnectedUserAccountOptions app 36, ours 40
 10712	55111	===	4	ConnectedUserAccountOptions app 3, ours 7
 10712	55112	===	16	GuildRoleConnectionsConnectAccountsActionSheet app 10, ours 26
-10712	55112	read .container	1	GuildRoleConnectionsConnectAccountsActionSheet app 1, ours 2
 10713	10714	read .create	1	<module> app 0, ours 1
 1072	22402	read .alert	1	app 3, ours 4
 10722	154805	read .applications	1	app 1, ours 2
@@ -874,10 +859,7 @@
 10842	55478	read .isSmallSize	1	ToggledActionButton app 1, ours 2
 10842	55478	read .showBadge	1	ToggledActionButton app 1, ours 2
 10842	55478	read .tintColor	1	ToggledActionButton app 1, ours 2
-10842	55480	read .RED_400	1	PrimaryActionButton app 1, ours 2
-10842	55480	read .WHITE	1	PrimaryActionButton app 1, ours 2
 10842	55480	read .isSmallSize	1	PrimaryActionButton app 1, ours 2
-10842	55480	read .unsafe_rawColors	2	PrimaryActionButton app 2, ours 4
 10842	55482	read .isMentioned	1	NotifiedActionButton app 1, ours 2
 10842	55482	read .notifications	1	NotifiedActionButton app 1, ours 2
 10849	143293	===	3	?anon_0_ app 20, ours 17
@@ -933,8 +915,6 @@
 10897	55648	read .STREAM	1	useVideoReadyTimeout app 1, ours 2
 10897	55649	read .MediaEngineContextTypes	1	useVideoReadyTimeout app 2, ours 3
 10897	55649	read .STREAM	1	useVideoReadyTimeout app 1, ours 2
-10899	55652	read .animate	1	MessageLoadingSpinner app 1, ours 2
-10899	55653	read .animate	1	MessageLoadingSpinner app 1, ours 2
 10902	55656	read .ref	1	ZoomLayout app 1, ours 2
 10906	143334	==	1	UserTileTsx1 app 1, ours 0
 10906	143334	===	2	UserTileTsx1 app 0, ours 2
@@ -1387,11 +1367,9 @@
 11368	11369	read .importDefault	1	<module> app 0, ours 1
 11368	56904	===	2	DevToolsExperimentsScreen app 22, ours 24
 11368	56905	===	2	DevToolsExperimentsScreen app 0, ours 2
-11368	56911	+	1	GuildExperimentDebugView app 4, ours 5
 11372	143748	===	3	?anon_0_ app 15, ours 12
 11372	56927	==	2	GiftIntentGifModalBody app 4, ours 6
 11375	56938	read .loadingSpinner	1	ConnectionsRoleMessageBadgeActionSheet app 3, ours 4
-11375	56939	read .container	1	ConnectionsRoleMessageBadgeActionSheet app 1, ours 2
 11375	56939	read .loadingSpinner	1	ConnectionsRoleMessageBadgeActionSheet app 1, ours 2
 11380	56953	===	2	useSearchableSelectComponent app 20, ours 22
 11382	56964	read .color	1	UserIcon app 1, ours 2
@@ -2598,12 +2576,8 @@
 12142	59737	read .push	2	sortEmojisForDisplay app 0, ours 2
 12143	59743	===	2	useEmojiSuggestions app 22, ours 24
 12143	59744	===	2	useEmojiSuggestions app 3, ours 5
-12146	59747	===	5	ChatInputRightActions app 20, ours 25
-12146	59747	read .EXPRESSION	1	ChatInputRightActions app 2, ours 3
-12146	59747	read .KeyboardTypes	1	ChatInputRightActions app 2, ours 3
-12146	59748	===	3	ChatInputRightActions app 2, ours 5
-12146	59748	read .EXPRESSION	1	ChatInputRightActions app 2, ours 3
-12146	59748	read .KeyboardTypes	1	ChatInputRightActions app 2, ours 3
+12146	59747	===	4	ChatInputRightActions app 20, ours 24
+12146	59748	===	2	ChatInputRightActions app 2, ours 4
 12147	59752	===	2	EmojiSuggestionChatButton app 1, ours 3
 12147	59752	read .active	1	EmojiSuggestionChatButton app 1, ours 2
 12147	59752	read .onPress	1	EmojiSuggestionChatButton app 1, ours 2
@@ -3200,8 +3174,6 @@
 12735	61389	read .source	1	CollectiblesWishlistItemCard app 1, ours 2
 12735	61389	read .wishlistOwnerId	1	CollectiblesWishlistItemCard app 1, ours 2
 12736	61393	read .sentGifts	1	hasSentGift app 1, ours 2
-12737	61397	read .name	1	PremiumWishlistItemCard app 3, ours 4
-12737	61398	read .name	1	PremiumWishlistItemCard app 1, ours 2
 12737	61398	read .size	1	PremiumWishlistItemCard app 1, ours 2
 12737	61398	read .sku	1	PremiumWishlistItemCard app 1, ours 2
 12737	61398	read .source	1	PremiumWishlistItemCard app 1, ours 2
@@ -3399,8 +3371,6 @@
 12974	61975	===	2	getQuestByActivity app 1, ours 3
 12974	61977	===	2	getQuestByApplicationId app 1, ours 3
 12978	157806	+	1	?anon_0_ app 3, ours 2
-12980	62000	read .isAnimated	1	QuestRewardTile app 3, ours 4
-12980	62000	read .url	1	QuestRewardTile app 3, ours 4
 12980	62001	read .accessibilityLabelPrefix	1	QuestRewardTile app 1, ours 2
 12980	62001	read .quest	1	QuestRewardTile app 1, ours 2
 12981	62003	===	2	QuestDockRewardTile app 26, ours 28
@@ -3944,12 +3914,6 @@
 13483	64596	read .toLocaleDateString	1	EditCollectiblesPreviewDescription app 2, ours 3
 13484	64602	===	2	EditCollectiblesPickerList app 17, ours 19
 13484	64603	===	2	EditCollectiblesPickerList app 1, ours 3
-13485	64606	read .AvatarSizes	4	AvatarGrid app 4, ours 8
-13485	64606	read .NORMAL	2	AvatarGrid app 2, ours 4
-13485	64606	read .REFRESH_MEDIUM_32	2	AvatarGrid app 2, ours 4
-13485	64607	read .AvatarSizes	4	AvatarGrid app 4, ours 8
-13485	64607	read .NORMAL	2	AvatarGrid app 2, ours 4
-13485	64607	read .REFRESH_MEDIUM_32	2	AvatarGrid app 2, ours 4
 1349	24481	===	2	convertOldFormError app 2, ours 4
 1349	24482	<	2	APIError app 1, ours 3
 1349	24482	==	2	APIError app 7, ours 9
@@ -4135,9 +4099,6 @@
 13766	65090	===	2	PremiumFeaturesCarouselSection app 0, ours 2
 13771	65097	===	2	Row app 50, ours 52
 13771	65098	===	2	Row app 7, ours 9
-13771	65100	read .logo	1	PremiumFeaturesTable app 4, ours 5
-13771	65100	read .t	1	PremiumFeaturesTable app 31, ours 32
-13771	65100	read .t9uG/o	1	PremiumFeaturesTable app 1, ours 2
 13780	65107	===	4	PremiumGroupFeaturesTableCard app 13, ours 17
 13785	145966	read .push	1	?anon_0_ app 0, ours 1
 13786	65160	read .construct	1	createFromServer app 0, ours 1
@@ -4806,8 +4767,6 @@
 14273	66999	read .selectedIcon	1	ToggleIconButton app 1, ours 2
 14273	66999	read .variant	1	ToggleIconButton app 1, ours 2
 14282	67032	===	2	useManaTextMigrationHighlightRestartNotice app 3, ours 5
-14283	117824	read .icon	1	app 2, ours 3
-14283	67035	read .icon	1	Toast app 5, ours 6
 14287	67046	===	2	ToastContainer app 17, ours 19
 14287	67047	===	2	ToastContainer app 3, ours 5
 14288	67051	===	2	useToastContainer app 8, ours 10
@@ -5384,8 +5343,6 @@
 14954	68938	===	2	GuildSelectComponentActionSheet app 21, ours 23
 14955	68943	==	4	GuildProfileEditForm app 25, ours 29
 14956	68946	===	2	useFloatingUpsellHeight app 2, ours 4
-14956	68948	read .container	1	UserProfileFloatingUpsell app 3, ours 4
-14956	68949	read .container	1	UserProfileFloatingUpsell app 1, ours 2
 14959	68952	===	2	useMaybeFetchCollectiblesRecommendations app 5, ours 7
 1496	25311	===	2	getSrcWithWidthAndHeight app 6, ours 8
 14961	14962	read .__r	1	<module> app 0, ours 1
@@ -5458,7 +5415,6 @@
 15030	15031	read .importDefault	1	<module> app 0, ours 1
 15030	69229	===	4	SafetyHubViolationsContainer app 26, ours 30
 15032	15033	read .__r	1	<module> app 0, ours 1
-15034	69243	read .useNavigation	1	EditPasswordWrapper app 1, ours 2
 15045	69259	===	2	TwoFASetupScan app 21, ours 23
 15045	69260	===	2	TwoFASetupScan app 0, ours 2
 15046	69261	===	2	TwoFASetupEnterCode app 15, ours 17
@@ -5538,7 +5494,6 @@
 15153	69671	===	2	FamilyCenter app 0, ours 2
 15154	69674	===	2	useUserAgeGroup app 1, ours 3
 15155	69676	===	2	useSelectedMyFamilyTab app 3, ours 5
-15156	69679	read .container	1	FamilyCenterActivityPage app 1, ours 2
 15159	15160	read .__r	1	<module> app 0, ours 1
 15159	15160	read .importDefault	1	<module> app 0, ours 1
 15159	69686	===	2	FamilyCenterActivityBanner app 14, ours 16
@@ -5785,14 +5740,8 @@
 15403	70401	===	2	useEnrolledQuestContentProps app 15, ours 17
 15403	70402	===	2	useEnrolledQuestContentProps app 1, ours 3
 15404	70407	===	2	useHeaderCopy app 20, ours 22
-15406	70428	==	4	QuestBottomSheetFooter app 5, ours 9
-15406	70428	read .claim	1	QuestBottomSheetFooter app 6, ours 7
-15406	70428	read .id	3	QuestBottomSheetFooter app 15, ours 18
-15406	70429	==	2	QuestBottomSheetFooter app 5, ours 7
-15406	70429	read .claim	1	QuestBottomSheetFooter app 2, ours 3
-15406	70429	read .id	3	QuestBottomSheetFooter app 5, ours 8
-15406	70429	read .isClaiming	1	QuestBottomSheetFooter app 1, ours 2
-15406	70429	read .isLoading	1	QuestBottomSheetFooter app 1, ours 2
+15406	70428	==	3	QuestBottomSheetFooter app 5, ours 8
+15406	70429	==	1	QuestBottomSheetFooter app 5, ours 6
 15406	70438	===	2	useReducedMotion app 1, ours 3
 15409	70447	==	4	VideoQuestModalContent app 5, ours 9
 15409	70447	===	2	VideoQuestModalContent app 53, ours 55
@@ -6308,7 +6257,6 @@
 15906	71990	read .style	1	CarIcon app 1, ours 2
 15908	71992	read .color	1	TrainIcon app 1, ours 2
 15908	71992	read .style	1	TrainIcon app 1, ours 2
-1591	25493	read .name	1	SceneView app 2, ours 3
 15910	71994	read .color	1	TeacupIcon app 1, ours 2
 15910	71994	read .style	1	TeacupIcon app 1, ours 2
 15912	71996	read .color	1	InventoryIcon app 1, ours 2
@@ -6354,9 +6302,7 @@
 15977	72167	===	2	DevToolsQuickActionsScreen app 1, ours 3
 15979	15980	read .__r	1	<module> app 0, ours 1
 15980	156087	===	3	?anon_0_ app 12, ours 9
-15980	72174	read .dismiss	1	MFAModal app 1, ours 2
 15980	72175	read .cancel	1	MFAModal app 1, ours 2
-15980	72175	read .dismiss	1	MFAModal app 1, ours 2
 15980	72175	read .finish	1	MFAModal app 1, ours 2
 15980	72175	read .handleOnClose	1	MFAModal app 1, ours 2
 15980	72175	read .ignoreKeyboard	1	MFAModal app 1, ours 2
@@ -7278,7 +7224,6 @@
 16836	74829	===	2	ThemeRadioGroup app 13, ours 15
 16836	74831	===	2	useAccountRadioRowProps app 4, ours 6
 16836	74833	===	2	YouAccountRadioGroup app 19, ours 21
-16836	74836	read .customStatusRow	1	CustomStatus app 1, ours 2
 16836	74837	===	2	YouAccountActionSheet app 22, ours 24
 16837	74840	read .color	1	ThemeGrayIcon app 1, ours 2
 16837	74840	read .style	1	ThemeGrayIcon app 1, ours 2
@@ -7307,7 +7252,6 @@
 16867	74945	===	4	useForLaterCoachmark app 7, ours 11
 16868	74947	===	2	IconWithBadge app 15, ours 17
 16869	74957	===	3	ForLaterActionButton app 13, ours 16
-16869	74958	===	1	ForLaterActionButton app 2, ours 1
 16871	74960	===	2	NotificationCenterActionSheet app 26, ours 28
 16874	74968	===	2	NotificationCenterBannerImpl app 17, ours 19
 16874	74970	===	2	NotificationCenterPermissionNudge app 5, ours 7
@@ -7842,7 +7786,6 @@
 17370	76788	read .visibilityMode	1	NavTTISurfaceProvider app 1, ours 2
 17375	17376	read .__r	1	<module> app 0, ours 1
 17375	17376	read .importDefault	1	<module> app 0, ours 1
-17377	76808	read .Text	1	SearchFilterPrefixRow app 1, ours 2
 17377	76808	read .onPress	1	SearchFilterPrefixRow app 1, ours 2
 17377	76808	read .searchTokenType	1	SearchFilterPrefixRow app 1, ours 2
 17377	76808	read .text	1	SearchFilterPrefixRow app 1, ours 2
@@ -8679,7 +8622,6 @@
 17611	77684	read .color	1	WebhookPlusIcon app 1, ours 2
 17611	77684	read .style	1	WebhookPlusIcon app 1, ours 2
 17613	17614	read .__r	1	<module> app 0, ours 1
-17617	77695	read .useNavigation	1	ConnectedEditWebhook app 1, ours 2
 17620	17621	read .__r	1	<module> app 0, ours 1
 17620	17621	read .importDefault	1	<module> app 0, ours 1
 17622	17623	read .__r	1	<module> app 0, ours 1
@@ -8688,7 +8630,6 @@
 17622	77718	===	1	ChannelSettingsEditForumTag app 67, ours 68
 17622	77718	read .id	1	ChannelSettingsEditForumTag app 5, ours 6
 17622	77718	read .moderated	1	ChannelSettingsEditForumTag app 4, ours 5
-17622	77719	read .emojiIconWrapper	1	ChannelSettingsEditForumTag app 1, ours 2
 17623	17624	read .__r	1	<module> app 0, ours 1
 17623	17624	read .importDefault	1	<module> app 0, ours 1
 17623	77720	===	2	ChannelSettingsChangeDefaultForumLayout app 16, ours 18
@@ -8755,11 +8696,6 @@
 17695	77912	+	1	baseDifference app 3, ours 4
 17695	77912	<	1	baseDifference app 3, ours 4
 17695	77912	read .push	1	baseDifference app 2, ours 3
-17696	131216	read .importer	1	children app 1, ours 2
-17696	131217	read .id	1	children app 2, ours 3
-17696	131217	read .importer	1	children app 1, ours 2
-17696	131218	read .importer	1	children app 1, ours 2
-17696	131219	read .importer	1	children app 1, ours 2
 17696	150928	read .id	2	app 2, ours 4
 17696	17697	read .push	1	<module> app 0, ours 1
 17696	77929	read .actionSheetConfig	1	TrackedDismissibleActionSheet app 1, ours 2
@@ -9290,8 +9226,7 @@
 17914	132580	+	2	H app 3, ours 5
 17914	132580	read .height	1	H app 2, ours 3
 17914	132580	read .y	1	H app 1, ours 2
-17914	78625	==	3	FloatingCTA app 1, ours 4
-17914	78626	==	1	FloatingCTA app 1, ours 2
+17914	78625	==	2	FloatingCTA app 1, ours 3
 17914	78626	read .trailing	1	FloatingCTA app 1, ours 2
 17917	132592	read .y	1	u app 1, ours 2
 17917	132593	read .y	1	u app 1, ours 2
@@ -9621,9 +9556,6 @@
 18282	18283	read .define	3	<module> app 1, ours 4
 18283	79847	===	2	NewTermsModal app 35, ours 37
 18283	79848	===	2	NewTermsModal app 0, ours 2
-18284	134094	read .INCOMING	1	render app 1, ours 2
-18284	134096	read .CHANNEL_FOLLOWER	1	render app 1, ours 2
-18284	134101	read .stopReordering	1	render app 1, ours 2
 18285	134183	read .index	1	k app 1, ours 2
 18285	134183	read .routes	1	k app 1, ours 2
 18285	134190	read .index	1	app 1, ours 2
@@ -9715,7 +9647,6 @@
 18362	80141	==	1	ManageEmojisModal app 4, ours 5
 18365	80160	===	2	EmojiRow app 1, ours 3
 18369	80164	===	6	HeaderRow app 1, ours 7
-18369	80166	read .useStateFromStores	1	ConnectedHeaderRow app 1, ours 2
 18370	18371	read .__r	1	<module> app 0, ours 1
 18374	18375	read .__r	1	<module> app 0, ours 1
 18374	18375	read .importDefault	1	<module> app 0, ours 1
@@ -9812,10 +9743,6 @@
 18482	80583	===	6	FinishingTouchesScreen app 44, ours 50
 18482	80584	===	4	FinishingTouchesScreen app 2, ours 6
 18483	80585	===	2	GuildSettingsModalAnalytics app 20, ours 22
-18483	80585	read .hYeOqC	1	GuildSettingsModalAnalytics app 1, ours 2
-18483	80585	read .t	1	GuildSettingsModalAnalytics app 10, ours 11
-18483	80586	read .hYeOqC	1	GuildSettingsModalAnalytics app 1, ours 2
-18483	80586	read .t	1	GuildSettingsModalAnalytics app 10, ours 11
 18484	80591	==	1	getGuildAnalyticsCardProps app 5, ours 6
 18484	80591	read .intl	1	getGuildAnalyticsCardProps app 2, ours 3
 18484	80591	read .t	1	getGuildAnalyticsCardProps app 2, ours 3
@@ -9834,9 +9761,7 @@
 18509	80626	read .startEarningButton	1	StartEarningButton app 2, ours 1
 18509	80631	===	2	MarketingSections app 10, ours 12
 18509	80633	===	4	GuildSettingsRoleSubscriptionWelcomeView app 44, ours 48
-18509	80633	read .statusNoticeContainer	1	GuildSettingsRoleSubscriptionWelcomeView app 3, ours 4
 18509	80634	===	4	GuildSettingsRoleSubscriptionWelcomeView app 0, ours 4
-18509	80634	read .statusNoticeContainer	1	GuildSettingsRoleSubscriptionWelcomeView app 1, ours 2
 18512	80637	===	4	useCreateCreatorMonetizationAcceptTermsRequest app 0, ours 4
 18515	18516	read .__r	1	<module> app 0, ours 1
 18515	18516	read .importDefault	1	<module> app 0, ours 1
@@ -9897,8 +9822,6 @@
 18600	80911	read .ref	1	DraftPublishPrompt app 1, ours 2
 18600	80912	===	2	GuildSettingsRoleSubscriptionTierEdit app 1, ours 3
 18604	80918	read .ref	1	GuildSettingsRoleSubscriptionPayments app 1, ours 2
-18607	135432	read .label	1	renderRow app 1, ours 2
-18607	135435	read .label	1	renderRow app 1, ours 2
 18607	80924	==	2	SelectEmojiRolesActionSheet app 3, ours 5
 18609	80940	===	2	ViewEntireTemplateFooter app 5, ours 7
 18614	18615	read .__r	1	<module> app 0, ours 1
@@ -9907,7 +9830,6 @@
 18616	80966	===	4	GuildSettingsModalOfficialMessages app 0, ours 4
 18617	80969	===	3	GuildSettingsModalGuildSpace app 21, ours 24
 18618	80979	read .Stack	1	render app 2, ours 1
-18618	80982	read .useShouldUseNewNotificationSystem	1	ConnectedNotificationSettings app 1, ours 2
 18618	80983	===	2	NotificationSettingsModal app 3, ours 5
 1862	25882	read .automaticOffset	1	app 1, ours 2
 1862	25882	read .behavior	1	app 1, ours 2
@@ -10045,8 +9967,6 @@
 1870	25892	read .scrollIndicatorPadding	1	app 1, ours 2
 18703	81228	===	2	ParentalConsentConnectionNavbar app 10, ours 12
 18704	81230	===	4	ParentalConsentConnectionScreen app 0, ours 4
-18704	81230	read .PX_16	1	ParentalConsentConnectionScreen app 2, ours 3
-18704	81230	read .space	1	ParentalConsentConnectionScreen app 2, ours 3
 18705	81231	===	2	useDerivedPendingRequests app 10, ours 12
 18705	81233	===	8	usePendingRequestListController app 17, ours 25
 18705	81234	===	8	usePendingRequestListController app 1, ours 9
@@ -11477,7 +11397,6 @@
 5358	34805	read .dialogKey	1	Dialog app 1, ours 2
 5358	34805	read .onDismiss	1	Dialog app 1, ours 2
 5358	34805	read .zIndex	1	Dialog app 1, ours 2
-5359	34807	==	1	AccessibilityView app 2, ours 3
 5359	34807	read .accessibilityViewIsModal	1	AccessibilityView app 1, ours 2
 5359	34807	read .collapsable	1	AccessibilityView app 1, ours 2
 5359	34807	read .nativeID	1	AccessibilityView app 1, ours 2
@@ -11513,10 +11432,6 @@
 5392	92030	+	6	render app 6, ours 0
 5397	34932	===	2	useMountEffect app 1, ours 3
 5397	34934	===	2	useMountLayoutEffect app 1, ours 3
-5398	34949	*	2	AlertConnected app 2, ours 4
-5398	34949	read .height	2	AlertConnected app 2, ours 4
-5398	34949	read .min	2	AlertConnected app 2, ours 4
-5398	34949	read .width	1	AlertConnected app 1, ours 2
 54	19142	==	1	parseDropShadow app 12, ours 13
 5402	5403	read .__r	1	<module> app 0, ours 1
 5402	5403	read .importDefault	1	<module> app 0, ours 1
@@ -11855,7 +11770,6 @@
 6103	38068	read .intl	1	openMemberVerificationRejectedAlert app 2, ours 1
 6104	38072	read .guildId	1	MemberVerificationAlertSuccess app 1, ours 2
 6104	38072	read .handleConfirmAndAck	1	MemberVerificationAlertSuccess app 1, ours 2
-6106	38078	read .setRef	1	render app 1, ours 2
 6112	38087	read .guildId	1	MemberVerificationAlertPending app 1, ours 2
 6112	38087	read .onClose	1	MemberVerificationAlertPending app 1, ours 2
 6113	38089	read .buttons	1	MemberVerificationAlert app 2, ours 3
@@ -12321,15 +12235,6 @@
 6691	39327	read .screenListeners	1	StackNavigator app 1, ours 2
 6691	39327	read .screenOptions	1	StackNavigator app 1, ours 2
 6692	140090	read .setState	3	app 1, ours 4
-6692	157350	read .getPreviousRoute	1	children app 1, ours 2
-6692	157350	read .handleCloseRoute	1	children app 1, ours 2
-6692	157350	read .handleGestureCancel	1	children app 1, ours 2
-6692	157350	read .handleGestureEnd	1	children app 1, ours 2
-6692	157350	read .handleGestureStart	1	children app 1, ours 2
-6692	157350	read .handleOpenRoute	1	children app 1, ours 2
-6692	157350	read .handleTransitionEnd	1	children app 1, ours 2
-6692	157350	read .handleTransitionStart	1	children app 1, ours 2
-6692	157350	read .renderHeader	1	children app 1, ours 2
 6692	94339	read .push	2	getDerivedStateFromProps app 1, ours 3
 6696	94340	===	2	app 13, ours 15
 67	19174	==	57	getNativeComponentAttributes app 6, ours 63
@@ -12542,8 +12447,6 @@
 6838	39872	read .themedColor	1	FormIcon app 1, ours 2
 6839	39880	===	2	RedesignBottomSheetTitleHeaderComplex app 27, ours 29
 6839	39881	===	2	RedesignBottomSheetTitleHeaderComplex app 0, ours 2
-6839	39882	read .title	1	Title app 3, ours 4
-6839	39883	read .title	1	Title app 1, ours 2
 6839	39886	===	2	BottomSheetTitleHeader app 11, ours 13
 6839	39887	===	2	BottomSheetTitleHeader app 4, ours 6
 6840	39889	===	2	ContentSizeBottomSheetInner app 20, ours 22
@@ -13759,7 +13662,6 @@
 7963	45703	read .withFadeOut	1	BurstReactionAnimation app 1, ours 2
 7963	7964	read .__r	1	<module> app 0, ours 1
 7963	7964	read .importDefault	1	<module> app 0, ours 1
-7964	45704	read .content	1	FadeOutLottieAnimation app 3, ours 4
 7964	45705	read .onComplete	1	FadeOutLottieAnimation app 1, ours 2
 7968	45713	read .create	1	maybeCreateSingleForwardForMessage app 0, ours 1
 7970	97643	read .emoji	1	app 1, ours 2
@@ -14233,7 +14135,6 @@
 8321	47017	==	1	UserProfileActionSheet app 44, ours 45
 8321	47017	===	2	UserProfileActionSheet app 151, ours 153
 8321	47017	read .fullProfileLoadedTimestamp	1	UserProfileActionSheet app 2, ours 3
-8321	47018	read .profileContainer	1	UserProfileActionSheet app 1, ours 2
 8327	154232	===	1	getBaseDirectory app 2, ours 3
 8327	154232	read .CacheDirPath	1	getBaseDirectory app 1, ours 2
 8327	154232	read .DocumentsDirPath	1	getBaseDirectory app 1, ours 2
@@ -14351,7 +14252,6 @@
 8400	47274	===	4	SliderComponent app 11, ours 15
 8400	8401	==	1	<module> app 0, ours 1
 8406	8407	==	1	<module> app 0, ours 1
-8406	98491	read .stepIndicatorElementStyle	1	app 1, ours 2
 8410	47281	read .onCloseCallback	1	MediaModalSheetWrapper app 1, ours 2
 8413	141306	read .max	1	R app 1, ours 2
 8413	141306	read .min	1	R app 1, ours 2
@@ -14611,22 +14511,15 @@
 8569	8570	read .importDefault	1	<module> app 0, ours 1
 8576	8577	read .__r	1	<module> app 0, ours 1
 8576	8577	read .importDefault	1	<module> app 0, ours 1
-8577	47958	read .radii	1	RowButton app 1, ours 2
-8577	47958	read .xl	1	RowButton app 1, ours 2
 8577	47959	read .arrow	1	RowButton app 1, ours 2
 8577	47959	read .disabled	1	RowButton app 1, ours 2
 8577	47959	read .experimental_withBlurBackground	1	RowButton app 1, ours 2
 8577	47959	read .icon	1	RowButton app 1, ours 2
 8577	47959	read .onPress	1	RowButton app 1, ours 2
-8577	47959	read .radii	1	RowButton app 1, ours 2
 8577	47959	read .variant	1	RowButton app 1, ours 2
-8577	47959	read .xl	1	RowButton app 1, ours 2
 8577	47961	read .disabled	1	RowButtonWrapper app 1, ours 2
 8577	47961	read .experimental_withBlurBackground	1	RowButtonWrapper app 1, ours 2
 8577	47961	read .onPress	1	RowButtonWrapper app 1, ours 2
-8581	47969	read .color	2	FormInput app 12, ours 14
-8581	47969	read .inputText	1	FormInput app 3, ours 4
-8581	47969	read .placeholderText	1	FormInput app 9, ours 10
 8581	47970	read .allowRedesignTextInput	1	FormInput app 1, ours 2
 8581	47970	read .autoCapitalize	1	FormInput app 1, ours 2
 8581	47970	read .autoCorrect	1	FormInput app 1, ours 2
@@ -14660,8 +14553,6 @@
 8587	47986	read .subLabel	1	FormSwitchRow app 1, ours 2
 8587	47986	read .switchProps	1	FormSwitchRow app 1, ours 2
 8587	47986	read .trailing	1	FormSwitchRow app 2, ours 3
-8587	47987	read .onValueChange	1	FormSwitchRowContainer app 1, ours 2
-8587	47988	read .onValueChange	1	FormSwitchRowContainer app 1, ours 2
 8588	47990	read .align	1	FormRadioRow app 1, ours 2
 8588	47990	read .leading	1	FormRadioRow app 1, ours 2
 8588	47990	read .onPress	1	FormRadioRow app 1, ours 2
@@ -14726,8 +14617,6 @@
 8622	48126	read .onBlur	1	BottomSheetTextInput app 2, ours 3
 8622	48126	read .onFocus	1	BottomSheetTextInput app 2, ours 3
 8622	48126	read .ref	1	BottomSheetTextInput app 1, ours 2
-8623	48127	read .color	1	VoidTextInput app 3, ours 4
-8623	48127	read .placeholderTextColor	1	VoidTextInput app 3, ours 4
 8623	48128	read .ref	1	VoidTextInput app 1, ours 2
 8623	48128	read .style	1	VoidTextInput app 1, ours 2
 8626	8627	read .__r	1	<module> app 0, ours 1
@@ -14938,9 +14827,7 @@
 8864	49080	read .COMMUNITY	1	getBadgeCategory app 1, ours 2
 8864	49080	read .NONE	1	getBadgeCategory app 1, ours 2
 8864	49080	read .community	1	getBadgeCategory app 2, ours 3
-8865	49081	read .icon	1	GuildBadgeV2 app 3, ours 4
 8865	49082	read .guild	1	GuildBadgeV2 app 1, ours 2
-8865	49082	read .icon	1	GuildBadgeV2 app 1, ours 2
 8865	49082	read .size	1	GuildBadgeV2 app 1, ours 2
 8873	49086	==	3	ClickableGameIcon app 2, ours 5
 8873	49087	==	2	ClickableGameIcon app 2, ours 4
@@ -15332,9 +15219,6 @@
 9158	50140	===	2	useQuestOrbMultiplierEligibility app 1, ours 3
 9159	50143	read .NITRO	1	getQuestOrbMultiplierSource app 1, ours 2
 9163	141953	===	3	?anon_0_ app 13, ours 10
-9165	50166	read .PX_16	1	QuestRewardDetailsBottomSheet app 2, ours 3
-9165	50166	read .space	1	QuestRewardDetailsBottomSheet app 3, ours 4
-9165	50166	read .wrapper	1	QuestRewardDetailsBottomSheet app 1, ours 2
 9166	141958	==	1	app 4, ours 5
 9166	50167	==	8	defaultSortFn app 27, ours 35
 9166	50180	===	2	useSortMetadata app 9, ours 11
@@ -15497,7 +15381,6 @@
 9293	50949	read .subtitle	1	GenericHeaderTitle app 1, ours 2
 9293	50949	read .subtitleColor	1	GenericHeaderTitle app 1, ours 2
 9293	50949	read .title	1	GenericHeaderTitle app 1, ours 2
-9293	50950	read .label	2	HeaderTextButton app 2, ours 4
 9293	50951	read .labelStyle	1	HeaderTextButton app 1, ours 2
 9295	50967	read .badgeCutoutColor	1	PressableNavigatorBackIcon app 1, ours 2
 9295	50967	read .navigation	1	PressableNavigatorBackIcon app 1, ours 2
@@ -15813,12 +15696,6 @@
 9580	51782	read .isSelectedBurst	1	MessageReactions app 1, ours 2
 9580	51782	read .messageId	1	MessageReactions app 1, ours 2
 9580	51782	read .reactions	1	MessageReactions app 1, ours 2
-9581	101984	read .AvatarSizes	1	I app 1, ours 2
-9581	101984	read .SMALL	1	I app 1, ours 2
-9581	101984	read .avatar	1	I app 2, ours 3
-9581	101985	read .AvatarSizes	1	app 1, ours 2
-9581	101985	read .SMALL	1	app 1, ours 2
-9581	101985	read .avatar	1	app 2, ours 3
 9581	51783	===	2	RemoveAllButton app 0, ours 2
 9581	51801	===	2	ReactionTabs app 23, ours 25
 9581	51803	===	2	MessageReactionsEmpty app 6, ours 8
