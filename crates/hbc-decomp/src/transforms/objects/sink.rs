@@ -271,6 +271,7 @@ struct Refs {
     reads: Vec<Key>,
     writes: Vec<Key>,
     functions: bool,
+    elements: bool,
 }
 
 impl<'a> Visitor<'a> for Refs {
@@ -278,6 +279,7 @@ impl<'a> Visitor<'a> for Refs {
         match e {
             Expression::Value(Value::Binding(b)) => self.reads.push(key_of(b)),
             Expression::Function { .. } => self.functions = true,
+            Expression::JSXElement { .. } => self.elements = true,
             _ => {}
         }
         self.walk_expression(e);
@@ -307,6 +309,10 @@ struct Info {
     barrier: Barrier,
     // It may leave the list.
     leaves: bool,
+    // Neither a store, a declaration nor a comment.
+    block: bool,
+    // It creates an element, or calls something.
+    creates: bool,
     // The binding it sets to a new literal, if it does (`fresh_literals`).
     fresh: Option<Key>,
 }
@@ -326,11 +332,17 @@ impl Info {
         let writes: HashSet<Key> = r.writes.into_iter().collect();
         let mut mentions: HashSet<Key> = r.reads.into_iter().collect();
         mentions.extend(writes.iter().cloned());
+        let nature = nature_of_statement(stmt, changing);
         Info {
             mentions,
             writes,
             functions: r.functions,
-            nature: nature_of_statement(stmt, changing),
+            nature,
+            block: !matches!(
+                stmt,
+                Statement::Assign { .. } | Statement::Let { .. } | Statement::Comment(_)
+            ),
+            creates: r.elements || nature.1.runs_code(),
             barrier: barrier_of(stmt),
             leaves: leaves(stmt, Inside::default()),
             fresh: fresh_of(stmt),
@@ -502,6 +514,11 @@ fn movable(m: &Statement, crossed: &[&Info], changing: Changing<'_>) -> bool {
             return false;
         }
         if !is_plain(e) && crossed.iter().any(|c| c.leaves) {
+            return false;
+        }
+        // An element is a call in the app. It runs nothing a program can tell, so the rule
+        // lets it by, but a block with one of its own keeps its place.
+        if r.elements && crossed.iter().any(|c| c.block && c.creates) {
             return false;
         }
         let value = nature_of(e, changing);
