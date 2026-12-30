@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/status-faults` (`137d8e4`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/dropped-updates` (`ca70a4c`), with `--bundles`, 2026-12-30: none of the nine apps skipped, and all passed but the work counts, whose only new rows were the store rows it added; those were read and listed, and each app checks clean against its list. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -165,6 +165,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **An update before a second one was lost** (`wip/dropped-updates`): of two stores in a row to one element or property, a cleanup step dropped the first,
+  also when the second reads it (`d[31] &= 127; d[31] |= 64`). Wrong before: ed25519's `sign` and Google's 64-bit `Long` multiply (Status), the
+  duration helpers, the stemmers' cursor and `x = x || 0` before a sum (Discord), `l += 2` in a spreadsheet writer (Expensify). Fixture
+  `element_updated_twice`. The gate missed it, since the work counts left stores out, and 48 rows it did list as harmless were this bug: a listed
+  row is no proof. A store made fewer times than the app's is a row now (194, read: literals, `finally` copies, one `?:` for two branches).
 - **No app loses a block** (`wip/status-faults`): a `break` out of a search loop and the loop's own end can meet at one block after it. The labelled
   block for that ending started inside the loop, at the test that decides both, so the end's way printed as nothing. It starts at the loop where code is lost
   otherwise. Wrong before: React's search for a Suspense boundary (Status, two copies) and, parked until now as harmless, zlib's `inflate_fast` in

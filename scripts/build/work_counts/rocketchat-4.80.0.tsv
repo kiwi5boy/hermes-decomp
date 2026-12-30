@@ -289,14 +289,21 @@
 117	6433	read .action	1	updateReducerImpl app 4, ours 5
 117	6433	read .eagerState	2	updateReducerImpl app 4, ours 6
 117	6433	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+117	6435	put .stores	1	updateSyncExternalStore app 2, ours 1
 117	6441	===	2	runActionStateAction app 6, ours 4
+117	6441	put .types	1	runActionStateAction app 3, ours 2
 117	6453	===	3	updateEffectImpl app 8, ours 11
 117	6453	read .flags	1	updateEffectImpl app 1, ours 2
 117	6453	read .lastEffect	2	updateEffectImpl app 2, ours 4
 117	6453	read .updateQueue	1	updateEffectImpl app 2, ours 3
 117	6453	|	2	updateEffectImpl app 2, ours 4
+117	6456	put .events	1	updateEvent app 2, ours 1
+117	6465	put .types	1	startTransition app 3, ours 2
 117	6480	==	2	resolveClassComponentProps app 0, ours 2
 117	6484	===	2	throwException app 73, ours 75
+117	6484	put .callback	1	throwException app 3, ours 2
+117	6484	put .payload	1	throwException app 2, ours 1
+117	6484	put .tag	3	throwException app 5, ours 2
 117	6484	read .baseState	1	throwException app 2, ours 3
 117	6484	read .callbacks	1	throwException app 2, ours 3
 117	6484	read .lastBaseUpdate	2	throwException app 2, ours 4
@@ -428,6 +435,7 @@
 117	6620	+	1	extractEvents app 14, ours 15
 117	6620	<	1	extractEvents app 10, ours 11
 117	6623	read .process	2	app 3, ours 1
+117	6637	put .stores	1	useSyncExternalStore app 2, ours 1
 117	6658	===	2	app 56, ours 58
 117	6658	read .Node	24	app 0, ours 24
 117	6658	read .sibling	2	app 4, ours 6
@@ -462,6 +470,7 @@
 11802431254685	5537	read .__r	1	<module> app 0, ours 1
 1184	1186	read .define	3	<module> app 1, ours 4
 1184	22102	read .create	1	O app 0, ours 1
+1184	9306	put .en	1	app 2, ours 1
 1185	1187	read .define	3	<module> app 1, ours 4
 11853170398715	5540	read .__r	1	<module> app 0, ours 1
 1186	1188	read .define	3	<module> app 1, ours 4
@@ -1484,6 +1493,7 @@
 2082	11407	in	3	defineProperty app 3, ours 6
 21	23	read .create	1	<module> app 0, ours 1
 21	6019	===	3	mapIntoArray app 22, ours 19
+21	6022	put .types	1	startTransition app 3, ours 2
 21	6030	read .process	2	app 3, ours 1
 21	6038	==	1	app 1, ours 2
 21	6040	==	1	app 1, ours 2
@@ -1542,6 +1552,7 @@
 2341	2343	read .Bun	1	<module> app 1, ours 2
 2341	2343	read .Deno	1	<module> app 1, ours 2
 2349	23690	===	1	app 4, ours 5
+2356	11651	put []	1	app 4, ours 3
 2356	11651	read .Reflect	1	app 1, ours 2
 2356	11651	read .create	1	app 2, ours 3
 2356	11651	read .replace	1	app 14, ours 15
@@ -1863,6 +1874,9 @@
 2748	12756	<	1	getUserMedia app 1, ours 0
 2748	33806	===	2	app 0, ours 2
 2756	24960	<	1	_updateTransceivers app 1, ours 0
+2768	25001	put ._maxFramerate	1	set app 2, ours 1
+2768	25003	put ._maxBitrate	1	set app 2, ours 1
+2768	25005	put ._scaleResolutionDownBy	1	set app 2, ours 1
 2771	25024	<	1	RTCSessionDescription app 1, ours 0
 2780498638335	18263	<	1	TouchableTsx1 app 1, ours 0
 2781	2783	read .__r	1	<module> app 0, ours 1
@@ -1992,6 +2006,7 @@
 2860	25353	<	1	getState app 1, ours 0
 2860	25354	<	1	getMainCall app 1, ours 0
 2860	38323	===	2	?anon_0_ app 26, ours 24
+2860	38323	put .updatingInputTrack	1	?anon_0_ app 6, ours 5
 2860	38323	read .callsToGetUserMedia	1	?anon_0_ app 6, ours 5
 2860	38323	read .config	1	?anon_0_ app 6, ours 5
 2860	38323	read .debug	1	?anon_0_ app 6, ours 5
@@ -2026,9 +2041,14 @@
 2885	13074	<	2	selectServerRequest app 2, ours 0
 2885	13079	<	2	serverRequest app 2, ours 0
 2894	13132	===	2	call app 0, ours 2
+2894	13132	put []	1	call app 2, ours 1
 2894	13133	===	2	apply app 1, ours 3
 2894	13134	===	2	cps app 0, ours 2
+2894	13134	put []	1	cps app 2, ours 1
 2894	13135	===	2	fork app 0, ours 2
+2894	13135	put []	1	fork app 2, ours 1
+2894	13136	put []	1	spawn app 2, ours 1
+2894	13139	put []	1	select app 2, ours 1
 2894	34114	read .cancel	1	chCbAtKey app 1, ours 2
 2897	2899	read .BadgeCount	1	<module> app 0, ours 1
 2897	2899	read .BadgeWarn	1	<module> app 0, ours 1
@@ -3148,6 +3168,7 @@
 4507	17130	===	2	useRoomsInCategory app 2, ours 4
 4511	36217	<	1	app 1, ours 0
 4511	39844	+	1	?anon_0_ app 7, ours 6
+4511	39844	put .pendingSaves	1	?anon_0_ app 6, ours 5
 4511	39844	read .pendingSaves	1	?anon_0_ app 7, ours 6
 4517	17147	===	2	ManageCategoryRoomsView app 12, ours 14
 4523	17154	===	2	SearchBox app 13, ours 15
@@ -3324,6 +3345,9 @@
 4856	4858	read .NotifierRoot	1	<module> app 0, ours 1
 4856	4858	read .__r	1	<module> app 0, ours 1
 4867	17806	===	2	app 62, ours 64
+4873	17821	put .put	1	stdChannel app 2, ours 1
+4873	17840	put .cancel	1	proc app 3, ours 2
+4873	17840	put .cont	1	proc app 2, ours 1
 4873	30112	read .push	1	take app 1, ours 2
 4873	30112	read .take	1	take app 1, ours 2
 4873	30142	+	1	end app 11, ours 12
@@ -3556,6 +3580,7 @@
 578	20751	read .create	2	forClone app 0, ours 2
 578	20752	read .create	1	forRemoteFunction app 0, ours 1
 589	20760	<	1	open app 1, ours 0
+59	6232	put []	1	processFilter app 2, ours 1
 59	6234	==	1	parseDropShadow app 12, ours 13
 591	20785	<	2	DOMException app 2, ours 0
 592	20786	<	2	Blob app 2, ours 0
