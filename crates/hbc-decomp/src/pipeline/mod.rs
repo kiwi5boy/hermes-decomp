@@ -134,6 +134,10 @@ pub fn decompile_function_v2_with_context(
 
     let codegen_options = CodegenOptions::default();
     let mut codegen = Codegen::new(codegen_options);
+    if options.include_offsets && options.simplify && !options.assembly_mode {
+        let sites = crate::transforms::Sites::of(file, format, function_id);
+        codegen = codegen.with_offsets(Some(&sites), &statements);
+    }
 
     let mut output = String::new();
     output.push_str(&format!(

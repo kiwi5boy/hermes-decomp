@@ -12,9 +12,9 @@ No machine is left raw by the ratchet's count on any of the five apps.
 
 ## Wrong output
 
-- **`--show-offsets`** puts a comment before every instruction, and passes that match neighbouring statements miss
-  what they look for: about 210 of the 667 samples run wrong with it, on every version (2026-12-30). The v96
-  yields are found (`drop_offsets_in_machinery`). Only with that flag.
+- **`--assembly`** puts a comment before every instruction, and passes that match neighbouring statements miss
+  what they look for: its code differs from the plain output. The v96 yields are found
+  (`drop_offsets_in_machinery`). `--show-offsets` did the same until `wip/show-offsets` (2026-12-30).
 
 ### Found by the syntax sweep (2026-12-27, `4e1e76a`)
 

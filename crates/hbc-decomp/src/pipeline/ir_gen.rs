@@ -35,7 +35,9 @@ pub fn generate_ir(
     // STAGE F1: IR Build (bytecode -> CFG)
     let builder_options = IRBuilderOptions {
         resolve_strings: options.resolve_strings,
-        include_offsets: options.include_offsets || options.assembly_mode,
+        // As comments among the statements, where no pass reads them. Simplified code gets
+        // its offsets when it is printed (`Codegen::with_offsets`).
+        include_offsets: options.assembly_mode || (options.include_offsets && !options.simplify),
         absolute_offsets: options.assembly_mode,
     };
     let mut builder = IRBuilder::new(file, format, builder_options);

@@ -299,11 +299,12 @@ pub(super) fn assign_classes_over_a_value(body: &mut [Line]) {
             continue;
         };
         let class = format!("{name} = {};{}", &text[..end], &text[end..]);
-        body[ci] = Line::Code(class);
+        let at_offset = body[ci].offset();
+        body[ci] = Line::Code(class, at_offset);
         let hoisted = body[..at].iter().any(|line| hoists(line, &name));
         match &mut body[at] {
             Line::Alias { declares, .. } => *declares |= !hoisted,
-            Line::Code(text) => {
+            Line::Code(text, _) => {
                 if let Some(rest) = text.strip_prefix("const ") {
                     *text = format!("let {rest}");
                 } else if !hoisted && !text.starts_with("let ") {
@@ -322,7 +323,7 @@ fn hoists(line: &Line, name: &str) -> bool {
             .and_then(|l| l.strip_suffix(';'))
             .is_some_and(|l| l == name)
     };
-    matches!(line, Line::Code(text) if text.lines().any(is_hoist))
+    matches!(line, Line::Code(text, _) if text.lines().any(is_hoist))
 }
 
 /// An alias (`let X = X_mod;`) stands where the module loads the import into a variable,
@@ -381,7 +382,7 @@ pub(super) fn demote_alias_lines_shadowed_by_declarations(body: &mut [Line]) {
     let mut declared: HashSet<String> = HashSet::new();
     let mut initialised: Vec<(usize, usize, String)> = Vec::new();
     for (ci, line) in body.iter().enumerate() {
-        let Line::Code(text) = line else { continue };
+        let Line::Code(text, _) = line else { continue };
         for (li, line) in text.lines().enumerate() {
             let rest = line.strip_prefix("export ").unwrap_or(line);
             let variable = rest
@@ -495,7 +496,7 @@ pub(super) fn declare_written_exports(
     let mut names = undeclared_assignments(imports, &code);
     names.retain(|n| constants.contains(n.as_str()));
     if !names.is_empty() {
-        body.insert(0, Line::Code(format!("let {};\n", names.join(", "))));
+        body.insert(0, Line::Code(format!("let {};\n", names.join(", ")), None));
     }
 }
 
@@ -710,7 +711,10 @@ mod tests {
         }
     }
     fn code(lines: &[&str]) -> Vec<Line> {
-        lines.iter().map(|l| Line::Code(l.to_string())).collect()
+        lines
+            .iter()
+            .map(|l| Line::Code(l.to_string(), None))
+            .collect()
     }
     fn alias(name: &str, declares: bool) -> Line {
         Line::Alias {

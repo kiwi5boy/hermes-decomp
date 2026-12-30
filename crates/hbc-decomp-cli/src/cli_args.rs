@@ -101,7 +101,8 @@ pub enum Command {
         output: Option<PathBuf>,
         #[command(flatten)]
         format: FormatArgs,
-        /// Include bytecode offsets as comments.
+        /// Put the bytecode offset over each statement that has one certain place in
+        /// its function. The code is the same as without; `disasm` shows every offset.
         #[arg(long)]
         show_offsets: bool,
         /// Don't resolve string-table indices to literals.

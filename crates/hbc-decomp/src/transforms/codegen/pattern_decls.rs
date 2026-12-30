@@ -365,7 +365,7 @@ mod tests {
     fn a_modules_lines() {
         let run = |lines: &[&str], after: &[&str]| {
             let mut lines: Vec<Line> = (lines.iter())
-                .map(|l| Line::Code(format!("{l}\n")))
+                .map(|l| Line::Code(format!("{l}\n"), None))
                 .collect();
             let after: Vec<String> = after.iter().map(|l| l.to_string()).collect();
             declare_module_patterns(&mut lines, &after);

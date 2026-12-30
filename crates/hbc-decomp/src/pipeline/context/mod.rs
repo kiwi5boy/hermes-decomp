@@ -57,6 +57,8 @@ pub struct PipelineContext {
     pub(super) method_homes: Arc<crate::transforms::MethodHomes>,
     // What a module or class asks about the functions in it.
     pub(super) nested_facts: Arc<crate::transforms::NestedFacts>,
+    // Where each function's statements come from, with `--show-offsets` only.
+    pub(super) offset_sites: crate::transforms::OffsetSites,
     // parent function id → its direct child function ids, inverted once from the
     // closure context's child → parent map. `extra_writes_for_function` walks this
     // per function, so building it per call was quadratic over the whole bundle.
@@ -275,6 +277,17 @@ impl PipelineContext {
                 .for_each(|stmts| crate::transforms::settle_truth(stmts));
         }
 
+        // `--assembly` has its offsets as comments, put there when the IR was built.
+        let offset_sites = if options.include_offsets && !options.assembly_mode {
+            use rayon::prelude::*;
+            (0..n_funcs)
+                .into_par_iter()
+                .map(|id| (id, transforms::Sites::of(file, format, id)))
+                .collect()
+        } else {
+            BTreeMap::new()
+        };
+
         // STAGE W17: Inline body rendering
         let mut ctx = PipelineContext {
             all_ir,
@@ -286,6 +299,7 @@ impl PipelineContext {
             constructed_functions: Arc::default(),
             method_homes: Arc::default(),
             nested_facts: Arc::default(),
+            offset_sites,
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
             child_functions,

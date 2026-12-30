@@ -302,8 +302,9 @@ impl fmt::Display for Export {
 // A line of the module's body.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Line {
-    // A statement as it rendered, which can be many lines of text.
-    Code(String),
+    // A statement as it rendered, which can be many lines of text, and the offset it comes
+    // from (`offsets.rs`): the steps below read and rewrite the text, so it stays out of it.
+    Code(String, Option<u32>),
     // `let name = import;`: the module writes `name` again, which it cannot do to an
     // import. Without `declares`, `name = import;`.
     Alias {
@@ -318,7 +319,7 @@ pub(super) enum Line {
 impl Line {
     pub(super) fn text(&self) -> Cow<'_, str> {
         match self {
-            Line::Code(text) => Cow::Borrowed(text),
+            Line::Code(text, _) => Cow::Borrowed(text),
             Line::Alias {
                 name,
                 import,
@@ -331,9 +332,16 @@ impl Line {
         }
     }
 
+    pub(super) fn offset(&self) -> Option<u32> {
+        match self {
+            Line::Code(_, at) => *at,
+            _ => None,
+        }
+    }
+
     pub(super) fn code_mut(&mut self) -> Option<&mut String> {
         match self {
-            Line::Code(text) => Some(text),
+            Line::Code(text, _) => Some(text),
             _ => None,
         }
     }
@@ -355,7 +363,7 @@ pub(super) fn rename_everywhere(
     };
     for line in body {
         match line {
-            Line::Code(text) => *text = all(text),
+            Line::Code(text, _) => *text = all(text),
             Line::Alias { name, import, .. } => {
                 *name = all(name);
                 *import = all(import);

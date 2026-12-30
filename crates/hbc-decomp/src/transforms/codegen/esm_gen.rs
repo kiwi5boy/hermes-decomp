@@ -325,7 +325,7 @@ impl Codegen {
             {
                 match self.classify_esm_stmt_with_descriptors(stmt, &descriptor_vars, &rebound) {
                     EsmClassification::Skip => text_edits::skipped(i),
-                    _ => body.push(Line::Code(self.generate_stmt(stmt))),
+                    _ => body.push(Line::Code(self.generate_stmt(stmt), self.offset_of(stmt))),
                 }
                 continue;
             }
@@ -419,7 +419,9 @@ impl Codegen {
                         skipped_helpers.push((i, name, self.generate_stmt(stmt)));
                     }
                 }
-                EsmClassification::Body => body.push(Line::Code(self.generate_stmt(stmt))),
+                EsmClassification::Body => {
+                    body.push(Line::Code(self.generate_stmt(stmt), self.offset_of(stmt)))
+                }
             }
         }
         // `exports.X = undefined`, skipped as what Babel sets before the value, is the
@@ -465,7 +467,7 @@ impl Codegen {
         for (i, name, line) in skipped_helpers.into_iter().rev() {
             if module_mentions(&body, &exports, &name) {
                 text_edits::printed(i);
-                body.insert(0, Line::Code(line));
+                body.insert(0, Line::Code(line, None));
             }
         }
 
@@ -625,7 +627,10 @@ impl Codegen {
         }
 
         // Body (skip leading/trailing empty lines)
-        let body_text: String = body.iter().map(Line::text).collect();
+        use super::offsets::under_offset;
+        let body_text: String = (body.iter())
+            .map(|line| under_offset(line.offset(), "", line.text().into_owned()))
+            .collect();
         let trimmed = body_text.trim();
         if !trimmed.is_empty() {
             output.push_str(trimmed);

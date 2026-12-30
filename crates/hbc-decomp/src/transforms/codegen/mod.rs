@@ -15,6 +15,7 @@ mod format;
 mod function_text;
 mod method_homes;
 mod nested_facts;
+mod offsets;
 mod pattern_decls;
 mod proto_literal;
 mod stmt_gen;
@@ -27,6 +28,7 @@ mod tests;
 pub use function_text::FunctionText;
 pub use method_homes::{drop_parent_reads, method_homes, reads_super, MethodHomes};
 pub use nested_facts::NestedFacts;
+pub use offsets::{OffsetSites, Sites};
 
 use crate::ir::Statement;
 use esm_lines::{Export, Import};
@@ -354,6 +356,8 @@ pub struct Codegen {
     // The variable the object literal being printed is bound to: the home object
     // of its methods that read `super` (`proto_literal`).
     pub(super) super_home: Vec<String>,
+    // Where the function being printed comes from (`--show-offsets`).
+    pub(super) offsets: Option<Sites>,
 }
 
 impl Codegen {
@@ -378,6 +382,7 @@ impl Codegen {
             hidden_globals: Arc::default(),
             class_statics: None,
             super_home: Vec::new(),
+            offsets: None,
         }
     }
 
@@ -552,7 +557,9 @@ impl Codegen {
             pieces.push((i, self.generate_with_home(stmt)));
         }
         self.declare_patterns(statements, &mut pieces);
-        pieces.into_iter().map(|(_, text)| text).collect()
+        (pieces.into_iter())
+            .map(|(i, text)| self.placed(&statements[i], text))
+            .collect()
     }
 
     // `stmt`, with the variable it binds an object literal to as the home object
