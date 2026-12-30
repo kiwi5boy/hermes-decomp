@@ -111,4 +111,4 @@ pub use var_naming::{
     rename_closure_variables_cross_function, rename_closures_from_definitions, sanitize_slot_names,
     sync_slot_names,
 };
-pub use worklet_source::collect_worklet_sources;
+pub use worklet_source::{collect_worklet_sources, WorkletSources};

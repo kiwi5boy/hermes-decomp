@@ -6,25 +6,52 @@
 // Hermes compiles that string as an ordinary string constant, so it survives
 // verbatim in the `.hbc` string table, names and all. The compiled worklet
 // carries the same function name in the bytecode name table, so we can join the
-// recovered source to its function by name and emit the real source instead of
-// our (lossy, sometimes mis-structured) decompilation. Pure blackbox: both the
-// string and the name come from the binary.
+// recovered source to its function by module and name and emit the real source
+// instead of our (lossy, sometimes mis-structured) decompilation. The name alone
+// is not enough: the plugin numbers worklets per file, so every `index.tsx` has
+// an `indexTsx1`. Pure blackbox: both the string and the name come from the binary.
 
 use crate::ir::{Constant, Expression, PropertyKey, Statement, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-// function name -> original source (`function NAME(...){...}`)
-pub fn collect_worklet_sources(all_ir: &BTreeMap<u32, Vec<Statement>>) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    for stmts in all_ir.values() {
+/// Function name -> original source (`function NAME(...){...}`), per module.
+pub type WorkletSources = BTreeMap<u32, BTreeMap<String, String>>;
+
+/// The worklet sources of each module, keyed by what `module_root` gives for the
+/// function that holds them. A name with two different sources in one module says
+/// nothing about which is whose, so it is left out.
+pub fn collect_worklet_sources(
+    all_ir: &BTreeMap<u32, Vec<Statement>>,
+    module_root: impl Fn(u32) -> u32,
+) -> WorkletSources {
+    let mut found: BTreeMap<u32, Found> = BTreeMap::new();
+    for (&id, stmts) in all_ir {
+        let mut here = Found::new();
         for stmt in stmts {
-            collect_in_stmt(stmt, &mut out);
+            collect_in_stmt(stmt, &mut here);
+        }
+        if !here.is_empty() {
+            let module = found.entry(module_root(id)).or_default();
+            for (name, sources) in here {
+                module.entry(name).or_default().extend(sources);
+            }
         }
     }
-    out
+    found
+        .into_iter()
+        .map(|(module, names)| {
+            let one = |(name, mut sources): (String, BTreeSet<String>)| {
+                let source = sources.pop_first()?;
+                sources.is_empty().then_some((name, source))
+            };
+            (module, names.into_iter().filter_map(one).collect())
+        })
+        .collect()
 }
 
-fn collect_in_stmt(stmt: &Statement, out: &mut BTreeMap<String, String>) {
+type Found = BTreeMap<String, BTreeSet<String>>;
+
+fn collect_in_stmt(stmt: &Statement, out: &mut Found) {
     // Any object literal with a `code: "function NAME(...){...}"` property.
     match stmt {
         Statement::Assign { value, .. } | Statement::Let { value, .. } | Statement::Expr(value) => {
@@ -70,7 +97,7 @@ fn collect_in_stmt(stmt: &Statement, out: &mut BTreeMap<String, String>) {
     }
 }
 
-fn collect_in_expr(expr: &Expression, out: &mut BTreeMap<String, String>) {
+fn collect_in_expr(expr: &Expression, out: &mut Found) {
     if let Expression::Object { properties } = expr {
         for p in properties {
             let is_code =
@@ -78,7 +105,7 @@ fn collect_in_expr(expr: &Expression, out: &mut BTreeMap<String, String>) {
             if is_code {
                 if let Expression::Value(Value::Constant(Constant::String(src))) = &p.value {
                     if let Some(name) = worklet_fn_name(src) {
-                        out.insert(name, src.clone());
+                        out.entry(name).or_default().insert(src.clone());
                     }
                 }
             }
@@ -130,25 +157,32 @@ mod tests {
         assert_eq!(worklet_fn_name("function (){}"), None); // anonymous
     }
 
-    #[test]
-    fn collects_from_initdata_object() {
-        let stmts = vec![Statement::Assign {
+    fn init_data(source: &str) -> Vec<Statement> {
+        vec![Statement::Assign {
             target: crate::ir::AssignTarget::Binding(crate::ir::Binding::Variable("d".into())),
             value: Expression::Object {
                 properties: vec![crate::ir::ObjectProperty {
                     key: PropertyKey::Ident("code".to_string()),
-                    value: Expression::Value(Value::Constant(Constant::String(
-                        "function w1(p){return p;}".to_string(),
-                    ))),
+                    value: Expression::Value(Value::Constant(Constant::String(source.to_string()))),
                 }],
             },
-        }];
-        let mut all = BTreeMap::new();
-        all.insert(0u32, stmts);
-        let map = collect_worklet_sources(&all);
-        assert_eq!(
-            map.get("w1").map(|s| s.as_str()),
-            Some("function w1(p){return p;}")
-        );
+        }]
+    }
+
+    #[test]
+    fn a_name_two_modules_share_keeps_both_sources() {
+        let (a, b) = ("function w1(p){return p;}", "function w1(q){return -q;}");
+        let all = BTreeMap::from([(10, init_data(a)), (21, init_data(b))]);
+        let map = collect_worklet_sources(&all, |f| f / 10);
+        assert_eq!(map[&1]["w1"], a);
+        assert_eq!(map[&2]["w1"], b);
+    }
+
+    #[test]
+    fn a_name_with_two_sources_in_one_module_has_none() {
+        let (a, b) = ("function w1(p){return p;}", "function w1(q){return -q;}");
+        let all = BTreeMap::from([(10, init_data(a)), (11, init_data(b)), (12, init_data(a))]);
+        let map = collect_worklet_sources(&all, |f| f / 10);
+        assert!(!map[&1].contains_key("w1"));
     }
 }

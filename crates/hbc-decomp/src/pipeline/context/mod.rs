@@ -75,7 +75,7 @@ pub struct PipelineContext {
     pub(super) outer_read_below: BTreeMap<u32, std::collections::HashSet<String>>,
     // Recovered Reanimated worklet sources (function name → original source),
     // extracted from `__initData.code` string constants in the bundle.
-    pub(super) worklet_sources: BTreeMap<String, String>,
+    pub(super) worklet_sources: transforms::WorkletSources,
     // Names a proposal artifact supplied and the bytecode confirmed. Empty unless
     // a run asked for one. The rendered header name otherwise comes from the
     // bytecode's own string table, which is where a confirmed name has to override
@@ -191,11 +191,13 @@ impl PipelineContext {
 
         // Recover original worklet sources from embedded `__initData.code` strings.
         let tt = timing::start("worklet sources");
-        let worklet_sources = transforms::collect_worklet_sources(&all_ir);
+        let worklet_sources = transforms::collect_worklet_sources(&all_ir, |id| {
+            registry.module_root(closure_ctx.as_ref(), id)
+        });
         tt.end();
         log::debug!(
             "[pipeline] recovered {} worklet sources",
-            worklet_sources.len()
+            worklet_sources.values().map(BTreeMap::len).sum::<usize>()
         );
 
         // Invert the closure child → parent map once (parent → children), so the

@@ -806,18 +806,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             {
                 continue;
             }
-            // Remove ESM interop guard: `if (!this) { BODY } else { ... }` -> BODY
-            // In ESM, `this` is always undefined, so the then-branch always executes
-            Statement::If {
-                condition,
-                then_body,
-                ..
-            } if is_not_this(condition) => {
-                for s in then_body {
-                    result.push(s.clone());
-                }
-                continue;
-            }
             _ => result.push(stmt.clone()),
         }
     }
@@ -887,18 +875,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
     });
 
     result
-}
-
-// Check if expression is `!this` (ESM interop guard condition)
-fn is_not_this(expr: &Expression) -> bool {
-    if let Expression::Unary {
-        op: crate::ir::UnaryOp::Not,
-        operand,
-    } = expr
-    {
-        return matches!(&**operand, Expression::Value(Value::This));
-    }
-    false
 }
 
 // What a loop evaluates outside its body does something: `while (step());`.
