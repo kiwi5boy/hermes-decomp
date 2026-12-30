@@ -69,7 +69,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
 | Calls and stores in another order than the app's | docs/GATES.md | read on 2026-12-29 (Done, statement order): what is left is by design, or two like functions compared | table above |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, mostly unread | rows: Discord 16,304, Expensify 10,648, Equinox 6,731, CoachRX 230 5,473, CoachRX 233 4,716, BlueWallet 4,168, Rocket.Chat 3,832; of about 45 opened, none gives a wrong value, some are things we print twice |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, mostly unread. **Next:** sample the rows where ours does more (1,122 outside module bodies came with the new pairing, mostly unread; a repeated effect could hide there) | rows: Discord 16,666, Expensify 13,461, Equinox 8,327, CoachRX 233 6,799, BlueWallet 4,849, Rocket.Chat 4,492; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
 | A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it | `transforms/objects/slot_fills.rs` | open, readability | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 
 ### Closure model and naming (one branch at a time)
@@ -152,6 +152,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Three tests and sources that printed wrong** (`wip/work-count-read`), found by reading work-count rows. *A test for `NaN` stays:* `x !== x` printed as
+  `false` since the first release (lodash's `defaultTo`, `isMatchWith`; all six apps). *A test of `this` stays:* `if (!this)` was taken as always true
+  (axios's `this || defaults`, lodash's `createBind`). *A worklet prints its own source,* looked up by module and name: 42 of the 276 checked in Equinox
+  printed another file's. Fixtures `env/{nan_tests,this_tested}`. The work check now pairs functions of one name first; the six lists were written
+  again, 9,521 rows new and 1,085 gone. The new rows where ours does less were gone through, a lone `<` by its pattern (default arguments): no lost code.
 - **The named inliner in steps** (`wip/inline-named-split`): the 330-line main function of `inline_named.rs` is a struct per block with one record per
   folded definition, in six files under `inline/inline_named/`. All seven apps print the same, byte for byte.
 - **The full gate in half the time** (`wip/gate-speed`): 12.5 min to 5 (6.5 when the decompiler has to be built). The bundles run side by side, a bundle's

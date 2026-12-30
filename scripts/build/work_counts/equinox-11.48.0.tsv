@@ -1,6 +1,12 @@
 1000	14730	<	1	handleCallbackErrors app 1, ours 0
 1010	14800	<	1	captureSession app 1, ours 0
 1011	14806	<	1	instrumentFetch app 1, ours 0
+1012	14829	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
+1012	14829	read .create	1	supportsErrorEvent app 0, ours 1
+1012	14830	read .DOMError	2	supportsDOMError app 0, ours 2
+1012	14830	read .create	1	supportsDOMError app 0, ours 1
+1012	14831	read .DOMException	2	supportsDOMException app 0, ours 2
+1012	14831	read .create	1	supportsDOMException app 0, ours 1
 1012	14832	read .create	3	supportsFetch app 0, ours 3
 1012	14836	read .create	1	supportsReferrerPolicy app 0, ours 1
 1014	14840	<	1	instrumentFetchRequest app 1, ours 0
@@ -9,6 +15,9 @@
 1016	14857	<	5	applyAggregateErrorsToEvent app 6, ours 1
 1017	14865	<	2	applySdkMetadata app 2, ours 0
 1018	14870	+	2	resolve app 5, ours 7
+102	1392	==	1	<module> app 2, ours 3
+102	1392	read .create	1	<module> app 0, ours 1
+102	1392	read .enableNativeCSSParsing	1	<module> app 2, ours 3
 1020	14887	<	1	filenameIsInApp app 1, ours 0
 1021	14897	<	1	_captureConsoleIntegration app 1, ours 0
 1023	14903	<	2	captureFeedback app 2, ours 0
@@ -45,6 +54,29 @@
 1061	15185	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1064	15198	<	1	insertFlagToScope app 1, ours 0
 1065	15215	<	1	_breadcrumbsIntegration app 1, ours 0
+1066	15217	read .SENTRY_XHR_DATA_KEY	1	<module> app 0, ours 1
+1066	15217	read .__r	1	<module> app 0, ours 1
+1066	15217	read .addClickKeypressInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addClsInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addFidInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addHistoryInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addInpInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addLcpInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addPerformanceEntries	1	<module> app 0, ours 1
+1066	15217	read .addPerformanceInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addTtfbInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .addXhrInstrumentationHandler	1	<module> app 0, ours 1
+1066	15217	read .clearCachedImplementation	1	<module> app 0, ours 1
+1066	15217	read .extractNetworkProtocol	1	<module> app 0, ours 1
+1066	15217	read .fetch	1	<module> app 0, ours 1
+1066	15217	read .getNativeImplementation	1	<module> app 0, ours 1
+1066	15217	read .registerInpInteractionListener	1	<module> app 0, ours 1
+1066	15217	read .setTimeout	1	<module> app 0, ours 1
+1066	15217	read .startTrackingINP	1	<module> app 0, ours 1
+1066	15217	read .startTrackingInteractions	1	<module> app 0, ours 1
+1066	15217	read .startTrackingLongAnimationFrames	1	<module> app 0, ours 1
+1066	15217	read .startTrackingLongTasks	1	<module> app 0, ours 1
+1066	15217	read .startTrackingWebVitals	1	<module> app 0, ours 1
 1067	15246	===	2	apply app 0, ours 2
 1069	15260	<	1	makeDOMEventHandler app 1, ours 0
 1070	15265	<	1	addClsInstrumentationHandler app 1, ours 0
@@ -68,6 +100,7 @@
 1083	15331	read .addEventListener	3	onHidden app 0, ours 3
 1084	15334	<	1	onFID app 1, ours 0
 1085	15340	<	1	onLCP app 1, ours 0
+1085	15345	read .addEventListener	1	app 0, ours 1
 1086	15348	read .onHidden	1	whenIdle app 1, ours 2
 1087	15350	===	1	whenReady app 1, ours 2
 1087	15350	read .WINDOW	1	whenReady app 4, ours 5
@@ -89,8 +122,6 @@
 1098	15461	<	1	_browserApiErrorsIntegration app 1, ours 0
 1100	15471	===	1	getTraceId app 3, ours 2
 1100	15480	===	1	isValidSampleRate app 5, ours 4
-1101	15498	read .description	1	app 0, ours 1
-1101	15498	read .spanToJSON	1	app 0, ours 1
 1103	15511	read .addEventListener	1	registerInteractionListener app 0, ours 1
 1103	15512	+	4	registerInteractionTransaction app 4, ours 0
 1103	15513	read .PerformanceObserver	2	browserTracingIntegration app 1, ours 3
@@ -100,6 +131,7 @@
 1105	15546	read .DEBUG_BUILD	1	registerBackgroundTabDetection app 1, ours 2
 1105	15546	read .logger	1	registerBackgroundTabDetection app 1, ours 2
 1105	15546	read .warn	1	registerBackgroundTabDetection app 1, ours 2
+1105	15547	+	2	app 3, ours 1
 1107	15555	<	1	applyDefaultOptions app 1, ours 0
 1107	15555	read .__SENTRY_RELEASE__	1	applyDefaultOptions app 1, ours 2
 1107	15558	<	1	init app 1, ours 0
@@ -129,7 +161,6 @@
 113	1435	read .create	1	<module> app 0, ours 1
 1130	15738	<	1	addContextToFrame app 1, ours 0
 1131	15747	<	3	generateSentryTraceHeader app 3, ours 0
-1132	15750	===	2	app 0, ours 2
 1132	15761	===	2	app 1, ours 3
 1135	15768	===	2	getMetricSummaryJsonForSpan app 1, ours 3
 1140	15825	===	2	update app 2, ours 4
@@ -142,8 +173,6 @@
 1150	15912	neg	1	apply app 0, ours 1
 1151	15922	read .__SENTRY_TRACING__	1	hasTracingEnabled app 1, ours 2
 1152	15925	<	1	SentryNonRecordingSpan app 1, ours 0
-1153	15954	read ._setSpanForScope	1	app 0, ours 1
-1153	15954	read .handleCallbackErrors	1	app 0, ours 1
 1153	15964	===	2	_startRootSpan app 2, ours 4
 1154	15973	<	1	handleCallbackErrors app 1, ours 0
 1157	15986	===	1	logSpanStart app 3, ours 4
@@ -166,7 +195,6 @@
 1174	16190	<	1	sendEvent app 1, ours 0
 1174	16206	<	2	_prepareEvent app 3, ours 1
 1174	16208	<	2	_captureEvent app 2, ours 0
-1174	16219	===	2	app 0, ours 2
 1176	16241	<	1	SentryError app 1, ours 0
 1178	16249	&	2	_superPropGet app 2, ours 0
 1178	16254	<	2	eventFromMessage app 2, ours 0
@@ -210,6 +238,12 @@
 1225	16638	<	1	trpcMiddleware app 1, ours 0
 1226	16649	<	2	captureFeedback app 2, ours 0
 1230	16670	<	1	instrumentFetch app 1, ours 0
+1231	16693	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
+1231	16693	read .create	1	supportsErrorEvent app 0, ours 1
+1231	16694	read .DOMError	2	supportsDOMError app 0, ours 2
+1231	16694	read .create	1	supportsDOMError app 0, ours 1
+1231	16695	read .DOMException	2	supportsDOMException app 0, ours 2
+1231	16695	read .create	1	supportsDOMException app 0, ours 1
 1231	16696	read .create	3	supportsFetch app 0, ours 3
 1231	16700	read .create	1	supportsReferrerPolicy app 0, ours 1
 1233	16707	<	1	loadModule app 1, ours 0
@@ -232,17 +266,15 @@
 1250	16825	===	1	B$1 app 2, ours 1
 1250	16866	===	4	Form app 0, ours 4
 1250	16871	read .HTMLFormElement	1	?anon_0_ app 0, ours 1
+1250	16890	+	10	createScreenshotInputStyles app 10, ours 0
 1250	16902	===	4	ScreenshotEditor app 0, ours 4
 1250	16926	<	1	sendFeedback app 1, ours 0
 1250	16931	<	1	feedbackIntegration app 1, ours 0
 1250	16939	<	1	_attachTo app 1, ours 0
 1250	16947	<	1	_createActor app 1, ours 0
 1250	16953	<	1	createWidget app 1, ours 0
-1250	16957	<	1	?anon_0_ app 1, ours 0
 1253	17010	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1253	17010	read .create	1	<module> app 0, ours 1
-1253	17011	read .construct	1	_callSuper app 1, ours 0
-1253	17011	read .constructor	1	_callSuper app 1, ours 0
 1253	17033	read .repeat	1	maskInputValue app 1, ours 2
 1253	17049	read .HTMLFormElement	1	getValidTagName app 0, ours 1
 1253	17060	read .classList	1	_isBlockedElement app 3, ours 4
@@ -250,6 +282,7 @@
 1253	17062	<	2	distanceToMatch app 3, ours 1
 1253	17078	read .customElements	1	serializeElementNode app 0, ours 1
 1253	17091	<	1	on app 1, ours 0
+1253	17093	<	1	throttle$1 app 1, ours 0
 1253	17096	<	1	hookSetter app 1, ours 0
 1253	17127	<	1	polyfill app 1, ours 0
 1253	17127	read .Node	2	polyfill app 0, ours 2
@@ -269,7 +302,6 @@
 1253	17201	===	2	app 2, ours 4
 1253	17205	===	2	app 0, ours 2
 1253	17206	===	2	app 2, ours 4
-1253	17209	===	2	app 0, ours 2
 1253	17229	===	3	app 2, ours 5
 1253	17243	===	1	FontFace app 2, ours 1
 1253	17257	<	1	initObservers app 1, ours 0
@@ -281,18 +313,13 @@
 1253	17324	read .Element	1	getClickTargetNode app 0, ours 1
 1253	17337	read .HTMLElement	1	updateClickDetectorForRecordingEvent app 0, ours 1
 1253	17373	<	1	_addBreadcrumb app 1, ours 0
-1253	17381	read .info	1	app 1, ours 0
-1253	17381	read .join	1	app 0, ours 1
-1253	17381	read .severityLevelFromString	1	app 0, ours 1
 1253	17386	read .Worker	2	_loadWorker app 0, ours 2
 1253	17387	read .__SENTRY_EXCLUDE_REPLAY_WORKER__	1	_getWorkerUrl app 1, ours 2
 1253	17395	<	1	createSession app 1, ours 0
 1253	17422	read .getLocationHref	1	handleHydrationError app 1, ours 2
-1253	17454	===	2	app 0, ours 2
 1253	17459	<	1	getFullUrl app 1, ours 0
 1253	17479	<	1	_getFetchRequestArgBody app 1, ours 0
 1253	17500	===	4	_prepareXhrData app 3, ours 7
-1253	17502	===	2	app 0, ours 2
 1253	17504	read .Document	1	_parseXhrResponse app 0, ours 1
 1253	17594	read .id	1	add app 1, ours 2
 1253	17597	read .id	1	generateId app 1, ours 2
@@ -333,7 +360,6 @@
 1257	18010	read .HTMLCanvasElement	1	serializeArg app 0, ours 1
 1257	18010	read .HTMLImageElement	1	serializeArg app 0, ours 1
 1257	18010	read .ImageData	1	serializeArg app 0, ours 1
-1257	18069	read .Worker	1	initFPSWorker app 0, ours 1
 1257	18082	read .createImageBitmap	1	app 0, ours 1
 1257	18101	<	1	_replayCanvasIntegration app 1, ours 0
 1257	18101	===	2	_replayCanvasIntegration app 1, ours 3
@@ -342,10 +368,13 @@
 1263	18146	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1264	18147	read .create	1	<module> app 0, ours 1
 1264	18156	<	1	useProfiler app 1, ours 0
+1268	18185	<	1	app 1, ours 0
+1268	18187	<	1	app 1, ours 0
 1268	18190	+	1	getRouteStringFromRoutes app 2, ours 3
 1268	18190	<	1	getRouteStringFromRoutes app 2, ours 3
 1269	18194	read .create	1	<module> app 0, ours 1
 1269	18201	===	2	instrumentReactRouter app 1, ours 3
+1269	18203	===	2	app 2, ours 4
 1269	18204	<	1	matchRoutes app 1, ours 0
 127	1504	read .create	1	<module> app 0, ours 1
 127	1510	==	1	accumulateDifferences app 2, ours 3
@@ -361,15 +390,37 @@
 1289	18436	read .Alert	1	feedbackAlertDialog app 1, ours 2
 1289	18436	read .alert	1	feedbackAlertDialog app 3, ours 4
 1290	18455	===	2	?anon_0_ app 3, ours 5
+1291	18525	read .__r	1	<module> app 0, ours 1
+1291	18525	read .base64StringFromByteArray	1	<module> app 0, ours 1
+1291	18525	read .utf8ToBytes	1	<module> app 0, ours 1
+1292	18530	read .__r	1	<module> app 0, ours 1
+1292	18530	read .base64StringFromByteArray	1	<module> app 0, ours 1
+1294	18536	read .__r	1	<module> app 0, ours 1
+1294	18536	read .utf8ToBytes	1	<module> app 0, ours 1
 1295	18539	+	5	utf8ToBytes app 13, ours 18
 1295	18539	<	5	utf8ToBytes app 18, ours 23
 1299	18545	read .create	1	<module> app 0, ours 1
+130	1516	==	1	<module> app 2, ours 3
+130	1516	read .create	1	<module> app 0, ours 1
+130	1516	read .enableNativeCSSParsing	1	<module> app 2, ours 3
 1301	18573	read .create	1	<module> app 0, ours 1
 1302	18590	&	2	_superPropGet app 2, ours 0
 1302	18594	<	1	eventFromException app 1, ours 0
 1308	18645	<	1	spotlightIntegration app 1, ours 0
 1309	18656	<	1	createStealthXhr app 1, ours 0
 1311	18684	<	1	mobileReplayIntegration app 1, ours 0
+1315	18703	read .INTEGRATION_NAME	1	<module> app 0, ours 1
+1315	18703	read .ReactNativeProfiler	1	<module> app 0, ours 1
+1315	18703	read .__r	1	<module> app 0, ours 1
+1315	18703	read .getCurrentReactNativeTracingIntegration	1	<module> app 0, ours 1
+1315	18703	read .getDefaultIdleNavigationSpanOptions	1	<module> app 0, ours 1
+1315	18703	read .getReactNativeTracingIntegration	1	<module> app 0, ours 1
+1315	18703	read .reactNativeNavigationIntegration	1	<module> app 0, ours 1
+1315	18703	read .reactNativeTracingIntegration	1	<module> app 0, ours 1
+1315	18703	read .reactNavigationIntegration	1	<module> app 0, ours 1
+1315	18703	read .sentryTraceGesture	1	<module> app 0, ours 1
+1315	18703	read .startIdleNavigationSpan	1	<module> app 0, ours 1
+1315	18703	read .startIdleSpan	1	<module> app 0, ours 1
 1316	18723	<	1	reactNativeTracingIntegration app 1, ours 0
 1317	18738	<	1	startIdleNavigationSpan app 1, ours 0
 1321	18764	&	2	_superPropGet app 2, ours 0
@@ -397,6 +448,43 @@
 1340	18987	<	1	makeNativeTransport app 1, ours 0
 1340	18990	<	1	NativeTransport app 1, ours 0
 1344	19021	<	1	safeFactory app 1, ours 0
+1347	19029	read .__r	1	<module> app 0, ours 1
+1347	19029	read .appRegistryIntegration	1	<module> app 0, ours 1
+1347	19029	read .appStartIntegration	1	<module> app 0, ours 1
+1347	19029	read .breadcrumbsIntegration	1	<module> app 0, ours 1
+1347	19029	read .browserApiErrorsIntegration	1	<module> app 0, ours 1
+1347	19029	read .browserReplayIntegration	1	<module> app 0, ours 1
+1347	19029	read .createNativeFramesIntegrations	1	<module> app 0, ours 1
+1347	19029	read .createReactNativeRewriteFrames	1	<module> app 0, ours 1
+1347	19029	read .debugSymbolicatorIntegration	1	<module> app 0, ours 1
+1347	19029	read .dedupeIntegration	1	<module> app 0, ours 1
+1347	19029	read .deviceContextIntegration	1	<module> app 0, ours 1
+1347	19029	read .eventOriginIntegration	1	<module> app 0, ours 1
+1347	19029	read .expoContextIntegration	1	<module> app 0, ours 1
+1347	19029	read .extraErrorDataIntegration	1	<module> app 0, ours 1
+1347	19029	read .feedbackIntegration	1	<module> app 0, ours 1
+1347	19029	read .functionToStringIntegration	1	<module> app 0, ours 1
+1347	19029	read .globalHandlersIntegration	1	<module> app 0, ours 1
+1347	19029	read .hermesProfilingIntegration	1	<module> app 0, ours 1
+1347	19029	read .httpClientIntegration	1	<module> app 0, ours 1
+1347	19029	read .httpContextIntegration	1	<module> app 0, ours 1
+1347	19029	read .inboundFiltersIntegration	1	<module> app 0, ours 1
+1347	19029	read .linkedErrorsIntegration	1	<module> app 0, ours 1
+1347	19029	read .mobileReplayIntegration	1	<module> app 0, ours 1
+1347	19029	read .modulesLoaderIntegration	1	<module> app 0, ours 1
+1347	19029	read .nativeFramesIntegration	1	<module> app 0, ours 1
+1347	19029	read .nativeLinkedErrorsIntegration	1	<module> app 0, ours 1
+1347	19029	read .nativeReleaseIntegration	1	<module> app 0, ours 1
+1347	19029	read .reactNativeErrorHandlersIntegration	1	<module> app 0, ours 1
+1347	19029	read .reactNativeInfoIntegration	1	<module> app 0, ours 1
+1347	19029	read .rewriteFramesIntegration	1	<module> app 0, ours 1
+1347	19029	read .screenshotIntegration	1	<module> app 0, ours 1
+1347	19029	read .sdkInfoIntegration	1	<module> app 0, ours 1
+1347	19029	read .spotlightIntegration	1	<module> app 0, ours 1
+1347	19029	read .stallTrackingIntegration	1	<module> app 0, ours 1
+1347	19029	read .timeToDisplayIntegration	1	<module> app 0, ours 1
+1347	19029	read .userInteractionIntegration	1	<module> app 0, ours 1
+1347	19029	read .viewHierarchyIntegration	1	<module> app 0, ours 1
 1348	19067	<	1	browserReplayIntegration app 1, ours 0
 1349	19097	+	16	?anon_0_ app 32, ours 48
 1349	19097	read .debug	1	?anon_0_ app 2, ours 3
@@ -428,6 +516,7 @@
 1366	19264	<	1	reactNativeErrorHandlersIntegration app 1, ours 0
 1366	19266	<	1	onUnhandled app 1, ours 0
 1366	19266	===	1	onUnhandled app 1, ours 0
+1367	19268	read .__r	1	<module> app 0, ours 1
 1372	19321	+	1	onUnhandled app 1, ours 2
 1372	19321	read .displayId	2	onUnhandled app 2, ours 4
 1372	19321	read .error	2	onUnhandled app 3, ours 5
@@ -457,8 +546,6 @@
 1383	19522	===	1	__classPrivateFieldSet app 4, ours 5
 1383	19524	read .dispose	3	__addDisposableResource app 2, ours 5
 1389	19559	read .__r	1	<module> app 0, ours 1
-139	1552	read .construct	1	_callSuper app 1, ours 0
-139	1552	read .constructor	1	_callSuper app 1, ours 0
 1390	19560	read .__r	1	<module> app 0, ours 1
 1390	19578	read .toString	2	Locale app 1, ours 3
 1392	19603	read .ToIntlMathematicalValue	1	<module> app 0, ours 1
@@ -624,10 +711,6 @@
 1527	20590	===	2	next app 3, ours 5
 1527	20593	<	1	convert app 1, ours 0
 1527	20598	<	2	setup app 2, ours 0
-1527	20604	read .USVString	1	get app 1, ours 2
-1527	20604	read .push	1	get app 1, ours 2
-1527	20607	read .USVString	1	set app 2, ours 1
-1527	20607	read .push	1	set app 2, ours 1
 1528	20620	===	2	URLSearchParamsImpl app 8, ours 10
 1528	20620	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 1529	20632	read .ArrayBuffer	1	<module> app 0, ours 1
@@ -638,6 +721,8 @@
 1529	20659	read .ArrayBuffer	1	app 0, ours 1
 1529	20660	read .ArrayBuffer	1	app 0, ours 1
 153	1674	read .__r	1	<module> app 0, ours 1
+1530	20661	read .URLSearchParams	1	<module> app 0, ours 1
+1530	20661	read .__r	1	<module> app 0, ours 1
 1533	20671	read .create	1	_interopRequireWildcard app 0, ours 1
 1535	20680	read .define	3	<module> app 1, ours 4
 1535	20680	read .self	1	<module> app 0, ours 1
@@ -734,13 +819,10 @@
 1690	21424	read .create	1	<module> app 0, ours 1
 1691	21429	read .create	1	<module> app 0, ours 1
 1691	21434	read .name	1	_loop2 app 6, ours 7
-1691	21435	===	2	app 0, ours 2
 1692	21476	===	11	parseValue app 6, ours 17
 1692	21476	read .parseBooleans	2	parseValue app 1, ours 3
 1692	21476	read .toLowerCase	9	parseValue app 3, ours 12
 1692	21477	===	2	parse app 10, ours 12
-1692	21484	===	2	app 0, ours 2
-1697	21504	===	2	app 0, ours 2
 1698	21506	<	1	validatePathConfig app 1, ours 0
 1699	21511	read .create	1	<module> app 0, ours 1
 1699	21517	+	1	app 2, ours 3
@@ -806,7 +888,6 @@
 1754	21921	read .create	1	<module> app 0, ours 1
 1755	21925	read .create	1	<module> app 0, ours 1
 176	1844	read .create	1	<module> app 0, ours 1
-1771	21969	===	1	app 1, ours 0
 1776	21979	===	1	assignMergeValue app 2, ours 3
 1776	21979	in	1	assignMergeValue app 1, ours 2
 1789	22004	read .push	1	baseKeysIn app 1, ours 2
@@ -820,6 +901,9 @@
 1805	22122	<	2	singleDateToDayTimeLabel app 2, ours 0
 1805	22127	<	2	singleDateToEndTimeWithTimezone app 2, ours 0
 1805	22128	<	1	getDateTimeFormatted app 1, ours 0
+1808	22141	read .define	3	app 1, ours 4
+1808	22141	read .parseInt	1	app 0, ours 1
+1808	22141	read .self	4	app 1, ours 5
 1808	22206	==	4	runInContext app 6, ours 10
 1808	22213	+	3	lazyValue app 7, ours 10
 1808	22213	<	2	lazyValue app 5, ours 7
@@ -831,9 +915,7 @@
 1808	22245	in	1	assignMergeValue app 1, ours 2
 1808	22264	+	1	baseDifference app 3, ours 4
 1808	22264	<	1	baseDifference app 3, ours 4
-1808	22264	===	1	baseDifference app 3, ours 2
 1808	22264	read .push	1	baseDifference app 2, ours 3
-1808	22267	===	1	baseExtremum app 2, ours 1
 1808	22283	+	1	baseIntersection app 5, ours 6
 1808	22283	<	2	baseIntersection app 6, ours 8
 1808	22283	read .push	3	baseIntersection app 2, ours 5
@@ -841,13 +923,11 @@
 1808	22300	read .push	1	baseKeysIn app 1, ours 2
 1808	22324	==	1	basePullAt app 1, ours 0
 1808	22324	===	1	basePullAt app 1, ours 2
-1808	22337	===	2	baseSortedIndexBy app 7, ours 5
 1808	22338	+	1	baseSortedUniq app 2, ours 3
 1808	22338	===	1	baseSortedUniq app 1, ours 2
 1808	22340	neg	1	baseToString app 0, ours 1
 1808	22341	+	1	baseUniq app 3, ours 4
 1808	22341	<	1	baseUniq app 3, ours 4
-1808	22341	===	1	baseUniq app 4, ours 3
 1808	22341	read .push	3	baseUniq app 4, ours 7
 1808	22359	===	12	compareAscending app 7, ours 19
 1808	22360	+	1	compareMultiple app 2, ours 3
@@ -864,25 +944,40 @@
 1808	22494	==	1	slice app 2, ours 3
 1808	22494	===	2	slice app 2, ours 4
 1808	22523	read .__index__	1	wrapperNext app 2, ours 3
-1808	22611	===	1	toFinite app 4, ours 3
 1808	22611	neg	1	toFinite app 0, ours 1
-1808	22612	===	1	toInteger app 1, ours 0
 1808	22614	read .slice	1	toNumber app 1, ours 2
-1808	22650	===	2	clamp app 5, ours 3
 1808	22666	+	3	template app 23, ours 26
-1808	22683	===	1	defaultTo app 1, ours 0
 1808	22755	<	1	app 2, ours 3
+1810	22830	read .__r	1	<module> app 0, ours 1
+1810	22830	read .getCalendar	1	<module> app 0, ours 1
+1810	22830	read .getCountry	1	<module> app 0, ours 1
+1810	22830	read .getCurrencies	1	<module> app 0, ours 1
+1810	22830	read .getLocales	1	<module> app 0, ours 1
+1810	22830	read .getNumberFormatSettings	1	<module> app 0, ours 1
+1810	22830	read .getTemperatureUnit	1	<module> app 0, ours 1
+1810	22830	read .getTimeZone	1	<module> app 0, ours 1
+1810	22830	read .openAppLanguageSettings	1	<module> app 0, ours 1
+1810	22830	read .uses24HourClock	1	<module> app 0, ours 1
+1810	22830	read .usesAutoDateAndTime	1	<module> app 0, ours 1
+1810	22830	read .usesAutoTimeZone	1	<module> app 0, ours 1
+1810	22830	read .usesMetricSystem	1	<module> app 0, ours 1
 1815	22868	<	1	getClubHoursWithOffsetFromToday app 1, ours 0
 1816	22876	read .create	1	<module> app 0, ours 1
 1816	22879	read .levels	1	app 1, ours 2
 182	1926	&	2	_superPropGet app 2, ours 0
 1826	22909	read .create	1	_interopRequireWildcard app 0, ours 1
+1826	22916	read .__closure	1	indexTsx2 app 0, ours 1
+1826	22916	read .heightValue	1	indexTsx2 app 0, ours 1
+1826	22916	read .newHeightValue	1	indexTsx2 app 0, ours 1
 1827	22920	read .create	1	<module> app 0, ours 1
+1827	22925	read .__closure	1	indexTsx1 app 0, ours 1
+1827	22925	read .isOpen	1	indexTsx1 app 0, ours 1
+1827	22927	read .__closure	1	indexTsx2 app 0, ours 1
+1827	22927	read .progress	1	indexTsx2 app 0, ours 1
 1828	22931	read .create	1	_interopRequireWildcard app 0, ours 1
 1828	22933	===	2	app 0, ours 2
 1828	22958	===	2	SVGIcon app 0, ours 2
 1829	22974	read .java	1	_toString app 0, ours 1
-183	2019	read .setStopImmediatePropagationFlag	1	stopPropagation app 0, ours 1
 1830	22997	instanceof	1	<module> app 1, ours 0
 1830	23005	+	49	parseElementStartPart app 25, ours 74
 1830	23005	read .warning	2	parseElementStartPart app 7, ours 9
@@ -951,6 +1046,7 @@
 1868	23352	read .FeFuncG	1	<module> app 0, ours 1
 1868	23352	read .FeFuncR	1	<module> app 0, ours 1
 1868	23352	read .__r	1	<module> app 0, ours 1
+1872	23432	read .create	1	<module> app 0, ours 1
 1873	23434	read .create	1	<module> app 0, ours 1
 1885	23529	===	8	props2transform app 0, ours 8
 1887	23570	===	6	multiply_matrices app 0, ours 6
@@ -1042,12 +1138,213 @@
 1987	25019	read .create	1	app 0, ours 1
 199	2159	==	1	NativeEventEmitter app 2, ours 1
 1990	25049	===	1	stringifyForDisplay app 1, ours 0
+1992	25072	read .BREAK	1	<module> app 0, ours 1
+1992	25072	read .BreakingChangeType	1	<module> app 0, ours 1
+1992	25072	read .DEFAULT_DEPRECATION_REASON	1	<module> app 0, ours 1
+1992	25072	read .DangerousChangeType	1	<module> app 0, ours 1
+1992	25072	read .DirectiveLocation	1	<module> app 0, ours 1
+1992	25072	read .ExecutableDefinitionsRule	1	<module> app 0, ours 1
+1992	25072	read .FieldsOnCorrectTypeRule	1	<module> app 0, ours 1
+1992	25072	read .FragmentsOnCompositeTypesRule	1	<module> app 0, ours 1
+1992	25072	read .GraphQLBoolean	1	<module> app 0, ours 1
+1992	25072	read .GraphQLDeprecatedDirective	1	<module> app 0, ours 1
+1992	25072	read .GraphQLDirective	1	<module> app 0, ours 1
+1992	25072	read .GraphQLEnumType	1	<module> app 0, ours 1
+1992	25072	read .GraphQLError	1	<module> app 0, ours 1
+1992	25072	read .GraphQLFloat	1	<module> app 0, ours 1
+1992	25072	read .GraphQLID	1	<module> app 0, ours 1
+1992	25072	read .GraphQLIncludeDirective	1	<module> app 0, ours 1
+1992	25072	read .GraphQLInputObjectType	1	<module> app 0, ours 1
+1992	25072	read .GraphQLInt	1	<module> app 0, ours 1
+1992	25072	read .GraphQLInterfaceType	1	<module> app 0, ours 1
+1992	25072	read .GraphQLList	1	<module> app 0, ours 1
+1992	25072	read .GraphQLNonNull	1	<module> app 0, ours 1
+1992	25072	read .GraphQLObjectType	1	<module> app 0, ours 1
+1992	25072	read .GraphQLScalarType	1	<module> app 0, ours 1
+1992	25072	read .GraphQLSchema	1	<module> app 0, ours 1
+1992	25072	read .GraphQLSkipDirective	1	<module> app 0, ours 1
+1992	25072	read .GraphQLSpecifiedByDirective	1	<module> app 0, ours 1
+1992	25072	read .GraphQLString	1	<module> app 0, ours 1
+1992	25072	read .GraphQLUnionType	1	<module> app 0, ours 1
+1992	25072	read .Kind	1	<module> app 0, ours 1
+1992	25072	read .KnownArgumentNamesRule	1	<module> app 0, ours 1
+1992	25072	read .KnownDirectivesRule	1	<module> app 0, ours 1
+1992	25072	read .KnownFragmentNamesRule	1	<module> app 0, ours 1
+1992	25072	read .KnownTypeNamesRule	1	<module> app 0, ours 1
+1992	25072	read .Lexer	1	<module> app 0, ours 1
+1992	25072	read .Location	1	<module> app 0, ours 1
+1992	25072	read .LoneAnonymousOperationRule	1	<module> app 0, ours 1
+1992	25072	read .LoneSchemaDefinitionRule	1	<module> app 0, ours 1
+1992	25072	read .MaxIntrospectionDepthRule	1	<module> app 0, ours 1
+1992	25072	read .NoDeprecatedCustomRule	1	<module> app 0, ours 1
+1992	25072	read .NoFragmentCyclesRule	1	<module> app 0, ours 1
+1992	25072	read .NoSchemaIntrospectionCustomRule	1	<module> app 0, ours 1
+1992	25072	read .NoUndefinedVariablesRule	1	<module> app 0, ours 1
+1992	25072	read .NoUnusedFragmentsRule	1	<module> app 0, ours 1
+1992	25072	read .NoUnusedVariablesRule	1	<module> app 0, ours 1
+1992	25072	read .OverlappingFieldsCanBeMergedRule	1	<module> app 0, ours 1
+1992	25072	read .PossibleFragmentSpreadsRule	1	<module> app 0, ours 1
+1992	25072	read .PossibleTypeExtensionsRule	1	<module> app 0, ours 1
+1992	25072	read .ProvidedRequiredArgumentsRule	1	<module> app 0, ours 1
+1992	25072	read .ScalarLeafsRule	1	<module> app 0, ours 1
+1992	25072	read .SchemaMetaFieldDef	1	<module> app 0, ours 1
+1992	25072	read .SingleFieldSubscriptionsRule	1	<module> app 0, ours 1
+1992	25072	read .Source	1	<module> app 0, ours 1
+1992	25072	read .Token	1	<module> app 0, ours 1
+1992	25072	read .TokenKind	1	<module> app 0, ours 1
+1992	25072	read .TypeInfo	1	<module> app 0, ours 1
+1992	25072	read .TypeKind	1	<module> app 0, ours 1
+1992	25072	read .TypeMetaFieldDef	1	<module> app 0, ours 1
+1992	25072	read .TypeNameMetaFieldDef	1	<module> app 0, ours 1
+1992	25072	read .UniqueArgumentNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueDirectiveNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueDirectivesPerLocationRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueEnumValueNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueFieldDefinitionNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueFragmentNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueInputFieldNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueOperationNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueOperationTypesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueTypeNamesRule	1	<module> app 0, ours 1
+1992	25072	read .UniqueVariableNamesRule	1	<module> app 0, ours 1
+1992	25072	read .ValidationContext	1	<module> app 0, ours 1
+1992	25072	read .ValuesOfCorrectTypeRule	1	<module> app 0, ours 1
+1992	25072	read .VariablesAreInputTypesRule	1	<module> app 0, ours 1
+1992	25072	read .VariablesInAllowedPositionRule	1	<module> app 0, ours 1
+1992	25072	read .__Directive	1	<module> app 0, ours 1
+1992	25072	read .__DirectiveLocation	1	<module> app 0, ours 1
+1992	25072	read .__EnumValue	1	<module> app 0, ours 1
+1992	25072	read .__Field	1	<module> app 0, ours 1
+1992	25072	read .__InputValue	1	<module> app 0, ours 1
+1992	25072	read .__Schema	1	<module> app 0, ours 1
+1992	25072	read .__Type	1	<module> app 0, ours 1
+1992	25072	read .__TypeKind	1	<module> app 0, ours 1
+1992	25072	read .__r	1	<module> app 0, ours 1
+1992	25072	read .assertAbstractType	1	<module> app 0, ours 1
+1992	25072	read .assertCompositeType	1	<module> app 0, ours 1
+1992	25072	read .assertDirective	1	<module> app 0, ours 1
+1992	25072	read .assertEnumType	1	<module> app 0, ours 1
+1992	25072	read .assertInputObjectType	1	<module> app 0, ours 1
+1992	25072	read .assertInputType	1	<module> app 0, ours 1
+1992	25072	read .assertInterfaceType	1	<module> app 0, ours 1
+1992	25072	read .assertLeafType	1	<module> app 0, ours 1
+1992	25072	read .assertListType	1	<module> app 0, ours 1
+1992	25072	read .assertNamedType	1	<module> app 0, ours 1
+1992	25072	read .assertNonNullType	1	<module> app 0, ours 1
+1992	25072	read .assertNullableType	1	<module> app 0, ours 1
+1992	25072	read .assertObjectType	1	<module> app 0, ours 1
+1992	25072	read .assertOutputType	1	<module> app 0, ours 1
+1992	25072	read .assertScalarType	1	<module> app 0, ours 1
+1992	25072	read .assertSchema	1	<module> app 0, ours 1
+1992	25072	read .assertType	1	<module> app 0, ours 1
+1992	25072	read .assertUnionType	1	<module> app 0, ours 1
+1992	25072	read .assertValidName	1	<module> app 0, ours 1
+1992	25072	read .assertValidSchema	1	<module> app 0, ours 1
+1992	25072	read .assertWrappingType	1	<module> app 0, ours 1
+1992	25072	read .astFromValue	1	<module> app 0, ours 1
+1992	25072	read .buildASTSchema	1	<module> app 0, ours 1
+1992	25072	read .buildClientSchema	1	<module> app 0, ours 1
+1992	25072	read .buildSchema	1	<module> app 0, ours 1
+1992	25072	read .coerceInputValue	1	<module> app 0, ours 1
+1992	25072	read .concatAST	1	<module> app 0, ours 1
+1992	25072	read .createSourceEventStream	1	<module> app 0, ours 1
+1992	25072	read .defaultFieldResolver	1	<module> app 0, ours 1
+1992	25072	read .defaultTypeResolver	1	<module> app 0, ours 1
+1992	25072	read .doTypesOverlap	1	<module> app 0, ours 1
+1992	25072	read .execute	1	<module> app 0, ours 1
+1992	25072	read .executeSync	1	<module> app 0, ours 1
+1992	25072	read .extendSchema	1	<module> app 0, ours 1
+1992	25072	read .findBreakingChanges	1	<module> app 0, ours 1
+1992	25072	read .findDangerousChanges	1	<module> app 0, ours 1
+1992	25072	read .findDeprecatedUsages	1	<module> app 0, ours 1
+1992	25072	read .formatError	1	<module> app 0, ours 1
+1992	25072	read .getDescription	1	<module> app 0, ours 1
+1992	25072	read .getDirectiveValues	1	<module> app 0, ours 1
+1992	25072	read .getIntrospectionQuery	1	<module> app 0, ours 1
+1992	25072	read .getLocation	1	<module> app 0, ours 1
+1992	25072	read .getNamedType	1	<module> app 0, ours 1
+1992	25072	read .getNullableType	1	<module> app 0, ours 1
+1992	25072	read .getOperationAST	1	<module> app 0, ours 1
+1992	25072	read .getOperationRootType	1	<module> app 0, ours 1
+1992	25072	read .getVisitFn	1	<module> app 0, ours 1
+1992	25072	read .graphql	1	<module> app 0, ours 1
+1992	25072	read .graphqlSync	1	<module> app 0, ours 1
+1992	25072	read .introspectionFromSchema	1	<module> app 0, ours 1
+1992	25072	read .introspectionTypes	1	<module> app 0, ours 1
+1992	25072	read .isAbstractType	1	<module> app 0, ours 1
+1992	25072	read .isCompositeType	1	<module> app 0, ours 1
+1992	25072	read .isDefinitionNode	1	<module> app 0, ours 1
+1992	25072	read .isDirective	1	<module> app 0, ours 1
+1992	25072	read .isEnumType	1	<module> app 0, ours 1
+1992	25072	read .isEqualType	1	<module> app 0, ours 1
+1992	25072	read .isExecutableDefinitionNode	1	<module> app 0, ours 1
+1992	25072	read .isInputObjectType	1	<module> app 0, ours 1
+1992	25072	read .isInputType	1	<module> app 0, ours 1
+1992	25072	read .isInterfaceType	1	<module> app 0, ours 1
+1992	25072	read .isIntrospectionType	1	<module> app 0, ours 1
+1992	25072	read .isLeafType	1	<module> app 0, ours 1
+1992	25072	read .isListType	1	<module> app 0, ours 1
+1992	25072	read .isNamedType	1	<module> app 0, ours 1
+1992	25072	read .isNonNullType	1	<module> app 0, ours 1
+1992	25072	read .isNullableType	1	<module> app 0, ours 1
+1992	25072	read .isObjectType	1	<module> app 0, ours 1
+1992	25072	read .isOutputType	1	<module> app 0, ours 1
+1992	25072	read .isRequiredArgument	1	<module> app 0, ours 1
+1992	25072	read .isRequiredInputField	1	<module> app 0, ours 1
+1992	25072	read .isScalarType	1	<module> app 0, ours 1
+1992	25072	read .isSchema	1	<module> app 0, ours 1
+1992	25072	read .isSelectionNode	1	<module> app 0, ours 1
+1992	25072	read .isSpecifiedDirective	1	<module> app 0, ours 1
+1992	25072	read .isSpecifiedScalarType	1	<module> app 0, ours 1
+1992	25072	read .isType	1	<module> app 0, ours 1
+1992	25072	read .isTypeDefinitionNode	1	<module> app 0, ours 1
+1992	25072	read .isTypeExtensionNode	1	<module> app 0, ours 1
+1992	25072	read .isTypeNode	1	<module> app 0, ours 1
+1992	25072	read .isTypeSubTypeOf	1	<module> app 0, ours 1
+1992	25072	read .isTypeSystemDefinitionNode	1	<module> app 0, ours 1
+1992	25072	read .isTypeSystemExtensionNode	1	<module> app 0, ours 1
+1992	25072	read .isUnionType	1	<module> app 0, ours 1
+1992	25072	read .isValidNameError	1	<module> app 0, ours 1
+1992	25072	read .isValueNode	1	<module> app 0, ours 1
+1992	25072	read .isWrappingType	1	<module> app 0, ours 1
+1992	25072	read .lexicographicSortSchema	1	<module> app 0, ours 1
+1992	25072	read .locatedError	1	<module> app 0, ours 1
+1992	25072	read .parse	1	<module> app 0, ours 1
+1992	25072	read .parseType	1	<module> app 0, ours 1
+1992	25072	read .parseValue	1	<module> app 0, ours 1
+1992	25072	read .print	1	<module> app 0, ours 1
+1992	25072	read .printError	1	<module> app 0, ours 1
+1992	25072	read .printIntrospectionSchema	1	<module> app 0, ours 1
+1992	25072	read .printLocation	1	<module> app 0, ours 1
+1992	25072	read .printSchema	1	<module> app 0, ours 1
+1992	25072	read .printSourceLocation	1	<module> app 0, ours 1
+1992	25072	read .printType	1	<module> app 0, ours 1
+1992	25072	read .recommendedRules	1	<module> app 0, ours 1
+1992	25072	read .responsePathAsArray	1	<module> app 0, ours 1
+1992	25072	read .separateOperations	1	<module> app 0, ours 1
+1992	25072	read .specifiedDirectives	1	<module> app 0, ours 1
+1992	25072	read .specifiedRules	1	<module> app 0, ours 1
+1992	25072	read .specifiedScalarTypes	1	<module> app 0, ours 1
+1992	25072	read .stripIgnoredCharacters	1	<module> app 0, ours 1
+1992	25072	read .subscribe	1	<module> app 0, ours 1
+1992	25072	read .syntaxError	1	<module> app 0, ours 1
+1992	25072	read .typeFromAST	1	<module> app 0, ours 1
+1992	25072	read .validate	1	<module> app 0, ours 1
+1992	25072	read .validateSchema	1	<module> app 0, ours 1
+1992	25072	read .valueFromAST	1	<module> app 0, ours 1
+1992	25072	read .valueFromASTUntyped	1	<module> app 0, ours 1
+1992	25072	read .version	1	<module> app 0, ours 1
+1992	25072	read .versionInfo	1	<module> app 0, ours 1
+1992	25072	read .visit	1	<module> app 0, ours 1
+1992	25072	read .visitInParallel	1	<module> app 0, ours 1
+1992	25072	read .visitWithTypeInfo	1	<module> app 0, ours 1
 201	2176	===	2	app 3, ours 5
 2012	25462	===	2	app 1, ours 3
 2016	25534	===	2	didYouMean app 4, ours 6
 2018	25544	+	7	measure app 19, ours 12
 2019	25546	+	3	naturalCompare app 9, ours 12
 2019	25546	<	2	naturalCompare app 10, ours 12
+2022	25572	===	2	_possibleConstructorReturn app 2, ours 0
 2022	25590	===	1	GraphQLError app 21, ours 22
 2025	25613	<	1	join app 1, ours 0
 2025	25616	<	1	wrap app 1, ours 0
@@ -1116,7 +1413,211 @@
 2090	26241	read .isNonNullType	1	valueFromAST app 4, ours 5
 2090	26241	read .name	1	valueFromAST app 4, ours 5
 2090	26241	read .type	1	valueFromAST app 2, ours 3
+2094	26255	read .DEFAULT_DEPRECATION_REASON	1	<module> app 0, ours 1
+2094	26255	read .GraphQLBoolean	1	<module> app 0, ours 1
+2094	26255	read .GraphQLDeprecatedDirective	1	<module> app 0, ours 1
+2094	26255	read .GraphQLDirective	1	<module> app 0, ours 1
+2094	26255	read .GraphQLEnumType	1	<module> app 0, ours 1
+2094	26255	read .GraphQLFloat	1	<module> app 0, ours 1
+2094	26255	read .GraphQLID	1	<module> app 0, ours 1
+2094	26255	read .GraphQLIncludeDirective	1	<module> app 0, ours 1
+2094	26255	read .GraphQLInputObjectType	1	<module> app 0, ours 1
+2094	26255	read .GraphQLInt	1	<module> app 0, ours 1
+2094	26255	read .GraphQLInterfaceType	1	<module> app 0, ours 1
+2094	26255	read .GraphQLList	1	<module> app 0, ours 1
+2094	26255	read .GraphQLNonNull	1	<module> app 0, ours 1
+2094	26255	read .GraphQLObjectType	1	<module> app 0, ours 1
+2094	26255	read .GraphQLScalarType	1	<module> app 0, ours 1
+2094	26255	read .GraphQLSchema	1	<module> app 0, ours 1
+2094	26255	read .GraphQLSkipDirective	1	<module> app 0, ours 1
+2094	26255	read .GraphQLSpecifiedByDirective	1	<module> app 0, ours 1
+2094	26255	read .GraphQLString	1	<module> app 0, ours 1
+2094	26255	read .GraphQLUnionType	1	<module> app 0, ours 1
+2094	26255	read .SchemaMetaFieldDef	1	<module> app 0, ours 1
+2094	26255	read .TypeKind	1	<module> app 0, ours 1
+2094	26255	read .TypeMetaFieldDef	1	<module> app 0, ours 1
+2094	26255	read .TypeNameMetaFieldDef	1	<module> app 0, ours 1
+2094	26255	read .__Directive	1	<module> app 0, ours 1
+2094	26255	read .__DirectiveLocation	1	<module> app 0, ours 1
+2094	26255	read .__EnumValue	1	<module> app 0, ours 1
+2094	26255	read .__Field	1	<module> app 0, ours 1
+2094	26255	read .__InputValue	1	<module> app 0, ours 1
+2094	26255	read .__Schema	1	<module> app 0, ours 1
+2094	26255	read .__Type	1	<module> app 0, ours 1
+2094	26255	read .__TypeKind	1	<module> app 0, ours 1
+2094	26255	read .__r	1	<module> app 0, ours 1
+2094	26255	read .assertAbstractType	1	<module> app 0, ours 1
+2094	26255	read .assertCompositeType	1	<module> app 0, ours 1
+2094	26255	read .assertDirective	1	<module> app 0, ours 1
+2094	26255	read .assertEnumType	1	<module> app 0, ours 1
+2094	26255	read .assertInputObjectType	1	<module> app 0, ours 1
+2094	26255	read .assertInputType	1	<module> app 0, ours 1
+2094	26255	read .assertInterfaceType	1	<module> app 0, ours 1
+2094	26255	read .assertLeafType	1	<module> app 0, ours 1
+2094	26255	read .assertListType	1	<module> app 0, ours 1
+2094	26255	read .assertNamedType	1	<module> app 0, ours 1
+2094	26255	read .assertNonNullType	1	<module> app 0, ours 1
+2094	26255	read .assertNullableType	1	<module> app 0, ours 1
+2094	26255	read .assertObjectType	1	<module> app 0, ours 1
+2094	26255	read .assertOutputType	1	<module> app 0, ours 1
+2094	26255	read .assertScalarType	1	<module> app 0, ours 1
+2094	26255	read .assertSchema	1	<module> app 0, ours 1
+2094	26255	read .assertType	1	<module> app 0, ours 1
+2094	26255	read .assertUnionType	1	<module> app 0, ours 1
+2094	26255	read .assertValidSchema	1	<module> app 0, ours 1
+2094	26255	read .assertWrappingType	1	<module> app 0, ours 1
+2094	26255	read .getNamedType	1	<module> app 0, ours 1
+2094	26255	read .getNullableType	1	<module> app 0, ours 1
+2094	26255	read .introspectionTypes	1	<module> app 0, ours 1
+2094	26255	read .isAbstractType	1	<module> app 0, ours 1
+2094	26255	read .isCompositeType	1	<module> app 0, ours 1
+2094	26255	read .isDirective	1	<module> app 0, ours 1
+2094	26255	read .isEnumType	1	<module> app 0, ours 1
+2094	26255	read .isInputObjectType	1	<module> app 0, ours 1
+2094	26255	read .isInputType	1	<module> app 0, ours 1
+2094	26255	read .isInterfaceType	1	<module> app 0, ours 1
+2094	26255	read .isIntrospectionType	1	<module> app 0, ours 1
+2094	26255	read .isLeafType	1	<module> app 0, ours 1
+2094	26255	read .isListType	1	<module> app 0, ours 1
+2094	26255	read .isNamedType	1	<module> app 0, ours 1
+2094	26255	read .isNonNullType	1	<module> app 0, ours 1
+2094	26255	read .isNullableType	1	<module> app 0, ours 1
+2094	26255	read .isObjectType	1	<module> app 0, ours 1
+2094	26255	read .isOutputType	1	<module> app 0, ours 1
+2094	26255	read .isRequiredArgument	1	<module> app 0, ours 1
+2094	26255	read .isRequiredInputField	1	<module> app 0, ours 1
+2094	26255	read .isScalarType	1	<module> app 0, ours 1
+2094	26255	read .isSchema	1	<module> app 0, ours 1
+2094	26255	read .isSpecifiedDirective	1	<module> app 0, ours 1
+2094	26255	read .isSpecifiedScalarType	1	<module> app 0, ours 1
+2094	26255	read .isType	1	<module> app 0, ours 1
+2094	26255	read .isUnionType	1	<module> app 0, ours 1
+2094	26255	read .isWrappingType	1	<module> app 0, ours 1
+2094	26255	read .specifiedDirectives	1	<module> app 0, ours 1
+2094	26255	read .specifiedScalarTypes	1	<module> app 0, ours 1
+2094	26255	read .validateSchema	1	<module> app 0, ours 1
+2095	26338	read .BREAK	1	<module> app 0, ours 1
+2095	26338	read .DirectiveLocation	1	<module> app 0, ours 1
+2095	26338	read .Kind	1	<module> app 0, ours 1
+2095	26338	read .Lexer	1	<module> app 0, ours 1
+2095	26338	read .Location	1	<module> app 0, ours 1
+2095	26338	read .Source	1	<module> app 0, ours 1
+2095	26338	read .Token	1	<module> app 0, ours 1
+2095	26338	read .TokenKind	1	<module> app 0, ours 1
+2095	26338	read .__r	1	<module> app 0, ours 1
+2095	26338	read .getLocation	1	<module> app 0, ours 1
+2095	26338	read .getVisitFn	1	<module> app 0, ours 1
+2095	26338	read .isDefinitionNode	1	<module> app 0, ours 1
+2095	26338	read .isExecutableDefinitionNode	1	<module> app 0, ours 1
+2095	26338	read .isSelectionNode	1	<module> app 0, ours 1
+2095	26338	read .isTypeDefinitionNode	1	<module> app 0, ours 1
+2095	26338	read .isTypeExtensionNode	1	<module> app 0, ours 1
+2095	26338	read .isTypeNode	1	<module> app 0, ours 1
+2095	26338	read .isTypeSystemDefinitionNode	1	<module> app 0, ours 1
+2095	26338	read .isTypeSystemExtensionNode	1	<module> app 0, ours 1
+2095	26338	read .isValueNode	1	<module> app 0, ours 1
+2095	26338	read .parse	1	<module> app 0, ours 1
+2095	26338	read .parseType	1	<module> app 0, ours 1
+2095	26338	read .parseValue	1	<module> app 0, ours 1
+2095	26338	read .print	1	<module> app 0, ours 1
+2095	26338	read .printLocation	1	<module> app 0, ours 1
+2095	26338	read .printSourceLocation	1	<module> app 0, ours 1
+2095	26338	read .visit	1	<module> app 0, ours 1
+2095	26338	read .visitInParallel	1	<module> app 0, ours 1
+2096	26366	read .__r	1	<module> app 0, ours 1
+2096	26366	read .defaultFieldResolver	1	<module> app 0, ours 1
+2096	26366	read .defaultTypeResolver	1	<module> app 0, ours 1
+2096	26366	read .execute	1	<module> app 0, ours 1
+2096	26366	read .executeSync	1	<module> app 0, ours 1
+2096	26366	read .getDirectiveValues	1	<module> app 0, ours 1
+2096	26366	read .pathToArray	1	<module> app 0, ours 1
+2097	26373	read .__r	1	<module> app 0, ours 1
+2097	26373	read .createSourceEventStream	1	<module> app 0, ours 1
+2097	26373	read .subscribe	1	<module> app 0, ours 1
 210	2366	===	2	set app 5, ours 3
+2101	26405	read .ExecutableDefinitionsRule	1	<module> app 0, ours 1
+2101	26405	read .FieldsOnCorrectTypeRule	1	<module> app 0, ours 1
+2101	26405	read .FragmentsOnCompositeTypesRule	1	<module> app 0, ours 1
+2101	26405	read .KnownArgumentNamesRule	1	<module> app 0, ours 1
+2101	26405	read .KnownDirectivesRule	1	<module> app 0, ours 1
+2101	26405	read .KnownFragmentNamesRule	1	<module> app 0, ours 1
+2101	26405	read .KnownTypeNamesRule	1	<module> app 0, ours 1
+2101	26405	read .LoneAnonymousOperationRule	1	<module> app 0, ours 1
+2101	26405	read .LoneSchemaDefinitionRule	1	<module> app 0, ours 1
+2101	26405	read .MaxIntrospectionDepthRule	1	<module> app 0, ours 1
+2101	26405	read .NoDeprecatedCustomRule	1	<module> app 0, ours 1
+2101	26405	read .NoFragmentCyclesRule	1	<module> app 0, ours 1
+2101	26405	read .NoSchemaIntrospectionCustomRule	1	<module> app 0, ours 1
+2101	26405	read .NoUndefinedVariablesRule	1	<module> app 0, ours 1
+2101	26405	read .NoUnusedFragmentsRule	1	<module> app 0, ours 1
+2101	26405	read .NoUnusedVariablesRule	1	<module> app 0, ours 1
+2101	26405	read .OverlappingFieldsCanBeMergedRule	1	<module> app 0, ours 1
+2101	26405	read .PossibleFragmentSpreadsRule	1	<module> app 0, ours 1
+2101	26405	read .PossibleTypeExtensionsRule	1	<module> app 0, ours 1
+2101	26405	read .ProvidedRequiredArgumentsRule	1	<module> app 0, ours 1
+2101	26405	read .ScalarLeafsRule	1	<module> app 0, ours 1
+2101	26405	read .SingleFieldSubscriptionsRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueArgumentNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueDirectiveNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueDirectivesPerLocationRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueEnumValueNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueFieldDefinitionNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueFragmentNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueInputFieldNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueOperationNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueOperationTypesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueTypeNamesRule	1	<module> app 0, ours 1
+2101	26405	read .UniqueVariableNamesRule	1	<module> app 0, ours 1
+2101	26405	read .ValidationContext	1	<module> app 0, ours 1
+2101	26405	read .ValuesOfCorrectTypeRule	1	<module> app 0, ours 1
+2101	26405	read .VariablesAreInputTypesRule	1	<module> app 0, ours 1
+2101	26405	read .VariablesInAllowedPositionRule	1	<module> app 0, ours 1
+2101	26405	read .__r	1	<module> app 0, ours 1
+2101	26405	read .recommendedRules	1	<module> app 0, ours 1
+2101	26405	read .specifiedRules	1	<module> app 0, ours 1
+2101	26405	read .validate	1	<module> app 0, ours 1
+2104	26455	read .GraphQLError	1	<module> app 0, ours 1
+2104	26455	read .__r	1	<module> app 0, ours 1
+2104	26455	read .formatError	1	<module> app 0, ours 1
+2104	26455	read .locatedError	1	<module> app 0, ours 1
+2104	26455	read .printError	1	<module> app 0, ours 1
+2104	26455	read .syntaxError	1	<module> app 0, ours 1
+2105	26461	read .__r	1	<module> app 0, ours 1
+2105	26461	read .formatError	1	<module> app 0, ours 1
+2106	26463	read .BreakingChangeType	1	<module> app 0, ours 1
+2106	26463	read .DangerousChangeType	1	<module> app 0, ours 1
+2106	26463	read .TypeInfo	1	<module> app 0, ours 1
+2106	26463	read .__r	1	<module> app 0, ours 1
+2106	26463	read .assertValidName	1	<module> app 0, ours 1
+2106	26463	read .astFromValue	1	<module> app 0, ours 1
+2106	26463	read .buildASTSchema	1	<module> app 0, ours 1
+2106	26463	read .buildClientSchema	1	<module> app 0, ours 1
+2106	26463	read .buildSchema	1	<module> app 0, ours 1
+2106	26463	read .coerceInputValue	1	<module> app 0, ours 1
+2106	26463	read .concatAST	1	<module> app 0, ours 1
+2106	26463	read .doTypesOverlap	1	<module> app 0, ours 1
+2106	26463	read .extendSchema	1	<module> app 0, ours 1
+2106	26463	read .findBreakingChanges	1	<module> app 0, ours 1
+2106	26463	read .findDangerousChanges	1	<module> app 0, ours 1
+2106	26463	read .findDeprecatedUsages	1	<module> app 0, ours 1
+2106	26463	read .getDescription	1	<module> app 0, ours 1
+2106	26463	read .getIntrospectionQuery	1	<module> app 0, ours 1
+2106	26463	read .getOperationAST	1	<module> app 0, ours 1
+2106	26463	read .getOperationRootType	1	<module> app 0, ours 1
+2106	26463	read .introspectionFromSchema	1	<module> app 0, ours 1
+2106	26463	read .isEqualType	1	<module> app 0, ours 1
+2106	26463	read .isTypeSubTypeOf	1	<module> app 0, ours 1
+2106	26463	read .isValidNameError	1	<module> app 0, ours 1
+2106	26463	read .lexicographicSortSchema	1	<module> app 0, ours 1
+2106	26463	read .printIntrospectionSchema	1	<module> app 0, ours 1
+2106	26463	read .printSchema	1	<module> app 0, ours 1
+2106	26463	read .printType	1	<module> app 0, ours 1
+2106	26463	read .separateOperations	1	<module> app 0, ours 1
+2106	26463	read .stripIgnoredCharacters	1	<module> app 0, ours 1
+2106	26463	read .typeFromAST	1	<module> app 0, ours 1
+2106	26463	read .valueFromAST	1	<module> app 0, ours 1
+2106	26463	read .valueFromASTUntyped	1	<module> app 0, ours 1
+2106	26463	read .visitWithTypeInfo	1	<module> app 0, ours 1
 2112	26562	read .description	2	extendSchemaImpl app 1, ours 3
 2114	26664	<	1	printArgs app 1, ours 0
 2114	26671	<	2	printDescription app 3, ours 1
@@ -1143,20 +1644,16 @@
 2122	26758	read .noContext	1	<module> app 0, ours 1
 2122	26758	read .setTimeout	1	<module> app 0, ours 1
 2123	26819	read .setTimeout	1	setTimeoutWithContext app 0, ours 1
-2123	26835	read .create	1	app 0, ours 1
 2126	26919	read .complete	1	app 1, ours 2
 2126	26922	read .complete	1	app 1, ours 2
 2128	26963	read .create	1	shallowCopy app 0, ours 1
 2128	27013	read .map	1	app 3, ours 4
-2128	27034	read .isArray	1	app 0, ours 1
-2128	27034	read .watch	1	app 1, ours 0
 2128	27061	+	1	app 1, ours 2
 2128	27061	<	1	app 2, ours 3
 2128	27061	===	4	app 11, ours 15
 2128	27061	read .__DEV__	1	app 2, ours 3
 2128	27061	read .invariant	1	app 1, ours 2
 2128	27061	read .warn	1	app 1, ours 2
-2128	27069	read .delete	1	app 1, ours 2
 2128	27223	read .callback	1	app 1, ours 2
 2129	27247	+	1	maskSelectionSet app 2, ours 3
 2129	27247	<	1	maskSelectionSet app 4, ours 5
@@ -1197,12 +1694,8 @@
 220	2480	read .create	1	<module> app 0, ours 1
 2208	27871	read .aryRearg	1	castRearg app 1, ours 2
 2208	27871	read .methodRearg	1	castRearg app 1, ours 2
-2208	27883	read .aryMethod	1	app 1, ours 0
-2208	27883	read .push	1	app 0, ours 1
 221	2485	read .create	1	<module> app 0, ours 1
 2213	27912	===	5	createWrap app 4, ours 9
-2214	27914	===	1	toInteger app 1, ours 0
-2215	27916	===	1	toFinite app 4, ours 3
 2215	27916	neg	1	toFinite app 0, ours 1
 2216	27918	read .slice	1	toNumber app 1, ours 2
 222	2503	<	1	readAsText app 1, ours 0
@@ -1215,13 +1708,8 @@
 223	2514	read .join	1	URL app 1, ours 2
 223	2514	read .split	2	URL app 2, ours 4
 223	2525	read .URLSearchParams	3	get app 0, ours 3
-2246	27979	===	1	baseIndexOf app 1, ours 0
-2254	27997	===	1	wrapper app 1, ours 0
-2254	27997	instanceof	1	wrapper app 1, ours 0
-2260	28012	read .getOwnPropertySymbols	1	app 0, ours 1
 227	2569	read .push	2	app 1, ours 3
 227	2569	read .text	1	app 2, ours 3
-2283	28059	==	1	hasIn app 1, ours 0
 229	2574	read .create	1	<module> app 0, ours 1
 2298	28101	<	1	createRandomSessions app 5, ours 4
 2298	28108	<	1	createNewSessionHistory app 1, ours 0
@@ -1234,9 +1722,6 @@
 2324	28200	<	1	app 1, ours 0
 2327	28222	<	5	getQueryOptionsAndVariables app 5, ours 0
 2327	28229	===	2	useUserSchedule app 5, ours 7
-2328	28245	+	2	app 2, ours 0
-2328	28245	==	1	app 1, ours 0
-2334	28258	===	2	clamp app 5, ours 3
 2336	28261	read .create	1	<module> app 0, ours 1
 2336	28273	+	3	getSessionName app 4, ours 1
 2341	28293	===	2	AccessibilityInfo app 0, ours 2
@@ -1269,8 +1754,8 @@
 2360	28464	read .define	6	app 1, ours 7
 2360	28472	<<	1	digitToBasic app 1, ours 0
 2360	28472	==	1	digitToBasic app 1, ours 0
-2361	28482	read .define	3	app 1, ours 4
-2362	28487	read .define	3	app 1, ours 4
+2363	28493	+	73	<module> app 73, ours 0
+2363	28494	+	2	equinoxRefer app 3, ours 1
 237	2606	read .create	1	<module> app 0, ours 1
 238	2611	read .create	1	<module> app 0, ours 1
 239	2630	+	3	runApplication app 10, ours 7
@@ -1293,14 +1778,14 @@
 262	2733	read .create	1	<module> app 0, ours 1
 2621	28766	read .create	1	<module> app 0, ours 1
 2621	28770	===	8	useClient app 0, ours 8
-2622	28801	===	2	app 1, ours 3
 2622	28826	<	1	?anon_0_ app 1, ours 0
 2622	28826	read .ApolloLink	1	?anon_0_ app 2, ours 3
+2623	28831	read .create	1	app 0, ours 1
 2623	28836	==	1	app 0, ours 1
+2624	28848	read .create	1	app 0, ours 1
 263	2737	read .create	1	<module> app 0, ours 1
 2633	28887	+	1	baseUniq app 3, ours 4
 2633	28887	<	1	baseUniq app 3, ours 4
-2633	28887	===	1	baseUniq app 4, ours 3
 2633	28887	read .push	3	baseUniq app 4, ours 7
 2640	28905	<	2	merge app 2, ours 0
 2642	28909	<	3	merge app 3, ours 0
@@ -1312,7 +1797,6 @@
 265	2747	read .create	1	<module> app 0, ours 1
 2650	29136	+	1	baseDifference app 3, ours 4
 2650	29136	<	1	baseDifference app 3, ours 4
-2650	29136	===	1	baseDifference app 3, ours 2
 2650	29136	read .push	1	baseDifference app 2, ours 3
 2652	29141	read .id	1	getChallengeMessage app 2, ours 3
 2652	29141	read .messages	1	getChallengeMessage app 1, ours 2
@@ -1329,6 +1813,8 @@
 2661	29233	<	2	logScreenEvent app 2, ours 0
 2661	29296	<	1	Product app 1, ours 0
 2661	29334	<	1	createProductActionEvent app 1, ours 0
+2662	29349	read .Braze	1	<module> app 0, ours 1
+2662	29349	read .__r	1	<module> app 0, ours 1
 2664	29444	read .create	1	<module> app 0, ours 1
 2664	29447	===	2	BannerView app 0, ours 2
 2675	29509	read .create	1	<module> app 0, ours 1
@@ -1337,7 +1823,6 @@
 2677	29516	read .RESULTS	1	<module> app 1, ours 2
 2677	29516	read .__r	1	<module> app 0, ours 1
 2681	29534	<	1	?anon_0_ app 1, ours 0
-2681	29551	<	2	?anon_0_ app 2, ours 0
 2689	29622	read .events	1	shouldForward app 1, ours 2
 2689	29625	===	2	app 0, ours 2
 269	2780	read .create	1	<module> app 0, ours 1
@@ -1364,12 +1849,13 @@
 2705	29778	<	1	objectToString app 1, ours 0
 2705	29779	<	3	unknownToString app 3, ours 0
 2705	29782	read .NativeModules	1	getNativeModule app 1, ours 2
-2705	29786	<	2	app 2, ours 0
 2706	29805	&	2	_superPropGet app 2, ours 0
 2706	29818	<	1	QueueFlushingPlugin app 1, ours 0
 2707	29842	read .__r	1	<module> app 0, ours 1
 2707	29842	read .createStore	1	<module> app 0, ours 1
 2707	29842	read .registerBridgeStore	1	<module> app 0, ours 1
+2710	29905	read .AsyncStoragePersistor	1	<module> app 0, ours 1
+2710	29905	read .__r	1	<module> app 0, ours 1
 2714	29927	&	2	_superPropGet app 2, ours 0
 2716	30101	<	1	?anon_0_ app 1, ours 0
 2716	30111	<	1	reportInternalError app 1, ours 0
@@ -1390,6 +1876,7 @@
 2745	30348	read .analytics	1	app 3, ours 4
 2745	30348	read .includes	1	app 2, ours 3
 2745	30348	read .sessionState	1	app 2, ours 3
+2747	30373	<	2	?anon_0_ app 2, ours 0
 2750	30389	read .create	1	<module> app 0, ours 1
 2751	30426	<	1	Logger app 1, ours 0
 2754	30446	<	1	IdfaPlugin app 1, ours 0
@@ -1420,6 +1907,15 @@
 279	2914	==	2	diffProperties app 0, ours 2
 279	2914	===	1	diffProperties app 22, ours 23
 279	2914	read .process	2	diffProperties app 7, ours 9
+279	2956	&	4	flushSyncWorkAcrossRoots_impl app 5, ours 1
+279	2956	+	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
+279	2956	<<	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+279	2956	===	3	flushSyncWorkAcrossRoots_impl app 8, ours 5
+279	2956	read .pendingLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+279	2956	read .pingedLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+279	2956	read .suspendedLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+279	2956	|	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
+279	2956	~	2	flushSyncWorkAcrossRoots_impl app 2, ours 0
 279	2958	===	1	scheduleTaskForRootDuringMicrotask app 16, ours 17
 279	2976	===	5	processUpdateQueue app 27, ours 32
 279	2976	read .payload	1	processUpdateQueue app 4, ours 5
@@ -1492,6 +1988,9 @@
 279	3161	read .ref	1	safelyDetachRef app 1, ours 2
 279	3163	&	1	getHostSibling app 2, ours 3
 279	3163	read .flags	1	getHostSibling app 2, ours 3
+279	3166	&	17	commitBeforeMutationEffects app 3, ours 20
+279	3166	===	73	commitBeforeMutationEffects app 10, ours 83
+279	3166	read .sibling	28	commitBeforeMutationEffects app 1, ours 29
 279	3167	&	4	commitLayoutEffectOnFiber app 9, ours 13
 279	3174	+	2	recursivelyTraverseMutationEffects app 1, ours 3
 279	3174	<	2	recursivelyTraverseMutationEffects app 2, ours 4
@@ -1525,10 +2024,10 @@
 279	3224	===	1	pingSuspendedRoot app 8, ours 9
 279	3224	|	1	pingSuspendedRoot app 2, ours 3
 279	3233	+	7	createFiberFromTypeAndProps app 2, ours 9
+279	3241	<	1	createPortal$1 app 1, ours 0
 279	3261	+	1	extractEvents app 14, ours 15
 279	3261	<	1	extractEvents app 10, ours 11
 279	3307	read .process	2	app 3, ours 1
-279	3315	<	1	app 1, ours 0
 279	3316	read .nativeFabricUIManager	1	app 0, ours 1
 279	3321	read .nativeFabricUIManager	1	app 0, ours 1
 2794	30719	<	1	v1 app 5, ours 4
@@ -1583,6 +2082,8 @@
 2888	31349	read .create	1	<module> app 0, ours 1
 2889	31370	read ._setIsInternetReachable	1	app 2, ours 3
 289	3350	read .create	1	<module> app 1, ours 2
+2897	31403	read .PathBuilder	1	<module> app 0, ours 1
+2897	31403	read .RestLink	1	<module> app 0, ours 1
 2898	31406	read .create	1	<module> app 0, ours 1
 2898	31410	read .selectionSet	1	app 4, ours 5
 2898	31416	read .create	1	extendStatics app 0, ours 1
@@ -1626,7 +2127,21 @@
 2923	31729	===	2	AppToastProvider app 0, ours 2
 2924	31737	read .ToastThemes	1	<module> app 0, ours 1
 2924	31740	read .create	1	_interopRequireWildcard app 0, ours 1
+2924	31749	read .__closure	1	indexTsx1 app 0, ours 1
+2924	31749	read .onHide	1	indexTsx1 app 0, ours 1
 2924	31752	<	1	app 1, ours 0
+2924	31754	read .__closure	1	indexTsx2 app 0, ours 1
+2924	31754	read .onHide	1	indexTsx2 app 0, ours 1
+2924	31757	read .__closure	1	indexTsx4 app 0, ours 1
+2924	31757	read .dragTranslationY	1	indexTsx4 app 0, ours 1
+2924	31759	read .Constants	1	indexTsx3 app 0, ours 1
+2924	31759	read .__closure	1	indexTsx3 app 0, ours 1
+2924	31759	read .dragTranslationY	1	indexTsx3 app 0, ours 1
+2924	31759	read .hideToast	1	indexTsx3 app 0, ours 1
+2924	31761	read .__closure	1	indexTsx5 app 0, ours 1
+2924	31761	read .dragTranslationY	1	indexTsx5 app 0, ours 1
+2924	31761	read .toastHeight	1	indexTsx5 app 0, ours 1
+2924	31761	read .toastTranslationY	1	indexTsx5 app 0, ours 1
 2925	31765	read .__r	1	<module> app 0, ours 1
 2925	31768	<	2	trigger app 2, ours 0
 293	3383	<	2	normalizeDelay app 2, ours 0
@@ -1635,7 +2150,6 @@
 2932	31884	read .parseBooleans	2	parseValue app 1, ours 3
 2932	31884	read .toLowerCase	9	parseValue app 3, ours 12
 2932	31885	===	2	parse app 10, ours 12
-2932	31892	===	2	app 0, ours 2
 2933	31911	===	2	useDeepLinkHandler app 0, ours 2
 2936	31945	<	1	usePersistedLastRouteInfo app 1, ours 0
 2939	31973	read .create	1	<module> app 0, ours 1
@@ -1643,6 +2157,8 @@
 2939	31983	===	4	PaywallProvider app 0, ours 4
 2943	31996	read .create	1	<module> app 0, ours 1
 2943	32000	===	2	parseParameter app 2, ours 4
+2945	32048	read .challengeId	1	?anon_0_ app 2, ours 1
+2945	32048	read .challengeName	1	?anon_0_ app 2, ours 1
 2947	32210	read .create	1	_interopRequireWildcard app 0, ours 1
 2947	32215	===	6	HomepageV3 app 0, ours 6
 2949	32254	read .AppMessageSeverity	2	?anon_0_ app 1, ours 3
@@ -1650,6 +2166,7 @@
 2949	32254	read .errorBeginSession	2	?anon_0_ app 1, ours 3
 295	3433	read .create	1	<module> app 0, ours 1
 2956	32305	===	2	AppNetInfo app 0, ours 2
+2957	32308	read .create	1	<module> app 0, ours 1
 296	3438	read .create	1	<module> app 0, ours 1
 2974	32353	read .create	1	<module> app 0, ours 1
 2976	32360	read .create	1	<module> app 0, ours 1
@@ -1846,7 +2363,6 @@
 3227	33937	<	3	app 4, ours 1
 323	3863	read .create	1	<module> app 0, ours 1
 323	3867	read .hasTasksToProcess	1	_processUpdate app 2, ours 3
-3232	33962	read .replace	1	app 1, ours 0
 3236	33969	+	4	<module> app 13, ours 9
 3241	33979	read .create	1	<module> app 0, ours 1
 3241	33982	+	1	getStudioLayoutScreenName app 7, ours 6
@@ -1928,8 +2444,6 @@
 3334	34758	+	1	prepareList app 11, ours 12
 3336	34826	+	1	subcontent app 14, ours 13
 334	4068	read .create	1	<module> app 0, ours 1
-3341	34835	read .extensions	1	parse app 1, ours 0
-3341	34835	read .text	1	parse app 1, ours 0
 3342	34840	==	1	extension app 0, ours 1
 335	4075	read .create	1	<module> app 0, ours 1
 3352	34875	read .exit	1	atBreak app 1, ours 2
@@ -1965,7 +2479,6 @@
 342	4172	&	2	_superPropGet app 2, ours 0
 3420	35336	+	3	isCorrectDomain app 6, ours 9
 3420	35336	read .test	2	isCorrectDomain app 4, ours 6
-3420	35338	===	1	previous app 2, ours 1
 3423	35361	===	1	visit app 4, ours 5
 343	4187	&	2	_superPropGet app 2, ours 0
 3433	35390	+	3	phrasing app 7, ours 4
@@ -1984,6 +2497,8 @@
 3465	35546	read .storedPaymentMethods	1	checkPaymentMethodsResponse app 1, ours 2
 347	4263	<	1	loop app 1, ours 0
 348	4264	read .create	1	<module> app 0, ours 1
+3481	35628	read .__r	1	<module> app 0, ours 1
+3481	35628	read .useAdyenCheckout	1	<module> app 0, ours 1
 349	4267	read .create	1	<module> app 1, ours 2
 3491	35683	read .BLOCKS	1	<module> app 0, ours 1
 3491	35683	read .EMPTY_DOCUMENT	1	<module> app 0, ours 1
@@ -1992,6 +2507,7 @@
 3491	35683	read .__r	1	<module> app 0, ours 1
 3491	35683	read .getSchemaWithNodeType	1	<module> app 0, ours 1
 3498	35703	read .__r	1	<module> app 0, ours 1
+350	4309	read .__r	1	<module> app 0, ours 1
 3502	35745	read .SuppressedError	1	<module> app 1, ours 2
 3502	35745	read .self	2	<module> app 1, ours 3
 3502	35763	==	1	__assign app 0, ours 1
@@ -2005,6 +2521,23 @@
 3512	35876	read .enableModalWrapper	1	app 1, ours 2
 3512	35878	<	1	app 1, ours 0
 3513	35894	read .create	1	_interopRequireWildcard app 0, ours 1
+3513	35901	read .__closure	1	indexTsx1 app 0, ours 1
+3513	35901	read .event	1	indexTsx1 app 0, ours 1
+3513	35901	read .onSwipe	1	indexTsx1 app 0, ours 1
+3513	35903	read .Constants	1	indexTsx2 app 0, ours 1
+3513	35903	read .ReactNativeHapticFeedback	1	indexTsx2 app 0, ours 1
+3513	35903	read .__closure	1	indexTsx2 app 0, ours 1
+3513	35903	read .event	1	indexTsx2 app 0, ours 1
+3513	35903	read .onSwipe	1	indexTsx2 app 0, ours 1
+3513	35910	read .__closure	1	indexTsx4 app 0, ours 1
+3513	35910	read .onSwipeDown	1	indexTsx4 app 0, ours 1
+3513	35910	read .onSwipeLeft	1	indexTsx4 app 0, ours 1
+3513	35910	read .onSwipeRight	1	indexTsx4 app 0, ours 1
+3513	35910	read .onSwipeUp	1	indexTsx4 app 0, ours 1
+3513	35910	read .positionX	1	indexTsx4 app 0, ours 1
+3513	35910	read .positionY	1	indexTsx4 app 0, ours 1
+3513	35912	read .__closure	1	indexTsx3 app 0, ours 1
+3513	35912	read .responderEnd	1	indexTsx3 app 0, ours 1
 3517	35918	read .create	1	<module> app 0, ours 1
 3519	35946	read .create	1	<module> app 0, ours 1
 3519	35951	==	1	?anon_0_ app 8, ours 9
@@ -2012,6 +2545,7 @@
 3519	35951	read .type	1	?anon_0_ app 4, ours 5
 352	4322	read .create	1	<module> app 1, ours 2
 3520	35956	read .create	1	<module> app 0, ours 1
+3521	35967	===	2	?anon_0_ app 0, ours 2
 3522	35993	===	2	?anon_0_ app 0, ours 2
 3523	36012	===	6	useGetDevicePublicIP app 0, ours 6
 3525	36023	read .create	1	<module> app 0, ours 1
@@ -2062,6 +2596,12 @@
 359	4503	+	1	computeViewableItems app 4, ours 5
 359	4503	<	1	computeViewableItems app 6, ours 7
 3591	36325	read .create	1	_interopRequireWildcard app 0, ours 1
+3591	36329	read .Constants	1	indexTsx1 app 0, ours 1
+3591	36329	read .__closure	1	indexTsx1 app 0, ours 1
+3591	36329	read .animatedValue	1	indexTsx1 app 0, ours 1
+3591	36331	read .Constants	1	indexTsx2 app 0, ours 1
+3591	36331	read .__closure	1	indexTsx2 app 0, ours 1
+3591	36331	read .animatedValue	1	indexTsx2 app 0, ours 1
 3597	36350	read .create	1	_interopRequireWildcard app 0, ours 1
 3598	36353	read .create	1	<module> app 0, ours 1
 3598	36356	read .theme	1	Category app 1, ours 2
@@ -2116,6 +2656,7 @@
 3671	36625	read .create	1	<module> app 0, ours 1
 3673	36638	===	2	useSpotify app 0, ours 2
 3674	36661	===	4	Provider app 0, ours 4
+3680	36854	read .__r	1	<module> app 0, ours 1
 3680	36855	read .getBodyParameters	2	_getParametersFromRequest app 3, ours 5
 3682	36881	read .self	3	<module> app 1, ours 4
 3688	36981	read .clearTimeout	3	app 0, ours 3
@@ -2151,12 +2692,18 @@
 3746	37277	<	1	connectionCheck app 1, ours 0
 3747	37278	read .create	1	<module> app 0, ours 1
 3747	37282	===	2	useLiveRiders app 2, ours 4
+3748	37305	read .ReadyState	1	<module> app 0, ours 1
+3748	37305	read .__r	1	<module> app 0, ours 1
+3748	37305	read .useEventSource	1	<module> app 0, ours 1
+3748	37305	read .useSocketIO	1	<module> app 0, ours 1
+3748	37305	read .useWebSocket	1	<module> app 0, ours 1
 3749	37312	==	1	app 0, ours 1
 3749	37327	===	2	app 5, ours 7
 3749	37330	read .EventSource	1	app 0, ours 1
 3749	37332	read .EventSource	1	app 0, ours 1
 3755	37380	read .EventSource	5	app 0, ours 5
 3758	37389	==	1	app 0, ours 1
+3758	37402	read .EventSource	1	app 0, ours 1
 3758	37403	read .EventSource	1	app 0, ours 1
 3759	37408	==	1	app 0, ours 1
 3759	37413	read .EventSource	1	bindCloseHandler app 0, ours 1
@@ -2177,6 +2724,7 @@
 378	4671	read .create	1	_interopRequireWildcard app 0, ours 1
 3782	37547	read .create	1	<module> app 0, ours 1
 3783	37555	read .create	1	<module> app 0, ours 1
+3783	37565	<	1	app 1, ours 0
 3785	37579	read .create	1	_interopRequireWildcard app 0, ours 1
 3786	37583	read .Themes	1	<module> app 2, ours 3
 3786	37586	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -2223,6 +2771,12 @@
 3852	37832	read .create	1	_interopRequireWildcard app 0, ours 1
 3852	37833	===	2	CustomTabBar app 0, ours 2
 3852	37839	===	2	TopTabBar app 4, ours 6
+3855	37870	read .SceneMap	1	<module> app 0, ours 1
+3855	37870	read .TabBar	1	<module> app 0, ours 1
+3855	37870	read .TabBarIndicator	1	<module> app 0, ours 1
+3855	37870	read .TabBarItem	1	<module> app 0, ours 1
+3855	37870	read .TabView	1	<module> app 0, ours 1
+3855	37870	read .__r	1	<module> app 0, ours 1
 3856	37876	read .create	1	<module> app 0, ours 1
 3857	37882	read .create	1	<module> app 1, ours 2
 3857	37885	===	1	TabBar app 7, ours 8
@@ -2235,6 +2789,8 @@
 3860	37933	read .create	1	<module> app 1, ours 2
 3862	37948	read .create	1	<module> app 0, ours 1
 3863	37953	read .create	1	<module> app 1, ours 2
+3864	37965	read .PagerViewAdapter	1	<module> app 0, ours 1
+3864	37965	read .__r	1	<module> app 0, ours 1
 3865	37967	read .create	1	<module> app 1, ours 2
 3867	37987	<	1	usePagerView app 1, ours 0
 3867	37987	===	12	usePagerView app 1, ours 13
@@ -2246,6 +2802,12 @@
 3876	38074	read .thru	3	app 2, ours 5
 3878	38077	read .create	1	<module> app 0, ours 1
 3879	38089	read .create	1	_interopRequireWildcard app 0, ours 1
+3879	38105	read .__closure	1	indexTsx1 app 0, ours 1
+3879	38105	read .minimumScrollDistance	1	indexTsx1 app 0, ours 1
+3879	38105	read .scrollY	1	indexTsx1 app 0, ours 1
+3879	38107	read .__closure	1	indexTsx2 app 0, ours 1
+3879	38107	read .minimumScrollDistance	1	indexTsx2 app 0, ours 1
+3879	38107	read .scrollY	1	indexTsx2 app 0, ours 1
 3879	38114	read .id	1	app 2, ours 3
 3880	38128	read .create	1	_interopRequireWildcard app 0, ours 1
 3882	38138	read .create	1	<module> app 0, ours 1
@@ -2271,7 +2833,14 @@
 3929	38447	read .create	1	_interopRequireWildcard app 0, ours 1
 3929	38449	<	2	useCollapsibleView app 2, ours 0
 3929	38449	===	4	useCollapsibleView app 1, ours 5
-3929	38454	read .runOnJS	1	useCollapsibleViewTsx2 app 1, ours 0
+3929	38452	read .__closure	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .animatedHeight	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .childrenHeight	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .isExpanded	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .openAnimationDone	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .runOnJS	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .setIsContentVisible	1	useCollapsibleViewTsx1 app 0, ours 1
+3929	38452	read .withTiming	1	useCollapsibleViewTsx1 app 2, ours 1
 3932	38463	<	2	sliderLabel app 2, ours 0
 3932	38464	<	2	sliderHint app 2, ours 0
 3932	38466	<	1	rangeSelector app 1, ours 0
@@ -2309,6 +2878,9 @@
 398	4839	read .create	1	<module> app 0, ours 1
 3980	38763	read .create	1	_interopRequireWildcard app 0, ours 1
 3980	38765	read .Hooks	2	app 4, ours 2
+3980	38787	read .__closure	1	indexTsx1 app 0, ours 1
+3980	38787	read .minimumScrollDistance	1	indexTsx1 app 0, ours 1
+3980	38787	read .scrollY	1	indexTsx1 app 0, ours 1
 3981	38789	read .create	1	<module> app 0, ours 1
 3985	38807	read .create	1	_interopRequireWildcard app 0, ours 1
 399	4843	read .create	1	<module> app 0, ours 1
@@ -2336,8 +2908,8 @@
 4011	38992	read .whiteT15	2	DayIndicator app 6, ours 8
 4011	38992	read .whiteT30	1	DayIndicator app 1, ours 2
 4016	39008	<	3	getDateWithinLimits app 3, ours 0
+4016	39009	<	4	mapIndexTypeToData app 4, ours 0
 4016	39012	<	4	getIndexWithinLimits app 5, ours 1
-4018	39019	<	1	reduce app 1, ours 0
 4020	39026	<	2	getCalendarHeight app 2, ours 0
 4021	39030	read .create	1	_interopRequireWildcard app 0, ours 1
 4024	39064	read .create	1	<module> app 0, ours 1
@@ -2395,6 +2967,7 @@
 4168	39557	<	2	watchPosition app 2, ours 0
 4169	39560	read .create	1	<module> app 0, ours 1
 417	4984	read .create	1	<module> app 1, ours 2
+4170	39567	<	1	?anon_0_ app 1, ours 0
 4170	39591	===	2	useCheckPermissions app 0, ours 2
 4171	39605	<	2	?anon_0_ app 2, ours 0
 4172	39610	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -2509,7 +3082,7 @@
 4348	40829	read .create	1	_interopRequireWildcard app 0, ours 1
 4348	40830	===	2	useClubVisitsGoalModal app 1, ours 3
 4349	40843	<	1	app 1, ours 0
-4349	40851	read .trackModalExited	1	app 0, ours 1
+4349	40848	+	1	app 2, ours 1
 435	5087	read .create	1	<module> app 0, ours 1
 4351	40855	read .create	1	<module> app 0, ours 1
 4357	40883	===	2	useInitializeTerra app 0, ours 2
@@ -2548,6 +3121,7 @@
 4387	41210	<	1	code_block app 1, ours 0
 4387	41211	<	1	fence app 1, ours 0
 4387	41224	<	1	text app 1, ours 0
+4388	41233	read .create	1	app 0, ours 1
 4388	41238	==	1	app 0, ours 1
 439	5115	read .create	1	<module> app 0, ours 1
 4390	41262	+	1	app 7, ours 6
@@ -2677,14 +3251,12 @@
 4477	41668	read .__r	1	<module> app 0, ours 1
 4478	41673	===	2	app 1, ours 3
 4479	41676	<	3	metaPluralize app 3, ours 0
-4479	41681	<	1	app 1, ours 0
 4480	41682	read .create	1	<module> app 0, ours 1
 4489	41719	read .__r	1	<module> app 0, ours 1
 449	5210	read .create	1	<module> app 0, ours 1
 4490	41720	read .create	1	<module> app 0, ours 1
 4497	41741	read .create	1	<module> app 0, ours 1
 450	5235	read .create	1	<module> app 0, ours 1
-4513	41785	<	1	generateAllGiftCards app 3, ours 2
 4516	41803	read .KidsClubReservationStatus	2	kidsClubBookingSlotsMockedData app 2, ours 4
 4516	41803	read .NOT_BOOKED	2	kidsClubBookingSlotsMockedData app 1, ours 3
 4524	41818	read .__r	1	<module> app 0, ours 1
@@ -2718,18 +3290,6 @@
 4543	42024	read .verbose	3	Blob app 7, ours 10
 4543	42024	read .writeFile	3	Blob app 3, ours 6
 4543	42038	<	1	slice app 1, ours 0
-4544	42060	<	1	verbose app 3, ours 2
-4544	42060	read ._isEnable	1	verbose app 1, ours 0
-4544	42060	read ._level	1	verbose app 1, ours 0
-4544	42061	<	1	debug app 3, ours 2
-4544	42061	read ._isEnable	1	debug app 1, ours 0
-4544	42061	read ._level	1	debug app 1, ours 0
-4544	42062	<	1	info app 3, ours 2
-4544	42062	read ._isEnable	1	info app 1, ours 0
-4544	42062	read ._level	1	info app 1, ours 0
-4544	42063	<	1	error app 3, ours 2
-4544	42063	read ._isEnable	1	error app 1, ours 0
-4544	42063	read ._level	1	error app 1, ours 0
 4547	42078	read .define	3	app 1, ours 4
 4547	42081	%	1	decode app 4, ours 3
 455	5251	read .create	1	<module> app 0, ours 1
@@ -2741,6 +3301,7 @@
 4553	42162	&	2	_superPropGet app 2, ours 0
 4558	42242	&	2	_superPropGet app 2, ours 0
 4559	42266	<	1	app 1, ours 0
+4563	42293	read .self	1	<module> app 0, ours 1
 4563	42294	read .define	2	app 1, ours 3
 4563	42334	===	1	h app 75, ours 76
 4563	42334	read .indexOf	2	h app 5, ours 7
@@ -2773,7 +3334,13 @@
 462	5280	read .create	1	<module> app 0, ours 1
 4622	42746	read .create	1	_interopRequireWildcard app 0, ours 1
 4622	42750	===	2	MembershipBilling app 6, ours 8
+4622	42770	==	1	app 1, ours 2
+4622	42770	read .termEnd	1	app 1, ours 2
 4622	42771	read .cancelMembership	1	app 1, ours 2
+4622	42773	read .cancelMembershipModalTitleInactive	1	app 1, ours 2
+4622	42773	read .cancelModalSubtitleInactive	1	app 1, ours 2
+4622	42773	read .primaryCancellationModalCTAInactive	1	app 1, ours 2
+4622	42773	read .secondaryCancellationModalCTAInactive	1	app 1, ours 2
 4626	42803	===	2	useTokenizePayBalance app 0, ours 2
 4635	42827	===	2	useCheckUpdatedFlexEnrollmentStatus app 1, ours 3
 4637	42843	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -2837,6 +3404,7 @@
 4689	43541	<	1	getBaseProperties app 1, ours 0
 4690	43547	read .create	1	<module> app 0, ours 1
 4690	43553	read .filterPillsContainer	1	Favorites app 1, ours 2
+4690	43557	===	2	app 0, ours 2
 4692	43580	read .create	1	<module> app 0, ours 1
 4693	43591	read .create	1	_interopRequireWildcard app 0, ours 1
 4695	43602	read .create	1	<module> app 0, ours 1
@@ -2878,6 +3446,9 @@
 4755	43975	===	2	DisplayNameEditor app 2, ours 4
 4756	43988	read .create	1	_interopRequireWildcard app 0, ours 1
 4756	43989	===	2	DisplayName app 4, ours 6
+4756	44001	==	1	app 2, ours 3
+4756	44001	read .current	1	app 2, ours 3
+4756	44001	read .isFocused	1	app 2, ours 3
 4757	44006	read .create	1	_interopRequireWildcard app 0, ours 1
 4757	44007	===	4	app 3, ours 7
 4757	44008	<	1	app 1, ours 0
@@ -2934,6 +3505,8 @@
 4836	44494	===	2	makeSafeRegex app 1, ours 3
 4838	44502	read .create	1	_interopRequireWildcard app 0, ours 1
 4838	44504	===	4	Details app 5, ours 9
+4838	44519	read .MediumType	1	app 2, ours 3
+4838	44519	read .VIDEO	1	app 1, ours 2
 4839	44526	read .create	1	<module> app 0, ours 1
 4839	44530	===	2	BottomSheetList app 0, ours 2
 484	5440	read .create	1	<module> app 0, ours 1
@@ -2992,6 +3565,7 @@
 4948	45084	read .create	1	<module> app 0, ours 1
 4949	45094	read .create	1	_interopRequireWildcard app 0, ours 1
 4949	45095	===	8	Connect app 0, ours 8
+4949	45097	<	1	app 1, ours 0
 4954	45114	read .create	1	_interopRequireWildcard app 0, ours 1
 4959	45134	read .create	1	_interopRequireWildcard app 0, ours 1
 496	5488	<	2	vibrate app 2, ours 0
@@ -3053,15 +3627,16 @@
 500	5503	<	1	createNativeWrapper app 1, ours 0
 5000	45367	read .create	1	<module> app 0, ours 1
 5001	45375	read .create	1	_interopRequireWildcard app 0, ours 1
+5004	45390	read .define	3	app 1, ours 4
+5004	45390	read .parseInt	1	app 0, ours 1
+5004	45390	read .self	4	app 1, ours 5
 5004	45462	+	3	Qt app 7, ours 10
 5004	45462	<	2	Qt app 5, ours 7
 5004	45471	==	1	fr app 1, ours 0
 5004	45471	===	1	fr app 0, ours 1
 5004	45513	+	1	Hr app 3, ours 4
 5004	45513	<	1	Hr app 3, ours 4
-5004	45513	===	1	Hr app 3, ours 2
 5004	45513	read .push	1	Hr app 2, ours 3
-5004	45516	===	1	Yr app 2, ours 1
 5004	45532	+	1	ke app 5, ours 6
 5004	45532	<	2	ke app 6, ours 8
 5004	45532	read .push	3	ke app 2, ours 5
@@ -3069,13 +3644,11 @@
 5004	45540	==	4	We app 5, ours 9
 5004	45573	==	1	nu app 1, ours 0
 5004	45573	===	1	nu app 1, ours 2
-5004	45586	===	2	hu app 7, ours 5
 5004	45587	+	1	pu app 2, ours 3
 5004	45587	===	1	pu app 1, ours 2
 5004	45589	neg	1	vu app 0, ours 1
 5004	45590	+	1	gu app 3, ours 4
 5004	45590	<	1	gu app 3, ours 4
-5004	45590	===	1	gu app 4, ours 3
 5004	45590	read .push	3	gu app 4, ours 7
 5004	45608	===	12	Lu app 7, ours 19
 5004	45609	+	1	Cu app 2, ours 3
@@ -3092,14 +3665,10 @@
 5004	45743	==	1	So app 2, ours 3
 5004	45743	===	2	So app 2, ours 4
 5004	45772	read .__index__	1	ef app 2, ours 3
-5004	45860	===	1	Ac app 4, ours 3
 5004	45860	neg	1	Ac app 0, ours 1
-5004	45861	===	1	kc app 1, ours 0
 5004	45863	read .slice	1	Ic app 1, ours 2
-5004	45899	===	2	ua app 5, ours 3
 5004	45913	read .split	6	da app 1, ours 7
 5004	45915	+	3	wa app 23, ours 26
-5004	45932	===	1	Wa app 1, ours 0
 5004	45994	read .thru	1	app 2, ours 3
 5004	46004	<	1	app 2, ours 3
 5005	46081	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -3109,7 +3678,6 @@
 5006	46092	read .create	1	<module> app 0, ours 1
 5010	46104	read .create	1	<module> app 0, ours 1
 5014	46123	read .create	1	_interopRequireWildcard app 0, ours 1
-5014	46125	read .eventName	1	app 0, ours 1
 5015	46136	read .create	1	_interopRequireWildcard app 0, ours 1
 5015	46137	===	6	BackgroundVideo app 3, ours 9
 5016	46151	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -3139,10 +3707,21 @@
 5059	46325	read .create	1	<module> app 0, ours 1
 5065	46344	read .create	1	<module> app 0, ours 1
 5068	46357	read .create	1	_interopRequireWildcard app 0, ours 1
+507	5544	read .__r	1	<module> app 0, ours 1
+507	5544	read .customDirectEventTypes	1	<module> app 0, ours 1
 5072	46376	+	1	setupData app 11, ours 10
 5092	46485	==	1	single_source_shortest_paths app 0, ours 1
 5094	46504	+	4	getPenaltyN2 app 14, ours 10
 5094	46506	read .data	2	getPenaltyN4 app 2, ours 4
+5101	46535	read .LocalSvg	1	<module> app 0, ours 1
+5101	46535	read .SvgCss	1	<module> app 0, ours 1
+5101	46535	read .SvgCssUri	1	<module> app 0, ours 1
+5101	46535	read .SvgWithCss	1	<module> app 0, ours 1
+5101	46535	read .SvgWithCssUri	1	<module> app 0, ours 1
+5101	46535	read .WithLocalSvg	1	<module> app 0, ours 1
+5101	46535	read .__r	1	<module> app 0, ours 1
+5101	46535	read .inlineStyles	1	<module> app 0, ours 1
+5101	46535	read .loadLocalRawResource	1	<module> app 0, ours 1
 5102	46544	read .create	1	<module> app 0, ours 1
 5102	46559	===	2	LocalSvg app 0, ours 2
 5104	46576	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -3182,6 +3761,7 @@
 5124	46854	+	2	relative app 6, ours 8
 5124	46854	read .join	1	relative app 1, ours 2
 5124	46854	read .substr	1	relative app 1, ours 2
+5130	46895	read .__r	1	<module> app 0, ours 1
 5130	46897	===	2	dumpAtruleMapSyntax app 1, ours 3
 5130	46905	<	1	createDescriptor app 1, ours 0
 5130	46921	===	1	match app 2, ours 1
@@ -3262,6 +3842,14 @@
 5227	47326	read .filters	1	<module> app 0, ours 1
 5227	47326	read .pseudos	1	<module> app 0, ours 1
 5227	47334	<	1	prepareContext app 1, ours 0
+5228	47343	read .__r	1	<module> app 0, ours 1
+5228	47343	read .aliases	1	<module> app 0, ours 1
+5228	47343	read .filters	1	<module> app 0, ours 1
+5228	47343	read .pseudos	1	<module> app 0, ours 1
+5231	47374	read .__r	1	<module> app 0, ours 1
+5231	47374	read .compile	1	<module> app 0, ours 1
+5231	47374	read .generate	1	<module> app 0, ours 1
+5231	47374	read .parse	1	<module> app 0, ours 1
 5235	47407	+	1	firstOfType app 1, ours 2
 5235	47407	<	1	firstOfType app 2, ours 3
 5235	47408	+	1	lastOfType app 2, ours 3
@@ -3271,7 +3859,6 @@
 5238	47431	read .isTraversal	1	<module> app 0, ours 1
 5238	47431	read .parse	1	<module> app 0, ours 1
 5238	47431	read .stringify	1	<module> app 0, ours 1
-5240	47442	===	1	funescape app 1, ours 0
 5240	47447	<	4	parseSelector app 7, ours 11
 5240	47450	+	1	readValueWithParenthesis app 5, ours 6
 5240	47450	===	1	readValueWithParenthesis app 2, ours 3
@@ -3286,11 +3873,8 @@
 5243	47489	read .__r	1	<module> app 0, ours 1
 5243	47500	read .Text	1	ontext app 2, ours 3
 5243	47500	read .addNode	1	ontext app 1, ours 2
-5244	47509	read .construct	1	_callSuper app 1, ours 0
-5244	47509	read .constructor	1	_callSuper app 1, ours 0
 5244	47520	<	1	_cloneNode app 1, ours 0
 5244	47524	+	1	cloneChildren app 3, ours 2
-5244	47534	<	1	cloneNode app 1, ours 0
 5244	47561	<	1	Element app 2, ours 1
 5247	47576	read .create	1	<module> app 0, ours 1
 5247	47582	<	1	render app 3, ours 2
@@ -3304,6 +3888,20 @@
 5247	47586	read .encodeXML	1	renderText app 1, ours 2
 5247	47586	read .escapeText	1	renderText app 1, ours 2
 5247	47586	read .xmlMode	1	renderText app 2, ours 3
+5248	47589	read .DecodingMode	1	<module> app 0, ours 1
+5248	47589	read .EntityDecoder	1	<module> app 0, ours 1
+5248	47589	read .__r	1	<module> app 0, ours 1
+5248	47589	read .decodeHTML	3	<module> app 0, ours 3
+5248	47589	read .decodeHTMLAttribute	1	<module> app 0, ours 1
+5248	47589	read .decodeHTMLStrict	3	<module> app 0, ours 3
+5248	47589	read .decodeXML	2	<module> app 0, ours 2
+5248	47589	read .encodeHTML	3	<module> app 0, ours 3
+5248	47589	read .encodeNonAsciiHTML	1	<module> app 0, ours 1
+5248	47589	read .encodeXML	1	<module> app 0, ours 1
+5248	47589	read .escape	1	<module> app 0, ours 1
+5248	47589	read .escapeAttribute	1	<module> app 0, ours 1
+5248	47589	read .escapeText	1	<module> app 0, ours 1
+5248	47589	read .escapeUTF8	1	<module> app 0, ours 1
 5249	47613	read .create	1	<module> app 0, ours 1
 5249	47613	read .fromCodePoint	1	<module> app 0, ours 1
 5249	47613	read .replaceCodePoint	1	<module> app 0, ours 1
@@ -3329,6 +3927,11 @@
 5263	47734	read .create	1	<module> app 0, ours 1
 5263	47741	read .some	2	absolutize app 1, ours 3
 5263	47741	read .unshift	5	absolutize app 2, ours 7
+5263	47745	===	4	app 5, ours 9
+5263	47745	read .Adjacent	1	app 1, ours 2
+5263	47745	read .SelectorType	1	app 4, ours 5
+5263	47745	read .Sibling	1	app 1, ours 2
+5263	47745	read .type	1	app 4, ours 5
 5266	47789	read .__r	1	<module> app 0, ours 1
 5269	47796	read .create	1	_interopRequireWildcard app 0, ours 1
 527	5690	&	2	_superPropGet app 2, ours 0
@@ -3348,6 +3951,12 @@
 5294	47910	read .create	1	_interopRequireWildcard app 0, ours 1
 5295	47915	read .create	1	_interopRequireWildcard app 0, ours 1
 5295	47924	===	6	FlipbookView app 1, ours 7
+5295	47937	read .__closure	1	indexTsx1 app 0, ours 1
+5295	47937	read .gestureHandlersRef	1	indexTsx1 app 0, ours 1
+5295	47940	read .__closure	1	indexTsx3 app 0, ours 1
+5295	47940	read .gestureHandlersRef	1	indexTsx3 app 0, ours 1
+5295	47942	read .__closure	1	indexTsx2 app 0, ours 1
+5295	47942	read .gestureHandlersRef	1	indexTsx2 app 0, ours 1
 5296	47952	===	6	useShareCapturedViewshot app 8, ours 14
 5297	47956	read .create	1	<module> app 0, ours 1
 5302	47988	read .create	1	<module> app 0, ours 1
@@ -3355,7 +3964,6 @@
 5304	48028	===	2	app 0, ours 2
 5304	48030	===	2	app 3, ours 5
 5304	48034	===	2	app 1, ours 3
-5308	48046	==	1	has app 1, ours 0
 5310	48052	read .create	1	_interopRequireWildcard app 0, ours 1
 5310	48054	read .View	1	ElementFrame app 1, ours 2
 5310	48055	+	2	SlideElementContent app 2, ours 4
@@ -3411,6 +4019,12 @@
 5322	48180	read .updateDisplayedNumber	1	CountTextTsx2 app 0, ours 1
 5325	48192	===	2	app 0, ours 2
 5326	48196	read .create	1	_interopRequireWildcard app 0, ours 1
+5326	48199	read .__closure	1	indexTsx1 app 0, ours 1
+5326	48199	read .activeFromX	1	indexTsx1 app 0, ours 1
+5326	48199	read .durationMs	1	indexTsx1 app 0, ours 1
+5326	48199	read .elapsedMs	1	indexTsx1 app 0, ours 1
+5326	48199	read .restingX	1	indexTsx1 app 0, ours 1
+5326	48202	===	1	app 1, ours 2
 5326	48203	===	2	ProgressSubHeader app 0, ours 2
 5328	48213	read .create	1	_interopRequireWildcard app 0, ours 1
 5330	48222	===	4	useFlipbookClock app 0, ours 4
@@ -3462,6 +4076,13 @@
 5389	48556	read .minPrice	2	app 3, ours 5
 5396	48579	read .create	1	_interopRequireWildcard app 0, ours 1
 5396	48583	===	4	Quotes app 1, ours 5
+5396	48587	==	1	indexTsx1 app 1, ours 0
+5396	48587	===	2	indexTsx1 app 0, ours 2
+5396	48587	read .__closure	1	indexTsx1 app 0, ours 1
+5396	48587	read .flatListHeight	1	indexTsx1 app 0, ours 1
+5396	48587	read .quoteItems	1	indexTsx1 app 0, ours 1
+5396	48587	read .screenWidth	1	indexTsx1 app 0, ours 1
+5396	48587	read .setActiveQuoteIndex	1	indexTsx1 app 0, ours 1
 5400	48601	read .create	1	_interopRequireWildcard app 0, ours 1
 5402	48605	read .create	1	<module> app 0, ours 1
 5403	48624	<	1	buildReviewAndPayAttributes app 1, ours 0
@@ -3681,7 +4302,14 @@
 5465	49026	read .create	1	<module> app 0, ours 1
 5469	49050	read .create	1	_interopRequireWildcard app 0, ours 1
 547	6052	read .__r	1	<module> app 0, ours 1
+547	6058	read .__closure	1	reactNativeReanimated_mutablesTs4 app 0, ours 1
+547	6058	read .initial	1	reactNativeReanimated_mutablesTs4 app 0, ours 1
+547	6058	read .makeMutableUI	1	reactNativeReanimated_mutablesTs4 app 0, ours 1
 547	6067	<	1	modify app 1, ours 0
+547	6069	read .__closure	1	reactNativeReanimated_mutablesTs7 app 0, ours 1
+547	6069	read .forceUpdate	1	reactNativeReanimated_mutablesTs7 app 0, ours 1
+547	6069	read .modifier	1	reactNativeReanimated_mutablesTs7 app 0, ours 1
+547	6069	read .mutable	1	reactNativeReanimated_mutablesTs7 app 0, ours 1
 547	6078	<	1	modify app 1, ours 0
 547	6097	<	1	modify app 1, ours 0
 5470	49064	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -3730,6 +4358,7 @@
 5509	49235	read .isSearchBarAvailableForCurrentPlatform	1	<module> app 0, ours 1
 5509	49235	read .screensEnabled	1	<module> app 0, ours 1
 551	6116	+	2	<module> app 2, ours 0
+551	6119	===	4	logToConsole app 4, ours 0
 551	6133	<	1	warn app 1, ours 0
 551	6135	<	1	error app 1, ours 0
 5514	49280	<	1	enableFreeze app 1, ours 0
@@ -3745,7 +4374,12 @@
 553	6145	<	2	makeShareableCloneRecursiveNative app 2, ours 0
 553	6145	===	1	makeShareableCloneRecursiveNative app 6, ours 7
 553	6152	===	2	cloneWorklet app 3, ours 5
+553	6155	read .__closure	1	reactNativeReanimated_shareablesTs3 app 0, ours 1
+553	6155	read .workletContextObjectFactory	1	reactNativeReanimated_shareablesTs3 app 0, ours 1
 553	6156	===	2	clonePlainJSObject app 3, ours 5
+553	6159	read .__closure	1	reactNativeReanimated_shareablesTs4 app 0, ours 1
+553	6159	read .flags	1	reactNativeReanimated_shareablesTs4 app 0, ours 1
+553	6159	read .pattern	1	reactNativeReanimated_shareablesTs4 app 0, ours 1
 553	6162	read .__closure	1	reactNativeReanimated_shareablesTs5 app 0, ours 1
 553	6162	read .message	1	reactNativeReanimated_shareablesTs5 app 0, ours 1
 553	6162	read .name	1	reactNativeReanimated_shareablesTs5 app 0, ours 1
@@ -3770,6 +4404,8 @@
 555	6197	read ._WORKLET	1	registerReanimatedError app 0, ours 1
 5552	49457	read .create	1	<module> app 0, ours 1
 5553	49464	read .create	1	_interopRequireWildcard app 0, ours 1
+556	6198	read .WorkletsModule	1	<module> app 0, ours 1
+556	6198	read .__r	1	<module> app 0, ours 1
 5562	49483	read .create	1	<module> app 0, ours 1
 5563	49492	read .create	1	_interopRequireWildcard app 0, ours 1
 5565	49514	<	1	hasSomeEQXActivities app 1, ours 0
@@ -3777,6 +4413,8 @@
 5568	49534	<	1	getScreenProperties app 1, ours 0
 5568	49535	<	1	getBaseProperties app 1, ours 0
 5569	49546	read .create	1	<module> app 0, ours 1
+557	6200	read .WorkletsModule	1	<module> app 0, ours 1
+557	6200	read .__r	1	<module> app 0, ours 1
 5571	49551	read .create	1	<module> app 0, ours 1
 5573	49556	read .create	1	<module> app 0, ours 1
 5579	49578	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -3806,16 +4444,26 @@
 5638	49883	read .create	1	_interopRequireWildcard app 0, ours 1
 5641	49888	read .create	1	<module> app 0, ours 1
 5648	49907	read .create	1	_interopRequireWildcard app 0, ours 1
+565	6227	read .__closure	1	reactNativeReanimated_threadsTs6 app 0, ours 1
+565	6227	read .args	1	reactNativeReanimated_threadsTs6 app 0, ours 1
+565	6227	read .worklet	1	reactNativeReanimated_threadsTs6 app 0, ours 1
+565	6240	read .__closure	1	reactNativeReanimated_threadsTs4 app 0, ours 1
+565	6240	read .args	1	reactNativeReanimated_threadsTs4 app 0, ours 1
+565	6240	read .worklet	1	reactNativeReanimated_threadsTs4 app 0, ours 1
 565	6243	read .__closure	1	reactNativeReanimated_threadsTs5 app 0, ours 1
 565	6243	read .callMicrotasks	1	reactNativeReanimated_threadsTs5 app 0, ours 1
 565	6243	read .queue	1	reactNativeReanimated_threadsTs5 app 0, ours 1
+565	6249	read .__closure	1	reactNativeReanimated_threadsTs8 app 0, ours 1
+565	6249	read .args	1	reactNativeReanimated_threadsTs8 app 0, ours 1
+565	6249	read .worklet	1	reactNativeReanimated_threadsTs8 app 0, ours 1
 565	6251	read ._WORKLET	1	runOnJS app 0, ours 1
 5650	49919	read .create	1	_interopRequireWildcard app 0, ours 1
 5651	49931	read .create	1	<module> app 0, ours 1
 5654	49945	read .create	1	_interopRequireWildcard app 0, ours 1
-5654	49947	read .trackHTGiftCardSelectAmountCancelTapped	1	app 0, ours 1
 5654	49950	read .amount	1	app 3, ours 4
 5659	49971	read .create	1	<module> app 0, ours 1
+566	6256	read .ReanimatedModule	1	<module> app 0, ours 1
+566	6256	read .__r	1	<module> app 0, ours 1
 5661	49986	read .create	1	_interopRequireWildcard app 0, ours 1
 5661	49992	read .amount	1	app 5, ours 6
 5662	49993	read .create	1	<module> app 0, ours 1
@@ -3842,6 +4490,7 @@
 5713	50376	read .create	1	<module> app 0, ours 1
 5717	50391	read .create	1	_interopRequireWildcard app 0, ours 1
 5717	50392	===	2	ReviewAndPay app 2, ours 4
+5717	50398	read .amount	2	app 2, ours 4
 5724	50422	read .create	1	_interopRequireWildcard app 0, ours 1
 5727	50431	read .create	1	_interopRequireWildcard app 0, ours 1
 5731	50444	read .create	1	<module> app 0, ours 1
@@ -3872,6 +4521,8 @@
 577	6341	===	2	onStart app 5, ours 7
 577	6341	read .logger	1	onStart app 1, ours 0
 577	6341	read .withTiming	1	onStart app 1, ours 0
+5770	50727	read .completedOn	2	app 1, ours 3
+5770	50727	read .push	2	app 1, ours 3
 5772	50739	read .create	1	_interopRequireWildcard app 0, ours 1
 5772	50743	===	4	SelectDate app 7, ours 11
 5773	50756	read .create	1	<module> app 0, ours 1
@@ -3943,7 +4594,32 @@
 583	6530	read .__closure	1	reactNativeReanimated_runtimesTs1 app 0, ours 1
 583	6530	read .config	1	reactNativeReanimated_runtimesTs1 app 0, ours 1
 583	6530	read .initializer	1	reactNativeReanimated_runtimesTs1 app 0, ours 1
+583	6535	read .__closure	1	reactNativeReanimated_runtimesTs3 app 0, ours 1
+583	6535	read .args	1	reactNativeReanimated_runtimesTs3 app 0, ours 1
+583	6535	read .worklet	1	reactNativeReanimated_runtimesTs3 app 0, ours 1
+583	6538	read .__closure	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
+583	6538	read .args	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
+583	6538	read .worklet	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
+5830	51129	read .State	2	?anon_0_ app 4, ours 2
+5830	51129	read .Unknown	2	?anon_0_ app 4, ours 2
 5830	51131	===	2	useBleManager app 0, ours 2
+5831	51134	read .BleATTErrorCode	1	<module> app 0, ours 1
+5831	51134	read .BleAndroidErrorCode	1	<module> app 0, ours 1
+5831	51134	read .BleError	1	<module> app 0, ours 1
+5831	51134	read .BleErrorCode	1	<module> app 0, ours 1
+5831	51134	read .BleIOSErrorCode	1	<module> app 0, ours 1
+5831	51134	read .BleManager	1	<module> app 0, ours 1
+5831	51134	read .Characteristic	1	<module> app 0, ours 1
+5831	51134	read .ConnectionPriority	1	<module> app 0, ours 1
+5831	51134	read .Descriptor	1	<module> app 0, ours 1
+5831	51134	read .Device	1	<module> app 0, ours 1
+5831	51134	read .LogLevel	1	<module> app 0, ours 1
+5831	51134	read .ScanCallbackType	1	<module> app 0, ours 1
+5831	51134	read .ScanMode	1	<module> app 0, ours 1
+5831	51134	read .Service	1	<module> app 0, ours 1
+5831	51134	read .State	1	<module> app 0, ours 1
+5831	51134	read .__r	1	<module> app 0, ours 1
+5831	51134	read .fullUUID	1	<module> app 0, ours 1
 5834	51165	<	1	BleManager app 1, ours 0
 5834	51192	<	1	onStateChange app 1, ours 0
 5834	51200	===	2	scanListener app 0, ours 2
@@ -3988,11 +4664,30 @@
 588	6595	read .listenersNumber	1	registerSensor app 1, ours 2
 5882	51800	+	5	<module> app 10, ours 5
 5890	51816	read .create	1	_interopRequireWildcard app 0, ours 1
+5890	51823	read .__closure	1	indexTsx2 app 0, ours 1
+5890	51823	read .heightValue	1	indexTsx2 app 0, ours 1
+5890	51823	read .newHeightValue	1	indexTsx2 app 0, ours 1
 5891	51825	read .create	1	<module> app 0, ours 1
+5891	51830	read .__closure	1	indexTsx1 app 0, ours 1
+5891	51830	read .isOpen	1	indexTsx1 app 0, ours 1
+5891	51832	read .__closure	1	indexTsx2 app 0, ours 1
+5891	51832	read .progress	1	indexTsx2 app 0, ours 1
 5894	51835	read .create	1	<module> app 0, ours 1
 5897	51857	read .create	1	_interopRequireWildcard app 0, ours 1
+5897	51859	+	1	app 2, ours 3
+5897	51859	==	1	app 4, ours 5
+5897	51859	read .includes	1	app 2, ours 3
+5897	51859	read .name	4	app 6, ours 10
+5897	51859	read .push	1	app 2, ours 3
 5897	51862	===	2	ClubFilters app 0, ours 2
 59	570	read .create	1	<module> app 0, ours 1
+590	6608	===	2	reactNativeReanimated_timingTs1 app 0, ours 2
+590	6608	read .Easing	1	reactNativeReanimated_timingTs1 app 0, ours 1
+590	6608	read .__DEV__	1	reactNativeReanimated_timingTs1 app 0, ours 1
+590	6608	read .__closure	1	reactNativeReanimated_timingTs1 app 0, ours 1
+590	6608	read .assertEasingIsWorklet	1	reactNativeReanimated_timingTs1 app 0, ours 1
+590	6608	read .easing	2	reactNativeReanimated_timingTs1 app 0, ours 2
+590	6608	read .getReduceMotionForAnimation	1	reactNativeReanimated_timingTs1 app 0, ours 1
 5900	51883	read .create	1	_interopRequireWildcard app 0, ours 1
 5901	51922	read .create	1	_interopRequireWildcard app 0, ours 1
 5901	51924	===	4	ClubSearchLanding app 5, ours 9
@@ -4004,6 +4699,11 @@
 591	6639	<	1	back app 1, ours 0
 591	6641	read .__closure	1	reactNativeReanimated_EasingTs13 app 0, ours 1
 591	6641	read .s	1	reactNativeReanimated_EasingTs13 app 0, ours 1
+591	6647	read .__closure	1	reactNativeReanimated_EasingTs16 app 0, ours 1
+591	6647	read .x1	1	reactNativeReanimated_EasingTs16 app 0, ours 1
+591	6647	read .x2	1	reactNativeReanimated_EasingTs16 app 0, ours 1
+591	6647	read .y1	1	reactNativeReanimated_EasingTs16 app 0, ours 1
+591	6647	read .y2	1	reactNativeReanimated_EasingTs16 app 0, ours 1
 591	6655	read .__closure	1	reactNativeReanimated_EasingTs20 app 0, ours 1
 591	6655	read .easing	1	reactNativeReanimated_EasingTs20 app 0, ours 1
 591	6659	read .__closure	1	reactNativeReanimated_EasingTs22 app 0, ours 1
@@ -4040,9 +4740,15 @@
 5922	52135	read .props	2	render app 7, ours 9
 5922	52135	read .resolveAssetSource	2	render app 1, ours 3
 5922	52135	read .uri	4	render app 3, ours 7
+593	6687	read .BaseAnimationBuilder	1	<module> app 0, ours 1
+593	6687	read .ComplexAnimationBuilder	1	<module> app 0, ours 1
+593	6687	read .Keyframe	1	<module> app 0, ours 1
+593	6687	read .__r	1	<module> app 0, ours 1
 5932	52274	<	1	AnimatedMapRegion app 1, ours 0
 5933	52330	<	1	getRgbaFromHex app 2, ours 1
 5937	52345	read .create	1	<module> app 0, ours 1
+594	6705	read .__closure	1	reactNativeReanimated_BaseAnimationBuilderTs1 app 0, ours 1
+594	6705	read .reduceMotion	1	reactNativeReanimated_BaseAnimationBuilderTs1 app 0, ours 1
 594	6707	read .__closure	1	reactNativeReanimated_BaseAnimationBuilderTs2 app 0, ours 1
 594	6707	read .reduceMotion	1	reactNativeReanimated_BaseAnimationBuilderTs2 app 0, ours 1
 5940	52356	read .create	1	<module> app 0, ours 1
@@ -4051,6 +4757,18 @@
 5949	52394	<	1	getScreenProperties app 1, ours 0
 5949	52395	<	1	getBaseProperties app 1, ours 0
 5949	52398	<	1	trackFilterApplied app 1, ours 0
+595	6715	read .__r	1	<module> app 0, ours 1
+595	6715	read .cancelAnimation	1	<module> app 0, ours 1
+595	6715	read .defineAnimation	1	<module> app 0, ours 1
+595	6715	read .initialUpdaterRun	1	<module> app 0, ours 1
+595	6715	read .withClamp	1	<module> app 0, ours 1
+595	6715	read .withDecay	1	<module> app 0, ours 1
+595	6715	read .withDelay	1	<module> app 0, ours 1
+595	6715	read .withRepeat	1	<module> app 0, ours 1
+595	6715	read .withSequence	1	<module> app 0, ours 1
+595	6715	read .withSpring	1	<module> app 0, ours 1
+595	6715	read .withStyleAnimation	1	<module> app 0, ours 1
+595	6715	read .withTiming	1	<module> app 0, ours 1
 5950	52403	read .create	1	<module> app 0, ours 1
 5951	52410	read .create	1	<module> app 0, ours 1
 5954	52430	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -4058,6 +4776,10 @@
 5954	52441	read .region	1	app 1, ours 2
 5955	52445	read .create	1	<module> app 0, ours 1
 5958	52459	read .create	1	_interopRequireWildcard app 0, ours 1
+596	6729	read .__closure	1	reactNativeReanimated_clampTs1 app 0, ours 1
+596	6729	read .getReduceMotionForAnimation	1	reactNativeReanimated_clampTs1 app 0, ours 1
+596	6729	read .logger	1	reactNativeReanimated_clampTs1 app 0, ours 1
+596	6729	read .recognizePrefixSuffix	1	reactNativeReanimated_clampTs1 app 0, ours 1
 596	6731	read .getReduceMotionForAnimation	1	reactNativeReanimated_clampTs2 app 1, ours 0
 596	6731	read .recognizePrefixSuffix	2	reactNativeReanimated_clampTs2 app 2, ours 0
 596	6732	read .logger	1	clampOnFrame app 1, ours 0
@@ -4069,16 +4791,27 @@
 5966	52495	read .create	1	_interopRequireWildcard app 0, ours 1
 5967	52522	read .create	1	_interopRequireWildcard app 0, ours 1
 5969	52532	read .create	1	<module> app 0, ours 1
+597	6735	read .__r	1	<module> app 0, ours 1
+597	6735	read .withDecay	1	<module> app 0, ours 1
 5970	52540	read .create	1	<module> app 0, ours 1
 5971	52559	read .__r	1	<module> app 0, ours 1
 5975	52564	read .create	1	<module> app 0, ours 1
 5975	52580	<	1	trackSearchInitiated app 1, ours 0
 5976	52581	read .create	1	<module> app 0, ours 1
+598	6741	read .__closure	1	reactNativeReanimated_decayTs2 app 0, ours 1
+598	6741	read .getReduceMotionForAnimation	1	reactNativeReanimated_decayTs2 app 0, ours 1
+598	6741	read .isValidRubberBandConfig	1	reactNativeReanimated_decayTs2 app 0, ours 1
+598	6741	read .rigidDecay	1	reactNativeReanimated_decayTs2 app 0, ours 1
+598	6741	read .rubberBandDecay	1	reactNativeReanimated_decayTs2 app 0, ours 1
+598	6741	read .validateConfig	1	reactNativeReanimated_decayTs2 app 0, ours 1
 5981	52603	read .create	1	_interopRequireWildcard app 0, ours 1
 5981	52607	===	2	ClassesLandingRedesign app 2, ours 4
 5982	52620	read .create	1	<module> app 0, ours 1
 5984	52628	read .create	1	_interopRequireWildcard app 0, ours 1
 5984	52630	===	2	app 1, ours 3
+5984	52660	read .__closure	1	indexTsx1 app 0, ours 1
+5984	52660	read .minimumScrollDistance	1	indexTsx1 app 0, ours 1
+5984	52660	read .scrollY	1	indexTsx1 app 0, ours 1
 5985	52672	===	2	useUpdatedFilterOnInitialDataChange app 0, ours 2
 5985	52678	===	4	useMemoizedEntrypointInfo app 0, ours 4
 5985	52680	===	2	useConnectInClubFilterState app 1, ours 3
@@ -4111,6 +4844,9 @@
 6017	52952	read .disableApplyCTAOnNoResults	1	ApplyButton app 1, ours 2
 6018	52956	===	2	useAnimatedButtonsVisibility app 0, ours 2
 6018	52958	===	1	app 2, ours 3
+602	6759	read .__closure	1	reactNativeReanimated_delayTs1 app 0, ours 1
+602	6759	read .getReduceMotionForAnimation	1	reactNativeReanimated_delayTs1 app 0, ours 1
+602	6761	read .getReduceMotionForAnimation	1	reactNativeReanimated_delayTs2 app 1, ours 0
 6020	52966	read .create	1	_interopRequireWildcard app 0, ours 1
 6021	52976	read .create	1	<module> app 0, ours 1
 6022	52984	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -4125,6 +4861,10 @@
 6026	53036	read .create	1	_interopRequireWildcard app 0, ours 1
 6026	53039	read .id	1	app 1, ours 2
 6029	53045	read .create	1	<module> app 0, ours 1
+603	6767	<	4	reactNativeReanimated_repeatTs1 app 4, ours 0
+603	6767	read .__closure	1	reactNativeReanimated_repeatTs1 app 0, ours 1
+603	6767	read .getReduceMotionForAnimation	1	reactNativeReanimated_repeatTs1 app 0, ours 1
+603	6769	read .getReduceMotionForAnimation	1	reactNativeReanimated_repeatTs2 app 1, ours 0
 6033	53074	read .Constants	1	useHeaderScrollAnimationTs1 app 0, ours 1
 6033	53074	read .Extrapolation	1	useHeaderScrollAnimationTs1 app 2, ours 1
 6033	53074	read .__closure	1	useHeaderScrollAnimationTs1 app 0, ours 1
@@ -4160,6 +4900,8 @@
 6034	53083	read .progress	1	useFilterCtaAnimationTs1 app 0, ours 1
 6036	53091	read .scrollRefs	1	scrollToTop app 1, ours 2
 6037	53092	read .create	1	<module> app 0, ours 1
+604	6778	read .__closure	1	reactNativeReanimated_sequenceTs2 app 0, ours 1
+604	6778	read .reduceMotion	1	reactNativeReanimated_sequenceTs2 app 0, ours 1
 604	6782	read .__closure	1	reactNativeReanimated_sequenceTs3 app 0, ours 1
 604	6782	read ._animations	1	reactNativeReanimated_sequenceTs3 app 0, ours 1
 604	6782	read .reduceMotion	1	reactNativeReanimated_sequenceTs3 app 0, ours 1
@@ -4168,6 +4910,15 @@
 6045	53124	read .create	1	<module> app 0, ours 1
 6049	53138	read .create	1	<module> app 0, ours 1
 6049	53141	===	2	LiveScheduleFilter app 0, ours 2
+605	6792	read .__closure	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .calculateNewMassToMatchDuration	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .checkIfConfigIsValid	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .criticallyDampedSpringCalculations	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .getReduceMotionForAnimation	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .initialCalculations	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .isAnimationTerminatingCalculation	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .scaleZetaToMatchClamps	1	reactNativeReanimated_springTs1 app 0, ours 1
+605	6792	read .underDampedSpringCalculations	1	reactNativeReanimated_springTs1 app 0, ours 1
 605	6795	read .criticallyDampedSpringCalculations	1	springOnFrame app 1, ours 0
 605	6795	read .isAnimationTerminatingCalculation	1	springOnFrame app 1, ours 0
 605	6795	read .underDampedSpringCalculations	1	springOnFrame app 1, ours 0
@@ -4199,10 +4950,24 @@
 6066	53222	read .create	1	<module> app 0, ours 1
 6072	53237	read .create	1	<module> app 0, ours 1
 6075	53249	read .create	1	<module> app 0, ours 1
+608	6856	read .Easing	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .__closure	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .callback	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .delay	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .delayFunction	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .initialValues	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .keyframes	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .makeKeyframeKey	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .withSequence	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
+608	6856	read .withTiming	1	reactNativeReanimated_KeyframeTs1 app 0, ours 1
 608	6857	read .Easing	1	addAnimation app 1, ours 0
 608	6857	read .withSequence	1	addAnimation app 1, ours 0
 608	6857	read .withTiming	1	addAnimation app 1, ours 0
+608	6858	read .Easing	1	app 1, ours 0
+608	6858	read .withTiming	1	app 1, ours 0
 608	6871	read .definitions	1	app 1, ours 2
+608	6882	read .__closure	1	reactNativeReanimated_KeyframeTs2 app 0, ours 1
+608	6882	read .reduceMotion	1	reactNativeReanimated_KeyframeTs2 app 0, ours 1
 608	6884	read .__closure	1	reactNativeReanimated_KeyframeTs3 app 0, ours 1
 608	6884	read .reduceMotion	1	reactNativeReanimated_KeyframeTs3 app 0, ours 1
 6084	53277	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -4291,19 +5056,88 @@
 6107	53461	<	3	tileTagList app 3, ours 0
 6107	53462	===	1	app 4, ours 5
 611	7000	===	2	app 0, ours 2
+611	7002	read .__closure	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .animation	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .callback	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .config	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .delay	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .delayFunction	1	reactNativeReanimated_FadeTs1 app 0, ours 1
+611	7002	read .initialValues	1	reactNativeReanimated_FadeTs1 app 0, ours 1
 611	7006	===	2	app 0, ours 2
+611	7008	read .__closure	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .animation	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .callback	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .config	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .delay	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .delayFunction	1	reactNativeReanimated_FadeTs2 app 0, ours 1
+611	7008	read .initialValues	1	reactNativeReanimated_FadeTs2 app 0, ours 1
 611	7012	===	2	app 0, ours 2
+611	7014	read .__closure	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .animation	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .callback	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .config	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .delay	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .delayFunction	1	reactNativeReanimated_FadeTs3 app 0, ours 1
+611	7014	read .initialValues	1	reactNativeReanimated_FadeTs3 app 0, ours 1
 611	7018	===	2	app 0, ours 2
+611	7020	read .__closure	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .animation	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .callback	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .config	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .delay	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .delayFunction	1	reactNativeReanimated_FadeTs4 app 0, ours 1
+611	7020	read .initialValues	1	reactNativeReanimated_FadeTs4 app 0, ours 1
 611	7024	===	2	app 0, ours 2
+611	7026	read .__closure	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .animation	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .callback	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .config	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .delay	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .delayFunction	1	reactNativeReanimated_FadeTs5 app 0, ours 1
+611	7026	read .initialValues	1	reactNativeReanimated_FadeTs5 app 0, ours 1
 611	7030	===	2	app 0, ours 2
+611	7032	read .__closure	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .animation	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .callback	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .config	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .delay	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .delayFunction	1	reactNativeReanimated_FadeTs6 app 0, ours 1
+611	7032	read .initialValues	1	reactNativeReanimated_FadeTs6 app 0, ours 1
 611	7036	===	2	app 0, ours 2
+611	7038	read .__closure	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .animation	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .callback	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .config	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .delay	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .delayFunction	1	reactNativeReanimated_FadeTs7 app 0, ours 1
+611	7038	read .initialValues	1	reactNativeReanimated_FadeTs7 app 0, ours 1
 611	7042	===	2	app 0, ours 2
+611	7044	read .__closure	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .animation	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .callback	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .config	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .delay	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .delayFunction	1	reactNativeReanimated_FadeTs8 app 0, ours 1
+611	7044	read .initialValues	1	reactNativeReanimated_FadeTs8 app 0, ours 1
 611	7048	===	2	app 0, ours 2
+611	7050	read .__closure	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .animation	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .callback	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .config	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .delay	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .delayFunction	1	reactNativeReanimated_FadeTs9 app 0, ours 1
+611	7050	read .initialValues	1	reactNativeReanimated_FadeTs9 app 0, ours 1
 611	7054	===	2	app 0, ours 2
+611	7056	read .__closure	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .animation	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .callback	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .config	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .delay	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .delayFunction	1	reactNativeReanimated_FadeTs10 app 0, ours 1
+611	7056	read .initialValues	1	reactNativeReanimated_FadeTs10 app 0, ours 1
 6111	53467	read .create	1	<module> app 0, ours 1
 6113	53477	read .create	1	_interopRequireWildcard app 0, ours 1
 6113	53478	===	2	MovementLibraryFilter app 0, ours 2
-6113	53481	read .trackFilterExited	1	app 0, ours 1
 6114	53493	read .create	1	<module> app 0, ours 1
 6116	53501	read .create	1	<module> app 0, ours 1
 6116	53506	<	1	trackSearchInitiated app 1, ours 0
@@ -4349,7 +5183,21 @@
 612	7085	read .delayFunction	1	reactNativeReanimated_FlipTs4 app 0, ours 1
 612	7085	read .initialValues	1	reactNativeReanimated_FlipTs4 app 0, ours 1
 612	7089	===	2	app 0, ours 2
+612	7091	read .__closure	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .animation	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .callback	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .config	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .delay	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .delayFunction	1	reactNativeReanimated_FlipTs5 app 0, ours 1
+612	7091	read .initialValues	1	reactNativeReanimated_FlipTs5 app 0, ours 1
 612	7095	===	2	app 0, ours 2
+612	7097	read .__closure	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .animation	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .callback	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .config	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .delay	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .delayFunction	1	reactNativeReanimated_FlipTs6 app 0, ours 1
+612	7097	read .initialValues	1	reactNativeReanimated_FlipTs6 app 0, ours 1
 612	7101	===	2	app 0, ours 2
 612	7103	read .__closure	1	reactNativeReanimated_FlipTs7 app 0, ours 1
 612	7103	read .animation	1	reactNativeReanimated_FlipTs7 app 0, ours 1
@@ -4383,7 +5231,21 @@
 612	7121	read .delayFunction	1	reactNativeReanimated_FlipTs10 app 0, ours 1
 612	7121	read .initialValues	1	reactNativeReanimated_FlipTs10 app 0, ours 1
 612	7125	===	2	app 0, ours 2
+612	7127	read .__closure	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .animation	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .callback	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .config	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .delay	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .delayFunction	1	reactNativeReanimated_FlipTs11 app 0, ours 1
+612	7127	read .initialValues	1	reactNativeReanimated_FlipTs11 app 0, ours 1
 612	7131	===	2	app 0, ours 2
+612	7133	read .__closure	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .animation	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .callback	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .config	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .delay	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .delayFunction	1	reactNativeReanimated_FlipTs12 app 0, ours 1
+612	7133	read .initialValues	1	reactNativeReanimated_FlipTs12 app 0, ours 1
 6120	53524	read .create	1	<module> app 0, ours 1
 6124	53540	read .create	1	<module> app 0, ours 1
 6125	53559	read .create	1	<module> app 0, ours 1
@@ -4482,6 +5344,7 @@
 615	7208	read .initialValues	1	reactNativeReanimated_RollTs4 app 0, ours 1
 6151	53655	read .create	1	_interopRequireWildcard app 0, ours 1
 6151	53657	read .id	1	app 2, ours 1
+6151	53659	read .isFavorite	1	app 1, ours 2
 6156	53673	read .create	1	<module> app 0, ours 1
 6158	53682	read .create	1	_interopRequireWildcard app 0, ours 1
 6158	53683	==	1	ProgramDetails app 19, ours 20
@@ -4635,16 +5498,59 @@
 6178	53844	===	4	ProgramProgress app 0, ours 4
 6178	53847	===	2	app 1, ours 3
 618	7323	===	2	app 0, ours 2
+618	7325	read .__closure	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .animation	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .callback	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .config	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .delay	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .delayFunction	1	reactNativeReanimated_StretchTs1 app 0, ours 1
+618	7325	read .initialValues	1	reactNativeReanimated_StretchTs1 app 0, ours 1
 618	7329	===	2	app 0, ours 2
+618	7331	read .__closure	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .animation	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .callback	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .config	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .delay	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .delayFunction	1	reactNativeReanimated_StretchTs2 app 0, ours 1
+618	7331	read .initialValues	1	reactNativeReanimated_StretchTs2 app 0, ours 1
 618	7335	===	2	app 0, ours 2
+618	7337	read .__closure	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .animation	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .callback	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .config	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .delay	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .delayFunction	1	reactNativeReanimated_StretchTs3 app 0, ours 1
+618	7337	read .initialValues	1	reactNativeReanimated_StretchTs3 app 0, ours 1
 618	7341	===	2	app 0, ours 2
+618	7343	read .__closure	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .animation	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .callback	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .config	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .delay	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .delayFunction	1	reactNativeReanimated_StretchTs4 app 0, ours 1
+618	7343	read .initialValues	1	reactNativeReanimated_StretchTs4 app 0, ours 1
 6182	53853	read .create	1	<module> app 0, ours 1
 6184	53861	read .create	1	<module> app 0, ours 1
 6186	53869	read .create	1	_interopRequireWildcard app 0, ours 1
 6187	53880	read .create	1	<module> app 0, ours 1
 6189	53888	===	2	CollapsiblePanel app 0, ours 2
 619	7352	===	2	app 0, ours 2
+619	7354	read .__closure	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .animation	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .callback	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .config	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .delay	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .delayFunction	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
+619	7354	read .initialValues	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
 619	7358	===	2	app 0, ours 2
+619	7360	read .__closure	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .animation	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .callback	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .config	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .delay	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .delayFunction	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .initialValues	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
+619	7360	read .rotate	1	reactNativeReanimated_ZoomTs2 app 0, ours 1
 619	7364	===	2	app 0, ours 2
 619	7366	read .__closure	1	reactNativeReanimated_ZoomTs3 app 0, ours 1
 619	7366	read .animation	1	reactNativeReanimated_ZoomTs3 app 0, ours 1
@@ -4694,7 +5600,22 @@
 619	7396	read .delayFunction	1	reactNativeReanimated_ZoomTs8 app 0, ours 1
 619	7396	read .initialValues	1	reactNativeReanimated_ZoomTs8 app 0, ours 1
 619	7400	===	2	app 0, ours 2
+619	7402	read .__closure	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .animation	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .callback	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .config	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .delay	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .delayFunction	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
+619	7402	read .initialValues	1	reactNativeReanimated_ZoomTs9 app 0, ours 1
 619	7406	===	2	app 0, ours 2
+619	7408	read .__closure	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .animation	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .callback	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .config	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .delay	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .delayFunction	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .initialValues	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
+619	7408	read .rotate	1	reactNativeReanimated_ZoomTs10 app 0, ours 1
 619	7412	===	2	app 0, ours 2
 619	7414	read .__closure	1	reactNativeReanimated_ZoomTs11 app 0, ours 1
 619	7414	read .animation	1	reactNativeReanimated_ZoomTs11 app 0, ours 1
@@ -4791,6 +5712,10 @@
 623	7506	read .withDelay	3	reactNativeReanimated_FadingTransitionTs1 app 4, ours 1
 623	7506	read .withTiming	5	reactNativeReanimated_FadingTransitionTs1 app 6, ours 1
 6230	54084	read .create	1	_interopRequireWildcard app 0, ours 1
+6230	54097	read .__closure	1	indexTsx1 app 0, ours 1
+6230	54097	read .inputRange	1	indexTsx1 app 0, ours 1
+6230	54097	read .modalHorizontalValue	1	indexTsx1 app 0, ours 1
+6230	54097	read .outputRange	1	indexTsx1 app 0, ours 1
 6233	54102	read .create	1	<module> app 0, ours 1
 6234	54115	===	2	useEnrollInProgram app 0, ours 2
 6236	54124	read .create	1	<module> app 0, ours 1
@@ -4829,6 +5754,11 @@
 6267	54248	===	10	ProgramMovements app 2, ours 12
 6268	54286	read .create	1	_interopRequireWildcard app 0, ours 1
 6268	54287	===	4	useMarkSessionAsCompleted app 0, ours 4
+6271	54305	read .Activities	1	<module> app 0, ours 1
+6271	54305	read .Observers	1	<module> app 0, ours 1
+6271	54305	read .Permissions	1	<module> app 0, ours 1
+6271	54305	read .Units	1	<module> app 0, ours 1
+6271	54305	read .__r	1	<module> app 0, ours 1
 6276	54315	===	2	useIsHealthKitAvailable app 0, ours 2
 628	7553	read .__closure	1	reactNativeReanimated_ProgressTransitionManagerTs1 app 0, ours 1
 628	7553	read .progressAnimation	1	reactNativeReanimated_ProgressTransitionManagerTs1 app 0, ours 1
@@ -4947,16 +5877,25 @@
 6379	54950	read .create	1	_interopRequireWildcard app 0, ours 1
 6379	54951	===	4	DayPassDetails app 1, ours 5
 6379	54975	<	1	app 1, ours 0
+638	7693	read .findNodeHandle	1	<module> app 0, ours 1
 6385	54999	read .create	1	_interopRequireWildcard app 0, ours 1
 6385	55001	===	2	DayPassSelectClub app 1, ours 3
 6388	55018	read .create	1	_interopRequireWildcard app 0, ours 1
 639	7695	read .create	1	<module> app 1, ours 2
+639	7705	==	1	reactNativeReanimated_PerformanceMonitorTsx4 app 1, ours 0
+639	7705	===	2	reactNativeReanimated_PerformanceMonitorTsx4 app 0, ours 2
+639	7705	read .__closure	1	reactNativeReanimated_PerformanceMonitorTsx4 app 0, ours 1
+639	7705	read .jsFps	1	reactNativeReanimated_PerformanceMonitorTsx4 app 0, ours 1
 639	7708	read .__closure	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
 639	7708	read .circularBuffer	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
 639	7708	read .completeBufferRoutine	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
 639	7708	read .createCircularDoublesBuffer	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
 639	7708	read .smoothingFrames	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
 639	7708	read .uiFps	1	reactNativeReanimated_PerformanceMonitorTsx5 app 0, ours 1
+639	7710	==	1	reactNativeReanimated_PerformanceMonitorTsx6 app 1, ours 0
+639	7710	===	2	reactNativeReanimated_PerformanceMonitorTsx6 app 0, ours 2
+639	7710	read .__closure	1	reactNativeReanimated_PerformanceMonitorTsx6 app 0, ours 1
+639	7710	read .uiFps	1	reactNativeReanimated_PerformanceMonitorTsx6 app 0, ours 1
 6391	55028	read .create	1	_interopRequireWildcard app 0, ours 1
 6391	55030	===	6	ReviewAndPayment app 6, ours 12
 6391	55039	read .packSizes	1	app 1, ours 2
@@ -4966,6 +5905,8 @@
 64	587	read .create	1	<module> app 0, ours 1
 6402	55109	read .create	1	_interopRequireWildcard app 0, ours 1
 6409	55129	read .create	1	_interopRequireWildcard app 0, ours 1
+641	7729	read .__r	1	<module> app 0, ours 1
+641	7729	read .createAnimatedComponent	1	<module> app 0, ours 1
 6411	55136	read .create	1	_interopRequireWildcard app 0, ours 1
 6411	55146	<	1	app 2, ours 3
 6411	55161	read .infoNote	1	app 2, ours 3
@@ -4990,6 +5931,9 @@
 6427	55217	read .create	1	<module> app 0, ours 1
 6427	55220	===	2	QRCodeScanner app 1, ours 3
 6427	55231	+	1	app 3, ours 2
+643	7771	read .__closure	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
+643	7771	read .runOnJS	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
+643	7771	read .updater	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
 6441	55427	+	2	NotAWorkletError app 20, ours 18
 6446	55443	read .create	1	<module> app 1, ours 2
 6448	55451	read .create	1	<module> app 0, ours 1
@@ -4999,6 +5943,12 @@
 6448	55456	read .__closure	1	reactNativeVisionCamera_SkiaCameraCanvasTsx1 app 0, ours 1
 6448	55456	read .offscreenTextures	1	reactNativeVisionCamera_SkiaCameraCanvasTsx1 app 0, ours 1
 6448	55456	read .texture	1	reactNativeVisionCamera_SkiaCameraCanvasTsx1 app 0, ours 1
+645	7782	read .__r	1	<module> app 0, ours 1
+645	7782	read .configureWebLayoutAnimations	1	<module> app 0, ours 1
+645	7782	read .getReducedMotionFromConfig	1	<module> app 0, ours 1
+645	7782	read .saveSnapshot	1	<module> app 0, ours 1
+645	7782	read .startWebLayoutAnimation	1	<module> app 0, ours 1
+645	7782	read .tryActivateLayoutTransition	1	<module> app 0, ours 1
 6451	55469	read .__r	1	<module> app 0, ours 1
 646	7797	read .HTMLElement	1	findDescendantWithExitingAnimation app 0, ours 1
 646	7799	read .MutationObserver	2	addHTMLMutationObserver app 0, ours 2
@@ -5118,7 +6068,6 @@
 6594	56267	<	1	trackHTTrainingRequestInitiated app 1, ours 0
 6595	56271	read .create	1	_interopRequireWildcard app 0, ours 1
 6596	56299	read .create	1	_interopRequireWildcard app 0, ours 1
-6599	56314	===	2	app 0, ours 2
 660	7821	read .getComputedStyle	2	fixElementPosition app 0, ours 2
 6605	56336	===	2	app 0, ours 2
 6606	56372	===	2	useUpdatedDefaultFilterOnInitialDataChange app 0, ours 2
@@ -5172,8 +6121,17 @@
 670	7887	===	2	app 2, ours 4
 670	7890	===	2	getInlineStyle app 2, ours 4
 670	7892	===	2	getInlinePropsUpdate app 2, ours 4
+670	7898	read .__closure	1	reactNativeReanimated_InlinePropManagerTs2 app 0, ours 1
+670	7898	read .getInlinePropsUpdate	1	reactNativeReanimated_InlinePropManagerTs2 app 0, ours 1
+670	7898	read .newInlineProps	1	reactNativeReanimated_InlinePropManagerTs2 app 0, ours 1
+670	7898	read .shareableViewDescriptors	1	reactNativeReanimated_InlinePropManagerTs2 app 0, ours 1
+670	7898	read .updateProps	1	reactNativeReanimated_InlinePropManagerTs2 app 0, ours 1
 6701	56860	read .create	1	<module> app 0, ours 1
 6708	56905	read .create	1	_interopRequireWildcard app 0, ours 1
+671	7902	==	1	reactNativeReanimated_UpdatePropsTs1 app 1, ours 0
+671	7902	===	2	reactNativeReanimated_UpdatePropsTs1 app 0, ours 2
+671	7902	read .__closure	1	reactNativeReanimated_UpdatePropsTs1 app 0, ours 1
+671	7902	read ._updatePropsJS	1	reactNativeReanimated_UpdatePropsTs1 app 0, ours 1
 671	7905	read .ReanimatedError	1	reactNativeReanimated_UpdatePropsTs2 app 1, ours 0
 671	7905	read .__closure	1	reactNativeReanimated_UpdatePropsTs2 app 0, ours 1
 671	7921	read .__closure	1	reactNativeReanimated_UpdatePropsTs5 app 0, ours 1
@@ -5240,6 +6198,24 @@
 6797	57301	read .shoulderMobilityRight	2	FunctionalComponents app 6, ours 8
 6797	57301	read .straightLegRaiseLeft	1	FunctionalComponents app 6, ours 7
 6797	57301	read .straightLegRaiseRight	2	FunctionalComponents app 6, ours 8
+680	7992	read .__r	1	<module> app 0, ours 1
+680	7992	read .useAnimatedGestureHandler	1	<module> app 0, ours 1
+680	7992	read .useAnimatedKeyboard	1	<module> app 0, ours 1
+680	7992	read .useAnimatedProps	1	<module> app 0, ours 1
+680	7992	read .useAnimatedReaction	1	<module> app 0, ours 1
+680	7992	read .useAnimatedRef	1	<module> app 0, ours 1
+680	7992	read .useAnimatedScrollHandler	1	<module> app 0, ours 1
+680	7992	read .useAnimatedSensor	1	<module> app 0, ours 1
+680	7992	read .useAnimatedStyle	1	<module> app 0, ours 1
+680	7992	read .useComposedEventHandler	1	<module> app 0, ours 1
+680	7992	read .useDerivedValue	1	<module> app 0, ours 1
+680	7992	read .useEvent	1	<module> app 0, ours 1
+680	7992	read .useFrameCallback	1	<module> app 0, ours 1
+680	7992	read .useHandler	1	<module> app 0, ours 1
+680	7992	read .useReducedMotion	1	<module> app 0, ours 1
+680	7992	read .useScrollViewOffset	1	<module> app 0, ours 1
+680	7992	read .useSharedValue	1	<module> app 0, ours 1
+680	7992	read .useWorkletCallback	1	<module> app 0, ours 1
 6806	57315	read .create	1	<module> app 0, ours 1
 6806	57319	===	2	SegmentalLean app 0, ours 2
 681	8013	read .EVENT_TYPE	1	reactNativeReanimated_useAnimatedGestureHandlerTs1 app 0, ours 1
@@ -5283,10 +6259,10 @@
 685	8040	read ._keyboardEventData	1	reactNativeReanimated_useAnimatedKeyboardTs2 app 0, ours 1
 6850	57610	===	1	_toPrimitive app 4, ours 3
 6851	57627	<	1	validateQuestion app 9, ours 8
-6851	57632	<	1	app 1, ours 0
 6853	57644	<	1	useAllowedValues app 1, ours 0
 6854	57655	read .create	1	_interopRequireWildcard app 0, ours 1
 6857	57668	===	2	app 0, ours 2
+6859	57685	<	1	app 1, ours 0
 6860	57701	read .create	1	_interopRequireWildcard app 0, ours 1
 6862	57709	read .create	1	_interopRequireWildcard app 0, ours 1
 6864	57713	read .create	1	<module> app 0, ours 1
@@ -5296,6 +6272,21 @@
 687	8051	read .__closure	1	reactNativeReanimated_useAnimatedStyleTs5 app 0, ours 1
 687	8051	read .adaptersArray	1	reactNativeReanimated_useAnimatedStyleTs5 app 0, ours 1
 687	8051	read .updater	1	reactNativeReanimated_useAnimatedStyleTs5 app 0, ours 1
+687	8054	read .__closure	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .adaptersArray	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .areAnimationsActive	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .jestAnimatedStyle	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .jestStyleUpdater	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .remoteState	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .shareableViewDescriptors	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8054	read .updater	1	reactNativeReanimated_useAnimatedStyleTs6 app 0, ours 1
+687	8056	read .__closure	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .areAnimationsActive	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .isAnimatedProps	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .remoteState	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .shareableViewDescriptors	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .styleUpdater	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
+687	8056	read .updaterFn	1	reactNativeReanimated_useAnimatedStyleTs7 app 0, ours 1
 687	8066	===	1	runAnimations app 2, ours 3
 687	8070	<	1	styleUpdater app 1, ours 0
 687	8070	==	1	styleUpdater app 2, ours 3
@@ -5334,7 +6325,11 @@
 6888	58012	read .scale	2	app 4, ours 6
 6888	58012	read .state	8	app 14, ours 22
 6888	58012	read .width	2	app 3, ours 5
-689	8093	read .startMapper	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
+6888	58030	===	4	app 1, ours 5
+689	8093	read .__closure	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
+689	8093	read .prepare	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
+689	8093	read .previous	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
+689	8093	read .react	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
 6890	58043	read .create	1	<module> app 0, ours 1
 6898	58087	+	1	checkType app 29, ours 30
 6898	58087	read .message	1	checkType app 1, ours 2
@@ -5342,7 +6337,6 @@
 69	1017	<	1	extractEvents app 10, ours 11
 69	1048	read .process	2	app 3, ours 1
 69	1059	read .nativeFabricUIManager	3	onChange app 0, ours 3
-69	1061	<	1	app 1, ours 0
 69	1062	read .nativeFabricUIManager	1	app 0, ours 1
 69	1069	read .nativeFabricUIManager	1	app 0, ours 1
 69	612	==	1	<module> app 0, ours 1
@@ -5362,7 +6356,15 @@
 69	685	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
 69	685	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
 69	685	read .tag	1	findCurrentFiberUsingSlowPath app 1, ours 2
-69	694	===	1	pushHostContext app 2, ours 1
+69	703	&	4	flushSyncWorkAcrossRoots_impl app 5, ours 1
+69	703	+	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
+69	703	<<	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+69	703	===	3	flushSyncWorkAcrossRoots_impl app 8, ours 5
+69	703	read .pendingLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+69	703	read .pingedLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+69	703	read .suspendedLanes	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
+69	703	|	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
+69	703	~	2	flushSyncWorkAcrossRoots_impl app 2, ours 0
 69	705	===	1	scheduleTaskForRootDuringMicrotask app 16, ours 17
 69	725	===	5	processUpdateQueue app 27, ours 32
 69	725	read .payload	1	processUpdateQueue app 4, ours 5
@@ -5433,6 +6435,9 @@
 69	908	===	1	unwindInterruptedWork app 1, ours 2
 69	913	read .ref	1	safelyAttachRef app 1, ours 2
 69	914	read .ref	1	safelyDetachRef app 1, ours 2
+69	916	&	17	commitBeforeMutationEffects app 3, ours 20
+69	916	===	73	commitBeforeMutationEffects app 10, ours 83
+69	916	read .sibling	28	commitBeforeMutationEffects app 1, ours 29
 69	917	&	6	commitLayoutEffectOnFiber app 10, ours 16
 69	917	===	2	commitLayoutEffectOnFiber app 13, ours 15
 69	925	&	5	commitMutationEffectsOnFiber app 15, ours 20
@@ -5454,6 +6459,10 @@
 69	974	===	1	pingSuspendedRoot app 8, ours 9
 69	974	|	1	pingSuspendedRoot app 2, ours 3
 69	983	+	7	createFiberFromTypeAndProps app 2, ours 9
+69	991	<	1	createPortal$1 app 1, ours 0
+690	8102	read .__closure	1	reactNativeReanimated_useAnimatedRefTs1 app 0, ours 1
+690	8102	read .tag	1	reactNativeReanimated_useAnimatedRefTs1 app 0, ours 1
+690	8102	read .viewName	1	reactNativeReanimated_useAnimatedRefTs1 app 0, ours 1
 6909	58103	read .create	1	<module> app 0, ours 1
 691	8107	read .__closure	1	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 0, ours 1
 691	8107	read .context	1	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 0, ours 1
@@ -5479,6 +6488,9 @@
 6928	58264	===	2	AssessmentSessionHistory app 1, ours 3
 693	8131	read .__closure	1	reactNativeReanimated_useComposedEventHandlerTs1 app 0, ours 1
 693	8131	read .workletsMap	1	reactNativeReanimated_useComposedEventHandlerTs1 app 0, ours 1
+694	8137	read .__closure	1	reactNativeReanimated_useDerivedValueTs1 app 0, ours 1
+694	8137	read .sharedValue	1	reactNativeReanimated_useDerivedValueTs1 app 0, ours 1
+694	8137	read .updater	1	reactNativeReanimated_useDerivedValueTs1 app 0, ours 1
 6940	58297	read .create	1	<module> app 0, ours 1
 6942	58308	read .create	1	_interopRequireWildcard app 0, ours 1
 695	8140	<	1	useFrameCallback app 1, ours 0
@@ -5499,13 +6511,13 @@
 6960	58426	read .create	1	_interopRequireWildcard app 0, ours 1
 6963	58437	read .create	1	<module> app 0, ours 1
 6964	58444	read .create	1	_interopRequireWildcard app 0, ours 1
+6966	58453	read .ptBreakerSectionContainer	1	app 2, ours 1
 6968	58455	read .create	1	<module> app 0, ours 1
 6970	58499	read .create	1	<module> app 0, ours 1
 6977	58527	read .create	1	<module> app 0, ours 1
 6980	58540	read .create	1	_interopRequireWildcard app 0, ours 1
 6981	58558	read .create	1	<module> app 0, ours 1
 6985	58576	read .create	1	_interopRequireWildcard app 0, ours 1
-6988	58600	===	1	baseExtremum app 2, ours 1
 699	8170	read .__closure	1	reactNativeReanimated_useScrollViewOffsetTs1 app 0, ours 1
 699	8170	read .animatedRef	1	reactNativeReanimated_useScrollViewOffsetTs1 app 0, ours 1
 699	8170	read .getWebScrollableElement	1	reactNativeReanimated_useScrollViewOffsetTs1 app 0, ours 1
@@ -5519,6 +6531,26 @@
 7012	58702	read .create	1	<module> app 0, ours 1
 7013	58709	read .create	1	<module> app 0, ours 1
 7013	58715	===	2	ProgressBarFill app 0, ours 2
+7013	58718	read .__closure	1	indexTsx1 app 0, ours 1
+7013	58718	read .handleOnTimeRatioChanged	1	indexTsx1 app 0, ours 1
+7013	58718	read .seekingPosition	1	indexTsx1 app 0, ours 1
+7013	58718	read .width	1	indexTsx1 app 0, ours 1
+7013	58720	read .__closure	1	indexTsx2 app 0, ours 1
+7013	58720	read .bulletScale	1	indexTsx2 app 0, ours 1
+7013	58720	read .handleOnScrubEnded	1	indexTsx2 app 0, ours 1
+7013	58720	read .runOnJS	1	indexTsx2 app 2, ours 1
+7013	58720	read .setIsSeeking	1	indexTsx2 app 0, ours 1
+7013	58720	read .width	1	indexTsx2 app 0, ours 1
+7013	58722	read .__closure	1	indexTsx3 app 0, ours 1
+7013	58722	read .bulletScale	1	indexTsx3 app 0, ours 1
+7013	58722	read .handleOnScrubStarted	1	indexTsx3 app 0, ours 1
+7013	58722	read .runOnJS	1	indexTsx3 app 2, ours 1
+7013	58722	read .setIsSeeking	1	indexTsx3 app 0, ours 1
+7013	58724	read .__closure	1	indexTsx4 app 0, ours 1
+7013	58724	read .displayProportionalWidth	1	indexTsx4 app 0, ours 1
+7013	58724	read .isSeeking	1	indexTsx4 app 0, ours 1
+7013	58724	read .seekingPosition	1	indexTsx4 app 0, ours 1
+7013	58724	read .width	1	indexTsx4 app 0, ours 1
 7013	58726	read .__closure	1	indexTsx5 app 0, ours 1
 7013	58726	read .bulletScale	1	indexTsx5 app 0, ours 1
 7013	58726	read .displayProportionalWidth	1	indexTsx5 app 0, ours 1
@@ -5526,6 +6558,10 @@
 7013	58726	read .seekingPosition	1	indexTsx5 app 0, ours 1
 7013	58726	read .width	1	indexTsx5 app 0, ours 1
 7014	58729	read .create	1	<module> app 0, ours 1
+702	8186	read .ScreenTransition	1	<module> app 0, ours 1
+702	8186	read .__r	1	<module> app 0, ours 1
+702	8186	read .finishScreenTransition	1	<module> app 0, ours 1
+702	8186	read .startScreenTransition	1	<module> app 0, ours 1
 7020	58747	===	2	useScrubController app 2, ours 4
 7023	58772	read .create	1	<module> app 0, ours 1
 7029	58786	read .create	1	<module> app 0, ours 1
@@ -5578,6 +6614,13 @@
 7096	59194	read .create	1	_interopRequireWildcard app 0, ours 1
 7096	59204	===	2	Instruments app 4, ours 6
 7096	59213	===	2	app 0, ours 2
+710	8286	read .__r	1	<module> app 0, ours 1
+710	8286	read .dispatchCommand	1	<module> app 0, ours 1
+710	8286	read .getRelativeCoords	1	<module> app 0, ours 1
+710	8286	read .measure	1	<module> app 0, ours 1
+710	8286	read .scrollTo	1	<module> app 0, ours 1
+710	8286	read .setGestureState	1	<module> app 0, ours 1
+710	8286	read .setNativeProps	1	<module> app 0, ours 1
 7101	59232	read .create	1	_interopRequireWildcard app 0, ours 1
 7101	59240	*	2	ProgressBarNotch app 3, ours 5
 7101	59240	read .notchRadius	1	ProgressBarNotch app 1, ours 2
@@ -5637,9 +6680,24 @@
 7184	59774	read .create	1	_interopRequireWildcard app 0, ours 1
 7189	59815	read .create	1	_interopRequireWildcard app 0, ours 1
 7189	59825	===	2	app 4, ours 6
+719	8337	read .AnimatedImage	1	<module> app 0, ours 1
+719	8337	read .AnimatedScrollView	1	<module> app 0, ours 1
+719	8337	read .AnimatedText	1	<module> app 0, ours 1
+719	8337	read .AnimatedView	1	<module> app 0, ours 1
+719	8337	read .ReanimatedFlatList	1	<module> app 0, ours 1
+719	8337	read .__r	1	<module> app 0, ours 1
+719	8337	read .addWhitelistedNativeProps	1	<module> app 0, ours 1
+719	8337	read .addWhitelistedUIProps	1	<module> app 0, ours 1
+719	8337	read .createAnimatedComponent	1	<module> app 0, ours 1
 7193	59833	read .create	1	<module> app 0, ours 1
 7196	59851	read .create	1	_interopRequireWildcard app 0, ours 1
+7196	59853	===	2	app 4, ours 6
 7196	59854	===	2	FormStep app 4, ours 6
+7196	59856	read .trackEvent	1	app 2, ours 1
+7196	59857	<	1	app 1, ours 0
+7196	59857	read .Events	1	app 3, ours 2
+7196	59857	read .FitnessProfileSelected	1	app 2, ours 1
+7196	59857	read .trackEvent	1	app 2, ours 1
 7198	59886	read .create	1	_interopRequireWildcard app 0, ours 1
 720	8346	read .create	1	<module> app 0, ours 1
 7201	59891	read .__r	1	<module> app 0, ours 1
@@ -5728,7 +6786,7 @@
 7295	60379	read .create	1	<module> app 0, ours 1
 7298	60419	read .create	1	_interopRequireWildcard app 0, ours 1
 7298	60421	===	2	DescriptionWithBreakdown app 1, ours 3
-73	1078	read .__r	1	app 0, ours 1
+73	1076	read .__r	1	<module> app 0, ours 1
 7301	60428	read .create	1	<module> app 0, ours 1
 7304	60437	read .create	1	_interopRequireWildcard app 0, ours 1
 7304	60438	===	6	LiveUserProfile app 0, ours 6
@@ -5785,8 +6843,6 @@
 7361	60905	read .id	1	app 3, ours 4
 7362	60910	read .create	1	_interopRequireWildcard app 0, ours 1
 7362	60911	===	2	InClubStreamlineFilterInstructorSearch app 1, ours 3
-7363	60924	==	1	transform app 1, ours 0
-7363	60924	read .constructor	1	transform app 1, ours 0
 7365	60930	read .create	1	_interopRequireWildcard app 0, ours 1
 7367	60950	read .create	1	_interopRequireWildcard app 0, ours 1
 7367	60952	read .label	1	app 1, ours 2
@@ -5855,11 +6911,12 @@
 7450	61510	read .create	1	_interopRequireWildcard app 0, ours 1
 7450	61511	===	2	ClubVisitGoalModal app 2, ours 4
 7452	61522	read .create	1	_interopRequireWildcard app 0, ours 1
+7452	61525	read .__closure	1	indexTsx1 app 0, ours 1
+7452	61525	read .onFinishCallback	1	indexTsx1 app 0, ours 1
 7452	61526	==	4	SessionDetailsScheduleClass app 10, ours 14
 7452	61526	===	6	SessionDetailsScheduleClass app 2, ours 8
 7452	61526	read .enrollmentData	2	SessionDetailsScheduleClass app 4, ours 6
 7452	61526	read .startDate	2	SessionDetailsScheduleClass app 1, ours 3
-7452	61528	read .selectedDateVar	1	app 2, ours 1
 7452	61549	==	1	enabledMessage app 2, ours 3
 7452	61549	read .DATE_FORMATS	1	enabledMessage app 1, ours 2
 7452	61549	read .MONTH_ABBREVIATED_DAY_NOT_PADDED	1	enabledMessage app 1, ours 2
@@ -5868,6 +6925,12 @@
 7452	61568	read .DATE_FORMATS	1	app 1, ours 2
 7452	61568	read .MONTH_ABBREVIATED_DAY_NOT_PADDED	1	app 1, ours 2
 7452	61568	read .format	1	app 1, ours 2
+7452	61570	read .Constants	1	indexTsx2 app 0, ours 1
+7452	61570	read .__closure	1	indexTsx2 app 0, ours 1
+7452	61570	read .animatedValue	1	indexTsx2 app 0, ours 1
+7452	61572	read .Constants	1	indexTsx3 app 0, ours 1
+7452	61572	read .__closure	1	indexTsx3 app 0, ours 1
+7452	61572	read .animatedValue	1	indexTsx3 app 0, ours 1
 7454	61584	read .__closure	1	useModalGestureHandlerTs1 app 0, ours 1
 7454	61584	read .modalVerticalValue	1	useModalGestureHandlerTs1 app 0, ours 1
 7456	61589	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -5893,6 +6956,7 @@
 7491	61770	read .create	1	_interopRequireWildcard app 0, ours 1
 7491	61772	===	2	NewClubFilters app 1, ours 3
 7493	61823	read .create	1	_interopRequireWildcard app 0, ours 1
+7493	61827	read .__closure	1	actionSheetRoutesTsx1 app 0, ours 1
 7493	61829	read .Constants	1	actionSheetRoutesTsx2 app 0, ours 1
 7493	61829	read .__closure	1	actionSheetRoutesTsx2 app 0, ours 1
 7493	61829	read .sheetHeight	1	actionSheetRoutesTsx2 app 0, ours 1
@@ -5931,6 +6995,9 @@
 7535	62089	read .create	1	<module> app 0, ours 1
 7536	62097	read .create	1	<module> app 0, ours 1
 7536	62100	===	2	ManageFlexAccount app 0, ours 2
+7536	62103	==	2	app 4, ours 6
+7536	62103	read .reEnrollFlexMembership	1	app 1, ours 2
+7536	62103	read .success	1	app 2, ours 3
 7538	62111	read .create	1	_interopRequireWildcard app 0, ours 1
 7540	62121	read .create	1	_interopRequireWildcard app 0, ours 1
 7541	62128	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -5969,11 +7036,24 @@
 757	8590	read .hoverOutTimeout	1	reactNativeGestureHandler_PressableTsx1 app 0, ours 1
 757	8590	read .onHoverOut	1	reactNativeGestureHandler_PressableTsx1 app 0, ours 1
 757	8590	read .setTimeout	1	reactNativeGestureHandler_PressableTsx1 app 0, ours 1
-757	8598	==	1	app 1, ours 0
-757	8598	===	2	app 1, ours 3
-757	8598	read .current	1	app 5, ours 4
-757	8598	read .gestureTouchToPressableEvent	1	app 1, ours 0
-757	8598	read .isTouchWithinInset	1	app 1, ours 0
+757	8597	==	1	reactNativeGestureHandler_PressableTsx5 app 1, ours 0
+757	8597	===	2	reactNativeGestureHandler_PressableTsx5 app 0, ours 2
+757	8597	read .__closure	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .activateLongPress	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .cancelledMidPress	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .gestureTouchToPressableEvent	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .handlingOnTouchesDown	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .hasPassedBoundsChecks	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .isTouchWithinInset	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .longPressMinDuration	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .longPressTimeoutRef	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .normalizedHitSlop	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .onEndHandlingTouchesDown	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .pressDelayTimeoutRef	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .pressInHandler	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .pressableRef	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .setTimeout	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
+757	8597	read .unstable_pressDelay	1	reactNativeGestureHandler_PressableTsx5 app 0, ours 1
 757	8602	read .__closure	1	reactNativeGestureHandler_PressableTsx4 app 0, ours 1
 757	8602	read .deferredEventPayload	1	reactNativeGestureHandler_PressableTsx4 app 0, ours 1
 757	8602	read .handlingOnTouchesDown	1	reactNativeGestureHandler_PressableTsx4 app 0, ours 1
@@ -6014,23 +7094,17 @@
 759	8643	<	1	app 1, ours 0
 7594	62471	read .create	1	_interopRequireWildcard app 0, ours 1
 7594	62476	===	2	NetworkingLogs app 0, ours 2
-7596	62484	read .AppRegistry	1	app 0, ours 1
-7596	62484	read .configure	1	app 0, ours 1
-7596	62484	read .getStorybookUI	1	app 0, ours 1
-7596	62484	read .registerComponent	1	app 0, ours 1
 7598	62487	read .__r	1	<module> app 0, ours 1
 7598	62487	read .withKnobs	1	<module> app 0, ours 1
 7599	62493	read .__r	1	<module> app 0, ours 1
 7599	62502	<	2	number app 2, ours 0
 7599	62507	<	2	array app 2, ours 0
 7599	62510	<	2	files app 2, ours 0
-7600	62516	===	1	toString app 1, ours 0
 7606	62530	read .String	3	<module> app 0, ours 3
 761	8671	<	1	addGeneralBreadcrumbs app 1, ours 0
 7613	62548	read .WeakMap	1	<module> app 1, ours 2
 7613	62548	read .__r	1	<module> app 0, ours 1
 7613	62548	read .has	2	<module> app 1, ours 3
-7624	62575	read .f	1	app 1, ours 0
 7625	62579	in	3	defineProperty app 3, ours 6
 763	8713	===	2	useBatteryLevel app 0, ours 2
 763	8721	===	2	useBatteryLevelIsLow app 0, ours 2
@@ -6039,23 +7113,17 @@
 7648	62624	==	1	app 0, ours 1
 7648	62624	read .sham	2	app 2, ours 4
 7649	62626	read .f	1	getOwnPropertyDescriptor app 1, ours 2
-7660	62650	===	1	app 4, ours 3
 7678	62715	===	1	app 3, ours 4
 769	9006	===	2	useOnMount app 0, ours 2
 7696	62761	read .ActiveXObject	2	NullProtoObject app 0, ours 2
 770	9024	%	1	app 3, ours 2
 770	9024	read .indexOf	1	app 1, ours 2
 7700	62775	+	1	concat app 6, ours 5
-7703	62783	read .f	1	app 1, ours 0
 7709	62813	<	1	Channel app 1, ours 0
 7709	62828	<	1	handleEvent app 1, ours 0
 771	9025	read .define	3	<module> app 1, ours 4
 771	9025	read .self	1	<module> app 0, ours 1
-7711	62836	read .a	1	app 1, ours 0
 7712	62860	read .f	1	getOwnPropertyNames app 1, ours 2
-7718	62869	read .valueOf	1	app 1, ours 0
-7718	62870	read .valueOf	1	app 0, ours 1
-7719	62872	read .f	1	app 1, ours 0
 772	9082	<	2	percentage app 3, ours 1
 772	9087	<	1	fromKeyValuePairToString app 1, ours 0
 772	9100	<	1	maskString app 2, ours 1
@@ -6069,8 +7137,7 @@
 773	9111	read .create	1	_interopRequireWildcard app 0, ours 1
 7740	62923	read .Array	1	<module> app 1, ours 2
 7740	62925	read .index	1	app 1, ours 2
-7742	62937	+	1	app 1, ours 0
-7742	62937	read .IteratorPrototype	1	app 1, ours 0
+7741	62928	==	1	app 0, ours 1
 7749	62953	===	1	slice app 6, ours 7
 775	9130	<	1	binaryLikeToArrayBuffer app 1, ours 0
 775	9131	<	1	ab2str app 1, ours 0
@@ -6111,9 +7178,8 @@
 778	9294	<	1	toByteArray app 1, ours 0
 778	9295	<	1	fromByteArray app 3, ours 2
 7783	63117	===	2	callFn app 0, ours 2
-7790	63145	===	2	<module> app 0, ours 2
-7790	63146	===	2	app 2, ours 0
 7792	63148	read .__r	1	<module> app 0, ours 1
+7793	63158	read .__r	1	<module> app 0, ours 1
 7797	63214	read .getKnobValue	1	knob app 2, ours 3
 7797	63214	read .update	1	knob app 1, ours 2
 7803	63228	+	5	exec app 12, ours 17
@@ -6131,13 +7197,24 @@
 7820	63290	read .getQueryParam	1	<module> app 0, ours 1
 7820	63290	read .getQueryParams	1	<module> app 0, ours 1
 7824	63357	<	1	app 1, ours 0
-7824	63360	===	2	app 0, ours 2
 783	9420	read .process	2	<module> app 2, ours 0
 783	9422	read .styles	2	stylizeWithColor app 1, ours 3
 783	9460	+	4	app 6, ours 10
 783	9462	read .process	1	app 3, ours 2
 783	9463	read .process	1	deprecated app 2, ours 1
 7831	63402	===	2	parseKind app 0, ours 2
+7832	63404	read .HooksContext	1	<module> app 0, ours 1
+7832	63404	read .__r	1	<module> app 0, ours 1
+7832	63404	read .applyHooks	1	<module> app 0, ours 1
+7832	63404	read .useCallback	1	<module> app 0, ours 1
+7832	63404	read .useChannel	1	<module> app 0, ours 1
+7832	63404	read .useEffect	1	<module> app 0, ours 1
+7832	63404	read .useMemo	1	<module> app 0, ours 1
+7832	63404	read .useParameter	1	<module> app 0, ours 1
+7832	63404	read .useReducer	1	<module> app 0, ours 1
+7832	63404	read .useRef	1	<module> app 0, ours 1
+7832	63404	read .useState	1	<module> app 0, ours 1
+7832	63404	read .useStoryContext	1	<module> app 0, ours 1
 7833	63443	===	2	app 2, ours 4
 7833	63445	<	1	includeStory app 1, ours 0
 7833	63449	read ._data	2	app 2, ours 4
@@ -6149,8 +7226,6 @@
 7851	63594	neg	1	<module> app 0, ours 1
 7853	63598	+	1	<module> app 6, ours 7
 7854	63601	read .split	5	<module> app 6, ours 11
-7855	63609	===	1	app 1, ours 0
-7855	63609	read .constructor	1	app 1, ours 0
 7857	63637	<	1	setOptions app 1, ours 0
 7860	63688	<	1	regExpToken app 1, ours 0
 7860	63693	===	4	border app 7, ours 11
@@ -6215,9 +7290,18 @@
 7885	63931	read .split	1	copyConstructorProperties app 1, ours 2
 7890	63961	read .knob	1	render app 1, ours 2
 7890	63961	read .props	1	render app 1, ours 2
+7891	63965	read .HoloColorPicker	1	<module> app 0, ours 1
+7891	63965	read .TriangleColorPicker	1	<module> app 0, ours 1
+7891	63965	read .__r	1	<module> app 0, ours 1
+7891	63965	read .fromHsv	1	<module> app 0, ours 1
+7891	63965	read .toHsv	1	<module> app 0, ours 1
 7892	63977	<	1	rotatePoint app 1, ours 0
 7893	63979	read .define	3	<module> app 1, ours 4
 7893	63979	read .self	1	<module> app 0, ours 1
+7893	63985	read .h	20	inputToRGB app 4, ours 24
+7893	63985	read .l	16	inputToRGB app 2, ours 18
+7893	63985	read .s	20	inputToRGB app 4, ours 24
+7893	63985	read .v	4	inputToRGB app 2, ours 6
 7893	64060	==	1	app 1, ours 2
 7894	64074	==	1	app 0, ours 1
 7896	64111	==	1	app 0, ours 1
@@ -6236,7 +7320,6 @@
 7949	64583	read .msCrypto	4	<module> app 2, ours 6
 7949	64585	&	1	mathRNG app 3, ours 2
 7951	64589	<	1	configureActions app 1, ours 0
-7954	64614	===	2	app 0, ours 2
 7956	64630	read .create	1	extendStatics app 0, ours 1
 7956	64638	read .Button	1	app 1, ours 2
 7958	64650	read .create	1	extendStatics app 0, ours 1
@@ -6282,20 +7365,14 @@
 8014	65150	read .create	1	<module> app 0, ours 1
 8018	65197	read .create	1	<module> app 0, ours 1
 8021	65223	read .create	1	_interopRequireWildcard app 0, ours 1
-8031	65256	read .text	1	app 0, ours 1
 8034	65268	read .create	1	<module> app 0, ours 1
-8034	65272	read .datesToDayTimeLabel	1	app 0, ours 1
 8041	65298	read .create	1	<module> app 0, ours 1
 8055	65362	read .create	1	<module> app 0, ours 1
 8057	65370	read .create	1	<module> app 0, ours 1
 8061	65386	read .create	1	<module> app 0, ours 1
 8062	65394	read .create	1	<module> app 0, ours 1
-8062	65398	read .text	1	app 1, ours 2
-8062	65400	read .text	1	app 1, ours 2
-8062	65402	read .text	1	app 1, ours 2
 8067	65416	read .create	1	<module> app 0, ours 1
 8076	65455	read .create	1	<module> app 1, ours 2
-8077	65472	read .text	1	app 1, ours 2
 8078	65482	read .create	1	_interopRequireWildcard app 0, ours 1
 8084	65503	read .create	1	<module> app 0, ours 1
 8086	65514	read .create	1	<module> app 0, ours 1
@@ -6309,13 +7386,10 @@
 8124	65685	read .create	1	_interopRequireWildcard app 0, ours 1
 8126	65692	read .create	1	<module> app 0, ours 1
 8136	65727	read .create	1	<module> app 0, ours 1
-8140	65753	read .radios	1	app 0, ours 1
 8142	65755	read .create	1	<module> app 0, ours 1
 8148	65781	read .create	1	<module> app 0, ours 1
 8149	65787	read .create	1	<module> app 0, ours 1
-8149	65794	read .action	1	app 0, ours 1
 8150	65796	read .create	1	<module> app 0, ours 1
-8150	65803	read .text	1	app 0, ours 1
 8151	65813	read .create	1	<module> app 0, ours 1
 8157	65834	read .create	1	<module> app 0, ours 1
 8165	65863	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -6334,6 +7408,8 @@
 8222	66174	read .create	1	<module> app 1, ours 2
 8222	66181	===	4	FrontDeskBleMonitor app 0, ours 4
 8222	66188	read .id	2	app 4, ours 6
+8226	66214	read .__r	1	<module> app 0, ours 1
+8226	66214	read .getState	1	<module> app 0, ours 1
 8228	66221	read .create	1	_interopRequireWildcard app 0, ours 1
 8228	66222	===	6	InAppPurchases app 0, ours 6
 8233	66252	read .create	1	<module> app 1, ours 2
@@ -6348,7 +7424,9 @@
 8250	66337	read .create	1	_interopRequireWildcard app 0, ours 1
 8252	66346	read .create	1	<module> app 0, ours 1
 8253	66367	<	1	slide app 1, ours 0
+8253	66368	<	1	fadeUp app 1, ours 0
 8253	66369	<	2	grow app 2, ours 0
+8253	66370	<	1	countRise app 1, ours 0
 8253	66371	<	1	wipe app 1, ours 0
 8253	66372	<	1	marqueeRow app 1, ours 0
 8253	66373	<	1	shift app 1, ours 0
@@ -6361,6 +7439,7 @@
 8261	66424	===	2	MemberImpersonation app 0, ours 2
 8268	66463	read .create	1	_interopRequireWildcard app 0, ours 1
 827	9598	read .create	1	<module> app 0, ours 1
+827	9600	+	1	app 1, ours 2
 827	9601	+	1	app 1, ours 2
 8277	66512	read .create	1	_interopRequireWildcard app 0, ours 1
 8277	66514	===	2	ToastHandler app 0, ours 2
@@ -6378,6 +7457,8 @@
 8285	66559	===	2	GalaxyNavBar app 0, ours 2
 8288	66572	read .create	1	<module> app 0, ours 1
 8291	66578	read .create	1	<module> app 0, ours 1
+83	1195	<	1	createNativeFlagGetter app 1, ours 0
+83	1195	===	1	createNativeFlagGetter app 1, ours 0
 837	9636	read .create	1	<module> app 0, ours 1
 84	1200	read .create	1	<module> app 0, ours 1
 840	9655	<	2	randomFillSync app 2, ours 0
@@ -6385,6 +7466,9 @@
 840	9658	read .process	1	randomInt app 1, ours 0
 841	9664	read .__r	1	<module> app 0, ours 1
 842	9678	*	1	?anon_0_ app 2, ours 3
+843	9729	===	1	?anon_0_ app 3, ours 4
+843	9729	read .getUsagesUnion	1	?anon_0_ app 4, ours 3
+843	9729	read .hasAnyNotIn	1	?anon_0_ app 2, ours 1
 844	9741	===	1	parseKeyFormatAndType app 3, ours 4
 844	9742	+	6	parseKeyEncoding app 11, ours 17
 844	9742	==	1	parseKeyEncoding app 2, ours 3
@@ -6397,7 +7481,9 @@
 845	9804	<	2	Cipher app 2, ours 0
 845	9806	<	2	Decipher app 2, ours 0
 845	9807	===	3	internalRsaGenerateKeyPair app 8, ours 11
+845	9808	===	3	app 0, ours 3
 845	9810	===	3	internalEcGenerateKeyPair app 2, ours 5
+845	9811	===	3	app 0, ours 3
 846	9817	read .__r	1	<module> app 0, ours 1
 847	9819	read .__r	1	<module> app 0, ours 1
 847	9819	read .create	3	<module> app 0, ours 3
@@ -6475,12 +7561,12 @@
 869	10435	===	5	duplexify app 20, ours 15
 87	1235	read .create	1	<module> app 0, ours 1
 870	10445	read .SymbolIterator	2	from app 2, ours 4
-870	10447	read .PromisePrototypeThen	1	_close app 0, ours 1
 871	10466	read .head	1	join app 1, ours 2
 871	10472	+	3	_getString app 7, ours 10
 871	10473	+	3	_getBuffer app 7, ours 10
 872	10477	+	3	normalizeEncoding app 1, ours 4
 873	10507	===	1	compose app 4, ours 3
+873	10519	==	3	?anon_0_ app 6, ours 3
 873	10525	<	1	asIndexedPairs app 1, ours 0
 873	10529	==	3	?anon_0_ app 5, ours 2
 873	10560	==	3	?anon_0_ app 7, ours 4
@@ -6496,6 +7582,7 @@
 875	10594	<	1	compose app 6, ours 7
 876	10654	+	3	_loop app 14, ours 17
 876	10654	read .readable	1	_loop app 4, ours 5
+882	10689	===	1	?anon_0_ app 4, ours 5
 884	10702	===	2	?anon_0_ app 1, ours 3
 886	10718	==	1	normalizeAlgorithm app 0, ours 1
 89	1250	read .create	1	<module> app 0, ours 1
@@ -6503,7 +7590,6 @@
 891	10787	<	1	fromUint8Array app 1, ours 0
 891	10793	<	1	encode app 1, ours 0
 891	10797	read .slice	1	atobPolyfill app 1, ours 2
-891	10824	read .atob	1	extendBuiltins app 0, ours 1
 894	10828	+	1	getAppAuthSchemaURI app 2, ours 1
 894	10828	<	1	getAppAuthSchemaURI app 1, ours 0
 896	10849	read .BILLING_FEATURE	1	<module> app 0, ours 1
@@ -6528,6 +7614,7 @@
 909	11410	===	1	ye app 2, ours 1
 909	11418	<	1	De app 1, ours 0
 909	11426	<	1	Fe app 1, ours 0
+909	11427	<	1	je app 1, ours 0
 909	11430	<	1	Oe app 1, ours 0
 909	11431	<	1	Ne app 1, ours 0
 909	11452	===	1	Sr app 8, ours 9
@@ -6540,7 +7627,6 @@
 909	11499	read .Element	1	app 0, ours 1
 909	11499	read .Node	1	app 0, ours 1
 909	11499	read .Text	1	app 0, ours 1
-909	11502	<	1	app 1, ours 0
 909	11509	<	1	mt app 1, ours 0
 909	11510	<	1	l app 1, ours 0
 909	11518	<	1	ht app 1, ours 0
@@ -6555,6 +7641,7 @@
 909	11551	read .Element	1	qt app 0, ours 1
 909	11557	read .CustomEvent	1	Ot app 0, ours 1
 909	11580	read .create	1	app 0, ours 1
+909	11590	<	4	Wt app 4, ours 0
 909	11596	<	1	Kt app 1, ours 0
 909	11598	==	1	app 0, ours 1
 909	11622	===	2	ia app 2, ours 4
@@ -6565,7 +7652,6 @@
 909	11638	read .setFullYear	1	Da app 2, ours 3
 909	11649	<	1	Za app 1, ours 0
 909	11658	===	2	app 0, ours 2
-909	11660	<	1	pn app 1, ours 0
 909	11695	<	2	qn app 2, ours 0
 909	11734	<	2	Vn app 2, ours 0
 909	11770	read .source	1	app 3, ours 4
@@ -6574,8 +7660,8 @@
 909	11821	read .base	2	app 1, ours 3
 909	11821	read .components_config	2	app 1, ours 3
 909	11853	<	1	ko app 1, ours 0
-909	11918	read .observe	1	app 1, ours 0
 909	12030	+	1	app 1, ours 0
+909	12041	read .clearTimeout	1	m app 0, ours 1
 909	12083	+	1	app 1, ours 0
 909	12092	+	1	app 1, ours 0
 909	12159	read .DOMException	1	?anon_0_ app 0, ours 1
@@ -6606,7 +7692,6 @@
 909	12818	<	2	Aa app 2, ours 0
 909	12824	<	1	translatePeriodFrequency app 1, ours 0
 909	12825	<	1	translateDate app 1, ours 0
-909	12838	<	1	app 1, ours 0
 909	12846	<	1	oi app 1, ours 0
 909	12855	<	2	di app 2, ours 0
 909	12867	<	2	app 2, ours 0
@@ -6623,7 +7708,6 @@
 909	12959	===	2	app 0, ours 2
 909	13003	<	1	gd app 1, ours 0
 909	13024	<	1	?anon_0_ app 1, ours 0
-909	13073	read .clearTimeout	1	app 0, ours 1
 909	13098	<	1	getCachedVirtualCurrencies app 1, ours 0
 909	13100	<	1	getCachedData app 2, ours 1
 909	13105	<	2	e app 4, ours 2
@@ -6636,11 +7720,549 @@
 909	13305	read .webBillingProduct	1	?anon_0_ app 1, ours 2
 909	13307	read .localStorage	7	configure app 2, ours 9
 92	1307	read .create	1	<module> app 0, ours 1
+920	13417	read .ErrorBoundary	1	<module> app 0, ours 1
+920	13417	read .FeedbackButton	1	<module> app 0, ours 1
+920	13417	read .FeedbackWidget	1	<module> app 0, ours 1
+920	13417	read .Mask	1	<module> app 0, ours 1
+920	13417	read .Profiler	1	<module> app 0, ours 1
+920	13417	read .ReactNativeClient	1	<module> app 0, ours 1
+920	13417	read .SDK_NAME	1	<module> app 0, ours 1
+920	13417	read .SDK_VERSION	1	<module> app 0, ours 1
+920	13417	read .Scope	1	<module> app 0, ours 1
+920	13417	read .TimeToFullDisplay	1	<module> app 0, ours 1
+920	13417	read .TimeToInitialDisplay	1	<module> app 0, ours 1
+920	13417	read .TouchEventBoundary	1	<module> app 0, ours 1
+920	13417	read .Unmask	1	<module> app 0, ours 1
+920	13417	read .__r	1	<module> app 0, ours 1
+920	13417	read .addBreadcrumb	1	<module> app 0, ours 1
+920	13417	read .addEventProcessor	1	<module> app 0, ours 1
+920	13417	read .addIntegration	1	<module> app 0, ours 1
+920	13417	read .captureEvent	1	<module> app 0, ours 1
+920	13417	read .captureException	1	<module> app 0, ours 1
+920	13417	read .captureFeedback	1	<module> app 0, ours 1
+920	13417	read .captureMessage	1	<module> app 0, ours 1
+920	13417	read .captureUserFeedback	1	<module> app 0, ours 1
+920	13417	read .close	1	<module> app 0, ours 1
+920	13417	read .crashedLastRun	1	<module> app 0, ours 1
+920	13417	read .createReduxEnhancer	1	<module> app 0, ours 1
+920	13417	read .createTimeToFullDisplay	1	<module> app 0, ours 1
+920	13417	read .createTimeToInitialDisplay	1	<module> app 0, ours 1
+920	13417	read .flush	1	<module> app 0, ours 1
+920	13417	read .getActiveSpan	1	<module> app 0, ours 1
+920	13417	read .getClient	1	<module> app 0, ours 1
+920	13417	read .getCurrentReactNativeTracingIntegration	1	<module> app 0, ours 1
+920	13417	read .getCurrentScope	1	<module> app 0, ours 1
+920	13417	read .getDataFromUri	1	<module> app 0, ours 1
+920	13417	read .getDefaultIdleNavigationSpanOptions	1	<module> app 0, ours 1
+920	13417	read .getGlobalScope	1	<module> app 0, ours 1
+920	13417	read .getIsolationScope	1	<module> app 0, ours 1
+920	13417	read .getReactNativeTracingIntegration	1	<module> app 0, ours 1
+920	13417	read .getRootSpan	1	<module> app 0, ours 1
+920	13417	read .hideFeedbackButton	1	<module> app 0, ours 1
+920	13417	read .init	1	<module> app 0, ours 1
+920	13417	read .lastEventId	1	<module> app 0, ours 1
+920	13417	read .metricsDefault	1	<module> app 0, ours 1
+920	13417	read .nativeCrash	1	<module> app 0, ours 1
+920	13417	read .reactNativeNavigationIntegration	1	<module> app 0, ours 1
+920	13417	read .reactNativeTracingIntegration	1	<module> app 0, ours 1
+920	13417	read .reactNavigationIntegration	1	<module> app 0, ours 1
+920	13417	read .sentryTraceGesture	1	<module> app 0, ours 1
+920	13417	read .setContext	1	<module> app 0, ours 1
+920	13417	read .setCurrentClient	1	<module> app 0, ours 1
+920	13417	read .setExtra	1	<module> app 0, ours 1
+920	13417	read .setExtras	1	<module> app 0, ours 1
+920	13417	read .setMeasurement	1	<module> app 0, ours 1
+920	13417	read .setTag	1	<module> app 0, ours 1
+920	13417	read .setTags	1	<module> app 0, ours 1
+920	13417	read .setUser	1	<module> app 0, ours 1
+920	13417	read .showFeedbackButton	1	<module> app 0, ours 1
+920	13417	read .showFeedbackWidget	1	<module> app 0, ours 1
+920	13417	read .spanIsSampled	1	<module> app 0, ours 1
+920	13417	read .spanToJSON	1	<module> app 0, ours 1
+920	13417	read .startIdleNavigationSpan	1	<module> app 0, ours 1
+920	13417	read .startIdleSpan	1	<module> app 0, ours 1
+920	13417	read .startInactiveSpan	1	<module> app 0, ours 1
+920	13417	read .startSpan	1	<module> app 0, ours 1
+920	13417	read .startSpanManual	1	<module> app 0, ours 1
+920	13417	read .startTimeToFullDisplaySpan	1	<module> app 0, ours 1
+920	13417	read .startTimeToInitialDisplaySpan	1	<module> app 0, ours 1
+920	13417	read .suppressTracing	1	<module> app 0, ours 1
+920	13417	read .useProfiler	1	<module> app 0, ours 1
+920	13417	read .withActiveSpan	1	<module> app 0, ours 1
+920	13417	read .withErrorBoundary	1	<module> app 0, ours 1
+920	13417	read .withProfiler	1	<module> app 0, ours 1
+920	13417	read .withScope	1	<module> app 0, ours 1
+920	13417	read .withTouchEventBoundary	1	<module> app 0, ours 1
+920	13417	read .wrap	1	<module> app 0, ours 1
+921	13493	read .ErrorBoundary	1	<module> app 0, ours 1
+921	13493	read .Profiler	1	<module> app 0, ours 1
+921	13493	read .__r	1	<module> app 0, ours 1
+921	13493	read .createReduxEnhancer	1	<module> app 0, ours 1
+921	13493	read .init	1	<module> app 0, ours 1
+921	13493	read .reactErrorHandler	1	<module> app 0, ours 1
+921	13493	read .reactRouterV3BrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .reactRouterV4BrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .reactRouterV5BrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .reactRouterV6BrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .reactRouterV7BrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .tanstackRouterBrowserTracingIntegration	1	<module> app 0, ours 1
+921	13493	read .useProfiler	1	<module> app 0, ours 1
+921	13493	read .withErrorBoundary	1	<module> app 0, ours 1
+921	13493	read .withProfiler	1	<module> app 0, ours 1
+921	13493	read .withSentryReactRouterV6Routing	1	<module> app 0, ours 1
+921	13493	read .withSentryReactRouterV7Routing	1	<module> app 0, ours 1
+921	13493	read .withSentryRouting	1	<module> app 0, ours 1
+921	13493	read .wrapCreateBrowserRouter	1	<module> app 0, ours 1
+921	13493	read .wrapCreateBrowserRouterV6	1	<module> app 0, ours 1
+921	13493	read .wrapCreateBrowserRouterV7	1	<module> app 0, ours 1
+921	13493	read .wrapCreateMemoryRouterV6	1	<module> app 0, ours 1
+921	13493	read .wrapCreateMemoryRouterV7	1	<module> app 0, ours 1
+921	13493	read .wrapUseRoutes	1	<module> app 0, ours 1
+921	13493	read .wrapUseRoutesV6	1	<module> app 0, ours 1
+921	13493	read .wrapUseRoutesV7	1	<module> app 0, ours 1
 922	13521	read .create	1	<module> app 0, ours 1
+923	13540	read .BrowserClient	1	<module> app 0, ours 1
+923	13540	read .OpenFeatureIntegrationHook	1	<module> app 0, ours 1
+923	13540	read .SDK_VERSION	1	<module> app 0, ours 1
+923	13540	read .SEMANTIC_ATTRIBUTE_SENTRY_OP	1	<module> app 0, ours 1
+923	13540	read .SEMANTIC_ATTRIBUTE_SENTRY_ORIGIN	1	<module> app 0, ours 1
+923	13540	read .SEMANTIC_ATTRIBUTE_SENTRY_SAMPLE_RATE	1	<module> app 0, ours 1
+923	13540	read .SEMANTIC_ATTRIBUTE_SENTRY_SOURCE	1	<module> app 0, ours 1
+923	13540	read .Scope	1	<module> app 0, ours 1
+923	13540	read .WINDOW	1	<module> app 0, ours 1
+923	13540	read .__r	1	<module> app 0, ours 1
+923	13540	read .addBreadcrumb	1	<module> app 0, ours 1
+923	13540	read .addEventProcessor	1	<module> app 0, ours 1
+923	13540	read .addIntegration	1	<module> app 0, ours 1
+923	13540	read .addTracingExtensions	1	<module> app 0, ours 1
+923	13540	read .breadcrumbsIntegration	1	<module> app 0, ours 1
+923	13540	read .browserApiErrorsIntegration	1	<module> app 0, ours 1
+923	13540	read .browserProfilingIntegration	1	<module> app 0, ours 1
+923	13540	read .browserSessionIntegration	1	<module> app 0, ours 1
+923	13540	read .browserTracingIntegration	1	<module> app 0, ours 1
+923	13540	read .buildLaunchDarklyFlagUsedHandler	1	<module> app 0, ours 1
+923	13540	read .captureConsoleIntegration	1	<module> app 0, ours 1
+923	13540	read .captureEvent	1	<module> app 0, ours 1
+923	13540	read .captureException	1	<module> app 0, ours 1
+923	13540	read .captureFeedback	1	<module> app 0, ours 1
+923	13540	read .captureMessage	1	<module> app 0, ours 1
+923	13540	read .captureSession	1	<module> app 0, ours 1
+923	13540	read .captureUserFeedback	1	<module> app 0, ours 1
+923	13540	read .chromeStackLineParser	1	<module> app 0, ours 1
+923	13540	read .close	1	<module> app 0, ours 1
+923	13540	read .contextLinesIntegration	1	<module> app 0, ours 1
+923	13540	read .continueTrace	1	<module> app 0, ours 1
+923	13540	read .createTransport	1	<module> app 0, ours 1
+923	13540	read .createUserFeedbackEnvelope	1	<module> app 0, ours 1
+923	13540	read .debugIntegration	1	<module> app 0, ours 1
+923	13540	read .dedupeIntegration	1	<module> app 0, ours 1
+923	13540	read .defaultRequestInstrumentationOptions	1	<module> app 0, ours 1
+923	13540	read .defaultStackLineParsers	1	<module> app 0, ours 1
+923	13540	read .defaultStackParser	1	<module> app 0, ours 1
+923	13540	read .endSession	1	<module> app 0, ours 1
+923	13540	read .eventFromException	1	<module> app 0, ours 1
+923	13540	read .eventFromMessage	1	<module> app 0, ours 1
+923	13540	read .exceptionFromError	1	<module> app 0, ours 1
+923	13540	read .extraErrorDataIntegration	1	<module> app 0, ours 1
+923	13540	read .featureFlagsIntegration	1	<module> app 0, ours 1
+923	13540	read .feedbackAsyncIntegration	1	<module> app 0, ours 1
+923	13540	read .feedbackSyncIntegration	2	<module> app 0, ours 2
+923	13540	read .flush	1	<module> app 0, ours 1
+923	13540	read .forceLoad	1	<module> app 0, ours 1
+923	13540	read .functionToStringIntegration	1	<module> app 0, ours 1
+923	13540	read .geckoStackLineParser	1	<module> app 0, ours 1
+923	13540	read .getActiveSpan	1	<module> app 0, ours 1
+923	13540	read .getClient	1	<module> app 0, ours 1
+923	13540	read .getCurrentHub	1	<module> app 0, ours 1
+923	13540	read .getCurrentScope	1	<module> app 0, ours 1
+923	13540	read .getDefaultIntegrations	1	<module> app 0, ours 1
+923	13540	read .getFeedback	1	<module> app 0, ours 1
+923	13540	read .getGlobalScope	1	<module> app 0, ours 1
+923	13540	read .getIsolationScope	1	<module> app 0, ours 1
+923	13540	read .getReplay	1	<module> app 0, ours 1
+923	13540	read .getRootSpan	1	<module> app 0, ours 1
+923	13540	read .getSpanDescendants	1	<module> app 0, ours 1
+923	13540	read .getSpanStatusFromHttpCode	1	<module> app 0, ours 1
+923	13540	read .globalHandlersIntegration	1	<module> app 0, ours 1
+923	13540	read .httpClientIntegration	1	<module> app 0, ours 1
+923	13540	read .httpContextIntegration	1	<module> app 0, ours 1
+923	13540	read .inboundFiltersIntegration	1	<module> app 0, ours 1
+923	13540	read .init	1	<module> app 0, ours 1
+923	13540	read .instrumentOutgoingRequests	1	<module> app 0, ours 1
+923	13540	read .isInitialized	1	<module> app 0, ours 1
+923	13540	read .lastEventId	1	<module> app 0, ours 1
+923	13540	read .launchDarklyIntegration	1	<module> app 0, ours 1
+923	13540	read .lazyLoadIntegration	1	<module> app 0, ours 1
+923	13540	read .linkedErrorsIntegration	1	<module> app 0, ours 1
+923	13540	read .makeBrowserOfflineTransport	1	<module> app 0, ours 1
+923	13540	read .makeFetchTransport	1	<module> app 0, ours 1
+923	13540	read .makeMultiplexedTransport	1	<module> app 0, ours 1
+923	13540	read .metrics	1	<module> app 0, ours 1
+923	13540	read .moduleMetadataIntegration	1	<module> app 0, ours 1
+923	13540	read .onLoad	1	<module> app 0, ours 1
+923	13540	read .openFeatureIntegration	1	<module> app 0, ours 1
+923	13540	read .opera10StackLineParser	1	<module> app 0, ours 1
+923	13540	read .opera11StackLineParser	1	<module> app 0, ours 1
+923	13540	read .parameterize	1	<module> app 0, ours 1
+923	13540	read .registerSpanErrorInstrumentation	1	<module> app 0, ours 1
+923	13540	read .replayCanvasIntegration	1	<module> app 0, ours 1
+923	13540	read .replayIntegration	1	<module> app 0, ours 1
+923	13540	read .reportingObserverIntegration	1	<module> app 0, ours 1
+923	13540	read .rewriteFramesIntegration	1	<module> app 0, ours 1
+923	13540	read .sendFeedback	1	<module> app 0, ours 1
+923	13540	read .sessionTimingIntegration	1	<module> app 0, ours 1
+923	13540	read .setContext	1	<module> app 0, ours 1
+923	13540	read .setCurrentClient	1	<module> app 0, ours 1
+923	13540	read .setExtra	1	<module> app 0, ours 1
+923	13540	read .setExtras	1	<module> app 0, ours 1
+923	13540	read .setHttpStatus	1	<module> app 0, ours 1
+923	13540	read .setMeasurement	1	<module> app 0, ours 1
+923	13540	read .setTag	1	<module> app 0, ours 1
+923	13540	read .setTags	1	<module> app 0, ours 1
+923	13540	read .setUser	1	<module> app 0, ours 1
+923	13540	read .showReportDialog	1	<module> app 0, ours 1
+923	13540	read .spanToBaggageHeader	1	<module> app 0, ours 1
+923	13540	read .spanToJSON	1	<module> app 0, ours 1
+923	13540	read .spanToTraceHeader	1	<module> app 0, ours 1
+923	13540	read .spotlightBrowserIntegration	1	<module> app 0, ours 1
+923	13540	read .startBrowserTracingNavigationSpan	1	<module> app 0, ours 1
+923	13540	read .startBrowserTracingPageLoadSpan	1	<module> app 0, ours 1
+923	13540	read .startInactiveSpan	1	<module> app 0, ours 1
+923	13540	read .startNewTrace	1	<module> app 0, ours 1
+923	13540	read .startSession	1	<module> app 0, ours 1
+923	13540	read .startSpan	1	<module> app 0, ours 1
+923	13540	read .startSpanManual	1	<module> app 0, ours 1
+923	13540	read .statsigIntegration	1	<module> app 0, ours 1
+923	13540	read .suppressTracing	1	<module> app 0, ours 1
+923	13540	read .thirdPartyErrorFilterIntegration	1	<module> app 0, ours 1
+923	13540	read .unleashIntegration	1	<module> app 0, ours 1
+923	13540	read .updateSpanName	1	<module> app 0, ours 1
+923	13540	read .winjsStackLineParser	1	<module> app 0, ours 1
+923	13540	read .withActiveSpan	1	<module> app 0, ours 1
+923	13540	read .withIsolationScope	1	<module> app 0, ours 1
+923	13540	read .withScope	1	<module> app 0, ours 1
+923	13540	read .zodErrorsIntegration	1	<module> app 0, ours 1
 924	13667	&	2	_superPropGet app 2, ours 0
 924	13673	<	2	eventFromMessage app 2, ours 0
 925	13680	<	1	wrap app 1, ours 0
-927	14006	===	2	app 0, ours 2
+926	13686	read .BAGGAGE_HEADER_NAME	1	<module> app 0, ours 1
+926	13686	read .BaseClient	1	<module> app 0, ours 1
+926	13686	read .BrowserMetricsAggregator	1	<module> app 0, ours 1
+926	13686	read .CONSOLE_LEVELS	1	<module> app 0, ours 1
+926	13686	read .DEFAULT_ENVIRONMENT	1	<module> app 0, ours 1
+926	13686	read .DEFAULT_RETRY_AFTER	1	<module> app 0, ours 1
+926	13686	read .DEFAULT_USER_INCLUDES	1	<module> app 0, ours 1
+926	13686	read .GLOBAL_OBJ	1	<module> app 0, ours 1
+926	13686	read .LRUMap	1	<module> app 0, ours 1
+926	13686	read .MAX_BAGGAGE_STRING_LENGTH	1	<module> app 0, ours 1
+926	13686	read .SDK_VERSION	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_CACHE_HIT	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_CACHE_ITEM_SIZE	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_CACHE_KEY	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_EXCLUSIVE_TIME	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_HTTP_REQUEST_METHOD	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_PROFILE_ID	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_CUSTOM_SPAN_NAME	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_IDLE_SPAN_FINISH_REASON	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_MEASUREMENT_UNIT	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_MEASUREMENT_VALUE	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_OP	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_ORIGIN	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_SAMPLE_RATE	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_SENTRY_SOURCE	1	<module> app 0, ours 1
+926	13686	read .SEMANTIC_ATTRIBUTE_URL_FULL	1	<module> app 0, ours 1
+926	13686	read .SENTRY_BAGGAGE_KEY_PREFIX	1	<module> app 0, ours 1
+926	13686	read .SENTRY_BAGGAGE_KEY_PREFIX_REGEX	1	<module> app 0, ours 1
+926	13686	read .SPAN_STATUS_ERROR	1	<module> app 0, ours 1
+926	13686	read .SPAN_STATUS_OK	1	<module> app 0, ours 1
+926	13686	read .SPAN_STATUS_UNSET	1	<module> app 0, ours 1
+926	13686	read .Scope	1	<module> app 0, ours 1
+926	13686	read .SentryError	1	<module> app 0, ours 1
+926	13686	read .SentryNonRecordingSpan	1	<module> app 0, ours 1
+926	13686	read .SentrySpan	1	<module> app 0, ours 1
+926	13686	read .ServerRuntimeClient	1	<module> app 0, ours 1
+926	13686	read .SessionFlusher	1	<module> app 0, ours 1
+926	13686	read .SyncPromise	1	<module> app 0, ours 1
+926	13686	read .TRACEPARENT_REGEXP	1	<module> app 0, ours 1
+926	13686	read .TRACING_DEFAULTS	1	<module> app 0, ours 1
+926	13686	read .UNKNOWN_FUNCTION	1	<module> app 0, ours 1
+926	13686	read .__r	1	<module> app 0, ours 1
+926	13686	read ._asyncNullishCoalesce	1	<module> app 0, ours 1
+926	13686	read ._asyncOptionalChain	1	<module> app 0, ours 1
+926	13686	read ._asyncOptionalChainDelete	1	<module> app 0, ours 1
+926	13686	read ._browserPerformanceTimeOriginMode	1	<module> app 0, ours 1
+926	13686	read ._nullishCoalesce	1	<module> app 0, ours 1
+926	13686	read ._optionalChain	1	<module> app 0, ours 1
+926	13686	read ._optionalChainDelete	1	<module> app 0, ours 1
+926	13686	read .addBreadcrumb	1	<module> app 0, ours 1
+926	13686	read .addChildSpanToSpan	1	<module> app 0, ours 1
+926	13686	read .addConsoleInstrumentationHandler	1	<module> app 0, ours 1
+926	13686	read .addContextToFrame	1	<module> app 0, ours 1
+926	13686	read .addEventProcessor	1	<module> app 0, ours 1
+926	13686	read .addExceptionMechanism	1	<module> app 0, ours 1
+926	13686	read .addExceptionTypeValue	1	<module> app 0, ours 1
+926	13686	read .addFetchEndInstrumentationHandler	1	<module> app 0, ours 1
+926	13686	read .addFetchInstrumentationHandler	1	<module> app 0, ours 1
+926	13686	read .addGlobalErrorInstrumentationHandler	1	<module> app 0, ours 1
+926	13686	read .addGlobalUnhandledRejectionInstrumentationHandler	1	<module> app 0, ours 1
+926	13686	read .addHandler	1	<module> app 0, ours 1
+926	13686	read .addIntegration	1	<module> app 0, ours 1
+926	13686	read .addItemToEnvelope	1	<module> app 0, ours 1
+926	13686	read .addNonEnumerableProperty	1	<module> app 0, ours 1
+926	13686	read .addNormalizedRequestDataToEvent	1	<module> app 0, ours 1
+926	13686	read .addRequestDataToEvent	1	<module> app 0, ours 1
+926	13686	read .addTracingExtensions	1	<module> app 0, ours 1
+926	13686	read .addTracingHeadersToFetchRequest	1	<module> app 0, ours 1
+926	13686	read .applyAggregateErrorsToEvent	1	<module> app 0, ours 1
+926	13686	read .applyScopeDataToEvent	1	<module> app 0, ours 1
+926	13686	read .applySdkMetadata	1	<module> app 0, ours 1
+926	13686	read .arrayify	1	<module> app 0, ours 1
+926	13686	read .baggageHeaderToDynamicSamplingContext	1	<module> app 0, ours 1
+926	13686	read .basename	1	<module> app 0, ours 1
+926	13686	read .browserPerformanceTimeOrigin	1	<module> app 0, ours 1
+926	13686	read .callFrameToStackFrame	1	<module> app 0, ours 1
+926	13686	read .captureCheckIn	1	<module> app 0, ours 1
+926	13686	read .captureConsoleIntegration	1	<module> app 0, ours 1
+926	13686	read .captureEvent	1	<module> app 0, ours 1
+926	13686	read .captureException	1	<module> app 0, ours 1
+926	13686	read .captureFeedback	1	<module> app 0, ours 1
+926	13686	read .captureMessage	1	<module> app 0, ours 1
+926	13686	read .captureSession	1	<module> app 0, ours 1
+926	13686	read .checkOrSetAlreadyCaught	1	<module> app 0, ours 1
+926	13686	read .close	1	<module> app 0, ours 1
+926	13686	read .closeSession	1	<module> app 0, ours 1
+926	13686	read .consoleSandbox	1	<module> app 0, ours 1
+926	13686	read .continueTrace	1	<module> app 0, ours 1
+926	13686	read .convertToPlainObject	1	<module> app 0, ours 1
+926	13686	read .createAttachmentEnvelopeItem	1	<module> app 0, ours 1
+926	13686	read .createCheckInEnvelope	1	<module> app 0, ours 1
+926	13686	read .createClientReportEnvelope	1	<module> app 0, ours 1
+926	13686	read .createEnvelope	1	<module> app 0, ours 1
+926	13686	read .createEventEnvelope	1	<module> app 0, ours 1
+926	13686	read .createEventEnvelopeHeaders	1	<module> app 0, ours 1
+926	13686	read .createSessionEnvelope	1	<module> app 0, ours 1
+926	13686	read .createSpanEnvelope	1	<module> app 0, ours 1
+926	13686	read .createSpanEnvelopeItem	1	<module> app 0, ours 1
+926	13686	read .createStackParser	1	<module> app 0, ours 1
+926	13686	read .createTransport	1	<module> app 0, ours 1
+926	13686	read .dateTimestampInSeconds	1	<module> app 0, ours 1
+926	13686	read .debugIntegration	1	<module> app 0, ours 1
+926	13686	read .dedupeIntegration	1	<module> app 0, ours 1
+926	13686	read .defineIntegration	1	<module> app 0, ours 1
+926	13686	read .dirname	1	<module> app 0, ours 1
+926	13686	read .disabledUntil	1	<module> app 0, ours 1
+926	13686	read .dropUndefinedKeys	1	<module> app 0, ours 1
+926	13686	read .dsnFromString	1	<module> app 0, ours 1
+926	13686	read .dsnToString	1	<module> app 0, ours 1
+926	13686	read .dynamicRequire	1	<module> app 0, ours 1
+926	13686	read .dynamicSamplingContextToSentryBaggageHeader	1	<module> app 0, ours 1
+926	13686	read .endSession	1	<module> app 0, ours 1
+926	13686	read .envelopeContainsItemType	1	<module> app 0, ours 1
+926	13686	read .envelopeItemTypeToDataCategory	1	<module> app 0, ours 1
+926	13686	read .escapeStringForRegex	1	<module> app 0, ours 1
+926	13686	read .eventFromMessage	1	<module> app 0, ours 1
+926	13686	read .eventFromUnknownInput	1	<module> app 0, ours 1
+926	13686	read .exceptionFromError	1	<module> app 0, ours 1
+926	13686	read .extraErrorDataIntegration	1	<module> app 0, ours 1
+926	13686	read .extractExceptionKeysForMessage	1	<module> app 0, ours 1
+926	13686	read .extractPathForTransaction	1	<module> app 0, ours 1
+926	13686	read .extractQueryParamsFromUrl	1	<module> app 0, ours 1
+926	13686	read .extractRequestData	1	<module> app 0, ours 1
+926	13686	read .extractTraceparentData	1	<module> app 0, ours 1
+926	13686	read .filenameIsInApp	1	<module> app 0, ours 1
+926	13686	read .fill	1	<module> app 0, ours 1
+926	13686	read .flatten	1	<module> app 0, ours 1
+926	13686	read .flush	1	<module> app 0, ours 1
+926	13686	read .forEachEnvelopeItem	1	<module> app 0, ours 1
+926	13686	read .functionToStringIntegration	1	<module> app 0, ours 1
+926	13686	read .generatePropagationContext	1	<module> app 0, ours 1
+926	13686	read .generateSentryTraceHeader	1	<module> app 0, ours 1
+926	13686	read .generateSpanId	1	<module> app 0, ours 1
+926	13686	read .generateTraceId	1	<module> app 0, ours 1
+926	13686	read .getActiveSpan	1	<module> app 0, ours 1
+926	13686	read .getBreadcrumbLogLevelFromHttpStatusCode	1	<module> app 0, ours 1
+926	13686	read .getCapturedScopesOnSpan	1	<module> app 0, ours 1
+926	13686	read .getClient	1	<module> app 0, ours 1
+926	13686	read .getComponentName	1	<module> app 0, ours 1
+926	13686	read .getCurrentHub	1	<module> app 0, ours 1
+926	13686	read .getCurrentHubShim	1	<module> app 0, ours 1
+926	13686	read .getCurrentScope	1	<module> app 0, ours 1
+926	13686	read .getDebugImagesForResources	1	<module> app 0, ours 1
+926	13686	read .getDefaultCurrentScope	1	<module> app 0, ours 1
+926	13686	read .getDefaultIsolationScope	1	<module> app 0, ours 1
+926	13686	read .getDomElement	1	<module> app 0, ours 1
+926	13686	read .getDynamicSamplingContextFromClient	1	<module> app 0, ours 1
+926	13686	read .getDynamicSamplingContextFromScope	1	<module> app 0, ours 1
+926	13686	read .getDynamicSamplingContextFromSpan	1	<module> app 0, ours 1
+926	13686	read .getEnvelopeEndpointWithUrlEncodedAuth	1	<module> app 0, ours 1
+926	13686	read .getEventDescription	1	<module> app 0, ours 1
+926	13686	read .getFilenameToDebugIdMap	1	<module> app 0, ours 1
+926	13686	read .getFramesFromEvent	1	<module> app 0, ours 1
+926	13686	read .getFunctionName	1	<module> app 0, ours 1
+926	13686	read .getGlobalScope	1	<module> app 0, ours 1
+926	13686	read .getGlobalSingleton	1	<module> app 0, ours 1
+926	13686	read .getIntegrationsToSetup	1	<module> app 0, ours 1
+926	13686	read .getIsolationScope	1	<module> app 0, ours 1
+926	13686	read .getLocationHref	1	<module> app 0, ours 1
+926	13686	read .getMainCarrier	1	<module> app 0, ours 1
+926	13686	read .getMetricSummaryJsonForSpan	1	<module> app 0, ours 1
+926	13686	read .getNumberOfUrlSegments	1	<module> app 0, ours 1
+926	13686	read .getOriginalFunction	1	<module> app 0, ours 1
+926	13686	read .getReportDialogEndpoint	1	<module> app 0, ours 1
+926	13686	read .getRootSpan	1	<module> app 0, ours 1
+926	13686	read .getSDKSource	1	<module> app 0, ours 1
+926	13686	read .getSanitizedUrlString	1	<module> app 0, ours 1
+926	13686	read .getSdkMetadataForEnvelopeHeader	1	<module> app 0, ours 1
+926	13686	read .getSpanDescendants	1	<module> app 0, ours 1
+926	13686	read .getSpanStatusFromHttpCode	1	<module> app 0, ours 1
+926	13686	read .getStatusMessage	1	<module> app 0, ours 1
+926	13686	read .getTraceContextFromScope	1	<module> app 0, ours 1
+926	13686	read .getTraceData	1	<module> app 0, ours 1
+926	13686	read .getTraceMetaTags	1	<module> app 0, ours 1
+926	13686	read .handleCallbackErrors	1	<module> app 0, ours 1
+926	13686	read .hasTracingEnabled	1	<module> app 0, ours 1
+926	13686	read .headersToDict	1	<module> app 0, ours 1
+926	13686	read .htmlTreeAsString	1	<module> app 0, ours 1
+926	13686	read .httpRequestToRequestData	1	<module> app 0, ours 1
+926	13686	read .inboundFiltersIntegration	1	<module> app 0, ours 1
+926	13686	read .initAndBind	1	<module> app 0, ours 1
+926	13686	read .instrumentFetchRequest	1	<module> app 0, ours 1
+926	13686	read .isAbsolute	1	<module> app 0, ours 1
+926	13686	read .isBrowser	1	<module> app 0, ours 1
+926	13686	read .isBrowserBundle	1	<module> app 0, ours 1
+926	13686	read .isDOMError	1	<module> app 0, ours 1
+926	13686	read .isDOMException	1	<module> app 0, ours 1
+926	13686	read .isElement	1	<module> app 0, ours 1
+926	13686	read .isEnabled	1	<module> app 0, ours 1
+926	13686	read .isError	1	<module> app 0, ours 1
+926	13686	read .isErrorEvent	1	<module> app 0, ours 1
+926	13686	read .isEvent	1	<module> app 0, ours 1
+926	13686	read .isInitialized	1	<module> app 0, ours 1
+926	13686	read .isInstanceOf	1	<module> app 0, ours 1
+926	13686	read .isMatchingPattern	1	<module> app 0, ours 1
+926	13686	read .isNativeFunction	1	<module> app 0, ours 1
+926	13686	read .isNodeEnv	1	<module> app 0, ours 1
+926	13686	read .isParameterizedString	1	<module> app 0, ours 1
+926	13686	read .isPlainObject	1	<module> app 0, ours 1
+926	13686	read .isPrimitive	1	<module> app 0, ours 1
+926	13686	read .isRateLimited	1	<module> app 0, ours 1
+926	13686	read .isRegExp	1	<module> app 0, ours 1
+926	13686	read .isSentryRequestUrl	1	<module> app 0, ours 1
+926	13686	read .isString	1	<module> app 0, ours 1
+926	13686	read .isSyntheticEvent	1	<module> app 0, ours 1
+926	13686	read .isThenable	1	<module> app 0, ours 1
+926	13686	read .isVueViewModel	1	<module> app 0, ours 1
+926	13686	read .join	1	<module> app 0, ours 1
+926	13686	read .lastEventId	1	<module> app 0, ours 1
+926	13686	read .linkedErrorsIntegration	1	<module> app 0, ours 1
+926	13686	read .loadModule	1	<module> app 0, ours 1
+926	13686	read .logSpanEnd	1	<module> app 0, ours 1
+926	13686	read .logSpanStart	1	<module> app 0, ours 1
+926	13686	read .logger	1	<module> app 0, ours 1
+926	13686	read .makeDsn	1	<module> app 0, ours 1
+926	13686	read .makeFifoCache	1	<module> app 0, ours 1
+926	13686	read .makeMultiplexedTransport	1	<module> app 0, ours 1
+926	13686	read .makeOfflineTransport	1	<module> app 0, ours 1
+926	13686	read .makePromiseBuffer	1	<module> app 0, ours 1
+926	13686	read .makeSession	1	<module> app 0, ours 1
+926	13686	read .markFunctionWrapped	1	<module> app 0, ours 1
+926	13686	read .maybeInstrument	1	<module> app 0, ours 1
+926	13686	read .memoBuilder	1	<module> app 0, ours 1
+926	13686	read .mergeScopeData	1	<module> app 0, ours 1
+926	13686	read .metrics	1	<module> app 0, ours 1
+926	13686	read .metricsDefault	1	<module> app 0, ours 1
+926	13686	read .moduleMetadataIntegration	1	<module> app 0, ours 1
+926	13686	read .node	1	<module> app 0, ours 1
+926	13686	read .nodeStackLineParser	1	<module> app 0, ours 1
+926	13686	read .normalize	1	<module> app 0, ours 1
+926	13686	read .normalizePath	1	<module> app 0, ours 1
+926	13686	read .normalizeToSize	1	<module> app 0, ours 1
+926	13686	read .normalizeUrlToBase	1	<module> app 0, ours 1
+926	13686	read .notifyEventProcessors	1	<module> app 0, ours 1
+926	13686	read .objectify	1	<module> app 0, ours 1
+926	13686	read .originalConsoleMethods	1	<module> app 0, ours 1
+926	13686	read .parameterize	1	<module> app 0, ours 1
+926	13686	read .parseBaggageHeader	1	<module> app 0, ours 1
+926	13686	read .parseEnvelope	1	<module> app 0, ours 1
+926	13686	read .parseRetryAfterHeader	1	<module> app 0, ours 1
+926	13686	read .parseSampleRate	1	<module> app 0, ours 1
+926	13686	read .parseSemver	1	<module> app 0, ours 1
+926	13686	read .parseStackFrames	1	<module> app 0, ours 1
+926	13686	read .parseUrl	1	<module> app 0, ours 1
+926	13686	read .prepareEvent	1	<module> app 0, ours 1
+926	13686	read .profiler	1	<module> app 0, ours 1
+926	13686	read .propagationContextFromHeaders	1	<module> app 0, ours 1
+926	13686	read .registerSpanErrorInstrumentation	1	<module> app 0, ours 1
+926	13686	read .rejectedSyncPromise	1	<module> app 0, ours 1
+926	13686	read .relative	1	<module> app 0, ours 1
+926	13686	read .requestDataIntegration	1	<module> app 0, ours 1
+926	13686	read .resetInstrumentationHandlers	1	<module> app 0, ours 1
+926	13686	read .resolve	1	<module> app 0, ours 1
+926	13686	read .resolvedSyncPromise	1	<module> app 0, ours 1
+926	13686	read .rewriteFramesIntegration	1	<module> app 0, ours 1
+926	13686	read .safeJoin	1	<module> app 0, ours 1
+926	13686	read .sampleSpan	1	<module> app 0, ours 1
+926	13686	read .serializeEnvelope	1	<module> app 0, ours 1
+926	13686	read .sessionTimingIntegration	1	<module> app 0, ours 1
+926	13686	read .setAsyncContextStrategy	1	<module> app 0, ours 1
+926	13686	read .setCapturedScopesOnSpan	1	<module> app 0, ours 1
+926	13686	read .setContext	1	<module> app 0, ours 1
+926	13686	read .setCurrentClient	1	<module> app 0, ours 1
+926	13686	read .setExtra	1	<module> app 0, ours 1
+926	13686	read .setExtras	1	<module> app 0, ours 1
+926	13686	read .setHttpStatus	1	<module> app 0, ours 1
+926	13686	read .setMeasurement	1	<module> app 0, ours 1
+926	13686	read .setTag	1	<module> app 0, ours 1
+926	13686	read .setTags	1	<module> app 0, ours 1
+926	13686	read .setUser	1	<module> app 0, ours 1
+926	13686	read .severityLevelFromString	1	<module> app 0, ours 1
+926	13686	read .snipLine	1	<module> app 0, ours 1
+926	13686	read .spanIsSampled	1	<module> app 0, ours 1
+926	13686	read .spanTimeInputToSeconds	1	<module> app 0, ours 1
+926	13686	read .spanToBaggageHeader	1	<module> app 0, ours 1
+926	13686	read .spanToJSON	1	<module> app 0, ours 1
+926	13686	read .spanToTraceContext	1	<module> app 0, ours 1
+926	13686	read .spanToTraceHeader	1	<module> app 0, ours 1
+926	13686	read .stackParserFromStackParserOptions	1	<module> app 0, ours 1
+926	13686	read .startIdleSpan	1	<module> app 0, ours 1
+926	13686	read .startInactiveSpan	1	<module> app 0, ours 1
+926	13686	read .startNewTrace	1	<module> app 0, ours 1
+926	13686	read .startSession	1	<module> app 0, ours 1
+926	13686	read .startSpan	1	<module> app 0, ours 1
+926	13686	read .startSpanManual	1	<module> app 0, ours 1
+926	13686	read .stringMatchesSomePattern	1	<module> app 0, ours 1
+926	13686	read .stripSentryFramesAndReverse	1	<module> app 0, ours 1
+926	13686	read .stripUrlQueryAndFragment	1	<module> app 0, ours 1
+926	13686	read .supportsDOMError	1	<module> app 0, ours 1
+926	13686	read .supportsDOMException	1	<module> app 0, ours 1
+926	13686	read .supportsErrorEvent	1	<module> app 0, ours 1
+926	13686	read .supportsFetch	1	<module> app 0, ours 1
+926	13686	read .supportsHistory	1	<module> app 0, ours 1
+926	13686	read .supportsNativeFetch	1	<module> app 0, ours 1
+926	13686	read .supportsReferrerPolicy	1	<module> app 0, ours 1
+926	13686	read .supportsReportingObserver	1	<module> app 0, ours 1
+926	13686	read .suppressTracing	1	<module> app 0, ours 1
+926	13686	read .thirdPartyErrorFilterIntegration	1	<module> app 0, ours 1
+926	13686	read .timedEventsToMeasurements	1	<module> app 0, ours 1
+926	13686	read .timestampInSeconds	1	<module> app 0, ours 1
+926	13686	read .triggerHandlers	1	<module> app 0, ours 1
+926	13686	read .trpcMiddleware	1	<module> app 0, ours 1
+926	13686	read .truncate	1	<module> app 0, ours 1
+926	13686	read .updateRateLimits	1	<module> app 0, ours 1
+926	13686	read .updateSession	1	<module> app 0, ours 1
+926	13686	read .updateSpanName	1	<module> app 0, ours 1
+926	13686	read .urlEncode	1	<module> app 0, ours 1
+926	13686	read .uuid4	1	<module> app 0, ours 1
+926	13686	read .validSeverityLevels	1	<module> app 0, ours 1
+926	13686	read .vercelWaitUntil	1	<module> app 0, ours 1
+926	13686	read .watchdogTimer	1	<module> app 0, ours 1
+926	13686	read .winterCGHeadersToDict	1	<module> app 0, ours 1
+926	13686	read .winterCGRequestToRequestData	1	<module> app 0, ours 1
+926	13686	read .withActiveSpan	1	<module> app 0, ours 1
+926	13686	read .withIsolationScope	1	<module> app 0, ours 1
+926	13686	read .withMonitor	1	<module> app 0, ours 1
+926	13686	read .withScope	1	<module> app 0, ours 1
+926	13686	read .zodErrorsIntegration	1	<module> app 0, ours 1
 927	14017	===	2	app 1, ours 3
 928	14029	read .Element	1	isElement app 1, ours 2
 929	14035	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
@@ -6648,7 +8270,6 @@
 933	14085	<	1	sendEvent app 1, ours 0
 933	14101	<	2	_prepareEvent app 3, ours 1
 933	14103	<	2	_captureEvent app 2, ours 0
-933	14114	===	2	app 0, ours 2
 934	14118	<	1	dsnToString app 1, ours 0
 934	14119	===	3	dsnFromString app 4, ours 7
 935	14125	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
@@ -6703,6 +8324,4 @@
 991	14636	+	2	errorCallback app 2, ours 0
 995	14659	<	3	eventFromMessage app 3, ours 0
 998	14685	neg	1	apply app 0, ours 1
-999	14711	read ._setSpanForScope	1	app 0, ours 1
-999	14711	read .handleCallbackErrors	1	app 0, ours 1
 999	14721	===	2	_startRootSpan app 2, ours 4
