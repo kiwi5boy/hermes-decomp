@@ -59,7 +59,7 @@ pub fn inline_named_variables_keeping(
 struct Candidates<'c> {
     // Read once: the value waits for that read.
     once: std::collections::HashSet<String>,
-    // Read several times: a value cheap enough is folded into every read.
+    // Read several times: a value free to repeat is folded into every read.
     many: std::collections::HashSet<String>,
     // Never read: only what the value does is kept.
     dead: std::collections::HashSet<String>,
@@ -129,7 +129,6 @@ impl<'c> Candidates<'c> {
                     return false;
                 }
                 let uses = use_count.get(*name).copied().unwrap_or(0);
-                // Allow more multi-use pure inlines (cheap member chains / consts).
                 uses > 1 && uses <= 48
             })
             .map(|(name, _)| name.clone())
@@ -181,15 +180,6 @@ impl<'c> Candidates<'c> {
         } else {
             Role::Kept
         }
-    }
-
-    // Whether the statement may leave its place, for one of its reads or for good.
-    fn may_go(&self, stmt: &Statement) -> bool {
-        assigned(stmt).is_some_and(|(name, value)| {
-            self.once.contains(name.as_str())
-                || self.dead.contains(name.as_str())
-                || self.many.contains(name.as_str()) && is_simple_pure_expr(value)
-        })
     }
 
     // One block. `inherited` holds the definitions the blocks around it folded
@@ -266,63 +256,40 @@ fn is_constant_expr(expr: &Expression) -> bool {
     matches!(expr, Expression::Value(Value::Constant(_)))
 }
 
-// Check if an expression is simple and pure (safe to duplicate for multi-use inlining).
-fn is_simple_pure_expr(expr: &Expression) -> bool {
-    is_simple_pure_expr_depth(expr, 0) || is_test_of_locals(expr)
-}
-
-// `method === "GET"`, `!found`, `typeof f`: it asks no object for anything, and says more
-// in each place it is read than the name of a variable would.
-fn is_test_of_locals(expr: &Expression) -> bool {
-    use crate::ir::{BinaryOp, UnaryOp};
+// Whether a value may be written at each of several reads. A name, a constant, or a test of
+// those asks no object for anything, and `method === "GET"` or `!found` says more in each
+// place than the name of a variable would. A property read or a call the app did once stays
+// in its variable: `if (undefined !== props.ref) ref = props.ref` read it twice.
+fn is_free_to_repeat(expr: &Expression) -> bool {
+    use crate::ir::{BinaryOp, PropertyKey, UnaryOp};
     match expr {
-        Expression::Value(
-            Value::Binding(Binding::Variable(_)) | Value::Parameter(_) | Value::Constant(_),
-        ) => true,
+        Expression::Value(Value::Binding(b)) => matches!(b, Binding::Variable(_)),
+        Expression::Value(v) => !matches!(v, Value::Arguments),
+        // `Math`, which is as good as a name.
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(name),
+            ..
+        } => {
+            matches!(object.as_ref(), Expression::Value(Value::Global))
+                && crate::ir::expr::display::is_builtin_global(name)
+        }
+        // `+n` is what `n++` reads.
         Expression::Unary {
-            op: UnaryOp::Not | UnaryOp::TypeOf,
+            op: UnaryOp::Not | UnaryOp::TypeOf | UnaryOp::Plus | UnaryOp::Numeric,
             operand,
-        } => is_test_of_locals(operand),
+        } => is_free_to_repeat(operand),
+        // `-1`. Any other operator is work, which the app did once and every read of the
+        // variable would do again: `sum = lo + x >>> 0`.
+        Expression::Unary { op, operand } => {
+            *op != UnaryOp::Delete
+                && matches!(operand.as_ref(), Expression::Value(Value::Constant(_)))
+        }
         Expression::Binary {
             op: BinaryOp::StrictEq | BinaryOp::StrictNeq | BinaryOp::Eq | BinaryOp::Neq,
             left,
             right,
-        } => is_test_of_locals(left) && is_test_of_locals(right),
-        _ => false,
-    }
-}
-
-fn is_simple_pure_expr_depth(expr: &Expression, depth: u8) -> bool {
-    if depth > 4 {
-        return false;
-    }
-    match expr {
-        Expression::Value(Value::Binding(Binding::Variable(_)))
-        | Expression::Value(Value::Parameter(_))
-        | Expression::Value(Value::Constant(_))
-        | Expression::Value(Value::Global)
-        | Expression::Value(Value::This)
-        | Expression::Value(Value::NewTarget)
-        | Expression::Value(Value::Super) => true,
-        // Member / index chains: a.b.c, a[0]
-        Expression::Member {
-            object, property, ..
-        } => {
-            is_simple_pure_expr_depth(object, depth + 1)
-                && match property {
-                    crate::ir::PropertyKey::Computed(k) => is_simple_pure_expr_depth(k, depth + 1),
-                    _ => true,
-                }
-        }
-        // `-1`, `!0`. Any other operator is work, which the app did once and every read of
-        // the variable would do again: `h = o["a" + k]`, `sum = lo + x >>> 0`. `+n` is what
-        // `n++` reads.
-        Expression::Unary { op, operand } => {
-            *op != crate::ir::UnaryOp::Delete
-                && (matches!(operand.as_ref(), Expression::Value(Value::Constant(_)))
-                    || matches!(op, crate::ir::UnaryOp::Plus | crate::ir::UnaryOp::Numeric)
-                        && is_simple_pure_expr_depth(operand, depth + 1))
-        }
+        } => is_free_to_repeat(left) && is_free_to_repeat(right),
         _ => false,
     }
 }
@@ -440,7 +407,7 @@ mod folded_definitions {
         // `_default` is folded into its two uses; `m` and `r` are ordinary
         // variables. The fold reached neither, and the definition was gone.
         let stmts = vec![
-            set("_default", Expression::member(v("N"), "default")),
+            set("_default", v("N")),
             set("m", Expression::member(v("_default"), "mark")),
             set(
                 "r",
@@ -625,6 +592,25 @@ mod tests {
             Statement::Return(Some(var("tmp"))),
         ];
         assert_eq!(inline_named_variables(stmts.clone()), stmts);
+    }
+
+    // ref = props.ref; if (undefined !== ref) { out = ref }: the app read it once.
+    #[test]
+    fn a_property_read_twice_stays_in_its_variable() {
+        let read_twice = |value: Expression| {
+            vec![
+                set("ref", value),
+                Statement::Expr(Expression::call(var("f"), vec![var("ref")])),
+                Statement::Return(Some(var("ref"))),
+            ]
+        };
+        let property = read_twice(Expression::member(var("props"), "ref"));
+        assert_eq!(inline_named_variables(property.clone()), property);
+        let global = |n: &str| Expression::member(Expression::Value(Value::Global), n);
+        for free in [var("other"), global("Math")] {
+            let out = inline_named_variables(read_twice(free.clone()));
+            assert_eq!(out.len(), 2, "{free}");
+        }
     }
 
     // tmp = box.item; kept = tmp; easing = tmp.easing; f(); return tmp
