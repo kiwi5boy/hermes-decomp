@@ -22,10 +22,10 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/giant-function` (`a31b0a5`), with `--bundles`, 2026-12-30: all passed, none of the eight apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/module-return` (`f981c14`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
-- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 9.5 min with eight apps (measured beside other work). Per pass: `--log timing=debug` (docs/USAGE.md).
-- **The per-app check alone** (`output_ratchets.sh`) skips the six large apps, Discord among them, without `--bundles`.
+- **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
+- **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
@@ -33,17 +33,18 @@ Nothing is lined up: pick from the open rows below.
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
 | CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 24 | 0 |
-| Mattermost 2.47.1 | 0 | 0 | 0 | 3 (11) | 0 | 79 | 2 |
+| Mattermost 2.47.1 | 0 | 0 | 0 | 1 (9) | 0 | 79 | 2 |
+| Status 2.34.4 | 0 | 2 | 0 | 1 (12) | 0 | 25 | 0 |
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 93 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
 | Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 158 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
-eight, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230 and
-Mattermost are v96. Mattermost's rows are its first run's: module 3382 has two undeclared names and a hidden variable, 570 a hidden
-one; none is fixed yet. The work-count lists of CoachRX 230 and Mattermost are as measured, not read. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
-20 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code but Mattermost's two in 3382.
+nine, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230,
+Mattermost and Status are v96. The work-count lists of CoachRX 230, Mattermost and Status are as measured, not read. Hidden
+(docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits; Status's two lost
+blocks are wrong code (below). The bad-variable rows are the lists, 19 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
 
 ## Open items
 
@@ -56,6 +57,8 @@ This code parses and does something else, or may. Small ones that need no other 
 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
+| A loop that ends with nothing found skips the branch for that case: React's search for a Suspense boundary in Status (F21254 and its copy F19401) goes on to the next unit of work, where the app makes the error "A component suspended while responding to synchronous input" | `analysis/structure` (what `report_lost` traces) | open, wrong code, cause not traced | 2 lost blocks, one function in two copies |
+| `hResult` in Status's module 15 (its main program) is read outside the branch that declares it | none yet | open, not traced | 1 name |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
@@ -98,7 +101,6 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
 | A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor; most of what is left was not read | stores with a block between: Equinox 6, CoachRX 233 1,112, BlueWallet 869, Rocket.Chat 677 (were 17, 1,938, 1,319, 1,115) |
-| Status 2.34.4 (ClojureScript, v96, `status-2.34.4.hbc`): faults in its first output | codegen; `analysis/metro` | open, not in the gate | 3 of 3,597 modules do not parse (15, 279, 366). All three keep an early `return;` of the module's own at module level: at the end of the main program in 15, in an inlined `_interopRequireWildcard` in 279 and 366. 60 undeclared (module, name) pairs, all names of browser or React Native globals but `hResult`; 4 variables read and never set (496, 1909, 3582, 3596). Its output has not been read beyond that |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -167,6 +169,17 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Status joins the gate** (`wip/module-return`): all 3,597 modules parse; its first results are its limits. Its four never-set variables are the
+  libraries' own unpassed `undefined` and an optional argument. The wrong-variable check walked a function once per merged pair and had not
+  finished Status in six minutes; it walks once now, with the same verdicts.
+- **Loops that test `undefined`** (same branch): a loop whose header begins with statements and tests `undefined` had those statements printed
+  once, before the loop, so it tested the first value forever (BlueWallet's bech32 decoder; also both CoachRX, Mattermost and Rocket.Chat). Only
+  headers that step an iterator are taken out now. Fixture `loop_header_tests_undefined`.
+- **A module's early `return`** (same branch) leaves a labelled block: ES modules may not `return`. The parse check allowed it, which hid seven modules that did not
+  parse (Equinox 102, 130, 291, 362; BlueWallet 1605, 1762; Expensify 2719) beside Status's three. It counts them now. What such a
+  module loads after the `return` goes ahead of the block, so every path still loads it. Fixture `module_returns_early`.
+- **Mattermost 3382's two undeclared names** (same branch): `let id` in both arms of an `if`, read only by a `delete`, and a pattern that dropped the
+  variable its own target reads. The rows of 570 and `obj` in 3382 are the app's own test of a variable's first `undefined`. Fixture `names_read_by_targets`.
 - **Status finishes** (`wip/giant-function`): 98 s and 4.6 GB, where it was stopped at 10 minutes and 30 GB. Its main function has 601,644
   instructions, 7,368 registers and about 18,500 constants, and some twelve steps walked the function, or copied a table of its names, once
   per name, branch or nested function. They now do it once. The output of the eight apps of the gate is byte-identical. New log:

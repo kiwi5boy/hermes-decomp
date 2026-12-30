@@ -3579,8 +3579,6 @@
 610	7719	===	4	assembleStyles app 2, ours 6
 610	7720	<	1	wrapAnsi256 app 1, ours 0
 610	7721	<	1	wrapAnsi16m app 1, ours 0
-611	31734	+	2	app 2, ours 0
-611	31734	===	1	app 2, ours 3
 612	614	read .Symbol	1	<module> app 1, ours 0
 613	7725	<	1	printIteratorEntries app 1, ours 0
 6155345226381	5240	read .__r	1	<module> app 0, ours 1

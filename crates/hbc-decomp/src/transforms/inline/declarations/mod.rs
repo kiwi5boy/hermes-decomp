@@ -6,6 +6,7 @@ mod scan;
 mod writes;
 
 use patterns::collect_pattern_names;
+pub(crate) use scan::visit_nested_bodies;
 pub use scan::{
     assigned_here_first, assigned_only_in_blocks, loop_variables, store_shared_loop_variables,
 };

@@ -208,7 +208,14 @@ fn indexed_read(stmt: &Statement, tmp: &str) -> Option<(AssignTarget, usize)> {
         PropertyKey::Index(n) if *n >= 0 => *n as usize,
         _ => return None,
     };
-    Some((target, n))
+    // `map[tmp[0]] = tmp[1]`: the target needs the temporary, which the pattern drops.
+    let mut own = false;
+    crate::ir::for_each_target_expression(&target, &mut |e| own |= mentions(e, tmp));
+    (!own).then_some((target, n))
+}
+
+fn mentions(e: &Expression, name: &str) -> bool {
+    reads_name(&Statement::Expr(e.clone()), name)
 }
 
 // Whether the statement mentions `name` at all, as a read or as a write.

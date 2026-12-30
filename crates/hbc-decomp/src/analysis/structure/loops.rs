@@ -1,7 +1,10 @@
 use super::recovery::recover_structure;
 use super::{RecoveryCtx, Structure};
 use crate::analysis::loops::LoopInfo;
-use crate::ir::{BlockId, Expression, Terminator};
+use crate::ir::{
+    AssignTarget, Binding, BlockId, Expression, PropertyKey, Statement, Terminator, Value, CFG,
+};
+use crate::transforms::patterns::loops::for_in::is_object_keys_call;
 
 // A test against `undefined` is the done check of for-of and for-in, which have
 // recognisers of their own that read the hoisted form, a `return` inside or not.
@@ -16,6 +19,66 @@ pub(super) fn tests_undefined(condition: &Expression) -> bool {
         Expression::Unary { operand, .. } => tests_undefined(operand),
         Expression::Binary { left, right, .. } => is_undefined(left) || is_undefined(right),
         _ => false,
+    }
+}
+
+// Whether a header that tests `undefined` steps an iterator of the compiler's: `x =
+// it.next(); it === undefined`, or a for-in's `k = names[i]`, whose names are the
+// opcode's or whose index nothing the IR shows sets. Any other such loop is the source's (`x = s.charAt(i); if (seen[x] !==
+// undefined) throw …`), and hoisted, its header ran once.
+fn steps_an_iterator(cfg: &CFG, header: &[Statement], condition: &Expression) -> bool {
+    let binding = |e: &Expression| match e {
+        Expression::Value(Value::Binding(b)) => Some(b.clone()),
+        _ => None,
+    };
+    let set_to = |s: &Statement, b: &Binding| match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(to),
+            value,
+        } if to == b => Some(value.clone()),
+        _ => None,
+    };
+    fn tested(e: &Expression) -> Vec<&Expression> {
+        match e {
+            Expression::Unary { operand, .. } => tested(operand),
+            Expression::Binary { left, right, .. } => vec![left, right],
+            _ => vec![],
+        }
+    }
+    let made = tested(condition)
+        .into_iter()
+        .filter_map(binding)
+        .find_map(|b| header.iter().rev().find_map(|s| set_to(s, &b)));
+    let values_of = |e: &Expression| {
+        let to = binding(e);
+        (cfg.blocks().flat_map(|b| &b.statements))
+            .filter_map(move |s| set_to(s, to.as_ref()?))
+            .collect::<Vec<_>>()
+    };
+    match made {
+        Some(Expression::Member {
+            object,
+            property: property @ (PropertyKey::Computed(_) | PropertyKey::Index(_)),
+            ..
+        }) => {
+            let names = |v: &Expression| is_object_keys_call(v).is_some();
+            let unset = |key: &Expression| {
+                binding(key).is_some()
+                    && (values_of(key).iter())
+                        .all(|v| matches!(v, Expression::Value(Value::Binding(_))))
+            };
+            values_of(&object).iter().any(names)
+                || matches!(property, PropertyKey::Computed(key) if unset(&key))
+        }
+        None | Some(Expression::Value(Value::Binding(_))) => header.iter().any(|s| {
+            matches!(
+                s,
+                Statement::Assign { value: Expression::Call { callee, arguments }, .. }
+                    if arguments.len() <= 1
+                        && matches!(callee.as_ref(), Expression::Member { property: PropertyKey::Ident(p) | PropertyKey::String(p), .. } if p == "next")
+            )
+        }),
+        Some(_) => false,
     }
 }
 
@@ -188,7 +251,8 @@ pub(super) fn recover_loop(
             let statements_inside = header_exit.is_some()
                 && !header_stmts.is_empty()
                 && others.len() <= 1
-                && !tests_undefined(&condition);
+                && !(tests_undefined(&condition)
+                    && (ctx.raw_machine || steps_an_iterator(ctx.cfg, &header_stmts, &condition)));
             // Not when that way out belongs to an enclosing loop: it is `break outer`, and
             // taken for this loop's own exit it printed a plain `break`, which left only
             // this loop and ran the outer one on.

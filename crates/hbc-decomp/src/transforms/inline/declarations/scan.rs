@@ -319,6 +319,8 @@ fn stmt_var_refs(stmt: &Statement) -> Vec<String> {
             super_class: Some(parent),
             ..
         } => collect_expr_vars(parent, &mut names),
+        // `let id` in both arms of an `if`, then `delete streams[id]`.
+        Statement::Delete { target, .. } => collect_expr_vars(target, &mut names),
         _ => {}
     }
     names
@@ -447,7 +449,7 @@ fn assigned_in(stmts: &[Statement]) -> Vec<&str> {
 }
 
 // Calls `f` on each body a statement nests, one level down.
-fn visit_nested_bodies<'a>(stmt: &'a Statement, f: &mut dyn FnMut(&'a [Statement])) {
+pub(crate) fn visit_nested_bodies<'a>(stmt: &'a Statement, f: &mut dyn FnMut(&'a [Statement])) {
     match stmt {
         Statement::If {
             then_body,

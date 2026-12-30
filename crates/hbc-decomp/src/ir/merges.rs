@@ -71,7 +71,7 @@ pub fn dropped(target: &Var, value: &Var) {
 }
 
 // Whether printing the pair as one reads the same as the bytecode in the body
-// that stores one into the other (`same_spelling::merge_is_safe`), asked with
+// that stores one into the other (`same_spelling::Uses::merge_is_safe`), asked with
 // the store still in place. One no wins over any yes: a body is asked about
 // as it changes.
 pub fn judged(pair: Pair, safe: bool) {
