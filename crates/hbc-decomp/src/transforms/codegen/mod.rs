@@ -14,6 +14,7 @@ mod expr_gen;
 mod format;
 mod function_text;
 mod method_homes;
+pub(crate) mod module_returns;
 mod nested_facts;
 mod offsets;
 mod pattern_decls;

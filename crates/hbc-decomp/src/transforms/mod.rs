@@ -48,7 +48,7 @@ pub use codegen::{
     body_hole, drop_parent_reads, method_homes, reads_super, Codegen, CodegenOptions, FunctionText,
     MethodHomes, NestedFacts, OffsetSites, Sites, BODY_HOLE,
 };
-pub(crate) use codegen::{template_lines, text_edits};
+pub(crate) use codegen::{module_returns::end_module_without_return, template_lines, text_edits};
 pub use default_params::transform_default_params;
 pub use destructuring::{
     detect_destructuring, detect_iterator_destructuring, reconstruct_babel_array_destructuring,

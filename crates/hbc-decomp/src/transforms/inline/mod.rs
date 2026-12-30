@@ -17,6 +17,7 @@ pub use captured::{
     outer_names_read_below, outer_names_used_by_descendants,
 };
 pub use cleanup::{cleanup_noise, separate_slots_from_reused_locals};
+pub(crate) use declarations::visit_nested_bodies;
 pub use declarations::{
     assigned_here_first, assigned_only_in_blocks, assigned_only_in_loops,
     extra_writes_from_nested_bodies, extra_writes_from_nested_bodies_of,

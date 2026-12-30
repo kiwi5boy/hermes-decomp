@@ -447,7 +447,7 @@ fn assigned_in(stmts: &[Statement]) -> Vec<&str> {
 }
 
 // Calls `f` on each body a statement nests, one level down.
-fn visit_nested_bodies<'a>(stmt: &'a Statement, f: &mut dyn FnMut(&'a [Statement])) {
+pub(crate) fn visit_nested_bodies<'a>(stmt: &'a Statement, f: &mut dyn FnMut(&'a [Statement])) {
     match stmt {
         Statement::If {
             then_body,

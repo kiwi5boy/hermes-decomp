@@ -147,7 +147,7 @@ fn feeds_the_test(cfg: &CFG, at: BlockId, statements: &[Statement]) -> usize {
 
 // The condition of a labelled block's loop: false, and the label with it, for the
 // passes that move statements about and leave the label's comment behind.
-fn runs_once(label: &str) -> Expression {
+pub(crate) fn runs_once(label: &str) -> Expression {
     Expression::unary(
         UnaryOp::Not,
         Expression::Value(Value::Constant(Constant::String(label.into()))),

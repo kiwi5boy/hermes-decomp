@@ -138,6 +138,23 @@ const count = (n, line) => {
   }
   if (n === show) console.log('at', line);
 };
+// `return` outside a function is a syntax error in a module. The parser is told to let it
+// pass, so the rest of the module is still checked, and the module counts as one that does
+// not parse. Without the count seven modules of three apps had one and nothing said so.
+const strayReturn = (node) => {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    for (const n of node) { const at = strayReturn(n); if (at) return at; }
+    return null;
+  }
+  if (node.type === 'ReturnStatement') return node;
+  if (!/Statement$|^Program$|^SwitchCase$|^CatchClause$/.test(node.type || '')) return null;
+  for (const k of ['body', 'consequent', 'alternate', 'block', 'handler', 'finalizer', 'cases']) {
+    const at = strayReturn(node[k]);
+    if (at) return at;
+  }
+  return null;
+};
 let inOrphanPart = false;
 chunks.forEach((text, i) => {
   const first = text.split('\n', 1)[0];
@@ -159,6 +176,11 @@ chunks.forEach((text, i) => {
     }
     unparsedLines += text.split('\n').length;
     return;
+  }
+  const stray = strayReturn(ast);
+  if (stray) {
+    unparsed++;
+    if (unparsedOut) unparsedRows.push(`${first}\t'return' outside of function\t${text.split('\n')[stray.loc.start.line - 1].trim()}`);
   }
   const manager = eslintScope.analyze(ast, {
     ecmaVersion: 2022, sourceType: 'module', fallback: 'iteration',
