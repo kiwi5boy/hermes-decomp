@@ -7,6 +7,7 @@ mod awaited;
 mod closures;
 mod codegen;
 mod default_steps;
+mod free_names;
 mod generator_wrapper;
 mod hidden_globals;
 mod hidden_names;
@@ -54,6 +55,8 @@ pub struct PipelineContext {
     pub(super) constructed_functions: Arc<std::collections::BTreeSet<u32>>,
     // The home objects of the functions that read `super`.
     pub(super) method_homes: Arc<crate::transforms::MethodHomes>,
+    // What a module or class asks about the functions in it.
+    pub(super) nested_facts: Arc<crate::transforms::NestedFacts>,
     // parent function id → its direct child function ids, inverted once from the
     // closure context's child → parent map. `extra_writes_for_function` walks this
     // per function, so building it per call was quadratic over the whole bundle.
@@ -282,6 +285,7 @@ impl PipelineContext {
             unnamed_functions: Arc::default(),
             constructed_functions: Arc::default(),
             method_homes: Arc::default(),
+            nested_facts: Arc::default(),
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
             child_functions,

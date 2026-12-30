@@ -692,6 +692,7 @@ impl PipelineContext {
         crate::transforms::drop_parent_reads(&mut prepared, &homes);
         let methods: BTreeSet<u32> = homes.keys().copied().collect();
         self.method_homes = Arc::new(homes);
+        self.nested_facts = Arc::new(self.nested_facts_of(file, prepared.iter()));
         if !methods.is_empty() {
             let empty = Arc::new(BTreeMap::new());
             current.extend(self.render_prepared_bodies(
@@ -811,14 +812,24 @@ impl PipelineContext {
             missing.len()
         );
         if !missing.is_empty() {
-            let filled = self.render_missing_from_bytecode(file, &missing, &mut current, &imports);
+            let filled = self.render_missing_from_bytecode(
+                file,
+                &missing,
+                &prepared,
+                &mut current,
+                &imports,
+            );
+            let bodies: BTreeMap<u32, _> =
+                (filled.iter()).map(|(&id, f)| (id, f.1.clone())).collect();
+            let all = prepared.iter().filter(|(id, _)| !bodies.contains_key(id));
+            self.nested_facts = Arc::new(self.nested_facts_of(file, all.chain(&bodies)));
             let mut dirty: BTreeSet<u32> = BTreeSet::new();
             for id in filled.keys() {
                 if let Some(parents) = referenced_by.get(id) {
                     dirty.extend(parents.iter().copied());
                 }
             }
-            for (id, body) in filled {
+            for (id, (body, _)) in filled {
                 current.insert(id, body);
             }
             if !dirty.is_empty() {
@@ -1846,14 +1857,25 @@ impl PipelineContext {
                     self.render_one_body(
                         file,
                         func_id,
-                        params,
-                        body_stmts,
+                        (params, body_stmts),
+                        prepared,
                         existing_inline,
                         Some(imports),
                     ),
                 )
             })
             .collect()
+    }
+
+    fn nested_facts_of<'b>(
+        &self,
+        file: &BytecodeFile,
+        bodies: impl Iterator<Item = (&'b u32, &'b (Vec<String>, Vec<Statement>))>,
+    ) -> crate::transforms::NestedFacts {
+        crate::transforms::NestedFacts::of(bodies, |f| {
+            let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
+            self.printed_function_name(file, origin)
+        })
     }
 
     // The name a function expression prints with: the bytecode's, when it is an
@@ -1877,19 +1899,26 @@ impl PipelineContext {
         func_id: u32,
         params: &[String],
         body: &[Statement],
+        bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
         texts: &BTreeMap<u32, String>,
     ) -> Option<super::param_defaults::Defaults> {
         file.function_headers.get(func_id as usize)?;
         let counted = crate::pipeline::user_param_count(file, func_id);
-        let none = HashSet::new();
-        let held = self.captured_by_descendants.get(&func_id).unwrap_or(&none);
-        let text = |f: u32| texts.get(&f).cloned();
+        let text = |f: u32| {
+            let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
+            self.worklet_source_for(file, origin).or_else(|| {
+                let built = !bodies.contains_key(&f);
+                built.then(|| texts.get(&f).cloned()).flatten()
+            })
+        };
+        let free = super::free_names::FreeNames {
+            bodies,
+            text: &text,
+        };
         let may_change = (self.closure_ctx.as_ref()).map(|c| c.may_change(func_id, body));
         let changing = |b: &crate::ir::Binding| may_change.as_ref().is_none_or(|f| f(b));
-        let found = super::param_defaults::take(params, counted, body, held, &text, &changing)
-            .or_else(|| {
-                super::arguments_defaults::take(params, counted, body, held, &text, &changing)
-            });
+        let found = super::param_defaults::take(params, counted, body, &free, &changing)
+            .or_else(|| super::arguments_defaults::take(params, counted, body, &free, &changing));
         if params.len() > counted {
             log::trace!(
                 target: "param_default",
@@ -1907,8 +1936,8 @@ impl PipelineContext {
         &self,
         file: &BytecodeFile,
         func_id: u32,
-        params: &[String],
-        body_stmts: &[Statement],
+        (params, body_stmts): (&[String], &[Statement]),
+        bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
         existing_inline: &Arc<BTreeMap<u32, String>>,
         imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> String {
@@ -1931,9 +1960,11 @@ impl PipelineContext {
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
                 .with_constructed_functions(Arc::clone(&self.constructed_functions))
                 .with_method_homes(Arc::clone(&self.method_homes))
+                .with_nested_facts(Arc::clone(&self.nested_facts))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
-            let taken = self.param_defaults(file, func_id, params, body_stmts, existing_inline);
+            let taken =
+                self.param_defaults(file, func_id, params, body_stmts, bodies, existing_inline);
             let (params, body_stmts) = match &taken {
                 Some(d) => {
                     let printed = d.params.iter().map(|(name, value)| match value {

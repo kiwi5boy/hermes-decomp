@@ -5,12 +5,13 @@
 // tests so has a default in the source, and one within it was tested by hand.
 // Printed in the body, the function's `length` counted every parameter.
 use super::default_steps;
+use super::free_names::FreeNames;
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, UnaryOp, Value,
     Visitor,
 };
 use crate::transforms::Changing;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 // A parameter list with its defaults, and the body without them.
 pub(super) struct Defaults {
@@ -18,14 +19,13 @@ pub(super) struct Defaults {
     pub(super) body: Vec<Statement>,
 }
 
-// `counted` is how many parameters the header counts, `held` the names nested
-// functions capture, `text` the rendered text of one.
+// `counted` is how many parameters the header counts, `free` what the
+// nested functions name.
 pub(super) fn take(
     params: &[String],
     counted: usize,
     body: &[Statement],
-    held: &HashSet<String>,
-    text: &dyn Fn(u32) -> Option<String>,
+    free: &FreeNames<'_>,
     changing: Changing<'_>,
 ) -> Option<Defaults> {
     if params.len() <= counted {
@@ -47,9 +47,8 @@ pub(super) fn take(
         let names_any = |names: &BTreeSet<String>, list: &mut dyn Iterator<Item = &Statement>| {
             let mut uses = Uses {
                 names,
-                held,
                 index,
-                text,
+                free,
                 found: false,
             };
             list.for_each(|s| uses.visit_statement(s));
@@ -95,7 +94,7 @@ pub(super) fn take(
         let declared = declared_in(&left);
         let mut later: BTreeSet<String> = params[index..].iter().cloned().collect();
         later.insert(printed.clone());
-        if !reaches(&found.value, &declared, &later, index, text) {
+        if !reaches(&found.value, &declared, &later, index, free) {
             break;
         }
         last = Some(index);
@@ -355,17 +354,12 @@ fn is_param(e: &Expression, name: &str, index: usize) -> bool {
         || matches!(e, Expression::Value(Value::Parameter(i)) if *i as usize == index)
 }
 
-fn words(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
-}
-
-// Whether any of the names, or the parameter, is named anywhere: written, or in the text
-// of a nested function, included.
+// Whether any of the names, or the parameter, is named anywhere, written and in a nested
+// function included.
 pub(super) struct Uses<'a> {
     pub(super) names: &'a BTreeSet<String>,
-    pub(super) held: &'a HashSet<String>,
     pub(super) index: usize,
-    pub(super) text: &'a dyn Fn(u32) -> Option<String>,
+    pub(super) free: &'a FreeNames<'a>,
     pub(super) found: bool,
 }
 
@@ -373,11 +367,7 @@ impl<'b> Visitor<'b> for Uses<'_> {
     fn visit_expression(&mut self, e: &'b Expression) {
         self.found |= match e {
             Expression::Value(Value::Parameter(i)) => *i as usize == self.index,
-            // `arg0` there is its own parameter, unless one is captured.
-            Expression::Function { id, .. } => (self.text)(id.0).is_none_or(|t| {
-                let own = |w: &str| w.starts_with("arg") && !self.held.contains(w);
-                words(&t).any(|w| self.names.contains(w) && !own(w))
-            }),
+            Expression::Function { id, .. } => self.free.any(id.0, self.names),
             e => variable(e).is_some_and(|v| self.names.contains(v)),
         };
         self.walk_expression(e);
@@ -414,13 +404,13 @@ fn reaches(
     declared: &BTreeSet<String>,
     later: &BTreeSet<String>,
     index: usize,
-    text: &dyn Fn(u32) -> Option<String>,
+    free: &FreeNames<'_>,
 ) -> bool {
     struct Reads<'a> {
         declared: &'a BTreeSet<String>,
         later: &'a BTreeSet<String>,
         index: usize,
-        text: &'a dyn Fn(u32) -> Option<String>,
+        free: &'a FreeNames<'a>,
         ok: bool,
     }
     impl<'b> Visitor<'b> for Reads<'_> {
@@ -432,10 +422,9 @@ fn reaches(
                 Expression::Value(Value::Binding(_)) => self.ok = false,
                 Expression::Value(Value::Parameter(i)) => self.ok &= (*i as usize) < self.index,
                 Expression::Yield { .. } | Expression::Await(_) => self.ok = false,
-                // Its text names what it captures; any of the body's is out of reach.
+                // Any of the body's variables it captures is out of reach.
                 Expression::Function { id, .. } => {
-                    self.ok &= (self.text)(id.0)
-                        .is_some_and(|t| !words(&t).any(|w| self.declared.contains(w)));
+                    self.ok &= !self.free.any(id.0, self.declared);
                 }
                 _ => {}
             }
@@ -446,7 +435,7 @@ fn reaches(
         declared,
         later,
         index,
-        text,
+        free,
         ok: true,
     };
     reads.visit_expression(value);

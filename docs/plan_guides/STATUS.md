@@ -18,14 +18,13 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Function bodies as data until the module prints, in small steps with the same output: a list of the
-   places that read printed text, then the parameter-default check first (see Structure below).
+1. Function bodies as data until the module prints: steps 3 to 6 (see Structure below).
 2. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
 
 ## Gate state
 
-- **Last full gate:** `wip/method-or-function` (`7fe4bfb`), with `--bundles`, 2026-12-30: all passed but the work-count lists of Equinox, Rocket.Chat and Discord, whose 31 new rows were read and accepted (an `arguments.length` test that is a default in the header now); 19 rows gone. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/bodies-as-data` (`b3c968d`), with `--bundles`, 2026-12-30: all passed but Equinox's work-count list, whose 3 new rows were read and accepted (an `arguments.length` test that is a default in the header now). CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -66,7 +65,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (no repeated effect found). The extra comparisons and the rows not matched to our text were sorted on 2026-12-30: copied blocks, `typeof` and jump tables that are one instruction, array patterns and spreads; about 20 functions read in full, the rest by kind only. No wrong code found | rows: Discord 15,258, Expensify 13,134, Equinox 8,146, CoachRX 233 6,439, BlueWallet 4,694, Rocket.Chat 4,356; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (no repeated effect found). The extra comparisons and the rows not matched to our text were sorted on 2026-12-30: copied blocks, `typeof` and jump tables that are one instruction, array patterns and spreads; about 20 functions read in full, the rest by kind only. No wrong code found | rows: Discord 15,256, Expensify 13,133, Equinox 8,149, CoachRX 233 6,438, BlueWallet 4,689, Rocket.Chat 4,356; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
 
 ### Closure model and naming (one branch at a time)
 
@@ -109,7 +108,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words | `rendering.rs` (`prepared`, `inline_bodies`), about 15 readers of the text in `codegen/`, `param_defaults.rs`, `hidden_names.rs` | open, measured 2026-12-30 | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. The size of the saved cache is not measured |
+| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words. Steps 1 (parameter defaults) and 2 (getters, `export *`, private names) are done. Left: 3, methods printed as methods, not a printed function's first line rewritten; 4, loop, `catch` and import renames on variables, not text; 5, each function printed once; 6, the cache stores the bodies | `rendering.rs` (`prepared`, `inline_bodies`), `codegen/` (`method_from_function_text`, `replace_whole_word`, `rename_everywhere`) | open | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. Cache, Discord: 561 MB, bodies 242 MB where the text is 121. The import rename touched 2 places in the six apps, both right |
 
 ### Speed
 
@@ -169,6 +168,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Checks on nested functions read their bodies, not their text** (`wip/bodies-as-data`, `free_names.rs`, `codegen/nested_facts.rs`):
+  a parameter's default no longer stays in the body because a property or an inner variable has the same name; getters,
+  `export *` loops and private names print the same as before.
 - **A function `new` may be called on is not printed as a method** (`wip/method-or-function`, `rendering/constructed.rs`):
   `{ P: function (t) { … } }` came out as `{ P(t) { … } }`, on which `new` throws. BlueWallet's BSON classes and Equinox's
   CSS syntax errors were. Fixture `constructed_in_literal`.

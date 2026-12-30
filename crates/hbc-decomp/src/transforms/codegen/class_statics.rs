@@ -25,7 +25,7 @@ use std::collections::BTreeSet;
 // The members to print at the top of the class body (already indented), and
 // the private names they declare, which the class must not declare again as
 // instance fields.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct ClassStatics {
     pub members: Vec<String>,
     pub names: BTreeSet<String>,

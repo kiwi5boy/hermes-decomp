@@ -436,6 +436,7 @@ impl PipelineContext {
             .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
             .with_constructed_functions(Arc::clone(&self.constructed_functions))
             .with_method_homes(Arc::clone(&self.method_homes))
+            .with_nested_facts(Arc::clone(&self.nested_facts))
             .with_wide_ids(self.wide_ids());
         if let Some(imports) = import_map {
             codegen = codegen.with_imports(imports);
