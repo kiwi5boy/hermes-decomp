@@ -843,7 +843,7 @@ fn rebuild(
     let find = |h: Helper| {
         list.iter().enumerate().skip(at + 1).find_map(|(i, s)| {
             let e = value_of(s)?;
-            let args = index.call(&e, h)?;
+            let args = index.call(made_new(&e), h)?;
             let is_x = args.first().is_some_and(|x| index.is_class(x, name));
             is_x.then(|| (i, args.to_vec()))
         })
@@ -989,18 +989,23 @@ fn rebuild(
             let mut s = s.clone();
             if let Some(e) = rest_of_call(&s, &rest) {
                 match &mut s {
-                    Statement::Expr(v) | Statement::Return(Some(v)) => *v = e,
-                    Statement::Let { value, .. } | Statement::Assign { value, .. } => *value = e,
+                    Statement::Expr(v) | Statement::Return(Some(v)) => *made_new_mut(v) = e,
+                    Statement::Let { value, .. } | Statement::Assign { value, .. } => {
+                        *made_new_mut(value) = e;
+                    }
                     _ => return Err("the result of _createClass is out of reach"),
                 }
                 out.push(s);
                 continue;
             }
             match &mut s {
+                Statement::Expr(e) if matches!(e, Expression::New { .. }) => {
+                    *made_new_mut(e) = x.clone();
+                }
                 Statement::Expr(_) => continue,
-                Statement::Return(Some(e)) => *e = x.clone(),
+                Statement::Return(Some(e)) => *made_new_mut(e) = x.clone(),
                 Statement::Let { value, .. } | Statement::Assign { value, .. } => {
-                    *value = x.clone();
+                    *made_new_mut(value) = x.clone();
                 }
                 _ => return Err("the result of _createClass is out of reach"),
             }
@@ -1015,6 +1020,25 @@ fn rebuild(
     }))
 }
 
+// `_createClass(X, …)` in `new (_createClass(X, …))()`, a class made for one instance;
+// any other expression is itself.
+fn made_new(e: &Expression) -> &Expression {
+    match e {
+        Expression::New { callee, .. } if matches!(**callee, Expression::Call { .. }) => callee,
+        e => e,
+    }
+}
+
+fn made_new_mut(e: &mut Expression) -> &mut Expression {
+    if std::ptr::eq(made_new(e), e) {
+        return e;
+    }
+    match e {
+        Expression::New { callee, .. } => callee,
+        e => e,
+    }
+}
+
 // The `_createClass` call of a statement with only the entries that stay.
 fn rest_of_call(s: &Statement, rest: &[Vec<Option<Expression>>; 2]) -> Option<Expression> {
     if rest.iter().all(Vec::is_empty) {
@@ -1024,7 +1048,7 @@ fn rest_of_call(s: &Statement, rest: &[Vec<Option<Expression>>; 2]) -> Option<Ex
         Statement::Expr(e) | Statement::Return(Some(e)) => e,
         s => store(s)?.1,
     };
-    let Expression::Call { callee, arguments } = call else {
+    let Expression::Call { callee, arguments } = made_new(call) else {
         return None;
     };
     let list = |of: &Vec<Option<Expression>>| match of.is_empty() {
@@ -1922,4 +1946,28 @@ fn passes_all_on(e: &Expression) -> bool {
         if matches!(callee.as_ref(), Expression::Value(Value::Super))
             && matches!(arguments.as_slice(), [Expression::Spread(a)]
                 if matches!(a.as_ref(), Expression::Value(Value::Arguments))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_class_made_for_one_instance_is_found_in_its_new() {
+        let name = |n: &str| Expression::Value(Value::Binding(Binding::Variable(Var::free(n))));
+        let make = Expression::Call {
+            callee: Box::new(name("_createClass")),
+            arguments: vec![name("X")],
+        };
+        let new = |callee| Expression::New {
+            callee: Box::new(callee),
+            arguments: vec![],
+        };
+        assert_eq!(made_new(&new(make.clone())), &make);
+        assert_eq!(made_new(&make), &make);
+        assert_eq!(made_new(&new(name("X"))), &new(name("X")));
+        let mut one = new(make);
+        *made_new_mut(&mut one) = name("X");
+        assert_eq!(one, new(name("X")));
+    }
 }

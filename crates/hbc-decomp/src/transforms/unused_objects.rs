@@ -14,25 +14,38 @@ use crate::ir::{
 use std::collections::HashSet;
 
 pub fn drop_unused_objects(cfg: &mut CFG) {
-    let made = |s: &Statement| match s {
-        Statement::Assign {
-            target: AssignTarget::Binding(Binding::Register(r)),
-            value,
-        } if is_made_object(value) => Some(*r),
-        _ => None,
-    };
-    let mut unread: HashSet<u32> = (cfg.blocks())
+    let made = |s: &Statement| set_to(s, is_made_object);
+    let objects = (cfg.blocks())
         .flat_map(|b| b.statements.iter().filter_map(made))
         .collect();
-    if unread.is_empty() {
-        return;
+    let dropped = drop_unread(cfg, objects, made);
+    // What `CreateThis` was given (HBC 96): `C.prototype`, read for it alone.
+    let mut parents = HashSet::new();
+    for s in &dropped {
+        Registers(|r| {
+            parents.insert(r);
+        })
+        .visit_statement(s);
     }
-    let mut reads = Reads(&mut unread);
+    drop_unread(cfg, parents, |s| set_to(s, is_prototype_read));
+}
+
+// Drop the statements that give one of `registers`, as `sets` tells, when nothing reads it.
+fn drop_unread(
+    cfg: &mut CFG,
+    mut registers: HashSet<u32>,
+    sets: impl Fn(&Statement) -> Option<u32>,
+) -> Vec<Statement> {
+    if registers.is_empty() {
+        return Vec::new();
+    }
+    let mut reads = Registers(|r| {
+        registers.remove(&r);
+    });
     for block in cfg.blocks() {
-        block
-            .statements
-            .iter()
-            .for_each(|s| reads.visit_statement(s));
+        for s in &block.statements {
+            reads.visit_statement(s);
+        }
         match &block.terminator {
             Terminator::Return(Some(e)) | Terminator::Throw(e) => reads.visit_expression(e),
             Terminator::Branch { condition, .. } => reads.visit_expression(condition),
@@ -43,24 +56,42 @@ pub fn drop_unused_objects(cfg: &mut CFG) {
             _ => {}
         }
     }
-    if unread.is_empty() {
-        return;
+    let mut dropped = Vec::new();
+    if registers.is_empty() {
+        return dropped;
     }
     for block in cfg.blocks_mut() {
-        (block.statements).retain(|s| !made(s).is_some_and(|r| unread.contains(&r)));
+        let gone = |s: &mut Statement| sets(s).is_some_and(|r| registers.contains(&r));
+        dropped.extend(block.statements.extract_if(.., gone));
+    }
+    dropped
+}
+
+// The register a statement gives a value that `is` holds of.
+fn set_to(s: &Statement, is: impl Fn(&Expression) -> bool) -> Option<u32> {
+    match s {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value,
+        } if is(value) => Some(*r),
+        _ => None,
     }
 }
 
-// Takes out every register something reads.
-struct Reads<'a>(&'a mut HashSet<u32>);
+// Every register an expression reads.
+struct Registers<F: FnMut(u32)>(F);
 
-impl<'b> Visitor<'b> for Reads<'_> {
+impl<'b, F: FnMut(u32)> Visitor<'b> for Registers<F> {
     fn visit_expression(&mut self, e: &'b Expression) {
         if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
-            self.0.remove(r);
+            (self.0)(*r);
         }
         self.walk_expression(e);
     }
+}
+
+fn is_prototype_read(e: &Expression) -> bool {
+    matches!(e, Expression::Member { property: PropertyKey::Ident(p), .. } if p == "prototype")
 }
 
 // `Object.create(C.prototype)` as `handle_create_this` builds it.
@@ -131,6 +162,15 @@ mod tests {
             value: reg(0),
         };
         assert_eq!(left(vec![set(1, create(reg(0))), store], reg(0)), 2);
+    }
+
+    #[test]
+    fn the_prototype_read_for_it_goes_too() {
+        let read = set(2, Expression::member(reg(0), "prototype"));
+        let object = set(1, create(reg(2)));
+        assert_eq!(left(vec![read.clone(), object.clone()], reg(0)), 0);
+        assert_eq!(left(vec![read.clone(), object], reg(2)), 1);
+        assert_eq!(left(vec![read], reg(0)), 1);
     }
 
     #[test]
