@@ -1,0 +1,2705 @@
+101	19553	read .nativePerformanceNow	1	<module> app 2, ours 1
+1011	27888	read .__r	1	<module> app 0, ours 1
+1014	27937	read .resolve	1	invoke app 2, ours 3
+1014	27937	read .then	2	invoke app 2, ours 4
+1014	27972	+	1	abrupt app 2, ours 3
+1014	27972	<	1	abrupt app 6, ours 7
+1015	27977	read .__r	1	<module> app 0, ours 1
+1016	28367	read .stop	1	_callee$ app 1, ours 2
+1018	28370	read .__r	1	<module> app 0, ours 1
+1019	28379	read .__r	1	<module> app 0, ours 1
+1034	28971	+	1	app 5, ours 6
+1041	28992	+	3	app 16, ours 19
+1041	28996	<	1	nested app 2, ours 1
+105	19595	===	2	applyDurationThresholds app 1, ours 3
+1070	29065	+	3	app 78, ours 81
+1070	29066	<	1	nested app 2, ours 1
+11	239	read .charCodeAt	1	<module> app 3, ours 4
+11	243	===	2	toByteArray app 2, ours 4
+1116	29205	<	1	afterTokenizeGraphql app 8, ours 9
+1118	29216	read .replace	1	app 1, ours 2
+1127	29239	==	1	app 0, ours 1
+1154	29332	+	1	walkTokens app 15, ours 14
+1166	29371	==	1	SortedBNF app 0, ours 1
+117	19689	read .__r	1	<module> app 0, ours 1
+117	19689	read .polyfillGlobal	2	<module> app 1, ours 3
+1178	29418	+	2	maxscript app 20, ours 18
+1182	29427	+	1	app 6, ours 5
+1188	29442	read .indexOf	1	isBracketsBalanced app 1, ours 2
+122	19725	read .AggregateError	2	getAggregateError app 1, ours 3
+1221	29524	+	1	app 2, ours 3
+1228	29549	<	1	nested app 2, ours 1
+125	19800	+	1	abrupt app 2, ours 3
+125	19800	<	1	abrupt app 6, ours 7
+1259	29641	+	1	swift app 20, ours 21
+126	19805	read .__r	1	<module> app 0, ours 1
+1260	29644	+	3	systemd app 13, ours 10
+1270	29682	+	4	tremor app 13, ours 9
+1294	29740	+	5	walkTokens app 17, ours 22
+1294	29740	<	4	walkTokens app 9, ours 13
+1294	29740	===	6	walkTokens app 22, ours 28
+1294	29740	read .content	2	walkTokens app 19, ours 21
+1294	29740	read .openedBraces	4	walkTokens app 4, ours 8
+1294	29740	read .type	4	walkTokens app 9, ours 13
+1297	29750	read .self	2	<module> app 1, ours 3
+1297	29757	+	1	stringify app 2, ours 3
+1297	29757	read .tag	1	stringify app 1, ours 2
+1298	29763	read .WorkerGlobalScope	1	<module> app 1, ours 2
+1298	29763	read .self	2	<module> app 0, ours 2
+1298	29767	+	3	matchGrammar app 18, ours 21
+1298	29767	<	1	matchGrammar app 12, ours 13
+1298	29767	==	1	matchGrammar app 1, ours 2
+1298	29767	===	3	matchGrammar app 6, ours 9
+1298	29767	read .reach	1	matchGrammar app 5, ours 6
+1298	29767	read .tail	3	matchGrammar app 4, ours 7
+1298	29783	==	2	insertBefore app 1, ours 3
+1298	29785	===	1	DFS app 2, ours 3
+1298	29788	read .Worker	2	highlightElement app 1, ours 3
+1298	29795	+	1	stringify app 15, ours 16
+1298	29795	==	1	stringify app 0, ours 1
+1298	29795	read .tag	1	stringify app 2, ours 3
+1301	29803	===	1	addProperty app 7, ours 6
+1301	29806	===	1	addChild app 4, ours 3
+131	19860	read .__r	1	<module> app 0, ours 1
+1313	29840	==	1	extend app 0, ours 1
+1331	29876	read .__r	1	<module> app 0, ours 1
+1337	29890	read .__r	1	<module> app 0, ours 1
+1337	29890	read .useClipboard	1	<module> app 0, ours 1
+1338	29895	===	2	useClipboard app 0, ours 2
+1341	29929	read .__closure	1	anonymous app 0, ours 1
+1341	29929	read .scrollY	1	anonymous app 0, ours 1
+1341	29929	read .threshold	1	anonymous app 0, ours 1
+1341	29929	read .topBarHeight	1	anonymous app 0, ours 1
+1341	29929	read .withTiming	3	anonymous app 4, ours 1
+1342	29930	read .PlaybackCategories	1	<module> app 0, ours 1
+1343	29943	<	1	Player app 1, ours 0
+1343	29949	<	1	prepare app 1, ours 0
+1343	29953	<	1	play app 1, ours 0
+1343	29957	<	1	pause app 1, ours 0
+1343	29959	<	1	playPause app 1, ours 0
+1343	29962	<	1	stop app 1, ours 0
+1343	29964	<	1	destroy app 1, ours 0
+1343	29965	<	2	seek app 2, ours 0
+1343	29967	<	1	_setIfInitialized app 2, ours 1
+1344	29987	read .define	3	<module> app 1, ours 4
+1344	29988	+	5	app 10, ours 5
+1344	29988	read .process	3	app 5, ours 2
+1344	29988	read .self	4	app 1, ours 5
+1344	30024	read .push	1	arrayLikeKeys app 1, ours 2
+1344	30060	+	2	baseFindIndex app 3, ours 1
+1344	30062	+	2	strictIndexOf app 3, ours 1
+1344	30066	neg	1	baseToString app 0, ours 1
+1344	30076	===	1	trim app 1, ours 0
+1344	30185	read .intervalFunc	1	app 1, ours 2
+136	19998	<	2	Blob app 2, ours 0
+136	20001	<	1	slice app 4, ours 3
+1367	30318	==	6	arrayLikeKeys app 6, ours 12
+1367	30318	read .push	3	arrayLikeKeys app 1, ours 4
+139	20020	+	1	addTimespan app 3, ours 2
+139	20033	+	1	markPoint app 2, ours 1
+139	20033	<	2	markPoint app 2, ours 0
+139	20036	+	1	startTimespan app 2, ours 1
+139	20036	<	2	startTimespan app 2, ours 0
+139	20037	+	2	stopTimespan app 5, ours 3
+139	20037	<	2	stopTimespan app 2, ours 0
+1390	30365	neg	1	toKey app 0, ours 1
+14	267	read .define	3	app 1, ours 4
+14	270	%	1	decode app 4, ours 3
+1428	30441	neg	1	baseToString app 0, ours 1
+1434	30453	==	3	baseIsEqualDeep app 5, ours 8
+1435	30454	==	4	<module> app 5, ours 9
+1446	30473	+	2	equalArrays app 1, ours 3
+1446	30473	<	2	equalArrays app 3, ours 5
+1446	30474	read .push	1	app 1, ours 2
+145	20082	===	2	app 3, ours 5
+1470	30532	<	1	Recorder app 1, ours 0
+1470	30537	<	1	prepare app 1, ours 0
+1470	30539	<	1	record app 1, ours 0
+1470	30543	<	1	stop app 2, ours 1
+1470	30545	<	1	pause app 2, ours 1
+1470	30547	<	1	toggleRecord app 1, ours 0
+1470	30550	<	1	destroy app 1, ours 0
+1471	30560	+	3	anonymous app 7, ours 10
+1471	30560	read .MAX_SCALE	1	anonymous app 0, ours 1
+1471	30560	read .__closure	1	anonymous app 0, ours 1
+1471	30560	read .scale	1	anonymous app 0, ours 1
+1471	30560	read .subtract	1	anonymous app 0, ours 1
+1472	30561	read .PERMISSIONS	1	<module> app 1, ours 2
+1472	30561	read .RESULTS	1	<module> app 1, ours 2
+1472	30561	read .__r	1	<module> app 0, ours 1
+1481	30617	===	2	app 6, ours 8
+1481	30624	===	4	app 10, ours 14
+1481	30631	===	2	app 7, ours 9
+1483	30635	<	1	processConfigs app 1, ours 0
+1484	30652	read .define	3	app 1, ours 4
+1484	30653	+	4	get app 15, ours 11
+1488	30675	==	1	app 0, ours 1
+149	20089	read .define	3	<module> app 1, ours 4
+149	20090	===	1	app 3, ours 2
+149	20090	read .self	2	app 1, ours 3
+149	20111	read .arrayBuffer	1	app 2, ours 3
+149	20111	read .isPrototypeOf	1	app 5, ours 6
+149	20111	read .toString	2	app 2, ours 4
+1490	30726	read .__r	1	<module> app 0, ours 1
+1490	30749	<	1	getToken app 1, ours 0
+1490	30750	<	1	deleteToken app 1, ours 0
+1490	30759	===	2	app 0, ours 2
+1490	30781	read .playServicesAvailability	1	?anon_0_ app 1, ours 2
+1491	30783	read .data	2	remoteMessageOptions app 11, ours 13
+1492	30784	read .__r	1	<module> app 0, ours 1
+1492	30785	===	2	getDataUrlParts app 0, ours 2
+1492	30794	<	2	createMessage app 2, ours 0
+1492	30804	<	1	warnIfNotModularCall app 4, ours 3
+1493	30817	%	1	atob app 3, ours 2
+1495	30843	<	1	isOneOf app 1, ours 0
+1495	30845	+	1	validateOptionalNativeDependencyExists app 6, ours 7
+1496	30847	<	1	generateDatabaseId app 5, ours 4
+1497	30858	read .path	1	isValidKey app 0, ours 1
+15	10117	<	1	app 1, ours 2
+15	10132	read .g	1	app 4, ours 5
+15	10132	read .j	1	app 1, ours 2
+15	10172	===	1	Oxd app 6, ours 5
+15	10200	==	1	ozd app 2, ours 1
+15	1043	<	1	app 1, ours 2
+15	1044	<	1	Hh app 2, ours 3
+15	1044	===	2	Hh app 0, ours 2
+15	1059	<	1	Jfa app 1, ours 2
+15	1073	===	1	Qfa app 3, ours 4
+15	1073	read ._update_watching	1	Qfa app 1, ours 2
+15	1077	<	1	Vh app 1, ours 2
+15	10908	<	1	app 1, ours 2
+15	1093	<	1	cga app 1, ours 2
+15	1094	<	1	Xh app 2, ours 3
+15	10966	read .j	2	app 3, ours 5
+15	10968	read .j	1	app 1, ours 2
+15	1097	<	1	bi app 1, ours 2
+15	11139	<	1	app 1, ours 2
+15	11398	read .g	1	c app 1, ours 2
+15	11500	read .Symbol	1	app 0, ours 1
+15	11500	read .split	1	app 1, ours 2
+15	11507	read .slice	1	toString app 1, ours 2
+15	11639	<	1	u app 1, ours 2
+15	11639	===	2	u app 2, ours 4
+15	11713	<	1	Ld app 1, ours 2
+15	11713	===	2	Ld app 3, ours 5
+15	11722	<	1	D app 1, ours 2
+15	11722	===	3	D app 1, ours 4
+15	11726	<	1	Sh app 1, ours 2
+15	11726	===	2	Sh app 2, ours 4
+15	11757	<	1	FN app 1, ours 2
+15	11757	===	2	FN app 2, ours 4
+15	11760	==	1	app 1, ours 2
+15	11762	<	1	E3 app 1, ours 2
+15	11762	===	2	E3 app 2, ours 4
+15	11770	<	1	Rn app 1, ours 2
+15	11770	===	2	Rn app 3, ours 5
+15	11776	<	1	Qn app 1, ours 2
+15	11776	===	2	Qn app 2, ours 4
+15	11781	<	1	rw app 1, ours 2
+15	11781	===	2	rw app 3, ours 5
+15	11787	<	1	gw app 1, ours 2
+15	11787	===	2	gw app 2, ours 4
+15	11790	<	1	app 2, ours 3
+15	11792	<	1	hw app 1, ours 2
+15	11792	===	2	hw app 2, ours 4
+15	11795	<	1	app 2, ours 3
+15	11797	<	1	ew app 1, ours 2
+15	11797	===	2	ew app 2, ours 4
+15	11800	<	1	app 2, ours 3
+15	11802	<	1	fw app 1, ours 2
+15	11802	===	2	fw app 2, ours 4
+15	11805	<	1	app 2, ours 3
+15	11807	<	1	ql app 1, ours 2
+15	11807	===	2	ql app 2, ours 4
+15	11812	<	1	RG app 1, ours 2
+15	11812	===	2	RG app 2, ours 4
+15	11817	<	1	k app 1, ours 2
+15	11876	<	1	Ih app 2, ours 3
+15	11877	<	1	app 1, ours 2
+15	11967	read .Jd	1	app 3, ours 2
+15	11976	<	1	Qe app 1, ours 2
+15	11976	===	2	Qe app 3, ours 5
+15	11987	<	1	vg app 1, ours 2
+15	11987	===	4	vg app 4, ours 8
+15	11994	<	1	Ue app 1, ours 2
+15	11994	===	2	Ue app 3, ours 5
+15	12000	<	1	yf app 1, ours 2
+15	12000	===	3	yf app 1, ours 4
+15	12004	<	1	se app 1, ours 2
+15	12004	===	5	se app 4, ours 9
+15	12011	<	1	$f app 1, ours 2
+15	12011	===	2	$f app 2, ours 4
+15	12044	read .Wi	1	app 3, ours 2
+15	12049	<	1	Tm app 1, ours 2
+15	12049	===	3	Tm app 4, ours 7
+15	1207	<	1	sha app 1, ours 2
+15	1208	<	1	tha app 1, ours 2
+15	12080	<	1	Kl app 1, ours 2
+15	12080	===	4	Kl app 4, ours 8
+15	12129	<	1	Mg app 1, ours 2
+15	12129	===	4	Mg app 3, ours 7
+15	12137	<	1	Ge app 1, ours 2
+15	12137	===	4	Ge app 4, ours 8
+15	1214	<	1	yha app 1, ours 2
+15	12150	<	1	app 1, ours 2
+15	12217	<	1	Pe app 1, ours 2
+15	12217	===	2	Pe app 3, ours 5
+15	12235	<	1	Ai app 1, ours 2
+15	12235	===	4	Ai app 3, ours 7
+15	12243	<	1	Xn app 1, ours 2
+15	12243	===	6	Xn app 4, ours 10
+15	12248	read .g	1	app 2, ours 1
+15	12250	<	1	lk app 1, ours 2
+15	12250	===	6	lk app 4, ours 10
+15	1227	<	1	xha app 1, ours 2
+15	12294	<	1	app 2, ours 3
+15	12296	<	1	app 3, ours 4
+15	12301	<	1	ci app 2, ours 3
+15	1241	<	1	Zha app 1, ours 2
+15	1242	<	1	eia app 1, ours 2
+15	1243	<	1	gia app 1, ours 2
+15	1244	<	1	iia app 1, ours 2
+15	1245	<	1	kia app 1, ours 2
+15	1246	<	1	mia app 1, ours 2
+15	1247	<	1	oia app 1, ours 2
+15	1248	<	1	qia app 1, ours 2
+15	1249	<	1	sia app 1, ours 2
+15	1250	<	1	uia app 1, ours 2
+15	1251	<	1	wia app 1, ours 2
+15	12517	<	1	app 1, ours 2
+15	1252	<	1	yia app 1, ours 2
+15	12523	<	1	app 1, ours 2
+15	12529	+	1	app 6, ours 5
+15	12529	<	1	app 2, ours 3
+15	12544	+	1	app 4, ours 3
+15	12555	*	2	app 3, ours 1
+15	12555	+	1	app 4, ours 3
+15	12558	*	1	app 2, ours 1
+15	12559	*	10	app 19, ours 9
+15	12559	+	3	app 28, ours 25
+15	12560	*	8	app 13, ours 5
+15	12560	+	3	app 19, ours 16
+15	12561	*	1	app 2, ours 1
+15	12562	*	2	app 3, ours 1
+15	12562	+	1	app 4, ours 3
+15	12582	+	1	app 7, ours 6
+15	12583	+	1	app 5, ours 4
+15	12657	read .root	1	app 4, ours 3
+15	1270	read .h	1	Mia app 5, ours 4
+15	12825	<	1	J1 app 2, ours 3
+15	12828	<	1	Ug app 2, ours 3
+15	12877	<	1	ji app 2, ours 3
+15	12881	<	1	mS app 2, ours 3
+15	12951	<	1	Rh app 1, ours 2
+15	12951	===	3	Rh app 2, ours 5
+15	12981	<	2	app 4, ours 6
+15	12981	===	1	app 1, ours 2
+15	12981	read .end	1	app 1, ours 2
+15	12981	read .start	2	app 3, ours 5
+15	12981	read .step	1	app 2, ours 3
+15	13011	<	3	app 7, ours 10
+15	13011	==	1	app 2, ours 3
+15	13011	read .Eb	1	app 2, ours 3
+15	13011	read .end	4	app 5, ours 9
+15	13011	read .step	3	app 4, ours 7
+15	13032	<	1	Qg app 2, ours 3
+15	13035	<	1	PR app 2, ours 3
+15	13098	<	1	Gh app 2, ours 3
+15	1312	<	1	uja app 2, ours 3
+15	13148	==	1	app 1, ours 2
+15	13149	==	1	app 2, ours 3
+15	13154	<	1	pi app 1, ours 2
+15	13154	===	2	pi app 3, ours 5
+15	13171	<	1	app 1, ours 2
+15	13172	<	1	DN app 1, ours 2
+15	13172	===	2	DN app 3, ours 5
+15	13178	<	1	tl app 1, ours 2
+15	13178	===	2	tl app 2, ours 4
+15	13186	<	1	sl app 1, ours 2
+15	13186	===	2	sl app 2, ours 4
+15	13206	<	1	di app 1, ours 2
+15	13242	<	1	app 2, ours 3
+15	13269	<	1	R9 app 2, ours 3
+15	13269	===	4	R9 app 0, ours 4
+15	13272	<	1	S9 app 2, ours 3
+15	13275	<	1	T9 app 2, ours 3
+15	13278	<	1	q_ app 2, ours 3
+15	13347	read .Da	1	app 3, ours 4
+15	13347	read .M	1	app 2, ours 3
+15	13347	read .Qa	1	app 2, ours 3
+15	13347	read .Wa	1	app 4, ours 5
+15	13347	read .ra	1	app 4, ours 5
+15	13347	read .transform	1	app 2, ours 3
+15	1340	read .complete	2	Wja app 6, ours 8
+15	13456	===	1	app 4, ours 3
+15	13457	===	1	app 4, ours 3
+15	13458	===	1	app 4, ours 3
+15	13459	===	1	app 4, ours 3
+15	13529	read .ze	1	app 1, ours 2
+15	13544	+	1	m app 3, ours 2
+15	13557	==	1	Fj app 1, ours 2
+15	13688	<	1	lA app 2, ours 3
+15	13691	<	1	xt app 2, ours 3
+15	13694	<	1	aE app 2, ours 3
+15	13699	<	1	ZW app 2, ours 3
+15	13723	<	1	Nk app 2, ours 3
+15	13732	<	1	nl app 2, ours 3
+15	13741	<	1	e$ app 2, ours 3
+15	13741	===	3	e$ app 0, ours 3
+15	13760	<	1	Cl app 2, ours 3
+15	13829	<	1	bm app 2, ours 3
+15	13844	<	1	$m app 1, ours 2
+15	13844	===	3	$m app 2, ours 5
+15	13887	<	1	h$ app 2, ours 3
+15	13957	read .g	2	app 5, ours 7
+15	14047	<	1	yo app 1, ours 2
+15	14047	===	2	yo app 1, ours 3
+15	14124	<	1	Xq app 2, ours 3
+15	14128	<	1	cV app 2, ours 3
+15	1423	read .toLowerCase	1	Zka app 1, ours 2
+15	1424	read .ak	3	Lk app 2, ours 5
+15	1424	read .pl	1	Lk app 1, ours 2
+15	1424	read .setImmediate	1	Lk app 2, ours 3
+15	14274	%	1	b app 3, ours 2
+15	14274	read .indexOf	1	b app 1, ours 2
+15	14283	neg	1	z app 0, ours 1
+15	14399	<	1	pJ app 2, ours 3
+15	14415	<	1	o$ app 2, ours 3
+15	14436	<	1	p$ app 2, ours 3
+15	14439	<	1	bu app 2, ours 3
+15	14442	<	1	q$ app 2, ours 3
+15	14442	===	2	q$ app 0, ours 2
+15	14445	<	1	Cu app 1, ours 2
+15	14453	<	1	Du app 1, ours 2
+15	14461	<	1	Fu app 1, ours 2
+15	14471	<	1	vw app 1, ours 2
+15	14481	<	1	tw app 2, ours 3
+15	14487	<	1	ww app 2, ours 3
+15	14493	<	1	Eu app 1, ours 2
+15	14501	<	1	lw app 2, ours 3
+15	14506	<	1	mw app 2, ours 3
+15	14511	<	1	nw app 2, ours 3
+15	14516	<	1	xw app 2, ours 3
+15	14524	<	1	ow app 2, ours 3
+15	14529	<	1	yw app 2, ours 3
+15	14533	<	1	pw app 2, ours 3
+15	14538	<	1	app 2, ours 3
+15	1467	===	1	Xla app 1, ours 2
+15	14799	read .Yf	1	app 2, ours 1
+15	14799	read .mg	1	app 2, ours 1
+15	15051	read .Ni	1	app 2, ours 1
+15	15051	read .input	1	app 2, ours 1
+15	1508	<	1	Bl app 2, ours 3
+15	1515	<	1	app 1, ours 2
+15	15163	read .sci	3	app 1, ours 4
+15	15164	read .sci	3	app 1, ours 4
+15	15165	read .sci	3	app 1, ours 4
+15	15173	===	1	r$ app 4, ours 5
+15	15194	<	2	hPe app 5, ours 7
+15	15195	&	1	iPe app 2, ours 3
+15	15195	+	2	iPe app 22, ours 24
+15	15195	<<	1	iPe app 5, ours 6
+15	15195	>>	1	iPe app 2, ours 3
+15	15216	<	1	app 7, ours 8
+15	15216	==	1	app 2, ours 3
+15	15216	read .A	1	app 2, ours 3
+15	15245	<	1	tx app 1, ours 2
+15	15245	===	4	tx app 5, ours 9
+15	15397	<	1	wA app 2, ours 3
+15	1540	<	1	app 3, ours 4
+15	15404	<	1	w1 app 2, ours 3
+15	15420	<	1	MG app 2, ours 3
+15	15436	<	1	FL app 2, ours 3
+15	15461	<	1	$I app 2, ours 3
+15	15472	<	1	nJ app 2, ours 3
+15	15475	<	1	oJ app 2, ours 3
+15	15478	<	1	qJ app 2, ours 3
+15	15481	<	1	tJ app 2, ours 3
+15	15484	<	1	q0 app 2, ours 3
+15	15543	<	1	xL app 2, ours 3
+15	15556	<	1	hM app 2, ours 3
+15	1558	read .h	2	kna app 1, ours 3
+15	1563	<	1	pna app 2, ours 3
+15	15691	<	1	aW app 2, ours 3
+15	15697	<	1	d2 app 2, ours 3
+15	15702	<	1	MW app 2, ours 3
+15	15705	<	1	NW app 2, ours 3
+15	15872	<	1	MR app 2, ours 3
+15	15875	<	1	zQ app 2, ours 3
+15	16012	<	1	D$ app 2, ours 3
+15	16083	<	1	app 17, ours 16
+15	16083	read .join	1	app 6, ours 7
+15	16093	<	1	app 1, ours 2
+15	16095	+	1	app 2, ours 3
+15	16095	<	1	app 2, ours 3
+15	16097	<	1	app 1, ours 2
+15	16158	<	1	app 1, ours 2
+15	16182	+	1	t app 3, ours 2
+15	16187	+	1	t app 3, ours 2
+15	16271	<	1	JS app 2, ours 3
+15	16311	<	1	app 1, ours 2
+15	16412	<	1	NV app 2, ours 3
+15	16415	<	1	uW app 2, ours 3
+15	16436	<	1	$1 app 2, ours 3
+15	16436	===	2	$1 app 0, ours 2
+15	16439	<	1	AW app 2, ours 3
+15	16442	<	1	M$ app 2, ours 3
+15	16445	<	1	DW app 2, ours 3
+15	16469	<	1	cX app 2, ours 3
+15	16472	<	1	DX app 2, ours 3
+15	16473	read .h	1	app 1, ours 2
+15	16473	read .j	3	app 3, ours 6
+15	16504	<	1	P$ app 2, ours 3
+15	16507	<	1	Q$ app 2, ours 3
+15	16515	<	1	v_ app 2, ours 3
+15	16543	<	1	app 1, ours 2
+15	16545	<	1	app 1, ours 2
+15	16547	<	1	app 1, ours 2
+15	1655	<	1	Ioa app 2, ours 3
+15	1658	<	1	Loa app 2, ours 3
+15	16601	<	1	app 1, ours 2
+15	16861	<	1	app 1, ours 2
+15	1688	<	1	mpa app 2, ours 3
+15	16950	read .h	1	app 8, ours 9
+15	17072	<	1	app 1, ours 2
+15	17080	<	1	app 1, ours 2
+15	17098	<	1	app 1, ours 2
+15	17099	<	1	y0 app 2, ours 3
+15	17131	<	1	C1 app 2, ours 3
+15	17146	read .h	1	app 2, ours 1
+15	17159	read .g	1	app 3, ours 4
+15	17159	read .h	2	app 2, ours 4
+15	17162	read .g	1	app 3, ours 4
+15	17162	read .h	2	app 2, ours 4
+15	17188	<	1	V$ app 2, ours 3
+15	1720	<	1	fn app 2, ours 3
+15	17238	<	1	F3 app 2, ours 3
+15	17342	<	1	w4 app 2, ours 3
+15	17347	+	1	b app 3, ours 2
+15	17351	<	1	$$ app 2, ours 3
+15	17355	<	1	D5 app 2, ours 3
+15	17477	<	1	app 1, ours 2
+15	17480	<	1	app 1, ours 2
+15	17531	==	1	app 1, ours 2
+15	17865	===	1	app 2, ours 3
+15	17865	read .h	3	app 4, ours 7
+15	17986	==	1	app 1, ours 2
+15	17987	<	1	d7 app 2, ours 3
+15	18031	read .h	7	app 10, ours 17
+15	18433	read .g	1	app 7, ours 8
+15	18433	read .v	2	app 6, ours 8
+15	18438	+	1	app 1, ours 2
+15	18438	read .g	2	app 4, ours 6
+15	1887	<	1	xsa app 2, ours 3
+15	2000	<	1	Jta app 2, ours 3
+15	2000	===	2	Jta app 0, ours 2
+15	2028	read .g	1	Rua app 7, ours 8
+15	2028	read .h	1	Rua app 1, ours 2
+15	2028	read .join	1	Rua app 1, ours 2
+15	2028	read .l	1	Rua app 3, ours 4
+15	2031	read .h	1	Vua app 1, ours 2
+15	2124	read .split	1	rr app 1, ours 2
+15	2146	==	1	Mr app 3, ours 4
+15	2217	neg	1	fs app 0, ours 1
+15	2217	read .ng	1	fs app 3, ours 4
+15	2240	===	3	zya app 9, ours 6
+15	2271	read .g	1	Qya app 1, ours 2
+15	2583	<	1	pv app 3, ours 4
+15	2583	read .j	1	pv app 2, ours 3
+15	273	+	8	<module> app 53, ours 45
+15	273	read .Symbol	12	<module> app 2, ours 14
+15	273	read .__r	1	<module> app 0, ours 1
+15	273	read .create	7950	<module> app 0, ours 7950
+15	273	read .self	6	<module> app 1, ours 7
+15	273	read .split	6504	<module> app 1306, ours 7810
+15	2730	<	1	app 1, ours 2
+15	2757	<	1	fx app 1, ours 2
+15	2761	<	1	PGa app 1, ours 2
+15	2763	<	1	RGa app 1, ours 2
+15	2781	+	1	cHa app 13, ours 12
+15	2784	+	1	eHa app 28, ours 27
+15	2790	<	1	kHa app 4, ours 5
+15	2790	==	1	kHa app 1, ours 2
+15	2790	read .A	1	kHa app 2, ours 3
+15	2791	read .g	9	qHa app 13, ours 22
+15	2791	read .h	4	qHa app 6, ours 10
+15	280	+	1	eaa app 4, ours 5
+15	280	==	2	eaa app 2, ours 4
+15	281	read .Symbol	1	faa app 0, ours 1
+15	284	==	2	gaa app 2, ours 0
+15	284	===	2	gaa app 1, ours 3
+15	2843	read .g	1	VHa app 2, ours 3
+15	2845	read .j	1	XHa app 2, ours 3
+15	2862	<	1	app 1, ours 2
+15	2870	===	1	CIa app 4, ours 3
+15	2996	read .h	1	FLa app 6, ours 5
+15	300	<	2	oa app 9, ours 11
+15	300	read .Te	1	oa app 3, ours 4
+15	300	read .add	4	oa app 4, ours 8
+15	300	read .compare	2	oa app 2, ours 4
+15	3000	===	1	RLa app 2, ours 1
+15	3041	read .g	2	PMa app 5, ours 7
+15	3057	<	1	app 1, ours 2
+15	312	==	1	taa app 1, ours 2
+15	3123	===	1	ZOa app 4, ours 3
+15	3129	<	1	app 1, ours 2
+15	3135	<	1	app 1, ours 2
+15	3136	===	1	fPa app 4, ours 3
+15	316	==	1	waa app 0, ours 1
+15	3210	<	1	app 1, ours 2
+15	3224	read .l	2	fSa app 6, ours 8
+15	3267	==	1	tTa app 1, ours 2
+15	3294	<	1	app 1, ours 2
+15	331	read .qd	1	Ea app 2, ours 3
+15	3343	<	1	app 1, ours 2
+15	3444	===	1	y_a app 1, ours 2
+15	3447	read .l	1	G_a app 2, ours 1
+15	3486	read .g	1	a1a app 15, ours 14
+15	3495	read .g	1	r1a app 21, ours 22
+15	3524	read .g	1	n2a app 11, ours 12
+15	3572	<	1	app 1, ours 2
+15	3595	<	1	app 1, ours 2
+15	362	<	1	hb app 1, ours 2
+15	3654	<	1	app 1, ours 2
+15	3692	<	1	app 1, ours 2
+15	3696	<	1	app 1, ours 2
+15	3707	<	1	app 3, ours 4
+15	3751	read .h	1	cK app 6, ours 7
+15	3751	read .l	1	cK app 2, ours 3
+15	3884	==	2	Hcb app 2, ours 4
+15	3934	<	1	app 1, ours 2
+15	3950	<	1	app 1, ours 2
+15	3981	<	1	app 1, ours 2
+15	3986	==	2	dL app 1, ours 3
+15	4042	<	1	app 1, ours 2
+15	4114	<	1	app 1, ours 2
+15	4180	<	1	app 1, ours 2
+15	4188	+	1	app 1, ours 2
+15	4188	read .g	1	app 4, ours 5
+15	4188	read .h	2	app 2, ours 4
+15	4188	read .join	1	app 1, ours 2
+15	4220	<	1	app 1, ours 2
+15	4296	==	1	hqb app 2, ours 1
+15	445	neg	1	Ub app 0, ours 1
+15	462	==	1	jc app 1, ours 2
+15	463	==	1	kc app 1, ours 2
+15	473	<	1	qc app 1, ours 2
+15	474	<	1	rc app 1, ours 2
+15	475	<	1	$ba app 1, ours 2
+15	476	<	1	aca app 1, ours 2
+15	477	<	1	bca app 1, ours 2
+15	4830	+	1	Bxb app 1, ours 2
+15	4830	read .j	1	Bxb app 1, ours 2
+15	4918	read .g	1	app 9, ours 10
+15	4918	read .v	1	app 2, ours 3
+15	492	==	1	vc app 5, ours 6
+15	509	===	1	Qc app 1, ours 2
+15	5162	read .g	2	nCb app 15, ours 17
+15	5235	read .g	1	jDb app 3, ours 4
+15	526	===	1	hd app 8, ours 9
+15	5420	<	1	aGb app 2, ours 3
+15	5427	<	1	app 1, ours 2
+15	5430	<	1	app 1, ours 2
+15	5434	<	1	app 1, ours 2
+15	5441	==	1	hGb app 1, ours 2
+15	5494	<	1	bHb app 9, ours 8
+15	5504	+	1	nHb app 13, ours 14
+15	5504	<	2	nHb app 8, ours 10
+15	5511	read .h	1	wHb app 4, ours 5
+15	5534	read .g	1	THb app 6, ours 7
+15	5542	<	1	app 1, ours 2
+15	5552	read .g	1	app 5, ours 6
+15	5552	read .h	1	app 6, ours 7
+15	5552	read .l	1	app 3, ours 4
+15	5567	read .g	1	sIb app 2, ours 3
+15	5888	read .j	1	app 1, ours 2
+15	5907	read .h	1	app 1, ours 2
+15	593	==	1	jd app 1, ours 2
+15	595	<	1	de app 1, ours 2
+15	595	==	1	de app 1, ours 2
+15	5951	read .j	1	zOb app 1, ours 2
+15	5984	read .colorScheme	1	app 1, ours 2
+15	6082	==	1	URb app 2, ours 1
+15	6168	==	1	oTb app 2, ours 1
+15	6176	==	1	vTb app 2, ours 1
+15	6197	==	1	KTb app 2, ours 1
+15	6203	==	1	OTb app 2, ours 1
+15	6627	<	1	app 1, ours 2
+15	6678	read .addListener	2	G4b app 2, ours 4
+15	669	<	1	app 1, ours 2
+15	6740	read .h	2	X5b app 5, ours 7
+15	678	<	1	app 1, ours 2
+15	6832	<	1	app 1, ours 2
+15	688	<	1	app 1, ours 2
+15	7098	read .substring	1	Eec app 1, ours 2
+15	7147	<	1	app 1, ours 2
+15	7212	==	1	app 1, ours 0
+15	7212	read .g	2	app 5, ours 7
+15	7232	<	1	app 1, ours 2
+15	735	<	1	app 1, ours 2
+15	7386	<	1	app 1, ours 2
+15	747	==	1	Ze app 1, ours 2
+15	755	<	1	df app 2, ours 3
+15	760	<	1	nda app 1, ours 2
+15	762	<	1	ef app 2, ours 3
+15	7639	<	1	Ytc app 2, ours 3
+15	7670	<	1	app 1, ours 2
+15	7676	<	1	app 1, ours 2
+15	7731	<	1	app 1, ours 2
+15	797	<	1	Fda app 1, ours 2
+15	7985	<	1	app 1, ours 2
+15	7989	<	1	app 1, ours 2
+15	7997	<	1	app 1, ours 2
+15	802	<	1	Hda app 1, ours 2
+15	8096	read .g	1	k0 app 6, ours 7
+15	8096	read .h	5	k0 app 6, ours 11
+15	8096	read .join	3	k0 app 2, ours 5
+15	8192	read .g	2	HFc app 15, ours 17
+15	826	read .root	1	Sda app 3, ours 2
+15	827	==	1	Tda app 1, ours 2
+15	8437	<	1	app 1, ours 2
+15	847	<	1	dg app 1, ours 2
+15	850	==	1	gg app 2, ours 3
+15	8598	read .h	2	DTc app 1, ours 3
+15	8598	read .join	4	DTc app 2, ours 6
+15	8677	<	1	wVc app 2, ours 3
+15	8677	===	2	wVc app 0, ours 2
+15	9199	&	3	kad app 11, ours 8
+15	9199	*	4	kad app 10, ours 6
+15	9199	+	4	kad app 12, ours 8
+15	9199	>>>	2	kad app 10, ours 8
+15	9199	read .Pa	2	kad app 4, ours 2
+15	9218	<	1	app 1, ours 2
+15	9272	<	1	app 1, ours 2
+15	9275	===	1	Uad app 1, ours 2
+15	9350	==	1	app 1, ours 2
+15	9350	read .j	1	app 1, ours 2
+15	937	read .Symbol	1	zea app 1, ours 2
+15	9412	read .g	1	Icd app 6, ours 5
+15	9412	read .h	1	Icd app 7, ours 6
+15	944	<	1	Fea app 2, ours 3
+15	9557	===	1	app 7, ours 6
+15	9581	read .h	1	app 6, ours 5
+15	9594	<	1	app 1, ours 2
+15	9700	<	1	app 1, ours 2
+15	9724	read .g	1	app 12, ours 13
+15	9802	==	1	app 1, ours 2
+15	9816	read .g	3	Uod app 7, ours 10
+15	9905	<	1	app 1, ours 2
+150	20163	+	1	WebSocket app 4, ours 3
+150	20165	===	2	set app 5, ours 3
+1506	30952	read .__r	1	<module> app 0, ours 1
+1506	30952	read .getReactNativeModule	1	<module> app 0, ours 1
+1506	30952	read .setReactNativeModule	1	<module> app 0, ours 1
+1511	30977	<	1	getApp app 1, ours 0
+1511	30979	<	2	initializeApp app 2, ours 0
+1511	30982	read .getAppModule	1	setLogLevel app 1, ours 2
+1511	30982	read .setLogLevel	1	setLogLevel app 1, ours 2
+1513	31004	read .__r	1	<module> app 0, ours 1
+1513	31009	read .moduleWithDashes	1	firebaseRootModuleProxy app 0, ours 1
+1513	31010	read .moduleWithDashes	1	firebaseAppModuleProxy app 0, ours 1
+1513	31015	<	1	createModuleNamespace app 1, ours 0
+1521	31127	read .define	2	app 1, ours 3
+1521	31127	read .self	1	app 1, ours 2
+1521	31131	read .create	1	app 0, ours 1
+1521	31136	==	1	app 0, ours 1
+1527	31214	<	3	wrap app 3, ours 0
+1535	31276	neg	1	baseToString app 0, ours 1
+156	20210	<	1	readAsText app 1, ours 0
+158	20236	+	1	URL app 5, ours 6
+158	20236	read ._url	2	URL app 2, ours 4
+158	20236	read .endsWith	1	URL app 3, ours 4
+1589	31397	neg	1	toKey app 0, ours 1
+1602	31423	==	6	arrayLikeKeys app 6, ours 12
+1602	31423	read .push	3	arrayLikeKeys app 1, ours 4
+161	20277	read .push	2	app 1, ours 3
+161	20277	read .text	1	app 2, ours 3
+1622	31481	read .processObject	1	app 1, ours 2
+1627	31514	==	4	<module> app 5, ours 9
+1648	31554	read .push	1	baseKeysIn app 1, ours 2
+165	20287	read .__r	1	<module> app 0, ours 1
+1674	31603	==	3	baseIsEqualDeep app 5, ours 8
+1675	31605	+	2	equalArrays app 1, ours 3
+1675	31605	<	2	equalArrays app 3, ours 5
+1675	31606	read .push	1	app 1, ours 2
+1688	31634	neg	1	toFinite app 0, ours 1
+1689	31636	read .slice	1	toNumber app 1, ours 2
+1719	31743	===	1	assignMergeValue app 2, ours 3
+1719	31743	in	1	assignMergeValue app 1, ours 2
+175	20341	+	2	runApplication app 8, ours 6
+175	20343	+	1	setSurfaceProps app 10, ours 9
+1755	31878	read .__r	1	<module> app 0, ours 1
+1755	31878	read .useAccessibilityInfo	1	<module> app 0, ours 1
+1755	31878	read .useAppState	1	<module> app 0, ours 1
+1755	31878	read .useBackHandler	1	<module> app 0, ours 1
+1755	31878	read .useDeviceOrientation	1	<module> app 0, ours 1
+1755	31878	read .useImageDimensions	1	<module> app 0, ours 1
+1755	31878	read .useInteractionManager	1	<module> app 0, ours 1
+1755	31878	read .useKeyboard	1	<module> app 0, ours 1
+1755	31878	read .useLayout	1	<module> app 0, ours 1
+1755	31878	read .useRefresh	1	<module> app 0, ours 1
+1756	31889	===	2	useAppState app 0, ours 2
+1758	31898	===	2	useAccessibilityStateListener app 0, ours 2
+1759	31903	===	6	useKeyboard app 0, ours 6
+1760	31912	===	2	useInteractionManager app 0, ours 2
+1762	31919	===	2	useLayout app 0, ours 2
+1762	31922	==	1	app 0, ours 1
+1763	31924	===	2	useImageDimensions app 1, ours 3
+1772	32020	read .__closure	1	anonymous app 0, ours 1
+1772	32020	read .input	1	anonymous app 0, ours 1
+1772	32020	read .isTop	1	anonymous app 0, ours 1
+1777	32036	read .__closure	1	anonymous app 0, ours 1
+1777	32036	read .chatListScrollY	1	anonymous app 0, ours 1
+1777	32036	read .isComposerFocused	1	anonymous app 0, ours 1
+1777	32036	read .windowHeight	1	anonymous app 0, ours 1
+1778	32037	read .ShareAsset	1	<module> app 0, ours 1
+1778	32037	read .Social	1	<module> app 17, ours 18
+1778	32037	read .__r	1	<module> app 0, ours 1
+1781	32058	===	2	Overlay app 0, ours 2
+1790	32137	read .__closure	1	onScrollAnimationEnd app 0, ours 1
+1790	32137	read .withTiming	1	onScrollAnimationEnd app 0, ours 1
+1792	32168	read .__closure	1	withPause app 0, ours 1
+1792	32175	read .__closure	1	withBouncing app 0, ours 1
+1793	32190	read .__closure	1	polar2Canvas app 0, ours 1
+1793	32190	read .cartesian2Canvas	1	polar2Canvas app 0, ours 1
+1793	32190	read .polar2Cartesian	1	polar2Canvas app 0, ours 1
+1793	32192	read .__closure	1	canvas2Polar app 0, ours 1
+1793	32192	read .canvas2Cartesian	1	canvas2Polar app 0, ours 1
+1793	32192	read .cartesian2Polar	1	canvas2Polar app 0, ours 1
+1795	32210	read .TAU	1	normalizeRad app 0, ours 1
+1795	32210	read .__closure	1	normalizeRad app 0, ours 1
+1795	32229	read .__closure	1	solveCubic app 0, ours 1
+1795	32229	read .cuberoot	1	solveCubic app 0, ours 1
+1795	32231	read .__closure	1	cubicBezierYForX app 0, ours 1
+1795	32231	read .cubicBezier	1	cubicBezierYForX app 0, ours 1
+1795	32231	read .round	1	cubicBezierYForX app 0, ours 1
+1795	32231	read .solveCubic	1	cubicBezierYForX app 0, ours 1
+1796	32237	<	2	useVector app 2, ours 0
+1797	32247	read .__closure	1	interpolatePath app 0, ours 1
+1797	32247	read .interpolate	1	interpolatePath app 2, ours 1
+1797	32247	read .serialize	1	interpolatePath app 0, ours 1
+1797	32258	read .__closure	1	mixPath app 0, ours 1
+1797	32258	read .interpolatePath	1	mixPath app 0, ours 1
+1797	32274	read .__closure	1	selectCurve app 0, ours 1
+1797	32274	read .curveIsFound	1	selectCurve app 0, ours 1
+1797	32276	read .__closure	1	getYForX app 0, ours 1
+1797	32276	read .selectCurve	1	getYForX app 0, ours 1
+1797	32278	read .__closure	1	controlPoint app 0, ours 1
+1797	32281	read .__closure	1	curveLines app 0, ours 1
+1797	32281	read .addQuadraticCurve	1	curveLines app 0, ours 1
+1797	32281	read .controlPoint	1	curveLines app 0, ours 1
+1797	32281	read .createPath	1	curveLines app 0, ours 1
+1797	32281	read .exhaustiveCheck	1	curveLines app 0, ours 1
+1800	32290	+	8	normalize app 13, ours 21
+1800	32290	<	2	normalize app 6, ours 8
+1800	32290	read .push	4	normalize app 2, ours 6
+1801	32301	===	4	arcToBezier app 7, ours 11
+1804	32353	read .__closure	1	matrixVecMul3 app 0, ours 1
+1804	32353	read .dot3	1	matrixVecMul3 app 0, ours 1
+1804	32355	read .__closure	1	mapPoint app 0, ours 1
+1804	32355	read .matrixVecMul3	1	mapPoint app 0, ours 1
+1804	32357	read .__closure	1	multiply3 app 0, ours 1
+1804	32357	read .dot3	1	multiply3 app 0, ours 1
+1804	32361	read .__closure	1	svgMatrix app 0, ours 1
+1804	32361	read .processTransform2d	1	svgMatrix app 0, ours 1
+1804	32361	read .serializeToSVGMatrix	1	svgMatrix app 0, ours 1
+1804	32363	read .__closure	1	processTransform2d app 0, ours 1
+1804	32363	read .exhaustiveCheck	1	processTransform2d app 0, ours 1
+1804	32363	read .identity3	1	processTransform2d app 0, ours 1
+1804	32363	read .isRotate	1	processTransform2d app 0, ours 1
+1804	32363	read .isRotateZ	1	processTransform2d app 0, ours 1
+1804	32363	read .isScale	1	processTransform2d app 0, ours 1
+1804	32363	read .isScaleX	1	processTransform2d app 0, ours 1
+1804	32363	read .isScaleY	1	processTransform2d app 0, ours 1
+1804	32363	read .isSkewX	1	processTransform2d app 0, ours 1
+1804	32363	read .isSkewY	1	processTransform2d app 0, ours 1
+1804	32363	read .isTranslateX	1	processTransform2d app 0, ours 1
+1804	32363	read .isTranslateY	1	processTransform2d app 0, ours 1
+1804	32363	read .multiply3	1	processTransform2d app 0, ours 1
+1804	32363	read .parseAngle	1	processTransform2d app 0, ours 1
+1804	32363	read .rotateZMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .scaleMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .scaleXMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .scaleYMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .skewXMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .skewYMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .translateXMatrix	1	processTransform2d app 0, ours 1
+1804	32363	read .translateYMatrix	1	processTransform2d app 0, ours 1
+1804	32368	read .__closure	1	decompose2d app 0, ours 1
+1804	32368	read .isMatrix3	1	decompose2d app 0, ours 1
+1804	32368	read .processTransform2d	1	decompose2d app 0, ours 1
+1805	32389	read .__closure	1	matrixVecMul4 app 0, ours 1
+1805	32389	read ._slicedToArray	1	matrixVecMul4 app 0, ours 1
+1805	32391	read .__closure	1	mapPoint3d app 0, ours 1
+1805	32391	read .matrixVecMul4	1	mapPoint3d app 0, ours 1
+1805	32397	read .__closure	1	processTransform3d app 0, ours 1
+1805	32397	read .exhaustiveCheck	1	processTransform3d app 0, ours 1
+1805	32397	read .identity4	1	processTransform3d app 0, ours 1
+1805	32397	read .multiply4	1	processTransform3d app 0, ours 1
+1805	32397	read .perspective	1	processTransform3d app 0, ours 1
+1805	32397	read .rotateX	1	processTransform3d app 0, ours 1
+1805	32397	read .rotateY	1	processTransform3d app 0, ours 1
+1805	32397	read .rotateZ	1	processTransform3d app 0, ours 1
+1805	32397	read .scale	1	processTransform3d app 0, ours 1
+1805	32397	read .skewX	1	processTransform3d app 0, ours 1
+1805	32397	read .skewY	1	processTransform3d app 0, ours 1
+1805	32397	read .translate	1	processTransform3d app 0, ours 1
+1805	32400	read .__closure	1	concat4 app 0, ours 1
+1805	32400	read .multiply4	1	concat4 app 0, ours 1
+1805	32400	read .processTransform3d	1	concat4 app 0, ours 1
+1806	32405	read .__closure	1	mixColor app 0, ours 1
+1806	32407	read .__closure	1	hsv2rgb app 0, ours 1
+1806	32407	read .clamp	2	hsv2rgb app 3, ours 1
+1806	32407	read .fract	2	hsv2rgb app 3, ours 1
+1806	32407	read .mix	2	hsv2rgb app 3, ours 1
+1810	32452	<	1	ln app 1, ours 0
+1810	32454	<	1	dn app 1, ours 0
+1810	32456	<	1	pn app 1, ours 0
+1810	32459	read .process	2	ie app 3, ours 1
+1810	32475	<	1	He app 1, ours 0
+1810	32488	<	2	jn app 2, ours 0
+1810	32502	+	3	Vn app 3, ours 6
+1810	32502	===	2	Vn app 3, ours 5
+1810	32506	<	2	O app 2, ours 0
+1810	32509	read .warn	1	?anon_0_ app 1, ours 2
+1810	32513	read .localStorage	1	?anon_0_ app 0, ours 1
+1810	32517	read .replace	1	qn app 1, ours 2
+1810	32519	read .process	1	Bn app 2, ours 1
+1810	32521	<	1	Ge app 1, ours 0
+1810	32531	read .toLowerCase	1	?anon_0_ app 2, ours 3
+1810	32551	<	1	dt app 1, ours 0
+1810	32556	<	1	pe app 1, ours 0
+1810	32569	<	2	me app 2, ours 0
+1810	32600	read .repeat	1	Sr app 1, ours 2
+1810	32602	===	2	Rr app 1, ours 3
+1810	32605	<	1	Ot app 1, ours 0
+1810	32609	<	1	wt app 1, ours 0
+1810	32621	===	2	Br app 1, ours 3
+1810	32643	===	2	app 0, ours 2
+1810	32644	===	2	Jr app 1, ours 3
+1810	32651	===	1	b app 1, ours 2
+1810	32651	read .trim	1	b app 1, ours 2
+1810	32652	===	1	te app 1, ours 2
+1810	32675	+	3	Zr app 3, ours 6
+1810	32676	+	1	Ft app 1, ours 2
+1811	32770	===	11	parseValue app 6, ours 17
+1811	32770	read .parseBooleans	2	parseValue app 1, ours 3
+1811	32770	read .toLowerCase	9	parseValue app 3, ours 12
+1811	32771	===	2	parse app 10, ours 12
+1816	32804	===	3	mul app 0, ours 3
+1816	32811	<	1	sharedKey app 3, ours 2
+1817	32813	<	1	randomBytes app 1, ours 0
+1817	32814	<	1	randomUint32 app 1, ours 0
+1817	32815	<	2	randomString app 11, ours 9
+1817	32816	<	2	randomStringForEntropy app 2, ours 0
+1826	32886	+	3	getIcons app 8, ours 11
+1826	32886	===	2	getIcons app 5, ours 7
+1826	32886	read .indexOf	2	getIcons app 6, ours 8
+1826	32886	read .protocol	2	getIcons app 2, ours 4
+1826	32886	read .push	4	getIcons app 3, ours 7
+1827	32898	===	2	parseUserAgent app 1, ours 3
+1827	32899	===	2	detectOS app 0, ours 2
+1827	32900	read .process	2	getNodeVersion app 3, ours 1
+1829	32915	read .define	2	app 1, ours 3
+1829	32915	read .self	1	app 1, ours 2
+1829	32919	read .create	1	app 0, ours 1
+1829	32924	==	1	app 0, ours 1
+1841	33041	read .normalize	1	app 1, ours 2
+1841	33049	+	2	app 10, ours 12
+1841	33055	==	1	app 1, ours 0
+1844	33089	read .throwArgumentError	2	splitSignature app 11, ours 13
+1850	33107	read .define	3	app 1, ours 4
+1850	33107	read .process	2	app 3, ours 1
+1850	33107	read .self	2	app 1, ours 3
+1851	33144	read .BigNumber	1	<module> app 0, ours 1
+1851	33144	read .FixedFormat	1	<module> app 0, ours 1
+1851	33144	read .FixedNumber	1	<module> app 0, ours 1
+1851	33144	read .__r	1	<module> app 0, ours 1
+1851	33144	read ._base16To36	1	<module> app 0, ours 1
+1851	33144	read ._base36To16	1	<module> app 0, ours 1
+1851	33144	read .formatFixed	1	<module> app 0, ours 1
+1851	33144	read .parseFixed	1	<module> app 0, ours 1
+1852	33190	read .from	1	app 5, ours 6
+1853	33193	read .imul	1	app 1, ours 0
+1853	33220	+	2	_initArray app 18, ours 16
+1853	33301	+	1	isubn app 5, ours 4
+1853	33307	+	1	_wordDiv app 14, ours 13
+1853	33307	===	1	_wordDiv app 6, ours 7
+1853	33317	<	2	egcd app 9, ours 7
+1853	33317	read .iadd	2	egcd app 2, ours 4
+1853	33317	read .isub	2	egcd app 8, ours 10
+1853	33318	<	2	_invmp app 14, ours 12
+1855	33394	===	2	parseFixed app 6, ours 8
+1855	33394	read .throwArgumentError	1	parseFixed app 3, ours 4
+1856	33420	read .AddressZero	1	<module> app 0, ours 1
+1856	33420	read .EtherSymbol	1	<module> app 0, ours 1
+1856	33420	read .HashZero	1	<module> app 0, ours 1
+1856	33420	read .MaxInt256	1	<module> app 0, ours 1
+1856	33420	read .MaxUint256	1	<module> app 0, ours 1
+1856	33420	read .MinInt256	1	<module> app 0, ours 1
+1856	33420	read .NegativeOne	1	<module> app 0, ours 1
+1856	33420	read .One	1	<module> app 0, ours 1
+1856	33420	read .Two	1	<module> app 0, ours 1
+1856	33420	read .WeiPerEther	1	<module> app 0, ours 1
+1856	33420	read .Zero	1	<module> app 0, ours 1
+1856	33420	read .__r	1	<module> app 0, ours 1
+186	20409	==	1	M app 1, ours 2
+186	20435	==	1	app 1, ours 2
+1869	33467	read .imul	1	app 1, ours 0
+1869	33492	+	2	_initArray app 18, ours 16
+1869	33570	+	1	isubn app 5, ours 4
+1869	33576	+	1	_wordDiv app 14, ours 13
+1869	33576	===	1	_wordDiv app 6, ours 7
+1869	33585	<	2	egcd app 9, ours 7
+1869	33585	read .iadd	2	egcd app 2, ours 4
+1869	33585	read .isub	2	egcd app 8, ours 10
+1869	33586	<	2	_invmp app 14, ours 12
+1870	33657	read .self	6	<module> app 1, ours 7
+1870	33662	read .self	1	_rand app 0, ours 1
+1870	33663	read .self	1	_rand app 0, ours 1
+1873	33694	+	1	_getEndoBasis app 1, ours 2
+1873	33694	===	3	_getEndoBasis app 3, ours 6
+1873	33694	read .cmpn	2	_getEndoBasis app 2, ours 4
+1873	33695	===	2	_endoSplit app 0, ours 2
+1873	33724	+	1	dblp app 3, ours 2
+1891	33890	+	1	app 1, ours 2
+1891	33890	<	1	app 1, ours 2
+1898	33967	+	1	_isFrozen app 2, ours 3
+1898	33967	<	1	_isFrozen app 2, ours 3
+1900	33987	read .TypedDataEncoder	1	<module> app 0, ours 1
+1900	33987	read .__r	1	<module> app 0, ours 1
+1900	33987	read .dnsEncode	1	<module> app 0, ours 1
+1900	33987	read .ensNormalize	1	<module> app 0, ours 1
+1900	33987	read .hashMessage	1	<module> app 0, ours 1
+1900	33987	read .id	1	<module> app 0, ours 1
+1900	33987	read .isValidName	1	<module> app 0, ours 1
+1900	33987	read .messagePrefix	1	<module> app 0, ours 1
+1900	33987	read .namehash	1	<module> app 0, ours 1
+1902	33998	read .UnicodeNormalizationForm	1	<module> app 0, ours 1
+1902	33998	read .Utf8ErrorFuncs	1	<module> app 0, ours 1
+1902	33998	read .Utf8ErrorReason	1	<module> app 0, ours 1
+1902	33998	read .__r	1	<module> app 0, ours 1
+1902	33998	read ._toEscapedUtf8String	1	<module> app 0, ours 1
+1902	33998	read .formatBytes32String	1	<module> app 0, ours 1
+1902	33998	read .nameprep	1	<module> app 0, ours 1
+1902	33998	read .parseBytes32String	1	<module> app 0, ours 1
+1902	33998	read .toUtf8Bytes	1	<module> app 0, ours 1
+1902	33998	read .toUtf8CodePoints	1	<module> app 0, ours 1
+1902	33998	read .toUtf8String	1	<module> app 0, ours 1
+1904	34016	<	1	getUtf8CodePoints app 9, ours 10
+1909	34065	read .push	1	_loop_1 app 3, ours 2
+1909	34065	read .reverse	1	_loop_1 app 1, ours 0
+1909	34065	read .slice	1	_loop_1 app 2, ours 1
+1911	34070	==	1	flat app 1, ours 0
+1911	34072	read .push	1	app 1, ours 2
+1912	34102	read .__r	1	<module> app 0, ours 1
+1912	34102	read .decode	1	<module> app 0, ours 1
+1912	34102	read .encode	1	<module> app 0, ours 1
+1915	34114	read .throwArgumentError	2	getBaseEncoder app 2, ours 4
+1915	34115	+	3	app 1, ours 4
+1915	34115	read .throwArgumentError	1	app 1, ours 2
+1919	34186	<	1	alloc app 1, ours 0
+1919	34187	<	1	allocUnsafe app 1, ours 0
+1921	34191	<	1	fromString app 1, ours 0
+1926	34232	===	2	decode app 1, ours 3
+1927	34236	<	1	decode app 1, ours 0
+1927	34237	<	1	encodeTo app 1, ours 0
+1928	34241	<	1	read app 3, ours 4
+193	20499	==	1	merge app 0, ours 1
+1947	34320	<	1	toString app 1, ours 0
+1953	34349	===	8	hashBlocks app 0, ours 8
+1960	34394	read .imul	1	app 1, ours 0
+1960	34419	+	2	_initArray app 18, ours 16
+1960	34497	+	1	isubn app 5, ours 4
+1960	34503	+	1	_wordDiv app 14, ours 13
+1960	34503	===	1	_wordDiv app 6, ours 7
+1960	34512	<	2	egcd app 9, ours 7
+1960	34512	read .iadd	2	egcd app 2, ours 4
+1960	34512	read .isub	2	egcd app 8, ours 10
+1960	34513	<	2	_invmp app 14, ours 12
+1963	34612	+	1	_getEndoBasis app 1, ours 2
+1963	34612	===	3	_getEndoBasis app 3, ours 6
+1963	34612	read .cmpn	2	_getEndoBasis app 2, ours 4
+1963	34613	===	2	_endoSplit app 0, ours 2
+1963	34642	+	1	dblp app 3, ours 2
+1968	34714	read .byteLength	1	_truncateToN app 1, ours 2
+1968	34718	+	1	app 1, ours 2
+1968	34718	<	1	app 1, ours 2
+1975	34788	<	1	generateKeyPair app 1, ours 0
+1975	34791	<	1	?anon_0_ app 1, ours 0
+1976	34807	===	3	mul app 0, ours 3
+1976	34819	+	1	modL app 18, ours 17
+1976	34821	&	1	sign app 2, ours 1
+1977	34827	+	1	hashBlocks app 119, ours 118
+1977	34827	===	16	hashBlocks app 1, ours 17
+1979	34845	===	3	decodeIss app 5, ours 8
+1981	34860	<	1	toString app 1, ours 0
+1983	34868	<	1	alloc app 1, ours 0
+1983	34869	<	1	allocUnsafe app 1, ours 0
+1985	34873	<	1	fromString app 1, ours 0
+1988	34879	<	1	e app 1, ours 0
+1988	34885	<	1	n app 1, ours 0
+1990	34912	read .__closure	1	anonymous app 0, ours 1
+1990	34912	read .defaultColor	1	anonymous app 0, ours 1
+1990	34912	read .selectedStackId	1	anonymous app 0, ours 1
+1990	34912	read .selectedTabColor	1	anonymous app 0, ours 1
+1990	34912	read .stackId	1	anonymous app 0, ours 1
+1993	34922	<	3	createResizedImage app 3, ours 0
+1993	34924	<	3	createResizedImage app 3, ours 0
+1995	34933	<	1	addEventListener app 1, ours 0
+1995	34937	===	2	useNetInfo app 0, ours 2
+2	132	+	1	checkBounds app 3, ours 2
+2	133	*	2	checkIntBI app 2, ours 0
+2	133	+	2	checkIntBI app 21, ours 19
+2	133	<	1	checkIntBI app 3, ours 2
+2	137	+	5	utf8ToBytes app 13, ours 18
+2	137	<	5	utf8ToBytes app 18, ours 23
+2	198	<	1	writeBigUInt64LE app 1, ours 0
+2	199	<	1	writeBigUInt64BE app 1, ours 0
+2	207	<	1	writeBigInt64LE app 1, ours 0
+2	208	<	1	writeBigInt64BE app 1, ours 0
+2	217	+	3	app 7, ours 10
+2	217	<	2	app 3, ours 5
+2	217	===	1	app 1, ours 2
+2	217	neg	1	app 1, ours 2
+20	18728	read .define	2	app 1, ours 3
+20	18741	read .round	2	decimalAdjust app 0, ours 2
+20	18757	==	1	app 0, ours 1
+20	18763	+	1	app 2, ours 3
+20	18768	===	2	app 0, ours 2
+2004	35000	+	5	<module> app 5, ours 0
+2004	35000	read .__r	1	<module> app 0, ours 1
+2004	35000	read .create	12	<module> app 0, ours 12
+2004	35017	<	1	he app 3, ours 4
+2004	35018	<	1	Ss app 1, ours 0
+2004	35020	<	1	Os app 1, ours 0
+2004	35053	<	1	tt app 1, ours 0
+2004	35122	<	1	app 1, ours 0
+2004	35123	<	1	app 1, ours 0
+2004	35446	<	2	Ct app 2, ours 0
+2004	35449	read .id	1	app 1, ours 2
+2004	35449	read .isProposalStruct	1	app 1, ours 2
+2004	35449	read .isSessionStruct	1	app 1, ours 2
+2004	35449	read .map	2	app 3, ours 5
+2004	35449	read .topic	1	app 1, ours 2
+2004	35702	<	1	Ut app 1, ours 0
+2004	35706	read .events	1	app 2, ours 1
+2004	35724	===	2	?anon_0_ app 4, ours 6
+2005	35764	+	1	_addListener app 7, ours 8
+2005	35785	read .create	1	app 1, ours 2
+2005	35788	===	1	emit app 5, ours 6
+2007	35824	read .self	3	<module> app 1, ours 4
+2007	35825	read .self	3	w app 1, ours 4
+2007	35846	<	1	register app 3, ours 2
+2007	35860	<	1	parseError app 1, ours 0
+2011	35891	+	3	parseConnectionError app 3, ours 6
+2014	35897	read .define	2	app 1, ours 3
+2014	35897	read .self	1	app 1, ours 2
+2014	35901	read .create	1	app 0, ours 1
+2014	35906	==	1	app 0, ours 1
+2016	35966	read .process	2	isNode app 3, ours 1
+2017	35969	<	1	payloadId app 1, ours 0
+2017	35970	<	1	getBigIntRpcId app 1, ours 0
+2023	36010	==	4	<module> app 5, ours 9
+2023	36010	read .self	4	<module> app 1, ours 5
+2023	36033	==	1	listCacheDelete app 1, ours 0
+2023	36033	===	1	listCacheDelete app 0, ours 1
+2023	36052	read .push	1	arrayLikeKeys app 1, ours 2
+2023	36058	==	3	baseIsEqualDeep app 5, ours 8
+2023	36062	+	2	equalArrays app 1, ours 3
+2023	36062	<	2	equalArrays app 3, ours 5
+2023	36063	read .push	1	app 1, ours 2
+2024	36099	<	1	E app 1, ours 0
+2024	36120	<	1	L app 1, ours 0
+2024	36128	<	1	m app 1, ours 0
+2024	36136	<	1	B app 1, ours 0
+2025	36159	==	2	applySerializers app 0, ours 2
+2025	36174	read .self	2	pfGlobalThisOrFallback app 0, ours 2
+2026	36179	+	6	format app 35, ours 29
+203	20537	read .exec	2	processTransformOrigin app 3, ours 5
+2031	36269	<	1	setConnection app 1, ours 0
+2031	36274	<	1	?anon_0_ app 1, ours 0
+2032	36283	+	3	<module> app 3, ours 0
+2032	36292	+	1	E app 5, ours 6
+2032	36316	===	1	app 5, ours 6
+2033	36434	+	8	<module> app 13, ours 5
+2033	36434	read .__r	1	<module> app 0, ours 1
+2033	36538	<	1	?anon_0_ app 1, ours 0
+2033	36542	<	1	?anon_0_ app 1, ours 0
+2033	36685	<	2	?anon_0_ app 1, ours 3
+2033	36685	==	1	?anon_0_ app 2, ours 3
+2033	36685	read .Linking	1	?anon_0_ app 1, ours 2
+2033	36685	read .addEventListener	2	?anon_0_ app 1, ours 3
+2033	36685	read .client	2	?anon_0_ app 2, ours 4
+2033	36685	read .getInitialURL	2	?anon_0_ app 1, ours 3
+2033	36685	read .handleLinkModeMessage	2	?anon_0_ app 1, ours 3
+2033	36685	read .name	2	?anon_0_ app 1, ours 3
+2033	36734	==	1	z app 7, ours 8
+2033	36734	read .getDefaultLoggerOptions	1	z app 1, ours 2
+2033	36734	read .logger	3	z app 9, ours 12
+2033	36734	read .pino	1	z app 1, ours 2
+2034	36795	read .Buffer	1	app 0, ours 1
+2035	36801	<	2	F app 8, ours 10
+2036	36818	read .RN$Bridgeless	1	isRemoteDebuggingInChrome app 0, ours 1
+2039	36826	read .__r	1	<module> app 0, ours 1
+2045	36843	<	1	convert app 1, ours 0
+2045	36847	<	2	setup app 2, ours 0
+2047	36888	===	2	URLImpl app 4, ours 6
+2048	36932	<	2	parseIPv4Number app 2, ours 4
+2048	36932	===	2	parseIPv4Number app 6, ours 8
+2048	36932	read .charAt	2	parseIPv4Number app 3, ours 5
+2048	36932	read .substring	2	parseIPv4Number app 2, ours 4
+2048	36935	<	1	parseIPv6 app 9, ours 10
+2048	36937	<	1	parseHost app 1, ours 0
+2048	36961	+	2	parseAuthority app 7, ours 9
+2048	36961	===	1	parseAuthority app 7, ours 8
+2048	36961	read .atFlag	1	parseAuthority app 2, ours 3
+2048	36961	read .buffer	2	parseAuthority app 6, ours 8
+2048	36961	read .pointer	1	parseAuthority app 1, ours 2
+2048	36962	+	1	parseHostName app 3, ours 4
+2048	36962	===	5	parseHostName app 15, ours 20
+2048	36962	read .buffer	4	parseHostName app 6, ours 10
+2048	36962	read .pointer	1	parseHostName app 2, ours 3
+2048	36962	read .port	1	parseHostName app 1, ours 2
+2048	36962	read .stateOverride	3	parseHostName app 4, ours 7
+2048	36962	read .url	7	parseHostName app 9, ours 16
+2048	36966	===	3	parseFileHost app 7, ours 10
+2048	36966	read .buffer	2	parseFileHost app 4, ours 6
+2048	36966	read .stateOverride	3	parseFileHost app 3, ours 6
+2048	36966	read .url	4	parseFileHost app 3, ours 7
+2048	36967	===	1	parsePathStart app 7, ours 6
+2048	36968	+	2	parsePath app 4, ours 6
+2048	36968	===	4	parsePath app 22, ours 26
+2048	36968	read .buffer	8	parsePath app 7, ours 15
+2048	36968	read .host	2	parsePath app 2, ours 4
+2048	36968	read .path	5	parsePath app 9, ours 14
+2048	36968	read .push	4	parsePath app 3, ours 7
+2048	36968	read .scheme	1	parsePath app 2, ours 3
+2048	36968	read .url	8	parsePath app 21, ours 29
+2048	36970	+	2	parseQuery app 6, ours 8
+2048	36970	read .fromCodePoint	1	parseQuery app 1, ours 2
+2048	36970	read .percentEncode	1	parseQuery app 1, ours 2
+2048	36970	read .query	1	parseQuery app 2, ours 3
+2048	36970	read .url	1	parseQuery app 7, ours 8
+2049	36985	<<	1	digitToBasic app 1, ours 0
+2049	36985	==	1	digitToBasic app 1, ours 0
+2051	37038	+	5	utf8ToBytes app 13, ours 18
+2051	37038	<	5	utf8ToBytes app 18, ours 23
+2052	37110	+	1	percentDecode app 6, ours 7
+2052	37113	<	1	serializeUrlencoded app 2, ours 1
+2052	37113	===	2	serializeUrlencoded app 8, ours 10
+2053	37116	===	2	next app 3, ours 5
+2053	37119	<	1	convert app 1, ours 0
+2053	37124	<	2	setup app 2, ours 0
+2054	37146	===	2	URLSearchParamsImpl app 8, ours 10
+2054	37146	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
+2055	37158	read .ArrayBuffer	1	<module> app 0, ours 1
+2055	37158	read .DataView	1	<module> app 0, ours 1
+2055	37160	===	2	type app 8, ours 6
+2055	37178	<	1	app 1, ours 2
+2055	37179	+	1	app 6, ours 5
+2055	37184	read .ArrayBuffer	1	app 0, ours 1
+2055	37185	read .ArrayBuffer	1	app 0, ours 1
+2055	37186	read .ArrayBuffer	1	app 0, ours 1
+2056	37187	read .URLSearchParams	1	<module> app 0, ours 1
+2056	37187	read .__r	1	<module> app 0, ours 1
+2057	37190	read .create	1	typedArraySupport app 0, ours 1
+2057	37205	===	3	byteLength app 16, ours 19
+2057	37234	+	5	utf8ToBytes app 13, ours 18
+2057	37234	<	5	utf8ToBytes app 18, ours 23
+2059	37302	read .charCodeAt	1	<module> app 3, ours 4
+2059	37306	===	2	toByteArray app 2, ours 4
+2061	37313	read .__r	1	<module> app 0, ours 1
+217	20602	+	1	getAndroidResourceFolderName app 6, ours 7
+223	20627	==	1	accumulateDifferences app 2, ours 3
+223	20627	===	1	accumulateDifferences app 1, ours 2
+223	20627	read .push	1	accumulateDifferences app 4, ours 5
+229	20646	===	4	DevtoolsOverlay app 0, ours 4
+236	20698	===	2	TraceUpdateOverlay app 0, ours 2
+236	20702	<	1	onAgentDrawTraceUpdates app 1, ours 0
+251	20793	==	2	diffProperties app 0, ours 2
+256	20878	===	2	get app 1, ours 3
+2605	37927	read .LocalSvg	1	<module> app 0, ours 1
+2605	37927	read .RNSVGCircle	1	<module> app 0, ours 1
+2605	37927	read .RNSVGClipPath	1	<module> app 0, ours 1
+2605	37927	read .RNSVGDefs	1	<module> app 0, ours 1
+2605	37927	read .RNSVGEllipse	1	<module> app 0, ours 1
+2605	37927	read .RNSVGForeignObject	1	<module> app 0, ours 1
+2605	37927	read .RNSVGGroup	1	<module> app 0, ours 1
+2605	37927	read .RNSVGImage	1	<module> app 0, ours 1
+2605	37927	read .RNSVGLine	1	<module> app 0, ours 1
+2605	37927	read .RNSVGLinearGradient	1	<module> app 0, ours 1
+2605	37927	read .RNSVGMarker	1	<module> app 0, ours 1
+2605	37927	read .RNSVGMask	1	<module> app 0, ours 1
+2605	37927	read .RNSVGPath	1	<module> app 0, ours 1
+2605	37927	read .RNSVGPattern	1	<module> app 0, ours 1
+2605	37927	read .RNSVGRadialGradient	1	<module> app 0, ours 1
+2605	37927	read .RNSVGRect	1	<module> app 0, ours 1
+2605	37927	read .RNSVGSvgAndroid	1	<module> app 0, ours 1
+2605	37927	read .RNSVGSvgIOS	1	<module> app 0, ours 1
+2605	37927	read .RNSVGSymbol	1	<module> app 0, ours 1
+2605	37927	read .RNSVGTSpan	1	<module> app 0, ours 1
+2605	37927	read .RNSVGText	1	<module> app 0, ours 1
+2605	37927	read .RNSVGTextPath	1	<module> app 0, ours 1
+2605	37927	read .RNSVGUse	1	<module> app 0, ours 1
+2605	37927	read .SvgAst	1	<module> app 0, ours 1
+2605	37927	read .SvgCss	1	<module> app 0, ours 1
+2605	37927	read .SvgCssUri	1	<module> app 0, ours 1
+2605	37927	read .SvgFromUri	1	<module> app 0, ours 1
+2605	37927	read .SvgFromXml	1	<module> app 0, ours 1
+2605	37927	read .SvgUri	1	<module> app 0, ours 1
+2605	37927	read .SvgWithCss	1	<module> app 0, ours 1
+2605	37927	read .SvgWithCssUri	1	<module> app 0, ours 1
+2605	37927	read .SvgXml	1	<module> app 0, ours 1
+2605	37927	read .WithLocalSvg	1	<module> app 0, ours 1
+2605	37927	read .__r	1	<module> app 0, ours 1
+2605	37927	read .inlineStyles	1	<module> app 0, ours 1
+2605	37927	read .loadLocalRawResource	1	<module> app 0, ours 1
+2605	37927	read .parse	1	<module> app 0, ours 1
+2606	38005	===	2	LocalSvg app 0, ours 2
+2607	38028	+	3	?anon_0_ app 3, ours 6
+2607	38028	read .status	1	?anon_0_ app 2, ours 3
+2607	38029	===	2	SvgUri app 1, ours 3
+2607	38033	===	2	getStyle app 1, ours 3
+2619	38161	===	8	props2transform app 0, ours 8
+2619	38161	read .warn	1	props2transform app 1, ours 2
+2621	38201	===	6	multiply_matrices app 0, ours 6
+2621	38207	===	2	peg$c17 app 1, ours 3
+2636	38316	===	2	extractViewBox app 1, ours 3
+2639	38342	read .Children	1	extractText app 2, ours 3
+2639	38342	read .map	1	extractText app 1, ours 2
+2651	38404	===	2	render app 2, ours 4
+2658	38444	+	4	extractGradient app 6, ours 10
+2658	38444	read .warn	1	extractGradient app 1, ours 2
+267	20966	read .exitApp	1	app 1, ours 2
+2672	38533	<	1	findAll app 3, ours 2
+2672	38561	===	2	SvgCssUri app 1, ours 3
+2678	38619	+	3	getRawLength app 4, ours 7
+2678	38619	read .tokenIndex	3	getRawLength app 1, ours 4
+2679	38641	+	1	consumeName app 3, ours 4
+2679	38641	<	1	consumeName app 2, ours 3
+2683	38671	+	6	tokenize app 51, ours 57
+2683	38671	<<	1	tokenize app 5, ours 6
+2683	38671	read .Delim	3	tokenize app 9, ours 12
+2683	38671	read .Hash	1	tokenize app 1, ours 2
+2683	38671	read .RightParenthesis	1	tokenize app 2, ours 3
+2683	38671	read .TYPE	4	tokenize app 31, ours 35
+2683	38671	read .consumeName	1	tokenize app 2, ours 3
+2683	38671	read .isIdentifierStart	1	tokenize app 2, ours 3
+2683	38671	|	1	tokenize app 5, ours 6
+2683	38676	read .BadUrl	1	consumeUrlToken app 3, ours 4
+2683	38676	read .TYPE	1	consumeUrlToken app 4, ours 5
+2683	38676	read .consumeBadUrlRemnants	1	consumeUrlToken app 3, ours 4
+2684	38681	read .eof	2	readSequence app 2, ours 4
+2684	38681	read .scanner	2	readSequence app 6, ours 8
+2688	38734	==	1	getWalkersFromStructure app 0, ours 1
+2691	38774	+	29	SourceMapGenerator_serializeMappings app 17, ours 46
+2691	38774	==	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read ._names	2	SourceMapGenerator_serializeMappings app 1, ours 3
+2691	38774	read ._sources	2	SourceMapGenerator_serializeMappings app 1, ours 3
+2691	38774	read .encode	10	SourceMapGenerator_serializeMappings app 5, ours 15
+2691	38774	read .generatedColumn	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read .indexOf	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read .name	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read .originalColumn	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read .originalLine	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2691	38774	read .source	4	SourceMapGenerator_serializeMappings app 2, ours 6
+2692	38785	+	2	relative app 6, ours 8
+2692	38785	read .join	1	relative app 1, ours 2
+2692	38785	read .substr	1	relative app 1, ours 2
+2695	38816	<	1	base64VLQ_decode app 1, ours 2
+2698	38826	read .__r	1	<module> app 0, ours 1
+2698	38828	===	2	dumpAtruleMapSyntax app 1, ours 3
+2698	38836	<	1	createDescriptor app 1, ours 0
+2698	38852	===	1	match app 2, ours 1
+2698	38857	<	1	getAtrule app 1, ours 0
+2698	38858	<	1	getAtrulePrelude app 1, ours 0
+2698	38860	<	1	getProperty app 1, ours 0
+270	20975	read .MessageChannel	3	<module> app 1, ours 4
+270	20975	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
+270	20978	<	1	k app 7, ours 8
+270	20980	===	1	H app 3, ours 4
+2700	38889	*	1	readTypeRange app 2, ours 3
+2702	38911	+	1	SyntaxError app 8, ours 7
+2706	38944	+	5	internalMatch app 15, ours 20
+2706	38944	<	6	internalMatch app 15, ours 21
+2706	38944	===	5	internalMatch app 62, ours 67
+2706	38944	read .MATCH	3	internalMatch app 11, ours 14
+2706	38944	read .MISMATCH	1	internalMatch app 14, ours 15
+2706	38944	read .matchStack	1	internalMatch app 2, ours 3
+2706	38944	read .nextState	1	internalMatch app 2, ours 3
+2706	38944	read .prev	2	internalMatch app 2, ours 4
+2706	38944	read .syntaxStack	1	internalMatch app 3, ours 4
+2706	38944	read .thenStack	1	internalMatch app 1, ours 2
+2706	38944	read .token	1	internalMatch app 3, ours 4
+2706	38944	read .tokenIndex	1	internalMatch app 2, ours 3
+2707	38960	+	2	SyntaxMatchError app 11, ours 9
+2708	38965	+	18	checkNode app 20, ours 38
+2708	38965	==	1	checkNode app 0, ours 1
+2708	38966	==	1	processStructure app 0, ours 1
+2709	38985	+	9	declarationValue app 3, ours 12
+2709	38985	<	8	declarationValue app 3, ours 11
+2709	38985	read .balance	8	declarationValue app 3, ours 11
+2709	38985	read .index	2	declarationValue app 2, ours 4
+2709	38986	+	2	anyValue app 1, ours 3
+2709	38986	<	6	anyValue app 3, ours 9
+2709	38986	read .balance	6	anyValue app 3, ours 9
+2709	38986	read .index	2	anyValue app 2, ours 4
+2709	38988	read .substr	1	app 1, ours 2
+2710	38998	+	1	checkInteger app 3, ours 4
+2716	39025	read .map	1	clone app 1, ours 2
+2717	39034	==	3	mix app 0, ours 3
+2719	39038	==	1	<module> app 0, ours 1
+2719	39039	+	1	patchDictionary app 2, ours 3
+272	20998	==	1	<module> app 0, ours 1
+272	20998	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
+272	21028	==	3	recomputePluginOrdering app 0, ours 3
+272	21047	===	10	getComponentNameFromFiber app 4, ours 14
+272	21047	read .displayName	5	getComponentNameFromFiber app 5, ours 10
+272	21047	read .name	5	getComponentNameFromFiber app 2, ours 7
+272	21050	===	3	findCurrentFiberUsingSlowPath app 16, ours 19
+272	21050	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
+272	21050	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
+272	21050	read .tag	1	findCurrentFiberUsingSlowPath app 1, ours 2
+272	21058	==	2	diffProperties app 0, ours 2
+272	21058	===	1	diffProperties app 22, ours 23
+272	21058	read .process	2	diffProperties app 7, ours 9
+272	21078	+	1	describeComponentFrame app 2, ours 1
+272	21111	===	5	processUpdateQueue app 26, ours 31
+272	21111	read .payload	1	processUpdateQueue app 4, ours 5
+272	21130	read .props	1	updateElement app 3, ours 4
+272	21133	read .mode	1	createChild app 4, ours 5
+272	21140	===	3	reconcileChildFibers app 31, ours 34
+272	21140	read .key	6	reconcileChildFibers app 7, ours 13
+272	21140	read .mode	7	reconcileChildFibers app 4, ours 11
+272	21140	read .props	7	reconcileChildFibers app 5, ours 12
+272	21140	read .sibling	1	reconcileChildFibers app 6, ours 7
+272	21140	read .type	6	reconcileChildFibers app 5, ours 11
+272	21146	===	1	findFirstSuspended app 14, ours 15
+272	21216	===	3	updateSuspenseListComponent app 27, ours 30
+272	21216	read .sibling	3	updateSuspenseListComponent app 7, ours 10
+272	21218	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7
+272	21222	&	4	completeWork app 14, ours 18
+272	21222	+	18	completeWork app 3, ours 21
+272	21222	===	6	completeWork app 55, ours 61
+272	21222	read .child	1	completeWork app 7, ours 8
+272	21222	read .current	1	completeWork app 7, ours 8
+272	21222	read .flags	2	completeWork app 21, ours 23
+272	21222	read .memoizedState	2	completeWork app 9, ours 11
+272	21222	read .mode	1	completeWork app 2, ours 3
+272	21222	read .subtreeFlags	1	completeWork app 1, ours 2
+272	21222	read .tag	3	completeWork app 2, ours 5
+272	21222	|	3	completeWork app 16, ours 19
+272	21231	&	1	getHostSibling app 2, ours 3
+272	21231	read .flags	1	getHostSibling app 2, ours 3
+272	21235	&	6	commitDeletionEffectsOnFiber app 2, ours 8
+272	21235	===	19	commitDeletionEffectsOnFiber app 10, ours 29
+272	21235	read .UIManager	2	commitDeletionEffectsOnFiber app 2, ours 4
+272	21235	read ._children	1	commitDeletionEffectsOnFiber app 1, ours 2
+272	21235	read ._nativeTag	1	commitDeletionEffectsOnFiber app 1, ours 2
+272	21235	read .destroy	3	commitDeletionEffectsOnFiber app 1, ours 4
+272	21235	read .indexOf	1	commitDeletionEffectsOnFiber app 1, ours 2
+272	21235	read .lastEffect	3	commitDeletionEffectsOnFiber app 1, ours 4
+272	21235	read .manageChildren	2	commitDeletionEffectsOnFiber app 2, ours 4
+272	21235	read .splice	1	commitDeletionEffectsOnFiber app 1, ours 2
+272	21235	read .stateNode	2	commitDeletionEffectsOnFiber app 5, ours 7
+272	21235	read .tag	3	commitDeletionEffectsOnFiber app 2, ours 5
+272	21235	read .updateQueue	3	commitDeletionEffectsOnFiber app 1, ours 4
+272	21238	===	1	recursivelyTraverseMutationEffects app 10, ours 11
+272	21239	&	3	commitMutationEffectsOnFiber app 9, ours 12
+272	21254	===	3	handleError app 35, ours 38
+272	21265	===	2	flushPassiveEffects app 42, ours 44
+272	21267	===	4	captureCommitPhaseError app 9, ours 13
+272	21268	|	1	pingSuspendedRoot app 2, ours 3
+272	21283	<	1	createPortal app 1, ours 0
+272	21305	+	1	extractEvents app 14, ours 15
+272	21305	<	1	extractEvents app 10, ours 11
+272	21343	===	1	appendAllChildren app 11, ours 12
+272	21347	+	18	beginWork$1 app 4, ours 22
+272	21347	read .child	3	beginWork$1 app 13, ours 16
+272	21347	read .tag	3	beginWork$1 app 5, ours 8
+272	21354	read .nativeFabricUIManager	1	app 0, ours 1
+272	21357	read .nativeFabricUIManager	1	app 0, ours 1
+2725	39051	+	6	parse app 17, ours 23
+2725	39051	===	4	parse app 18, ours 22
+2725	39051	read .consume	2	parse app 4, ours 6
+2725	39051	read .getTokenLength	2	parse app 2, ours 4
+2725	39051	read .isDelim	1	parse app 2, ours 3
+2725	39051	read .scanner	14	parse app 43, ours 57
+2725	39051	read .skipSC	2	parse app 3, ours 5
+2725	39051	read .substrToCursor	2	parse app 3, ours 5
+2725	39052	read .charAt	1	generate app 3, ours 4
+2725	39052	read .chunk	2	generate app 5, ours 7
+2725	39052	read .substr	1	generate app 1, ours 2
+2735	39096	read .error	1	parse app 3, ours 4
+2745	39133	===	1	parse app 6, ours 7
+2745	39133	read .eof	4	parse app 2, ours 6
+2745	39133	read .push	3	parse app 2, ours 5
+2745	39133	read .scanner	4	parse app 5, ours 9
+2747	39140	read .Identifier	1	parse app 1, ours 2
+2747	39140	read .end	1	parse app 2, ours 3
+2747	39140	read .loc	1	parse app 2, ours 3
+2747	39140	read .needPositions	1	parse app 2, ours 3
+2747	39140	read .offset	1	parse app 2, ours 3
+2759	39181	read .push	1	parse app 1, ours 2
+2761	39188	read .scanner	1	eatHexSequence app 5, ours 6
+2775	39221	read .MediaQueryList	1	prelude app 1, ours 2
+2775	39221	read .WhiteSpace	1	prelude app 1, ours 2
+2775	39221	read .push	2	prelude app 4, ours 6
+2778	39231	===	2	readSequence app 6, ours 8
+2778	39231	read .eof	6	readSequence app 2, ours 8
+2778	39231	read .push	6	readSequence app 2, ours 8
+2778	39231	read .scanner	6	readSequence app 5, ours 11
+278	21384	===	2	app 6, ours 8
+279	21393	read .__r	1	<module> app 0, ours 1
+2795	39257	read .__r	1	<module> app 0, ours 1
+2795	39257	read .aliases	1	<module> app 0, ours 1
+2795	39257	read .filters	1	<module> app 0, ours 1
+2795	39257	read .pseudos	1	<module> app 0, ours 1
+2796	39279	read .__r	1	<module> app 0, ours 1
+2796	39279	read .hasChildren	1	<module> app 0, ours 1
+2796	39279	read .isCDATA	1	<module> app 0, ours 1
+2796	39279	read .isComment	1	<module> app 0, ours 1
+2796	39279	read .isDocument	1	<module> app 0, ours 1
+2796	39279	read .isTag	1	<module> app 0, ours 1
+2796	39279	read .isText	1	<module> app 0, ours 1
+2798	39304	+	7	renderTag app 6, ours 13
+2798	39304	<	1	renderTag app 1, ours 2
+2798	39304	read .has	2	renderTag app 4, ours 6
+2798	39304	read .name	7	renderTag app 8, ours 15
+2798	39304	read .xmlMode	2	renderTag app 5, ours 7
+2798	39306	===	1	renderText app 4, ours 5
+2798	39306	read .encodeEntities	1	renderText app 2, ours 3
+2798	39306	read .encodeXML	1	renderText app 1, ours 2
+2798	39306	read .escapeText	1	renderText app 1, ours 2
+2798	39306	read .xmlMode	1	renderText app 2, ours 3
+2798	39310	==	1	app 0, ours 1
+2800	39319	read .DecodingMode	1	<module> app 0, ours 1
+2800	39319	read .EntityDecoder	1	<module> app 0, ours 1
+2800	39319	read .__r	1	<module> app 0, ours 1
+2800	39319	read .decodeHTML	3	<module> app 0, ours 3
+2800	39319	read .decodeHTMLAttribute	1	<module> app 0, ours 1
+2800	39319	read .decodeHTMLStrict	3	<module> app 0, ours 3
+2800	39319	read .decodeXML	2	<module> app 0, ours 2
+2800	39319	read .encodeHTML	3	<module> app 0, ours 3
+2800	39319	read .encodeNonAsciiHTML	1	<module> app 0, ours 1
+2800	39319	read .encodeXML	1	<module> app 0, ours 1
+2800	39319	read .escape	1	<module> app 0, ours 1
+2800	39319	read .escapeAttribute	1	<module> app 0, ours 1
+2800	39319	read .escapeText	1	<module> app 0, ours 1
+2800	39319	read .escapeUTF8	1	<module> app 0, ours 1
+2801	39343	read .__r	1	<module> app 0, ours 1
+2801	39343	read .fromCodePoint	1	<module> app 0, ours 1
+2801	39343	read .replaceCodePoint	1	<module> app 0, ours 1
+2801	39372	read .addToNumericResult	1	app 2, ours 3
+2801	39374	read .emitNotTerminatedNamedEntity	1	app 1, ours 2
+2806	39395	+	8	encodeHTMLTrieRe app 10, ours 18
+2806	39395	===	4	encodeHTMLTrieRe app 8, ours 12
+2806	39395	read .getCodePoint	2	encodeHTMLTrieRe app 1, ours 3
+2806	39395	read .lastIndex	2	encodeHTMLTrieRe app 2, ours 4
+2806	39395	read .toString	2	encodeHTMLTrieRe app 1, ours 3
+2806	39395	read .v	1	encodeHTMLTrieRe app 1, ours 2
+2809	39415	read .Text	1	app 2, ours 3
+2809	39415	read .addNode	1	app 1, ours 2
+281	21407	<	2	normalizeDelay app 2, ours 0
+2810	39438	read .create	1	extendStatics app 0, ours 1
+2810	39444	==	1	app 0, ours 1
+2815	39533	<	1	removeSubsets app 4, ours 5
+2818	39558	read .some	2	absolutize app 1, ours 3
+2818	39558	read .unshift	5	absolutize app 2, ours 7
+2818	39562	===	4	app 5, ours 9
+2818	39562	read .Adjacent	1	app 1, ours 2
+2818	39562	read .SelectorType	1	app 4, ours 5
+2818	39562	read .Sibling	1	app 1, ours 2
+2818	39562	read .type	1	app 4, ours 5
+2820	39579	read .__r	1	<module> app 0, ours 1
+2820	39579	read .isTraversal	1	<module> app 0, ours 1
+2820	39579	read .parse	1	<module> app 0, ours 1
+2820	39579	read .stringify	1	<module> app 0, ours 1
+2822	39595	<	4	parseSelector app 7, ours 11
+2822	39598	+	1	readValueWithParenthesis app 5, ours 6
+2822	39598	===	1	readValueWithParenthesis app 2, ours 3
+2822	39598	read .charCodeAt	1	readValueWithParenthesis app 2, ours 3
+2827	39671	read .__r	1	<module> app 0, ours 1
+2827	39671	read .aliases	1	<module> app 0, ours 1
+2827	39671	read .filters	1	<module> app 0, ours 1
+2827	39671	read .pseudos	1	<module> app 0, ours 1
+2829	39702	read .__r	1	<module> app 0, ours 1
+2829	39702	read .compile	1	<module> app 0, ours 1
+2829	39702	read .generate	1	<module> app 0, ours 1
+2829	39702	read .parse	1	<module> app 0, ours 1
+2832	39733	+	1	firstOfType app 1, ours 2
+2832	39733	<	1	firstOfType app 2, ours 3
+2832	39734	+	1	lastOfType app 2, ours 3
+2832	39734	<	1	lastOfType app 2, ours 3
+2839	39787	===	4	SafeAreaProvider app 0, ours 4
+298	21506	+	1	checkType app 29, ours 30
+298	21506	read .message	1	checkType app 1, ours 2
+3041	40019	<	1	MMKV app 1, ours 0
+3045	40056	read .MMKV	1	useMMKV app 1, ours 2
+3046	40081	===	2	ShadowInner app 31, ours 33
+3046	40096	===	5	onLayout app 10, ours 15
+3046	40096	read .P	2	onLayout app 4, ours 6
+3046	40096	read .height	9	onLayout app 4, ours 13
+3046	40096	read .width	6	onLayout app 4, ours 10
+3049	40160	read .BarChart	1	<module> app 0, ours 1
+3049	40160	read .CurveType	1	<module> app 0, ours 1
+3049	40160	read .LineChart	1	<module> app 0, ours 1
+3049	40160	read .LineChartBicolor	1	<module> app 0, ours 1
+3049	40160	read .PieChart	1	<module> app 0, ours 1
+3049	40160	read .__r	1	<module> app 0, ours 1
+3049	40160	read .chartTypes	1	<module> app 0, ours 1
+3049	40160	read .ruleTypes	1	<module> app 0, ours 1
+3049	40160	read .yAxisSides	1	<module> app 0, ours 1
+3050	40172	===	6	BarChart app 1, ours 7
+3050	40185	+	1	app 11, ours 12
+3051	40196	read .barBackgroundPattern	1	RenderBars app 11, ours 10
+3051	40196	read .barWidth	1	RenderBars app 35, ours 34
+3051	40196	read .patternId	1	RenderBars app 9, ours 8
+3054	40209	===	2	AnimatedBar app 3, ours 5
+3056	40220	===	2	Animated2DWithGradient app 7, ours 9
+3061	40238	===	2	RenderStackBars app 3, ours 5
+3065	40271	+	1	svgQuadraticCurvePath app 27, ours 26
+3065	40276	===	2	bezierCommand app 0, ours 2
+3070	40316	===	62	LineChart app 5, ours 67
+3070	40353	+	1	addLeadingAndTrailingPathForAreaFill app 23, ours 22
+3070	40354	+	5	app 147, ours 152
+3070	40355	+	1	app 31, ours 32
+3070	40370	+	1	renderStripAndLabel app 30, ours 31
+3070	40370	/	1	renderStripAndLabel app 10, ours 11
+3070	40370	neg	1	renderStripAndLabel app 6, ours 7
+3070	40389	==	1	renderChartContent app 6, ours 5
+3070	40389	read .arrowConfig	1	renderChartContent app 6, ours 5
+3070	40389	read .color	1	renderChartContent app 2, ours 1
+3070	40389	read .endFillColor	1	renderChartContent app 2, ours 1
+3070	40389	read .endOpacity	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow1	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow2	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow3	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow4	1	renderChartContent app 2, ours 1
+3070	40389	read .showArrow5	1	renderChartContent app 2, ours 1
+3070	40389	read .startFillColor	1	renderChartContent app 2, ours 1
+3070	40389	read .startOpacity	1	renderChartContent app 2, ours 1
+3070	40389	read .strokeDashArray	1	renderChartContent app 2, ours 1
+3070	40389	read .thickness	1	renderChartContent app 2, ours 1
+3070	40389	read .zIndex	1	renderChartContent app 2, ours 1
+3070	40390	read .label	1	app 2, ours 1
+3071	40395	===	6	LineChartBicolor app 4, ours 10
+3071	40406	+	5	app 124, ours 129
+3071	40408	+	1	app 8, ours 9
+3071	40430	read .label	1	app 2, ours 1
+3072	40434	===	2	PieChart app 2, ours 4
+3073	40440	read .labelsPosition	1	PieChartMain app 2, ours 1
+310	21562	read ._opacityInactive	1	componentDidUpdate app 1, ours 2
+311	21566	read .__r	1	<module> app 0, ours 1
+312	21628	<	1	loop app 1, ours 0
+312	21630	<	1	restart app 1, ours 0
+3195	40599	===	2	DraggableFlatListInner app 4, ours 6
+320	21763	read ._animation	1	animate app 3, ours 2
+3204	40723	read .__closure	1	anonymous app 0, ours 1
+3204	40723	read .activeCellSize	1	anonymous app 0, ours 1
+3204	40723	read .activeIndexAnim	1	anonymous app 0, ours 1
+3204	40723	read .activeKey	1	anonymous app 0, ours 1
+3204	40723	read .animationConfigRef	1	anonymous app 0, ours 1
+3204	40723	read .cellIndex	1	anonymous app 0, ours 1
+3204	40723	read .cellOffset	1	anonymous app 0, ours 1
+3204	40723	read .cellSize	1	anonymous app 0, ours 1
+3204	40723	read .hoverAnim	1	anonymous app 0, ours 1
+3204	40723	read .hoverOffset	1	anonymous app 0, ours 1
+3204	40723	read .placeholderOffset	1	anonymous app 0, ours 1
+3204	40723	read .spacerIndexAnim	1	anonymous app 0, ours 1
+3204	40723	read .viewableIndexMax	1	anonymous app 0, ours 1
+3204	40723	read .viewableIndexMin	1	anonymous app 0, ours 1
+3206	40731	===	1	PlaceholderItem app 1, ours 2
+321	21772	read .hasTasksToProcess	1	_processUpdate app 2, ours 3
+3210	40779	read .__r	1	<module> app 0, ours 1
+3210	40779	read .useOnCellActiveAnimation	1	<module> app 0, ours 1
+3211	40793	<	1	useOnCellActiveAnimation app 1, ours 0
+3211	40795	read .__closure	1	anonymous app 0, ours 1
+3211	40795	read .animationConfigRef	1	anonymous app 0, ours 1
+3211	40795	read .isActive	1	anonymous app 0, ours 1
+3211	40795	read .isTouchActiveNative	1	anonymous app 0, ours 1
+3212	40799	===	2	NestableDraggableFlatListInner app 0, ours 2
+3212	40801	read .__closure	1	anonymous app 0, ours 1
+3212	40801	read .listHoverOffset	1	anonymous app 0, ours 1
+3212	40801	read .listVerticalOffset	1	anonymous app 0, ours 1
+3215	40846	read .__closure	1	anonymous app 0, ours 1
+3215	40846	read .outerScrollOffset	1	anonymous app 0, ours 1
+3217	40852	read .define	2	app 1, ours 3
+3217	40852	read .self	2	app 0, ours 2
+3217	40878	==	1	app 0, ours 1
+3217	40905	+	3	app 5, ours 8
+3217	40905	<	2	app 7, ours 9
+3217	40905	===	1	app 4, ours 5
+3217	40908	read .indexOf	1	app 1, ours 2
+3217	40912	+	1	app 32, ours 33
+3217	40913	+	1	app 42, ours 43
+3217	40926	+	1	app 13, ours 14
+3217	41022	read .birthday	1	app 3, ours 2
+3217	41022	read .gender	1	app 3, ours 2
+3217	41022	read .indexOf	4	app 4, ours 8
+3217	41023	read .split	1	name_generator app 4, ours 5
+3217	41038	read .toUpperCase	1	app 1, ours 2
+3217	41058	+	2	app 16, ours 14
+3217	41077	read .charAt	2	app 2, ours 4
+323	21805	neg	2	interpolate app 2, ours 4
+324	21840	<	1	elastic app 1, ours 0
+324	21842	<	1	back app 1, ours 0
+325	21858	<	1	newtonRaphsonIterate app 2, ours 1
+325	21859	<	1	bezier app 6, ours 5
+329	21928	<	1	visit app 2, ours 1
+329	21931	<	1	mapAnimatedNodes app 2, ours 1
+329	21933	<	1	hasAnimatedNode app 2, ours 1
+331	21984	===	2	app 2, ours 4
+335	22048	+	1	normalize app 2, ours 1
+344	22130	read .error	1	AnimatedDivision app 1, ours 2
+349	22210	<	1	loop app 1, ours 0
+353	22261	read .__r	1	<module> app 0, ours 1
+354	22270	===	4	computeWindowedRenderLimits app 4, ours 8
+355	22361	read ._sentEndForContentLength	2	_maybeCallOnEdgeReached app 2, ours 4
+355	22361	read ._sentStartForContentLength	1	_maybeCallOnEdgeReached app 2, ours 3
+3552	41430	read ._mounted	1	app 1, ours 2
+3552	41430	read .setState	1	app 1, ours 2
+3552	41445	read .headers	1	?anon_0_ app 2, ours 1
+3554	41495	*	3	app 6, ours 9
+3554	41495	/	4	app 1, ours 5
+3554	41495	<	1	app 1, ours 2
+3554	41495	read .contentContainerSize	4	app 6, ours 10
+3554	41495	read .height	2	app 3, ours 5
+3554	41495	read .pageAspectRate	2	app 3, ours 5
+3554	41495	read .scale	2	app 4, ours 6
+3554	41495	read .state	8	app 14, ours 22
+3554	41495	read .width	2	app 3, ours 5
+3554	41496	*	3	app 6, ours 9
+3554	41496	/	1	app 3, ours 2
+3554	41496	<	1	app 1, ours 2
+3554	41496	read .contentContainerSize	4	app 6, ours 10
+3554	41496	read .height	2	app 3, ours 5
+3554	41496	read .pageAspectRate	2	app 3, ours 5
+3554	41496	read .scale	2	app 4, ours 6
+3554	41496	read .state	8	app 14, ours 22
+3554	41496	read .width	2	app 3, ours 5
+3554	41514	===	4	app 1, ours 5
+356	22380	<	1	dispose app 1, ours 0
+3567	41579	+	1	checkType app 29, ours 30
+3567	41579	read .message	1	checkType app 1, ours 2
+3581	41644	read .define	3	<module> app 1, ours 4
+3581	41648	===	5	_doProcessBlock app 0, ours 5
+3582	41651	read .define	3	<module> app 1, ours 4
+3582	41653	read .self	3	app 1, ours 4
+3583	41689	read .CameraType	1	<module> app 0, ours 1
+3583	41689	read .__r	1	<module> app 0, ours 1
+3585	41698	<	1	?anon_0_ app 1, ours 0
+3587	41722	===	2	app 2, ours 4
+3591	41753	===	4	useWebViewLogic app 0, ours 4
+3596	41778	read .define	2	<module> app 1, ours 3
+3596	41779	===	2	app 1, ours 3
+3596	41809	==	1	millerRabinTest app 1, ours 0
+3596	41809	===	1	millerRabinTest app 1, ours 2
+3596	41819	===	2	parseBaseFromArray app 0, ours 2
+3596	41824	+	8	parseStringValue app 16, ours 24
+3596	41858	neg	1	app 0, ours 1
+3596	41859	neg	1	app 0, ours 1
+3596	41860	neg	1	app 0, ours 1
+3596	41907	read .slice	1	app 1, ours 2
+360	22405	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
+361	22416	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
+363	22452	<	1	ViewabilityHelper app 1, ours 0
+363	22454	+	1	computeViewableItems app 5, ours 6
+363	22454	<	1	computeViewableItems app 6, ours 7
+367	22503	===	4	addCells app 1, ours 5
+367	22503	read .first	1	addCells app 10, ours 9
+367	22507	+	1	_findRegion app 5, ours 6
+368	22515	===	4	ItemWithSeparator app 1, ours 5
+368	22539	+	1	_subExtractor app 15, ours 16
+377	22589	===	2	app 2, ours 4
+383	22623	===	1	<module> app 2, ours 1
+383	22686	===	2	render app 13, ours 15
+398	22750	===	2	ScrollViewStickyHeader app 0, ours 2
+416	22933	===	2	Pressable app 6, ours 8
+416	22937	===	2	usePressState app 0, ours 2
+420	22959	===	2	app 3, ours 5
+427	23028	read .touchableHandleActivePressOut	1	_endHighlight app 2, ours 3
+458	23248	<	1	share app 1, ours 0
+466	23276	<	2	vibrate app 2, ours 0
+47	18808	<	1	start app 1, ours 0
+470	23305	===	1	fixDoubleBlack app 16, ours 17
+470	23313	<	3	app 10, ours 13
+470	23313	===	1	app 13, ours 14
+470	23313	read ._color	1	app 8, ours 9
+470	23317	+	1	app 2, ours 3
+470	23317	<	1	app 3, ours 4
+470	23317	read ._count	1	app 3, ours 4
+470	23317	read .right	3	app 3, ours 6
+470	23333	+	1	get app 4, ours 3
+470	23336	+	1	get app 4, ours 3
+471	23337	read .FetchBlobResponse	1	<module> app 0, ours 1
+471	23337	read .ReactNativeBlobUtilConfig	1	<module> app 0, ours 1
+471	23337	read .ReactNativeBlobUtilResponseInfo	1	<module> app 0, ours 1
+471	23337	read .ReactNativeBlobUtilStream	1	<module> app 0, ours 1
+471	23337	read .__r	1	<module> app 0, ours 1
+472	23353	read .base64	1	app 0, ours 1
+472	23354	read .base64	1	app 0, ours 1
+472	23355	read .base64	1	app 0, ours 1
+472	23357	read .base64	1	app 0, ours 1
+473	23367	<	1	createFile app 1, ours 0
+473	23368	<	2	writeStream app 2, ours 0
+473	23371	<	3	readStream app 3, ours 0
+473	23375	<	1	readFile app 1, ours 0
+473	23376	<	1	writeFile app 1, ours 0
+473	23377	<	1	appendFile app 1, ours 0
+473	23401	read .reject	1	slice app 0, ours 1
+479	23459	===	2	Blob app 1, ours 3
+479	23459	read ._ref	4	Blob app 7, ours 11
+479	23459	read .isArray	1	Blob app 1, ours 2
+479	23459	read .replace	2	Blob app 2, ours 4
+479	23459	read .test	1	Blob app 1, ours 2
+479	23459	read .then	3	Blob app 5, ours 8
+479	23459	read .toString	2	Blob app 2, ours 4
+479	23459	read .type	3	Blob app 4, ours 7
+479	23459	read .verbose	3	Blob app 7, ours 10
+479	23459	read .writeFile	3	Blob app 3, ours 6
+479	23473	<	1	slice app 1, ours 0
+486	23534	==	1	app 1, ours 2
+486	23534	read ._status	1	app 2, ours 3
+486	23534	read .dispatchEvent	2	app 3, ours 5
+486	23554	==	1	getAllResponseHeaders app 0, ours 1
+486	23576	read .substr	2	removeBinaryContentType app 0, ours 2
+492	23676	<	1	app 1, ours 0
+496	23703	read .self	1	<module> app 0, ours 1
+496	23704	read .define	2	app 1, ours 3
+496	23744	===	1	h app 75, ours 76
+496	23744	read .indexOf	2	h app 5, ours 7
+498	23855	===	2	useCameraRoll app 0, ours 2
+498	23857	<	1	?anon_0_ app 1, ours 0
+499	23868	<	1	?anon_0_ app 1, ours 0
+499	23869	<	1	saveAsset app 2, ours 1
+499	23871	<	1	getAlbums app 1, ours 0
+499	23874	<	1	iosGetImageDataById app 1, ours 0
+503	23893	<	1	mkdir app 1, ours 0
+503	23895	<	1	moveFile app 1, ours 0
+503	23897	<	1	copyFile app 1, ours 0
+503	23925	<	3	read app 3, ours 0
+503	23934	<	3	copyAssetsFileIOS app 3, ours 0
+505	23964	read .__r	1	<module> app 0, ours 1
+505	23964	read .useAsyncStorage	1	<module> app 0, ours 1
+510	24016	===	2	checkValidInput app 2, ours 4
+512	24026	read .AnimatedImage	1	<module> app 0, ours 1
+512	24026	read .AnimatedScrollView	1	<module> app 0, ours 1
+512	24026	read .AnimatedText	1	<module> app 0, ours 1
+512	24026	read .AnimatedView	1	<module> app 0, ours 1
+512	24026	read .ReanimatedFlatList	1	<module> app 0, ours 1
+512	24026	read .__r	1	<module> app 0, ours 1
+512	24026	read .addWhitelistedNativeProps	1	<module> app 0, ours 1
+512	24026	read .addWhitelistedUIProps	1	<module> app 0, ours 1
+512	24026	read .createAnimatedComponent	1	<module> app 0, ours 1
+514	24042	read .__r	1	<module> app 0, ours 1
+514	24042	read .createAnimatedComponent	1	<module> app 0, ours 1
+515	24060	==	1	_attachNativeEvents app 1, ours 2
+515	24063	==	1	_reattachNativeEvents app 1, ours 2
+516	24078	<	1	WorkletEventHandler app 1, ours 0
+518	24097	read .__r	1	<module> app 0, ours 1
+518	24097	read .createWorkletRuntime	1	<module> app 0, ours 1
+518	24097	read .makeMutable	1	<module> app 0, ours 1
+518	24097	read .makeRemote	1	<module> app 0, ours 1
+518	24097	read .makeShareable	1	<module> app 0, ours 1
+518	24097	read .makeShareableCloneRecursive	1	<module> app 0, ours 1
+518	24097	read .runOnJS	1	<module> app 0, ours 1
+518	24097	read .runOnRuntime	1	<module> app 0, ours 1
+518	24097	read .runOnUI	1	<module> app 0, ours 1
+518	24097	read .startMapper	1	<module> app 0, ours 1
+518	24097	read .stopMapper	1	<module> app 0, ours 1
+518	24102	<	1	registerEventHandler app 1, ours 0
+518	24108	read ._getAnimationTimestamp	1	handleAndFlushAnimationFrame app 0, ours 1
+518	24113	<	1	enableLayoutAnimations app 1, ours 0
+518	24114	<	1	configureLayoutAnimations app 1, ours 0
+521	24142	read .__r	1	<module> app 0, ours 1
+522	24157	===	3	app 1, ours 4
+522	24159	===	6	app 1, ours 7
+528	24213	<	2	makeShareableCloneRecursive app 3, ours 1
+528	24213	===	4	makeShareableCloneRecursive app 14, ours 18
+528	24223	read .MAGIC_KEY	1	isHostObject app 0, ours 1
+528	24223	read .__closure	1	isHostObject app 0, ours 1
+528	24231	read .USE_STUB_IMPLEMENTATION	1	makeShareableCloneOnUIRecursive app 0, ours 1
+528	24231	read .__closure	1	makeShareableCloneOnUIRecursive app 0, ours 1
+528	24231	read .isHostObject	1	makeShareableCloneOnUIRecursive app 0, ours 1
+528	24231	read .isRemoteFunction	1	makeShareableCloneOnUIRecursive app 0, ours 1
+528	24232	===	2	cloneRecursive app 4, ours 6
+529	24236	read .SHOULD_BE_USE_WEB	1	anonymous app 0, ours 1
+529	24236	read .__closure	1	anonymous app 0, ours 1
+529	24236	read .setupCallGuard	1	anonymous app 0, ours 1
+529	24236	read .setupConsole	1	anonymous app 0, ours 1
+529	24236	read .setupRequestAnimationFrame	1	anonymous app 0, ours 1
+529	24238	+	3	callGuardDEV app 3, ours 0
+529	24238	<	3	callGuardDEV app 3, ours 0
+529	24240	read .__closure	1	setupCallGuard app 0, ours 1
+529	24240	read .callGuardDEV	1	setupCallGuard app 0, ours 1
+529	24240	read .reportFatalErrorOnJS	1	setupCallGuard app 0, ours 1
+529	24240	read .runOnJS	1	setupCallGuard app 0, ours 1
+529	24241	read .reportFatalErrorOnJS	1	reportFatalError app 1, ours 0
+529	24241	read .runOnJS	1	reportFatalError app 1, ours 0
+529	24243	read .IS_CHROME_DEBUGGER	1	setupConsole app 0, ours 1
+529	24243	read .__closure	1	setupConsole app 0, ours 1
+529	24243	read .capturableConsole	1	setupConsole app 0, ours 1
+529	24243	read .runOnJS	5	setupConsole app 6, ours 1
+529	24245	read .__closure	1	setupRequestAnimationFrame app 0, ours 1
+529	24245	read .callMicrotasks	1	setupRequestAnimationFrame app 0, ours 1
+530	24274	read .SHOULD_BE_USE_WEB	1	runOnJS app 0, ours 1
+530	24274	read .__closure	1	runOnJS app 0, ours 1
+530	24274	read ._recur	1	runOnJS app 0, ours 1
+530	24274	read .makeShareableCloneOnUIRecursive	1	runOnJS app 0, ours 1
+530	24274	read .runWorkletOnJS	1	runOnJS app 0, ours 1
+532	24286	<	1	makeMutable app 1, ours 0
+532	24296	<	1	modify app 1, ours 0
+532	24301	<	1	makeRemote app 1, ours 0
+532	24305	read .__closure	1	makeUIMutable app 0, ours 1
+532	24305	read .makeShareableCloneOnUIRecursive	1	makeUIMutable app 0, ours 1
+532	24305	read .valueSetter	1	makeUIMutable app 0, ours 1
+532	24311	<	1	modify app 1, ours 0
+532	24311	read .valueSetter	1	modify app 1, ours 0
+533	24316	<	1	valueSetter app 1, ours 0
+534	24320	<	2	startMapper app 2, ours 0
+534	24327	read .IS_JEST	1	createMapperRegistry app 0, ours 1
+534	24327	read .__closure	1	createMapperRegistry app 0, ours 1
+534	24327	read .isSharedValue	1	createMapperRegistry app 0, ours 1
+534	24334	read .isSharedValue	1	extractInputs app 1, ours 0
+535	24340	==	1	isSharedValue app 1, ours 0
+535	24340	===	2	isSharedValue app 1, ours 3
+536	24346	+	1	registerSensor app 1, ours 2
+536	24346	read .listenersNumber	1	registerSensor app 1, ours 2
+538	24359	read .TAG_OFFSET	1	startObservingProgress app 0, ours 1
+538	24359	read .__closure	1	startObservingProgress app 0, ours 1
+538	24362	<	1	stopObservingProgress app 1, ours 0
+538	24362	read .TAG_OFFSET	1	stopObservingProgress app 0, ours 1
+538	24362	read .__closure	1	stopObservingProgress app 0, ours 1
+538	24364	read .LayoutAnimationType	1	createLayoutAnimationManager app 0, ours 1
+538	24364	read .__closure	1	createLayoutAnimationManager app 0, ours 1
+538	24364	read .makeUIMutable	1	createLayoutAnimationManager app 0, ours 1
+538	24364	read .startObservingProgress	1	createLayoutAnimationManager app 0, ours 1
+538	24364	read .stopObservingProgress	1	createLayoutAnimationManager app 0, ours 1
+538	24364	read .withStyleAnimation	1	createLayoutAnimationManager app 0, ours 1
+538	24365	read .LayoutAnimationType	3	start app 3, ours 0
+538	24365	read .makeUIMutable	1	start app 1, ours 0
+538	24365	read .withStyleAnimation	1	start app 1, ours 0
+538	24366	read .LayoutAnimationType	1	app 1, ours 0
+538	24369	read .__closure	1	anonymous app 0, ours 1
+538	24369	read .createLayoutAnimationManager	1	anonymous app 0, ours 1
+539	24370	read .BaseAnimationBuilder	1	<module> app 0, ours 1
+539	24370	read .ComplexAnimationBuilder	1	<module> app 0, ours 1
+539	24370	read .Keyframe	1	<module> app 0, ours 1
+539	24370	read .LayoutAnimationType	1	<module> app 0, ours 1
+539	24370	read .SharedTransitionType	1	<module> app 0, ours 1
+539	24370	read .__r	1	<module> app 0, ours 1
+541	24400	read .__r	1	<module> app 0, ours 1
+541	24400	read .cancelAnimation	1	<module> app 0, ours 1
+541	24400	read .defineAnimation	1	<module> app 0, ours 1
+541	24400	read .initialUpdaterRun	1	<module> app 0, ours 1
+541	24400	read .withClamp	1	<module> app 0, ours 1
+541	24400	read .withDecay	1	<module> app 0, ours 1
+541	24400	read .withDelay	1	<module> app 0, ours 1
+541	24400	read .withRepeat	1	<module> app 0, ours 1
+541	24400	read .withSequence	1	<module> app 0, ours 1
+541	24400	read .withSpring	1	<module> app 0, ours 1
+541	24400	read .withStyleAnimation	1	<module> app 0, ours 1
+541	24400	read .withTiming	1	<module> app 0, ours 1
+542	24415	==	1	recognizePrefixSuffix app 1, ours 0
+542	24415	===	2	recognizePrefixSuffix app 1, ours 3
+542	24417	read .IS_REDUCED_MOTION	1	getReduceMotionFromConfig app 0, ours 1
+542	24417	read .ReduceMotion	1	getReduceMotionFromConfig app 2, ours 1
+542	24417	read .__closure	1	getReduceMotionFromConfig app 0, ours 1
+542	24419	read .__closure	1	getReduceMotionForAnimation app 0, ours 1
+542	24419	read .getReduceMotionFromConfig	1	getReduceMotionForAnimation app 0, ours 1
+542	24421	read .__closure	1	applyProgressToMatrix app 0, ours 1
+542	24425	read .__closure	1	decorateAnimation app 0, ours 1
+542	24425	read .applyProgressToMatrix	1	decorateAnimation app 0, ours 1
+542	24425	read .applyProgressToNumber	1	decorateAnimation app 0, ours 1
+542	24425	read .convertToRGBA	1	decorateAnimation app 0, ours 1
+542	24425	read .decomposeMatrixIntoMatricesAndAngles	1	decorateAnimation app 0, ours 1
+542	24425	read .flatten	1	decorateAnimation app 0, ours 1
+542	24425	read .getReduceMotionFromConfig	1	decorateAnimation app 0, ours 1
+542	24425	read .getRotationMatrix	1	decorateAnimation app 0, ours 1
+542	24425	read .isAffineMatrixFlat	1	decorateAnimation app 0, ours 1
+542	24425	read .isColor	1	decorateAnimation app 0, ours 1
+542	24425	read .multiplyMatrices	1	decorateAnimation app 0, ours 1
+542	24425	read .recognizePrefixSuffix	1	decorateAnimation app 0, ours 1
+542	24425	read .rgbaArrayToRGBAColor	1	decorateAnimation app 0, ours 1
+542	24425	read .toGammaSpace	1	decorateAnimation app 0, ours 1
+542	24425	read .toLinearSpace	1	decorateAnimation app 0, ours 1
+542	24427	==	4	prefNumberSuffOnStart app 4, ours 0
+542	24427	===	8	prefNumberSuffOnStart app 2, ours 10
+542	24428	==	2	prefNumberSuffOnFrame app 2, ours 0
+542	24428	===	4	prefNumberSuffOnFrame app 0, ours 4
+542	24429	read .convertToRGBA	3	colorOnStart app 3, ours 0
+542	24429	read .isColor	1	colorOnStart app 1, ours 0
+542	24429	read .rgbaArrayToRGBAColor	1	colorOnStart app 1, ours 0
+542	24429	read .toGammaSpace	1	colorOnStart app 1, ours 0
+542	24429	read .toLinearSpace	3	colorOnStart app 3, ours 0
+542	24431	read .convertToRGBA	1	colorOnFrame app 1, ours 0
+542	24431	read .rgbaArrayToRGBAColor	1	colorOnFrame app 1, ours 0
+542	24431	read .toGammaSpace	1	colorOnFrame app 1, ours 0
+542	24431	read .toLinearSpace	1	colorOnFrame app 1, ours 0
+542	24433	read .decomposeMatrixIntoMatricesAndAngles	2	transformationMatrixOnStart app 2, ours 0
+542	24434	===	6	transformationMatrixOnFrame app 0, ours 6
+542	24434	read .flatten	1	transformationMatrixOnFrame app 1, ours 0
+542	24434	read .multiplyMatrices	5	transformationMatrixOnFrame app 5, ours 0
+542	24436	read .getRotationMatrix	1	app 1, ours 0
+542	24443	read .isAffineMatrixFlat	1	app 1, ours 0
+542	24443	read .isColor	1	app 1, ours 0
+542	24446	read .IN_STYLE_UPDATER	1	defineAnimation app 0, ours 1
+542	24446	read .SHOULD_BE_USE_WEB	1	defineAnimation app 0, ours 1
+542	24446	read .__closure	1	defineAnimation app 0, ours 1
+542	24446	read .decorateAnimation	1	defineAnimation app 0, ours 1
+543	24464	read .__closure	1	maybeFlattenMatrix app 0, ours 1
+543	24464	read .flatten	1	maybeFlattenMatrix app 0, ours 1
+543	24464	read .isAffineMatrix	1	maybeFlattenMatrix app 0, ours 1
+543	24468	read .__closure	1	subtractMatrices app 0, ours 1
+543	24468	read .isAffineMatrixFlat	1	subtractMatrices app 0, ours 1
+543	24468	read .maybeFlattenMatrix	1	subtractMatrices app 0, ours 1
+543	24468	read .unflatten	1	subtractMatrices app 0, ours 1
+543	24471	read .__closure	1	addMatrices app 0, ours 1
+543	24471	read .isAffineMatrixFlat	1	addMatrices app 0, ours 1
+543	24471	read .maybeFlattenMatrix	1	addMatrices app 0, ours 1
+543	24471	read .unflatten	1	addMatrices app 0, ours 1
+543	24474	read .__closure	1	scaleMatrix app 0, ours 1
+543	24474	read .isAffineMatrixFlat	1	scaleMatrix app 0, ours 1
+543	24474	read .maybeFlattenMatrix	1	scaleMatrix app 0, ours 1
+543	24474	read .unflatten	1	scaleMatrix app 0, ours 1
+543	24477	<	1	getRotationMatrix app 1, ours 0
+543	24481	read .__closure	1	transposeMatrix app 0, ours 1
+543	24481	read .flatten	1	transposeMatrix app 0, ours 1
+543	24485	read .__closure	1	innerProduct app 0, ours 1
+543	24485	read .assertVectorsHaveEqualLengths	1	innerProduct app 0, ours 1
+543	24488	read .__closure	1	projection app 0, ours 1
+543	24488	read .assertVectorsHaveEqualLengths	1	projection app 0, ours 1
+543	24488	read .innerProduct	1	projection app 0, ours 1
+543	24491	read .__closure	1	subtractVectors app 0, ours 1
+543	24491	read .assertVectorsHaveEqualLengths	1	subtractVectors app 0, ours 1
+543	24497	===	8	gramSchmidtAlgorithm app 0, ours 8
+543	24497	read .__closure	1	gramSchmidtAlgorithm app 0, ours 1
+543	24497	read .innerProduct	1	gramSchmidtAlgorithm app 0, ours 1
+543	24497	read .projection	1	gramSchmidtAlgorithm app 0, ours 1
+543	24497	read .scaleVector	1	gramSchmidtAlgorithm app 0, ours 1
+543	24497	read .subtractVectors	1	gramSchmidtAlgorithm app 0, ours 1
+543	24497	read .transposeMatrix	1	gramSchmidtAlgorithm app 0, ours 1
+543	24500	read .__closure	1	decomposeMatrix app 0, ours 1
+543	24500	read .gramSchmidtAlgorithm	1	decomposeMatrix app 0, ours 1
+543	24500	read .maybeFlattenMatrix	1	decomposeMatrix app 0, ours 1
+543	24500	read .norm3d	1	decomposeMatrix app 0, ours 1
+543	24503	read .__closure	1	decomposeMatrixIntoMatricesAndAngles app 0, ours 1
+543	24503	read .decomposeMatrix	1	decomposeMatrixIntoMatricesAndAngles app 0, ours 1
+544	24506	+	1	call app 3, ours 2
+544	24506	<	2	call app 2, ours 0
+544	24510	read .__closure	1	hslToRgb app 0, ours 1
+544	24510	read .hue2rgb	1	hslToRgb app 0, ours 1
+544	24520	read .MATCHERS	1	normalizeColor app 0, ours 1
+544	24520	read .__closure	1	normalizeColor app 0, ours 1
+544	24520	read .hslToRgb	1	normalizeColor app 0, ours 1
+544	24520	read .names	1	normalizeColor app 0, ours 1
+544	24520	read .parse1	1	normalizeColor app 0, ours 1
+544	24520	read .parse255	1	normalizeColor app 0, ours 1
+544	24520	read .parse360	1	normalizeColor app 0, ours 1
+544	24520	read .parsePercentage	1	normalizeColor app 0, ours 1
+544	24530	<	1	anonymous app 2, ours 1
+544	24530	read ._WORKLET	1	anonymous app 0, ours 1
+544	24538	read .__closure	1	processColorInitially app 0, ours 1
+544	24538	read .normalizeColor	1	processColorInitially app 0, ours 1
+544	24540	read .__closure	1	isColor app 0, ours 1
+544	24540	read .processColorInitially	1	isColor app 0, ours 1
+544	24542	read .IS_ANDROID	1	processColor app 0, ours 1
+544	24542	read .__closure	1	processColor app 0, ours 1
+544	24542	read .processColorInitially	1	processColor app 0, ours 1
+544	24544	read .ColorProperties	1	processColorsInProps app 0, ours 1
+544	24544	read .__closure	1	processColorsInProps app 0, ours 1
+544	24544	read .processColor	1	processColorsInProps app 0, ours 1
+544	24546	read .__closure	1	convertToRGBA app 0, ours 1
+544	24546	read .processColorInitially	1	convertToRGBA app 0, ours 1
+544	24550	<	1	toLinearSpace app 2, ours 1
+544	24552	<	1	toGammaSpace app 2, ours 1
+546	24561	read .__r	1	<module> app 0, ours 1
+546	24561	read .withDecay	1	<module> app 0, ours 1
+549	24579	read .DERIVATIVE_EPS	1	rubberBandDecay app 0, ours 1
+549	24579	read .__closure	1	rubberBandDecay app 0, ours 1
+550	24582	read .__closure	1	rigidDecay app 0, ours 1
+552	24593	<	4	anonymous app 4, ours 0
+553	24602	+	3	withSequence app 3, ours 0
+553	24602	<	3	withSequence app 3, ours 0
+553	24602	read .__closure	1	withSequence app 0, ours 1
+553	24602	read .defineAnimation	1	withSequence app 2, ours 1
+553	24602	read .getReduceMotionForAnimation	1	withSequence app 0, ours 1
+553	24608	read .getReduceMotionForAnimation	1	anonymous app 1, ours 0
+555	24631	<	2	initialCalculations app 2, ours 0
+555	24633	read .__closure	1	calculateNewMassToMatchDuration app 0, ours 1
+555	24633	read .bisectRoot	1	calculateNewMassToMatchDuration app 0, ours 1
+556	24649	read .ColorProperties	1	withStyleAnimation app 0, ours 1
+556	24649	read .__closure	1	withStyleAnimation app 0, ours 1
+556	24649	read .processColor	1	withStyleAnimation app 0, ours 1
+556	24649	read .resolvePath	1	withStyleAnimation app 0, ours 1
+556	24649	read .setPath	1	withStyleAnimation app 0, ours 1
+556	24649	read .withTiming	1	withStyleAnimation app 0, ours 1
+556	24652	read .ColorProperties	1	onFrame app 1, ours 0
+556	24652	read .processColor	1	onFrame app 1, ours 0
+556	24653	==	1	onStart app 1, ours 0
+556	24653	===	2	onStart app 5, ours 7
+556	24653	read .withTiming	1	onStart app 1, ours 0
+558	24668	read .__closure	1	ease app 0, ours 1
+558	24684	<	1	elastic app 1, ours 0
+558	24688	<	1	back app 1, ours 0
+558	24694	read .Bezier	1	bezier app 0, ours 1
+558	24694	read .__closure	1	bezier app 0, ours 1
+558	24698	read .__closure	1	bezierFn app 0, ours 1
+558	24710	<	2	steps app 2, ours 0
+563	24814	read .__closure	1	anonymous app 0, ours 1
+563	24814	read .runOnJS	1	anonymous app 0, ours 1
+563	24814	read .updater	1	anonymous app 0, ours 1
+565	24830	===	2	app 2, ours 4
+565	24833	===	2	getInlineStyle app 2, ours 4
+565	24835	===	2	getInlinePropsUpdate app 2, ours 4
+565	24835	read .__closure	1	getInlinePropsUpdate app 0, ours 1
+565	24835	read ._recur	1	getInlinePropsUpdate app 0, ours 1
+565	24841	read .__closure	1	anonymous app 0, ours 1
+565	24841	read .getInlinePropsUpdate	1	anonymous app 0, ours 1
+565	24841	read .maybeViewRef	1	anonymous app 0, ours 1
+565	24841	read .newInlineProps	1	anonymous app 0, ours 1
+565	24841	read .shareableViewDescriptors	1	anonymous app 0, ours 1
+565	24841	read .updateProps	1	anonymous app 0, ours 1
+571	24899	read .BaseAnimationBuilder	1	<module> app 0, ours 1
+571	24899	read .BounceIn	1	<module> app 0, ours 1
+571	24899	read .BounceInDown	1	<module> app 0, ours 1
+571	24899	read .BounceInLeft	1	<module> app 0, ours 1
+571	24899	read .BounceInRight	1	<module> app 0, ours 1
+571	24899	read .BounceInUp	1	<module> app 0, ours 1
+571	24899	read .BounceOut	1	<module> app 0, ours 1
+571	24899	read .BounceOutDown	1	<module> app 0, ours 1
+571	24899	read .BounceOutLeft	1	<module> app 0, ours 1
+571	24899	read .BounceOutRight	1	<module> app 0, ours 1
+571	24899	read .BounceOutUp	1	<module> app 0, ours 1
+571	24899	read .ColorSpace	1	<module> app 0, ours 1
+571	24899	read .ComplexAnimationBuilder	1	<module> app 0, ours 1
+571	24899	read .CurvedTransition	1	<module> app 0, ours 1
+571	24899	read .Easing	1	<module> app 0, ours 1
+571	24899	read .EntryExitTransition	1	<module> app 0, ours 1
+571	24899	read .Extrapolate	1	<module> app 0, ours 1
+571	24899	read .Extrapolation	1	<module> app 0, ours 1
+571	24899	read .FadeIn	1	<module> app 0, ours 1
+571	24899	read .FadeInDown	1	<module> app 0, ours 1
+571	24899	read .FadeInLeft	1	<module> app 0, ours 1
+571	24899	read .FadeInRight	1	<module> app 0, ours 1
+571	24899	read .FadeInUp	1	<module> app 0, ours 1
+571	24899	read .FadeOut	1	<module> app 0, ours 1
+571	24899	read .FadeOutDown	1	<module> app 0, ours 1
+571	24899	read .FadeOutLeft	1	<module> app 0, ours 1
+571	24899	read .FadeOutRight	1	<module> app 0, ours 1
+571	24899	read .FadeOutUp	1	<module> app 0, ours 1
+571	24899	read .FadingTransition	1	<module> app 0, ours 1
+571	24899	read .FlipInEasyX	1	<module> app 0, ours 1
+571	24899	read .FlipInEasyY	1	<module> app 0, ours 1
+571	24899	read .FlipInXDown	1	<module> app 0, ours 1
+571	24899	read .FlipInXUp	1	<module> app 0, ours 1
+571	24899	read .FlipInYLeft	1	<module> app 0, ours 1
+571	24899	read .FlipInYRight	1	<module> app 0, ours 1
+571	24899	read .FlipOutEasyX	1	<module> app 0, ours 1
+571	24899	read .FlipOutEasyY	1	<module> app 0, ours 1
+571	24899	read .FlipOutXDown	1	<module> app 0, ours 1
+571	24899	read .FlipOutXUp	1	<module> app 0, ours 1
+571	24899	read .FlipOutYLeft	1	<module> app 0, ours 1
+571	24899	read .FlipOutYRight	1	<module> app 0, ours 1
+571	24899	read .IOSReferenceFrame	1	<module> app 0, ours 1
+571	24899	read .InterfaceOrientation	1	<module> app 0, ours 1
+571	24899	read .JumpingTransition	1	<module> app 0, ours 1
+571	24899	read .KeyboardState	1	<module> app 0, ours 1
+571	24899	read .Keyframe	1	<module> app 0, ours 1
+571	24899	read .Layout	1	<module> app 0, ours 1
+571	24899	read .LayoutAnimationConfig	1	<module> app 0, ours 1
+571	24899	read .LightSpeedInLeft	1	<module> app 0, ours 1
+571	24899	read .LightSpeedInRight	1	<module> app 0, ours 1
+571	24899	read .LightSpeedOutLeft	1	<module> app 0, ours 1
+571	24899	read .LightSpeedOutRight	1	<module> app 0, ours 1
+571	24899	read .LinearTransition	1	<module> app 0, ours 1
+571	24899	read .PinwheelIn	1	<module> app 0, ours 1
+571	24899	read .PinwheelOut	1	<module> app 0, ours 1
+571	24899	read .ReduceMotion	1	<module> app 0, ours 1
+571	24899	read .RollInLeft	1	<module> app 0, ours 1
+571	24899	read .RollInRight	1	<module> app 0, ours 1
+571	24899	read .RollOutLeft	1	<module> app 0, ours 1
+571	24899	read .RollOutRight	1	<module> app 0, ours 1
+571	24899	read .RotateInDownLeft	1	<module> app 0, ours 1
+571	24899	read .RotateInDownRight	1	<module> app 0, ours 1
+571	24899	read .RotateInUpLeft	1	<module> app 0, ours 1
+571	24899	read .RotateInUpRight	1	<module> app 0, ours 1
+571	24899	read .RotateOutDownLeft	1	<module> app 0, ours 1
+571	24899	read .RotateOutDownRight	1	<module> app 0, ours 1
+571	24899	read .RotateOutUpLeft	1	<module> app 0, ours 1
+571	24899	read .RotateOutUpRight	1	<module> app 0, ours 1
+571	24899	read .SensorType	1	<module> app 0, ours 1
+571	24899	read .SequencedTransition	1	<module> app 0, ours 1
+571	24899	read .SharedTransition	1	<module> app 0, ours 1
+571	24899	read .SharedTransitionType	1	<module> app 0, ours 1
+571	24899	read .SlideInDown	1	<module> app 0, ours 1
+571	24899	read .SlideInLeft	1	<module> app 0, ours 1
+571	24899	read .SlideInRight	1	<module> app 0, ours 1
+571	24899	read .SlideInUp	1	<module> app 0, ours 1
+571	24899	read .SlideOutDown	1	<module> app 0, ours 1
+571	24899	read .SlideOutLeft	1	<module> app 0, ours 1
+571	24899	read .SlideOutRight	1	<module> app 0, ours 1
+571	24899	read .SlideOutUp	1	<module> app 0, ours 1
+571	24899	read .StretchInX	1	<module> app 0, ours 1
+571	24899	read .StretchInY	1	<module> app 0, ours 1
+571	24899	read .StretchOutX	1	<module> app 0, ours 1
+571	24899	read .StretchOutY	1	<module> app 0, ours 1
+571	24899	read .ZoomIn	1	<module> app 0, ours 1
+571	24899	read .ZoomInDown	1	<module> app 0, ours 1
+571	24899	read .ZoomInEasyDown	1	<module> app 0, ours 1
+571	24899	read .ZoomInEasyUp	1	<module> app 0, ours 1
+571	24899	read .ZoomInLeft	1	<module> app 0, ours 1
+571	24899	read .ZoomInRight	1	<module> app 0, ours 1
+571	24899	read .ZoomInRotate	1	<module> app 0, ours 1
+571	24899	read .ZoomInUp	1	<module> app 0, ours 1
+571	24899	read .ZoomOut	1	<module> app 0, ours 1
+571	24899	read .ZoomOutDown	1	<module> app 0, ours 1
+571	24899	read .ZoomOutEasyDown	1	<module> app 0, ours 1
+571	24899	read .ZoomOutEasyUp	1	<module> app 0, ours 1
+571	24899	read .ZoomOutLeft	1	<module> app 0, ours 1
+571	24899	read .ZoomOutRight	1	<module> app 0, ours 1
+571	24899	read .ZoomOutRotate	1	<module> app 0, ours 1
+571	24899	read .ZoomOutUp	1	<module> app 0, ours 1
+571	24899	read .__r	1	<module> app 0, ours 1
+571	24899	read .advanceAnimationByFrame	1	<module> app 0, ours 1
+571	24899	read .advanceAnimationByTime	1	<module> app 0, ours 1
+571	24899	read .cancelAnimation	1	<module> app 0, ours 1
+571	24899	read .clamp	1	<module> app 0, ours 1
+571	24899	read .combineTransition	1	<module> app 0, ours 1
+571	24899	read .convertToRGBA	1	<module> app 0, ours 1
+571	24899	read .createAnimatedPropAdapter	1	<module> app 0, ours 1
+571	24899	read .createWorkletRuntime	1	<module> app 0, ours 1
+571	24899	read .defineAnimation	1	<module> app 0, ours 1
+571	24899	read .dispatchCommand	1	<module> app 0, ours 1
+571	24899	read .enableLayoutAnimations	1	<module> app 0, ours 1
+571	24899	read .getAnimatedStyle	1	<module> app 0, ours 1
+571	24899	read .getRelativeCoords	1	<module> app 0, ours 1
+571	24899	read .getUseOfValueInStyleWarning	1	<module> app 0, ours 1
+571	24899	read .getViewProp	1	<module> app 0, ours 1
+571	24899	read .interpolate	1	<module> app 0, ours 1
+571	24899	read .interpolateColor	1	<module> app 0, ours 1
+571	24899	read .isColor	1	<module> app 0, ours 1
+571	24899	read .isConfigured	1	<module> app 0, ours 1
+571	24899	read .isReanimated3	1	<module> app 0, ours 1
+571	24899	read .isSharedValue	1	<module> app 0, ours 1
+571	24899	read .makeMutable	1	<module> app 0, ours 1
+571	24899	read .makeShareableCloneRecursive	1	<module> app 0, ours 1
+571	24899	read .measure	1	<module> app 0, ours 1
+571	24899	read .processColor	1	<module> app 0, ours 1
+571	24899	read .runOnJS	1	<module> app 0, ours 1
+571	24899	read .runOnRuntime	1	<module> app 0, ours 1
+571	24899	read .runOnUI	1	<module> app 0, ours 1
+571	24899	read .scrollTo	1	<module> app 0, ours 1
+571	24899	read .setGestureState	1	<module> app 0, ours 1
+571	24899	read .setNativeProps	1	<module> app 0, ours 1
+571	24899	read .setUpTests	1	<module> app 0, ours 1
+571	24899	read .startMapper	1	<module> app 0, ours 1
+571	24899	read .stopMapper	1	<module> app 0, ours 1
+571	24899	read .useAnimatedGestureHandler	1	<module> app 0, ours 1
+571	24899	read .useAnimatedKeyboard	1	<module> app 0, ours 1
+571	24899	read .useAnimatedProps	1	<module> app 0, ours 1
+571	24899	read .useAnimatedReaction	1	<module> app 0, ours 1
+571	24899	read .useAnimatedRef	1	<module> app 0, ours 1
+571	24899	read .useAnimatedScrollHandler	1	<module> app 0, ours 1
+571	24899	read .useAnimatedSensor	1	<module> app 0, ours 1
+571	24899	read .useAnimatedStyle	1	<module> app 0, ours 1
+571	24899	read .useDerivedValue	1	<module> app 0, ours 1
+571	24899	read .useEvent	1	<module> app 0, ours 1
+571	24899	read .useFrameCallback	1	<module> app 0, ours 1
+571	24899	read .useHandler	1	<module> app 0, ours 1
+571	24899	read .useInterpolateConfig	1	<module> app 0, ours 1
+571	24899	read .useReducedMotion	1	<module> app 0, ours 1
+571	24899	read .useScrollViewOffset	1	<module> app 0, ours 1
+571	24899	read .useSharedValue	1	<module> app 0, ours 1
+571	24899	read .useWorkletCallback	1	<module> app 0, ours 1
+571	24899	read .withClamp	1	<module> app 0, ours 1
+571	24899	read .withDecay	1	<module> app 0, ours 1
+571	24899	read .withDelay	1	<module> app 0, ours 1
+571	24899	read .withReanimatedTimer	1	<module> app 0, ours 1
+571	24899	read .withRepeat	1	<module> app 0, ours 1
+571	24899	read .withSequence	1	<module> app 0, ours 1
+571	24899	read .withSpring	1	<module> app 0, ours 1
+571	24899	read .withTiming	1	<module> app 0, ours 1
+574	25096	===	2	app 0, ours 2
+574	25102	===	2	app 0, ours 2
+574	25108	===	2	app 0, ours 2
+574	25114	===	2	app 0, ours 2
+574	25120	===	2	app 0, ours 2
+574	25126	===	2	app 0, ours 2
+574	25132	===	2	app 0, ours 2
+574	25138	===	2	app 0, ours 2
+574	25144	===	2	app 0, ours 2
+574	25150	===	2	app 0, ours 2
+574	25156	===	2	app 0, ours 2
+574	25162	===	2	app 0, ours 2
+575	25173	===	2	app 0, ours 2
+575	25179	===	2	app 0, ours 2
+575	25185	===	2	app 0, ours 2
+575	25191	===	2	app 0, ours 2
+576	25202	===	2	app 0, ours 2
+576	25208	===	2	app 0, ours 2
+576	25214	===	2	app 0, ours 2
+576	25220	===	2	app 0, ours 2
+576	25226	===	2	app 0, ours 2
+576	25232	===	2	app 0, ours 2
+576	25238	===	2	app 0, ours 2
+576	25244	===	2	app 0, ours 2
+576	25250	===	2	app 0, ours 2
+576	25256	===	2	app 0, ours 2
+577	25267	===	2	app 0, ours 2
+577	25273	===	2	app 0, ours 2
+577	25279	===	2	app 0, ours 2
+577	25285	===	2	app 0, ours 2
+577	25291	===	2	app 0, ours 2
+577	25297	===	2	app 0, ours 2
+577	25303	===	2	app 0, ours 2
+577	25309	===	2	app 0, ours 2
+578	25320	===	2	app 0, ours 2
+578	25326	===	2	app 0, ours 2
+578	25332	===	2	app 0, ours 2
+578	25338	===	2	app 0, ours 2
+578	25344	===	2	app 0, ours 2
+578	25350	===	2	app 0, ours 2
+578	25356	===	2	app 0, ours 2
+578	25362	===	2	app 0, ours 2
+578	25368	===	2	app 0, ours 2
+578	25374	===	2	app 0, ours 2
+578	25380	===	2	app 0, ours 2
+578	25386	===	2	app 0, ours 2
+578	25392	===	2	app 0, ours 2
+578	25398	===	2	app 0, ours 2
+578	25404	===	2	app 0, ours 2
+578	25410	===	2	app 0, ours 2
+580	25506	===	2	app 0, ours 2
+580	25512	===	2	app 0, ours 2
+580	25518	===	2	app 0, ours 2
+580	25524	===	2	app 0, ours 2
+581	25535	===	2	app 0, ours 2
+581	25541	===	2	app 0, ours 2
+582	25552	===	2	app 0, ours 2
+582	25558	===	2	app 0, ours 2
+582	25564	===	2	app 0, ours 2
+582	25570	===	2	app 0, ours 2
+582	25576	===	2	app 0, ours 2
+582	25582	===	2	app 0, ours 2
+582	25588	===	2	app 0, ours 2
+582	25594	===	2	app 0, ours 2
+583	25605	===	2	app 0, ours 2
+583	25611	===	2	app 0, ours 2
+583	25617	===	2	app 0, ours 2
+583	25623	===	2	app 0, ours 2
+585	25647	===	2	app 0, ours 2
+585	25649	read .__closure	1	anonymous app 0, ours 1
+585	25649	read .animation	1	anonymous app 0, ours 1
+585	25649	read .callback	1	anonymous app 0, ours 1
+585	25649	read .config	1	anonymous app 0, ours 1
+585	25649	read .delay	1	anonymous app 0, ours 1
+585	25649	read .delayFunction	1	anonymous app 0, ours 1
+586	25660	read .__closure	1	anonymous app 0, ours 1
+586	25660	read .callback	1	anonymous app 0, ours 1
+586	25660	read .delay	1	anonymous app 0, ours 1
+586	25660	read .delayFunction	1	anonymous app 0, ours 1
+586	25660	read .duration	1	anonymous app 0, ours 1
+586	25660	read .withTiming	5	anonymous app 6, ours 1
+587	25671	read .__closure	1	anonymous app 0, ours 1
+587	25671	read .callback	1	anonymous app 0, ours 1
+587	25671	read .config	1	anonymous app 0, ours 1
+587	25671	read .delay	1	anonymous app 0, ours 1
+587	25671	read .delayFunction	1	anonymous app 0, ours 1
+587	25671	read .reverse	1	anonymous app 0, ours 1
+587	25671	read .withSequence	3	anonymous app 4, ours 1
+587	25671	read .withTiming	7	anonymous app 8, ours 1
+588	25684	read .Easing	2	anonymous app 3, ours 1
+588	25684	read .__closure	1	anonymous app 0, ours 1
+588	25684	read .callback	1	anonymous app 0, ours 1
+588	25684	read .config	1	anonymous app 0, ours 1
+588	25684	read .delay	1	anonymous app 0, ours 1
+588	25684	read .delayFunction	1	anonymous app 0, ours 1
+588	25684	read .duration	1	anonymous app 0, ours 1
+588	25684	read .withTiming	4	anonymous app 5, ours 1
+589	25695	read .__closure	1	anonymous app 0, ours 1
+589	25695	read .callback	1	anonymous app 0, ours 1
+589	25695	read .delay	1	anonymous app 0, ours 1
+589	25695	read .delayFunction	1	anonymous app 0, ours 1
+589	25695	read .duration	1	anonymous app 0, ours 1
+589	25695	read .easing	1	anonymous app 0, ours 1
+589	25695	read .withTiming	3	anonymous app 4, ours 1
+590	25715	read .__closure	1	anonymous app 0, ours 1
+590	25715	read .callback	1	anonymous app 0, ours 1
+590	25715	read .delay	1	anonymous app 0, ours 1
+590	25715	read .delayFunction	1	anonymous app 0, ours 1
+590	25715	read .enteringAnimation	1	anonymous app 0, ours 1
+590	25715	read .exitingAnimation	1	anonymous app 0, ours 1
+590	25715	read .exitingDuration	1	anonymous app 0, ours 1
+590	25715	read .withSequence	1	anonymous app 2, ours 1
+590	25715	read .withTiming	6	anonymous app 7, ours 1
+590	25716	read .withSequence	1	app 1, ours 0
+590	25716	read .withTiming	1	app 1, ours 0
+590	25717	read .withSequence	1	app 1, ours 0
+590	25717	read .withTiming	1	app 1, ours 0
+590	25718	==	1	app 1, ours 0
+590	25718	===	2	app 1, ours 3
+592	25749	read ._notifyAboutProgress	1	anonymous app 0, ours 1
+593	25777	read .IS_ANDROID	1	createProgressTransitionRegister app 0, ours 1
+593	25777	read .__closure	1	createProgressTransitionRegister app 0, ours 1
+593	25783	<	1	onTransitionEnd app 2, ours 1
+594	25789	<	2	useInterpolateConfig app 2, ours 0
+594	25804	<	2	interpolateColor app 2, ours 0
+594	25804	read .__closure	1	interpolateColor app 0, ours 1
+594	25804	read .getInterpolateHSV	1	interpolateColor app 0, ours 1
+594	25804	read .getInterpolateRGB	1	interpolateColor app 0, ours 1
+594	25804	read .interpolateColorsHSV	1	interpolateColor app 0, ours 1
+594	25804	read .interpolateColorsRGB	1	interpolateColor app 0, ours 1
+595	25807	read .Extrapolation	1	getVal app 0, ours 1
+595	25807	read .__closure	1	getVal app 0, ours 1
+595	25809	read .Extrapolation	1	isExtrapolate app 0, ours 1
+595	25809	read .__closure	1	isExtrapolate app 0, ours 1
+595	25811	read .Extrapolation	1	validateType app 0, ours 1
+595	25811	read .__closure	1	validateType app 0, ours 1
+595	25811	read .isExtrapolate	1	validateType app 0, ours 1
+595	25813	read .__closure	1	internalInterpolate app 0, ours 1
+595	25813	read .getVal	1	internalInterpolate app 0, ours 1
+595	25815	read .__closure	1	interpolate app 0, ours 1
+595	25815	read .internalInterpolate	1	interpolate app 0, ours 1
+595	25815	read .validateType	1	interpolate app 0, ours 1
+596	25819	<	1	useSharedValue app 1, ours 0
+598	25844	==	2	findStyleDiff app 0, ours 2
+598	25853	read .jest	1	beforeTest app 0, ours 1
+598	25854	read .jest	2	afterTest app 0, ours 2
+598	25856	<	1	advanceAnimationByTime app 1, ours 0
+598	25856	read .jest	2	advanceAnimationByTime app 0, ours 2
+598	25857	read .jest	2	advanceAnimationByFrame app 0, ours 2
+598	25859	<	1	setUpTests app 1, ours 0
+598	25860	<	1	toHaveAnimatedStyle app 1, ours 0
+60	18981	==	1	requireModule app 3, ours 4
+60	18981	read .NativeModules	1	requireModule app 1, ours 2
+60	18981	read .push	1	requireModule app 3, ours 4
+600	25865	read .__r	1	<module> app 0, ours 1
+600	25865	read .dispatchCommand	1	<module> app 0, ours 1
+600	25865	read .getRelativeCoords	1	<module> app 0, ours 1
+600	25865	read .measure	1	<module> app 0, ours 1
+600	25865	read .scrollTo	1	<module> app 0, ours 1
+600	25865	read .setGestureState	1	<module> app 0, ours 1
+600	25865	read .setNativeProps	1	<module> app 0, ours 1
+601	25877	<	1	dispatchCommandFabric app 1, ours 0
+601	25879	<	1	dispatchCommandPaper app 1, ours 0
+602	25882	read .__closure	1	getRelativeCoords app 0, ours 1
+604	25896	read .__closure	1	scrollToFabric app 0, ours 1
+606	25910	read .__closure	1	setNativePropsFabric app 0, ours 1
+606	25912	read .__closure	1	setNativePropsPaper app 0, ours 1
+608	25915	read .__r	1	<module> app 0, ours 1
+608	25915	read .useAnimatedGestureHandler	1	<module> app 0, ours 1
+608	25915	read .useAnimatedKeyboard	1	<module> app 0, ours 1
+608	25915	read .useAnimatedProps	1	<module> app 0, ours 1
+608	25915	read .useAnimatedReaction	1	<module> app 0, ours 1
+608	25915	read .useAnimatedRef	1	<module> app 0, ours 1
+608	25915	read .useAnimatedScrollHandler	1	<module> app 0, ours 1
+608	25915	read .useAnimatedSensor	1	<module> app 0, ours 1
+608	25915	read .useAnimatedStyle	1	<module> app 0, ours 1
+608	25915	read .useDerivedValue	1	<module> app 0, ours 1
+608	25915	read .useEvent	1	<module> app 0, ours 1
+608	25915	read .useFrameCallback	1	<module> app 0, ours 1
+608	25915	read .useHandler	1	<module> app 0, ours 1
+608	25915	read .useReducedMotion	1	<module> app 0, ours 1
+608	25915	read .useScrollViewOffset	1	<module> app 0, ours 1
+608	25915	read .useSharedValue	1	<module> app 0, ours 1
+608	25915	read .useWorkletCallback	1	<module> app 0, ours 1
+609	25935	read .EVENT_TYPE	1	anonymous app 0, ours 1
+609	25935	read .__closure	1	anonymous app 0, ours 1
+609	25935	read .context	1	anonymous app 0, ours 1
+609	25935	read .handlers	1	anonymous app 0, ours 1
+609	25935	read .useWeb	1	anonymous app 0, ours 1
+611	25949	read ._recur	1	isAnimated app 0, ours 1
+612	25955	<	2	useEvent app 2, ours 0
+613	25957	<	1	useAnimatedKeyboard app 1, ours 0
+615	25970	<	1	useAnimatedStyle app 1, ours 0
+615	25983	==	2	prepareAnimation app 2, ours 0
+615	25983	===	4	prepareAnimation app 7, ours 11
+615	25983	read ._recur	1	prepareAnimation app 0, ours 1
+615	25988	read ._recur	1	runAnimations app 0, ours 1
+615	25992	<	1	styleUpdater app 1, ours 0
+615	25992	==	2	styleUpdater app 2, ours 0
+615	25992	===	4	styleUpdater app 1, ours 5
+615	25992	read .__closure	1	styleUpdater app 0, ours 1
+615	25992	read .prepareAnimation	1	styleUpdater app 0, ours 1
+615	25992	read .runAnimations	1	styleUpdater app 0, ours 1
+615	25992	read .updateProps	1	styleUpdater app 0, ours 1
+615	25995	<	1	jestStyleUpdater app 1, ours 0
+615	25995	==	2	jestStyleUpdater app 2, ours 0
+615	25995	===	4	jestStyleUpdater app 1, ours 5
+615	25995	read .__closure	1	jestStyleUpdater app 0, ours 1
+615	25995	read .isAnimated	1	jestStyleUpdater app 0, ours 1
+615	25995	read .prepareAnimation	1	jestStyleUpdater app 0, ours 1
+615	25995	read .runAnimations	1	jestStyleUpdater app 0, ours 1
+615	25996	read .updatePropsJestWrapper	1	frame app 1, ours 0
+615	25999	read .isAnimated	1	app 1, ours 0
+616	26004	read .__closure	1	anonymous app 0, ours 1
+616	26004	read .prepare	1	anonymous app 0, ours 1
+616	26004	read .previous	1	anonymous app 0, ours 1
+616	26004	read .react	1	anonymous app 0, ours 1
+617	26011	read .__closure	1	anonymous app 0, ours 1
+617	26011	read .tag	1	anonymous app 0, ours 1
+617	26011	read .viewName	1	anonymous app 0, ours 1
+619	26018	read .__closure	1	anonymous app 0, ours 1
+619	26018	read .context	1	anonymous app 0, ours 1
+619	26018	read .scrollHandlers	1	anonymous app 0, ours 1
+62	18988	===	2	genModule app 0, ours 2
+62	18997	===	1	nonPromiseMethodWrapper app 3, ours 4
+620	26024	read .__closure	1	anonymous app 0, ours 1
+620	26024	read .adjustRotationToInterfaceOrientation	1	anonymous app 0, ours 1
+620	26024	read .adjustToInterfaceOrientation	1	anonymous app 0, ours 1
+620	26024	read .adjustVectorToInterfaceOrientation	1	anonymous app 0, ours 1
+620	26024	read .sensorData	1	anonymous app 0, ours 1
+620	26024	read .sensorType	1	anonymous app 0, ours 1
+620	26031	read .__closure	1	adjustRotationToInterfaceOrientation app 0, ours 1
+620	26031	read .eulerToQuaternion	1	adjustRotationToInterfaceOrientation app 0, ours 1
+621	26038	read .__closure	1	anonymous app 0, ours 1
+621	26038	read .sharedValue	1	anonymous app 0, ours 1
+621	26038	read .updater	1	anonymous app 0, ours 1
+622	26043	<	1	useFrameCallback app 1, ours 0
+626	26073	read .__closure	1	anonymous app 0, ours 1
+626	26073	read .offsetRef	1	anonymous app 0, ours 1
+630	26083	read .__r	1	<module> app 0, ours 1
+630	26083	read .configureWebLayoutAnimations	1	<module> app 0, ours 1
+630	26083	read .getReducedMotionFromConfig	1	<module> app 0, ours 1
+630	26083	read .startWebLayoutAnimation	1	<module> app 0, ours 1
+630	26083	read .tryActivateLayoutTransition	1	<module> app 0, ours 1
+633	26097	read .__r	1	<module> app 0, ours 1
+634	26099	===	2	convertAnimationObjectToKeyframes app 3, ours 5
+635	26103	read .__r	1	<module> app 0, ours 1
+636	26104	read .__r	1	<module> app 0, ours 1
+637	26105	read .__r	1	<module> app 0, ours 1
+638	26106	read .__r	1	<module> app 0, ours 1
+639	26107	read .__r	1	<module> app 0, ours 1
+640	26108	read .__r	1	<module> app 0, ours 1
+641	26109	read .__r	1	<module> app 0, ours 1
+642	26110	read .__r	1	<module> app 0, ours 1
+643	26111	read .__r	1	<module> app 0, ours 1
+644	26114	<	1	getRandomDelay app 1, ours 0
+657	26177	read .define	2	app 1, ours 3
+657	26177	read .self	2	app 1, ours 3
+657	26179	*	1	BigNumber app 3, ours 4
+657	26179	read .s	1	BigNumber app 3, ours 4
+657	26183	+	8	intValidatorWithErrors app 1, ours 9
+657	26183	<	4	intValidatorWithErrors app 4, ours 8
+657	26195	===	2	app 4, ours 6
+657	26229	+	4	app 20, ours 24
+657	26229	read .e	2	app 6, ours 8
+657	26229	read .eq	1	app 2, ours 3
+657	26229	read .times	1	app 3, ours 4
+657	26234	===	2	app 0, ours 2
+657	26235	<	1	app 4, ours 5
+657	26237	%	2	app 2, ours 4
+657	26237	/	1	app 3, ours 4
+657	26237	<	1	app 6, ours 7
+657	26237	read .c	3	app 6, ours 9
+657	26237	read .mod	1	app 4, ours 5
+657	26237	read .pow	2	app 1, ours 3
+657	26237	read .times	1	app 2, ours 3
+657	26239	<	2	app 4, ours 6
+657	26244	==	1	compare app 4, ours 5
+658	26252	read .BaseButton	1	<module> app 0, ours 1
+658	26252	read .BorderlessButton	1	<module> app 0, ours 1
+658	26252	read .Directions	1	<module> app 0, ours 1
+658	26252	read .DrawerLayoutAndroid	1	<module> app 0, ours 1
+658	26252	read .FlatList	1	<module> app 0, ours 1
+658	26252	read .FlingGestureHandler	1	<module> app 0, ours 1
+658	26252	read .ForceTouchGestureHandler	1	<module> app 0, ours 1
+658	26252	read .GestureDetector	1	<module> app 0, ours 1
+658	26252	read .GestureObjects	1	<module> app 0, ours 1
+658	26252	read .HoverEffect	1	<module> app 0, ours 1
+658	26252	read .LongPressGestureHandler	1	<module> app 0, ours 1
+658	26252	read .NativeViewGestureHandler	1	<module> app 0, ours 1
+658	26252	read .PanGestureHandler	1	<module> app 0, ours 1
+658	26252	read .PinchGestureHandler	1	<module> app 0, ours 1
+658	26252	read .PureNativeButton	1	<module> app 0, ours 1
+658	26252	read .RawButton	1	<module> app 0, ours 1
+658	26252	read .RectButton	1	<module> app 0, ours 1
+658	26252	read .RefreshControl	1	<module> app 0, ours 1
+658	26252	read .RotationGestureHandler	1	<module> app 0, ours 1
+658	26252	read .ScrollView	1	<module> app 0, ours 1
+658	26252	read .State	1	<module> app 0, ours 1
+658	26252	read .Switch	1	<module> app 0, ours 1
+658	26252	read .TapGestureHandler	1	<module> app 0, ours 1
+658	26252	read .TextInput	1	<module> app 0, ours 1
+658	26252	read .TouchableHighlight	1	<module> app 0, ours 1
+658	26252	read .TouchableNativeFeedback	1	<module> app 0, ours 1
+658	26252	read .TouchableOpacity	1	<module> app 0, ours 1
+658	26252	read .TouchableWithoutFeedback	1	<module> app 0, ours 1
+658	26252	read .__r	1	<module> app 0, ours 1
+658	26252	read .enableExperimentalWebImplementation	1	<module> app 0, ours 1
+658	26252	read .enableLegacyWebImplementation	1	<module> app 0, ours 1
+659	26298	===	6	app 12, ours 18
+659	26298	read .ACTIVE	1	app 4, ours 5
+659	26298	read .CANCELLED	1	app 2, ours 3
+659	26298	read .END	1	app 1, ours 2
+659	26298	read .FAILED	1	app 1, ours 2
+659	26298	read .State	4	app 9, ours 13
+659	26298	read .longPressTimeout	8	app 4, ours 12
+660	26314	<	1	createNativeWrapper app 1, ours 0
+662	26336	read .ActionType	1	app 4, ours 5
+662	26336	read .REANIMATED_WORKLET	1	app 1, ours 2
+666	26357	==	3	baseIsEqualDeep app 5, ours 8
+668	26359	==	4	<module> app 5, ours 9
+70	19036	read .DebuggerInternal	1	__shouldPauseOnThrow app 1, ours 2
+724	26460	+	2	equalArrays app 1, ours 3
+724	26460	<	2	equalArrays app 3, ours 5
+724	26461	read .push	1	app 1, ours 2
+740	26494	==	6	arrayLikeKeys app 6, ours 12
+740	26494	read .push	3	arrayLikeKeys app 1, ours 4
+752	26519	read .split	1	<module> app 1, ours 2
+758	26544	<	1	filterConfig app 1, ours 0
+76	19054	+	8	stringifySafe app 6, ours 14
+780	26792	==	1	anonymous app 1, ours 0
+780	26792	===	2	anonymous app 14, ours 16
+780	26792	read .CALLBACK_TYPE	7	anonymous app 8, ours 1
+780	26792	read .State	9	anonymous app 10, ours 1
+780	26792	read .__closure	1	anonymous app 0, ours 1
+780	26792	read .changeEventCalculator	1	anonymous app 3, ours 2
+780	26792	read .isStateChangeEvent	1	anonymous app 0, ours 1
+780	26792	read .isTouchEvent	1	anonymous app 0, ours 1
+780	26792	read .lastUpdateEvent	1	anonymous app 0, ours 1
+780	26792	read .runWorklet	1	anonymous app 0, ours 1
+780	26792	read .sharedHandlersCallbacks	1	anonymous app 0, ours 1
+780	26792	read .stateControllers	1	anonymous app 0, ours 1
+780	26792	read .touchEventTypeToCallbackType	1	anonymous app 0, ours 1
+780	26799	read .CALLBACK_TYPE	9	getHandler app 10, ours 1
+780	26799	read .__closure	1	getHandler app 0, ours 1
+780	26801	read .CALLBACK_TYPE	4	touchEventTypeToCallbackType app 5, ours 1
+780	26801	read .TouchEventType	3	touchEventTypeToCallbackType app 4, ours 1
+780	26801	read .__closure	1	touchEventTypeToCallbackType app 0, ours 1
+780	26803	+	3	runWorklet app 3, ours 0
+780	26803	<	3	runWorklet app 3, ours 0
+780	26803	==	1	runWorklet app 1, ours 0
+780	26803	===	2	runWorklet app 0, ours 2
+780	26803	read .__closure	1	runWorklet app 0, ours 1
+780	26803	read .getHandler	1	runWorklet app 0, ours 1
+780	26805	===	2	GestureDetector app 1, ours 3
+780	26807	read .viewRef	1	onHandlersUpdate app 2, ours 3
+785	26826	read .__closure	1	anonymous app 0, ours 1
+786	26829	read .REANIMATED_AVAILABLE	1	create app 0, ours 1
+786	26829	read .State	1	create app 0, ours 1
+786	26829	read .__closure	1	create app 0, ours 1
+786	26829	read .setGestureState	1	create app 0, ours 1
+786	26829	read .warningMessage	1	create app 0, ours 1
+786	26831	read .State	1	anonymous app 1, ours 0
+786	26833	read .State	1	anonymous app 1, ours 0
+786	26835	read .State	1	anonymous app 1, ours 0
+786	26837	read .State	1	anonymous app 1, ours 0
+787	26841	==	3	onGestureHandlerEvent app 17, ours 20
+787	26841	===	2	onGestureHandlerEvent app 16, ours 18
+787	26841	read .ACTIVE	1	onGestureHandlerEvent app 3, ours 4
+787	26841	read .State	1	onGestureHandlerEvent app 10, ours 11
+787	26841	read .delete	4	onGestureHandlerEvent app 1, ours 5
+787	26841	read .handlerTag	8	onGestureHandlerEvent app 12, ours 20
+787	26841	read .handlers	10	onGestureHandlerEvent app 29, ours 39
+787	26841	read .oldState	2	onGestureHandlerEvent app 7, ours 9
+787	26841	read .onEnd	2	onGestureHandlerEvent app 4, ours 6
+787	26841	read .onFinalize	4	onGestureHandlerEvent app 4, ours 8
+787	26841	read .state	1	onGestureHandlerEvent app 7, ours 8
+788	26846	<	1	enableLegacyWebImplementation app 1, ours 0
+794	26883	read .UNDETERMINED	1	app 2, ours 3
+794	26883	read .moveToState	1	app 1, ours 2
+806	27010	<	1	app 1, ours 0
+806	27011	<	1	app 1, ours 0
+809	27041	<	2	flattenCodeTree app 4, ours 2
+809	27044	<	1	createWrappedLine app 1, ours 0
+809	27046	<	1	createLine app 2, ours 1
+810	27061	===	9	powerSetPermutations app 4, ours 13
+810	27063	<	2	createStyleObject app 2, ours 0
+811	27076	==	1	app 0, ours 1
+816	27095	read .setPrototypeOf	1	<module> app 0, ours 1
+816	27115	<	1	join app 1, ours 0
+816	27123	<	1	compileKeywords app 1, ours 0
+816	27210	<	1	SHEBANG app 1, ours 0
+816	27212	<	1	COMMENT app 1, ours 0
+816	27227	===	2	processKeywords app 0, ours 2
+816	27250	read .replace	1	registerLanguage app 1, ours 2
+816	27253	read .replace	1	requireLanguage app 1, ours 2
+818	27277	read .eval	2	app 0, ours 2
+828	27322	+	1	cPlusPlus app 11, ours 10
+83	19106	read .__r	1	<module> app 0, ours 1
+842	27372	+	1	cPlusPlus app 11, ours 10
+843	27379	+	1	c app 11, ours 10
+854	27408	+	1	cpp app 11, ours 10
+875	27464	+	6	ruby app 13, ours 7
+893	27516	<	1	variants app 1, ours 0
+906	27569	+	8	<module> app 12, ours 4
+907	27576	+	10	javascript app 20, ours 10
+912	27588	+	8	<module> app 12, ours 4
+914	27602	<	1	VERBATIM_DELIMITED_EQUAL app 1, ours 0
+914	27604	<	1	VERBATIM_DELIMITED_BRACES app 1, ours 0
+92	19150	==	1	<module> app 0, ours 1
+92	19150	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
+92	19150	read .nativeFabricUIManager	16	<module> app 0, ours 16
+92	19180	==	3	recomputePluginOrdering app 0, ours 3
+92	19194	===	10	getComponentNameFromFiber app 4, ours 14
+92	19194	read .displayName	5	getComponentNameFromFiber app 5, ours 10
+92	19194	read .name	5	getComponentNameFromFiber app 2, ours 7
+92	19197	===	3	findCurrentFiberUsingSlowPath app 16, ours 19
+92	19197	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
+92	19197	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
+92	19197	read .tag	1	findCurrentFiberUsingSlowPath app 1, ours 2
+92	19207	==	2	diffProperties app 0, ours 2
+92	19207	===	1	diffProperties app 22, ours 23
+92	19207	read .process	2	diffProperties app 7, ours 9
+92	19228	+	1	describeComponentFrame app 2, ours 1
+92	19260	===	5	processUpdateQueue app 26, ours 31
+92	19260	read .payload	1	processUpdateQueue app 4, ours 5
+92	19279	read .props	1	updateElement app 3, ours 4
+92	19282	read .mode	1	createChild app 4, ours 5
+92	19289	===	3	reconcileChildFibers app 31, ours 34
+92	19289	read .key	6	reconcileChildFibers app 7, ours 13
+92	19289	read .mode	7	reconcileChildFibers app 4, ours 11
+92	19289	read .props	7	reconcileChildFibers app 5, ours 12
+92	19289	read .sibling	1	reconcileChildFibers app 6, ours 7
+92	19289	read .type	6	reconcileChildFibers app 5, ours 11
+92	19295	===	1	findFirstSuspended app 14, ours 15
+92	19365	===	3	updateSuspenseListComponent app 27, ours 30
+92	19365	read .sibling	3	updateSuspenseListComponent app 7, ours 10
+92	19367	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7
+92	19370	===	1	appendAllChildrenToContainer app 14, ours 15
+92	19373	&	3	completeWork app 13, ours 16
+92	19373	+	18	completeWork app 4, ours 22
+92	19373	===	6	completeWork app 55, ours 61
+92	19373	read .child	1	completeWork app 7, ours 8
+92	19373	read .current	1	completeWork app 7, ours 8
+92	19373	read .flags	1	completeWork app 20, ours 21
+92	19373	read .memoizedState	2	completeWork app 9, ours 11
+92	19373	read .mode	1	completeWork app 2, ours 3
+92	19373	read .tag	3	completeWork app 2, ours 5
+92	19373	|	2	completeWork app 15, ours 17
+92	19382	&	6	commitDeletionEffectsOnFiber app 2, ours 8
+92	19382	===	18	commitDeletionEffectsOnFiber app 8, ours 26
+92	19382	read .destroy	3	commitDeletionEffectsOnFiber app 1, ours 4
+92	19382	read .lastEffect	3	commitDeletionEffectsOnFiber app 1, ours 4
+92	19382	read .tag	3	commitDeletionEffectsOnFiber app 2, ours 5
+92	19382	read .updateQueue	3	commitDeletionEffectsOnFiber app 1, ours 4
+92	19386	&	3	commitMutationEffectsOnFiber app 7, ours 10
+92	19401	===	3	handleError app 35, ours 38
+92	19412	===	2	flushPassiveEffects app 42, ours 44
+92	19414	===	4	captureCommitPhaseError app 9, ours 13
+92	19415	|	1	pingSuspendedRoot app 2, ours 3
+92	19430	<	1	createPortal app 1, ours 0
+92	19450	+	1	extractEvents app 14, ours 15
+92	19450	<	1	extractEvents app 10, ours 11
+92	19455	read .nativeFabricUIManager	2	onChange app 0, ours 2
+92	19489	===	1	appendAllChildren app 14, ours 15
+92	19493	+	18	beginWork$1 app 4, ours 22
+92	19493	read .child	3	beginWork$1 app 13, ours 16
+92	19493	read .tag	3	beginWork$1 app 5, ours 8
+92	19499	read .nativeFabricUIManager	1	app 0, ours 1
+92	19502	read .nativeFabricUIManager	1	app 0, ours 1
+932	27662	<	1	PAIRED_DOUBLE_RE app 1, ours 0
+961	27727	+	12	python app 16, ours 4
+984	27792	<	1	reduceRelevancy app 1, ours 0
+988	27803	+	3	stylus app 16, ours 13
+990	27817	<	1	ESCAPED_CHARACTER app 1, ours 0
+990	27818	<	1	ESCAPED_NEWLINE app 1, ours 0
+990	27819	<	1	INTERPOLATION app 1, ours 0
+990	27820	<	1	MULTILINE_STRING app 1, ours 0
+990	27821	<	1	SINGLE_LINE_STRING app 1, ours 0
+998	27848	+	10	javascript app 20, ours 10
