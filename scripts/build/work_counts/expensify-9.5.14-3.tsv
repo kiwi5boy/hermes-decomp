@@ -90,9 +90,6 @@
 10072	58237	==	1	EditPerDiemDestinationPage app 8, ours 9
 10072	58237	read .name	1	EditPerDiemDestinationPage app 5, ours 6
 10075500679380	12780	read .__r	1	<module> app 0, ours 1
-10076	58241	+	2	AmountWithoutCurrencyInput app 6, ours 8
-10076	58241	read .AMOUNT_MAX_LENGTH	1	AmountWithoutCurrencyInput app 1, ours 2
-10076	58241	read .IOU	1	AmountWithoutCurrencyInput app 1, ours 2
 10078	58245	==	1	EditPerDiemCurrencyPage app 8, ours 9
 10078	58245	read .currency	1	EditPerDiemCurrencyPage app 4, ours 5
 10079	58247	===	7	DynamicInviteReceiptPartnerPolicyPage app 84, ours 91
@@ -130,8 +127,6 @@
 10108	58370	==	1	DomainRequireTwoFactorAuthPage app 4, ours 5
 10108	58370	read .twoFactorAuthRequired	1	DomainRequireTwoFactorAuthPage app 4, ours 5
 10109	58372	===	2	BaseDomainRequireTwoFactorAuthPage app 32, ours 34
-10110	58373	read .AUTO_COMPLETE_VARIANTS	1	TwoFactorAuthForm app 1, ours 2
-10110	58373	read .SMS_OTP	1	TwoFactorAuthForm app 1, ours 2
 10111	58375	===	2	BaseTwoFactorAuthForm app 56, ours 58
 10112	58379	==	2	DomainMemberForceTwoFactorAuthPage app 10, ours 12
 10112	58379	read .twoFactorAuthExemptEmails	2	DomainMemberForceTwoFactorAuthPage app 6, ours 8
@@ -177,8 +172,6 @@
 10185	58523	===	2	LoginProvider app 7, ours 9
 10188	58533	===	2	BackgroundImage app 18, ours 20
 10196	58543	===	2	BasePickerImpl app 99, ours 101
-10196	91285	read .DownArrow	1	_t2 app 1, ours 2
-10196	91285	read .icon	1	_t2 app 3, ours 4
 1019792207983	12070	read .__r	1	<module> app 0, ours 1
 1020	18020	===	2	chromeStackParserFn app 8, ours 10
 1020	18021	===	2	gecko app 6, ours 8
@@ -186,8 +179,6 @@
 10213	58564	===	2	SMSDeliveryFailurePage app 88, ours 90
 10214	58569	==	1	UnlinkLoginForm app 17, ours 18
 10214	58569	read .message	1	UnlinkLoginForm app 7, ours 8
-10215	58571	read .AUTO_COMPLETE_VARIANTS	1	ValidateCodeForm app 1, ours 2
-10215	58571	read .SMS_OTP	1	ValidateCodeForm app 1, ours 2
 10216	58573	==	3	BaseValidateCodeForm app 65, ours 68
 10216	58573	===	2	BaseValidateCodeForm app 104, ours 106
 10216	58573	read .autoAuthState	2	BaseValidateCodeForm app 3, ours 5
@@ -650,7 +641,6 @@
 10663	92485	read .push	2	t29 app 0, ours 2
 10674	59827	===	6	ConciergeSessionProvider app 11, ours 17
 10681	92505	===	2	t13 app 3, ours 5
-10684	59849	read .setIsComposerFullSize	1	ComposerExpandCollapseButton app 1, ours 2
 10688	92532	+	1	app 4, ours 5
 1070	18485	===	2	instrumentReactRouter app 2, ours 4
 1070	68841	===	2	app 3, ours 5
@@ -1067,8 +1057,6 @@
 11111	60950	read .accountID	2	TestDriveDemo app 5, ours 7
 11111	60950	read .hasCompletedGuidedSetupFlow	2	TestDriveDemo app 3, ours 5
 11111	60950	read .isSelfTourViewed	4	TestDriveDemo app 3, ours 7
-11112	60951	read .EMBEDDED_DEMO_WHITELIST	1	EmbeddedDemo app 3, ours 4
-11112	60951	read .flex1	1	EmbeddedDemo app 3, ours 4
 11116	93785	+	2	t1 app 2, ours 0
 11119	60963	==	6	useAutoUpdateTimezone app 8, ours 14
 11119	60963	read .automatic	2	useAutoUpdateTimezone app 2, ours 4
@@ -3930,7 +3918,6 @@
 2384	23074	===	2	BaseErrorBoundary app 8, ours 10
 2388	23080	===	2	Button app 136, ours 138
 2388	72290	read .HTMLElement	1	t48 app 0, ours 1
-2389	23087	read .spinner	1	ActivityIndicator app 3, ours 4
 2393	2395	read .__r	1	<module> app 0, ours 1
 2393	2395	read .getCurrentUserEmail	1	<module> app 0, ours 1
 2394	72306	==	1	app 10, ours 11
@@ -6583,8 +6570,6 @@
 5241	5243	read .useClipboard	1	<module> app 0, ours 1
 5242	43773	===	2	useClipboard app 0, ours 2
 5252	101623	read .push	1	style app 0, ours 1
-5255	43808	read .fallbackIcon	1	AvatarFromIcon app 3, ours 4
-5255	43808	read .source	1	AvatarFromIcon app 6, ours 7
 5258	43811	===	2	useAvatarLoadError app 6, ours 8
 5312	77558	<	2	app 2, ours 4
 5312	77558	==	1	app 8, ours 9
@@ -7412,7 +7397,6 @@
 5761	5763	read .__r	1	<module> app 0, ours 1
 5764	44737	read .slice	1	scheduleOnLiveMarkdownRuntime app 0, ours 1
 5764	5766	read .__r	1	<module> app 0, ours 1
-5765	44738	read .colorScheme	1	RNMaskedTextInputWithRef app 3, ours 4
 5766	5768	read .AFFINITY_CALCULATION_STRATEGY	1	<module> app 0, ours 1
 5766	5768	read .__r	1	<module> app 0, ours 1
 5768	44742	read .affinityCalculationStrategy	1	app 1, ours 2
@@ -7581,10 +7565,6 @@
 5979	79576	==	1	t30 app 6, ours 7
 5979	79576	read .onSelected	1	t30 app 2, ours 3
 597992177551	63106	+	1	splitByComma app 3, ours 4
-5982	45130	read .INPUT_MODE	1	BaseSearchBar app 1, ours 2
-5982	45130	read .PRESENTATION	1	BaseSearchBar app 1, ours 2
-5982	45130	read .ROLE	1	BaseSearchBar app 1, ours 2
-5982	45130	read .TEXT	1	BaseSearchBar app 1, ours 2
 5984	45132	===	2	useDebouncedValue app 3, ours 5
 5986196229803	96412	===	2	interpolateColor app 5, ours 7
 5988	45140	read .shouldRender	1	PopoverAnchorTooltip app 1, ours 2
@@ -9021,15 +9001,6 @@
 718	720	read .wrapUseRoutesV6	1	<module> app 0, ours 1
 718	720	read .wrapUseRoutesV7	1	<module> app 0, ours 1
 7181	102617	read .setState	3	app 1, ours 4
-7181	109609	read .getPreviousRoute	1	children app 1, ours 2
-7181	109609	read .handleCloseRoute	1	children app 1, ours 2
-7181	109609	read .handleGestureCancel	1	children app 1, ours 2
-7181	109609	read .handleGestureEnd	1	children app 1, ours 2
-7181	109609	read .handleGestureStart	1	children app 1, ours 2
-7181	109609	read .handleOpenRoute	1	children app 1, ours 2
-7181	109609	read .handleTransitionEnd	1	children app 1, ours 2
-7181	109609	read .handleTransitionStart	1	children app 1, ours 2
-7181	109609	read .renderHeader	1	children app 1, ours 2
 7181	82267	read .construct	1	StackView app 1, ours 0
 7181	82267	read .constructor	1	StackView app 1, ours 0
 7181	82269	read .push	2	getDerivedStateFromProps app 1, ours 3
@@ -9921,12 +9892,6 @@
 7433	83035	read .constructor	1	PointAnnotation app 1, ours 0
 7441	83057	read .construct	1	Annotation app 1, ours 0
 7441	83057	read .constructor	1	Annotation app 1, ours 0
-7445	83071	read .setNativeLayer	1	render app 1, ours 2
-7447	83075	read .setNativeLayer	1	render app 1, ours 2
-7449	83079	read .setNativeLayer	1	render app 1, ours 2
-7451	83083	read .setNativeLayer	1	render app 1, ours 2
-7453	83087	read .setNativeLayer	1	render app 1, ours 2
-7455	83091	read .setNativeLayer	1	render app 1, ours 2
 7459	108031	===	1	?anon_0_ app 10, ours 9
 7459	108031	read .Native	1	?anon_0_ app 1, ours 0
 7459	108031	read .props	1	?anon_0_ app 2, ours 1
@@ -9946,24 +9911,16 @@
 7475	83132	read .constructor	1	RasterArraySource app 1, ours 0
 7477	83136	read .construct	1	RasterDemSource app 1, ours 0
 7477	83136	read .constructor	1	RasterDemSource app 1, ours 0
-7481	83142	read .setNativeLayer	1	render app 1, ours 2
-7483	83146	read .setNativeLayer	1	render app 1, ours 2
-7485	83150	read .setNativeLayer	1	render app 1, ours 2
-7487	83154	read .setNativeLayer	1	render app 1, ours 2
-7489	83158	read .setNativeLayer	1	render app 1, ours 2
 749	16673	===	2	withScope app 1, ours 3
 749	16674	===	2	withIsolationScope app 1, ours 3
 7496	83168	===	2	_makeLatLngBounds app 0, ours 2
 7504	51029	===	2	MarkerView app 4, ours 6
-7507	51033	read .id	1	asLayerComponent app 2, ours 3
 7507	51034	===	2	Style app 0, ours 2
 7508	83203	===	2	MovePointShapeAnimator app 0, ours 2
 7513	7515	read .__r	1	<module> app 0, ours 1
 752	67733	read .create	1	clone app 0, ours 1
 7521	51047	===	2	useDistanceUnit app 3, ours 5
 7526	51057	===	2	useAccessToken app 1, ours 3
-7527	51058	read .flex1	2	DraggableList app 4, ours 6
-7527	51058	read .flexGrow1	1	DraggableList app 3, ours 4
 7529	51064	===	2	DraggableFlatListInner app 4, ours 6
 7529	51064	read .ListFooterComponent	1	DraggableFlatListInner app 1, ours 2
 7529	7531	read .__r	1	<module> app 0, ours 1
@@ -10119,9 +10076,6 @@
 7750	51535	===	4	ConfirmationReceiptThumbnail app 57, ours 61
 7751	51536	===	4	useCompactReceiptDimensions app 13, ours 17
 7755	51540	===	2	useReceiptThumbnailSource app 16, ours 18
-7757	51542	read .amount	1	DistanceDetailsFields app 4, ours 5
-7757	51542	read .distanceRateCurrency	1	DistanceDetailsFields app 6, ours 7
-7757	51542	read .formattedAmount	1	DistanceDetailsFields app 1, ours 2
 7758	51544	===	4	AmountField app 109, ours 113
 7758	83762	===	1	t15 app 5, ours 4
 7760	83769	+	6	_t app 2, ours 8
@@ -10141,13 +10095,9 @@
 7767	51567	read .getBorderRadiusStyle	1	ConfirmedRoute app 1, ours 2
 7772	51573	==	2	InvoiceSenderField app 10, ours 12
 7772	51573	read .transactionID	2	InvoiceSenderField app 3, ours 5
-7774	51579	read .amount	1	ManualDetailsFields app 2, ours 3
-7774	51579	read .formattedAmount	1	ManualDetailsFields app 1, ours 2
 7774115745156	12602	read .__r	1	<module> app 0, ours 1
 7775	51581	===	9	MerchantField app 62, ours 71
 7782	51590	===	2	ScanConfirmationList app 21, ours 23
-7786	51595	read .amount	1	TimeDetailsFields app 4, ours 5
-7786	51595	read .formattedAmount	1	TimeDetailsFields app 1, ours 2
 7791	51603	===	3	ParticipantSearchResults app 195, ours 198
 7791	83802	==	1	t19 app 2, ours 3
 7791	83802	read .getInvoicePrimaryWorkspace	1	t19 app 1, ours 2
@@ -10517,9 +10467,6 @@
 8228	52807	read .params	1	DynamicReceiptView app 3, ours 4
 8228	52807	read .transactionID	1	DynamicReceiptView app 5, ours 6
 8229	52809	===	2	DynamicSplitExpensePage app 198, ours 200
-8229	85030	read .flex1	1	children app 1, ours 2
-8229	85031	read .flex1	1	children app 1, ours 2
-8229	85032	read .flex1	1	children app 1, ours 2
 8230	8232	read .__r	1	<module> app 0, ours 1
 8232	52819	===	1	isSplitAction app 4, ours 5
 8232	52821	+	2	isChangeWorkspaceAction app 2, ours 4
@@ -11989,11 +11936,6 @@
 9072	55837	===	3	CountrySelectionList app 35, ours 38
 9074	55840	read .INTERNATIONAL	1	CollectDepositAccount app 1, ours 2
 9077	87581	===	3	app 3, ours 6
-9077	87581	read .CLASS	1	app 2, ours 3
-9077	87581	read .FULLSTORY	1	app 2, ours 3
-9077	87581	read .MASK	1	app 2, ours 3
-9077	87581	read .label	1	app 2, ours 3
-9077	87581	read .placeholder	1	app 1, ours 2
 9078	55848	===	2	StatePicker app 22, ours 24
 9079	55851	===	3	StateSelectorModal app 32, ours 35
 9087	55867	==	6	AddPersonalBankAccountPage app 12, ours 18
@@ -13182,7 +13124,6 @@
 9737	57484	read .settlementsBankAccountID	2	BusinessCentralAdvancedPage app 2, ours 4
 9737	57484	read .sync	4	BusinessCentralAdvancedPage app 6, ours 10
 974	17887	read .addEventListener	1	whenActivated app 0, ours 1
-9742	57493	read .ExpensifyCardImage	1	ExpensifyCardFeedIcon app 3, ours 4
 9747	57499	===	3	ReconciliationAccountSettingsLayout app 39, ours 42
 9749	57508	===	3	WorkspaceWorkflowsCurrencyConversionFeesPage app 50, ours 53
 9750	57510	==	1	WorkspaceAutoReportingMonthlyOffsetPage app 9, ours 10

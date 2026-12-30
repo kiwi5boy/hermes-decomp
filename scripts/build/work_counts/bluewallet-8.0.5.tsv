@@ -3213,7 +3213,6 @@
 2467	2468	read .__r	1	<module> app 0, ours 1
 247	4123	read .slice	1	logIfNoNativeHook app 0, ours 1
 247	4124	read .slice	1	logToConsole app 0, ours 1
-2489	14189	read .useMemo	1	SafeArea app 2, ours 3
 2491	14194	===	2	SafeAreaProvider app 0, ours 2
 2491	14194	read .initialMetrics	1	SafeAreaProvider app 1, ours 2
 2491	14194	read .initialSafeAreaInsets	1	SafeAreaProvider app 1, ours 2
@@ -3438,7 +3437,6 @@
 2634	26953	read .slice	1	countPatternInRow app 0, ours 1
 2634	26962	+	2	toGIF app 14, ours 12
 2634	26962	read .push	6	toGIF app 3, ours 9
-2637	14582	read .useMemo	1	app 2, ours 3
 2640	14588	===	4	useCaptureDetection app 0, ours 4
 2648	14599	===	2	WalletExport app 4, ours 6
 2652	27012	===	2	renderSecret app 1, ours 3
@@ -3688,8 +3686,6 @@
 2857	15069	===	4	AmountInput app 10, ours 14
 2862	15073	===	8	LnurlPaySuccess app 0, ours 8
 2863	15074	===	4	Broadcast app 10, ours 14
-2863	15074	read .settingsCardContent	1	Broadcast app 1, ours 2
-2865	15077	read .settingsCardContent	1	IsItMyAddress app 1, ours 2
 2867	15080	===	4	FeeBumpScreen app 4, ours 8
 2867	37249	+	1	?anon_0_ app 2, ours 3
 2867	37249	read .error	1	?anon_0_ app 1, ours 2
@@ -3773,9 +3769,6 @@
 2909	2910	read .create	4	<module> app 0, ours 4
 2918	15313	read .backgroundColor	1	app 2, ours 1
 2919	15314	===	2	GenerateWord app 1, ours 3
-2922	15318	read .isIOS26OrHigher	1	WalletsList app 1, ours 2
-2922	15318	read .useCallback	1	WalletsList app 21, ours 22
-2924	15319	read .useMemo	1	SafeAreaSectionList app 2, ours 3
 2926	15329	read .borderRadius	1	FButton app 1, ours 2
 2926	15329	read .buttonHeight	1	FButton app 1, ours 2
 2926	15329	read .fontSize	1	FButton app 1, ours 2
@@ -3802,7 +3795,6 @@
 2937	15347	===	2	MoonPayRampButton app 1, ours 3
 2941	15353	===	4	Currency app 0, ours 4
 2942	2943	read .define	3	<module> app 1, ours 4
-2943	15355	read .useMemo	1	SafeAreaFlatList app 2, ours 3
 2944	15356	===	4	GeneralSettings app 4, ours 8
 2946	15361	===	2	PlausibleDeniability app 0, ours 2
 295	4253	read .rethrowCaughtError	1	dispatchNativeEvent app 3, ours 2
