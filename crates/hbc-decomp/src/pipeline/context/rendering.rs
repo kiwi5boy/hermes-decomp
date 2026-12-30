@@ -1,5 +1,6 @@
 // Rendering: inline body building and this-usage detection helpers.
 
+mod constructed;
 mod missing;
 mod self_names;
 
@@ -628,6 +629,12 @@ impl PipelineContext {
 
         let tt = crate::pipeline::timing::start("W17/ names hiding a variable");
         self.unnamed_functions = Arc::new(self.functions_hiding_an_outer_variable(file, &prepared));
+        self.constructed_functions = Arc::new(constructed::constructed_functions(
+            file,
+            &prepared,
+            |f| self.variant_origin.get(&f).copied().unwrap_or(f),
+            |f| self.printed_function_name(file, f),
+        ));
         tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
@@ -1877,8 +1884,12 @@ impl PipelineContext {
         let none = HashSet::new();
         let held = self.captured_by_descendants.get(&func_id).unwrap_or(&none);
         let text = |f: u32| texts.get(&f).cloned();
-        let found = super::param_defaults::take(params, counted, body, held, &text)
-            .or_else(|| super::arguments_defaults::take(params, counted, body, held, &text));
+        let may_change = (self.closure_ctx.as_ref()).map(|c| c.may_change(func_id, body));
+        let changing = |b: &crate::ir::Binding| may_change.as_ref().is_none_or(|f| f(b));
+        let found = super::param_defaults::take(params, counted, body, held, &text, &changing)
+            .or_else(|| {
+                super::arguments_defaults::take(params, counted, body, held, &text, &changing)
+            });
         if params.len() > counted {
             log::trace!(
                 target: "param_default",
@@ -1918,6 +1929,7 @@ impl PipelineContext {
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline))
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+                .with_constructed_functions(Arc::clone(&self.constructed_functions))
                 .with_method_homes(Arc::clone(&self.method_homes))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
@@ -1966,11 +1978,19 @@ impl PipelineContext {
                 .is_some_and(|c| c.prints_star(func_id));
             // Arrow heuristic: anonymous, not generator, doesn't use `this`
             // or `arguments` (an arrow has neither of its own).
-            let uses_this = stmts_use_this(body_stmts) || stmts_use_arguments(body_stmts);
+            let defaults: Vec<Statement> = (taken.iter())
+                .flat_map(|d| d.params.iter().filter_map(|p| p.1.clone()))
+                .map(Statement::Expr)
+                .collect();
+            let uses_this = [body_stmts, defaults.as_slice()]
+                .iter()
+                .any(|s| stmts_use_this(s) || stmts_use_arguments(s));
             // `super` is only legal in a method or in an arrow nested in one:
             // Babel's `_superprop_getX` helpers are arrows in the source, and a
             // `function` declaration reading `super.x` does not parse.
-            let uses_super = crate::transforms::reads_super(body_stmts);
+            let uses_super = [body_stmts, defaults.as_slice()]
+                .iter()
+                .any(|s| crate::transforms::reads_super(s));
             let is_arrow = !is_generator && (!uses_this || uses_super);
             let func_name = self.printed_function_name(file, func_id);
 

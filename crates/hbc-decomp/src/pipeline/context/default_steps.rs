@@ -1,0 +1,159 @@
+// A default made in steps, `const P = m.P; const t = new T(); x = new P(t);`, as the one
+// expression it is in the source.
+use super::param_defaults::variable;
+use crate::ir::{BinaryOp, Expression, MutVisitor, PropertyKey, Statement, Value, Visitor};
+use crate::transforms::{nature_of, Changing};
+
+pub(super) fn joined(
+    steps: &[Statement],
+    last: &Expression,
+    changing: Changing<'_>,
+) -> Option<Expression> {
+    let mut whole = last.clone();
+    for step in steps.iter().rev() {
+        let Statement::Let { name, value, .. } = step else {
+            return None;
+        };
+        let mut reads = Count(&name.name, 0);
+        reads.visit_expression(&whole);
+        match reads.1 {
+            // `const _Buffer = Buffer;` beside a read of `Buffer`.
+            0 if matches!(value, Expression::Value(_)) => continue,
+            1 => {}
+            _ => return None,
+        }
+        let mut before = Vec::new();
+        if !leads_to(&whole, &name.name, &mut before) {
+            return None;
+        }
+        let n = nature_of(value, changing);
+        if !before.iter().all(|e| n.swaps_with(nature_of(e, changing))) {
+            return None;
+        }
+        if !stands_as_callee(&whole, &name.name, value) {
+            return None;
+        }
+        Put(&name.name, value).visit_expression(&mut whole);
+    }
+    Some(whole)
+}
+
+struct Count<'a>(&'a str, usize);
+
+impl<'b> Visitor<'b> for Count<'_> {
+    fn visit_expression(&mut self, e: &'b Expression) {
+        self.1 += match e {
+            // Its body may read the name, and later than now.
+            Expression::Function { .. } => 2,
+            e => usize::from(variable(e) == Some(self.0)),
+        };
+        self.walk_expression(e);
+    }
+}
+
+struct Put<'a>(&'a str, &'a Expression);
+
+impl MutVisitor for Put<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if variable(e) == Some(self.0) {
+            *e = self.1.clone();
+            return;
+        }
+        self.walk_expression(e);
+    }
+}
+
+// `const f = o.m; f()` calls `f` on nothing, and `new (f())()` is not `new f()()`.
+fn stands_as_callee(e: &Expression, name: &str, value: &Expression) -> bool {
+    struct Called<'a>(&'a str, &'a Expression, bool);
+    impl<'b> Visitor<'b> for Called<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            self.2 &= match e {
+                Expression::Call { callee, .. } if variable(callee) == Some(self.0) => {
+                    !matches!(self.1, Expression::Member { .. })
+                }
+                Expression::New { callee, .. } if variable(callee) == Some(self.0) => {
+                    is_path(self.1)
+                }
+                _ => true,
+            };
+            self.walk_expression(e);
+        }
+    }
+    let mut called = Called(name, value, true);
+    called.visit_expression(e);
+    called.2
+}
+
+// `a`, or `a.b.c`.
+fn is_path(e: &Expression) -> bool {
+    match e {
+        Expression::Value(_) => true,
+        Expression::Member {
+            object,
+            property: PropertyKey::Ident(_),
+            optional: false,
+        } => is_path(object),
+        _ => false,
+    }
+}
+
+// Whether `name` is read each time `e` is evaluated, and what is evaluated before it.
+fn leads_to<'e>(e: &'e Expression, name: &str, before: &mut Vec<&'e Expression>) -> bool {
+    if variable(e) == Some(name) {
+        return true;
+    }
+    let parts: Vec<&Expression> = match e {
+        Expression::Member {
+            object,
+            property,
+            optional: false,
+        } => [object.as_ref()]
+            .into_iter()
+            .chain(property.computed())
+            .collect(),
+        Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
+            [callee.as_ref()].into_iter().chain(arguments).collect()
+        }
+        // The right side may never run.
+        Expression::Binary {
+            op:
+                BinaryOp::LogicalAnd
+                | BinaryOp::LogicalOr
+                | BinaryOp::And
+                | BinaryOp::Or
+                | BinaryOp::NullishCoalesce,
+            left,
+            ..
+        } => vec![left],
+        Expression::Binary { left, right, .. } => vec![left, right],
+        Expression::Unary { operand, .. } => vec![operand],
+        Expression::Conditional { condition, .. } => vec![condition],
+        Expression::Array { elements } => elements.iter().flatten().collect(),
+        Expression::Object { properties } => (properties.iter())
+            .flat_map(|p| p.key.computed().into_iter().chain([&p.value]))
+            .collect(),
+        _ => return false,
+    };
+    for part in parts {
+        let mut inside = Vec::new();
+        if leads_to(part, name, &mut inside) {
+            before.extend(inside);
+            return true;
+        }
+        before.push(part);
+    }
+    false
+}
+
+// One whose making cannot be seen, and that reads nothing.
+pub(super) fn is_literal(e: &Expression) -> bool {
+    match e {
+        Expression::Value(Value::Constant(_)) => true,
+        Expression::Array { elements } => elements.iter().flatten().all(is_literal),
+        Expression::Object { properties } => properties
+            .iter()
+            .all(|p| p.key.computed().is_none() && is_literal(&p.value)),
+        _ => false,
+    }
+}

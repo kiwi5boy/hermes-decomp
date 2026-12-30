@@ -288,6 +288,8 @@ pub struct Codegen {
     // Functions whose own name, on an expression, would hide a variable they
     // use. A method or a declaration binds no name inside, and keeps it.
     pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
+    // Functions `new` may be called on: `{ P: function P() {} }`, not `{ P() {} }`.
+    pub(super) constructed_functions: Arc<std::collections::BTreeSet<u32>>,
     pub(super) method_homes: Arc<MethodHomes>,
     // Names written by the function bodies that get inlined into this module, with
     // the child's own `let` declarations already excluded. Those bodies are only
@@ -325,6 +327,7 @@ impl Codegen {
             wide_ids: Arc::default(),
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
+            constructed_functions: Arc::default(),
             method_homes: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
@@ -376,6 +379,14 @@ impl Codegen {
 
     pub fn with_method_homes(mut self, homes: Arc<MethodHomes>) -> Self {
         self.method_homes = homes;
+        self
+    }
+
+    pub fn with_constructed_functions(
+        mut self,
+        functions: Arc<std::collections::BTreeSet<u32>>,
+    ) -> Self {
+        self.constructed_functions = functions;
         self
     }
 

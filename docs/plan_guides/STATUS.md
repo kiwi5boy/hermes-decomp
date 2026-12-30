@@ -18,14 +18,14 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. In no fixed order: Babel classes with an async method, the parameter defaults still in the body,
-   and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
+1. Function bodies as data until the module prints, in small steps with the same output: a list of the
+   places that read printed text, then the parameter-default check first (see Structure below).
+2. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
-2. The unread work-count rows: about 67 extra comparisons and 58 rows not matched to our text.
 
 ## Gate state
 
-- **Last full gate:** `wip/esm-fixes` (`d3a7088`), with `--bundles`, 2026-12-30: all passed, the large apps included, with no row new, wider or gone in any list. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/method-or-function` (`7fe4bfb`), with `--bundles`, 2026-12-30: all passed but the work-count lists of Equinox, Rocket.Chat and Discord, whose 31 new rows were read and accepted (an `arguments.length` test that is a default in the header now); 19 rows gone. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -60,13 +60,13 @@ This code parses and does something else, or may. Small ones that need no other 
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | A module registered by a bundle's last statement (`return __d(fn, id)`) is missed | `analysis/metro/detection.rs` | open, by snippet | not counted |
 | v96: a `finally` in a generator that leaves by `break` or `continue`: `.return()` there ends with its value, where it should jump | fixture `gen_finally_jumps`, on the `KNOWN` list | open | 0 in the seven apps |
-| Parameter defaults still in the body: a default of several statements, one that captures another parameter, and Babel's in an async function unwrapped at module level | `pipeline/context/param_defaults.rs` | open | CoachRX 233: 143 of 722 functions left, Expensify 116 of 1,809; Babel's `arguments[N] === undefined` tests left: Equinox 67, CoachRX 230 85, Expensify 2 |
+| Parameter defaults still in the body: one with branches of its own, one that is no literal below other code, and tests inside nested blocks | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open | tests of a parameter against `undefined` at the top of a body, the app's own among them: Equinox 260, CoachRX 233 57, BlueWallet 151, Rocket.Chat 179, Expensify 438, Discord 48; `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `--show-offsets` breaks a v96 generator (undeclared temporaries) | GENERATOR_LIFT_PLAN.md | open, minor | only with that flag |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (about 35 functions read, no repeated effect found). **Unread:** about 67 extra comparisons, 58 rows not matched to our text | rows: Discord 16,356, Expensify 13,442, Equinox 8,310, CoachRX 233 6,543, BlueWallet 4,839, Rocket.Chat 4,480; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (no repeated effect found). The extra comparisons and the rows not matched to our text were sorted on 2026-12-30: copied blocks, `typeof` and jump tables that are one instruction, array patterns and spreads; about 20 functions read in full, the rest by kind only. No wrong code found | rows: Discord 15,258, Expensify 13,134, Equinox 8,146, CoachRX 233 6,439, BlueWallet 4,694, Rocket.Chat 4,356; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
 
 ### Closure model and naming (one branch at a time)
 
@@ -104,6 +104,12 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
+
+### Structure
+
+| Item | Where | State | Latest numbers |
+|---|---|---|---|
+| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words | `rendering.rs` (`prepared`, `inline_bodies`), about 15 readers of the text in `codegen/`, `param_defaults.rs`, `hidden_names.rs` | open, measured 2026-12-30 | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. The size of the saved cache is not measured |
 
 ### Speed
 
@@ -163,6 +169,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **A function `new` may be called on is not printed as a method** (`wip/method-or-function`, `rendering/constructed.rs`):
+  `{ P: function (t) { … } }` came out as `{ P(t) { … } }`, on which `new` throws. BlueWallet's BSON classes and Equinox's
+  CSS syntax errors were. Fixture `constructed_in_literal`.
+- **More parameter defaults in the header** (`wip/late-defaults`, `default_steps.rs`): made in several steps, read off
+  `this`, or below other code. About 380 headers in six apps. Fixture `late_param_defaults`.
 - **Imports and exports are data until the module prints** (`wip/esm-as-data`, `codegen/esm_lines.rs`, `esm_clashes.rs`, `esm_scan.rs`):
   no step takes a printed line apart again; about 1,600 lines fewer. Output the same but for one Expensify line
   (`export { default as default }` is now `export { default }`).

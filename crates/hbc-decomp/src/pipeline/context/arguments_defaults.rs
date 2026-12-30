@@ -5,11 +5,13 @@
 // settles whether it can stand in the parameter list. The parameters have to go on
 // where the header's stop, and the first of them has a default, or `length` changes.
 // `arguments` keeps what was passed: a function with a default has no mapped one.
+use super::default_steps::is_literal;
 use super::param_defaults::{self, is_undefined, variable, Defaults, Uses};
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, PropertyKey, Statement,
     UnaryOp, Value, Var, VarKind, Visitor,
 };
+use crate::transforms::Changing;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 type Text<'a> = &'a dyn Fn(u32) -> Option<String>;
@@ -29,6 +31,7 @@ pub(super) fn take(
     body: &[Statement],
     held: &HashSet<String>,
     text: Text,
+    changing: Changing<'_>,
 ) -> Option<Defaults> {
     if params.len() != counted {
         return None;
@@ -44,7 +47,7 @@ pub(super) fn take(
     let all: Vec<usize> = sites.keys().copied().collect();
     (1..=all.len()).rev().find_map(|n| {
         let chosen: BTreeMap<usize, &Site> = all[..n].iter().map(|i| (*i, &sites[i])).collect();
-        rewritten(params, counted, body, held, text, &chosen)
+        rewritten(params, counted, body, held, text, changing, &chosen)
     })
 }
 
@@ -54,6 +57,7 @@ fn rewritten(
     body: &[Statement],
     held: &HashSet<String>,
     text: Text,
+    changing: Changing<'_>,
     sites: &BTreeMap<usize, &Site>,
 ) -> Option<Defaults> {
     let end = *sites.keys().next_back()? + 1;
@@ -130,7 +134,7 @@ fn rewritten(
     }
     let mut plain = Reads(sites);
     plain.visit_statement_list(&mut out);
-    let mut found = param_defaults::take(&params, counted, &out, held, text)?;
+    let mut found = param_defaults::take(&params, counted, &out, held, text, changing)?;
     for (&i, site) in sites {
         if site.value.is_some() {
             found.params[i].1.as_ref()?;
@@ -459,18 +463,6 @@ fn index(e: &Expression) -> Option<usize> {
             Some(*n as usize)
         }
         _ => None,
-    }
-}
-
-// One whose making cannot be seen, and that reads nothing.
-fn is_literal(e: &Expression) -> bool {
-    match e {
-        Expression::Value(Value::Constant(_)) => true,
-        Expression::Array { elements } => elements.iter().flatten().all(is_literal),
-        Expression::Object { properties } => properties
-            .iter()
-            .all(|p| p.key.computed().is_none() && is_literal(&p.value)),
-        _ => false,
     }
 }
 

@@ -434,6 +434,7 @@ impl PipelineContext {
         let mut codegen = Codegen::new(codegen_options)
             .with_inline_bodies(Arc::clone(&self.inline_bodies))
             .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+            .with_constructed_functions(Arc::clone(&self.constructed_functions))
             .with_method_homes(Arc::clone(&self.method_homes))
             .with_wide_ids(self.wide_ids());
         if let Some(imports) = import_map {

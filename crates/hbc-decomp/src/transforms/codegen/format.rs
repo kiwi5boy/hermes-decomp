@@ -76,6 +76,7 @@ impl Codegen {
         // Method shorthand: { foo() { ... } } instead of { foo: function foo() { ... } }
         if let PropertyKey::Ident(key_name) = &prop.key {
             if let Expression::Function {
+                id,
                 name: Some(fn_name),
                 is_generator,
                 is_async,
@@ -84,7 +85,10 @@ impl Codegen {
             {
                 // `parse scheme start() {}` is not a method; a key that is not
                 // an identifier keeps the `key: function` form, quoted below.
-                if key_name == fn_name && crate::util::is_valid_identifier(key_name) {
+                if key_name == fn_name
+                    && crate::util::is_valid_identifier(key_name)
+                    && !self.constructed_functions.contains(&id.0)
+                {
                     let rendered = self.generate_function_with_name(&prop.value);
                     // Strip "function name" or "async function name" prefix to get method shorthand
                     // e.g. "function get(arg0) { ... }" → "get(arg0) { ... }"
