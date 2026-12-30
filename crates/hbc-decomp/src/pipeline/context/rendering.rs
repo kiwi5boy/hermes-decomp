@@ -1,21 +1,9 @@
 // Rendering: inline body building and this-usage detection helpers.
 
 mod constructed;
+mod in_order;
 mod missing;
 mod self_names;
-
-// Each pass peels one level of nesting. Five was short of the chains in a
-// real bundle. Past the point where `{ ... }` holes stop decreasing, another
-// pass only re-embeds a cycle (a function whose body refers to itself through
-// another function) and the strings grow without filling anything.
-const MAX_INLINE_BODY_PASSES: usize = 64;
-// Upper bound on the total rendered text held in memory across all bodies.
-// A whole-bundle output is about 130 MB; ten times that is already far past
-// what any nesting depth needs, and the machine that runs this has 16 GB.
-const MAX_INLINE_BODY_BYTES: usize = 1_200_000_000;
-// The largest text one inline body may reach through embedding. A real
-// function is far smaller; anything past this is nesting that repeats.
-const MAX_INLINE_BODY_CHARS: usize = 32_000_000;
 
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
@@ -26,6 +14,7 @@ use std::sync::Arc;
 
 use super::super::get_function_params;
 use super::PipelineContext;
+use crate::analysis::closure::bindings::Bodies;
 use crate::analysis::closure::stamps::ScopeIndex;
 
 // What W17's declarations look up for every body, built once before them:
@@ -638,11 +627,7 @@ impl PipelineContext {
         tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
-        // id (`Expression::Function { id }`). A parent's rendered string only
-        // changes between passes when one of the inline bodies it references
-        // changed, so later passes re-render only the affected parents instead of
-        // every function. This turns the multi-pass cost from passes x all
-        // functions into all functions plus a quickly shrinking dirty set.
+        // id (`Expression::Function { id }`).
         let mut referenced_by: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
         let refs_of: Vec<(u32, Vec<u32>)> = prepared
             .par_iter()
@@ -660,196 +645,38 @@ impl PipelineContext {
             }
         }
 
-        // Pass 1: render every function against an empty inline map. Everything
-        // produced counts as changed relative to that empty starting point.
-        let tt = crate::pipeline::timing::start("W17/ render pass 1");
-        // Every module's import map is the same; built once for all the
-        // renders below.
-        let imports = Arc::new(self.all_import_names());
-        let mut current = self.render_prepared_bodies(
-            file,
-            &prepared,
-            &Arc::new(BTreeMap::new()),
-            None,
-            &imports,
-        );
-        tt.end();
         let tt = crate::pipeline::timing::start("W17/ locals hiding a variable");
-        let mut renamed = self.name_hiding_locals(&mut prepared, &current, &referenced_by);
-        renamed.extend(self.split_module_slots(file, &mut prepared, &current, &referenced_by));
-        if !renamed.is_empty() {
-            let empty = Arc::new(BTreeMap::new());
-            current.extend(self.render_prepared_bodies(
-                file,
-                &prepared,
-                &empty,
-                Some(&renamed),
-                &imports,
-            ));
-        }
+        let heads = self.function_heads(file, &prepared);
+        self.name_hiding_locals(&mut prepared, &heads, &referenced_by);
+        self.split_module_slots(file, &mut prepared, &heads, &referenced_by);
         // Every name is final now.
         let homes = crate::transforms::method_homes(&prepared, &referenced_by);
         crate::transforms::drop_parent_reads(&mut prepared, &homes);
-        let methods: BTreeSet<u32> = homes.keys().copied().collect();
         self.method_homes = Arc::new(homes);
-        self.nested_facts = Arc::new(self.nested_facts_of(file, prepared.iter()));
-        if !methods.is_empty() {
-            let empty = Arc::new(BTreeMap::new());
-            current.extend(self.render_prepared_bodies(
-                file,
-                &prepared,
-                &empty,
-                Some(&methods),
-                &imports,
-            ));
-        }
         tt.end();
-        let mut t_render = std::time::Duration::ZERO;
-        let mut t_merge = std::time::Duration::ZERO;
-        let mut t_count = std::time::Duration::ZERO;
-        let mut n_passes = 0usize;
-        let mut n_rendered = 0usize;
-        let mut changed: Vec<u32> = current.keys().copied().collect();
-        let mut holes = count_body_holes(&current);
-        log::debug!(
-            "[pipeline] inline bodies: {} prepared of {} ir, {} holes after pass 1",
-            prepared.len(),
-            self.all_ir.len(),
-            holes
-        );
 
-        for _ in 1..MAX_INLINE_BODY_PASSES {
-            // Dirty set: parents that reference a body which changed last pass.
-            let mut dirty: BTreeSet<u32> = BTreeSet::new();
-            for c in &changed {
-                if let Some(parents) = referenced_by.get(c) {
-                    dirty.extend(parents.iter().copied());
-                }
-            }
-            if dirty.is_empty() {
-                break;
-            }
-
-            let at = std::time::Instant::now();
-            n_passes += 1;
-            n_rendered += dirty.len();
-            let shared = Arc::new(std::mem::take(&mut current));
-            let updated =
-                self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
-            current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
-            t_render += at.elapsed();
-            let at = std::time::Instant::now();
-
-            changed.clear();
-            let mut capped = 0usize;
-            for (id, body) in updated {
-                // A body that grew past the cap keeps its previous rendering:
-                // a function of that size only exists through embedding, and
-                // holding it would let one pass take the whole run with it.
-                if body.as_str().len() > MAX_INLINE_BODY_CHARS && current.contains_key(&id) {
-                    capped += 1;
-                    log::debug!(
-                        "[pipeline] inline bodies: F{id} kept at its previous size, {} chars over cap",
-                        body.as_str().len()
-                    );
-                    continue;
-                }
-                if current.get(&id).is_none_or(|prev| prev != &body) {
-                    changed.push(id);
-                }
-                current.insert(id, body);
-            }
-            if capped > 0 {
-                log::debug!(
-                    "[pipeline] inline bodies: {capped} bodies over the size cap this pass"
-                );
-            }
-            t_merge += at.elapsed();
-            if changed.is_empty() {
-                break;
-            }
-            let at = std::time::Instant::now();
-            // Every function referenced by id is embedded as text in its
-            // parent, so the size of the map grows with each level of nesting
-            // and, where one function is referenced from many sites, with the
-            // number of sites. Past a fixed budget the run is no longer
-            // rendering, it is copying: stop here and leave the rest as holes.
-            let bytes: usize = current.values().map(|b| b.as_str().len()).sum();
-            if bytes > MAX_INLINE_BODY_BYTES {
-                log::debug!(
-                    "[pipeline] inline bodies: {bytes} bytes after pass, over budget, stopping"
-                );
-                t_count += at.elapsed();
-                break;
-            }
-            holes = count_body_holes(&current);
-            t_count += at.elapsed();
-        }
-        crate::pipeline::timing::record("W17/ later passes render", t_render);
-        crate::pipeline::timing::record("W17/ later passes compare", t_merge);
-        crate::pipeline::timing::record("W17/ later passes size and holes", t_count);
-        log::debug!(
-            target: "timing",
-            "[timing] W17 later passes: {n_passes} passes, {n_rendered} bodies rendered"
-        );
+        // Ids a body makes that have none (IR gen skipped them, or they were dropped)
+        // are built from bytecode.
         let tt = crate::pipeline::timing::start("W17/ missing bodies");
-        log::debug!("[pipeline] inline bodies: {holes} holes after passes");
-
-        // Ids referenced from a rendered body but absent from the map (IR gen
-        // skipped them, or they were dropped) stay as `{ ... }`. Build those
-        // from bytecode once, then re-render only the parents that name them.
-        // A module factory is referenced by the registration in the entry
-        // function and is rendered as its module, never inline, so it is not
-        // missing. Counting the 17k of them here used up the rebuild budget
-        // before a single real gap was looked at.
-        let missing = missing::ids_referenced_but_missing(
-            &prepared,
-            &current,
-            &self.registry.function_to_module,
-        );
+        let factories = &self.registry.function_to_module;
+        let ids = missing::ids_referenced_but_missing(&prepared, factories);
+        let built = self.build_missing_from_bytecode(file, &ids);
         log::debug!(
-            "[pipeline] inline bodies: {} referenced ids have no body",
-            missing.len()
+            "[pipeline] inline bodies: {} of {} referenced ids without a body built",
+            built.len(),
+            ids.len()
         );
-        if !missing.is_empty() {
-            let filled = self.render_missing_from_bytecode(
-                file,
-                &missing,
-                &prepared,
-                &mut current,
-                &imports,
-            );
-            let bodies: BTreeMap<u32, _> =
-                (filled.iter()).map(|(&id, f)| (id, f.1.clone())).collect();
-            let all = prepared.iter().filter(|(id, _)| !bodies.contains_key(id));
-            self.nested_facts = Arc::new(self.nested_facts_of(file, all.chain(&bodies)));
-            let mut dirty: BTreeSet<u32> = BTreeSet::new();
-            for id in filled.keys() {
-                if let Some(parents) = referenced_by.get(id) {
-                    dirty.extend(parents.iter().copied());
-                }
-            }
-            for (id, (body, _)) in filled {
-                current.insert(id, body);
-            }
-            if !dirty.is_empty() {
-                let shared = Arc::new(std::mem::take(&mut current));
-                let updated =
-                    self.render_prepared_bodies(file, &prepared, &shared, Some(&dirty), &imports);
-                current = Arc::try_unwrap(shared).unwrap_or_else(|a| (*a).clone());
-                for (id, body) in updated {
-                    // Only keep a re-render that removes holes. A pass that
-                    // copies a still-empty body into every caller multiplies them.
-                    let old = current.get(&id).map(|s| s.holes()).unwrap_or(0);
-                    if body.holes() <= old {
-                        current.insert(id, body);
-                    }
-                }
-            }
-        }
-
+        let built_ids = built.keys().copied().collect();
+        prepared.extend(built);
+        self.nested_facts = Arc::new(self.nested_facts_of(file, prepared.iter()));
         tt.end();
-        self.inline_bodies = Arc::new(current);
+
+        let tt = crate::pipeline::timing::start("W17/ print");
+        // Every module's import map is the same; built once for all of them.
+        let imports = Arc::new(self.all_import_names());
+        let printed = self.print_bodies(file, &prepared, &built_ids, &imports);
+        tt.end();
+        self.inline_bodies = Arc::new(printed);
         if crate::analysis::closure::bindings::enabled() {
             self.printed_bodies = Some(prepared);
         }
@@ -1829,39 +1656,18 @@ impl PipelineContext {
             .collect()
     }
 
-    // Render pre-prepared function bodies, using `existing_inline` for nested
-    // function references. When `only` is `Some`, render just that subset (the
-    // parents whose referenced bodies changed in the previous pass); otherwise
-    // render every function.
-    fn render_prepared_bodies(
-        &self,
-        file: &BytecodeFile,
-        prepared: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-        existing_inline: &Arc<BTreeMap<u32, FunctionText>>,
-        only: Option<&BTreeSet<u32>>,
-        imports: &Arc<BTreeMap<u32, String>>,
-    ) -> BTreeMap<u32, FunctionText> {
-        // Each function body renders independently from the shared `existing_inline`
-        // map (read only) into its own entry, so a pass over the functions is
-        // embarrassingly parallel. On a large bundle this is the dominant cost, so
-        // fan it out across cores.
-        prepared
-            .par_iter()
-            .filter(|(func_id, _)| only.is_none_or(|s| s.contains(func_id)))
-            .map(|(&func_id, (params, body_stmts))| {
-                (
-                    func_id,
-                    self.render_one_body(
-                        file,
-                        func_id,
-                        (params, body_stmts),
-                        prepared,
-                        existing_inline,
-                        Some(imports),
-                    ),
-                )
-            })
-            .collect()
+    // How each function prints, without its body: its name, and whether its text is the
+    // app's own.
+    fn function_heads(&self, file: &BytecodeFile, bodies: &Bodies) -> BTreeMap<u32, FunctionText> {
+        let head = |(&id, (params, stmts)): (&u32, &(Vec<String>, Vec<Statement>))| {
+            let origin = self.variant_origin.get(&id).copied().unwrap_or(id);
+            if self.worklet_source_for(file, origin).is_some() {
+                return (id, FunctionText::foreign(String::new()));
+            }
+            let shape = self.shape(file, origin, (params, stmts), bodies);
+            (id, shape.print("", "{}"))
+        };
+        bodies.par_iter().map(head).collect()
     }
 
     fn nested_facts_of<'b>(
@@ -1896,19 +1702,13 @@ impl PipelineContext {
         func_id: u32,
         params: &[String],
         body: &[Statement],
-        bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-        texts: &BTreeMap<u32, FunctionText>,
+        bodies: &Bodies,
     ) -> Option<super::param_defaults::Defaults> {
         file.function_headers.get(func_id as usize)?;
         let counted = crate::pipeline::user_param_count(file, func_id);
         let text = |f: u32| {
             let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
-            self.worklet_source_for(file, origin).or_else(|| {
-                let built = !bodies.contains_key(&f);
-                built
-                    .then(|| texts.get(&f).map(|t| t.as_str().to_string()))
-                    .flatten()
-            })
+            self.worklet_source_for(file, origin)
         };
         let free = super::free_names::FreeNames {
             bodies,
@@ -1936,7 +1736,7 @@ impl PipelineContext {
         file: &BytecodeFile,
         func_id: u32,
         (params, body_stmts): (&[String], &[Statement]),
-        bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
+        bodies: &Bodies,
         existing_inline: &Arc<BTreeMap<u32, FunctionText>>,
         imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> FunctionText {
@@ -1962,9 +1762,8 @@ impl PipelineContext {
                 .with_nested_facts(Arc::clone(&self.nested_facts))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
-            let taken =
-                self.param_defaults(file, func_id, params, body_stmts, bodies, existing_inline);
-            let (params, body_stmts) = match &taken {
+            let shape = self.shape(file, func_id, (params, body_stmts), bodies);
+            let (params, body_stmts) = match &shape.defaults {
                 Some(d) => {
                     let printed = d.params.iter().map(|(name, value)| match value {
                         Some(v) => {
@@ -1989,48 +1788,45 @@ impl PipelineContext {
                 .collect::<Vec<_>>()
                 .join("\n");
 
-            // Get function properties (is_arrow, etc.) from closure context and bytecode header
-            let is_async = self
-                .closure_ctx
-                .as_ref()
-                .is_some_and(|c| c.is_async(func_id));
-            let is_generator = self
-                .closure_ctx
-                .as_ref()
-                .is_some_and(|c| c.prints_star(func_id));
-            // Arrow heuristic: anonymous, not generator, doesn't use `this`
-            // or `arguments` (an arrow has neither of its own).
-            let defaults: Vec<Statement> = (taken.iter())
-                .flat_map(|d| d.params.iter().filter_map(|p| p.1.clone()))
-                .map(Statement::Expr)
-                .collect();
-            let uses_this = [body_stmts, defaults.as_slice()]
-                .iter()
-                .any(|s| stmts_use_this(s) || stmts_use_arguments(s));
-            // `super` is only legal in a method or in an arrow nested in one:
-            // Babel's `_superprop_getX` helpers are arrows in the source, and a
-            // `function` declaration reading `super.x` does not parse.
-            let uses_super = [body_stmts, defaults.as_slice()]
-                .iter()
-                .any(|s| crate::transforms::reads_super(s));
-            let is_arrow = !is_generator && (!uses_this || uses_super);
-            let func_name = self.printed_function_name(file, func_id);
-
-            let params_str = params.join(", ");
-
-            let block = format!("{{\n{body_trimmed}\n}}");
-            if is_arrow && (func_name.is_none() || uses_super) {
-                match body_stmts {
-                    [Statement::Return(Some(value))] => {
-                        let value = inner_codegen.generate_expr(value);
-                        FunctionText::arrow(is_async, &params_str, Err(&value))
-                    }
-                    _ => FunctionText::arrow(is_async, &params_str, Ok(&block)),
-                }
-            } else {
-                let kind = (is_async, is_generator);
-                FunctionText::function(kind, func_name.as_deref(), &params_str, &block)
+            let params = params.join(", ");
+            if let (true, [Statement::Return(Some(value))]) = (shape.is_arrow, body_stmts) {
+                let value = inner_codegen.generate_expr(value);
+                return FunctionText::arrow(shape.is_async, &params, Err(&value));
             }
+            shape.print(&params, &format!("{{\n{body_trimmed}\n}}"))
+        }
+    }
+
+    // What a function prints as, but for its text. `func_id` is no copy's.
+    fn shape(
+        &self,
+        file: &BytecodeFile,
+        func_id: u32,
+        (params, body): (&[String], &[Statement]),
+        bodies: &Bodies,
+    ) -> Shape {
+        let defaults = self.param_defaults(file, func_id, params, body, bodies);
+        let ctx = self.closure_ctx.as_ref();
+        let is_generator = ctx.is_some_and(|c| c.prints_star(func_id));
+        let values: Vec<Statement> = (defaults.iter())
+            .flat_map(|d| d.params.iter().filter_map(|p| p.1.clone()))
+            .map(Statement::Expr)
+            .collect();
+        let parts = [defaults.as_ref().map_or(body, |d| &d.body), &values];
+        // Arrow heuristic: anonymous, not generator, doesn't use `this`
+        // or `arguments` (an arrow has neither of its own).
+        let uses_this = (parts.iter()).any(|s| stmts_use_this(s) || stmts_use_arguments(s));
+        // `super` is only legal in a method or in an arrow nested in one:
+        // Babel's `_superprop_getX` helpers are arrows in the source, and a
+        // `function` declaration reading `super.x` does not parse.
+        let uses_super = parts.iter().any(|s| crate::transforms::reads_super(s));
+        let name = self.printed_function_name(file, func_id);
+        Shape {
+            is_async: ctx.is_some_and(|c| c.is_async(func_id)),
+            is_generator,
+            is_arrow: !is_generator && (uses_super || (!uses_this && name.is_none())),
+            name,
+            defaults,
         }
     }
 
@@ -2399,8 +2195,23 @@ mod prep_timers {
     }
 }
 
-fn count_body_holes(bodies: &BTreeMap<u32, FunctionText>) -> usize {
-    bodies.par_iter().map(|(_, s)| s.holes()).sum()
+struct Shape {
+    defaults: Option<super::param_defaults::Defaults>,
+    is_async: bool,
+    is_generator: bool,
+    is_arrow: bool,
+    name: Option<String>,
+}
+
+impl Shape {
+    // `body` with its braces.
+    fn print(&self, params: &str, body: &str) -> FunctionText {
+        if self.is_arrow {
+            return FunctionText::arrow(self.is_async, params, Ok(body));
+        }
+        let kind = (self.is_async, self.is_generator);
+        FunctionText::function(kind, self.name.as_deref(), params, body)
+    }
 }
 
 pub(super) fn collect_function_refs(stmts: &[crate::ir::Statement], out: &mut Vec<u32>) {

@@ -8,8 +8,8 @@ type Bodies = BTreeMap<u32, (Vec<String>, Vec<Statement>)>;
 
 pub(super) struct FreeNames<'a> {
     pub(super) bodies: &'a Bodies,
-    // What a function prints when that is not its body: a worklet's own source, or one
-    // built later from bytecode. Any word of it counts.
+    // What a function prints when that is not its body: a worklet's own source. Any
+    // word of it counts.
     pub(super) text: &'a dyn Fn(u32) -> Option<String>,
 }
 
