@@ -11,23 +11,22 @@ Last updated 2026-12-29.
 
 | Branch | What |
 |---|---|
-| `wip/one-fold-rule`, with `wip/single-read-names` in it | One rule for writing a value at several reads: a name, a constant or a test of those may be repeated, a property read or a call stays in its variable. And a name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`). Before merging: read the new rows, then the full gate |
+| – | Nothing |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. The branch above.
-2. Then, in no fixed order: Babel classes with an async method, the parameter defaults still in the body,
+1. In no fixed order: Babel classes with an async method, the parameter defaults still in the body,
    and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
-3. The unread work-count rows: about 67 extra comparisons and 58 rows not matched to our text.
+2. The unread work-count rows: about 67 extra comparisons and 58 rows not matched to our text.
 
 ## Gate state
 
-- **Last full gate:** `wip/method-home` (`bdec63f`), with `--bundles`, 2026-12-29: all passed, the large apps included, with no new row. CoachRX 230 was run on the merge before it: within its limits; only its work-count list, from the old pairing, does not match.
-- **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it, now `3316161`; taken after each merge that changes output.
+- **Last full gate:** `wip/one-fold-rule` (`8687295`), with `--bundles`, 2026-12-29: everything passed but the per-app lists, the large apps included. 81 work-count rows were new and 6 wider, 1,829 gone; the new ones were read (none prints wrong code) and accepted by the user, with Rocket.Chat's out-of-order limit 37→38. The lists were lowered after it. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
@@ -35,11 +34,11 @@ tooling may run beside them. Checks and small samples come before more naming wo
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
-| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 26 | 2 |
 | CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 25 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 95 | 5 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 94 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
-| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 37 | 1 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
 | Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 154 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
@@ -164,6 +163,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **One rule for a value written at several reads** (`wip/one-fold-rule`, `inline/inline_named/`): a name, a constant or a test of those may be
+  repeated; a property read or a call was made once and stays in its variable. A name read once past an `if` is read by its own name
+  (`wip/single-read-names`). A props object that reads a captured namesake is no longer left beside its element (six in Discord).
 - **Whose method reads `super`** (`wip/method-home`) is worked out once from the bodies (`codegen/method_homes.rs`); codegen no longer looks
   for `Object.getPrototypeOf(…)` in printed text. One-line methods made from arrows are indented as the others are.
 - **Props an element lost** (`wip/jsx-written-props`): `Object.assign(obj, props); jsx(Tag, obj)` printed the literal `obj` started
