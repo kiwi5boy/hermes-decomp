@@ -18,9 +18,8 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Object literals left open when another literal sits between their lines.
-2. Babel classes with an async method.
-3. Parameter defaults still in the body: first count how many are real defaults.
+1. Babel classes with an async method.
+2. Parameter defaults still in the body: first count how many are real defaults.
 
 ## Gate state
 
@@ -97,7 +96,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A Babel class with an async method stays a function and a method list | open | its entry gets the function later (`entry.value = …`); Rocket.Chat 23 |
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
-| A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it (`transforms/objects/slot_fills.rs`) | open | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
+| A literal stays open where an `if` or another statement comes between its values, or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/slot_fills.rs`, `sink.rs` | open, minor | stores with a block between: Equinox 17, CoachRX 233 1,938, BlueWallet 1,319, Rocket.Chat 1,115; with other statements only: 12, 784, 1,671, 945 |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -166,6 +165,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **A literal made for one value of another goes where it is read** (`wip/inner-literals`, `objects/inner.rs`): `{ title: t("a"), prompt: t("b", { count: n }) }`,
+  not two literals and a store. Stores left waiting on a later literal: Equinox 24 to 1, CoachRX 233 610 to 295, BlueWallet 368 to 137,
+  Rocket.Chat 377 to 79. A `{ key, value }` stays, since a Babel class is read by its entries. Sample `inner_literals`.
 - **The three small known faults** (`wip/small-faults`). A v96 generator's `finally` left by `break` or `continue` prints as one
   (`gen_finally_jumps`, off the `KNOWN` list; `gen_catch_jumps`). `--show-offsets` finds a v96 generator's yields; the flag turned
   out to break far more than that (Open items). `return __d(fn, id)` was already found, since `ff73b86`.

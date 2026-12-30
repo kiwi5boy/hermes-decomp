@@ -1,0 +1,18 @@
+after {"title":"a","prompt":"b{\"count\":1}","last":"c"} t a,t b,t c
+after {"title":"a","prompt":"b{\"count\":2}","last":"c"} t a,t b,t c
+reads {"title":"a","prompt":"b{\"count\":\"o1\"}","more":"c{\"count\":\"o2\",\"n\":1}"} t a,read o,t b,read o,t c
+reads {"title":"a","prompt":"b{\"count\":\"o1\"}","more":"c{\"count\":\"o2\",\"n\":2}"} t a,read o,t b,read o,t c
+changing {"title":"a","prompt":"b{\"count\":1}","more":[2,"c[2,\"o2\"]"]} t a,t b,read o,t c
+changing {"title":"a","prompt":"b{\"count\":1}","more":[2,"c[2,\"o2\"]"]} t a,t b,read o,t c
+deep {"a":"a","b":"b{\"c\":\"c{\\\"d\\\":[1,\\\"d{\\\\\\\"e\\\\\\\":\\\\\\\"o1\\\\\\\"}\\\"]}\"}","f":["o",{"g":1}]} t a,read o,t d,t c,t b,m o
+deep {"a":"a","b":"b{\"c\":\"c{\\\"d\\\":[2,\\\"d{\\\\\\\"e\\\\\\\":\\\\\\\"o1\\\\\\\"}\\\"]}\"}","f":["o",{"g":2}]} t a,read o,t d,t c,t b,m o
+twice {"a":"a{\"count\":1}","b":"b{\"count\":1}","c":{"count":1}} t a,t b
+twice {"a":"a{\"count\":2}","b":"b{\"count\":2}","c":{"count":2}} t a,t b
+calls {"a":["o",{"x":"p0"}],"b":["p",{"y":"o0","z":"z"}],"c":["o",[["p",{"w":"o1"}]]]} read p,m o,read o,t z,m p,read o,m p,m o
+calls {"a":["o",{"x":"p0"}],"b":["p",{"y":"o0","z":"z"}],"c":["o",[["p",{"w":"o1"}]]]} read p,m o,read o,t z,m p,read o,m p,m o
+kept ["a","b{\"count\":1}",9] t a,t b
+kept ["a","b{\"count\":2}",9] t a,t b
+rows ["a","b{\"r\":1}",{"s":"c{\"r\":\"o2\"}"},1] t a,t b,read o,t c
+rows ["a","b{\"r\":2}",{"s":"c{\"r\":\"o2\"}"},2] t a,t b,read o,t c
+branches {"a":"a","b":null,"c":"c{\"r\":0}"} t a,t c
+branches {"a":"a","b":"b{\"r\":2}","c":"c{\"r\":\"o2\"}"} t a,t b,read o,t c
