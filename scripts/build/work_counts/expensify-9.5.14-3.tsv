@@ -325,7 +325,6 @@
 10389	59087	===	2	PIN app 58, ours 60
 1039	1041	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1039	1041	read .charCodeAt	1	<module> app 1, ours 2
-1039	1041	read .create	1	<module> app 0, ours 1
 1039	107058	read .Node	1	pushAdd app 0, ours 1
 1039	107066	read .mapRemoves	1	app 1, ours 2
 1039	107066	read .push	1	app 2, ours 3
@@ -494,7 +493,6 @@
 10441	59235	+	1	useReportPreviewMeta app 1, ours 0
 10449	59247	===	6	AnimatedSettlementButton app 46, ours 52
 1045	1047	read .charCodeAt	1	<module> app 1, ours 2
-1045	1047	read .create	1	<module> app 0, ours 1
 1045	18364	read .classList	1	elementClassMatchesRegex app 2, ours 3
 1045	18373	read .HTMLCanvasElement	1	serializeArg app 0, ours 1
 1045	18373	read .HTMLImageElement	1	serializeArg app 0, ours 1
@@ -1855,7 +1853,6 @@
 122	13933	read .RN$enableMicrotasksInReact	2	app 1, ours 3
 122	13933	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	11	app 3, ours 14
 122	13933	read .console	1	app 1, ours 2
-122	13933	read .create	2	app 0, ours 2
 122	13933	read .nativeFabricUIManager	13	app 0, ours 13
 122	64771	read .create	1	createFiber app 0, ours 1
 122	64782	+	15	describeBuiltInComponentFrame app 3, ours 18
@@ -2416,7 +2413,6 @@
 1355	69715	read .withDelay	1	t6 app 2, ours 3
 1355	69715	read .withTiming	1	t6 app 2, ours 3
 1357	1359	+	31	<module> app 43, ours 12
-1357	69722	read .create	1	_wrapRegExp app 0, ours 1
 1357	99487	+	2	app 2, ours 0
 1357	99487	===	1	app 2, ours 3
 13575776189663	13097	read .__r	1	<module> app 0, ours 1
@@ -3503,7 +3499,6 @@
 2063	2065	read .__r	1	<module> app 0, ours 1
 2063	99852	read .resolve	1	app 2, ours 3
 208	106494	read .create	1	app 0, ours 1
-208	14182	read .create	1	app 1, ours 2
 208	14182	read .self	3	app 1, ours 4
 208	210	read .define	3	<module> app 1, ours 4
 208	65702	read .create	2	Request app 0, ours 2
@@ -3719,7 +3714,6 @@
 2155	71839	+	5	Ya app 7, ours 12
 2155	71839	<	3	Ya app 9, ours 12
 2155	71839	==	2	Ya app 19, ours 21
-2155	71839	read .create	1	Ya app 0, ours 1
 2155	71839	read .j	9	Ya app 13, ours 22
 2155	71839	read .match	2	Ya app 2, ours 4
 2155	71841	read .j	6	Xa app 6, ours 12
@@ -3786,7 +3780,6 @@
 219	65746	read .constructor	1	PrettyFormatPluginError app 2, ours 1
 22	24	read .__r	1	<module> app 0, ours 1
 220	14218	===	4	assembleStyles app 2, ours 6
-220	65750	read .create	1	_wrapRegExp app 0, ours 1
 220	97363	+	2	app 2, ours 0
 220	97363	===	1	app 2, ours 3
 2206	2208	read .__r	1	<module> app 0, ours 1
@@ -3960,7 +3953,6 @@
 2412	23199	<	1	toDate app 29, ours 30
 2412	23199	read .getTime	1	toDate app 3, ours 4
 2412	2414	read .__r	1	<module> app 0, ours 1
-2414	23201	read .create	1	isValidTimezoneIANAString app 0, ours 1
 2418	23207	===	2	X app 7, ours 5
 2418	23208	===	2	x app 6, ours 4
 2418	23209	+	3	O app 9, ours 12
@@ -4351,7 +4343,6 @@
 2714	2716	read .withoutANSIColorStyles	1	<module> app 0, ours 1
 2719	2721	==	1	<module> app 0, ours 1
 2719	2721	read .IS_ENV_WITH_LOCAL_ASSETS	1	<module> app 1, ours 2
-2719	2721	read .create	1	<module> app 0, ours 1
 2719	2721	read .setCustomSourceTransformer	2	<module> app 2, ours 4
 2722	2724	read .AppOwnership	1	<module> app 0, ours 1
 2722	2724	read .ExecutionEnvironment	1	<module> app 0, ours 1
@@ -4414,7 +4405,6 @@
 2822	100635	+	2	app 2, ours 0
 2822	100635	===	1	app 2, ours 3
 2822	2824	read .__r	1	<module> app 0, ours 1
-2822	73425	read .create	1	_wrapRegExp app 0, ours 1
 2822	73458	===	6	getThemeBackgroundColor app 2, ours 8
 2822	73472	+	1	getCharacterPadding app 2, ours 3
 2828	2830	read .__r	1	<module> app 0, ours 1
@@ -4644,7 +4634,6 @@
 3063	100816	+	5	Ya app 7, ours 12
 3063	100816	<	3	Ya app 9, ours 12
 3063	100816	==	2	Ya app 19, ours 21
-3063	100816	read .create	1	Ya app 0, ours 1
 3063	100816	read .j	9	Ya app 13, ours 22
 3063	100816	read .match	2	Ya app 2, ours 4
 3063	100818	read .j	6	Xa app 6, ours 12
@@ -7151,7 +7140,6 @@
 5641	101793	===	6	reconcileChildFibersImpl app 205, ours 211
 5641	101793	read .create	1	reconcileChildFibersImpl app 0, ours 1
 5641	101793	read .error	2	reconcileChildFibersImpl app 12, ours 14
-5641	44536	read .create	2	app 0, ours 2
 5641	78457	read .create	1	createFiber app 0, ours 1
 5641	78465	read .displayName	3	getComponentNameFromFiber app 5, ours 8
 5641	78465	read .name	3	getComponentNameFromFiber app 4, ours 7
@@ -8763,7 +8751,6 @@
 708	97993	+	2	get app 2, ours 0
 708	97994	+	2	get app 2, ours 0
 708	97995	+	2	error app 2, ours 0
-708	97998	read .create	1	app 0, ours 1
 708	98011	+	2	get app 3, ours 1
 708	98012	+	2	close app 2, ours 0
 708	98013	+	2	enqueue app 2, ours 0
@@ -10946,14 +10933,9 @@
 8595	53960	==	1	DynamicReportDetailsExportPage app 8, ours 9
 8595	53960	read .reportName	1	DynamicReportDetailsExportPage app 3, ours 4
 8598	53965	===	2	DynamicReportDetailsShareReportPage app 61, ours 63
-860	17053	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
-860	17053	read .create	1	supportsErrorEvent app 0, ours 1
-860	17054	read .DOMError	2	supportsDOMError app 0, ours 2
-860	17054	read .create	1	supportsDOMError app 0, ours 1
-860	17055	read .DOMException	2	supportsDOMException app 0, ours 2
-860	17055	read .create	1	supportsDOMException app 0, ours 1
-860	17057	read .create	3	_isFetchSupported app 0, ours 3
-860	17061	read .create	1	supportsReferrerPolicy app 0, ours 1
+860	17053	read .ErrorEvent	1	supportsErrorEvent app 0, ours 1
+860	17054	read .DOMError	1	supportsDOMError app 0, ours 1
+860	17055	read .DOMException	1	supportsDOMException app 0, ours 1
 8600	53968	==	7	ActivatePhysicalCardPageBase app 18, ours 25
 8600	53968	===	4	ActivatePhysicalCardPageBase app 59, ours 63
 8600	53968	read .cardID	1	ActivatePhysicalCardPageBase app 9, ours 10
@@ -12733,7 +12715,6 @@
 9300	56351	===	2	ImportedMultiLevelTagsPage app 20, ours 22
 9303965131778	12721	read .__r	1	<module> app 0, ours 1
 9306	56360	read .push	3	DynamicQuickbooksExportConfigurationPage app 0, ours 3
-931	68126	read .create	1	_wrapRegExp app 0, ours 1
 931	98212	+	2	app 2, ours 0
 931	98212	===	1	app 2, ours 3
 9311	56376	==	1	DynamicQuickbooksExportInvoiceAccountSelectPage app 28, ours 29
