@@ -22,70 +22,6 @@ fn after_function(text: &str) -> Option<&str> {
     Some(rest.strip_prefix('*').unwrap_or(rest).trim_start())
 }
 
-/// `function name(){…}` + `export const name = …` → `export function name`.
-///
-/// Only where the exported value is that same function: mdast's `exports.exit =
-/// { codeText, … }` beside a local `function exit` was dropped whole, and so was any
-/// export a nested function shared its name with. Those keep their value
-/// (`dedupe_const_export_collisions` names it apart).
-pub(super) fn dedupe_function_export_collisions(body: &mut [Line], exports: &mut Vec<Export>) {
-    let squeeze = |s: &str| -> String { s.split_whitespace().collect::<Vec<_>>().join(" ") };
-    let mut functions: HashMap<String, String> = HashMap::new();
-    for line in body.iter() {
-        let text = line.text();
-        let rest = text
-            .strip_prefix("async function")
-            .or_else(|| text.strip_prefix("function"));
-        let Some(rest) = rest else { continue };
-        let rest = rest.trim_start_matches('*').trim_start();
-        if let Some(name) = rest.split(|c: char| c == '(' || c.is_whitespace()).next() {
-            if is_valid_identifier(name) {
-                functions.insert(name.to_string(), squeeze(&text));
-            }
-        }
-    }
-    if functions.is_empty() {
-        return;
-    }
-
-    let mut promote: HashSet<String> = HashSet::new();
-    exports.retain(|export| {
-        let Export::Const { name, value } = export else {
-            return true;
-        };
-        let same = functions
-            .get(name)
-            .is_some_and(|f| value == name || squeeze(value) == f.trim_end_matches(';'));
-        if same {
-            promote.insert(name.clone());
-        }
-        !same
-    });
-    if promote.is_empty() {
-        return;
-    }
-
-    // Only a declaration at the top level of the module is the exported one; the same
-    // name declared inside a nested body must stay as it is, `export` is not allowed
-    // there.
-    for text in body.iter_mut().filter_map(Line::code_mut) {
-        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
-        let mut changed = false;
-        for line in lines.iter_mut() {
-            let declared = after_function(line.strip_prefix("async ").unwrap_or(line))
-                .filter(|rest| rest[first_word(rest).len()..].starts_with('('))
-                .map(first_word);
-            if declared.is_some_and(|name| promote.contains(name)) {
-                line.insert_str(0, "export ");
-                changed = true;
-            }
-        }
-        if changed {
-            replace_lines(text, &lines);
-        }
-    }
-}
-
 fn replace_lines(text: &mut String, lines: &[String]) {
     let end = if text.ends_with('\n') { "\n" } else { "" };
     *text = lines.join("\n") + end;
@@ -275,47 +211,6 @@ pub(super) fn alias_of_its_own(imports: &[Import], import: &mut Import) {
     }
 }
 
-/// `const Decimal = obj;` with a `class Decimal` below it: one variable that held a value
-/// first (decimal.js's defaults, then the constructor). The class cannot declare it, a
-/// write above a class declaration throws, so the class is assigned.
-pub(super) fn assign_classes_over_a_value(body: &mut [Line]) {
-    let mut valued: HashMap<String, usize> = HashMap::new();
-    for ci in 0..body.len() {
-        let text = body[ci].text();
-        let Some(rest) = text.strip_prefix("class ") else {
-            let rest = text
-                .strip_prefix("const ")
-                .or_else(|| text.strip_prefix("let "))
-                .unwrap_or(&text);
-            let name = first_word(rest);
-            if !name.is_empty() && rest[name.len()..].starts_with(" = ") {
-                valued.entry(name.to_string()).or_insert(ci);
-            }
-            continue;
-        };
-        let name = first_word(rest).to_string();
-        let end = text.find("\n}").map(|at| at + 2);
-        let (Some(&at), Some(end)) = (valued.get(&name), end) else {
-            continue;
-        };
-        let class = format!("{name} = {};{}", &text[..end], &text[end..]);
-        let at_offset = body[ci].offset();
-        body[ci] = Line::Code(class, at_offset);
-        let hoisted = body[..at].iter().any(|line| hoists(line, &name));
-        match &mut body[at] {
-            Line::Alias { declares, .. } => *declares |= !hoisted,
-            Line::Code(text, _) => {
-                if let Some(rest) = text.strip_prefix("const ") {
-                    *text = format!("let {rest}");
-                } else if !hoisted && !text.starts_with("let ") {
-                    text.insert_str(0, "let ");
-                }
-            }
-            Line::Export(_) => {}
-        }
-    }
-}
-
 // Whether the line has `let name;` at the top level.
 fn hoists(line: &Line, name: &str) -> bool {
     let is_hoist = |l: &str| {
@@ -419,58 +314,6 @@ pub(super) fn demote_alias_lines_shadowed_by_declarations(body: &mut [Line]) {
             *line = rest.to_string();
         }
         replace_lines(text, &lines);
-    }
-}
-
-/// Remove a top level `let X;` when the module also declares `X` as a class, a function or
-/// an initialised `let`/`const` at that level: the declaration it was reserving a slot for
-/// arrived in a stronger form. The hoist is inserted per function, before the class
-/// reconstruction has turned the assignment into a declaration, so only the assembled
-/// module can see the pair.
-///
-/// Only top level lines count. A `let X;` nested inside a function is a different binding
-/// and shadowing there is legal.
-pub(super) fn drop_hoists_shadowed_by_declarations(body: &mut [Line]) {
-    let mut declared: HashSet<String> = HashSet::new();
-    for line in body.iter() {
-        for line in line.text().lines() {
-            let rest = line.strip_prefix("export ").unwrap_or(line);
-            // A `let X = ...` at the top level is the alias a rebound import leaves
-            // behind; it binds X as surely as a class does, and the bare hoist next to it
-            // is the redundant one.
-            let initialised = || {
-                rest.strip_prefix("let ")
-                    .or_else(|| rest.strip_prefix("const "))
-                    .filter(|r| r.contains('='))
-            };
-            let name = rest
-                .strip_prefix("class ")
-                .or_else(|| after_function(rest))
-                .or_else(initialised)
-                .map_or("", first_word);
-            if !name.is_empty() {
-                declared.insert(name.to_string());
-            }
-        }
-    }
-    if declared.is_empty() {
-        return;
-    }
-    let shadowed = |line: &str| {
-        line.trim_end()
-            .strip_prefix("let ")
-            .and_then(|l| l.strip_suffix(';'))
-            .is_some_and(|name| declared.contains(name))
-    };
-    for text in body.iter_mut().filter_map(Line::code_mut) {
-        if text.lines().any(shadowed) {
-            let kept: Vec<&str> = text.lines().filter(|l| !shadowed(l)).collect();
-            let mut rebuilt = kept.join("\n");
-            if text.ends_with('\n') && !rebuilt.is_empty() {
-                rebuilt.push('\n');
-            }
-            *text = rebuilt;
-        }
     }
 }
 
@@ -726,10 +569,6 @@ mod tests {
     fn texts(body: &[Line]) -> Vec<String> {
         body.iter().map(|l| l.text().into_owned()).collect()
     }
-    fn printed<T: ToString>(items: &[T]) -> Vec<String> {
-        items.iter().map(T::to_string).collect()
-    }
-
     #[test]
     fn identical_imports_collapse() {
         let mut imports = vec![whole("polyfillGlobal", "polyfillGlobal"); 2];
@@ -920,31 +759,6 @@ mod tests {
     }
 
     #[test]
-    fn a_class_over_a_value_is_assigned() {
-        let mut body = code(&[
-            "const D = obj;\n",
-            "class D {\n  m() {\n  }\n}\n",
-            "class E {\n}\n",
-        ]);
-        assign_classes_over_a_value(&mut body);
-        assert_eq!(
-            texts(&body),
-            [
-                "let D = obj;\n",
-                "D = class D {\n  m() {\n  }\n};\n",
-                "class E {\n}\n"
-            ]
-        );
-
-        let mut body = code(&["let D;\n", "D = obj;\n", "class D {\n}\n"]);
-        assign_classes_over_a_value(&mut body);
-        assert_eq!(
-            texts(&body),
-            ["let D;\n", "D = obj;\n", "D = class D {\n};\n"]
-        );
-    }
-
-    #[test]
     fn an_import_alias_stands_above_its_first_read() {
         let mut body = code(&[
             "function f() {\n  return rn;\n}\n",
@@ -1093,74 +907,6 @@ mod tests {
             exports[0].to_string(),
             "const X_export = wrap(lazy);\nexport { X_export as X };"
         );
-    }
-
-    #[test]
-    fn an_export_goes_only_when_it_is_the_function_of_its_name() {
-        let mut body = code(&[
-            "function exit(a) {\n  this.exit(a);\n}\n",
-            "function same(a) {\n  return a;\n}\n",
-            "function outer() {\n  function nested() {}\n}\n",
-        ]);
-        let mut exports = vec![
-            constant("exit", "{ table: exit }"),
-            constant("same", "same"),
-            constant("nested", "1"),
-        ];
-        dedupe_function_export_collisions(&mut body, &mut exports);
-        assert_eq!(
-            printed(&exports),
-            [
-                "export const exit = { table: exit };",
-                "export const nested = 1;"
-            ]
-        );
-        let body = texts(&body);
-        assert!(body[0].starts_with("function exit("));
-        assert!(body[1].starts_with("export function same("));
-        assert!(body[2].contains("\n  function nested("));
-    }
-
-    // `body` after the hoists another declaration makes redundant went.
-    fn without_hoists(body: &[&str]) -> Vec<String> {
-        let mut body = code(body);
-        drop_hoists_shadowed_by_declarations(&mut body);
-        texts(&body)
-    }
-
-    // `let DOMRect;` then `class DOMRect ...` binds the name twice, which a parser
-    // rejects outright and the whole module stops parsing.
-    #[test]
-    fn a_hoist_in_front_of_a_class_or_function_is_dropped() {
-        for decl in [
-            "class handler extends Base {\n}",
-            "function handler(a) {\n}",
-            "export function handler(a) {\n}",
-            "function* handler(a) {\n}",
-        ] {
-            assert_eq!(without_hoists(&["let handler;", decl]), ["", decl]);
-        }
-    }
-
-    #[test]
-    fn a_hoist_nothing_else_declares_stays() {
-        for body in [
-            ["let counter;", "counter = 1;"],
-            ["let other;", "class DOMRect extends Base {\n}"],
-            // Only a bare hoist is redundant. `let x = 1;` carries a value.
-            ["let DOMRect = 1;", "class DOMRect extends Base {\n}"],
-        ] {
-            assert_eq!(without_hoists(&body), body);
-        }
-    }
-
-    #[test]
-    fn a_hoist_can_be_one_line_of_a_larger_statement() {
-        let body = [
-            "let DOMRect;\nconst p = DOMRect.prototype;",
-            "class DOMRect {\n}",
-        ];
-        assert_eq!(without_hoists(&body)[0], "const p = DOMRect.prototype;");
     }
 
     #[test]
