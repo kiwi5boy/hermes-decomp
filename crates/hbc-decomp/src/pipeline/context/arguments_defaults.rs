@@ -6,15 +6,14 @@
 // where the header's stop, and the first of them has a default, or `length` changes.
 // `arguments` keeps what was passed: a function with a default has no mapped one.
 use super::default_steps::is_literal;
+use super::free_names::FreeNames;
 use super::param_defaults::{self, is_undefined, variable, Defaults, Uses};
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, PropertyKey, Statement,
     UnaryOp, Value, Var, VarKind, Visitor,
 };
 use crate::transforms::Changing;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
-
-type Text<'a> = &'a dyn Fn(u32) -> Option<String>;
+use std::collections::{BTreeMap, BTreeSet};
 
 struct Site {
     // The statements it is made of: the last holds the test.
@@ -29,8 +28,7 @@ pub(super) fn take(
     params: &[String],
     counted: usize,
     body: &[Statement],
-    held: &HashSet<String>,
-    text: Text,
+    free: &FreeNames<'_>,
     changing: Changing<'_>,
 ) -> Option<Defaults> {
     if params.len() != counted {
@@ -47,7 +45,7 @@ pub(super) fn take(
     let all: Vec<usize> = sites.keys().copied().collect();
     (1..=all.len()).rev().find_map(|n| {
         let chosen: BTreeMap<usize, &Site> = all[..n].iter().map(|i| (*i, &sites[i])).collect();
-        rewritten(params, counted, body, held, text, changing, &chosen)
+        rewritten(params, counted, body, free, changing, &chosen)
     })
 }
 
@@ -55,8 +53,7 @@ fn rewritten(
     params: &[String],
     counted: usize,
     body: &[Statement],
-    held: &HashSet<String>,
-    text: Text,
+    free: &FreeNames<'_>,
     changing: Changing<'_>,
     sites: &BTreeMap<usize, &Site>,
 ) -> Option<Defaults> {
@@ -65,7 +62,7 @@ fn rewritten(
     params.extend((counted..end).map(|i| format!("arg{i}")));
     // An `arg1` of the body's own.
     let added: BTreeSet<String> = params[counted..].iter().cloned().collect();
-    if names_any(body, &added, held, text) {
+    if names_any(body, &added, free) {
         return None;
     }
     let read = |i: usize| Expression::Value(Value::Parameter(i as u32));
@@ -107,7 +104,7 @@ fn rewritten(
                 .filter(|(at, _)| !site.at.contains(at))
                 .map(|(_, s)| s.clone())
                 .collect();
-            if names_any(&before, &one, held, text) {
+            if names_any(&before, &one, free) {
                 return None;
             }
             gone.extend(&site.at);
@@ -134,7 +131,7 @@ fn rewritten(
     }
     let mut plain = Reads(sites);
     plain.visit_statement_list(&mut out);
-    let mut found = param_defaults::take(&params, counted, &out, held, text, changing)?;
+    let mut found = param_defaults::take(&params, counted, &out, free, changing)?;
     for (&i, site) in sites {
         if site.value.is_some() {
             found.params[i].1.as_ref()?;
@@ -513,17 +510,11 @@ impl MutVisitor for Reads<'_> {
     }
 }
 
-fn names_any(
-    body: &[Statement],
-    names: &BTreeSet<String>,
-    held: &HashSet<String>,
-    text: Text,
-) -> bool {
+fn names_any(body: &[Statement], names: &BTreeSet<String>, free: &FreeNames<'_>) -> bool {
     let mut uses = Uses {
         names,
-        held,
         index: usize::MAX,
-        text,
+        free,
         found: false,
     };
     body.iter().for_each(|s| uses.visit_statement(s));

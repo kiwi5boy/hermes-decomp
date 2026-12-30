@@ -56,6 +56,7 @@ impl PipelineContext {
         &self,
         file: &BytecodeFile,
         missing: &[u32],
+        prepared: &BTreeMap<u32, (Vec<String>, Vec<crate::ir::Statement>)>,
         have: &mut BTreeMap<u32, String>,
         imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, String> {
@@ -89,8 +90,14 @@ impl PipelineContext {
                     )
                     .ok()?;
                     let params = get_function_params(file, id, &stmts);
-                    let rendered =
-                        self.render_one_body(file, id, &params, &stmts, &map, Some(imports));
+                    let rendered = self.render_one_body(
+                        file,
+                        id,
+                        (&params, &stmts),
+                        prepared,
+                        &map,
+                        Some(imports),
+                    );
                     if rendered.len() > MAX_FILLED_BODY_CHARS || hole_only(&rendered) {
                         return None;
                     }
