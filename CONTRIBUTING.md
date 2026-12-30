@@ -71,6 +71,7 @@ duplicate work and lets us agree on an approach before code is written.
 |------|---------|
 | [README.md](README.md) | Overview, install, quick start |
 | [docs/USAGE.md](docs/USAGE.md) | Full CLI reference |
+| [docs/TESTING.md](docs/TESTING.md) | Checking against a real Hermes VM and its sources |
 | [docs/MCP.md](docs/MCP.md) | MCP server setup & tools |
 | [docs/LIBRARY.md](docs/LIBRARY.md) | Rust crate API |
 
