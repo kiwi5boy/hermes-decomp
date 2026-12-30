@@ -97,8 +97,13 @@ fn recurse_undefined_clears(
     after: &HashSet<u32>,
     reads: &HashSet<u32>,
 ) -> Statement {
-    let looping: HashSet<u32> = after.union(reads).copied().collect();
-    let in_loop = |body| clears_in(body, &looping);
+    // Made only for a loop: most statements have no body, and the set can hold
+    // every register of the function.
+    let looping = std::cell::OnceCell::new();
+    let in_loop = |body| {
+        let looping: &HashSet<u32> = looping.get_or_init(|| after.union(reads).copied().collect());
+        clears_in(body, looping)
+    };
     let once = |body| clears_in(body, after);
     match stmt {
         Statement::If {
@@ -181,32 +186,27 @@ fn recurse_undefined_clears(
 // Remove redundant assignments where same target is assigned multiple times
 // without the value being used in between.
 fn remove_redundant_assignments(stmts: &mut Vec<Statement>) {
-    let mut i = 0;
-    while i < stmts.len() {
-        // Look for pattern: r = x; r = y; (where r is not used in y)
-        if i + 1 < stmts.len() {
-            if let (
-                Statement::Assign {
-                    target: t1,
-                    value: v1,
-                },
-                Statement::Assign {
-                    target: t2,
-                    value: v2,
-                },
-            ) = (&stmts[i], &stmts[i + 1])
-            {
-                // The first assignment is dead only if its value is pure, a
-                // call/await must still run even when its result is immediately
-                // overwritten (otherwise `r = print(x); r = 0` drops the call).
-                if t1 == t2 && !expr_uses_target(v2, t1) && !v1.has_side_effects() {
-                    stmts.remove(i);
-                    continue; // Don't increment, check new position
-                }
-            }
-        }
-        i += 1;
-    }
+    // Pattern: r = x; r = y; (where r is not used in y). The first assignment is
+    // dead only if its value is pure, a call/await must still run even when its
+    // result is immediately overwritten (otherwise `r = print(x); r = 0` drops
+    // the call).
+    let dead: Vec<bool> = stmts
+        .windows(2)
+        .map(|pair| {
+            matches!(
+                (&pair[0], &pair[1]),
+                (
+                    Statement::Assign { target: t1, value: v1 },
+                    Statement::Assign { target: t2, value: v2 },
+                ) if t1 == t2 && !expr_uses_target(v2, t1) && !v1.has_side_effects()
+            )
+        })
+        .collect();
+    let mut at = 0;
+    stmts.retain(|_| {
+        at += 1;
+        !dead.get(at - 1).copied().unwrap_or(false)
+    });
 }
 
 // Inline temporaries that are only used once.
@@ -286,14 +286,12 @@ fn inline_single_use(stmts: &mut Vec<Statement>) {
         }
     }
 
-    // Remove inlined definitions (in reverse order to preserve indices)
-    let mut indices: Vec<usize> = to_remove.into_iter().collect();
-    indices.sort_by(|a, b| b.cmp(a));
-    for idx in indices {
-        if idx < stmts.len() {
-            stmts.remove(idx);
-        }
-    }
+    // Remove inlined definitions
+    let mut at = 0;
+    stmts.retain(|_| {
+        at += 1;
+        !to_remove.contains(&(at - 1))
+    });
 }
 
 // Remove assignments where the value is never used.
