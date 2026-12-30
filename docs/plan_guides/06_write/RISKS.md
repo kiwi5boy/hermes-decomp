@@ -429,7 +429,7 @@ load-bearing for keeping the crate pure-Rust or the edits surgical.
   `reference/VERSION_LAYOUTS.md` (Reference VMs and toolchain). Two knock-on corrections:
   - ~~**USAGE.md § "Why modern output cannot be verified inside the Rust tool"** is now wrong
     on its central claim and on "macOS only". Rewrite it.~~ Done: that section is gone, replaced
-    by § "Verifying patched output on a real Hermes VM" (`docs/TESTING.md`), built around `hvm`.
+    by § "Verifying patched output on a real Hermes VM" (`docs/VM_CHECKS.md`), built around `hvm`.
   - ~~**The `warn_modern_write` note points at a script that does not exist.**~~ Fixed: it
     now names `scripts/build_hermes_vm.ps1` and `tests/vm_verify.rs`, and both exist. It also
     now states the real constraint — only v98 and v99 modern layouts are known, anything else

@@ -160,7 +160,7 @@ hermes-decomp create --version 98 --string global --string "héllo" -o tiny98.hb
 
 Legacy (HBC 96 and below) and modern files (97 and above) are both supported, checked on real Hermes
 VMs. Where a target can be named two ways (`--at` or `--function` + `--insn-offset`, `--old` or `--id`),
-give exactly one. A patched file that reparses may still not run: see [TESTING.md](TESTING.md).
+give exactly one. A patched file that reparses may still not run: see [VM_CHECKS.md](VM_CHECKS.md).
 
 | Command | Notes |
 |---|---|
