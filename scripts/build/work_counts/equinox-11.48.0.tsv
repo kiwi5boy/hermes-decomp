@@ -168,12 +168,13 @@
 1154	15973	<	1	handleCallbackErrors app 1, ours 0
 1157	15986	===	1	logSpanStart app 3, ours 4
 1160	15998	<	1	SentrySpan app 1, ours 0
+1161	16021	<	1	setMeasurement app 1, ours 0
 1163	16032	<	1	createEnvelope app 1, ours 0
 1163	16037	read .encode	1	encodeUTF8 app 1, ours 2
 1163	16038	read .decode	1	decodeUTF8 app 1, ours 2
 1164	16052	<	2	normalize app 2, ours 0
 1164	16053	<	2	normalizeToSize app 3, ours 1
-1164	16054	<	2	visit app 4, ours 2
+1164	16054	<	3	visit app 4, ours 1
 1164	16054	==	1	visit app 1, ours 2
 1164	16054	===	2	visit app 7, ours 9
 1165	16062	read .push	1	memoize app 1, ours 2
@@ -356,6 +357,7 @@
 127	1510	==	1	accumulateDifferences app 2, ours 3
 1271	18216	read .create	1	<module> app 0, ours 1
 1271	18237	===	2	handleNavigation app 2, ours 4
+1271	18255	<	1	getNormalizedName app 1, ours 0
 1271	18256	===	2	updatePageloadTransaction app 0, ours 2
 1273	18270	<	1	tanstackRouterBrowserTracingIntegration app 1, ours 0
 1274	18276	read .create	1	<module> app 0, ours 1
@@ -625,6 +627,7 @@
 1509	20333	read .repeat	2	toString app 2, ours 4
 1510	20343	<	1	invariant app 1, ours 0
 1510	20367	+	1	findBestMatch app 6, ours 7
+1510	20367	<	1	findBestMatch app 15, ours 14
 1510	20375	===	1	UnicodeExtensionComponents app 10, ours 9
 1510	20386	&	1	app 1, ours 2
 1515	20407	read .__r	1	<module> app 0, ours 1
@@ -1991,6 +1994,7 @@
 2843	31014	read .onDemandSessionExpiry	1	?anon_0_ app 2, ours 3
 2844	31042	<	1	start app 1, ours 0
 2845	31055	read .create	1	<module> app 0, ours 1
+2855	31099	<	1	useQueryWhileFocused app 1, ours 0
 2855	31099	===	2	useQueryWhileFocused app 1, ours 3
 2864	31121	<	2	generateMovementGroups app 4, ours 2
 287	3343	read .create	1	<module> app 0, ours 1
@@ -2234,6 +2238,7 @@
 3181	33495	read .create	1	<module> app 0, ours 1
 3182	33499	read .create	1	<module> app 0, ours 1
 3182	33510	<	4	useInClubSessionAction app 4, ours 0
+3182	33554	<	1	unbookHandler app 1, ours 0
 3186	33582	read .create	1	<module> app 0, ours 1
 3186	33585	===	2	useDynamicScreenDimensions app 0, ours 2
 3188	33589	<	3	useMutateAndUpdateSchedule app 3, ours 0
@@ -3165,6 +3170,7 @@
 4477	41668	read .__r	1	<module> app 0, ours 1
 4478	41673	===	2	app 1, ours 3
 4479	41676	<	3	metaPluralize app 3, ours 0
+4479	41678	<	1	useMetaLabels app 1, ours 0
 4480	41682	read .create	1	<module> app 0, ours 1
 4489	41719	read .__r	1	<module> app 0, ours 1
 449	5210	read .create	1	<module> app 0, ours 1
@@ -3803,6 +3809,9 @@
 5248	47589	read .escapeAttribute	1	<module> app 0, ours 1
 5248	47589	read .escapeText	1	<module> app 0, ours 1
 5248	47589	read .escapeUTF8	1	<module> app 0, ours 1
+5248	47590	<	1	decode app 1, ours 0
+5248	47591	<	1	decodeStrict app 1, ours 0
+5248	47592	<	1	encode app 1, ours 0
 5249	47613	read .create	1	<module> app 0, ours 1
 5249	47613	read .fromCodePoint	1	<module> app 0, ours 1
 5249	47613	read .replaceCodePoint	1	<module> app 0, ours 1
@@ -6498,6 +6507,7 @@
 7156	59552	read .create	1	<module> app 0, ours 1
 7156	59555	===	2	SessionFeedback app 0, ours 2
 7158	59573	read .create	1	_interopRequireWildcard app 0, ours 1
+7159	59582	<	1	rate app 1, ours 0
 7159	59585	<	1	openURL app 1, ours 0
 716	8331	read ._WORKLET	1	setNativePropsFabric app 0, ours 1
 716	8333	read ._WORKLET	1	setNativePropsPaper app 0, ours 1
@@ -7471,6 +7481,7 @@
 909	11638	read .setFullYear	1	Da app 2, ours 3
 909	11649	<	1	Za app 1, ours 0
 909	11658	===	2	app 0, ours 2
+909	11660	<	1	pn app 1, ours 0
 909	11695	<	2	qn app 2, ours 0
 909	11734	<	2	Vn app 2, ours 0
 909	11818	===	3	onButtonAction app 9, ours 6
@@ -7491,6 +7502,7 @@
 909	12651	read .InvalidCredentialsError	1	md app 1, ours 2
 909	12658	<	1	kd app 1, ours 0
 909	12671	read .screen	2	Md app 0, ours 2
+909	12762	<	1	log app 2, ours 1
 909	12774	<	1	va app 1, ours 0
 909	12792	<	1	a app 2, ours 1
 909	12798	<	1	Ia app 1, ours 0
@@ -8103,7 +8115,7 @@
 955	14337	read .decode	1	decodeUTF8 app 1, ours 2
 956	14351	<	2	normalize app 2, ours 0
 956	14352	<	2	normalizeToSize app 3, ours 1
-956	14353	<	2	visit app 4, ours 2
+956	14353	<	3	visit app 4, ours 1
 956	14353	==	1	visit app 1, ours 2
 956	14353	===	2	visit app 7, ours 9
 957	14361	read .push	1	memoize app 1, ours 2

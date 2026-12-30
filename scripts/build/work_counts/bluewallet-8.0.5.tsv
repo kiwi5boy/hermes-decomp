@@ -1998,7 +1998,7 @@
 2099	36135	read .push	1	?anon_0_ app 2, ours 3
 2099	36144	===	1	?anon_0_ app 37, ours 38
 2099	36152	===	2	?anon_0_ app 23, ours 25
-2099	36153	===	1	?anon_0_ app 34, ours 33
+2099	36153	===	1	?anon_0_ app 34, ours 35
 2099	36159	read .push	3	?anon_0_ app 3, ours 6
 2099	36176	read .IDBKeyRange	1	?anon_0_ app 0, ours 1
 2099	36177	read .IDBKeyRange	1	?anon_0_ app 0, ours 1
@@ -2784,7 +2784,6 @@
 2262	25872	read .create	1	xonlyTweakAdd app 0, ours 1
 2262	25878	===	2	aggregateNonces app 3, ours 5
 2262	25909	+	9	createVHTLCScript app 15, ours 6
-2262	33331	===	3	?anon_0_ app 29, ours 26
 2262	36847	===	3	?anon_0_ app 12, ours 9
 2262	36848	===	3	?anon_0_ app 13, ours 10
 2262	36849	===	4	?anon_0_ app 21, ours 17

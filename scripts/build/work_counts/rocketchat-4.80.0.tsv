@@ -653,12 +653,14 @@
 1398	22401	<	1	addOnError app 1, ours 0
 1398	22406	<	1	addOnBreadcrumb app 1, ours 0
 1398	22412	<	1	notify app 1, ours 0
+1398	22413	<	1	_notify app 1, ours 0
 1398	22414	===	3	app 3, ours 0
 1399	1401	read .__r	1	<module> app 0, ours 1
 14009960460537	37437	<	1	value app 1, ours 0
 1405	22427	<	1	Breadcrumb app 1, ours 0
 14107645840693	31009	read .extrapolateRight	2	validateType app 2, ours 4
 14109433637370	18816	===	6	validateHitSlop app 10, ours 16
+1418	22443	<	1	sendEvent app 1, ours 0
 1420	22447	<	2	logEvent app 3, ours 1
 1420	22449	<	1	setSessionTimeoutDuration app 2, ours 1
 1420	22454	<	1	setUserProperties app 3, ours 2
@@ -687,6 +689,7 @@
 1424	22543	<	1	defaulted app 1, ours 0
 1424	22546	<	1	max app 1, ours 0
 1424	22547	<	1	min app 1, ours 0
+1424	22550	<	1	size app 1, ours 0
 1424	32446	==	1	app 0, ours 1
 1424	32461	<	1	validate app 1, ours 0
 1424	37727	read .push	2	?anon_0_ app 0, ours 2
@@ -1666,6 +1669,7 @@
 2529	2531	read .self	2	<module> app 1, ours 3
 2529	33491	read .create	1	app 0, ours 1
 2529	33492	read .create	1	app 0, ours 1
+2530	24310	<	1	app 1, ours 0
 2534	11962	read .charAt	1	random app 1, ours 2
 2535	2537	read .__r	1	<module> app 0, ours 1
 2537	11964	<	1	parse app 1, ours 0
@@ -1828,6 +1832,7 @@
 2680	12546	<	2	userTyping app 2, ours 0
 27	29	read .__r	1	<module> app 0, ours 1
 2705	24735	<	1	tryAnswerIfNativeAcceptedNotification app 1, ours 0
+2713	12637	<	1	useStore app 1, ours 0
 2715	2717	read .PermissionStatus	1	<module> app 0, ours 1
 2715	2717	read .__r	1	<module> app 0, ours 1
 2716	12648	<	2	useAudioPlayer app 2, ours 0
@@ -1860,6 +1865,7 @@
 2742	24930	+	1	dispatchEvent app 4, ours 5
 2742	24930	<	1	dispatchEvent app 6, ours 7
 2742	2744	read .self	2	<module> app 1, ours 3
+2748	12756	<	1	getUserMedia app 1, ours 0
 2748	33806	===	2	app 0, ours 2
 2756	24960	<	1	_updateTransceivers app 1, ours 0
 2771	25024	<	1	RTCSessionDescription app 1, ours 0
@@ -1904,6 +1910,7 @@
 2801	12847	read .push	1	addCodeArg app 2, ours 1
 2802	25190	<	1	Scope app 1, ours 0
 2802	25194	read ._names	1	_nameGroup app 1, ours 2
+2802	25203	<	3	scopeCode app 3, ours 0
 2802	25204	<	2	_reduceValues app 2, ours 0
 2806	12857	==	1	validateFunctionCode app 0, ours 1
 2806	12859	+	6	schemaKeywords app 12, ours 18
@@ -1942,6 +1949,8 @@
 2843	12958	<	1	validateTuple app 1, ours 0
 2853	12976	<	1	checkOptions app 1, ours 0
 2853	25313	<	1	Ajv app 1, ours 0
+2853	25320	<	1	addSchema app 1, ours 0
+2853	25321	<	1	addMetaSchema app 1, ours 0
 2853	25324	===	3	removeSchema app 3, ours 0
 2853	25330	<	2	errorsText app 2, ours 0
 2853	25332	delete	2	_removeAllSchemas app 2, ours 4
@@ -1949,6 +1958,7 @@
 2853	25332	read .delete	1	_removeAllSchemas app 1, ours 2
 2853	25332	read .meta	1	_removeAllSchemas app 1, ours 2
 2853	25332	read .schema	1	_removeAllSchemas app 1, ours 2
+2853	25333	<	2	_addSchema app 2, ours 0
 2853	2855	read .CodeGen	1	<module> app 0, ours 1
 2853	2855	read .KeywordCxt	1	<module> app 0, ours 1
 2853	2855	read .Name	1	<module> app 0, ours 1
@@ -3556,7 +3566,7 @@
 59	6234	==	1	parseDropShadow app 12, ours 13
 591	20785	<	2	DOMException app 2, ours 0
 592	20786	<	2	Blob app 2, ours 0
-592	20789	<	1	slice app 5, ours 4
+592	20789	<	3	slice app 5, ours 2
 595	7671	===	2	sortAndCombineHeaders app 2, ours 4
 596	31724	===	2	app 0, ours 2
 597992177551	18169	+	1	splitByComma app 3, ours 4
@@ -3991,7 +4001,10 @@
 754	756	read .__r	1	<module> app 0, ours 1
 754	756	read .createAnimatedComponent	1	<module> app 0, ours 1
 7549129513484	5314	read .__r	1	<module> app 0, ours 1
+755	21306	<	1	updateEvents app 1, ours 0
 755	21307	<	1	getEventViewTag app 1, ours 0
+759	21323	<	1	_detachStyles app 1, ours 0
+759	21329	<	1	_configureEnteringAnimation app 1, ours 0
 759	21332	read .props	1	_configureSharedTransition app 3, ours 4
 759	21332	read .sharedTransitionTag	1	_configureSharedTransition app 2, ours 3
 762	764	read .ANIMATION_CALLBACK_PROP_BY_EVENT_TYPE	1	<module> app 0, ours 1
@@ -4102,6 +4115,7 @@
 824	826	read .useSharedValue	1	<module> app 0, ours 1
 824	826	read .useTimestamp	1	<module> app 0, ours 1
 825	827	read .__r	1	<module> app 0, ours 1
+825	8363	<	1	useAnimatedKeyboard app 1, ours 0
 827	829	read .__r	1	<module> app 0, ours 1
 827	8365	<	1	useAnimatedStyle app 1, ours 0
 8308325114503	18505	<	1	back app 1, ours 0
@@ -4305,6 +4319,7 @@
 972	8654	===	1	prepareConfigForNativeSide app 2, ours 3
 972	8654	read .maybeUnpackValue	1	prepareConfigForNativeSide app 2, ours 3
 972	8654	read .normalizeHitSlop	1	prepareConfigForNativeSide app 1, ours 2
+972	8655	<	2	useClonedAndRemappedConfig app 2, ours 0
 977	8664	<	1	traverseAndConfigureRelations app 1, ours 0
 9790594056704	30824	<	4	reactNativeDrawerLayout_DrawerNativeJs8 app 5, ours 9
 9790594056704	30824	===	3	reactNativeDrawerLayout_DrawerNativeJs8 app 3, ours 6

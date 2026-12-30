@@ -1260,7 +1260,6 @@
 11269	108003	===	2	captureCheckIn app 0, ours 2
 11270	56680	==	1	eventFromUnknownInput app 0, ours 1
 11270	56680	===	2	eventFromUnknownInput app 1, ours 3
-11276	157693	===	3	?anon_0_ app 27, ours 24
 11277	157695	read .push	1	?anon_0_ app 0, ours 1
 11279	56694	read .slice	1	parameterize app 0, ours 1
 1128	1129	read .__r	1	<module> app 0, ours 1
@@ -2936,7 +2935,6 @@
 12653	61206	===	1	ForLaterPage app 4, ours 5
 12653	61206	read .loading	1	ForLaterPage app 2, ours 3
 12654	61209	===	2	useSavedMessagesForPage app 2, ours 4
-12656	145173	===	3	?anon_0_ app 19, ours 16
 12657	61221	===	2	useBookmarksPagination app 10, ours 12
 12659	145179	===	3	?anon_0_ app 12, ours 9
 12659	145179	read .displayToast	1	?anon_0_ app 1, ours 2
@@ -3062,7 +3060,6 @@
 12798	61550	read .color	1	CircleQuestionIcon app 1, ours 2
 12798	61550	read .secondaryColor	1	CircleQuestionIcon app 1, ours 2
 12798	61550	read .style	1	CircleQuestionIcon app 1, ours 2
-12802	145282	===	3	?anon_0_ app 17, ours 14
 12815	61569	==	6	useSetMediaPostThumbnail app 4, ours 10
 12815	61569	read .id	2	useSetMediaPostThumbnail app 2, ours 4
 12815	61569	read .isThumbnail	4	useSetMediaPostThumbnail app 2, ours 6
@@ -5982,7 +5979,6 @@
 15986	15987	read .importDefault	1	<module> app 0, ours 1
 15988	72192	===	6	TotpScreen app 18, ours 24
 15988	72193	===	6	TotpScreen app 1, ours 7
-15989	147551	===	3	?anon_0_ app 15, ours 12
 15989	157934	read .body	1	app 3, ours 4
 15989	157934	read .message	1	app 1, ours 2
 15990	72198	===	2	ClipboardCopyInput app 19, ours 21
@@ -9193,7 +9189,6 @@
 1842	86831	read ._getAnimationTimestamp	1	getSwipeSimulator app 0, ours 1
 18422	80387	===	1	GuildSettingsRoleItem app 2, ours 3
 18423	80397	===	1	render app 8, ours 9
-18424	152055	===	2	?anon_0_ app 39, ours 37
 18425	18426	read .__r	1	<module> app 0, ours 1
 18425	18426	read .importDefault	1	<module> app 0, ours 1
 18427	156833	read .HFyKsa	1	?anon_0_ app 1, ours 2
@@ -9438,7 +9433,6 @@
 18679	152334	read .isStreamMarkedFull	1	app 2, ours 3
 18679	152334	read .watchStream	1	app 2, ours 3
 18683	81165	read .push	1	setChannelActivity app 7, ours 8
-18688	152336	===	3	?anon_0_ app 23, ours 20
 18692	135716	read .filter	1	app 1, ours 2
 18692	135716	read .flat	1	app 1, ours 2
 18692	135716	read .flow_context	1	app 3, ours 4
@@ -10397,7 +10391,6 @@
 4798	31944	read .slice	2	makeFormatter app 57, ours 59
 4798	31944	read .stringify	2	makeFormatter app 2, ours 4
 48	81586	+	2	stringifySafe app 6, ours 8
-4801	138985	===	3	?anon_0_ app 23, ours 20
 4801	153656	===	2	openInBrowser app 4, ours 6
 4801	153656	read .CHROME	2	openInBrowser app 3, ours 5
 4801	153656	read .IN_APP	2	openInBrowser app 4, ours 6
@@ -10846,16 +10839,15 @@
 5724	139380	===	3	?anon_0_ app 24, ours 21
 5724	35522	read .StripePaymentConfirmationHandler	1	handlePaymentConfirmation app 1, ours 2
 5724	35522	read .confirmPayment	1	handlePaymentConfirmation app 2, ours 3
-5725	139392	===	3	?anon_0_ app 16, ours 13
 5728	35578	===	2	flushCaptchaServeVolume app 1, ours 3
 5729	5730	read .create	1	<module> app 0, ours 1
 573	20647	==	1	useStateFromStores app 3, ours 4
 5736	139401	===	3	?anon_0_ app 12, ours 9
-5736	139406	===	3	?anon_0_ app 22, ours 19
 5737	139439	===	2	ClientElement app 2, ours 4
 5737	5738	read .define	3	<module> app 1, ours 4
 5737	92235	<	1	validateStripe app 1, ours 0
 5737	92235	===	1	validateStripe app 4, ours 3
+5737	92236	<	1	parseStripeProp app 1, ours 0
 5737	92239	===	2	Elements app 0, ours 2
 5737	92243	===	4	CheckoutProvider app 0, ours 4
 5737	92249	===	2	EmbeddedCheckoutProvider app 0, ours 2
@@ -11065,7 +11057,6 @@
 6078	37880	==	1	getTotalMentionCount app 0, ours 1
 6078	37881	==	1	getTotalNotificationsMentionCount app 0, ours 1
 6078	92959	delete	1	app 2, ours 3
-6098	139607	===	3	?anon_0_ app 29, ours 26
 6098	38040	read .FRIENDS	2	nsfwReturnToSafety app 2, ours 4
 6098	38040	read .transitionTo	1	nsfwReturnToSafety app 4, ours 5
 61	19163	===	2	processTransformOrigin app 14, ours 12
@@ -11928,7 +11919,6 @@
 703	21118	+	2	isRegExp app 2, ours 0
 703	21120	+	2	isString app 2, ours 0
 703	21121	+	2	isSyntheticEvent app 2, ours 0
-7034	140428	===	3	?anon_0_ app 16, ours 13
 7034	140428	read .forceExternalBrowser	1	?anon_0_ app 1, ours 2
 7039	140436	===	3	?anon_0_ app 14, ours 17
 7039	140436	read .filter	1	?anon_0_ app 1, ours 2
@@ -12112,7 +12102,6 @@
 7174	41666	read .hasAfterCached	1	_tryFetchMessagesCached app 1, ours 2
 7174	41677	read .Q87rI/	1	validateMessage app 1, ours 2
 7174	41677	read .t	1	validateMessage app 2, ours 3
-7179	140564	===	3	?anon_0_ app 18, ours 15
 7183	41755	===	2	drainClickstream app 2, ours 4
 719	83394	read .create	1	clone app 0, ours 1
 7192	157377	==	1	app 2, ours 3
@@ -12623,7 +12612,6 @@
 7713	44504	===	2	StageBlockedUsersActionSheet app 26, ours 28
 7713	44505	===	2	StageBlockedUsersActionSheet app 0, ours 2
 7719	140951	===	3	?anon_0_ app 18, ours 15
-772	156986	===	3	?anon_0_ app 31, ours 28
 7721	44570	read .id	2	trackCloseReportModalAnalytics app 5, ours 7
 7721	44570	read .record	2	trackCloseReportModalAnalytics app 9, ours 11
 7722	44573	===	6	InAppReportModal app 0, ours 6
@@ -13228,7 +13216,6 @@
 8265	46679	===	4	useHeroColors app 8, ours 12
 8265	46681	===	2	getHeroColors app 0, ours 2
 827	136918	===	1	app 3, ours 4
-8270	141204	===	3	?anon_0_ app 16, ours 13
 8270	46728	+	1	updateUrlAssetIds app 4, ours 3
 8270	46729	read .id	1	updateNonUrlAssetIds app 1, ours 2
 8270	46740	===	2	getAssetImage app 2, ours 4
@@ -14639,7 +14626,6 @@
 9394	51409	===	2	useLoadedGoogleSkuIds app 10, ours 12
 9394	51409	read .push	2	useLoadedGoogleSkuIds app 0, ours 2
 9394	51417	===	4	useMobileStoreFront app 3, ours 7
-9395	101595	===	3	?anon_0_ app 19, ours 16
 9395	101599	==	2	?anon_0_ app 6, ours 8
 9395	101599	read .message	2	?anon_0_ app 3, ours 5
 9395	101599	read .warn	2	?anon_0_ app 1, ours 3
@@ -14688,7 +14674,6 @@
 9441	51546	===	2	Tooltip app 5, ours 7
 9444	51551	==	1	AnimatedRenderItem app 1, ours 2
 9444	51552	==	1	AnimatedRenderItem app 1, ours 2
-9445	142264	===	3	?anon_0_ app 15, ours 12
 9446	51559	===	2	AnimatedCoachmark app 6, ours 8
 9446	51560	===	2	AnimatedCoachmark app 0, ours 2
 9446	51560	read .visible	1	AnimatedCoachmark app 1, ours 2
