@@ -1451,7 +1451,6 @@
 2778	39231	read .push	6	readSequence app 2, ours 8
 2778	39231	read .scanner	6	readSequence app 5, ours 11
 278	21384	===	2	app 6, ours 8
-279	21393	read .__r	1	<module> app 0, ours 1
 2795	39257	read .__r	1	<module> app 0, ours 1
 2795	39257	read .aliases	1	<module> app 0, ours 1
 2795	39257	read .filters	1	<module> app 0, ours 1
