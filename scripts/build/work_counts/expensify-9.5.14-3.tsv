@@ -10985,8 +10985,6 @@
 8694	54486	read .read_shift	6	parse_NameCmt app 12, ours 18
 8694	54494	+	1	parse_TxO app 16, ours 15
 8694	54497	put []	1	parse_Country app 2, ours 1
-8694	54498	read .read_shift	1	parse_ClrtClient app 5, ours 4
-8694	54499	read .read_shift	1	parse_Palette app 5, ours 4
 8694	54506	==	1	parse_BIFF2STR app 2, ours 1
 8694	54506	read .biff	1	parse_BIFF2STR app 2, ours 1
 8694	54507	==	1	parse_BIFF2NUM app 1, ours 0

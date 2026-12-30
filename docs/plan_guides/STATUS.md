@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/dropped-updates` (`ca70a4c`), with `--bundles`, 2026-12-30: none of the nine apps skipped, and all passed but the work counts, whose only new rows were the store rows it added; those were read and listed, and each app checks clean against its list. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/overwritten-element` (`77d8b4a`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -165,6 +165,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **A call replaced in a list was lost** (`wip/overwritten-element`): `a = [f(), g()]; a[1] = 0` printed as `[f(), 0]`, so `g` never ran. The object fold kept
+  such a store, the array fold did not check. Wrong before: `parse_ClrtClient` and `parse_Palette` in Expensify's spreadsheet reader, whose position
+  was a byte short after each colour. Fixture `element_overwritten`. Found by going through the 8,955 "ours does less" rows; no other loss was found.
 - **An update before a second one was lost** (`wip/dropped-updates`): of two stores in a row to one element or property, a cleanup step dropped the first,
   also when the second reads it (`d[31] &= 127; d[31] |= 64`). Wrong before: ed25519's `sign` and Google's 64-bit `Long` multiply (Status), the
   duration helpers, the stemmers' cursor and `x = x || 0` before a sum (Discord), `l += 2` in a spreadsheet writer (Expensify). Fixture
