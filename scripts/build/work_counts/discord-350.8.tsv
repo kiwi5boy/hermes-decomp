@@ -1582,11 +1582,13 @@
 117	19336	read .action	1	updateReducerImpl app 4, ours 5
 117	19336	read .eagerState	2	updateReducerImpl app 4, ours 6
 117	19336	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+117	19338	put .stores	1	updateSyncExternalStore app 2, ours 1
 117	19355	===	3	updateEffectImpl app 8, ours 11
 117	19355	read .flags	1	updateEffectImpl app 1, ours 2
 117	19355	read .lastEffect	2	updateEffectImpl app 2, ours 4
 117	19355	read .updateQueue	1	updateEffectImpl app 2, ours 3
 117	19355	|	2	updateEffectImpl app 2, ours 4
+117	19358	put .events	1	updateEvent app 2, ours 1
 117	19382	==	2	resolveClassComponentProps app 0, ours 2
 117	19386	==	1	updateForwardRef app 0, ours 1
 117	19387	read .mode	1	updateMemoComponent app 1, ours 2
@@ -1682,6 +1684,7 @@
 117	19485	<	1	extractEvents app 10, ours 11
 117	19485	===	1	extractEvents app 33, ours 34
 117	19490	read .process	2	app 3, ours 1
+117	19504	put .stores	1	useSyncExternalStore app 2, ours 1
 117	19528	read .nativeFabricUIManager	3	onChange app 0, ours 3
 117	19531	read .nativeFabricUIManager	1	app 0, ours 1
 117	19538	read .create	1	app 0, ours 1
@@ -1706,6 +1709,9 @@
 117	81656	read .type	2	reconcileChildFibersImpl app 5, ours 7
 117	81675	===	2	renderRootConcurrent app 19, ours 21
 117	81675	read .sibling	1	renderRootConcurrent app 1, ours 2
+117	81677	put .callback	1	throwException app 3, ours 2
+117	81677	put .payload	1	throwException app 2, ours 1
+117	81677	put .tag	3	throwException app 5, ours 2
 1170	23316	===	9	hydrateSingle app 9, ours 18
 11700	58138	===	2	ForumPostList app 27, ours 29
 11700	58139	===	2	ForumPostList app 2, ours 4
@@ -3486,6 +3492,7 @@
 132	81778	+	2	removeEventListener app 4, ours 2
 1320	24414	read .create	1	bind app 0, ours 1
 1320	85483	<	1	app 8, ours 7
+13222	145625	put .current	1	?anon_0_ app 5, ours 4
 13222	62699	===	4	ConjureCustomWidgetSheet app 0, ours 4
 13240	145634	+	1	_loop app 4, ours 5
 13240	145634	read .push	1	_loop app 2, ours 3
@@ -3701,6 +3708,7 @@
 13484	64602	===	2	EditCollectiblesPickerList app 17, ours 19
 13484	64603	===	2	EditCollectiblesPickerList app 1, ours 3
 1349	24481	===	2	convertOldFormError app 2, ours 4
+1349	24481	put ._errors	1	convertOldFormError app 2, ours 1
 1349	24482	<	2	APIError app 1, ours 3
 1349	24482	==	2	APIError app 7, ours 9
 1349	24482	===	1	APIError app 1, ours 2
@@ -3821,6 +3829,7 @@
 1364	24514	read .define	3	app 1, ours 4
 1364	85534	+	19	parse app 76, ours 95
 1364	85534	==	4	parse app 56, ours 60
+1364	85534	put .description	1	parse app 2, ours 1
 1364	85534	read .documentMode	1	parse app 3, ours 4
 1364	85534	read .exec	1	parse app 25, ours 26
 1364	85534	read .push	2	parse app 14, ours 16
@@ -4310,6 +4319,7 @@
 1413	25030	read .getPrototypeOf	1	ensureRestrictedScheduleRecord app 0, ours 1
 14131	66682	===	4	ShareScreenModal app 13, ours 17
 14131	66683	===	2	ShareScreenModal app 0, ours 2
+14132	146176	put .current	2	?anon_0_ app 9, ours 7
 14132	158441	===	3	?anon_0_ app 14, ours 11
 14132	66685	===	4	ShareScreen app 0, ours 4
 14133	157850	read .batchUpdates	2	?anon_0_ app 5, ours 3
@@ -5461,8 +5471,6 @@
 15419	121030	read .current	1	app 1, ours 2
 15424	121034	read .Symbol	1	vt app 1, ours 2
 15424	121039	===	1	app 3, ours 2
-15424	121122	read .view_watch_time	1	value app 2, ours 1
-15424	121149	read .view_seek_duration	1	app 2, ours 1
 15424	121155	===	4	value app 2, ours 6
 15424	121172	<	1	r app 1, ours 0
 15424	121172	read .create	1	r app 0, ours 1
@@ -5727,6 +5735,7 @@
 15635	71335	==	1	useDisplayNameStylesPendingName app 4, ours 5
 15635	71335	read .id	1	useDisplayNameStylesPendingName app 2, ours 3
 15636	147365	===	2	?anon_0_ app 16, ours 18
+15636	147365	put .current	2	?anon_0_ app 6, ours 4
 15639	71342	===	2	useDisplayNameStylesNewFonts app 6, ours 8
 15639	71344	===	2	useDisplayNameStylesNewEffects app 6, ours 8
 15639	71346	===	2	useDisplayNameStylesNewFontsBadge app 5, ours 7
@@ -7514,9 +7523,6 @@
 17450	149778	read .create	57	get app 0, ours 57
 17450	149785	===	1	r_aditzak$esjava$0 app 7, ours 6
 17450	149787	===	1	r_adjetiboak$esjava$0 app 4, ours 3
-17450	149788	+	2	stem$esjava$0 app 6, ours 4
-17450	149788	read .cursor	1	stem$esjava$0 app 5, ours 4
-17450	149788	read .limit	2	stem$esjava$0 app 7, ours 5
 17450	149796	read .create	109	get app 0, ours 109
 17450	149797	read .create	295	get app 0, ours 295
 17450	149798	read .create	19	get app 0, ours 19
@@ -7547,10 +7553,6 @@
 17450	149847	read .create	2	get app 0, ours 2
 17450	149851	===	1	r_main_suffix$esjava$0 app 4, ours 3
 17450	149853	===	1	r_other_suffix$esjava$0 app 4, ours 3
-17450	149855	+	4	stem$esjava$0 app 8, ours 4
-17450	149855	read .cursor	2	stem$esjava$0 app 6, ours 4
-17450	149855	read .limit	4	stem$esjava$0 app 9, ours 5
-17450	149855	read .r_undouble$esjava$0	1	stem$esjava$0 app 1, ours 0
 17450	149863	read .create	32	get app 0, ours 32
 17450	149864	read .create	4	get app 0, ours 4
 17450	149865	read .create	5	get app 0, ours 5
@@ -7601,9 +7603,6 @@
 17450	149941	===	1	r_other_endings$esjava$0 app 3, ours 2
 17450	149943	===	1	r_t_plural$esjava$0 app 3, ours 2
 17450	149944	read .slice_del$esjava$0	1	r_tidy$esjava$0 app 5, ours 6
-17450	149945	+	2	stem$esjava$0 app 16, ours 14
-17450	149945	read .cursor	1	stem$esjava$0 app 10, ours 9
-17450	149945	read .limit	2	stem$esjava$0 app 16, ours 14
 17450	149951	read .create	30	get app 0, ours 30
 17450	149961	read .create	10	get app 0, ours 10
 17450	149962	read .create	6	get app 0, ours 6
@@ -7669,9 +7668,6 @@
 17450	150042	read .slice_from$esjava$1	8	r_sing_owner$esjava$0 app 2, ours 10
 17450	150043	read .slice_del$esjava$0	16	r_plur_owner$esjava$0 app 1, ours 17
 17450	150043	read .slice_from$esjava$1	10	r_plur_owner$esjava$0 app 2, ours 12
-17450	150044	+	2	stem$esjava$0 app 18, ours 16
-17450	150044	read .cursor	1	stem$esjava$0 app 11, ours 10
-17450	150044	read .limit	2	stem$esjava$0 app 19, ours 17
 17450	150048	read .create	8	get app 0, ours 8
 17450	150049	read .create	2	get app 0, ours 2
 17450	150050	read .create	23	get app 0, ours 23
@@ -7689,9 +7685,6 @@
 17450	150067	===	1	r_noun_sfx$esjava$0 app 4, ours 3
 17450	150068	===	1	r_deriv$esjava$0 app 8, ours 7
 17450	150069	===	1	r_verb_sfx$esjava$0 app 4, ours 3
-17450	150070	+	2	stem$esjava$0 app 6, ours 4
-17450	150070	read .cursor	1	stem$esjava$0 app 6, ours 5
-17450	150070	read .limit	2	stem$esjava$0 app 7, ours 5
 17450	150078	read .create	24	get app 0, ours 24
 17450	150079	read .create	16	get app 0, ours 16
 17450	150080	read .create	25	get app 0, ours 25
@@ -7711,7 +7704,6 @@
 17450	150109	read .create	87	get app 0, ours 87
 17450	150115	===	1	r_main_suffix$esjava$0 app 5, ours 4
 17450	150117	===	1	r_other_suffix$esjava$0 app 3, ours 2
-17450	150118	read .r_undouble$esjava$0	1	stem$esjava$0 app 0, ours 1
 17450	150124	read .create	29	get app 0, ours 29
 17450	150125	read .create	2	get app 0, ours 2
 17450	150126	read .create	11	get app 0, ours 11
@@ -7785,10 +7777,7 @@
 17450	150237	read .create	36	get app 0, ours 36
 17450	150238	read .create	2	get app 0, ours 2
 17450	150239	read .create	4	get app 0, ours 4
-17450	150242	+	2	stem$esjava$0 app 33, ours 31
 17450	150242	===	6	stem$esjava$0 app 18, ours 12
-17450	150242	read .cursor	1	stem$esjava$0 app 24, ours 23
-17450	150242	read .limit	2	stem$esjava$0 app 32, ours 30
 17450	150246	read .create	3	get app 0, ours 3
 17450	150247	read .create	2	get app 0, ours 2
 17450	150248	read .create	22	get app 0, ours 22
@@ -7813,9 +7802,6 @@
 17450	150281	read .create	8	get app 0, ours 8
 17450	150285	===	1	r_main_suffix$esjava$0 app 4, ours 3
 17450	150287	===	1	r_other_suffix$esjava$0 app 5, ours 4
-17450	150288	+	2	stem$esjava$0 app 6, ours 4
-17450	150288	read .cursor	1	stem$esjava$0 app 5, ours 4
-17450	150288	read .limit	2	stem$esjava$0 app 7, ours 5
 17450	150294	read .create	37	get app 0, ours 37
 17450	150295	read .create	7	get app 0, ours 7
 17450	150296	read .create	5	get app 0, ours 5
@@ -8993,6 +8979,7 @@
 18147	79468	===	2	InteractionIframeModal app 0, ours 2
 18152	151654	read .push	1	app 0, ours 1
 18156	79487	===	2	useIsActivityPanelFullscreen app 1, ours 3
+18158	151658	put ._pingCompleted	1	?anon_0_ app 6, ours 5
 18158	151660	==	1	?anon_0_ app 2, ours 3
 18158	151660	===	3	?anon_0_ app 9, ours 12
 18158	151660	read .getSession	1	?anon_0_ app 1, ours 2
@@ -9601,7 +9588,9 @@
 1943	26079	==	1	value app 1, ours 0
 1943	26079	read .create	1	value app 0, ours 1
 1943	86974	read .create	1	ToLocalTime app 0, ours 1
+1945	26086	put .pattern	1	createDateTimeFormat app 3, ours 2
 1945	26087	==	3	createDateTimeFormats app 0, ours 3
+1945	26087	put .pattern	4	createDateTimeFormats app 12, ours 8
 1947	26089	read .create	1	FormattedMessage app 0, ours 1
 1947	26090	===	2	format app 0, ours 2
 1947	26091	===	2	astFormat app 0, ours 2
@@ -9640,6 +9629,7 @@
 1996	87100	===	2	quantize app 0, ours 2
 1996	87101	+	1	findNearest app 41, ours 42
 1996	87101	<	1	findNearest app 12, ours 13
+1996	87102	put .bst	1	getKDtree app 3, ours 2
 1996	87106	===	4	estats app 1, ours 5
 20	19051	===	3	mapIntoArray app 22, ours 19
 20	19060	read .process	2	app 3, ours 1
@@ -10592,19 +10582,10 @@
 5120	33657	read .startSampling	1	handleSpeaking app 1, ours 2
 5121	33689	read .create	1	DurationEnabled app 0, ours 1
 5121	5122	read .create	1	<module> app 0, ours 1
-5121	91543	+	2	fromMilliseconds app 4, ours 2
 5121	91543	read .create	1	fromMilliseconds app 0, ours 1
-5121	91543	read .milliseconds	2	fromMilliseconds app 4, ours 2
-5121	91544	*	1	fromSeconds app 2, ours 1
-5121	91544	+	1	fromSeconds app 4, ours 3
 5121	91544	read .create	1	fromSeconds app 0, ours 1
-5121	91544	read .milliseconds	1	fromSeconds app 4, ours 3
-5121	91545	+	1	fromMinutes app 4, ours 3
 5121	91545	read .create	1	fromMinutes app 0, ours 1
-5121	91545	read .milliseconds	1	fromMinutes app 4, ours 3
-5121	91546	+	2	fromHours app 4, ours 2
 5121	91546	read .create	1	fromHours app 0, ours 1
-5121	91546	read .milliseconds	2	fromHours app 4, ours 2
 5122	157306	read .then	1	app 2, ours 3
 5122	91549	read .create	1	wrap app 1, ours 2
 5122	91566	read .create	2	app 1, ours 3
@@ -10659,6 +10640,7 @@
 5219	34271	read .define	3	app 1, ours 4
 5219	91766	+	19	parse app 67, ours 86
 5219	91766	==	3	parse app 53, ours 56
+5219	91766	put .description	1	parse app 2, ours 1
 5219	91766	read .documentMode	1	parse app 3, ours 4
 5219	91766	read .exec	1	parse app 24, ours 25
 5219	91766	read .push	2	parse app 13, ours 15
@@ -10769,6 +10751,7 @@
 5397	34932	===	2	useMountEffect app 1, ours 3
 5397	34934	===	2	useMountLayoutEffect app 1, ours 3
 54	19142	==	1	parseDropShadow app 12, ours 13
+54	19143	put []	1	processFilter app 2, ours 1
 5405	35007	+	14	getRawText app 9, ours 23
 5405	35007	read .content	5	getRawText app 2, ours 7
 5405	35007	read .type	3	getRawText app 3, ours 6
@@ -11675,6 +11658,8 @@
 6828	94792	read .isValidElement	4	renderInnerView app 8, ours 12
 683	136762	<	2	getColor app 11, ours 13
 683	21047	+	1	n app 4, ours 5
+683	21047	put .lab	1	n app 4, ours 3
+683	21047	put .rgb	1	n app 4, ours 3
 683	684	read .define	3	<module> app 1, ours 4
 683	83203	===	4	cmyk2rgb_1 app 1, ours 5
 683	83211	===	3	hsl2rgb_1 app 1, ours 4
@@ -12094,6 +12079,7 @@
 7173	41628	read .construct	1	createFromServer app 0, ours 1
 7173	41628	read .getPrototypeOf	1	createFromServer app 0, ours 1
 7174	140545	==	4	app 8, ours 12
+7174	41630	put .invite_inviter_id	1	trackInvite app 2, ours 1
 7174	41634	read .formatToPlainString	1	messageGetter app 2, ours 3
 7174	41634	read .llTkqr	1	messageGetter app 1, ours 2
 7174	41634	read .t	1	messageGetter app 2, ours 3
@@ -12736,6 +12722,8 @@
 7830	7831	read .importDefault	1	<module> app 0, ours 1
 7832	45050	+	2	parseBox app 55, ours 57
 7832	45050	read .entryCount	1	parseBox app 2, ours 1
+7833	45053	put .extentIndex	1	parseItemLocationBox app 2, ours 1
+7833	45053	put .itemCount	1	parseItemLocationBox app 3, ours 2
 7836	7837	read .__r	1	<module> app 0, ours 1
 7836	7837	read .importDefault	1	<module> app 0, ours 1
 7843	45077	/	3	readTag app 1, ours 4
@@ -13233,6 +13221,8 @@
 8283	46804	===	2	useTrackCollectiblesItemTryOut app 3, ours 5
 8284	46806	==	2	setPendingChanges app 57, ours 59
 8284	46806	===	2	setPendingChanges app 19, ours 21
+8284	46806	put .pendingCustomTypingIndicatorStyle	1	setPendingChanges app 2, ours 1
+8284	46806	put .pendingDisplayNameStyles	1	setPendingChanges app 2, ours 1
 8284	46806	read .avatar	6	setPendingChanges app 5, ours 11
 8284	46806	read .guildId	1	setPendingChanges app 2, ours 3
 8284	46806	read .imageUri	1	setPendingChanges app 3, ours 4
@@ -13551,6 +13541,14 @@
 8518	157451	==	1	app 1, ours 2
 8518	158304	read .create	1	app 0, ours 1
 8518	158307	read .create	1	app 0, ours 1
+8518	47757	put .DAILY	1	m app 3, ours 2
+8518	47757	put .HOURLY	1	m app 3, ours 2
+8518	47757	put .MINUTELY	1	m app 3, ours 2
+8518	47757	put .MONTHLY	1	m app 3, ours 2
+8518	47757	put .SECONDLY	1	m app 2, ours 1
+8518	47757	put .WEEKLY	1	m app 3, ours 2
+8518	47757	put .YEARLY	1	m app 3, ours 2
+8518	47757	put []	7	m app 65, ours 58
 8518	47757	read .create	10	m app 2, ours 12
 8518	8519	read .define	3	<module> app 1, ours 4
 8518	8519	read .self	1	<module> app 1, ours 2
@@ -14714,6 +14712,8 @@
 9463	51624	===	2	PremiumUpsellAlert app 29, ours 31
 948	949	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 949	21889	===	2	app 8, ours 10
+949	21889	put .colno	1	app 2, ours 1
+949	21889	put .lineno	1	app 2, ours 1
 949	21890	===	2	app 6, ours 8
 9510	51660	read .nativeRow	1	EmojiPickerListRow app 1, ours 2
 9515	51669	===	2	usePremiumFeatureUpsellGetNitro app 1, ours 3

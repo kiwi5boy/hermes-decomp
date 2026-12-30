@@ -8,9 +8,11 @@
 1015	1016	read .self	2	<module> app 1, ours 3
 1015	18697	+	1	ondata app 2, ours 3
 1015	18697	read .awaitDrain	2	ondata app 2, ours 4
+1015	6052	put .highWaterMark	1	ReadableState app 4, ours 3
 1021	1022	read .nextTick	1	<module> app 1, ours 2
 1021	1022	read .process	1	<module> app 2, ours 1
 1021	1022	read .self	2	<module> app 1, ours 3
+1021	6112	put .highWaterMark	1	WritableState app 4, ours 3
 1021	6112	read .create	1	WritableState app 0, ours 1
 1021	6115	read .create	1	clearBuffer app 0, ours 1
 1022	1023	read .process	5	<module> app 6, ours 1
@@ -88,14 +90,17 @@
 1134	18909	read .create	4	sqrt app 0, ours 4
 1134	18911	read .create	2	pow app 0, ours 2
 1134	18918	read .create	1	mul app 0, ours 1
+1135	6397	put []	1	simpleSieve app 2, ours 1
 1136	6402	read .create	1	createSign app 0, ours 1
 1136	6403	read .create	1	createVerify app 0, ours 1
 1138	1139	read .self	2	<module> app 1, ours 3
 1138	18923	+	1	ondata app 2, ours 3
 1138	18923	read .awaitDrain	2	ondata app 2, ours 4
+1138	6411	put .highWaterMark	1	ReadableState app 4, ours 3
 1143	1144	read .nextTick	1	<module> app 1, ours 2
 1143	1144	read .process	1	<module> app 2, ours 1
 1143	1144	read .self	2	<module> app 1, ours 3
+1143	6457	put .highWaterMark	1	WritableState app 4, ours 3
 1143	6457	read .create	1	WritableState app 0, ours 1
 1143	6460	read .create	1	clearBuffer app 0, ours 1
 1146	6483	+	3	StringDecoder app 1, ours 4
@@ -188,6 +193,7 @@
 1218	1219	read .useClipboard	1	<module> app 0, ours 1
 1219	6900	===	2	useClipboard app 0, ours 2
 1223	35580	===	1	?anon_0_ app 25, ours 24
+1223	35580	put .current	1	?anon_0_ app 6, ours 5
 1223	35580	read .NONE	1	?anon_0_ app 5, ours 4
 1223	35580	read .debug	1	?anon_0_ app 12, ours 11
 1223	6924	===	2	StorageProvider app 0, ours 2
@@ -256,6 +262,7 @@
 1243	7202	==	1	compare app 4, ours 5
 1244	1245	read .define	3	<module> app 1, ours 4
 1244	19506	read .create	1	O app 0, ours 1
+1244	7203	put .en	1	app 2, ours 1
 1245	1246	read .define	3	<module> app 1, ours 4
 1246	1247	read .define	3	<module> app 1, ours 4
 1248	19526	<	1	getString app 3, ours 2
@@ -330,14 +337,21 @@
 132	3618	read .action	1	updateReducerImpl app 4, ours 5
 132	3618	read .eagerState	2	updateReducerImpl app 4, ours 6
 132	3618	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+132	3620	put .stores	1	updateSyncExternalStore app 2, ours 1
 132	3626	===	2	runActionStateAction app 6, ours 4
+132	3626	put .types	1	runActionStateAction app 3, ours 2
 132	3638	===	3	updateEffectImpl app 8, ours 11
 132	3638	read .flags	1	updateEffectImpl app 1, ours 2
 132	3638	read .lastEffect	2	updateEffectImpl app 2, ours 4
 132	3638	read .updateQueue	1	updateEffectImpl app 2, ours 3
 132	3638	|	2	updateEffectImpl app 2, ours 4
+132	3641	put .events	1	updateEvent app 2, ours 1
+132	3650	put .types	1	startTransition app 3, ours 2
 132	3665	==	2	resolveClassComponentProps app 0, ours 2
 132	3669	===	2	throwException app 73, ours 75
+132	3669	put .callback	1	throwException app 3, ours 2
+132	3669	put .payload	1	throwException app 2, ours 1
+132	3669	put .tag	3	throwException app 5, ours 2
 132	3669	read .baseState	1	throwException app 2, ours 3
 132	3669	read .callbacks	1	throwException app 2, ours 3
 132	3669	read .lastBaseUpdate	2	throwException app 2, ours 4
@@ -469,6 +483,7 @@
 132	3805	+	1	extractEvents app 14, ours 15
 132	3805	<	1	extractEvents app 10, ours 11
 132	3808	read .process	2	app 3, ours 1
+132	3822	put .stores	1	useSyncExternalStore app 2, ours 1
 132	3843	===	2	app 56, ours 58
 132	3843	read .Node	24	app 0, ours 24
 132	3843	read .sibling	2	app 4, ours 6
@@ -821,6 +836,7 @@
 1483	30074	===	1	app 50, ours 51
 1483	30074	read .create	12	app 0, ours 12
 1483	30153	===	2	Map app 1, ours 3
+1483	8096	put .Map	1	app 3, ours 2
 1483	8096	read .Map	1	app 3, ours 2
 1483	8096	read .WebAssembly	3	app 0, ours 3
 1483	8096	read .charCodeAt	1	app 3, ours 4
@@ -1509,10 +1525,12 @@
 2049	22708	read .fountainDecoder	1	receivePart app 4, ours 3
 2049	22721	===	2	decode app 1, ours 3
 2050	22728	read .create	1	fromEncoderPart app 0, ours 1
+2052	31083	put []	1	app 3, ours 2
 2056	31102	read .cryptoKey	1	app 4, ours 5
 2056	31102	read .getRegistryType	1	app 1, ours 2
 2056	31102	read .getTag	1	app 1, ours 2
 2056	31102	read .setTag	1	app 1, ours 2
+2057	31105	put []	1	app 2, ours 1
 2064	10244	read .SuppressedError	1	app 1, ours 2
 2064	10244	read .create	1	app 2, ours 3
 2064	2065	read .define	2	<module> app 1, ours 3
@@ -1525,6 +1543,8 @@
 2064	22792	read .Symbol	1	__asyncValues app 1, ours 2
 2064	22799	===	1	__classPrivateFieldGet app 3, ours 4
 2064	22800	===	1	__classPrivateFieldSet app 3, ours 4
+2065	31155	put []	1	app 4, ours 3
+2068	31170	put []	2	app 4, ours 2
 207	16170	read .create	1	wrap app 1, ours 2
 207	16190	read .create	2	app 1, ours 3
 207	16197	+	1	abrupt app 2, ours 3
@@ -3065,6 +3085,7 @@
 2413	14043	===	2	useThenable app 0, ours 2
 2420	26499	read .linking	1	Navigation app 1, ours 2
 2427	34183	===	2	?anon_0_ app 17, ours 19
+2427	34183	put .lastRunFinishedAt	1	?anon_0_ app 4, ours 3
 2427	34183	read .finish	1	?anon_0_ app 5, ours 4
 2427	34183	read .now	1	?anon_0_ app 6, ours 5
 2433	14118	===	4	useBiometrics app 0, ours 4
@@ -3590,6 +3611,7 @@
 2875	37270	===	1	?anon_0_ app 31, ours 32
 2878	15097	read .badge	2	AddressLabelBadge app 4, ours 2
 2883	34685	===	3	?anon_0_ app 28, ours 25
+2883	34685	put .current	3	?anon_0_ app 8, ours 5
 2883	34685	read .current	3	?anon_0_ app 11, ours 8
 2898	15133	===	20	WalletDetails app 22, ours 42
 2898	27557	read .getDerivationPath	1	app 1, ours 2
@@ -3672,6 +3694,7 @@
 2936	2937	read .__r	1	<module> app 0, ours 1
 2936	34804	===	3	?anon_0_ app 24, ours 21
 2937	15347	===	2	MoonPayRampButton app 1, ours 3
+2937	37326	put .current	1	?anon_0_ app 6, ours 5
 2941	15353	===	4	Currency app 0, ours 4
 2942	2943	read .define	3	<module> app 1, ours 4
 2944	15356	===	4	GeneralSettings app 4, ours 8
@@ -3717,6 +3740,7 @@
 3007	38569	read .navigate	1	_loop2 app 4, ours 5
 3007	38569	read .navigationRef	1	_loop2 app 4, ours 5
 3007	38569	read .type	1	_loop2 app 6, ours 7
+3009	35032	put .current	2	?anon_0_ app 18, ours 16
 301	302	read .MessageChannel	2	<module> app 1, ours 3
 301	302	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 301	4265	<	1	pop app 7, ours 8
@@ -4351,6 +4375,7 @@
 648	28966	read .slice	1	scheduleOnRuntimeFromId app 0, ours 1
 648	649	read .__r	1	<module> app 0, ours 1
 659	5220	===	2	sortAndCombineHeaders app 2, ours 4
+66	3409	put []	1	processFilter app 2, ours 1
 66	3411	==	1	parseDropShadow app 12, ours 13
 665	28993	read .slice	1	setTimeoutPolyfill app 0, ours 1
 667	28997	read .slice	1	setIntervalPolyfill app 0, ours 1
@@ -4478,6 +4503,7 @@
 796	797	read .normalizeSingleCSSAnimationSettings	1	<module> app 0, ours 1
 798	5424	read .timingFunction	1	getAnimationSettingsUpdates app 6, ours 7
 8	3157	===	3	mapIntoArray app 22, ours 19
+8	3160	put .types	1	startTransition app 3, ours 2
 8	3168	read .process	2	app 3, ours 1
 8	3176	==	1	app 1, ours 2
 8	3178	==	1	app 1, ours 2

@@ -3111,6 +3111,7 @@
 3149	36585	===	3	app 2, ours 5
 3155	36645	===	8	Home app 1, ours 9
 3158	36698	===	1	?anon_0_ app 5, ours 4
+3158	36698	put .current	1	?anon_0_ app 5, ours 4
 3158	36698	read .current	1	?anon_0_ app 6, ours 5
 3160	36718	<	1	createGracefulPresence app 1, ours 0
 3173	36783	*	1	AvatarProgress app 12, ours 11
@@ -4636,6 +4637,7 @@
 3763	41658	===	2	useImageDimensions app 1, ours 3
 3764	41665	===	2	useInteractionManager app 0, ours 2
 3765	41681	read .Iterator	1	app 1, ours 2
+3767	41718	put .current	1	?anon_0_ app 11, ours 10
 3768	41733	+	1	<module> app 3, ours 2
 3768	41733	read .Connections	1	<module> app 0, ours 1
 3768	41733	read .CustomPermissions	1	<module> app 0, ours 1
@@ -5844,6 +5846,7 @@
 4799	51119	===	4	useLoginForm app 0, ours 4
 4799	51126	===	4	useGoogleSignIn app 0, ours 4
 4799	51130	===	4	useAppleSignIn app 0, ours 4
+48	1029	put []	1	processFilter app 2, ours 1
 48	1031	==	1	parseDropShadow app 6, ours 7
 483	6203	<	2	vibrate app 2, ours 0
 490	6244	read .REANIMATED_AVAILABLE	1	reactNativeGestureHandler_gestureStateManagerTs1 app 0, ours 1

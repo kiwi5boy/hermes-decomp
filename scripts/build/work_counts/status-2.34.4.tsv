@@ -23,6 +23,7 @@
 1166	29371	==	1	SortedBNF app 0, ours 1
 117	19689	read .__r	1	<module> app 0, ours 1
 117	19689	read .polyfillGlobal	2	<module> app 1, ours 3
+1176	29412	put []	2	addInlined app 3, ours 1
 1178	29418	+	2	maxscript app 20, ours 18
 1182	29427	+	1	app 6, ours 5
 1188	29442	read .indexOf	1	isBracketsBalanced app 1, ours 2
@@ -42,6 +43,7 @@
 1294	29740	read .openedBraces	4	walkTokens app 4, ours 8
 1294	29740	read .type	4	walkTokens app 9, ours 13
 1297	29750	read .self	2	<module> app 1, ours 3
+1297	29753	put []	1	alias app 2, ours 1
 1297	29757	+	1	stringify app 2, ours 3
 1297	29757	read .tag	1	stringify app 1, ours 2
 1298	29763	read .WorkerGlobalScope	1	<module> app 1, ours 2
@@ -255,6 +257,7 @@
 15	12294	<	1	app 2, ours 3
 15	12296	<	1	app 3, ours 4
 15	12301	<	1	ci app 2, ours 3
+15	12375	put []	1	app 4, ours 3
 15	1241	<	1	Zha app 1, ours 2
 15	1242	<	1	eia app 1, ours 2
 15	1243	<	1	gia app 1, ours 2
@@ -403,6 +406,8 @@
 15	15216	<	1	app 7, ours 8
 15	15216	==	1	app 2, ours 3
 15	15216	read .A	1	app 2, ours 3
+15	15224	put []	1	app 10, ours 9
+15	15234	put []	3	app 10, ours 7
 15	15245	<	1	tx app 1, ours 2
 15	15245	===	4	tx app 5, ours 9
 15	15397	<	1	wA app 2, ours 3
@@ -516,10 +521,14 @@
 15	2757	<	1	fx app 1, ours 2
 15	2761	<	1	PGa app 1, ours 2
 15	2763	<	1	RGa app 1, ours 2
+15	2763	put []	1	RGa app 9, ours 8
+15	2764	put []	2	SGa app 6, ours 4
+15	2776	put []	2	$Ga app 5, ours 3
 15	2781	+	1	cHa app 13, ours 12
 15	2784	+	1	eHa app 28, ours 27
 15	2790	<	1	kHa app 4, ours 5
 15	2790	==	1	kHa app 1, ours 2
+15	2790	put []	6	kHa app 12, ours 6
 15	2790	read .A	1	kHa app 2, ours 3
 15	2791	read .g	9	qHa app 13, ours 22
 15	2791	read .h	4	qHa app 6, ours 10
@@ -664,11 +673,7 @@
 15	8598	read .join	4	DTc app 2, ours 6
 15	8677	<	1	wVc app 2, ours 3
 15	8677	===	2	wVc app 0, ours 2
-15	9199	&	3	kad app 11, ours 8
-15	9199	*	4	kad app 10, ours 6
-15	9199	+	4	kad app 12, ours 8
-15	9199	>>>	2	kad app 10, ours 8
-15	9199	read .Pa	2	kad app 4, ours 2
+15	9199	put []	1	kad app 20, ours 19
 15	9218	<	1	app 1, ours 2
 15	9272	<	1	app 1, ours 2
 15	9275	===	1	Uad app 1, ours 2
@@ -1029,7 +1034,6 @@
 1975	34791	<	1	?anon_0_ app 1, ours 0
 1976	34807	===	3	mul app 0, ours 3
 1976	34819	+	1	modL app 18, ours 17
-1976	34821	&	1	sign app 2, ours 1
 1977	34827	+	1	hashBlocks app 119, ours 118
 1977	34827	===	16	hashBlocks app 1, ours 17
 1979	34845	===	3	decodeIss app 5, ours 8
@@ -1376,6 +1380,8 @@
 272	21140	read .sibling	1	reconcileChildFibers app 6, ours 7
 272	21140	read .type	6	reconcileChildFibers app 5, ours 11
 272	21146	===	1	findFirstSuspended app 14, ours 15
+272	21158	put .stores	1	pushStoreConsistencyCheck app 2, ours 1
+272	21165	put .lastEffect	1	pushEffect app 3, ours 2
 272	21216	===	3	updateSuspenseListComponent app 27, ours 30
 272	21216	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 272	21218	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7
@@ -1532,6 +1538,7 @@
 2832	39734	+	1	lastOfType app 2, ours 3
 2832	39734	<	1	lastOfType app 2, ours 3
 2839	39787	===	4	SafeAreaProvider app 0, ours 4
+297	21502	put []	1	app 2, ours 1
 298	21506	+	1	checkType app 29, ours 30
 298	21506	read .message	1	checkType app 1, ours 2
 3041	40019	<	1	MMKV app 1, ours 0
@@ -1641,6 +1648,7 @@
 3217	41023	read .split	1	name_generator app 4, ours 5
 3217	41038	read .toUpperCase	1	app 1, ours 2
 3217	41058	+	2	app 16, ours 14
+3217	41076	put []	1	app 4, ours 3
 3217	41077	read .charAt	2	app 2, ours 4
 323	21805	neg	2	interpolate app 2, ours 4
 324	21840	<	1	elastic app 1, ours 0
@@ -1681,6 +1689,7 @@
 3554	41496	read .width	2	app 3, ours 5
 3554	41514	===	4	app 1, ours 5
 356	22380	<	1	dispose app 1, ours 0
+3566	41575	put []	1	app 2, ours 1
 3567	41579	+	1	checkType app 29, ours 30
 3567	41579	read .message	1	checkType app 1, ours 2
 3581	41644	read .define	3	<module> app 1, ours 4
@@ -2628,6 +2637,7 @@
 893	27516	<	1	variants app 1, ours 0
 906	27569	+	8	<module> app 12, ours 4
 907	27576	+	10	javascript app 20, ours 10
+910	27585	put .contains	1	julia app 3, ours 2
 912	27588	+	8	<module> app 12, ours 4
 914	27602	<	1	VERBATIM_DELIMITED_EQUAL app 1, ours 0
 914	27604	<	1	VERBATIM_DELIMITED_BRACES app 1, ours 0
@@ -2657,6 +2667,8 @@
 92	19289	read .sibling	1	reconcileChildFibers app 6, ours 7
 92	19289	read .type	6	reconcileChildFibers app 5, ours 11
 92	19295	===	1	findFirstSuspended app 14, ours 15
+92	19307	put .stores	1	pushStoreConsistencyCheck app 2, ours 1
+92	19314	put .lastEffect	1	pushEffect app 3, ours 2
 92	19365	===	3	updateSuspenseListComponent app 27, ours 30
 92	19365	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 92	19367	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7

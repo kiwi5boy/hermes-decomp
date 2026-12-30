@@ -2445,6 +2445,7 @@
 3382	33030	+	1	_addListener app 7, ours 8
 3382	33051	read .create	1	app 1, ours 2
 3382	33054	===	1	emit app 5, ours 6
+3382	33090	put []	1	app 4, ours 3
 3382	33093	===	4	shimConstraints_ app 11, ours 15
 3382	33093	delete	1	shimConstraints_ app 1, ours 2
 3382	33093	read .enumerateDevices	2	shimConstraints_ app 1, ours 3
@@ -2602,6 +2603,7 @@
 3382	35160	<	1	setupFrameMetadataSender app 1, ours 0
 3382	35160	read .RTCRtpScriptTransform	2	setupFrameMetadataSender app 0, ours 2
 3382	35177	<	1	reconnect app 1, ours 0
+3382	35180	put .attemptingReconnect	3	?anon_0_ app 6, ours 3
 3382	35180	read ._isClosed	3	?anon_0_ app 6, ours 3
 3382	35180	read .debug	3	?anon_0_ app 6, ours 3
 3382	35180	read .fullReconnectOnNext	3	?anon_0_ app 6, ours 3
@@ -2647,6 +2649,7 @@
 3382	35869	read .log	1	?anon_0_ app 6, ours 7
 3382	35885	read .clearTimeout	2	?anon_0_ app 0, ours 2
 3382	35885	read .setTimeout	2	?anon_0_ app 0, ours 2
+3382	35913	put .republishPromise	1	?anon_0_ app 3, ours 2
 3382	35917	read .debug	1	?anon_0_ app 1, ours 2
 3382	35917	read .isUserProvided	1	?anon_0_ app 1, ours 2
 3382	35917	read .log	1	?anon_0_ app 1, ours 2
@@ -2759,6 +2762,10 @@
 3415	37156	read ._tracks	1	app 2, ours 3
 3415	37156	read .push	1	app 1, ours 2
 3415	37205	<	1	_updateTransceivers app 1, ours 0
+3427	37295	put ._maxFramerate	1	set app 2, ours 1
+3427	37297	put ._maxBitrate	1	set app 2, ours 1
+3427	37299	put ._minBitrate	1	set app 2, ours 1
+3427	37301	put ._scaleResolutionDownBy	1	set app 2, ours 1
 3430	37337	<	1	RTCSessionDescription app 1, ours 0
 344	3809	<	1	loop app 1, ours 0
 3441	37359	<	2	PolyfillDOMException app 2, ours 0
@@ -3190,7 +3197,9 @@
 3584	40626	read .setBuffer	1	appendBuffer app 2, ours 3
 3584	40626	read .subarray	1	appendBuffer app 1, ours 2
 3584	40635	==	2	?anon_0_ app 4, ours 2
+3584	40635	put .entered	6	?anon_0_ app 10, ours 4
 3584	40640	==	3	?anon_0_ app 5, ours 2
+3584	40640	put .entered	8	?anon_0_ app 11, ours 3
 3584	40641	<	1	doDecodeSync app 7, ours 8
 3584	40648	read .bytes	2	decodeUtf8String app 3, ours 5
 3584	40648	read .utf8Decode	2	decodeUtf8String app 1, ours 3
@@ -3270,12 +3279,15 @@
 361	4096	+	1	_subExtractor app 15, ours 16
 3611	41243	read .pending	1	app 5, ours 4
 3611	41247	+	3	?anon_0_ app 15, ours 12
+3611	41247	put .running	3	?anon_0_ app 10, ours 7
 3611	41247	read .delete	3	?anon_0_ app 9, ours 6
 3611	41247	read .drain	3	?anon_0_ app 9, ours 6
 3611	41247	read .inFlight	3	?anon_0_ app 10, ours 7
 3611	41247	read .running	3	?anon_0_ app 10, ours 7
 3611	41252	+	4	?anon_0_ app 17, ours 13
 3611	41252	===	4	?anon_0_ app 16, ours 12
+3611	41252	put .pageInFlight	4	?anon_0_ app 12, ours 8
+3611	41252	put .running	4	?anon_0_ app 12, ours 8
 3611	41252	read .delete	4	?anon_0_ app 11, ours 7
 3611	41252	read .drain	4	?anon_0_ app 11, ours 7
 3611	41252	read .inFlight	4	?anon_0_ app 12, ours 8
@@ -6514,6 +6526,7 @@
 5149	55310	<	1	variants app 1, ours 0
 5162	55363	+	8	<module> app 12, ours 4
 5163	55370	+	10	javascript app 20, ours 10
+5166	55379	put .contains	1	julia app 3, ours 2
 5168	55382	+	8	<module> app 12, ours 4
 5170	55396	<	1	VERBATIM_DELIMITED_EQUAL app 1, ours 0
 5170	55398	<	1	VERBATIM_DELIMITED_BRACES app 1, ours 0
@@ -6655,6 +6668,7 @@
 530	5103	+	1	WorkletsErrorConstructor app 2, ours 1
 5308	56837	+	3	app 16, ours 19
 5308	56841	<	1	nested app 2, ours 1
+5309	56848	put []	2	addInlined app 3, ours 1
 531	5109	<	2	createSerializable app 4, ours 2
 531	5109	===	2	createSerializable app 11, ours 13
 531	5120	===	2	cloneObjectProperties app 3, ours 5
@@ -7326,6 +7340,8 @@
 6022	60583	===	2	VideoFile app 1, ours 3
 6022	60591	+	2	?anon_0_ app 5, ours 3
 6022	60591	==	2	?anon_0_ app 5, ours 3
+6022	60591	put .height	4	?anon_0_ app 9, ours 5
+6022	60591	put .width	4	?anon_0_ app 9, ours 5
 6022	60591	read .calculateDimensions	2	?anon_0_ app 4, ours 2
 6022	60591	read .height	6	?anon_0_ app 13, ours 7
 6022	60591	read .width	8	?anon_0_ app 17, ours 9
@@ -8011,6 +8027,7 @@
 6711	64217	===	4	Permalink app 0, ours 4
 6725	64286	===	6	EditCommandForm app 0, ours 6
 6727	64295	===	2	FillRequirements app 2, ours 4
+6727	64305	put .current	1	?anon_0_ app 5, ours 4
 6729	64323	===	2	?anon_0_ app 2, ours 4
 6732	64374	===	2	PostUpdate app 1, ours 3
 6734	64400	===	2	AutoCompleteSelector app 2, ours 4
@@ -8567,6 +8584,7 @@
 7073	66842	===	2	app 0, ours 2
 7073	66848	==	2	?anon_0_ app 8, ours 6
 7073	66848	===	6	?anon_0_ app 8, ours 2
+7073	66848	put .current	2	?anon_0_ app 9, ours 7
 7073	66848	read .getCallback	2	?anon_0_ app 8, ours 6
 7073	66848	read .iterator	2	?anon_0_ app 2, ours 0
 7081	66914	===	10	ConvertGMToChannel app 0, ours 10
@@ -8614,6 +8632,7 @@
 7196	67586	===	2	app 0, ours 2
 7197	67593	<	1	?anon_0_ app 1, ours 0
 7197	67598	<	1	?anon_0_ app 1, ours 0
+72	478	put []	1	processFilter app 2, ours 1
 72	480	==	1	parseDropShadow app 6, ours 7
 7201	67608	===	2	AdvancedSettings app 0, ours 2
 7227	67716	===	2	Notifications app 2, ours 4

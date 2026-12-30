@@ -171,6 +171,8 @@
 10196	58543	===	2	BasePickerImpl app 99, ours 101
 1019792207983	12070	read .__r	1	<module> app 0, ours 1
 1020	18020	===	2	chromeStackParserFn app 8, ours 10
+1020	18020	put .colno	1	chromeStackParserFn app 2, ours 1
+1020	18020	put .lineno	1	chromeStackParserFn app 2, ours 1
 1020	18021	===	2	gecko app 6, ours 8
 10200757562775	96661	read .slice	1	runWorklet app 0, ours 1
 10213	58564	===	2	SMSDeliveryFailurePage app 88, ours 90
@@ -1871,6 +1873,8 @@
 122	64925	read .action	1	updateReducerImpl app 4, ours 5
 122	64925	read .eagerState	2	updateReducerImpl app 4, ours 6
 122	64925	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+122	64927	put .stores	1	mountSyncExternalStore app 2, ours 1
+122	64928	put .stores	1	updateSyncExternalStore app 2, ours 1
 122	64944	===	3	updateEffectImpl app 9, ours 12
 122	64944	read .flags	1	updateEffectImpl app 1, ours 2
 122	64944	read .lastEffect	2	updateEffectImpl app 2, ours 4
@@ -1878,6 +1882,9 @@
 122	64944	|	2	updateEffectImpl app 2, ours 4
 122	64969	==	2	resolveClassComponentProps app 0, ours 2
 122	64973	===	2	throwException app 64, ours 66
+122	64973	put .callback	1	throwException app 3, ours 2
+122	64973	put .payload	1	throwException app 2, ours 1
+122	64973	put .tag	3	throwException app 5, ours 2
 122	64973	read .baseState	1	throwException app 2, ours 3
 122	64973	read .callbacks	1	throwException app 2, ours 3
 122	64973	read .lastBaseUpdate	2	throwException app 2, ours 4
@@ -2020,6 +2027,10 @@
 122	65122	==	1	app 0, ours 1
 122	65126	read .process	2	app 3, ours 1
 122	65152	===	1	useCallback app 4, ours 5
+122	65213	put .events	1	useEffectEvent app 2, ours 1
+122	65234	put .events	1	useEffectEvent app 2, ours 1
+122	65280	put .events	1	useEffectEvent app 2, ours 1
+122	65303	put .events	1	useEffectEvent app 2, ours 1
 122	65322	read .nativeFabricUIManager	2	getInspectorDataForViewAtPoint app 0, ours 2
 122	65327	read .nativeFabricUIManager	3	onChange app 0, ours 3
 122	65331	read .nativeFabricUIManager	1	app 0, ours 1
@@ -3468,6 +3479,8 @@
 2138	2140	read .define	3	<module> app 1, ours 4
 2138	2140	read .self	2	<module> app 1, ours 3
 2138	71480	read .self	1	app 1, ours 2
+2138	71481	put .reject	1	app 2, ours 1
+2138	71481	put .resolve	1	app 2, ours 1
 2138	71483	read .Promise	1	app 1, ours 2
 2138	99886	read .create	1	app 0, ours 1
 2138	99894	read .OIndexedDB	1	getIDB app 1, ours 2
@@ -3485,6 +3498,10 @@
 2140	2142	read .define	3	<module> app 1, ours 4
 2140	71486	===	2	rgxMapper app 3, ours 5
 2140	71488	==	1	UAParser app 1, ours 2
+2140	99943	put .name	1	app 2, ours 1
+2140	99945	put .model	1	app 2, ours 1
+2140	99945	put .type	1	app 3, ours 2
+2140	99947	put .name	1	app 2, ours 1
 2141	100007	+	2	app 6, ours 8
 2141	100007	read .repeat	2	app 2, ours 4
 2141	2143	read .__r	1	<module> app 0, ours 1
@@ -3907,6 +3924,7 @@
 2471	100444	===	1	h app 75, ours 76
 2471	100444	read .indexOf	2	h app 5, ours 7
 2471	2473	read .define	2	<module> app 1, ours 3
+2471	72596	put []	3	Q app 26, ours 23
 2471	72599	read .reduce	1	app 1, ours 0
 2477	107586	<	1	processData app 3, ours 2
 2477	23479	read .createImageBitmap	1	canvasFallback app 1, ours 2
@@ -3921,6 +3939,7 @@
 248	106509	read .slice	6	buildTree app 31, ours 37
 248	106509	read .source	6	buildTree app 14, ours 20
 248	106538	==	1	app 1, ours 2
+248	106549	put .types	1	startTransition app 3, ours 2
 248	106565	==	1	app 1, ours 2
 248	106567	==	1	app 1, ours 2
 248	106613	read .create	1	app 0, ours 1
@@ -4370,6 +4389,7 @@
 2917	37476	+	2	equalArrays app 1, ours 3
 2917	37476	<	2	equalArrays app 3, ours 5
 2917	73630	read .push	1	app 1, ours 2
+292	97435	put []	1	app 2, ours 1
 292	97435	read .push	2	app 1, ours 3
 292	97435	read .text	1	app 2, ours 3
 2941	37509	read .push	1	getAdaptedStateFromPath app 3, ours 4
@@ -4978,6 +4998,7 @@
 3306	39881	read .type	1	buildQueryStringFromFilterFormValues app 4, ours 5
 3306	39916	read .right	1	applyContainsOperatorToTextFields app 5, ours 6
 3306	39918	read .rawFilterList	1	serializeQueryJSONForBackend app 2, ours 1
+3306	39923	put []	1	getFilterFormValues app 2, ours 1
 3306	39927	===	4	createKeyToUserFriendlyMap app 2, ours 6
 3306	74650	+	7	app 20, ours 27
 3306	74650	<	3	app 12, ours 15
@@ -6570,13 +6591,18 @@
 548	15223	read .action	1	updateReducerImpl app 4, ours 5
 548	15223	read .eagerState	2	updateReducerImpl app 4, ours 6
 548	15223	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+548	15225	put .stores	1	updateSyncExternalStore app 2, ours 1
 548	15243	===	3	updateEffectImpl app 8, ours 11
 548	15243	read .flags	1	updateEffectImpl app 1, ours 2
 548	15243	read .lastEffect	2	updateEffectImpl app 2, ours 4
 548	15243	read .updateQueue	1	updateEffectImpl app 2, ours 3
 548	15243	|	2	updateEffectImpl app 2, ours 4
+548	15246	put .events	1	updateEvent app 2, ours 1
 548	15270	==	2	resolveClassComponentProps app 0, ours 2
 548	15274	===	2	throwException app 70, ours 72
+548	15274	put .callback	1	throwException app 3, ours 2
+548	15274	put .payload	1	throwException app 2, ours 1
+548	15274	put .tag	3	throwException app 5, ours 2
 548	15274	read .baseState	1	throwException app 2, ours 3
 548	15274	read .callbacks	1	throwException app 2, ours 3
 548	15274	read .lastBaseUpdate	2	throwException app 2, ours 4
@@ -6687,6 +6713,7 @@
 548	15380	<	1	extractEvents app 10, ours 11
 548	15380	===	1	extractEvents app 35, ours 36
 548	15383	read .process	2	app 3, ours 1
+548	15397	put .stores	1	useSyncExternalStore app 2, ours 1
 548	15420	read .nativeFabricUIManager	3	onChange app 0, ours 3
 548	15423	read .nativeFabricUIManager	1	app 0, ours 1
 548	15430	read .create	1	app 0, ours 1
@@ -6849,6 +6876,7 @@
 5637	78221	read .action	1	updateReducerImpl app 4, ours 5
 5637	78221	read .eagerState	2	updateReducerImpl app 4, ours 6
 5637	78221	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+5637	78223	put .stores	1	updateSyncExternalStore app 2, ours 1
 5637	78240	===	3	updateEffectImpl app 8, ours 11
 5637	78240	read .flags	1	updateEffectImpl app 1, ours 2
 5637	78240	read .lastEffect	2	updateEffectImpl app 2, ours 4
@@ -6856,6 +6884,8 @@
 5637	78240	|	2	updateEffectImpl app 2, ours 4
 5637	78264	==	2	resolveClassComponentProps app 0, ours 2
 5637	78267	===	3	throwException app 74, ours 77
+5637	78267	put .callback	2	throwException app 4, ours 2
+5637	78267	put .payload	2	throwException app 3, ours 1
 5637	78267	read .baseState	1	throwException app 3, ours 4
 5637	78267	read .callbacks	1	throwException app 3, ours 4
 5637	78267	read .lastBaseUpdate	3	throwException app 3, ours 6
@@ -6945,6 +6975,7 @@
 5637	78363	read .create	1	createWorkInProgress app 0, ours 1
 5637	78364	read .create	6	createFiberFromTypeAndProps app 0, ours 6
 5637	78366	read .create	1	createFiberRoot app 0, ours 1
+5637	78381	put .stores	1	useSyncExternalStore app 2, ours 1
 5637	78382	+	1	useId app 15, ours 16
 5637	78397	read .process	2	app 3, ours 1
 5637	78409	<	1	app 1, ours 0
@@ -7015,6 +7046,8 @@
 5641	78563	read .action	1	updateReducerImpl app 4, ours 5
 5641	78563	read .eagerState	2	updateReducerImpl app 4, ours 6
 5641	78563	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+5641	78565	put .stores	1	mountSyncExternalStore app 2, ours 1
+5641	78566	put .stores	1	updateSyncExternalStore app 2, ours 1
 5641	78581	===	3	updateEffectImpl app 9, ours 12
 5641	78581	read .flags	1	updateEffectImpl app 1, ours 2
 5641	78581	read .lastEffect	2	updateEffectImpl app 2, ours 4
@@ -7023,6 +7056,8 @@
 5641	78593	+	1	mountId app 15, ours 16
 5641	78605	==	2	resolveClassComponentProps app 0, ours 2
 5641	78610	===	3	throwException app 68, ours 71
+5641	78610	put .callback	2	throwException app 4, ours 2
+5641	78610	put .payload	2	throwException app 3, ours 1
 5641	78610	read .baseState	1	throwException app 3, ours 4
 5641	78610	read .callbacks	1	throwException app 3, ours 4
 5641	78610	read .lastBaseUpdate	3	throwException app 3, ours 6
@@ -7541,6 +7576,7 @@
 6085	45490	read .points	1	Bar app 1, ours 2
 6085	45490	read .roundedCorners	1	Bar app 1, ours 2
 6093045198350	96420	read .push	1	victoryNative_chartPressBootstrapTs2 app 1, ours 2
+61	13756	put []	1	processFilter app 2, ours 1
 61	13758	==	1	parseDropShadow app 12, ours 13
 6108	6110	read .CartesianAxisDefaultProps	1	<module> app 0, ours 1
 6108	6110	read .__r	1	<module> app 0, ours 1
@@ -9649,6 +9685,10 @@
 737	16621	===	2	visit app 5, ours 7
 7381	7383	read .define	3	<module> app 1, ours 4
 7381	82868	+	1	app 3, ours 4
+7381	82875	put .maxX	1	app 4, ours 3
+7381	82875	put .maxY	1	app 4, ours 3
+7381	82875	put .minX	1	app 4, ours 3
+7381	82875	put .minY	1	app 4, ours 3
 7381	82880	read .maxX	6	app 8, ours 2
 7381	82880	read .maxY	6	app 8, ours 2
 7381	82880	read .minX	6	app 8, ours 2
@@ -10480,6 +10520,7 @@
 8392	53226	read .__DEV__	1	captureRef app 2, ours 1
 8395	53232	===	2	QRShare app 34, ours 36
 8417	53288	+	1	buildSingleSegment app 5, ours 6
+8422	53312	put []	1	single_source_shortest_paths app 3, ours 2
 8427	53341	+	1	render app 52, ours 51
 8431	8433	read .LocalSvg	1	<module> app 0, ours 1
 8431	8433	read .SvgCss	1	<module> app 0, ours 1
@@ -10943,6 +10984,7 @@
 8694	54486	===	2	parse_NameCmt app 2, ours 4
 8694	54486	read .read_shift	6	parse_NameCmt app 12, ours 18
 8694	54494	+	1	parse_TxO app 16, ours 15
+8694	54497	put []	1	parse_Country app 2, ours 1
 8694	54498	read .read_shift	1	parse_ClrtClient app 5, ours 4
 8694	54499	read .read_shift	1	parse_Palette app 5, ours 4
 8694	54506	==	1	parse_BIFF2STR app 2, ours 1
@@ -10951,8 +10993,6 @@
 8694	54507	read .biff	1	parse_BIFF2NUM app 1, ours 0
 8694	54508	==	1	parse_BIFF2INT app 1, ours 0
 8694	54508	read .biff	1	parse_BIFF2INT app 1, ours 0
-8694	54511	+	1	parse_BIFF2FONTXTRA app 7, ours 6
-8694	54511	read .l	1	parse_BIFF2FONTXTRA app 6, ours 5
 8694	54512	===	1	parse_RString app 1, ours 2
 8694	54512	read .read_shift	3	parse_RString app 10, ours 13
 8694	54522	read .Minor	5	parse_EncryptionInfo app 5, ours 0
@@ -10966,6 +11006,7 @@
 8694	54538	read .read_shift	50	parse_XFExt app 12, ours 62
 8694	54538	read .xclrType	7	parse_XFExt app 1, ours 8
 8694	54539	+	1	parse_BrtMdtinfo app 1, ours 0
+8694	54542	put .r	1	parse_BrtCalcChainItem$ app 2, ours 1
 8694	54542	read .c	1	parse_BrtCalcChainItem$ app 1, ours 0
 8694	54542	read .r	1	parse_BrtCalcChainItem$ app 1, ours 0
 8694	54544	===	2	write_vml app 0, ours 2
@@ -10990,6 +11031,7 @@
 8694	54607	+	1	get_cell_style app 3, ours 4
 8694	54607	<	1	get_cell_style app 4, ours 5
 8694	54612	+	1	parse_BrtWsProp app 3, ours 2
+8694	54637	put []	1	parse_BrtArrFmla app 2, ours 1
 8694	54650	+	2	write_AUTOFILTER app 9, ours 11
 8694	54656	+	1	parse_BrtCsProp app 2, ours 1
 8694	54657	===	4	push_defaults_array app 10, ours 6
@@ -10999,6 +11041,7 @@
 8694	54679	+	115	parse_xlml_xml app 85, ours 200
 8694	54679	<	39	parse_xlml_xml app 47, ours 86
 8694	54679	===	118	parse_xlml_xml app 111, ours 229
+8694	54679	put .bookType	1	parse_xlml_xml app 5, ours 4
 8694	54679	read .charAt	17	parse_xlml_xml app 4, ours 21
 8694	54679	read .exec	74	parse_xlml_xml app 2, ours 76
 8694	54679	read .index	38	parse_xlml_xml app 10, ours 48
@@ -11270,8 +11313,6 @@
 8694	54792	read .join	1	___utf8 app 1, ours 2
 8694	54800	read .Uint8Array	1	is_buf_a app 1, ours 2
 8694	54807	read .Uint8Array	1	is_buf_b app 1, ours 2
-8694	54817	+	5	8 app 8, ours 3
-8694	54817	read .l	5	8 app 8, ours 3
 8694	86144	===	3	custprop app 3, ours 0
 8694	86146	+	1	app 7, ours 8
 8694	86151	===	2	hopper_sst app 5, ours 7
@@ -11297,8 +11338,6 @@
 8694	86219	read .push	1	xml_wb app 3, ours 4
 8694	86222	+	3	hopper_wb app 6, ours 9
 8694	86222	read .toString	1	hopper_wb app 1, ours 2
-8694	86240	+	2	app 26, ours 24
-8694	86240	read .l	2	app 16, ours 14
 8694	86274	===	2	app 0, ours 2
 8694	86276	*	4	app 9, ours 13
 8694	86276	+	7	app 51, ours 58
@@ -11319,8 +11358,6 @@
 8694	86321	+	3	_write app 132, ours 135
 8694	86321	<	2	_write app 81, ours 83
 8694	86321	read .FileIndex	2	_write app 23, ours 25
-8694	86330	+	2	parse_zip app 39, ours 37
-8694	86330	read .l	1	parse_zip app 18, ours 17
 8694	86348	+	5	dbf_to_sheet app 47, ours 52
 8694	86348	<	15	dbf_to_sheet app 10, ours 25
 8694	86348	==	15	dbf_to_sheet app 21, ours 36
@@ -11335,6 +11372,7 @@
 8694	86351	+	13	sylk_to_aoa_str app 29, ours 42
 8694	86351	<	12	sylk_to_aoa_str app 27, ours 39
 8694	86352	===	2	sylk_to_workbook app 4, ours 6
+8694	86352	put []	1	sylk_to_workbook app 2, ours 1
 8694	86353	+	3	sheet_to_sylk app 69, ours 72
 8694	86357	+	2	dif_to_aoa_str app 13, ours 15
 8694	86357	===	5	dif_to_aoa_str app 12, ours 17

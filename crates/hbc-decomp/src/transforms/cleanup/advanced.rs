@@ -189,14 +189,15 @@ fn remove_redundant_assignments(stmts: &mut Vec<Statement>) {
     // Pattern: r = x; r = y; (where r is not used in y). The first assignment is
     // dead only if its value is pure, a call/await must still run even when its
     // result is immediately overwritten (otherwise `r = print(x); r = 0` drops
-    // the call).
+    // the call). Only a variable's: a store to a property can run a setter, and the
+    // second value can read it under another name (`d[31] &= 127; d[31] |= 64`).
     let dead: Vec<bool> = stmts
         .windows(2)
         .map(|pair| {
             matches!(
                 (&pair[0], &pair[1]),
                 (
-                    Statement::Assign { target: t1, value: v1 },
+                    Statement::Assign { target: t1 @ AssignTarget::Binding(_), value: v1 },
                     Statement::Assign { target: t2, value: v2 },
                 ) if t1 == t2 && !expr_uses_target(v2, t1) && !v1.has_side_effects()
             )

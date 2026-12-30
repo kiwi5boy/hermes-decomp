@@ -1761,14 +1761,21 @@
 139	6154	read .action	1	updateReducerImpl app 4, ours 5
 139	6154	read .eagerState	2	updateReducerImpl app 4, ours 6
 139	6154	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+139	6156	put .stores	1	updateSyncExternalStore app 2, ours 1
 139	6162	===	2	runActionStateAction app 6, ours 4
+139	6162	put .types	1	runActionStateAction app 3, ours 2
 139	6174	===	3	updateEffectImpl app 8, ours 11
 139	6174	read .flags	1	updateEffectImpl app 1, ours 2
 139	6174	read .lastEffect	2	updateEffectImpl app 2, ours 4
 139	6174	read .updateQueue	1	updateEffectImpl app 2, ours 3
 139	6174	|	2	updateEffectImpl app 2, ours 4
+139	6177	put .events	1	updateEvent app 2, ours 1
+139	6186	put .types	1	startTransition app 3, ours 2
 139	6201	==	2	resolveClassComponentProps app 0, ours 2
 139	6205	===	2	throwException app 73, ours 75
+139	6205	put .callback	1	throwException app 3, ours 2
+139	6205	put .payload	1	throwException app 2, ours 1
+139	6205	put .tag	3	throwException app 5, ours 2
 139	6205	read .baseState	1	throwException app 2, ours 3
 139	6205	read .callbacks	1	throwException app 2, ours 3
 139	6205	read .lastBaseUpdate	2	throwException app 2, ours 4
@@ -1899,6 +1906,7 @@
 139	6341	+	1	extractEvents app 14, ours 15
 139	6341	<	1	extractEvents app 10, ours 11
 139	6344	read .process	2	app 3, ours 1
+139	6358	put .stores	1	useSyncExternalStore app 2, ours 1
 139	6379	===	2	app 56, ours 58
 139	6379	read .Node	24	app 0, ours 24
 139	6379	read .sibling	2	app 4, ours 6
@@ -2600,6 +2608,8 @@
 1977	18435	read .create	1	app 1, ours 2
 1977	1984	read .window	1	<module> app 4, ours 5
 1977	33831	===	3	f app 3, ours 6
+1977	33832	put .toString	1	app 2, ours 1
+1977	33832	put .type	1	app 2, ours 1
 1977	33841	===	2	u app 0, ours 2
 1977	33864	read .create	1	app 0, ours 1
 1977	42421	read .create	1	o app 0, ours 1
@@ -4146,6 +4156,7 @@
 331	7642	read .first	1	addCells app 10, ours 9
 331	7645	+	1	_findRegion app 5, ours 6
 3310	47234	===	1	?anon_0_ app 14, ours 13
+3310	47234	put .current	1	?anon_0_ app 5, ours 4
 3310	47234	read .current	1	?anon_0_ app 6, ours 5
 333	7662	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
 3331	3338	read .Badge	1	<module> app 0, ours 1
@@ -4540,6 +4551,7 @@
 3891	47430	===	2	?anon_0_leaveGroup app 11, ours 13
 3893	25445	===	1	GroupMemberRow app 10, ours 11
 3895	3902	+	2	<module> app 2, ours 0
+39	5462	put []	1	processFilter app 2, ours 1
 39	5464	==	1	parseDropShadow app 12, ours 13
 3901	47438	===	2	?anon_0_unpin app 9, ours 11
 3908	48161	===	2	?anon_0_checkForNewInsights app 10, ours 12
@@ -4567,6 +4579,7 @@
 3927	47449	===	2	?anon_0_resendRecentAppleDays app 21, ours 23
 3927	47450	===	2	?anon_0_reportIfStillNeverSynced app 10, ours 12
 3927	47451	===	2	?anon_0_retrieveTerraData app 30, ours 32
+3927	47451	put .current	1	?anon_0_retrieveTerraData app 12, ours 11
 3927	47452	===	2	?anon_0_isConnectionLive app 8, ours 10
 3927	47453	===	2	?anon_0_initializeTerra app 23, ours 25
 3927	48432	read .push	1	?anon_0_ app 1, ours 2
@@ -5089,6 +5102,7 @@
 4470	39228	read .action	1	updateReducerImpl app 4, ours 5
 4470	39228	read .eagerState	2	updateReducerImpl app 4, ours 6
 4470	39228	read .hasEagerState	2	updateReducerImpl app 4, ours 6
+4470	39230	put .stores	1	updateSyncExternalStore app 2, ours 1
 4470	39247	===	3	updateEffectImpl app 8, ours 11
 4470	39247	read .flags	1	updateEffectImpl app 1, ours 2
 4470	39247	read .lastEffect	2	updateEffectImpl app 2, ours 4
@@ -5096,6 +5110,8 @@
 4470	39247	|	2	updateEffectImpl app 2, ours 4
 4470	39271	==	2	resolveClassComponentProps app 0, ours 2
 4470	39274	===	3	throwException app 74, ours 77
+4470	39274	put .callback	2	throwException app 4, ours 2
+4470	39274	put .payload	2	throwException app 3, ours 1
 4470	39274	read .baseState	1	throwException app 3, ours 4
 4470	39274	read .callbacks	1	throwException app 3, ours 4
 4470	39274	read .lastBaseUpdate	3	throwException app 3, ours 6
@@ -5185,6 +5201,7 @@
 4470	39370	read .create	1	createWorkInProgress app 0, ours 1
 4470	39371	read .create	6	createFiberFromTypeAndProps app 0, ours 6
 4470	39373	read .create	1	createFiberRoot app 0, ours 1
+4470	39388	put .stores	1	useSyncExternalStore app 2, ours 1
 4470	39389	+	1	useId app 15, ours 16
 4470	39404	read .process	2	app 3, ours 1
 4470	39416	<	1	app 1, ours 0
@@ -5749,6 +5766,7 @@
 547	8504	read .WorkletsModule	1	createSerializable app 20, ours 21
 547	8504	read .createSerializableUndefined	1	createSerializable app 2, ours 3
 55	5514	===	3	mapIntoArray app 22, ours 19
+55	5517	put .types	1	startTransition app 3, ours 2
 55	5525	read .process	2	app 3, ours 1
 55	5533	==	1	app 1, ours 2
 55	5535	==	1	app 1, ours 2

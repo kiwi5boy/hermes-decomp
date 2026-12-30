@@ -66,8 +66,10 @@ bash scripts/build/work_counts.sh accept <label> <module> <function> <fact> # no
 
 The lists were written from a run and few of their rows were read, so a listed row says nothing
 about whether it is a fault: a block hermesc copied, a folded constant and two functions paired
-wrongly are in there with sums we print twice. Every count of calls, indexed reads, writes and
-throws is in `work_check.py --rows` only.
+wrongly are in there with sums we print twice. A store (`put .name`, `put []`) is a row only when our
+function makes it fewer times than the app's and at least once: of `d[31] &= 127; d[31] |= 64` the first
+was once lost. The other counts of stores, and those of calls, indexed reads and throws, are in
+`work_check.py --rows` only.
 
 A row whose size is `paused` keeps its limits and lists but is skipped, also with `--bundles`.
 `output_ratchets.sh --only <label>` still runs it: do that before setting it back to `large`.
