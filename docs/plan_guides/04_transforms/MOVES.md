@@ -9,9 +9,9 @@ change the value, and nothing it passes sees the value's effect. Each pass below
 |---|---|---|---|---|
 | Inliners (F7, W13) | `inline/eval_order.rs`, used by `inline/mod.rs`, `inline_named/` | a value read once, to its use | the full model: property reads and writes, captured slots, called code, order within the statement | yes |
 | Chain access (F19) | `chain_access/mod.rs` | a property read, to its use | the model above, and `FreshObjects` for stores | yes |
-| Literals moved down (W16i) | `objects/sink.rs` | a literal, to its last fill | the shared rule: `nature_of` for each statement it passes | yes |
+| Literals moved down (W16i) | `objects/sink.rs` | a literal, to its last fill | the shared rule: `nature_of` for each statement it passes; not past one that may leave the list, nor past a function made there if anything runs before the last fill | yes |
 | Object folds (F12) | `objects/mod.rs` | `o.a = v`, up into `o = {}` | stops at a call and at a register `v` reads; `Crossed` for what stays below | yes |
-| Inner literals (W16i) | `objects/inner.rs` | a literal, into the store right after it | the full model (`mark_written_out`) | yes |
+| Inner literals (W16i) | `objects/inner.rs` | a literal, or an object read for its method, into the store right after it | the full model (`mark_written_out`) | yes |
 | Shape fills (F12, W16i) | `objects/slot_fills.rs` | `o[N] = v`, `o.a = v`, up into the literal | the same, and `passes_later`; a literal that moves down instead asks `lets_down` | yes |
 | Property fold before JSX (W16a3, W16e) | `patterns/jsx/fold.rs` | `o.a = v`, up into the literal | the shared rule, through `Ran` (when each kind of thing was last done) and `passes_later` | yes |
 | String joins (F9) | `data_flow/concat_propagate.rs` | `"a" + o.x`, into every later read | `copy_holds`: the full model, statement by statement | yes |
