@@ -238,8 +238,12 @@ pub fn fold_array_literals(stmts: Vec<Statement>, changing: Changing<'_>) -> Vec
                         }
                         _ => break,
                     };
-                    // Don't fold if value references the array itself
+                    // The array itself is read, or the overwritten value ran.
                     if expr_references_var(value, &arr_name)
+                        || elements
+                            .get(idx)
+                            .and_then(Option::as_ref)
+                            .is_some_and(Expression::has_side_effects)
                         || !passes_later_elements(&elements, idx, value, changing)
                     {
                         break;
