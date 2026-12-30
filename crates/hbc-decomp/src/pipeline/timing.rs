@@ -132,7 +132,41 @@ pub(crate) fn stage_begin(id: u32) {
     IR_STAGE.with(|s| s.set(Some((id, "F0 setup", now))));
 }
 
+// `--log stages=trace`: the stages of a function as they start, once it has taken a
+// tenth of a second, so that a run that does not end shows where it is.
+const STAGES: &str = "stages";
+
+thread_local! {
+    static LIVE: std::cell::Cell<Option<(u32, Instant)>> = const { std::cell::Cell::new(None) };
+}
+
+// A function's stages are its own until this is dropped: one can be built in the
+// middle of another's.
+#[must_use]
+pub(crate) struct Live(Option<(u32, Instant)>);
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        LIVE.with(|l| l.set(self.0));
+    }
+}
+
+pub(crate) fn live_begin(id: u32) -> Live {
+    let on = log::log_enabled!(target: STAGES, log::Level::Trace);
+    Live(LIVE.with(|l| l.replace(on.then(|| (id, Instant::now())))))
+}
+
+pub(crate) fn live_mark(name: &str) {
+    if let Some((id, at)) = LIVE.with(std::cell::Cell::get) {
+        let took = at.elapsed().as_secs_f64();
+        if took > 0.1 {
+            log::trace!(target: STAGES, "F{id} at {took:.1}s: {name}");
+        }
+    }
+}
+
 pub(crate) fn stage_mark(name: &'static str) {
+    live_mark(name);
     if !per_function() {
         return;
     }
