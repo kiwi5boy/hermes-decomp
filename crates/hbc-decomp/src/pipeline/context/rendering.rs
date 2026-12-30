@@ -814,7 +814,7 @@ impl PipelineContext {
                 }
                 outer
             }
-            None => ancestors.cloned().unwrap_or_default(),
+            None => ancestors.map(|a| (**a).clone()).unwrap_or_default(),
         };
         let mut outer = outer;
         outer.extend(factory_params(stmts));
@@ -856,6 +856,7 @@ impl PipelineContext {
         let blocks = self.blocks_built(func_id, scopes);
         let mut of_blocks: HashMap<String, crate::ir::SlotRef> = HashMap::new();
         if !blocks.is_empty() {
+            let here_first = transforms::assigned_here_first(stmts);
             // Only a name that is one slot here.
             of_blocks.extend(
                 transforms::one_slot_names(stmts)
@@ -868,7 +869,7 @@ impl PipelineContext {
                             // On its own scope, the `let` at a first store at
                             // this level is in every reader's sight.
                             && !(self.built_on_own_scope(slot.owner, func_id)
-                                && transforms::assigned_here_first(stmts, n))
+                                && here_first.contains(n.as_str()))
                     }),
             );
         }
@@ -1947,7 +1948,7 @@ impl PipelineContext {
     // Top-down: names(fn) = names(parent) ∪ slot names of parent. One pass, O(n).
     pub(in crate::pipeline) fn precompute_ancestor_env_slot_names(
         &self,
-    ) -> BTreeMap<u32, HashSet<String>> {
+    ) -> BTreeMap<u32, Arc<HashSet<String>>> {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return BTreeMap::new();
         };
@@ -1979,12 +1980,17 @@ impl PipelineContext {
             own.insert(fid, names);
         }
 
-        let mut memo: BTreeMap<u32, HashSet<String>> = BTreeMap::new();
-        let mut visiting = HashSet::new();
+        let mut above = AncestorSlots {
+            parent_of: &ctx.parent_function,
+            own: &own,
+            memo: BTreeMap::new(),
+            below: BTreeMap::new(),
+            visiting: HashSet::new(),
+        };
         for &id in self.all_ir.keys() {
-            fill_ancestor_env_slots(id, &ctx.parent_function, &own, &mut memo, &mut visiting);
+            above.fill(id);
         }
-        memo
+        above.memo
     }
 }
 
@@ -2103,31 +2109,48 @@ fn retain_read_slots(
     names.retain(|n| !unread.contains(&crate::util::sanitize_identifier(n)));
 }
 
-fn fill_ancestor_env_slots(
-    id: u32,
-    parent_of: &BTreeMap<u32, u32>,
-    own: &BTreeMap<u32, HashSet<String>>,
-    memo: &mut BTreeMap<u32, HashSet<String>>,
-    visiting: &mut HashSet<u32>,
-) {
-    if memo.contains_key(&id) {
-        return;
-    }
-    if !visiting.insert(id) {
-        memo.insert(id, HashSet::new());
-        return;
-    }
-    if let Some(&parent) = parent_of.get(&id) {
-        fill_ancestor_env_slots(parent, parent_of, own, memo, visiting);
-        let mut set = memo.get(&parent).cloned().unwrap_or_default();
-        if let Some(parent_own) = own.get(&parent) {
-            set.extend(parent_own.iter().cloned());
+struct AncestorSlots<'a> {
+    parent_of: &'a BTreeMap<u32, u32>,
+    own: &'a BTreeMap<u32, HashSet<String>>,
+    memo: BTreeMap<u32, Arc<HashSet<String>>>,
+    // What the functions right below each one see, once it is known for good.
+    below: BTreeMap<u32, Arc<HashSet<String>>>,
+    visiting: HashSet<u32>,
+}
+
+impl AncestorSlots<'_> {
+    fn fill(&mut self, id: u32) {
+        if self.memo.contains_key(&id) {
+            return;
         }
-        memo.insert(id, set);
-    } else {
-        memo.insert(id, HashSet::new());
+        if !self.visiting.insert(id) {
+            self.memo.insert(id, Arc::default());
+            return;
+        }
+        let set = match self.parent_of.get(&id) {
+            Some(&parent) => self.seen_below(parent),
+            None => Arc::default(),
+        };
+        self.memo.insert(id, set);
+        self.visiting.remove(&id);
     }
-    visiting.remove(&id);
+
+    fn seen_below(&mut self, parent: u32) -> Arc<HashSet<String>> {
+        self.fill(parent);
+        if let Some(set) = self.below.get(&parent) {
+            return set.clone();
+        }
+        let above = self.memo.get(&parent).cloned().unwrap_or_default();
+        let set = match self.own.get(&parent) {
+            Some(own) if !own.is_subset(&above) => Arc::new(above.union(own).cloned().collect()),
+            _ => above,
+        };
+        // In a cycle of parents, what `parent` sees is still to come.
+        if !self.visiting.contains(&parent) {
+            self.below.insert(parent, set.clone());
+        }
+        set
+    }
 }
 
 // Collect the ids of every function referenced by id (`Expression::Function { id }`)

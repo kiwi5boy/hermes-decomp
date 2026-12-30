@@ -180,9 +180,12 @@ impl PipelineContext {
         // Slot names any descendant's declaration pass treats as captures:
         // the parent's, and those of every function between it and them.
         let mut slots = self.parent_slot_names(function_id);
+        let mut added = std::collections::HashSet::new();
         for id in &nested_ids {
             if let Some(above) = self.ancestor_env_slots.get(id) {
-                slots.extend(above.iter().cloned());
+                if added.insert(std::sync::Arc::as_ptr(above)) {
+                    slots.extend(above.iter().cloned());
+                }
             }
         }
         let mut extra = match nested {
@@ -356,12 +359,15 @@ impl PipelineContext {
             text_edits::start();
             crate::ir::merges::start_here();
         }
+        let _live = crate::pipeline::timing::live_begin(function_id);
+        crate::pipeline::timing::live_mark("codegen/ statements");
         let mut printed = None;
         let text = template_lines::finish(self.generate_code(
             file,
             function_id,
             program.map(|_| &mut printed),
         ));
+        crate::pipeline::timing::live_mark("codegen/ check");
         let found = program.map(|p| {
             let mut edits = text_edits::take();
             edits.hidden_globals = self.hidden_globals_of(function_id).unwrap_or_default();
@@ -494,6 +500,7 @@ impl PipelineContext {
                 .with_esm_mode(dep_names)
                 .with_esm_module_meta(dep_ids)
                 .with_module_slot_names(self.slot_names_of(function_id).into_iter().collect());
+            crate::pipeline::timing::live_mark("codegen/ declarations");
             self.insert_factory_declarations(function_id, &mut statements, &params);
             let extra = self.extra_writes_for_function(function_id);
             crate::analysis::closure::stamps::record_render(
@@ -504,6 +511,7 @@ impl PipelineContext {
             codegen = codegen
                 .with_nested_writes(extra)
                 .with_offsets(self.offset_sites.get(&function_id), &statements);
+            crate::pipeline::timing::live_mark("codegen/ text");
             let text = codegen.generate_esm_module(
                 &statements,
                 self.registry.display_id(module.module_id),
@@ -516,10 +524,12 @@ impl PipelineContext {
         } else {
             // Insert const/let declarations into the IR before codegen.
             // Nested functions must not redeclare ancestor env slots.
+            crate::pipeline::timing::live_mark("codegen/ declarations");
             self.insert_body_declarations(function_id, &mut statements, &params);
             self.declare_class_methods(&mut statements);
 
             codegen = codegen.with_offsets(self.offset_sites.get(&function_id), &statements);
+            crate::pipeline::timing::live_mark("codegen/ text");
             let body = codegen.generate_statements(&statements);
 
             let is_async = self
