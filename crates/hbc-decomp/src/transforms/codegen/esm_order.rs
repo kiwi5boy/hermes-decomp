@@ -96,7 +96,7 @@ impl Placed {
                 true => export.to_writable_string(),
                 false => export.to_string(),
             };
-            *line = Line::Code(text + "\n", None);
+            *line = Line::code(text + "\n");
         }
     }
 }
@@ -111,7 +111,7 @@ mod tests {
         let mut body = [
             Line::Export(0),
             Line::Export(1),
-            Line::Code("exports.on = exports.sha.ok;\n".into(), None),
+            Line::code("exports.on = exports.sha.ok;\n"),
         ];
         let constant = |name: &str, value: &str| Export::Const {
             name: name.into(),
