@@ -12,7 +12,8 @@ bytecode uses are compared with the facts the recompiled module uses:
 
 --order writes the straight-line stretches of code that hold the same calls, stores and reads
 as the app's, but in another order (`Block`): a call printed on the wrong side of a store or of
-another call. `effect` rows are about calls and stores; a `read` row moved only a property read
+another call. Two functions that both sides have by name are never compared with each other.
+`effect` rows are about calls and stores; a `read` row moved only a property read
 past a call, which matters when the call changes that property.
 
 A fact is there or not: how often is not compared, since inlined and shared code print a
@@ -83,6 +84,10 @@ CALL = re.compile(r"(?:Call|Construct)(\w*) r\d+, (r\d+)(.*)")
 WRITES = re.compile(r"\w+ (r\d+)\b")
 STORE = re.compile(r"Store(?:NP)?ToEnvironmentL? r\d+, \d+, (r\d+)")
 PUT = re.compile(r'(?:Try)?(Put|Del)ById\w* (r\d+), (?:r\d+, )?.*?"((?:[^"\\]|\\.)*)"')
+FUNCTION = re.compile(r'function \d+ \("(.*)"\)')
+LABEL = re.compile(r"L\d+:")
+TARGET = re.compile(r"\bL\d+\b")
+HIDDEN_JUMP = re.compile(r"\w*Switch\w*Imm|SaveGen|ResumeGen|StartGen")
 CONST = re.compile(r"LoadConst(\w+) r\d+(?:, (.*))?")
 ENDS = re.compile(r"J|Ret|Throw$|Switch|Catch|SaveGen|ResumeGen|StartGen")
 
@@ -91,6 +96,61 @@ def unescape(s):
     return ESCAPE.sub(
         lambda m: chr(int(m[1][1:], 16)) if len(m[1]) > 1 else SHORT.get(m[1], m[1]), s
     )
+
+
+class Names:
+    """The name each register was last read by, for the calls of `Block`.
+
+    At a label a register keeps its name when every way there gives it the same one:
+    `t = a.f; if (c) { … } t(x)` is a call of `f`. A register written between a label and
+    a jump back to it loses its name there. A handler starts with none, and so does every
+    label of a function with a jump table or a generator's states: the disassembly does not
+    say where those lead.
+    """
+
+    def __init__(self, lines):
+        self.held, self.reached = {}, True
+        self.waiting, self.looped = {}, defaultdict(set)
+        self.unknown = any(HIDDEN_JUMP.match(x) for x in lines)
+        if self.unknown:
+            return
+        at = {x.split(":")[0]: i for i, x in enumerate(lines) if LABEL.match(x)}
+        for i, x in enumerate(lines):
+            if x.startswith("J"):
+                for label in TARGET.findall(x):
+                    if at.get(label, i) < i:
+                        self.looped[label].update(
+                            w[1] for w in map(WRITES.match, lines[at[label]:i]) if w
+                        )
+
+    def label(self, label):
+        ways = self.waiting.pop(label, [])
+        if self.reached:
+            ways.append(self.held)
+        self.reached = True
+        self.held = {}
+        if ways and not self.unknown:
+            first, *rest = ways
+            self.held = {
+                r: n for r, n in first.items()
+                if r not in self.looped[label] and all(w.get(r) == n for w in rest)
+            }
+
+    def step(self, op, line):
+        if op == "Catch":
+            self.held = {}
+        elif op.startswith("J"):
+            for label in TARGET.findall(line):
+                self.waiting.setdefault(label, []).append(dict(self.held))
+            self.reached = op not in ("Jmp", "JmpLong")
+        elif op in ("Ret", "Throw"):
+            self.reached = False
+        m, w = READ.match(line), WRITES.match(line)
+        if m:
+            of, name = self.held.get(m[2]), unescape(m[3])
+            self.held[m[1]] = f"call of {of}" if name == "call" and of else name
+        elif w and not op.startswith("J"):
+            self.held.pop(w[1], None)
 
 
 def call_fact(m, held):
@@ -152,6 +212,8 @@ class Block:
             f = call_fact(m, held)
             count = m[1] if m[1] in ("1", "2", "3", "4") else (re.findall(r", (\d+)", m[3]) or "?")[0]
             name = f[1] if f else f"{held.get(m[2], '?')}#{count}"
+            if op.startswith("Construct"):
+                name = "new " + name
             self.calls.append(name)
             self.gaps.append([])
             self.value[reg] = "the result of " + name
@@ -184,97 +246,131 @@ class Block:
         return tuple(out)
 
 
-def reordered(app, ours):
-    """The stretches of two modules with the same events in another order."""
+def two_functions(a, b, named):
+    """Whether the functions named in `a` and in `b` are different ones, both on both sides.
+
+    `renderIOS` calls what `renderAndroid` does the other way round: each has its own
+    counterpart to be compared with. One without a name, or missing on a side, may have been
+    inlined into the other.
+    """
+    return not a & b and all(x and x in named[1] for x in a) and all(x and x in named[0] for x in b)
+
+
+def reordered(app, ours, named):
+    """The stretches of two modules with the same events in another order.
+
+    `app` and `ours` are `(events, function name)` pairs, `named` each side's function names.
+    """
     def effects(seq):
         return tuple(e for e in seq if not e.startswith("read "))
 
     rows, same = [], 0
     for kind, view in (("effect", effects), ("read", lambda s: s)):
-        by_key = [defaultdict(set), defaultdict(set)]
+        by_key = [defaultdict(lambda: defaultdict(set)), defaultdict(lambda: defaultdict(set))]
         for side, blocks in zip(by_key, (app, ours), strict=True):
-            for seq in blocks:
+            for seq, name in blocks:
                 seq = view(seq)
                 if len(seq) > 1:
-                    side[tuple(sorted(seq))].add(seq)
+                    side[tuple(sorted(seq))][seq].add(name)
         both = by_key[0].keys() & by_key[1].keys()
         same += len(both) if kind == "effect" else 0
         for k in sorted(both):
-            a, b = by_key[0][k] - by_key[1][k], by_key[1][k] - by_key[0][k]
-            if not a or not b:
+            x, y = by_key[0][k], by_key[1][k]
+            pairs = [
+                (a, b)
+                for a in x.keys() - y.keys()
+                for b in y.keys() - x.keys()
+                if not two_functions(x[a], y[b], named)
+            ]
+            if not pairs:
                 continue
-            a, b = min(a), min(b)
+            a, b = min(pairs)
             if kind == "read" and effects(a) != effects(b):
                 continue
             rows.append((kind, "; ".join(a), "; ".join(b)))
-    return rows, same, len({tuple(sorted(effects(s))) for s in app if len(effects(s)) > 1})
+    return rows, same, len({tuple(sorted(effects(s))) for s, _ in app if len(effects(s)) > 1})
+
+
+def function_lines(lines):
+    """Each function's header and its lines, stripped, without the empty ones."""
+    head, body = None, []
+    for line in lines:
+        if line.startswith("function "):
+            if head:
+                yield head, body
+            head, body = line, []
+        elif head and (line := line.strip()):
+            body.append(line)
+    if head:
+        yield head, body
 
 
 def facts(lines, root):
     """Facts per module: each function's own, summed over the module that creates it."""
     own = defaultdict(Counter)
     parent, module = {}, {}
-    cur, held = None, {}
+    cur, held, name = None, {}, ""
     undefined = set()
     block = Block(undefined)
 
     def close():
         seq = block.end()
         if seq and cur is not None:
-            own[cur][("order", seq)] += 1
+            own[cur][("order", (seq, name))] += 1
         return Block(undefined)
 
-    for line in lines:
-        if line.startswith("function "):
-            close()
-            undefined = set()
-            block = Block(undefined)
-            cur = int(line.split()[1].rstrip(":"))
-            held = {}
-            r = root(cur, line)
-            if r is not None:
-                module[cur] = r
-            continue
-        line = line.strip()
-        if cur is None or not line:
-            continue
-        op = line.split(None, 1)[0]
-        if op.endswith(":"):
-            block = close()
-            held = {}
-            continue
-        c = own[cur]
-        if op.startswith("Create") and re.search("Closure|Generator|Class", op):
-            ids = re.findall(r", (\d+)\b", line)
-            if ids:
-                parent.setdefault(int(ids[-1]), cur)
-        if op == "Throw":
-            c[("op", "throw")] += 1
-        if op.startswith("CreateRegExp"):
-            c[("re", (LITERAL.findall(line) or [""])[0])] += 1
-        elif '"' in line and op != "DeclareGlobalVar":
-            for x in LITERAL.findall(line):
-                c[("str", unescape(x))] += 1
-        m = NUMBER.match(line)
-        if m:
-            c[("num", m[1])] += 1
-        block.step(op, line, held)
-        if ENDS.match(op):
-            block = close()
-        m = CALL.match(line)
-        if m:
-            f = call_fact(m, held)
-            if f:
-                c[f] += 1
-        m = READ.match(line)
-        w = WRITES.match(line)
-        if m:
-            name = unescape(m[3])
-            of = held.get(m[2])
-            held[m[1]] = f"call of {of}" if name == "call" and of else name
-        elif w:
-            held.pop(w[1], None)
-    close()
+    for head, body in function_lines(lines):
+        undefined = set()
+        block = Block(undefined)
+        cur, held = int(head.split()[1].rstrip(":")), {}
+        names = Names(body)
+        # `?anon_0_f` is the machine of an unnamed async function.
+        m = FUNCTION.match(head)
+        name = m[1] if m and not m[1].startswith("?") else ""
+        own[cur][("named", name)] += 1
+        r = root(cur, head)
+        if r is not None:
+            module[cur] = r
+        for line in body:
+            op = line.split(None, 1)[0]
+            if op.endswith(":"):
+                block = close()
+                held = {}
+                names.label(op[:-1])
+                continue
+            c = own[cur]
+            if op.startswith("Create") and re.search("Closure|Generator|Class", op):
+                ids = re.findall(r", (\d+)\b", line)
+                if ids:
+                    parent.setdefault(int(ids[-1]), cur)
+            if op == "Throw":
+                c[("op", "throw")] += 1
+            if op.startswith("CreateRegExp"):
+                c[("re", (LITERAL.findall(line) or [""])[0])] += 1
+            elif '"' in line and op != "DeclareGlobalVar":
+                for x in LITERAL.findall(line):
+                    c[("str", unescape(x))] += 1
+            m = NUMBER.match(line)
+            if m:
+                c[("num", m[1])] += 1
+            block.step(op, line, names.held)
+            names.step(op, line)
+            if ENDS.match(op):
+                block = close()
+            m = CALL.match(line)
+            if m:
+                f = call_fact(m, held)
+                if f:
+                    c[f] += 1
+            m = READ.match(line)
+            w = WRITES.match(line)
+            if m:
+                read = unescape(m[3])
+                of = held.get(m[2])
+                held[m[1]] = f"call of {of}" if read == "call" and of else read
+            elif w:
+                held.pop(w[1], None)
+        close()
     out = defaultdict(Counter)
     for f, c in own.items():
         seen = set()
@@ -515,12 +611,13 @@ def main():
     clean = 0
     moved, comparable, stretches = [], 0, 0
     for m in compared:
-        blocks = []
+        blocks, named = [], []
         for side in (app[m], ours[m]):
             blocks.append([x for k, x in side if k == "order"])
-            for x in blocks[-1]:
-                del side[("order", x)]
-        found, same, total = reordered(*blocks)
+            named.append({x for k, x in side if k == "named"})
+            for kind, x in [k for k in side if k[0] in ("order", "named")]:
+                del side[(kind, x)]
+        found, same, total = reordered(*blocks, named)
         moved += [(kind, m, a_, b_) for kind, a_, b_ in found]
         comparable += same
         stretches += total

@@ -154,7 +154,9 @@ Three more columns of `output_baseline.tsv`:
 - **Out of order:** `recompile_check.py --order <rows.tsv>` lists straight-line stretches of code
   that hold the same calls and stores as the app's in another order (`effect`; `read` rows, where
   only a property read moved, are listed but not gated). About 40-46% of the stretches can be
-  compared; the rest differ in content. A slot filled with `undefined` is not counted as a store. Placement hermesc is free to choose shows too, so a row is a
+  compared; the rest differ in content. A called function keeps the name it was read by past an `if`, where every
+  way there gives the same one. Two functions both sides have by name are not compared with each other
+  (`renderIOS` with `renderAndroid`); `scripts/measure/order_test.py` holds what must be found. A slot filled with `undefined` is not counted as a store. Placement hermesc is free to choose shows too, so a row is a
   place to read and not a bug by itself.
 - **Hidden:** `scripts/measure/hidden.mjs <out.js> [<rows.tsv>]` counts variables read before anything
   can have set them. `hidden` rows have the name of an outer variable, which the code may have meant (a

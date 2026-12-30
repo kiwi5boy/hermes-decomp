@@ -125,6 +125,7 @@ lane() {
 # --- the gates ---------------------------------------------------------------
 
 run_tests() {
+  python -I "$ROOT/scripts/measure/order_test.py" || return $?
   if [ "$NEXTEST" -eq 1 ]; then
     cargo nextest run --workspace --no-fail-fast || return $?
     cargo test --workspace --doc
