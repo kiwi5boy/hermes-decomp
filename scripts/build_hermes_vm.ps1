@@ -39,17 +39,17 @@ After building, recompile the test fixtures in
 crates/hbc-decomp/tests/fixtures for this version.
 
 .EXAMPLE
-./scripts/build_hermes_vm.ps1 -Version 96 -HermesRepo C:\src\hermes-src
+./scripts/build_hermes_vm.ps1 -Version 96 -HermesRepo <hermes>\hermes-src
 
 .EXAMPLE
 # Build all three, then regenerate every fixture.
 96, 98, 99 | ForEach-Object {
-    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo C:\src\hermes-src -Fixtures
+    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo <hermes>\hermes-src -Fixtures
 }
 
 .NOTES
 Name the clone something outside the `hermes-v<N>` pattern -- the worktrees claim
-those names. A clone at C:\src\hermes-v99 collides with the worktree for v99; the
+those names. A clone at <hermes>\hermes-v99 collides with the worktree for v99; the
 script detects that and refuses rather than building in the clone.
 #>
 [CmdletBinding()]
@@ -204,7 +204,7 @@ Write-Host "  ref       $ref  ($($Refs[$Version].Note))"
 Write-Host "  worktree  $tree"
 
 # The clone itself must never be used as the worktree. The default worktree name
-# is "hermes-v<N>", so a clone that happens to be named that -- C:\src\hermes-v99,
+# is "hermes-v<N>", so a clone that happens to be named that -- <hermes>\hermes-v99,
 # say -- collides with its own worktree path. Left unguarded that lands in the
 # "exists, reusing" branch below and silently builds whatever ref the clone is
 # checked out at, in the clone, which also breaks this script's promise to leave

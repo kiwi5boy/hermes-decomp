@@ -42,15 +42,15 @@ from the tracked snippets by `scripts/build/fetch_hermesc.sh` then `build_corpus
 
 ```powershell
 # One-time: build the VMs (and the fixtures and hbcdump they need).
-# Each lands in its own worktree beside the clone: C:\src\hermes-v96, -v98, -v99.
+# Each lands in its own worktree beside the clone: <hermes>\hermes-v96, -v98, -v99.
 96, 98, 99 | ForEach-Object {
-    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo C:\src\hermes-src -Fixtures
+    ./scripts/build_hermes_vm.ps1 -Version $_ -HermesRepo <hermes>\hermes-src -Fixtures
 }
 
-$env:HERMES_VM_V96    = 'C:\src\hermes-v96\build\bin\Release\hvm.exe'
-$env:HERMES_SRC_V96   = 'C:\src\hermes-v96'
-$env:HERMES_SRC_V97   = 'C:\src\hermes-v97'   # source only; v97 never shipped, so no VM
-$env:HERMES_HBCDUMP_V96 = 'C:\src\hermes-v96\build\bin\Release\hbcdump.exe'
+$env:HERMES_VM_V96    = '<hermes>\hermes-v96\build\bin\Release\hvm.exe'
+$env:HERMES_SRC_V96   = '<hermes>\hermes-v96'
+$env:HERMES_SRC_V97   = '<hermes>\hermes-v97'   # source only; v97 never shipped, so no VM
+$env:HERMES_HBCDUMP_V96 = '<hermes>\hermes-v96\build\bin\Release\hbcdump.exe'
 $env:HBC_CORPUS_BUNDLE = 'C:\apks\...\index.android.bundle.backup'
 $env:HBC_CORPUS_LIMIT = '0'      # sweep all 62,909 functions (~9s); default 2000
 $env:HBC_REQUIRE_ORACLES = 'all' # absent oracle => failure, not [skip]; all|src|vm|hbcdump|corpus
