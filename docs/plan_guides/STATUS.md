@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/inline-named-split` (`372b93c`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits; its output is unchanged since.
+- **Last full gate:** `wip/leftover-lines` (`54034da`), with `--bundles`, 2026-12-29: all passed but Discord's out-of-order limit, then raised 213 to 214 (module 2022, read: our text runs in the bytecode's order); the per-app check was run again after. CoachRX 230 was run too: within its limits, out of order 29 to 28; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
@@ -34,11 +34,11 @@ tooling may run beside them. Checks and small samples come before more naming wo
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 85 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 30 | 2 |
-| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 29 | 0 |
+| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 28 | 0 |
 | Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 130 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 73 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 45 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 213 | 2 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 214 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
@@ -69,7 +69,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; A4 should lower it | table above |
 | A `let` read as `x()` or `x.y` that nothing sets | IDENTITY_PLAN.md A4 | read: the 13 left are right | lodash's `createHybrid` (10, two an app) and URI.js, RTK's `removeAll` were inlined with an argument the app leaves out, and each read is behind a check of it |
 | Calls and stores in another order than the app's | docs/GATES.md | read on 2026-12-29 (Done, statement order): what is left is by design, or two like functions compared | table above |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, mostly unread. **Next:** sample the rows where ours does more (1,122 outside module bodies came with the new pairing, mostly unread; a repeated effect could hide there) | rows: Discord 16,666, Expensify 13,461, Equinox 8,327, CoachRX 233 6,799, BlueWallet 4,849, Rocket.Chat 4,492; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open, sampled 2026-12-29. Of 1,122 rows where ours does more, 582 are one block written out on several branches (computed for each row), the rest helpers done another way and repeated property reads (about 35 functions read, no repeated effect found). **Unread:** about 67 extra comparisons, 58 rows not matched to our text | rows: Discord 16,356, Expensify 13,442, Equinox 8,310, CoachRX 233 6,543, BlueWallet 4,839, Rocket.Chat 4,480; CoachRX 230 (paused) keeps its list from the old pairing, to be written again when it is unpaused |
 | A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it | `transforms/objects/slot_fills.rs` | open, readability | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
 
 ### Closure model and naming (one branch at a time)
@@ -101,6 +101,8 @@ The plan is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT_PLAN.md).
 |---|---|---|
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
+| A name read once stays a local when an `if` stands in between (`const tmp = X; … new tmp(a)`) | open, tried | folding it as a name read twice is saves about 4,000 lines in an app, but adds out-of-order rows (Discord 216, BlueWallet 74, Rocket.Chat 46) and a bad-variable row in Rocket.Chat, all unread |
+| A Babel class with an async method stays a function and a method list | open | its entry gets the function later (`entry.value = …`); Rocket.Chat 23 |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -152,6 +154,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Lines nothing uses** (`wip/leftover-lines`): `Object.create(C.prototype);` before `new C()` (885 lines, one left) and an unused `const prototypeOf = …` in methods
+  that read `super` (491, none left). A class made for one instance, `new (_createClass(C, …))()`, prints with its methods.
 - **Three tests and sources that printed wrong** (`wip/work-count-read`), found by reading work-count rows. *A test for `NaN` stays:* `x !== x` printed as
   `false` since the first release (lodash's `defaultTo`, `isMatchWith`; all six apps). *A test of `this` stays:* `if (!this)` was taken as always true
   (axios's `this || defaults`, lodash's `createBind`). *A worklet prints its own source,* looked up by module and name: 42 of the 276 checked in Equinox
