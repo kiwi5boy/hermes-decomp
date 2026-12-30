@@ -5,7 +5,7 @@ hold the design; finished ones are in the `done/` folders. When an item changes,
 Open work comes first. A finished item leaves its table and becomes one line under Done, at the bottom;
 what was read and needs no fix is under Settled, just above it.
 
-Last updated 2026-12-29.
+Last updated 2026-12-30.
 
 ## In flight
 
@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/one-fold-rule` (`8687295`), with `--bundles`, 2026-12-29: everything passed but the per-app lists, the large apps included. 81 work-count rows were new and 6 wider, 1,829 gone; the new ones were read (none prints wrong code) and accepted by the user, with Rocket.Chat's out-of-order limit 37→38. The lists were lowered after it. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/esm-fixes` (`d3a7088`), with `--bundles`, 2026-12-30: all passed, the large apps included, with no row new, wider or gone in any list. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -160,6 +160,14 @@ Finished plans, and the finished stages of open ones, are in
 ## Done, most recent first
 
 One line each. Details are in the merge on `feat/s3` and in the plans under `done/`.
+
+**2026-12-30**
+
+- **Imports and exports are data until the module prints** (`wip/esm-as-data`, `codegen/esm_lines.rs`, `esm_clashes.rs`, `esm_scan.rs`):
+  no step takes a printed line apart again; about 1,600 lines fewer. Output the same but for one Expensify line
+  (`export { default as default }` is now `export { default }`).
+- **Modules of one name with ids over 32 bits** (`wip/esm-fixes`) were taken for one module, so a name read the wrong one: 93 names in
+  Expensify, 35 in Rocket.Chat. An unused import beside `export *` from the same module is gone (359 in CoachRX 233).
 
 **2026-12-29**
 
