@@ -3600,7 +3600,6 @@
 2727	21750	read .enableFooterMarginAdjustment	1	app 1, ours 2
 2727	21750	read .focusHook	1	app 1, ours 2
 2727	21750	read .scrollEventsHandlersHook	1	app 1, ours 2
-2727	21750	read .useMemo	1	app 2, ours 3
 2727	2734	read .__r	1	<module> app 0, ours 1
 2729	35583	read .contentContainerStyle	1	app 1, ours 2
 2729	35583	read .enableFooterMarginAdjustment	1	app 1, ours 2
@@ -3648,7 +3647,6 @@
 2762	21864	read .onLongPress	1	TouchableHaptic app 1, ours 2
 2762	21864	read .onPress	1	TouchableHaptic app 1, ours 2
 2762	21864	read .onPressIn	1	TouchableHaptic app 1, ours 2
-2762	21864	read .useCallback	1	TouchableHaptic app 4, ours 5
 277	7154	read .onBlur	1	render app 1, ours 2
 277	7154	read .onFocus	1	render app 1, ours 2
 277	7154	read .push	1	render app 0, ours 1
@@ -3819,7 +3817,6 @@
 301	7379	+	1	AnimatedProps app 1, ours 2
 301	7379	<	1	AnimatedProps app 2, ours 3
 3026	22678	===	1	Toolbar app 7, ours 8
-3026	22678	read .containerContent	1	Toolbar app 1, ours 2
 303	7398	read .construct	1	from app 0, ours 1
 303	7398	read .getPrototypeOf	1	from app 0, ours 1
 3033	44086	===	2	?anon_0_fetchBlob app 4, ours 6
@@ -4196,7 +4193,6 @@
 3304	24050	read .visible	1	Badge app 1, ours 2
 3305	24052	read .visible	1	MaybeScreen app 1, ours 2
 3305	24054	read .enabled	1	MaybeScreenContainer app 1, ours 2
-3307	24058	read .screen	1	Home app 1, ours 2
 3309	24065	read .clientIdToUserIdMap	1	useIsClientOnline app 1, ours 2
 331	7642	read .first	1	addCells app 10, ours 9
 331	7645	+	1	_findRegion app 5, ours 6
@@ -4478,7 +4474,6 @@
 3639	24790	===	4	SliderComponent app 11, ours 15
 364	371	read .create	1	<module> app 0, ours 1
 3642	24793	read .Symbol	1	_iterableToArrayLimit app 1, ours 2
-3649	37209	read .stepIndicatorElementStyle	1	app 1, ours 2
 3677	48131	===	2	?anon_0_handleAppStateChange app 10, ours 12
 3679	44925	read .State	1	_updateKeyboardSpace app 3, ours 2
 3679	44925	read .TextInput	1	_updateKeyboardSpace app 3, ours 2
@@ -4718,11 +4713,6 @@
 4073	38330	read .create	1	extendStatics app 0, ours 1
 4073	38331	read .create	1	app 1, ours 2
 4073	45486	read .max	1	app 3, ours 2
-4073	45490	*	2	app 2, ours 4
-4073	45490	+	2	app 2, ours 4
-4073	45494	*	1	app 1, ours 2
-4073	45494	+	1	app 1, ours 2
-4073	45494	read .floor	2	app 2, ours 4
 4073	47539	===	1	app 1, ours 2
 4074	38338	read .create	1	extendStatics app 0, ours 1
 4074	38339	read .create	1	app 1, ours 2
@@ -4792,10 +4782,7 @@
 4083	38402	read .create	1	app 1, ours 2
 4085	38406	read .create	1	extendStatics app 0, ours 1
 4085	38407	read .create	1	app 1, ours 2
-4085	38434	+	1	app 2, ours 3
 4085	38434	===	2	app 1, ours 3
-4085	38434	read .getClassNameForIndex	1	app 1, ours 2
-4085	38434	read .getTitleForIndex	1	app 1, ours 2
 4085	45547	===	2	app 0, ours 2
 4090	38441	read .create	1	extendStatics app 0, ours 1
 4090	38442	read .create	1	app 1, ours 2
@@ -5328,7 +5315,6 @@
 4523	45956	===	2	?anon_0_drawAsImage app 7, ours 9
 4525	27607	read .push	1	useBuffer app 0, ours 1
 4529	27621	read .current	1	SkiaPictureView app 1, ours 2
-4529	27628	read ._nativeId	1	render app 1, ours 2
 4529	27628	read .androidWarmup	1	render app 1, ours 2
 4529	27628	read .debug	1	render app 1, ours 2
 4529	27628	read .highBitDepth	1	render app 1, ours 2
