@@ -32,6 +32,7 @@ pub mod ternary_returns;
 mod uninline;
 pub use catch_store::store_caught_registers;
 pub use uninline::{uninline_closure_calls, UninlineInput, UninlineStats};
+mod unused_objects;
 mod var_kind;
 pub mod var_naming;
 pub mod worklet_source;
@@ -105,6 +106,7 @@ pub use simplify::{settle_truth, simplify_expr, simplify_statements, simplify_st
 pub use spread_rest::{fold_named_spreads, transform_spread_rest};
 pub use ssa::transform_to_ssa;
 pub use ternary_returns::optimize_ternary_returns;
+pub use unused_objects::drop_unused_objects;
 pub use var_kind::promote_const_bindings;
 pub use var_naming::{
     infer_variable_names, inherit_slot_names, name_components, rename_closure_variables,

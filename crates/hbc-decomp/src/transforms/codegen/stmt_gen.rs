@@ -433,7 +433,7 @@ impl Codegen {
                     };
                     if let Some(text) = from_inline {
                         methods_out.push_str(kind_prefix);
-                        methods_out.push_str(&text);
+                        methods_out.push_str(&super::proto_literal::without_parent_reads(text));
                         methods_out.push('\n');
                     } else if let crate::ir::Expression::Function {
                         is_async,
@@ -451,7 +451,8 @@ impl Codegen {
                                 "{kind_prefix}{async_prefix}{gen}{key}({params}) {{\n"
                             ));
                             self.indent_level += 1;
-                            methods_out.push_str(&self.generate_statements(body));
+                            let text = self.generate_statements(body);
+                            methods_out.push_str(&super::proto_literal::without_parent_reads(text));
                             self.indent_level -= 1;
                             methods_out.push_str(&format!("{method_indent}}}\n"));
                         } else {

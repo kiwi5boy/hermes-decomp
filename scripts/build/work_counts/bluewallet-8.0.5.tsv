@@ -93,7 +93,6 @@
 1134	18909	read .create	4	sqrt app 0, ours 4
 1134	18911	read .create	2	pow app 0, ours 2
 1134	18918	read .create	1	mul app 0, ours 1
-1135	1136	read .create	4	<module> app 0, ours 4
 1136	6402	read .create	1	createSign app 0, ours 1
 1136	6403	read .create	1	createVerify app 0, ours 1
 1138	1139	read .self	2	<module> app 1, ours 3
@@ -107,7 +106,6 @@
 1143	6460	read .create	1	clearBuffer app 0, ours 1
 1145	18941	read .head	1	join app 1, ours 2
 1146	6483	+	3	StringDecoder app 1, ours 4
-1150	6511	read .create	1	sign app 0, ours 1
 1157	1158	read .__r	1	<module> app 0, ours 1
 1157	6539	read .create	1	define app 0, ours 1
 1159	6556	read .create	1	error app 0, ours 1
@@ -291,7 +289,6 @@
 1250	1251	read .usesAutoTimeZone	1	<module> app 0, ours 1
 1250	1251	read .usesMetricSystem	1	<module> app 0, ours 1
 132	133	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	2	<module> app 1, ours 3
-132	15832	read .create	1	DetermineComponentFrameRoot app 0, ours 1
 132	15844	===	2	updateElement app 11, ours 13
 132	15844	read .create	1	updateElement app 0, ours 1
 132	15844	read .key	1	updateElement app 2, ours 3
@@ -648,7 +645,6 @@
 1406	7479	read .h	1	split app 1, ours 0
 1406	7479	read .l	1	split app 1, ours 0
 1408	19888	read .requirement	1	~run app 1, ours 2
-1408	19926	read .create	1	requirement app 0, ours 1
 1408	19968	+	2	~run app 2, ours 4
 1408	19968	<	2	~run app 4, ours 6
 1408	19968	read .items	2	~run app 4, ours 6
@@ -843,8 +839,7 @@
 1483	30013	read .sub	2	app 2, ours 4
 1483	30074	<	1	app 31, ours 32
 1483	30074	===	1	app 50, ours 51
-1483	30074	read .create	14	app 0, ours 14
-1483	30075	read .create	1	app 0, ours 1
+1483	30074	read .create	12	app 0, ours 12
 1483	30153	===	2	Map app 1, ours 3
 1483	35690	read ._keys	1	next app 1, ours 2
 1483	35691	read ._keys	1	next app 1, ours 2
@@ -1045,7 +1040,6 @@
 1718	21519	read .push	2	app 3, ours 5
 1718	8957	read .map	1	checkInputForSig app 2, ours 3
 1718	8958	read .push	2	signatureBlocksAction app 3, ours 5
-1721	1722	read .create	1	<module> app 0, ours 1
 1721	21525	read .create	2	app 0, ours 2
 1721	8962	read .process	1	fail app 2, ours 1
 1721	8970	===	1	internalMatch app 2, ours 1
@@ -2803,7 +2797,6 @@
 226	28527	read .slice	2	app 4, ours 6
 226	28527	read .toString	1	app 2, ours 3
 226	35340	read .create	1	app 0, ours 1
-226	4105	read .create	1	app 1, ours 2
 226	4105	read .self	3	app 1, ours 4
 2260	2261	read .__r	1	<module> app 0, ours 1
 2260	2261	read .importAll	1	<module> app 0, ours 1
@@ -3327,7 +3320,6 @@
 2546	2547	read .FeFuncG	1	<module> app 0, ours 1
 2546	2547	read .FeFuncR	1	<module> app 0, ours 1
 2546	2547	read .__r	1	<module> app 0, ours 1
-2549	2550	read .create	1	<module> app 0, ours 1
 255	4164	+	2	runApplication app 7, ours 5
 2551	26668	read .a	1	multiply app 3, ours 2
 2551	26668	read .b	1	multiply app 3, ours 2
@@ -3652,7 +3644,6 @@
 2787	27287	read .push	2	app 0, ours 2
 2788	27291	+	2	set app 2, ours 0
 2798	14975	===	2	DelayedFreeze app 0, ours 2
-2810	2811	read .create	1	<module> app 0, ours 1
 2813	15006	read .activityState	1	ScreenStackItem app 1, ours 2
 2813	15006	read .contentStyle	1	ScreenStackItem app 1, ours 2
 2813	15006	read .headerConfig	1	ScreenStackItem app 1, ours 2
@@ -4587,7 +4578,6 @@
 761	762	read .makeMutable	1	<module> app 0, ours 1
 761	762	read .startMapper	1	<module> app 0, ours 1
 761	762	read .stopMapper	1	<module> app 0, ours 1
-764	765	read .create	1	<module> app 0, ours 1
 765	766	read .ReanimatedModule	1	<module> app 0, ours 1
 765	766	read .__r	1	<module> app 0, ours 1
 767	5366	+	2	_updatePropsJS app 1, ours 3

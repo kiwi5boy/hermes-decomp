@@ -1,14 +1,9 @@
 1000	14730	<	1	handleCallbackErrors app 1, ours 0
 1010	14800	<	1	captureSession app 1, ours 0
 1011	14806	<	1	instrumentFetch app 1, ours 0
-1012	14829	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
-1012	14829	read .create	1	supportsErrorEvent app 0, ours 1
-1012	14830	read .DOMError	2	supportsDOMError app 0, ours 2
-1012	14830	read .create	1	supportsDOMError app 0, ours 1
-1012	14831	read .DOMException	2	supportsDOMException app 0, ours 2
-1012	14831	read .create	1	supportsDOMException app 0, ours 1
-1012	14832	read .create	3	supportsFetch app 0, ours 3
-1012	14836	read .create	1	supportsReferrerPolicy app 0, ours 1
+1012	14829	read .ErrorEvent	1	supportsErrorEvent app 0, ours 1
+1012	14830	read .DOMError	1	supportsDOMError app 0, ours 1
+1012	14831	read .DOMException	1	supportsDOMException app 0, ours 1
 1014	14840	<	1	instrumentFetchRequest app 1, ours 0
 1014	14843	===	2	app 2, ours 4
 1015	14854	<	1	getTraceData app 1, ours 0
@@ -238,14 +233,9 @@
 1225	16638	<	1	trpcMiddleware app 1, ours 0
 1226	16649	<	2	captureFeedback app 2, ours 0
 1230	16670	<	1	instrumentFetch app 1, ours 0
-1231	16693	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
-1231	16693	read .create	1	supportsErrorEvent app 0, ours 1
-1231	16694	read .DOMError	2	supportsDOMError app 0, ours 2
-1231	16694	read .create	1	supportsDOMError app 0, ours 1
-1231	16695	read .DOMException	2	supportsDOMException app 0, ours 2
-1231	16695	read .create	1	supportsDOMException app 0, ours 1
-1231	16696	read .create	3	supportsFetch app 0, ours 3
-1231	16700	read .create	1	supportsReferrerPolicy app 0, ours 1
+1231	16693	read .ErrorEvent	1	supportsErrorEvent app 0, ours 1
+1231	16694	read .DOMError	1	supportsDOMError app 0, ours 1
+1231	16695	read .DOMException	1	supportsDOMException app 0, ours 1
 1233	16707	<	1	loadModule app 1, ours 0
 1234	16709	read .__SENTRY_BROWSER_BUNDLE__	1	isBrowserBundle app 1, ours 2
 1235	16712	<	1	filenameIsInApp app 1, ours 0
@@ -274,7 +264,6 @@
 1250	16947	<	1	_createActor app 1, ours 0
 1250	16953	<	1	createWidget app 1, ours 0
 1253	17010	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
-1253	17010	read .create	1	<module> app 0, ours 1
 1253	17033	read .repeat	1	maskInputValue app 1, ours 2
 1253	17049	read .HTMLFormElement	1	getValidTagName app 0, ours 1
 1253	17060	read .classList	1	_isBlockedElement app 3, ours 4
@@ -353,7 +342,6 @@
 1256	17985	<	2	increment app 2, ours 0
 1256	17989	<	2	timing app 2, ours 0
 1257	17990	read .charCodeAt	1	<module> app 1, ours 2
-1257	17990	read .create	1	<module> app 0, ours 1
 1257	17991	read .classList	1	elementClassMatchesRegex app 2, ours 3
 1257	17992	<	2	distanceToMatch app 3, ours 1
 1257	17995	<	1	hookSetter app 1, ours 0
@@ -1046,7 +1034,6 @@
 1868	23352	read .FeFuncG	1	<module> app 0, ours 1
 1868	23352	read .FeFuncR	1	<module> app 0, ours 1
 1868	23352	read .__r	1	<module> app 0, ours 1
-1872	23432	read .create	1	<module> app 0, ours 1
 1873	23434	read .create	1	<module> app 0, ours 1
 1885	23529	===	8	props2transform app 0, ours 8
 1887	23570	===	6	multiply_matrices app 0, ours 6
@@ -1383,7 +1370,6 @@
 2078	26107	read .name	2	checkValueUniqueness app 5, ours 7
 2078	26107	read .reportError	1	checkValueUniqueness app 2, ours 3
 208	2288	read .define	3	<module> app 1, ours 4
-208	2289	read .create	2	app 1, ours 3
 208	2289	read .self	2	app 1, ours 3
 208	2310	read .arrayBuffer	1	app 2, ours 3
 208	2310	read .isPrototypeOf	1	app 5, ours 6
@@ -1880,7 +1866,6 @@
 2750	30389	read .create	1	<module> app 0, ours 1
 2751	30426	<	1	Logger app 1, ours 0
 2754	30446	<	1	IdfaPlugin app 1, ours 0
-2757	30483	read .create	2	<module> app 0, ours 2
 2757	30497	<	1	listenForConsentChanges app 1, ours 0
 276	2826	read .MessageChannel	3	<module> app 1, ours 4
 276	2826	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
@@ -4656,7 +4641,6 @@
 5863	51690	read .create	1	<module> app 0, ours 1
 5868	51699	<	1	formatClubAddress app 1, ours 0
 5869	51715	read .create	1	<module> app 0, ours 1
-587	6587	read .create	1	<module> app 0, ours 1
 5871	51750	read .create	1	_interopRequireWildcard app 0, ours 1
 5872	51770	read .create	1	<module> app 0, ours 1
 5876	51784	read .create	1	<module> app 0, ours 1
@@ -7640,7 +7624,6 @@
 909	11551	==	1	qt app 0, ours 1
 909	11551	read .Element	1	qt app 0, ours 1
 909	11557	read .CustomEvent	1	Ot app 0, ours 1
-909	11580	read .create	1	app 0, ours 1
 909	11590	<	4	Wt app 4, ours 0
 909	11596	<	1	Kt app 1, ours 0
 909	11598	==	1	app 0, ours 1

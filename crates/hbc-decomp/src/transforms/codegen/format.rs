@@ -67,7 +67,7 @@ impl Codegen {
             let key = self.format_key(&prop.key);
             let rendered = self.generate_expr(&prop.value);
             if let Some(method) = super::stmt_gen::method_from_function_text(&rendered, &key) {
-                return method;
+                return super::proto_literal::without_parent_reads(method);
             }
         }
 
