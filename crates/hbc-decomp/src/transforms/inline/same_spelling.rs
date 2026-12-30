@@ -150,141 +150,148 @@ pub fn separate_own_slots_from_captures(
     rename_slots_apart(all_ir, param_names, Some(ctx), split)
 }
 
-// Whether printing `target` and `value` (two identities of one spelling) as
-// one variable reads the same as the bytecode in this body, by statement order
-// (a loop around two events makes each come after the other):
-// - the target is not read before the first store `target = value`;
-// - after a write of the target other than the store, the value is not read
-//   (the stores read it too): the write would land on both. A slot is read by
-//   closures this body does not show, so a slot value takes no such write;
-// - the value is not written after the first store, or in a loop around one,
-//   unless the target is a local not read after that write (a slot target
-//   must see the value stay put).
-// Then wherever either is read, the two hold one value.
-pub(crate) fn merge_is_safe(
-    stmts: &[Statement],
-    target: Identity,
-    value: Identity,
-    name: &str,
-) -> bool {
-    // A position in statement order, with the loops around it.
-    type At = (u32, Vec<u32>);
-    #[derive(Default)]
-    struct Scan {
-        pos: u32,
-        loop_ids: Vec<u32>,
-        next_loop: u32,
-        stores: Vec<At>,
-        target_writes: Vec<At>,
-        target_reads: Vec<At>,
-        value_writes: Vec<At>,
-        value_reads: Vec<At>,
-        unknown: bool,
-    }
-    struct V<'n> {
-        target: Identity,
-        value: Identity,
-        name: &'n str,
-        s: Scan,
-    }
-    impl V<'_> {
-        fn at(&self) -> At {
-            (self.s.pos, self.s.loop_ids.clone())
+// A position in statement order, with the outermost loop around it (0 for none):
+// loops nest, so two positions are in one loop exactly when that one is the same.
+type At = (u32, u32);
+
+// `b` can run after `a`: later in order, or in a loop around both.
+fn after(a: &At, b: &At) -> bool {
+    b.0 > a.0 || a.1 != 0 && a.1 == b.1
+}
+
+// Where a body stores, writes and reads the variables of some pairs, from one walk for
+// all of them: a function of 61,000 statements has thousands of pairs.
+#[derive(Default)]
+struct Uses {
+    asked: HashSet<Identity>,
+    pos: u32,
+    depth: u32,
+    loops: u32,
+    stores: HashMap<(Identity, Identity), Vec<At>>,
+    // The stores' own writes and reads too.
+    writes: HashMap<Identity, Vec<At>>,
+    reads: HashMap<Identity, Vec<At>>,
+    loop_variables: HashSet<String>,
+}
+
+impl Uses {
+    fn of(stmts: &[Statement], pairs: impl IntoIterator<Item = (Identity, Identity)>) -> Self {
+        let mut uses = Uses {
+            asked: pairs.into_iter().flat_map(|(a, b)| [a, b]).collect(),
+            ..Uses::default()
+        };
+        if !uses.asked.is_empty() {
+            for st in stmts {
+                uses.visit_statement(st);
+            }
         }
-        fn write(&mut self, v: &Var) {
+        uses
+    }
+
+    fn at(&self) -> At {
+        (self.pos, if self.depth == 0 { 0 } else { self.loops })
+    }
+
+    fn asked(&self, v: &Var) -> Option<Identity> {
+        v.identity().filter(|id| self.asked.contains(id))
+    }
+
+    fn write(&mut self, v: &Var) {
+        if let Some(id) = self.asked(v) {
             let at = self.at();
-            if v.identity() == Some(self.value) {
-                self.s.value_writes.push(at);
-            } else if v.identity() == Some(self.target) {
-                self.s.target_writes.push(at);
-            }
+            self.writes.entry(id).or_default().push(at);
         }
     }
-    impl<'a> Visitor<'a> for V<'_> {
-        fn visit_statement(&mut self, st: &'a Statement) {
-            self.s.pos += 1;
-            if let Some((t, v)) = same_spelled_store(st) {
-                if t.identity() == Some(self.target) && v.identity() == Some(self.value) {
-                    let at = self.at();
-                    self.s.stores.push(at.clone());
-                    self.s.value_reads.push(at);
-                    return;
-                }
-            }
-            match st {
-                Statement::Let { name, .. } => self.write(name),
-                Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. }
-                    if variable == self.name =>
-                {
-                    self.s.unknown = true;
-                }
-                _ => {}
-            }
-            let looping = matches!(
-                st,
-                Statement::While { .. }
-                    | Statement::DoWhile { .. }
-                    | Statement::For { .. }
-                    | Statement::ForOf { .. }
-                    | Statement::ForIn { .. }
-            );
-            if looping {
-                self.s.next_loop += 1;
-                self.s.loop_ids.push(self.s.next_loop);
-            }
-            self.walk_statement(st);
-            if looping {
-                self.s.loop_ids.pop();
-            }
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+
+    // Whether printing `target` and `value` (two identities of one spelling) as
+    // one variable reads the same as the bytecode in this body, by statement order
+    // (a loop around two events makes each come after the other):
+    // - the target is not read before the first store `target = value`;
+    // - after a write of the target other than the store, the value is not read
+    //   (the stores read it too): the write would land on both. A slot is read by
+    //   closures this body does not show, so a slot value takes no such write;
+    // - the value is not written after the first store, or in a loop around one,
+    //   unless the target is a local not read after that write (a slot target
+    //   must see the value stay put).
+    // Then wherever either is read, the two hold one value.
+    fn merge_is_safe(&self, target: Identity, value: Identity, name: &str) -> bool {
+        let Some(stores) = self.stores.get(&(target, value)) else {
+            return false;
+        };
+        // In the order of the walk: the first is the earliest.
+        let first = stores[0];
+        let reads = |id| self.reads.get(&id).map_or(&[][..], Vec::as_slice);
+        let writes = |id| self.writes.get(&id).map_or(&[][..], Vec::as_slice);
+        let (target_reads, value_reads) = (reads(target), reads(value));
+        let value_writes = writes(value);
+        // Those the stores do not make.
+        let target_writes: Vec<&At> = (writes(target).iter())
+            .filter(|w| stores.binary_search_by_key(&w.0, |s| s.0).is_err())
+            .collect();
+        let target_slot = matches!(target, Identity::Slot(_));
+        let value_slot = matches!(value, Identity::Slot(_));
+        !self.loop_variables.contains(name)
+            && target_reads.iter().all(|r| r.0 > first.0)
+            && (target_writes.is_empty()
+                || !value_slot
+                    && target_writes
+                        .iter()
+                        .all(|w| !value_reads.iter().any(|r| after(w, r))))
+            && value_writes.iter().all(|w| {
+                let settled = w.0 < first.0 && !stores.iter().any(|st| after(st, w) && w.0 < st.0);
+                settled || !target_slot && !target_reads.iter().any(|r| after(w, r))
+            })
+    }
+}
+
+impl<'a> Visitor<'a> for Uses {
+    fn visit_statement(&mut self, st: &'a Statement) {
+        self.pos += 1;
+        if let Some((t, v)) = same_spelled_store(st) {
+            if let (Some(t), Some(v)) = (self.asked(t), self.asked(v)) {
                 let at = self.at();
-                if v.identity() == Some(self.target) {
-                    self.s.target_reads.push(at);
-                } else if v.identity() == Some(self.value) {
-                    self.s.value_reads.push(at);
-                }
+                self.stores.entry((t, v)).or_default().push(at);
             }
-            self.walk_expression(e);
         }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.write(v);
+        match st {
+            Statement::Let { name, .. } => self.write(name),
+            Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } => {
+                self.loop_variables.insert(variable.clone());
             }
-            self.walk_assign_target(t);
+            _ => {}
+        }
+        let looping = matches!(
+            st,
+            Statement::While { .. }
+                | Statement::DoWhile { .. }
+                | Statement::For { .. }
+                | Statement::ForOf { .. }
+                | Statement::ForIn { .. }
+        );
+        if looping {
+            self.loops += u32::from(self.depth == 0);
+            self.depth += 1;
+        }
+        self.walk_statement(st);
+        if looping {
+            self.depth -= 1;
         }
     }
-    // `b` can run after `a`: later in order, or in a loop around both.
-    fn after(a: &At, b: &At) -> bool {
-        b.0 > a.0 || a.1.iter().any(|l| b.1.contains(l))
+    fn visit_expression(&mut self, e: &'a Expression) {
+        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            if let Some(id) = self.asked(v) {
+                let at = self.at();
+                self.reads.entry(id).or_default().push(at);
+            }
+        }
+        self.walk_expression(e);
     }
-    let mut v = V {
-        target,
-        value,
-        name,
-        s: Scan::default(),
-    };
-    for st in stmts {
-        v.visit_statement(st);
+    fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+        if let AssignTarget::Binding(Binding::Variable(v)) = t {
+            self.write(v);
+        }
+        self.walk_assign_target(t);
     }
-    let s = v.s;
-    let Some(first) = s.stores.iter().min_by_key(|(p, _)| *p).cloned() else {
-        return false;
-    };
-    let target_slot = matches!(target, Identity::Slot(_));
-    let value_slot = matches!(value, Identity::Slot(_));
-    !s.unknown
-        && s.target_reads.iter().all(|r| r.0 > first.0)
-        && (s.target_writes.is_empty()
-            || !value_slot
-                && s.target_writes
-                    .iter()
-                    .all(|w| !s.value_reads.iter().any(|r| after(w, r))))
-        && s.value_writes.iter().all(|w| {
-            let settled = w.0 < first.0 && !s.stores.iter().any(|st| after(st, w) && w.0 < st.0);
-            settled || !target_slot && !s.target_reads.iter().any(|r| after(w, r))
-        })
 }
 
 // The stores between two locals of one spelling (registers, made bindings,
@@ -311,9 +318,10 @@ pub(super) fn unsafe_local_merges(stmts: &[Statement]) -> HashSet<(Identity, Ide
     for s in stmts {
         scan.visit_statement(s);
     }
+    let uses = Uses::of(stmts, scan.0.iter().map(|(a, b, _)| (*a, *b)));
     scan.0
         .into_iter()
-        .filter(|(a, b, name)| !merge_is_safe(stmts, *a, *b, name))
+        .filter(|(a, b, name)| !uses.merge_is_safe(*a, *b, name))
         .map(|(a, b, _)| (a, b))
         .collect()
 }
@@ -336,8 +344,9 @@ pub(super) fn note_merges(stmts: &[Statement]) {
     for s in stmts {
         scan.visit_statement(s);
     }
+    let uses = Uses::of(stmts, scan.0.keys().copied());
     for ((a, b), name) in scan.0 {
-        crate::ir::merges::judged((a, b), merge_is_safe(stmts, a, b, &name));
+        crate::ir::merges::judged((a, b), uses.merge_is_safe(a, b, &name));
     }
 }
 
@@ -394,8 +403,9 @@ pub fn split_same_spelled_locals(stmts: &mut [Statement], outer: &HashSet<String
     // A pair the merge prints faithfully stays merged; the store is dropped
     // as before.
     let mut apart: Vec<LocalRef> = Vec::new();
+    let uses = Uses::of(stmts, pairs.0.iter().map(|(a, b, _, _)| (*a, *b)));
     for (a, b, l, name) in &pairs.0 {
-        if merge_is_safe(stmts, *a, *b, name) {
+        if uses.merge_is_safe(*a, *b, name) {
             crate::ir::drop_census::split(crate::ir::drop_census::MERGE_SAFE, || {
                 let f = crate::ir::current_function().unwrap_or(u32::MAX);
                 format!("F{f} `{name}`: {a:?} <- {b:?}")
@@ -518,6 +528,10 @@ pub fn note_class_method_stores(method: u32, body: &[Statement]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn merge_is_safe(stmts: &[Statement], a: Identity, b: Identity, name: &str) -> bool {
+        Uses::of(stmts, [(a, b)]).merge_is_safe(a, b, name)
+    }
     use crate::ir::Constant;
 
     fn reg(name: &str, reg: u32) -> Var {
