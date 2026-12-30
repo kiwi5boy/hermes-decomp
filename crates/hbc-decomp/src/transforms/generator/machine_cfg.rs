@@ -4679,6 +4679,87 @@ pub fn fold_finally(
     })
 }
 
+// `try { B } finally { F }` whose F always leaves by a jump, in a generator: hermesc's catch
+// is F and rethrows nothing, a `.return()` runs F too (`generator_cfg::mark_jumping_finallys`
+// marked the catch where it does), and F follows the `try`. The marks go either way.
+pub fn fold_jumping(mut list: Vec<Statement>, body: BodyPrint) -> Vec<Statement> {
+    use crate::ir::generator_cfg::JUMPING_FINALLY;
+    let mark = |s: &Statement| matches!(s, Statement::Comment(c) if c == JUMPING_FINALLY);
+    // Read before the walk into the bodies takes the marks off.
+    let marked: Vec<bool> = list
+        .iter()
+        .map(|s| matches!(s, Statement::TryCatch { catch_body, .. } if catch_body.iter().any(mark)))
+        .collect();
+    for s in &mut list {
+        crate::ir::map_nested_bodies_mut(s, |b| fold_jumping(b, body));
+    }
+    let mut i = 0;
+    while i < list.len() {
+        let after = &list[i + 1..];
+        let folded = match &list[i] {
+            Statement::TryCatch {
+                try_body,
+                catch_param: Some(param),
+                catch_body,
+                finally_body,
+            } if finally_body.is_empty() && marked[i] => {
+                let mut read = Regs::default();
+                catch_body.iter().for_each(|s| read.visit_statement(s));
+                let error = param.strip_prefix('r').and_then(|r| r.parse().ok());
+                never_ends(after)
+                    && error.is_some_and(|r: u32| !read.read.contains(&r))
+                    && ways_out(try_body, true) == (0, false)
+                    && canon(&essential(&straight_tests(catch_body.clone())), body)
+                        == canon(&essential(&straight_tests(after.to_vec())), body)
+            }
+            _ => false,
+        };
+        if folded {
+            let after = list.split_off(i + 1);
+            if let Statement::TryCatch {
+                catch_param,
+                catch_body,
+                finally_body,
+                ..
+            } = &mut list[i]
+            {
+                *catch_param = None;
+                catch_body.clear();
+                *finally_body = after;
+            }
+        }
+        i += 1;
+    }
+    list.retain(|s| !mark(s));
+    list
+}
+
+// `if (!c) { a } else { b }` as `if (c) { b } else { a }`: two copies of a `finally` print
+// either way.
+fn straight_tests(mut list: Vec<Statement>) -> Vec<Statement> {
+    for s in &mut list {
+        crate::ir::map_nested_bodies_mut(s, straight_tests);
+        if let Statement::If {
+            condition,
+            then_body,
+            else_body,
+        } = s
+        {
+            if let Expression::Unary {
+                op: UnaryOp::Not,
+                operand,
+            } = condition
+            {
+                if !else_body.is_empty() {
+                    *condition = (**operand).clone();
+                    std::mem::swap(then_body, else_body);
+                }
+            }
+        }
+    }
+    list
+}
+
 // What a jump to the end of a block `without_label` took away names instead.
 const PAST: &str = "past the try";
 

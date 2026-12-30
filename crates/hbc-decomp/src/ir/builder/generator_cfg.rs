@@ -167,6 +167,9 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
             b.set_terminator(Terminator::Return(None));
         }
     }
+    // Those that go on with the function and never return: read here, so no copy.
+    let jumping = mark_jumping_finallys(cfg, &live, &sides);
+    sides.retain(|s| !jumping.contains(s));
     cfg.finally_copies = finally_copies(&live, &sides, true);
     cfg.finally_copies_open = finally_copies(&live, &sides, false);
 
@@ -226,6 +229,104 @@ fn drop_offsets_in_machinery(cfg: &mut CFG) {
                     .retain(|s| !matches!(s, Statement::Comment(c) if c.starts_with('@')));
             }
         }
+    }
+}
+
+// First in the catch of a `finally` that leaves by a jump, for `fold_jumping`.
+pub(crate) const JUMPING_FINALLY: &str = "a finally that jumps";
+
+// `try { … yield … } finally { …; break }` drops what the `try` was left with, an error or
+// a `.return()`: hermesc's catch rethrows nothing, and each `.return` side does what the
+// catch does and goes on with the function. Marks those catches; the sides are given back.
+// A catch of the source's differs: a `.return` side returns past it.
+fn mark_jumping_finallys(
+    cfg: &mut CFG,
+    live: &CFG,
+    sides: &[(BlockId, BlockId)],
+) -> Vec<(BlockId, BlockId)> {
+    let mut catches: Vec<BlockId> = live
+        .exception_handlers
+        .iter()
+        .map(|h| h.catch_block)
+        .collect();
+    catches.sort_unstable();
+    catches.dedup();
+    let mut jumping = Vec::new();
+    for catch in catches {
+        let tried = live.exception_edge_sources(catch);
+        let own: Vec<_> = sides.iter().filter(|(_, y)| tried.contains(y)).collect();
+        if own.is_empty()
+            || !own
+                .iter()
+                .all(|(side, _)| *side != catch && same_way(live, *side, catch, true, 16))
+        {
+            continue;
+        }
+        jumping.extend(own.into_iter().copied());
+        if let Some(b) = cfg.get_mut(catch) {
+            b.statements
+                .insert(0, Statement::Comment(JUMPING_FINALLY.to_string()));
+        }
+    }
+    jumping
+}
+
+// Whether the blocks from `a` and from `b` do the same and come to the same block. With
+// `caught`, `b` is a catch, whose first statement takes the error. A `return` or a `throw`
+// of its own on the way is no such place.
+fn same_way(cfg: &CFG, a: BlockId, b: BlockId, caught: bool, left: usize) -> bool {
+    // Past blocks that only jump.
+    let settle = |mut id: BlockId| {
+        for _ in 0..8 {
+            match cfg.get(id) {
+                Some(b)
+                    if b.statements
+                        .iter()
+                        .all(|s| matches!(s, Statement::Comment(_))) =>
+                {
+                    match b.terminator {
+                        Terminator::Jump(next) => id = next,
+                        _ => break,
+                    }
+                }
+                _ => break,
+            }
+        }
+        id
+    };
+    let (a, b) = (settle(a), if caught { b } else { settle(b) });
+    if a == b {
+        return true;
+    }
+    let (Some(x), Some(y)) = (cfg.get(a), cfg.get(b)) else {
+        return false;
+    };
+    let does = |s: &&Statement| !matches!(s, Statement::Comment(_));
+    if left == 0
+        || !x.statements.iter().filter(does).eq(y
+            .statements
+            .iter()
+            .filter(does)
+            .skip(usize::from(caught)))
+    {
+        return false;
+    }
+    let same = |a: BlockId, b: BlockId| same_way(cfg, a, b, false, left - 1);
+    match (&x.terminator, &y.terminator) {
+        (Terminator::Jump(a), Terminator::Jump(b)) => same(*a, *b),
+        (
+            Terminator::Branch {
+                condition: c,
+                true_target: at,
+                false_target: af,
+            },
+            Terminator::Branch {
+                condition: d,
+                true_target: bt,
+                false_target: bf,
+            },
+        ) => c == d && same(*at, *bt) && same(*af, *bf),
+        _ => false,
     }
 }
 

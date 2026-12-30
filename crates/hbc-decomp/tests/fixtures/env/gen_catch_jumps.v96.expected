@@ -1,0 +1,25 @@
+caught next [{"value":0,"done":false},{"value":1,"done":false},{"value":"c1","done":true},{"done":true},{"done":true},{"done":true}]
+caught return [{"value":0,"done":false},{"value":1,"done":false},{"value":"R","done":true},{"done":true},{"done":true},{"done":true}]
+caught throw [{"value":0,"done":false},{"value":1,"done":false},{"value":"c1","done":true},{"done":true},{"done":true},{"done":true}]
+f0
+f1
+f2
+always next [{"value":0,"done":false},{"value":1,"done":false},{"value":2,"done":false},{"value":"a3","done":true},{"done":true},{"done":true}]
+f0
+f1
+f2
+always return [{"value":0,"done":false},{"value":1,"done":false},{"value":2,"done":false},{"value":"a3","done":true},{"done":true},{"done":true}]
+f0
+f1
+f2
+always throw [{"value":0,"done":false},{"value":1,"done":false},{"value":2,"done":false},{"value":"a3","done":true},{"done":true},{"done":true}]
+b0
+b1
+both next [{"value":0,"done":false},{"value":1,"done":false},{"value":"b1","done":true},{"done":true},{"done":true},{"done":true}]
+b0
+b1
+both return [{"value":0,"done":false},{"value":1,"done":false},{"value":"b1","done":true},{"done":true},{"done":true},{"done":true}]
+b0
+caught T
+b1
+both throw [{"value":0,"done":false},{"value":1,"done":false},{"value":"b1","done":true},{"done":true},{"done":true},{"done":true}]

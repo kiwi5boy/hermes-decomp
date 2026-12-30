@@ -37,7 +37,6 @@ const KNOWN: &[(&str, u32, &str)] = &[
     ("moves_keep_values", 96, "other: a property read stays below a spread whose own iterator changes it (04_transforms/MOVES.md). No app case known"),
     ("moves_keep_values", 98, "other: a property read stays below a spread whose own iterator changes it (04_transforms/MOVES.md). No app case known"),
     ("moves_keep_values", 99, "other: a property read stays below a spread whose own iterator changes it (04_transforms/MOVES.md). No app case known"),
-    ("gen_finally_jumps", 96, "other: a `finally` that breaks or continues, in a generator: `.return()` there leaves with its value, not by the jump. No app has one"),
 ];
 
 fn fixture_dir() -> PathBuf {
