@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/assembly-offsets` (`9154ab0`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/order-list` (`72f17c2`), with `--bundles`, 2026-12-30: all passed but four samples whose out-of-order ceiling had no list yet; they pass with one. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
