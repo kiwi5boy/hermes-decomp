@@ -8,25 +8,6 @@ use super::sanitize_import_name;
 use crate::util::is_valid_identifier;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '$'
-}
-
-fn first_word(text: &str) -> &str {
-    text.split(|c: char| !is_word(c)).next().unwrap_or("")
-}
-
-// `text` after `function name`, `function* name` or `function *name`'s keyword.
-fn after_function(text: &str) -> Option<&str> {
-    let rest = text.strip_prefix("function")?.trim_start();
-    Some(rest.strip_prefix('*').unwrap_or(rest).trim_start())
-}
-
-fn replace_lines(text: &mut String, lines: &[String]) {
-    let end = if text.ends_with('\n') { "\n" } else { "" };
-    *text = lines.join("\n") + end;
-}
-
 /// Make import bindings unique.
 ///
 /// Two distinct IR variables can carry the same name (upstream naming assigns one name to
@@ -183,11 +164,9 @@ pub(super) fn resolve_import_declaration_collisions(
 
     // Declarations in the body cannot be turned into re-exports at all.
     for line in body {
-        lost.extend(
-            (line.text().lines().filter_map(declared_name))
-                .filter(|name| bindings.contains_key(*name))
-                .map(str::to_string),
-        );
+        // An alias is a variable the module sets to its import (`raise`, `demote`).
+        let names = line.names().iter();
+        lost.extend(names.filter(|name| bindings.contains_key(*name)).cloned());
     }
     for name in lost {
         imports[bindings[&name]].unbind(&name);
@@ -211,16 +190,6 @@ pub(super) fn alias_of_its_own(imports: &[Import], import: &mut Import) {
     }
 }
 
-// Whether the line has `let name;` at the top level.
-fn hoists(line: &Line, name: &str) -> bool {
-    let is_hoist = |l: &str| {
-        l.strip_prefix("let ")
-            .and_then(|l| l.strip_suffix(';'))
-            .is_some_and(|l| l == name)
-    };
-    matches!(line, Line::Code(text, _) if text.lines().any(is_hoist))
-}
-
 /// An alias (`let X = X_mod;`) stands where the module loads the import into a variable,
 /// and another use of the same load can come first. The import is there from the start, so
 /// the alias moves above the first statement that reads it.
@@ -239,28 +208,16 @@ pub(super) fn raise_alias_lines_over_their_reads(body: &mut [Line]) {
             continue;
         }
         let first = body[..at].iter().position(|line| {
-            let text = line.text();
-            let kinds = ["function", "async function", "class "];
-            !kinds.iter().any(|kw| text.starts_with(kw))
-                && !hoists(line, &name)
-                && mentions(&text, &name)
+            !line.is_function_or_class() && !line.hoists(&name) && mentions(&line.text(), &name)
         });
         let Some(first) = first else {
             continue;
         };
         if declares {
             body[first..=at].rotate_right(1);
-        } else if let Some(line) = body[..first].iter_mut().find(|line| hoists(line, &name)) {
+        } else if let Some(line) = body[..first].iter_mut().find(|line| line.hoists(&name)) {
             // Declared above by itself: the alias is its value from there on.
-            let hoist = format!("let {name};");
-            let with_value = |line: &str| match line == hoist {
-                true => format!("let {name} = {import};"),
-                false => line.to_string(),
-            };
-            if let Some(text) = line.code_mut() {
-                let lines: Vec<String> = text.lines().map(with_value).collect();
-                replace_lines(text, &lines);
-            }
+            line.set_hoist(&import);
         }
     }
 }
@@ -274,46 +231,21 @@ pub(super) fn raise_alias_lines_over_their_reads(body: &mut [Line]) {
 /// binds: hermesc's inliner can reuse one environment slot for a value and, later, for the
 /// class stored into it (`const Decimal = obj;` next to `class Decimal`).
 pub(super) fn demote_alias_lines_shadowed_by_declarations(body: &mut [Line]) {
-    let mut declared: HashSet<String> = HashSet::new();
-    let mut initialised: Vec<(usize, usize, String)> = Vec::new();
-    for (ci, line) in body.iter().enumerate() {
-        let Line::Code(text, _) = line else { continue };
-        for (li, line) in text.lines().enumerate() {
-            let rest = line.strip_prefix("export ").unwrap_or(line);
-            let variable = rest
-                .strip_prefix("let ")
-                .or_else(|| rest.strip_prefix("const "));
-            let name = variable
-                .or_else(|| rest.strip_prefix("class "))
-                .or_else(|| after_function(rest))
-                .map_or("", first_word);
-            if name.is_empty() {
-                continue;
-            }
-            let has_value = |r: &str| r[name.len()..].trim_start().starts_with("= ");
-            if variable.is_some_and(has_value) && !line.starts_with("export ") {
-                initialised.push((ci, li, name.to_string()));
-            } else {
-                declared.insert(name.to_string());
-            }
-        }
-    }
-    let valued: HashSet<&String> = initialised.iter().map(|(.., name)| name).collect();
+    let code = || body.iter().filter(|line| matches!(line, Line::Code(_)));
+    let declared: HashSet<String> = (code().filter(|line| line.valued().is_none()))
+        .flat_map(|line| line.names().iter().cloned())
+        .collect();
+    let valued: HashSet<String> = (code().filter_map(Line::valued))
+        .map(str::to_string)
+        .collect();
     for line in body.iter_mut() {
-        if let Line::Alias { name, declares, .. } = line {
-            *declares &= !declared.contains(name) && !valued.contains(name);
+        match line {
+            Line::Alias { name, declares, .. } => {
+                *declares &= !declared.contains(name) && !valued.contains(name);
+            }
+            _ if line.valued().is_some_and(|name| declared.contains(name)) => line.undeclare(),
+            _ => {}
         }
-    }
-    for (ci, li, name) in &initialised {
-        let Some(text) = body[*ci].code_mut().filter(|_| declared.contains(name)) else {
-            continue;
-        };
-        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
-        let line = &mut lines[*li];
-        if let Some(rest) = (line.strip_prefix("let ")).or_else(|| line.strip_prefix("const ")) {
-            *line = rest.to_string();
-        }
-        replace_lines(text, &lines);
     }
 }
 
@@ -339,7 +271,7 @@ pub(super) fn declare_written_exports(
     let mut names = undeclared_assignments(imports, &code);
     names.retain(|n| constants.contains(n.as_str()));
     if !names.is_empty() {
-        body.insert(0, Line::Code(format!("let {};\n", names.join(", ")), None));
+        body.insert(0, Line::variables(names));
     }
 }
 
@@ -440,8 +372,10 @@ pub(super) fn dedupe_exported_function_collisions(
     for name in imported {
         *count.entry(name.to_string()).or_default() += 1;
     }
-    let code = body.iter().map(|line| line.text().into_owned());
-    for text in code.chain(exports.iter().map(Export::to_string)) {
+    for name in body.iter().flat_map(Line::names) {
+        *count.entry(name.clone()).or_default() += 1;
+    }
+    for text in exports.iter().map(Export::to_string) {
         for name in top_level_bound_names([&text]) {
             *count.entry(name.to_string()).or_default() += 1;
         }
@@ -463,24 +397,6 @@ pub(super) fn dedupe_exported_function_collisions(
         let (head, rest) = (&function[..range.start], &function[range.end..]);
         Some((format!("{head}{local}{rest}"), local, name))
     };
-    for text in body.iter_mut().filter_map(Line::code_mut) {
-        let Some(function) = text.strip_prefix("export ") else {
-            continue;
-        };
-        if let Some(function) = function.strip_prefix("default ") {
-            if let Some((function, ..)) = named_apart(function) {
-                *text = format!("export default {function}");
-            }
-        } else if let Some((function, local, name)) = named_apart(function) {
-            let text_of_it = function.trim_end_matches('\n').to_string();
-            *text = Export::PrivateFunction {
-                local,
-                text: text_of_it,
-                name,
-            }
-            .to_string();
-        }
-    }
     for export in exports {
         match export {
             Export::Default(value) => {
@@ -554,10 +470,7 @@ mod tests {
         }
     }
     fn code(lines: &[&str]) -> Vec<Line> {
-        lines
-            .iter()
-            .map(|l| Line::Code(l.to_string(), None))
-            .collect()
+        lines.iter().map(|l| Line::parsed(l)).collect()
     }
     fn alias(name: &str, declares: bool) -> Line {
         Line::Alias {
@@ -772,12 +685,12 @@ mod tests {
             ["let rn = rn_mod;\n", "const b = rn.x;\n"]
         );
         // The name has a `let` of its own, and the module loads it again below.
-        let mut body = code(&["let a;\nlet Icon;\n", "const s = Icon.size;\n"]);
+        let mut body = code(&["let a;\n", "let Icon;\n", "const s = Icon.size;\n"]);
         body.push(alias("Icon", false));
         body.extend(code(&["const t = Icon.get(s);\n"]));
         raise_alias_lines_over_their_reads(&mut body);
-        assert_eq!(texts(&body)[0], "let a;\nlet Icon = Icon_mod;\n");
-        assert_eq!(texts(&body)[2], "Icon = Icon_mod;\n");
+        assert_eq!(texts(&body)[1], "let Icon = Icon_mod;\n");
+        assert_eq!(texts(&body)[3], "Icon = Icon_mod;\n");
     }
 
     #[test]
@@ -812,17 +725,25 @@ mod tests {
     fn an_exported_function_colliding_with_a_local_takes_a_private_name() {
         let mut body = code(&[
             "const createHash = native.createHash;\n",
-            "export function createHash(a) {\n  return new Hash(a);\n}\n",
-            "export default function reverse(x) {\n}\n",
             "let reverse = 1;\n",
         ]);
-        dedupe_exported_function_collisions(&[], &mut body, &mut []);
+        let mut exports = [
+            Export::Function {
+                name: "createHash".into(),
+                text: "function createHash(a) {\n  return new Hash(a);\n}".into(),
+            },
+            Export::Default("function reverse(x) {\n}".into()),
+        ];
+        dedupe_exported_function_collisions(&[], &mut body, &mut exports);
         assert_eq!(
-            texts(&body)[..3],
+            exports,
             [
-                "const createHash = native.createHash;\n",
-                "function createHash_export(a) {\n  return new Hash(a);\n}\nexport { createHash_export as createHash };",
-                "export default function reverse_export(x) {\n}\n"
+                Export::PrivateFunction {
+                    local: "createHash_export".into(),
+                    text: "function createHash_export(a) {\n  return new Hash(a);\n}".into(),
+                    name: "createHash".into(),
+                },
+                Export::Default("function reverse_export(x) {\n}".into()),
             ]
         );
     }

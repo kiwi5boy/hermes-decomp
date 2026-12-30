@@ -5,6 +5,7 @@
 use super::offsets::Offset;
 use super::replace_whole_word;
 use crate::constants::is_reserved_word;
+use crate::ir::Statement;
 use crate::util::{escape_js_string, escape_js_string_bare, is_valid_identifier};
 use std::borrow::Cow;
 use std::fmt;
@@ -300,12 +301,67 @@ impl fmt::Display for Export {
     }
 }
 
+// A statement as it rendered, which can be many lines of text, with what it binds and the
+// offset it comes from (`offsets.rs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Code {
+    declares: Declares,
+    text: String,
+    at: Option<Offset>,
+}
+
+// What a statement binds at the module's top level.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Declares {
+    Nothing,
+    // `let a, b;`, or one with a value, as a `const` has.
+    Variables { names: Vec<String>, valued: bool },
+    Function(String),
+    Class(String),
+}
+
+impl Declares {
+    // Of the statement `stmt` as `text`. A `let` can print as a function, or not at all.
+    pub(super) fn of(stmt: &Statement, text: &str) -> Self {
+        let name = match stmt {
+            Statement::Class { name, .. } => return Declares::Class(name.to_string()),
+            Statement::Let { name, .. } => crate::util::sanitize_identifier(name),
+            _ => return Declares::Nothing,
+        };
+        let variable = (KEYWORDS.iter()).find_map(|keyword| text.strip_prefix(keyword));
+        match variable {
+            Some(rest) => Declares::Variables {
+                valued: rest[name.len()..].starts_with(" = "),
+                names: vec![name.to_string()],
+            },
+            None if text.is_empty() => Declares::Nothing,
+            None => Declares::Function(name.to_string()),
+        }
+    }
+
+    pub(super) fn names(&self) -> &[String] {
+        match self {
+            Declares::Nothing => &[],
+            Declares::Variables { names, .. } => names,
+            Declares::Function(name) | Declares::Class(name) => std::slice::from_ref(name),
+        }
+    }
+
+    fn names_mut(&mut self) -> &mut [String] {
+        match self {
+            Declares::Nothing => &mut [],
+            Declares::Variables { names, .. } => names,
+            Declares::Function(name) | Declares::Class(name) => std::slice::from_mut(name),
+        }
+    }
+}
+
+const KEYWORDS: [&str; 3] = ["let ", "const ", "var "];
+
 // A line of the module's body.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Line {
-    // A statement as it rendered, which can be many lines of text, and the offset it comes
-    // from (`offsets.rs`): the steps below read and rewrite the text, so it stays out of it.
-    Code(String, Option<Offset>),
+    Code(Code),
     // `let name = import;`: the module writes `name` again, which it cannot do to an
     // import. Without `declares`, `name = import;`.
     Alias {
@@ -318,9 +374,64 @@ pub(super) enum Line {
 }
 
 impl Line {
+    // A line that binds nothing.
+    pub(super) fn code(text: impl Into<String>) -> Self {
+        Line::Code(Code {
+            declares: Declares::Nothing,
+            text: text.into(),
+            at: None,
+        })
+    }
+
+    pub(super) fn statement(stmt: &Statement, text: String, at: Option<Offset>) -> Self {
+        Line::Code(Code {
+            declares: Declares::of(stmt, &text),
+            text,
+            at,
+        })
+    }
+
+    // A line as a test writes it.
+    #[cfg(test)]
+    pub(super) fn parsed(text: &str) -> Self {
+        let name = |rest: &str| -> String {
+            let word = |c: &char| c.is_alphanumeric() || matches!(c, '_' | '$');
+            rest.chars().take_while(word).collect()
+        };
+        let declares = if let Some(rest) = text.strip_prefix("class ") {
+            Declares::Class(name(rest))
+        } else if let Some(rest) = text.strip_prefix("function ") {
+            Declares::Function(name(rest))
+        } else if let Some(rest) = KEYWORDS.iter().find_map(|k| text.strip_prefix(k)) {
+            Declares::Variables {
+                names: vec![name(rest)],
+                valued: rest.contains(" = "),
+            }
+        } else {
+            Declares::Nothing
+        };
+        Line::Code(Code {
+            declares,
+            text: text.to_string(),
+            at: None,
+        })
+    }
+
+    // `let a, b;`
+    pub(super) fn variables(names: Vec<String>) -> Self {
+        Line::Code(Code {
+            text: format!("let {};\n", names.join(", ")),
+            declares: Declares::Variables {
+                names,
+                valued: false,
+            },
+            at: None,
+        })
+    }
+
     pub(super) fn text(&self) -> Cow<'_, str> {
         match self {
-            Line::Code(text, _) => Cow::Borrowed(text),
+            Line::Code(code) => Cow::Borrowed(&code.text),
             Line::Alias {
                 name,
                 import,
@@ -335,15 +446,80 @@ impl Line {
 
     pub(super) fn offset(&self) -> Option<Offset> {
         match self {
-            Line::Code(_, at) => *at,
+            Line::Code(code) => code.at,
             _ => None,
         }
     }
 
     pub(super) fn code_mut(&mut self) -> Option<&mut String> {
         match self {
-            Line::Code(text, _) => Some(text),
+            Line::Code(code) => Some(&mut code.text),
             _ => None,
+        }
+    }
+
+    // The names it binds.
+    pub(super) fn names(&self) -> &[String] {
+        match self {
+            Line::Code(code) => code.declares.names(),
+            Line::Alias {
+                name,
+                declares: true,
+                ..
+            } => std::slice::from_ref(name),
+            _ => &[],
+        }
+    }
+
+    pub(super) fn is_function_or_class(&self) -> bool {
+        matches!(
+            self,
+            Line::Code(Code {
+                declares: Declares::Function(_) | Declares::Class(_),
+                ..
+            })
+        )
+    }
+
+    // The variable it declares with a value.
+    pub(super) fn valued(&self) -> Option<&str> {
+        match self {
+            Line::Code(Code {
+                declares:
+                    Declares::Variables {
+                        names,
+                        valued: true,
+                    },
+                ..
+            }) => names.first().map(String::as_str),
+            _ => None,
+        }
+    }
+
+    // Whether it is `let name;`.
+    pub(super) fn hoists(&self, name: &str) -> bool {
+        matches!(self, Line::Code(Code {
+            declares: Declares::Variables { names, valued: false },
+            ..
+        }) if matches!(names.as_slice(), [n] if n == name))
+    }
+
+    // `let name;` as `let name = value;`.
+    pub(super) fn set_hoist(&mut self, value: &str) {
+        let Line::Code(code) = self else { return };
+        if let Declares::Variables { names, valued } = &mut code.declares {
+            code.text = format!("let {} = {value};\n", names.join(", "));
+            *valued = true;
+        }
+    }
+
+    // `let name = value;` as `name = value;`.
+    pub(super) fn undeclare(&mut self) {
+        let Line::Code(code) = self else { return };
+        let keyword = (KEYWORDS.iter()).find(|keyword| code.text.starts_with(**keyword));
+        if let Some(keyword) = keyword {
+            code.text.drain(..keyword.len());
+            code.declares = Declares::Nothing;
         }
     }
 }
@@ -364,7 +540,10 @@ pub(super) fn rename_everywhere(
     };
     for line in body {
         match line {
-            Line::Code(text, _) => *text = all(text),
+            Line::Code(code) => {
+                code.text = all(&code.text);
+                (code.declares.names_mut().iter_mut()).for_each(|name| *name = all(name));
+            }
             Line::Alias { name, import, .. } => {
                 *name = all(name);
                 *import = all(import);

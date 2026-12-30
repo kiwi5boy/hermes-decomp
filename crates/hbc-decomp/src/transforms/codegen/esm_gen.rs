@@ -7,6 +7,11 @@ use super::{Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
 impl Codegen {
+    fn line_of(&mut self, stmt: &Statement) -> Line {
+        let text = self.generate_stmt(stmt);
+        Line::statement(stmt, text, self.offset_of(stmt))
+    }
+
     // Generate ESM-style module output from IR statements.
     // Classifies statements into imports, body, and exports at the IR level,
     // replacing regex-based text rewriting.
@@ -305,7 +310,7 @@ impl Codegen {
         let mut declared_aliases: HashSet<String> = HashSet::new();
         let mut exports: Vec<Export> = Vec::new();
 
-        let mut skipped_helpers: Vec<(usize, String, String)> = Vec::new();
+        let mut skipped_helpers: Vec<(usize, String, Line)> = Vec::new();
         // Loads an `export *` took over: the statement, the name, its import, and
         // whether the name is a variable of its own, with its place in the body.
         type Load = (usize, String, Import, Option<(usize, String)>);
@@ -325,7 +330,7 @@ impl Codegen {
             {
                 match self.classify_esm_stmt_with_descriptors(stmt, &descriptor_vars, &rebound) {
                     EsmClassification::Skip => text_edits::skipped(i),
-                    _ => body.push(Line::Code(self.generate_stmt(stmt), self.offset_of(stmt))),
+                    _ => body.push(self.line_of(stmt)),
                 }
                 continue;
             }
@@ -416,12 +421,10 @@ impl Codegen {
                 EsmClassification::Skip => {
                     text_edits::skipped(i);
                     if let Some(name) = interop_helper_name(stmt) {
-                        skipped_helpers.push((i, name, self.generate_stmt(stmt)));
+                        skipped_helpers.push((i, name, self.line_of(stmt)));
                     }
                 }
-                EsmClassification::Body => {
-                    body.push(Line::Code(self.generate_stmt(stmt), self.offset_of(stmt)))
-                }
+                EsmClassification::Body => body.push(self.line_of(stmt)),
             }
         }
         // `exports.X = undefined`, skipped as what Babel sets before the value, is the
@@ -467,7 +470,7 @@ impl Codegen {
         for (i, name, line) in skipped_helpers.into_iter().rev() {
             if module_mentions(&body, &exports, &name) {
                 text_edits::printed(i);
-                body.insert(0, Line::Code(line, None));
+                body.insert(0, line);
             }
         }
 
@@ -544,7 +547,8 @@ impl Codegen {
         }
         {
             // The import aliases (`const X = X2;`) sit in `extra_consts`.
-            let mut top = top_level_bound_names(code.iter().chain(&extra_consts));
+            let mut top = top_level_bound_names(export_code.iter().chain(&extra_consts));
+            top.extend(body.iter().flat_map(Line::names).map(String::as_str));
             top.extend(imports.iter().flat_map(Import::locals));
             for name in &owned {
                 let name = crate::util::sanitize_identifier(name);

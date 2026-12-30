@@ -181,10 +181,7 @@ mod tests {
             named("MessageType", "MessageType", "module_1307", 1307),
             named("MessageType", "MessageType54", "module_1307", 1307),
         ]);
-        let mut body = [Line::Code(
-            "use(MessageType, MessageType2, MessageType54);".into(),
-            None,
-        )];
+        let mut body = [Line::code("use(MessageType, MessageType2, MessageType54);")];
         let renames = fold_named_aliases(&mut imports);
         rename_everywhere(&renames, &mut body, &mut []);
         assert_eq!(
@@ -204,10 +201,7 @@ mod tests {
             whole("extractTimestampAll", "extractTimestamp", 13),
             whole("unread", "extractTimestamp", 13),
         ];
-        let body = [Line::Code(
-            "return extractTimestampAll.age(x);".into(),
-            None,
-        )];
+        let body = [Line::code("return extractTimestampAll.age(x);")];
         let others = fold_duplicate_defaults(&mut imports, &body, &[]);
         assert_eq!(
             printed(&imports),
@@ -226,7 +220,7 @@ mod tests {
             whole("filter2", "filter", 9710592532331),
         ];
         let mut imports = input.clone();
-        let body = [Line::Code("use(filter, filter2);".into(), None)];
+        let body = [Line::code("use(filter, filter2);")];
         assert!(fold_duplicate_defaults(&mut imports, &body, &[]).is_empty());
         assert_eq!(imports, input);
     }
