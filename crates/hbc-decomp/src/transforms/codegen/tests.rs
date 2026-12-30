@@ -871,6 +871,51 @@ fn what_a_module_still_reads_from_metro_has_a_value() {
     assert!(text.contains("let dependencyMap;"), "{text}");
 }
 
+// A parameter set again, whose declaration is not on the line of its name, and `require` in a
+// string: the text looks like an unbound name and a call of the loader, and the code has neither.
+#[test]
+fn a_module_declares_no_name_only_its_text_seems_to_need() {
+    let set = |name: &str| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name.into())),
+        value: Expression::Value(Value::Constant(Constant::Null)),
+    };
+    let string = Expression::Value(Value::Constant(Constant::String("require(1)".into())));
+    let render = |params: Vec<String>| {
+        let bodies = BTreeMap::from([(1, (params, vec![set("color")]))]);
+        let facts = NestedFacts::of(bodies.iter(), |_| None, |_| None);
+        let printed = FunctionText::arrow(
+            false,
+            "{ size = () => {\n  }, color }",
+            Ok("{\n  color = null;\n}"),
+        );
+        let make = Expression::Function {
+            id: crate::ir::FunctionId(1),
+            name: None,
+            is_arrow: true,
+            is_async: false,
+            is_generator: false,
+            env: None,
+        };
+        Codegen::new(CodegenOptions::new())
+            .with_esm_mode(BTreeMap::new())
+            .with_inline_bodies(Arc::new([(1, printed)].into()))
+            .with_nested_facts(Arc::new(facts))
+            .generate_esm_module(
+                &[Statement::Expr(Expression::call(
+                    var("use"),
+                    vec![make, string.clone()],
+                ))],
+                1,
+                None,
+            )
+    };
+    let text = render(vec!["color".to_string()]);
+    assert!(text.contains("color = null;"), "{text}");
+    assert!(!text.contains("let color;"), "{text}");
+    assert!(!text.contains("globalThis.__r"), "{text}");
+    assert!(render(Vec::new()).contains("let color;"));
+}
+
 // A module id past u32 is filed under a number of ours; what prints is the bundle's.
 #[test]
 fn a_wide_module_id_prints_as_the_bundle_writes_it() {

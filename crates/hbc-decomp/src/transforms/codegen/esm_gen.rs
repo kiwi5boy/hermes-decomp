@@ -524,7 +524,15 @@ impl Codegen {
         let code: Vec<String> = (body.iter().map(|line| line.text().into_owned()))
             .chain(export_code.iter().cloned())
             .collect();
-        if calls_require(&code) {
+        // The text can say too much: `require` in a string, a variable whose declaration
+        // is spread over several lines. What the module's code never uses it needs no
+        // binding for.
+        let uses = std::cell::LazyCell::new(|| {
+            let names = |stmt| self.nested.names_of(stmt);
+            statements.iter().map(names).collect::<Vec<_>>()
+        });
+        let may_use = |name: &str| uses.iter().any(|names| names.may_have(name));
+        if calls_require(&code) && may_use("require") {
             extra_consts.insert(0, "const require = globalThis.__r;".to_string());
         }
 
@@ -536,6 +544,7 @@ impl Codegen {
         // instead of quietly making a global. The module is the only scope that
         // sees every rendered body, so the binding is declared here.
         let mut dangling = undeclared_assignments(&imports, &code);
+        dangling.retain(|name| may_use(name));
         let written = dangling.clone();
         // So is every slot the module owns: closures read and write it by name,
         // and a function elsewhere in the module declaring the same name for
