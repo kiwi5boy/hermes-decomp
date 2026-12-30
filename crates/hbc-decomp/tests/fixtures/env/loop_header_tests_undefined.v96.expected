@@ -1,0 +1,19 @@
+{"size":3} 2
+TypeError: p is ambiguous
+row 0
+a
+row 1
+b
+row 2
+row 0
+a
+row 1
+b
+row 2
+2 -1
+got 3
+got 4
+got undefined
+7
+[3,5]
+ab12
