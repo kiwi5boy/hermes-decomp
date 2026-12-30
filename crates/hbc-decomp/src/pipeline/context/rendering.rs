@@ -680,6 +680,21 @@ impl PipelineContext {
                 &imports,
             ));
         }
+        // Every name is final now.
+        let homes = crate::transforms::method_homes(&prepared, &referenced_by);
+        crate::transforms::drop_parent_reads(&mut prepared, &homes);
+        let methods: BTreeSet<u32> = homes.keys().copied().collect();
+        self.method_homes = Arc::new(homes);
+        if !methods.is_empty() {
+            let empty = Arc::new(BTreeMap::new());
+            current.extend(self.render_prepared_bodies(
+                file,
+                &prepared,
+                &empty,
+                Some(&methods),
+                &imports,
+            ));
+        }
         tt.end();
         let mut t_render = std::time::Duration::ZERO;
         let mut t_merge = std::time::Duration::ZERO;
@@ -1903,6 +1918,7 @@ impl PipelineContext {
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline))
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+                .with_method_homes(Arc::clone(&self.method_homes))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
             let taken = self.param_defaults(file, func_id, params, body_stmts, existing_inline);
@@ -1954,7 +1970,7 @@ impl PipelineContext {
             // `super` is only legal in a method or in an arrow nested in one:
             // Babel's `_superprop_getX` helpers are arrows in the source, and a
             // `function` declaration reading `super.x` does not parse.
-            let uses_super = stmts_use_super(body_stmts);
+            let uses_super = crate::transforms::reads_super(body_stmts);
             let is_arrow = !is_generator && (!uses_this || uses_super);
             let func_name = self.printed_function_name(file, func_id);
 
@@ -2408,24 +2424,6 @@ pub(super) fn collect_function_refs(stmts: &[crate::ir::Statement], out: &mut Ve
 // walk never enters a nested function.
 // Whether these statements read `super` (`super.x`, `super[x]`, `super.m()`).
 // Nested function bodies are separate functions and decide for themselves.
-fn stmts_use_super(stmts: &[crate::ir::Statement]) -> bool {
-    use crate::ir::{Expression, Value, Visitor};
-    struct S(bool);
-    impl<'a> Visitor<'a> for S {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if matches!(e, Expression::Value(Value::Super)) {
-                self.0 = true;
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut s = S(false);
-    for st in stmts {
-        s.visit_statement(st);
-    }
-    s.0
-}
-
 pub(super) fn stmts_use_arguments(stmts: &[crate::ir::Statement]) -> bool {
     use crate::ir::{Expression, Value, Visitor};
     struct C(bool);

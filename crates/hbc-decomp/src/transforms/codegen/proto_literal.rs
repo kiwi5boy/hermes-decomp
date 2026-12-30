@@ -86,62 +86,10 @@ fn reads(e: &Expression, name: &str) -> bool {
     r.1
 }
 
-// Whether `e` is a method of the object `home` names: a function whose rendered
-// text reads `super` through that object. hermesc looks a `super` property up
-// from the method's home object, which the body names as
-// `Object.getPrototypeOf(home)`. That read is what tells a method of the literal
-// from an arrow in it, whose `super` is the enclosing method's
-// (`{ a: () => super.x }`) and must stay an arrow.
+// Whether `e` is a method of the object `home` names (`method_homes`).
 pub(super) fn is_method_of(cg: &super::Codegen, e: &Expression, home: &str) -> bool {
-    let Expression::Function { id, .. } = e else {
-        return false;
-    };
-    cg.inline_bodies
-        .get(&id.0)
-        .is_some_and(|text| text_is_method_of(text, home))
-}
-
-fn text_is_method_of(text: &str, home: &str) -> bool {
-    text_reads_super(text)
-        && text.contains(&format!(
-            "Object.getPrototypeOf({})",
-            crate::util::sanitize_identifier(home)
-        ))
-}
-
-// A method's text without the reads of its parent that nothing uses. `super` says where a
-// method starts looking, and the read the bytecode does for that, `const prototypeOf =
-// Object.getPrototypeOf(home);`, has told `is_method_of` whose method this is by now.
-pub(super) fn without_parent_reads(text: String) -> String {
-    // A function rendered later may use the name.
-    let has_super = text_reads_super(&text) || text.contains(" super(");
-    if !text.contains(PARENT_READ) || !has_super || text.contains(super::BODY_HOLE) {
-        return text;
-    }
-    let unused = |line: &str| {
-        parent_read(line).is_some_and(|name| {
-            let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
-            let uses = text.match_indices(name).filter(|(at, _)| {
-                !text[..*at].ends_with(word) && !text[at + name.len()..].starts_with(word)
-            });
-            uses.count() == 1
-        })
-    };
-    (text.split_inclusive('\n'))
-        .filter(|line| !unused(line))
-        .collect()
-}
-
-const PARENT_READ: &str = " = Object.getPrototypeOf(";
-
-// The name a line gives the parent of a plain name, when that is all the line does.
-fn parent_read(line: &str) -> Option<&str> {
-    let line = line.trim_end_matches(['\r', '\n']).trim_start_matches(' ');
-    let rest = (line.strip_prefix("const ")).or_else(|| line.strip_prefix("let "))?;
-    let (name, of) = rest.split_once(PARENT_READ)?;
-    let home = of.strip_suffix(");")?;
-    (crate::util::is_valid_identifier(name) && crate::util::is_valid_identifier(home))
-        .then_some(name)
+    matches!(e, Expression::Function { id, .. }
+        if cg.method_homes.get(&id.0).is_some_and(|names| names.contains(home)))
 }
 
 // The variable a statement binds an object literal to.
@@ -158,16 +106,6 @@ pub(super) fn literal_home(stmt: &Statement) -> Option<String> {
         } => Some(v.name.clone()),
         _ => None,
     }
-}
-
-fn text_reads_super(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    text.match_indices("super").any(|(at, _)| {
-        let before = at.checked_sub(1).map(|i| bytes[i]);
-        let after = bytes.get(at + 5).copied();
-        !before.is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b == b'.')
-            && matches!(after, Some(b'.' | b'['))
-    })
 }
 
 // The variable a statement binds.
@@ -251,45 +189,4 @@ pub(crate) fn fold(
         _ => return None,
     };
     Some((stmt, renames, last))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{text_is_method_of, text_reads_super, without_parent_reads};
-
-    #[test]
-    fn a_parent_read_goes_only_when_nothing_uses_it() {
-        let read = "m() {\n  const p = Object.getPrototypeOf(obj3);\n";
-        let unused = format!("{read}  return super.m();\n}}");
-        assert_eq!(
-            without_parent_reads(unused),
-            "m() {\n  return super.m();\n}"
-        );
-        let constructor = format!("{read}  super(...arguments);\n}}");
-        let left = "m() {\n  super(...arguments);\n}";
-        assert_eq!(without_parent_reads(constructor), left);
-        for kept in ["  super.m(p);\n}", "  return 1;\n}"] {
-            let text = format!("{read}{kept}");
-            assert_eq!(without_parent_reads(text.clone()), text);
-        }
-        let of_a_call = "m() {\n  const p = Object.getPrototypeOf(f());\n  super.m();\n}";
-        assert_eq!(without_parent_reads(of_a_call.to_string()), of_a_call);
-    }
-
-    #[test]
-    fn super_reads_are_found_in_text() {
-        assert!(text_reads_super("() => {\n  return super.greet();\n}"));
-        assert!(text_reads_super("() => super[k]"));
-        assert!(!text_reads_super("() => supers.x + a.super.y + \"super\""));
-    }
-
-    // An arrow's `super` belongs to the method around the literal.
-    #[test]
-    fn only_a_read_through_the_home_object_makes_a_method() {
-        let method =
-            "() => {\n  const p = Object.getPrototypeOf(obj3);\n  return super.greet();\n}";
-        assert!(text_is_method_of(method, "obj3"));
-        assert!(!text_is_method_of(method, "obj"));
-        assert!(!text_is_method_of("() => super.greet()", "obj3"));
-    }
 }

@@ -44,7 +44,10 @@ pub use class_patterns::{
 };
 pub use cleanup::advanced::cleanup_advanced;
 pub use cleanup::cleanup_statements;
-pub use codegen::{body_hole, Codegen, CodegenOptions, BODY_HOLE};
+pub use codegen::{
+    body_hole, drop_parent_reads, method_homes, reads_super, Codegen, CodegenOptions, MethodHomes,
+    BODY_HOLE,
+};
 pub(crate) use codegen::{template_lines, text_edits};
 pub use default_params::transform_default_params;
 pub use destructuring::{

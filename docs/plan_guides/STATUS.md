@@ -11,16 +11,14 @@ Last updated 2026-12-29.
 
 | Branch | What |
 |---|---|
-| `wip/single-read-names` | A name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`), and a property read written out late is made once. Before merging: read the new rows, then the full gate |
-| `wip/method-home` | Which object a method reading `super` belongs to is worked out from the bodies, not from their printed text |
+| `wip/one-fold-rule`, with `wip/single-read-names` in it | One rule for writing a value at several reads: a name, a constant or a test of those may be repeated, a property read or a call stays in its variable. And a name read once past an `if` is read by its own name (`new Made(o)`, not `const tmp = Made; … new tmp(o)`). Before merging: read the new rows, then the full gate |
 
 ## Order of work
 
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. The branches above, then one rule for folding a value: a name or constant may be repeated, a property
-   read or a call stays in its variable unless one place reads it.
+1. The branch above.
 2. Then, in no fixed order: Babel classes with an async method, the parameter defaults still in the body,
    and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
@@ -28,7 +26,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/jsx-written-props` (`43381ca`), with `--bundles`, 2026-12-29: all passed, the large apps included, with no new row. CoachRX 230 was run too: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/method-home` (`bdec63f`), with `--bundles`, 2026-12-29: all passed, the large apps included, with no new row. CoachRX 230 was run on the merge before it: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it, now `3316161`; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -166,6 +164,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **Whose method reads `super`** (`wip/method-home`) is worked out once from the bodies (`codegen/method_homes.rs`); codegen no longer looks
+  for `Object.getPrototypeOf(…)` in printed text. One-line methods made from arrows are indented as the others are.
 - **Props an element lost** (`wip/jsx-written-props`): `Object.assign(obj, props); jsx(Tag, obj)` printed the literal `obj` started
   as (`<Tag a={1} />`), and a call moved above the filling of the object it reads (`<View>{null}</View>`, `flatten(items)` before
   `items` was filled). Only the accepted work-count rows showed any of it (204 gone).
