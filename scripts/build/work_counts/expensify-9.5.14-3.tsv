@@ -573,6 +573,7 @@
 10626	92417	+	1	t6 app 1, ours 0
 10626	92418	+	1	t7 app 1, ours 0
 10631	59752	===	6	MultifactorAuthenticationRevokePage app 59, ours 65
+10631	59752	read .Text	1	MultifactorAuthenticationRevokePage app 2, ours 1
 10631384662833	12835	read .__r	1	<module> app 0, ours 1
 10632	59755	===	2	useBiometricRegistrationStatus app 11, ours 13
 1065	18437	===	3	updateNavigationSpan app 8, ours 11

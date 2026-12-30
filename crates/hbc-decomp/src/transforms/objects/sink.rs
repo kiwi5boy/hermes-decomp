@@ -154,7 +154,13 @@ fn plan(
         let movers: Vec<usize> = std::iter::once(i)
             .chain(fills.iter().copied().filter(|&f| f < t))
             .collect();
-        if obj_is_capturable(&obj) && between.iter().any(|&k| info(k).functions) {
+        // A function made in between may read the object, which is made after it once moved:
+        // the same, unless something runs before the object is whole. Up to its last fill, not
+        // `t`: the folds put the later ones in too.
+        if obj_is_capturable(&obj)
+            && between.iter().any(|&k| info(k).functions)
+            && (i + 1..last).any(|k| info(k).nature.1.runs_code())
+        {
             continue;
         }
         let ok = movers.iter().all(|&m| {
@@ -265,6 +271,7 @@ struct Refs {
     reads: Vec<Key>,
     writes: Vec<Key>,
     functions: bool,
+    elements: bool,
 }
 
 impl<'a> Visitor<'a> for Refs {
@@ -272,6 +279,7 @@ impl<'a> Visitor<'a> for Refs {
         match e {
             Expression::Value(Value::Binding(b)) => self.reads.push(key_of(b)),
             Expression::Function { .. } => self.functions = true,
+            Expression::JSXElement { .. } => self.elements = true,
             _ => {}
         }
         self.walk_expression(e);
@@ -299,8 +307,12 @@ struct Info {
     nature: (Nature, Nature),
     // `is_barrier`, against the literals made in between.
     barrier: Barrier,
-    // Neither a store, a declaration nor a comment: it may leave the list.
-    other: bool,
+    // It may leave the list.
+    leaves: bool,
+    // Neither a store, a declaration nor a comment.
+    block: bool,
+    // It creates an element, or calls something.
+    creates: bool,
     // The binding it sets to a new literal, if it does (`fresh_literals`).
     fresh: Option<Key>,
 }
@@ -320,16 +332,19 @@ impl Info {
         let writes: HashSet<Key> = r.writes.into_iter().collect();
         let mut mentions: HashSet<Key> = r.reads.into_iter().collect();
         mentions.extend(writes.iter().cloned());
+        let nature = nature_of_statement(stmt, changing);
         Info {
             mentions,
             writes,
             functions: r.functions,
-            nature: nature_of_statement(stmt, changing),
-            barrier: barrier_of(stmt),
-            other: !matches!(
+            nature,
+            block: !matches!(
                 stmt,
                 Statement::Assign { .. } | Statement::Let { .. } | Statement::Comment(_)
             ),
+            creates: r.elements || nature.1.runs_code(),
+            barrier: barrier_of(stmt),
+            leaves: leaves(stmt, Inside::default()),
             fresh: fresh_of(stmt),
         }
     }
@@ -352,6 +367,66 @@ impl Info {
                 !into_fresh || *effects
             }
         }
+    }
+}
+
+// What a jump inside a statement can end there.
+#[derive(Clone, Copy, Default)]
+struct Inside {
+    looped: bool,
+    switched: bool,
+}
+
+// Whether what follows `stmt` may not run after it: a jump out of it. One to a label may go
+// anywhere.
+fn leaves(stmt: &Statement, inside: Inside) -> bool {
+    let any = |body: &[Statement], inside| body.iter().any(|s| leaves(s, inside));
+    let looped = Inside {
+        looped: true,
+        ..inside
+    };
+    match stmt {
+        Statement::Return(_)
+        | Statement::Throw(_)
+        | Statement::Goto(_)
+        | Statement::CondGoto { .. }
+        | Statement::Break(Some(_))
+        | Statement::Continue(Some(_)) => true,
+        Statement::Break(None) => !inside.looped && !inside.switched,
+        Statement::Continue(None) => !inside.looped,
+        Statement::If {
+            then_body,
+            else_body,
+            ..
+        } => any(then_body, inside) || any(else_body, inside),
+        Statement::Block(body) => any(body, inside),
+        Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        } => [try_body, catch_body, finally_body]
+            .iter()
+            .any(|body| any(body, inside)),
+        Statement::Switch { cases, default, .. } => {
+            let switched = Inside {
+                switched: true,
+                ..inside
+            };
+            (cases.iter().map(|(_, body)| body).chain(default)).any(|body| any(body, switched))
+        }
+        Statement::While { body, .. }
+        | Statement::DoWhile { body, .. }
+        | Statement::For { body, .. }
+        | Statement::ForOf { body, .. }
+        | Statement::ForIn { body, .. } => any(body, looped),
+        Statement::Expr(_)
+        | Statement::Let { .. }
+        | Statement::Assign { .. }
+        | Statement::Delete { .. }
+        | Statement::Debugger
+        | Statement::Comment(_)
+        | Statement::Class { .. } => false,
     }
 }
 
@@ -438,7 +513,12 @@ fn movable(m: &Statement, crossed: &[&Info], changing: Changing<'_>) -> bool {
         if r.reads.iter().any(|k| written.contains(k)) {
             return false;
         }
-        if !is_plain(e) && crossed.iter().any(|c| c.other) {
+        if !is_plain(e) && crossed.iter().any(|c| c.leaves) {
+            return false;
+        }
+        // An element is a call in the app. It runs nothing a program can tell, so the rule
+        // lets it by, but a block with one of its own keeps its place.
+        if r.elements && crossed.iter().any(|c| c.block && c.creates) {
             return false;
         }
         let value = nature_of(e, changing);

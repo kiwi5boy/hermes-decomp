@@ -14,12 +14,12 @@
 2492	BaseCalendar	call jsx#3; call jsx#3; call getMonth/0; call jsx#3; call jsx#3	1	call jsx#3; call getMonth/0; call jsx#3; call jsx#3; call jsx#3
 2525	F43677	call rejectSubscribe/1; store ?	1	store ?; call rejectSubscribe/1
 2943	F44016	call new Uint8Array/3; call set#2; call respond/1; store ?	1	store ?; call new Uint8Array/3; call set#2; call respond/1
-3297	F36689	call addListener/2; call addListener/2; store ?	1	call addListener/2; store ?; call addListener/2
 3303	TabBarIcon	call renderIcon/1; call jsx#3; call renderIcon/1; call jsx#3	1	call renderIcon/1; call renderIcon/1; call jsx#3; call jsx#3
 3325	AvatarProgress	call concat#4; call jsx#3; call jsx#3; call jsxs#3	1	call jsx#3; call jsx#3; call concat#4; call jsxs#3
 3483	AnchoredMenu	store .close; call createStyles/0; call map/1; call concat#3; call jsx#3; call jsx#3; call jsx#3; call jsx#3	1	store .close; call createStyles/0; call map/1; call jsx#3; call concat#3; call jsx#3; call jsx#3; call jsx#3
 3585	F47318	store ?; call filter/1; store .length; call navigate/2; store ?	1	call filter/1; store .length; store ?; call navigate/2; store ?
 3837	F47410	call filter/1; call map/1; store ?; store ?	1	call filter/1; store ?; call map/1; store ?
+3891	GroupSettingsScreen	call jsx#3; call jsxs#3; call jsx#3	1	call jsx#3; call jsx#3; call jsxs#3
 3901	renderItem	call concat#2; call jsx#3; call jsx#3; call jsxs#3	1	call jsx#3; call jsx#3; call concat#2; call jsxs#3
 3960	F47468	store ?; call filter/1; store .length; call navigate/2; store ?	1	call filter/1; store .length; store ?; call navigate/2; store ?
 4728	F46041	store ?; call max/2; store the result of max/2	1	call max/2; store ?; store the result of max/2
