@@ -143,13 +143,31 @@ def functions(lines, root):
     return out
 
 
+def weight(facts):
+    """How much two functions' shared facts say: a call or an indexed read may be an import."""
+    return sum(n * (0.2 if soft(k) else 1) for k, n in facts.items())
+
+
 def pair(app, ours):
-    """Pairs of functions, the exact ones first; the rest by what they share."""
+    """Pairs of functions: those of one name only one function has on either side, then the
+    exact ones, then the rest by what they share."""
+    once = [Counter(f[1] for f in side) for side in (app, ours)]
+    named = {f[1]: f for f in ours if f[1] and once[0][f[1]] == once[1][f[1]] == 1}
+    same, pairs = 0, []
+    for f in app:
+        if f[1] in named:
+            if f[2] == named[f[1]][2]:
+                same += 1
+            else:
+                pairs.append((f, named[f[1]]))
     pool = defaultdict(list)
     for f in ours:
-        pool[frozenset(f[2].items())].append(f)
-    left, same = [], 0
+        if f[1] not in named:
+            pool[frozenset(f[2].items())].append(f)
+    left = []
     for f in app:
+        if f[1] in named:
+            continue
         k = frozenset(f[2].items())
         if pool[k]:
             pool[k].pop()
@@ -160,15 +178,13 @@ def pair(app, ours):
     scored = []
     for i, a in enumerate(left):
         for j, b in enumerate(rest):
-            both = sum((a[2] & b[2]).values())
-            if not both:
+            both = weight(a[2] & b[2])
+            if not both or (a[1] == "<module>") != (b[1] == "<module>"):
                 continue
-            total = sum((a[2] | b[2]).values())
-            named = a[1] and a[1] == b[1]
-            score = both / total + (0.25 if named else 0)
+            score = both / weight(a[2] | b[2]) + (0.25 if a[1] and a[1] == b[1] else 0)
             if score >= 0.6:
                 scored.append((-score, i, j))
-    pairs, di, dj = [], set(), set()
+    di, dj = set(), set()
     for _, i, j in sorted(scored):
         if i in di or j in dj:
             continue
