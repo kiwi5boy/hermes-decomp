@@ -25,7 +25,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/gate-speed` (`949ed17`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits.
+- **Last full gate:** `wip/inline-named-split` (`372b93c`), with `--bundles`, 2026-12-29: all gates passed. CoachRX 230 last run at `2f9cb68`, at its limits; its output is unchanged since.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
@@ -154,17 +154,19 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-29**
 
+- **The named inliner in steps** (`wip/inline-named-split`): the 330-line main function of `inline_named.rs` is a struct per block with one record per
+  folded definition, in six files under `inline/inline_named/`. All seven apps print the same, byte for byte.
 - **The full gate in half the time** (`wip/gate-speed`): 12.5 min to 5 (6.5 when the decompiler has to be built). The bundles run side by side, a bundle's
   checks together, and one compile of the output feeds the lost text and the work counts. Every result file is the same. Cores are the limit now, not memory
   (15 GB at the peak); each step's seconds are in `target/ratchets/<label>.times.tsv`.
 - **One rule for when code may move, the rest** (`wip/move-rule-rest`). Literals moved down, the property fold before JSX and the fills ask the
   shared rule, told which captured variables a call may change; a temporary and a captured variable share a name only while both hold the
   same value (`closure/apart/together.rs`). *Real cases fixed:* React Native's image `srcset` reader (five apps), React's scheduler comparing
-  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named.rs`): 253 work-count rows
+  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named/block.rs`): 253 work-count rows
   gone. Fixtures `env/{moves_literals_down,copy_then_change,moves_put_back,read_once}`. *Left:* one literal inside another between two calls
   prints right but stays open ([MOVES.md](04_transforms/MOVES.md)).
 - **Work done once is printed once** (2026-12-29): a sum, a join or a looked-up key read in several places stays in its variable
-  (`inline_named.rs`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
+  (`inline_named/`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
   how often each function does its work (`work_check.py`, `work_counts.sh`).
 - **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
   the inliners' rule (`inline/eval_order.rs`; [MOVES.md](04_transforms/MOVES.md) lists every pass that moves code). *Real cases fixed:* a join
