@@ -5,6 +5,7 @@
 // in it included, so whether a name occurs between its `let` and the pattern
 // is a question about the text, and every use of it is in the block's text.
 
+use super::esm_lines::Line;
 use super::Codegen;
 use crate::ir::{AssignTarget, Binding, Expression, Statement};
 use std::collections::{HashMap, HashSet};
@@ -77,10 +78,20 @@ impl Codegen {
 
 // The same for a module's top level, whose lines the ESM pass has rewritten as
 // text by the time they are settled. `after` prints below them.
-pub(super) fn declare_module_patterns(lines: &mut [String], after: &[String]) {
-    let patterns: Vec<Option<Pattern>> = lines.iter().map(|l| plain_pattern(l)).collect();
-    let mut texts: Vec<&mut String> = lines.iter_mut().collect();
-    declare("", patterns, &mut texts, after);
+pub(super) fn declare_module_patterns(lines: &mut [Line], after: &[String]) {
+    let mut texts: Vec<String> = lines.iter().map(|l| l.text().into_owned()).collect();
+    let patterns: Vec<Option<Pattern>> = texts.iter().map(|l| plain_pattern(l)).collect();
+    declare(
+        "",
+        patterns,
+        &mut texts.iter_mut().collect::<Vec<_>>(),
+        after,
+    );
+    for (line, text) in lines.iter_mut().zip(texts) {
+        if let Some(code) = line.code_mut() {
+            *code = text;
+        }
+    }
 }
 
 // `({ a, "b-c": d } = value);` or `[a, , b] = value;`: names only, no default
@@ -353,10 +364,12 @@ mod tests {
     #[test]
     fn a_modules_lines() {
         let run = |lines: &[&str], after: &[&str]| {
-            let mut lines: Vec<String> = lines.iter().map(|l| format!("{l}\n")).collect();
+            let mut lines: Vec<Line> = (lines.iter())
+                .map(|l| Line::Code(format!("{l}\n")))
+                .collect();
             let after: Vec<String> = after.iter().map(|l| l.to_string()).collect();
             declare_module_patterns(&mut lines, &after);
-            lines.concat()
+            lines.iter().map(Line::text).collect::<String>()
         };
         assert_eq!(
             run(&["let a;", "let b;", "f();", "[a, , b] = x;"], &[]),

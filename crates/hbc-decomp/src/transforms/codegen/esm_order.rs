@@ -4,11 +4,10 @@
 // export where the app stores it: below, a read finds nothing and a write is undone. Such an
 // export leaves a mark in the body, which its line replaces once the lines are final.
 
-use super::esm_gen::{export_write, exported_names};
+use super::esm_gen::export_write;
+use super::esm_lines::{Export, Line};
 use crate::ir::{AssignTarget, Expression, PropertyKey, Statement, Visitor};
 use std::collections::HashSet;
-
-const MARK: &str = "//@export ";
 
 // What a statement does to the module's own exports as it runs. Function bodies are text by
 // now, so nothing in them counts.
@@ -79,46 +78,25 @@ impl Placed {
     }
 
     // The line that stands for statement `i`'s export in the body.
-    pub(super) fn mark(&self, i: usize) -> Option<String> {
+    pub(super) fn mark(&self, i: usize) -> Option<Line> {
         let at = self.0.iter().position(|(at, ..)| *at == i)?;
-        Some(format!("{MARK}{at}\n"))
+        Some(Line::Export(at))
     }
 
     // Puts each export in the place of its mark.
-    pub(super) fn put(&self, body: &mut Vec<String>, exports: &mut Vec<String>) {
-        beside_their_exports(body, exports);
-        for (at, (_, name, again)) in self.0.iter().enumerate() {
-            let mark = format!("{MARK}{at}\n");
-            let Some(place) = body.iter().position(|b| *b == mark) else {
+    pub(super) fn put(&self, body: &mut [Line], exports: &mut Vec<Export>) {
+        for line in body {
+            let Line::Export(at) = *line else { continue };
+            let (_, name, again) = &self.0[at];
+            let Some(at) = exports.iter().position(|e| e.name() == Some(name)) else {
                 continue;
             };
-            body[place] = String::new();
-            // The line may stand below its own `const X_export = …;`.
-            let gives = |e: &String| e.lines().any(|l| exported_names(l).any(|n| n == name));
-            let Some(line) = exports.iter().position(gives) else {
-                continue;
+            let export = exports.remove(at);
+            let text = match again {
+                true => export.to_writable_string(),
+                false => export.to_string(),
             };
-            let mut line = exports.remove(line);
-            if *again {
-                line = line.replacen("const ", "let ", 1);
-            }
-            body[place] = format!("{line}\n");
-        }
-    }
-}
-
-// `const sha1_export = exports.sha.sha1;`, which only its `export { sha1_export as sha1 }`
-// names, goes in front of it: the exports it reads print among the others.
-fn beside_their_exports(body: &mut Vec<String>, exports: &mut [String]) {
-    for export in exports.iter_mut() {
-        let local = (export.strip_prefix("export { ")).and_then(|r| r.split_once(" as "));
-        let Some((local, _)) = local.filter(|(l, _)| l.contains("_export")) else {
-            continue;
-        };
-        let head = format!("const {local} = ");
-        if let Some(at) = body.iter().position(|b| b.starts_with(&head)) {
-            let line = body.remove(at);
-            *export = format!("{line}{export}");
+            *line = Line::Code(text + "\n");
         }
     }
 }
@@ -129,25 +107,31 @@ mod tests {
 
     #[test]
     fn a_marked_export_goes_where_its_mark_is() {
-        let lines = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let placed = Placed(vec![(0, "on".into(), true), (1, "sha".into(), false)]);
-        let mut body = lines(&[
-            "//@export 0\n",
-            "//@export 1\n",
-            "exports.on = exports.sha.ok;\n",
-            "const sha_export = make();\n",
-        ]);
-        let mut exports = lines(&[
-            "export const other = 1;",
-            "export const on = false;",
-            "export { sha_export as sha };",
-        ]);
+        let mut body = [
+            Line::Export(0),
+            Line::Export(1),
+            Line::Code("exports.on = exports.sha.ok;\n".into()),
+        ];
+        let constant = |name: &str, value: &str| Export::Const {
+            name: name.into(),
+            value: value.into(),
+        };
+        let mut exports = vec![
+            constant("other", "1"),
+            constant("on", "false"),
+            Export::PrivateConst {
+                local: "sha_export".into(),
+                value: "make()".into(),
+                name: "sha".into(),
+            },
+        ];
         placed.put(&mut body, &mut exports);
         assert_eq!(
-            body.concat(),
+            body.iter().map(|l| l.text()).collect::<String>(),
             "export let on = false;\nconst sha_export = make();\nexport { sha_export as sha };\n\
              exports.on = exports.sha.ok;\n"
         );
-        assert_eq!(exports, ["export const other = 1;"]);
+        assert_eq!(exports, [constant("other", "1")]);
     }
 }

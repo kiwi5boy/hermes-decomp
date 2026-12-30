@@ -1,3 +1,4 @@
+use super::esm_lines::Export;
 use super::{is_exports_like, Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
@@ -223,7 +224,7 @@ impl Codegen {
     // Detect re-export modules: modules that just re-export everything from another module.
     // Pattern: import X; X = Object.keys(X); X.forEach(key => { defineProperty(exports, key, ...) })
     // Returns `Some("export * from \"module\";")` if the pattern matches.
-    pub(super) fn detect_reexport_module(&self, statements: &[Statement]) -> Option<String> {
+    pub(super) fn detect_reexport_module(&self, statements: &[Statement]) -> Option<Export> {
         use crate::ir::{AssignTarget, Constant, Expression, Value};
 
         // Filter out noise: return undefined, __esModule boilerplate, comments
@@ -353,7 +354,9 @@ impl Codegen {
         });
 
         if has_object_keys && has_foreach {
-            return Some(format!("export * from \"{module_name}\";"));
+            return Some(Export::All {
+                module: module_name,
+            });
         }
 
         None

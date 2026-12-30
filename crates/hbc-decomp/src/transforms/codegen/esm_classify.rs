@@ -1,3 +1,4 @@
+use super::esm_lines::{Export, Import};
 use super::{is_exports_like, is_module_like, sanitize_import_name, Codegen, EsmClassification};
 use crate::ir::Statement;
 
@@ -79,8 +80,8 @@ impl Codegen {
                         if property == "default" {
                             // Try to resolve re-exports: export default require(N) → export { default } from "mod"
                             if let Some(mod_name) = self.resolve_require_module(value) {
-                                return EsmClassification::Export(format!(
-                                    "export {{ default }} from \"{mod_name}\";"
+                                return EsmClassification::Export(from_module(
+                                    "default", "default", mod_name,
                                 ));
                             }
                             // Try require(N).prop → export { prop as default } from "mod"
@@ -92,8 +93,8 @@ impl Codegen {
                             {
                                 if let Some(mod_name) = self.resolve_require_module(object) {
                                     let prop = crate::ir::expr::display::format_key(prop_key);
-                                    return EsmClassification::Export(format!(
-                                        "export {{ {prop} as default }} from \"{mod_name}\";"
+                                    return EsmClassification::Export(from_module(
+                                        &prop, "default", mod_name,
                                     ));
                                 }
                             }
@@ -105,22 +106,20 @@ impl Codegen {
                                         let call_str =
                                             self.format_call(&import_name, None, arguments, "");
                                         return EsmClassification::ImportAndExport(
-                                            format!("import {import_name} from \"{mod_name}\";"),
-                                            format!("export default {call_str};"),
+                                            Import::whole(&import_name, &mod_name, None),
+                                            Export::Default(call_str),
                                         );
                                     }
                                 }
                             }
-                            return EsmClassification::Export(format!(
-                                "export default {};",
-                                self.generate_function_with_name(value)
+                            return EsmClassification::Export(Export::Default(
+                                self.generate_function_with_name(value),
                             ));
                         } else if property == "exports" {
                             // exports.exports = X is the CJS module.exports = X pattern
                             // via the exports parameter alias, treat as default export
-                            return EsmClassification::Export(format!(
-                                "export default {};",
-                                self.generate_function_with_name(value)
+                            return EsmClassification::Export(Export::Default(
+                                self.generate_function_with_name(value),
                             ));
                         } else if property == "__esModule" {
                             return EsmClassification::Skip;
@@ -134,14 +133,9 @@ impl Codegen {
                             } = value
                             {
                                 if let Some(mod_name) = self.resolve_require_module(object) {
-                                    let line = if prop == property {
-                                        format!("export {{ {property} }} from \"{mod_name}\";")
-                                    } else {
-                                        format!(
-                                            "export {{ {prop} as {property} }} from \"{mod_name}\";"
-                                        )
-                                    };
-                                    return EsmClassification::Export(line);
+                                    return EsmClassification::Export(from_module(
+                                        prop, property, mod_name,
+                                    ));
                                 }
                             }
                             // Under its own name it is a declaration, which
@@ -155,9 +149,10 @@ impl Codegen {
                             };
                             // Avoid `export const X = X;`, use `export { X }` instead
                             if val_str == *property {
-                                return EsmClassification::Export(format!(
-                                    "export {{ {property} }};"
-                                ));
+                                return EsmClassification::Export(Export::Local {
+                                    local: val_str,
+                                    name: property.clone(),
+                                });
                             }
                             // `export const name = function name()` → `export function name()`
                             // Only for non-arrow functions, arrow functions don't use `function` keyword
@@ -174,7 +169,10 @@ impl Codegen {
                                     || val_str.starts_with("async function ")
                                     || val_str.starts_with("async function* ");
                                 if fn_name == property && is_declaration {
-                                    return EsmClassification::Export(format!("export {val_str}"));
+                                    return EsmClassification::Export(Export::Function {
+                                        name: property.clone(),
+                                        text: val_str,
+                                    });
                                 }
                             }
                             // `export const null = ...` is not a binding, and
@@ -186,26 +184,24 @@ impl Codegen {
                                 || !crate::util::is_valid_identifier(property)
                             {
                                 let local = format!("{}_export", identifier_stem(property));
-                                let exported = if crate::util::is_valid_identifier(property) {
-                                    property.clone()
-                                } else {
-                                    crate::util::escape_js_string(property)
-                                };
-                                return EsmClassification::Export(format!(
-                                    "const {local} = {val_str};\nexport {{ {local} as {exported} }};"
-                                ));
+                                return EsmClassification::Export(Export::PrivateConst {
+                                    local,
+                                    value: val_str,
+                                    name: property.clone(),
+                                });
                             }
-                            return EsmClassification::Export(format!(
-                                "export const {property} = {val_str};"
-                            ));
+                            return EsmClassification::Export(Export::Const {
+                                name: property.clone(),
+                                value: val_str,
+                            });
                         }
                     }
                     // module.exports = value (or arg2.exports, p2.exports)
                     if is_module_like(&obj_str) && property == "exports" {
                         // Try to resolve re-exports
                         if let Some(mod_name) = self.resolve_require_module(value) {
-                            return EsmClassification::Export(format!(
-                                "export {{ default }} from \"{mod_name}\";"
+                            return EsmClassification::Export(from_module(
+                                "default", "default", mod_name,
                             ));
                         }
                         // Try require(N).prop → export { prop as default } from "mod"
@@ -217,8 +213,8 @@ impl Codegen {
                         {
                             if let Some(mod_name) = self.resolve_require_module(inner_obj) {
                                 let prop = crate::ir::expr::display::format_key(prop_key);
-                                return EsmClassification::Export(format!(
-                                    "export {{ {prop} as default }} from \"{mod_name}\";"
+                                return EsmClassification::Export(from_module(
+                                    &prop, "default", mod_name,
                                 ));
                             }
                         }
@@ -230,15 +226,14 @@ impl Codegen {
                                     let call_str =
                                         self.format_call(&import_name, None, arguments, "");
                                     return EsmClassification::ImportAndExport(
-                                        format!("import {import_name} from \"{mod_name}\";"),
-                                        format!("export default {call_str};"),
+                                        Import::whole(&import_name, &mod_name, None),
+                                        Export::Default(call_str),
                                     );
                                 }
                             }
                         }
-                        return EsmClassification::Export(format!(
-                            "export default {};",
-                            self.generate_function_with_name(value)
+                        return EsmClassification::Export(Export::Default(
+                            self.generate_function_with_name(value),
                         ));
                     }
                     // module.exports.__esModule = true (nested member target)
@@ -302,10 +297,7 @@ impl Codegen {
         }
         let alias = format!("{local}_mod");
         let imp = self.try_import_from_expr(&alias, value)?;
-        Some(EsmClassification::ImportAndBody(
-            imp,
-            format!("let {local} = {alias};\n"),
-        ))
+        Some(EsmClassification::ImportAndLocal(imp, local))
     }
 }
 
@@ -329,8 +321,8 @@ mod rebound_import_tests {
         let cg = Codegen::new(CodegenOptions::default());
         let rebound = HashSet::new();
         match cg.import_classification("invariant", &require_call(31), &rebound) {
-            Some(EsmClassification::Import(line)) => {
-                assert!(line.starts_with("import invariant from "), "{line}");
+            Some(EsmClassification::Import(import)) => {
+                assert_eq!(import.whole_name(), Some("invariant"));
             }
             _ => panic!("expected a plain import"),
         }
@@ -346,12 +338,21 @@ mod rebound_import_tests {
         let mut rebound = HashSet::new();
         rebound.insert("invariant".to_string());
         match cg.import_classification("invariant", &require_call(31), &rebound) {
-            Some(EsmClassification::ImportAndBody(imp, body)) => {
-                assert!(imp.starts_with("import invariant_mod from "), "{imp}");
-                assert_eq!(body, "let invariant = invariant_mod;\n");
+            Some(EsmClassification::ImportAndLocal(import, local)) => {
+                assert_eq!(import.whole_name(), Some("invariant_mod"));
+                assert_eq!(local, "invariant");
             }
             _ => panic!("expected an import plus a local alias"),
         }
+    }
+}
+
+// `export { export as name } from "module";`
+fn from_module(export: &str, name: &str, module: String) -> Export {
+    Export::From {
+        export: export.to_string(),
+        name: name.to_string(),
+        module,
     }
 }
 
