@@ -259,7 +259,8 @@ def two_functions(a, b, named):
 def reordered(app, ours, named):
     """The stretches of two modules with the same events in another order.
 
-    `app` and `ours` are `(events, function name)` pairs, `named` each side's function names.
+    `app` and `ours` are `(events, function name, its number)`, `named` each side's function names.
+    A row is `(kind, function, the app's order, ours)`, one for each of the app's stretches.
     """
     def effects(seq):
         return tuple(e for e in seq if not e.startswith("read "))
@@ -268,7 +269,7 @@ def reordered(app, ours, named):
     for kind, view in (("effect", effects), ("read", lambda s: s)):
         by_key = [defaultdict(lambda: defaultdict(set)), defaultdict(lambda: defaultdict(set))]
         for side, blocks in zip(by_key, (app, ours), strict=True):
-            for seq, name in blocks:
+            for seq, name, _ in blocks:
                 seq = view(seq)
                 if len(seq) > 1:
                     side[tuple(sorted(seq))][seq].add(name)
@@ -276,19 +277,17 @@ def reordered(app, ours, named):
         same += len(both) if kind == "effect" else 0
         for k in sorted(both):
             x, y = by_key[0][k], by_key[1][k]
-            pairs = [
-                (a, b)
-                for a in x.keys() - y.keys()
-                for b in y.keys() - x.keys()
-                if not two_functions(x[a], y[b], named)
-            ]
-            if not pairs:
-                continue
-            a, b = min(pairs)
-            if kind == "read" and effects(a) != effects(b):
-                continue
-            rows.append((kind, "; ".join(a), "; ".join(b)))
-    return rows, same, len({tuple(sorted(effects(s))) for s, _ in app if len(effects(s)) > 1})
+            for a in sorted(x.keys() - y.keys()):
+                others = [b for b in y.keys() - x.keys() if not two_functions(x[a], y[b], named)]
+                if not others:
+                    continue
+                # One in the same function is likelier its counterpart.
+                b = min(others, key=lambda b: (not x[a] & y[b], b))
+                if kind == "read" and effects(a) != effects(b):
+                    continue
+                where = ", ".join(sorted({n or f"F{f}" for s, n, f in app if view(s) == a}))
+                rows.append((kind, where, "; ".join(a), "; ".join(b)))
+    return rows, same, len({tuple(sorted(effects(s))) for s, *_ in app if len(effects(s)) > 1})
 
 
 def function_lines(lines):
@@ -316,7 +315,7 @@ def facts(lines, root):
     def close():
         seq = block.end()
         if seq and cur is not None:
-            own[cur][("order", (seq, name))] += 1
+            own[cur][("order", (seq, name, cur))] += 1
         return Block(undefined)
 
     for head, body in function_lines(lines):
@@ -618,7 +617,7 @@ def main():
             for kind, x in [k for k in side if k[0] in ("order", "named")]:
                 del side[(kind, x)]
         found, same, total = reordered(*blocks, named)
-        moved += [(kind, m, a_, b_) for kind, a_, b_ in found]
+        moved += [(kind, m, *row) for kind, *row in found]
         comparable += same
         stretches += total
         text = plain = None
@@ -656,7 +655,7 @@ def main():
 
     if a.order:
         with open(a.order, "w", encoding="utf-8", newline="\n") as f:
-            f.writelines("\t".join(map(str, r)).replace("\n", " ") + "\n" for r in sorted(moved))
+            f.writelines("\t".join(re.sub(r"[\t\r\n]", " ", str(x)) for x in r) + "\n" for r in sorted(moved))
 
     if a.losses:
         lost = sorted({

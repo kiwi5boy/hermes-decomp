@@ -143,9 +143,9 @@ each round sets anew and a function made in the round reads. It is no gate: Herm
 `const` of a loop one variable a call, so a row is wrong only where the bytecode builds an environment
 in the loop. Read the `kept` rows; a function used up in its round does no harm.
 
-## Never set, out of order, and hidden
+## Never set, hidden, and out of order
 
-Three more columns of `output_baseline.tsv`:
+Two more columns of `output_baseline.tsv`, and a list:
 
 - **Never set:** `scripts/measure/never.mjs <out.js> [<rows.tsv>]` counts a `let` that is read but
   never given a value. The declaration check passes it, and every read is `undefined`. The gate
@@ -157,7 +157,10 @@ Three more columns of `output_baseline.tsv`:
   compared; the rest differ in content. A called function keeps the name it was read by past an `if`, where every
   way there gives the same one. Two functions both sides have by name are not compared with each other
   (`renderIOS` with `renderAndroid`); `scripts/measure/order_test.py` holds what must be found. A slot filled with `undefined` is not counted as a store. Placement hermesc is free to choose shows too, so a row is a
-  place to read and not a bug by itself.
+  place to read and not a bug by itself. The gate fails on a row that `scripts/build/out_of_order/<label>.tsv`
+  does not list (`module, function, the app's order, 1, our order`; `F123` is a function without a name). It was
+  a ceiling until 2026-12-30, and a new row could take the place of a fixed one unseen. `out_of_order.sh`
+  has `lower` and `accept` like the other lists.
 - **Hidden:** `scripts/measure/hidden.mjs <out.js> [<rows.tsv>]` counts variables read before anything
   can have set them. `hidden` rows have the name of an outer variable, which the code may have meant (a
   module's cache behind a `let` of the function's own). `throws` rows are `X.y` or `X()` above the

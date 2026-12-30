@@ -1,0 +1,1 @@
+1	F4	put .btoa; call getOwnPropertyDescriptor/2; put .ArrayBuffer; store .get	1	call getOwnPropertyDescriptor/2; put .ArrayBuffer; put .btoa; store .get

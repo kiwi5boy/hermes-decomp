@@ -30,7 +30,7 @@ def rows(app, ours):
     sides = [rc.facts(lines, lambda *_: 1)[1] for lines in (app, ours)]
     of = [[[x for k, x in side if k == kind] for side in sides] for kind in ("order", "named")]
     found, _, _ = rc.reordered(*of[0], [set(x) for x in of[1]])
-    return [[a, b] for kind, a, b in found if kind == "effect"]
+    return [[a, b] for kind, _, a, b in found if kind == "effect"]
 
 
 class Order(unittest.TestCase):
@@ -43,6 +43,15 @@ class Order(unittest.TestCase):
     def test_swapped_where_it_was_inlined(self):
         app = function(1, "f", *ALPHA, *BETA, LEFT) + function(2, "g", LEFT)
         self.assertEqual(rows(app, function(2, "g", *BETA, *ALPHA, LEFT)), [SWAPPED])
+
+    def test_each_place_is_a_row(self):
+        gamma = [read("r4", "gamma"), "Call1 r2, r4, r0"]
+        app = function(1, "f", *ALPHA, *BETA, *gamma, LEFT) + function(2, "g", *BETA, *ALPHA, *gamma, LEFT)
+        ours = function(1, "f", *gamma, *ALPHA, *BETA, LEFT) + function(2, "g", *gamma, *BETA, *ALPHA, LEFT)
+        sides = [rc.facts(lines, lambda *_: 1)[1] for lines in (app, ours)]
+        found, _, _ = rc.reordered(*[[x for k, x in s if k == "order"] for s in sides], [{"f", "g"}] * 2)
+        moved = [(where, a.split("; ")[0], b.split("; ")[1]) for kind, where, a, b in found if kind == "effect"]
+        self.assertEqual(moved, [("f", "call alpha/0", "call alpha/0"), ("g", "call beta/0", "call beta/0")])
 
     def test_two_functions_of_their_own_are_not_compared(self):
         app = function(1, "f", *ALPHA, *BETA, LEFT) + function(2, "g", LEFT)
