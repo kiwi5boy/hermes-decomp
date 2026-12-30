@@ -13,7 +13,7 @@
 #              then <commit>-dirty, and never what <name> points to).
 #
 # Layout: $HD_SNAPSHOT_ROOT (default: hd-snapshots beside the main checkout,
-# e.g. C:/src/hd-snapshots, outside every worktree):
+# e.g. ../hd-snapshots, outside every worktree):
 #   <commit12>/meta.txt              commit, branch, date, bundles, binary
 #   <commit12>/<label>/out.js        the output
 #   <commit12>/<label>/bad.tsv       variables that print undeclared or as another (module, variable, count, names)

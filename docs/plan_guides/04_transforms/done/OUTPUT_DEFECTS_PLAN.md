@@ -81,7 +81,7 @@ risk. Within a phase the items are independent, one commit each.
   - The investigation's scripts are a starting point: scratchpad `inv_class/argn2.py`,
     `dupclass2.py` and `inv_jsx/tags.cjs`, `reparse.cjs`.
 - **A builtin-table test.** Generate each `resources/builtins/BuiltinsNN.json` from
-  `C:/src/hermes-vNN/include/hermes/FrontEndDefs/Builtins.def`, using the enum expansion in
+  `<hermes>/hermes-vNN/include/hermes/FrontEndDefs/Builtins.def`, using the enum expansion in
   `Builtins.h`. NORMAL, BUILTIN, PRIVATE and JS each count once; `MARK_FIRST_*` are aliases.
   Assert the checked-in table matches the generated one, plus the fixture-known indices: v99
   44 = `throwTypeError`, 47 = `copyRestArgs`, 58 = `spawnAsync`.

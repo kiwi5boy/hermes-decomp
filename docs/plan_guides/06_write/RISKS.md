@@ -44,7 +44,7 @@ Scope: the read/decompile path is out of scope except where a write op depends o
 
 > **Revision note — a real v99 engine is now on this machine.** A compiled
 > facebook/hermes (`static_h`, `v0.12.0-5581-ge9edc8b52`, `BYTECODE_VERSION = 99`) sits at
-> `C:\src\hermes-v99` with binaries in `build\bin\Release`. Two things follow, and this pass
+> `<hermes>\hermes-v99` with binaries in `build\bin\Release`. Two things follow, and this pass
 > rewrites the doc around them:
 > 1. **Modern output is now verifiable, on Windows, from Rust, with no FFI** — `hvm.exe`
 >    is a standalone VM driver that takes a `.hbc` path. The "modern cannot be verified"
@@ -59,7 +59,7 @@ Scope: the read/decompile path is out of scope except where a write op depends o
 >
 > ⚠️ **Superseded on the ref, not on the substance.** v99 now means the React Native
 > release branch (`origin/260318099.0.0-stable`, `b7b58dd3c`), built at
-> `C:\src\hermes-v99`; the clone that build came from was renamed to `C:\src\hermes-src`
+> `<hermes>\hermes-v99`; the clone that build came from was renamed to `<hermes>\hermes-src`
 > and its build removed. Every **[source]** claim below survives that move unchanged, because
 > `BytecodeFileFormat.h` is byte-identical between the two commits — which is exactly
 > why the header layout could not detect the difference and the opcode table had to.

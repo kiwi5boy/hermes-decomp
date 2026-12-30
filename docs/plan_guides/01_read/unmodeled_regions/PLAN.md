@@ -772,7 +772,7 @@ above), and because the same pattern compiles to the same bytes on the v96, v98 
 compilers, so any of them is a donor for any supported version (shown v98 to v96). The
 reference compiler's output is also correct by construction, which an assembler of ours would
 have to be proven to be. `hermesc` builds for all three versions are on this machine
-(`C:/src/hermes-v96`, `-v98`, `-v99`, under `build/bin/Release/`). P4 stays closed unless a case arises the donor cannot cover: no `hermesc`
+(`<hermes>/hermes-v96`, `-v98`, `-v99`, under `build/bin/Release/`). P4 stays closed unless a case arises the donor cannot cover: no `hermesc`
 available where the edit is made, or a stream `hermesc` would never emit (a hand-tuned
 `constraints` byte, say). Neither has come up.
 

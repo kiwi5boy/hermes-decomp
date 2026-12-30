@@ -19,10 +19,10 @@ the existing table by opcode name:
 Usage:
     # Rewrite the v99 table from a checkout, recording the commit it came from.
     python scripts/gen_bytecode_table.py --version 99 \\
-        --src C:/src/hermes-v99 --commit $(git -C C:/src/hermes-v99 rev-parse HEAD)
+        --src <hermes>/hermes-v99 --commit $(git -C <hermes>/hermes-v99 rev-parse HEAD)
 
     # Verify only: does the checkout still reproduce the committed table?
-    python scripts/gen_bytecode_table.py --version 99 --src C:/src/hermes-v99 --check
+    python scripts/gen_bytecode_table.py --version 99 --src <hermes>/hermes-v99 --check
 """
 
 from __future__ import annotations

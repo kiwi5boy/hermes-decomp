@@ -51,7 +51,7 @@ in the lift", 239 "suspend under if", 194 "two terminal cases with content", 54 
 straight", 6 "no terminal case". The CFG reading (G2) refuses 547 as "protocol: code in front"
 and reads 183 that agree, 174 the lifter refuses.
 
-What "code in front" was, read against hermesc's source (`C:\src\hermes-v98`, `-v99`;
+What "code in front" was, read against hermesc's source (`<hermes>\hermes-v98`, `-v99`;
 `lib/Optimizer/Scalar/LowerGeneratorFunction.cpp` is identical in both, so the difference is
 IRGen's). A first reading here blamed slot initialisers and hoisted constants ahead of the
 protocol; allowing those moved one machine in 547. The two real causes:

@@ -16,14 +16,14 @@ fixtures. The stage's *description* (non-risk) is `../../../arch_guides/01_READ_
 
 ## Reference VMs and toolchain (facebook/hermes)
 
-A facebook/hermes clone lives at `C:\src\hermes-src`, with one built `git worktree` per
-bytecode version beside it — `C:\src\hermes-v96`, `-v98`, `-v99`. These are the ground truth
+A facebook/hermes clone lives at `<hermes>\hermes-src`, with one built `git worktree` per
+bytecode version beside it — `<hermes>\hermes-v96`, `-v98`, `-v99`. These are the ground truth
 this doc is checked against, and each is a *build* as well as a checkout, so both the source
 and the running engine are available. `scripts/build_hermes_vm.ps1` produces them.
 
 ### v99 means the release branch
 
-`C:\src\hermes-v99` is `origin/260318099.0.0-stable` (`b7b58dd3c`) — the branch React Native
+`<hermes>\hermes-v99` is `origin/260318099.0.0-stable` (`b7b58dd3c`) — the branch React Native
 ships from — and **not** `static_h`, which is what the clone is on. The distinction is easy to
 miss and expensive:
 
@@ -43,9 +43,9 @@ that failure is the tripwire doing its job.
 When a checkout legitimately moves, re-derive the table rather than hand-editing it:
 
 ```powershell
-python scripts/gen_bytecode_table.py --version 99 --src C:/src/hermes-v99 `
-    --commit (git -C C:/src/hermes-v99 rev-parse HEAD)
-python scripts/gen_bytecode_table.py --version 99 --src C:/src/hermes-v99 --check  # verify only
+python scripts/gen_bytecode_table.py --version 99 --src <hermes>/hermes-v99 `
+    --commit (git -C <hermes>/hermes-v99 rev-parse HEAD)
+python scripts/gen_bytecode_table.py --version 99 --src <hermes>/hermes-v99 --check  # verify only
 ```
 
 ### What each binary is good for

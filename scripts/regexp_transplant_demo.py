@@ -20,7 +20,7 @@ What it shows, in one run:
     P4a exists to name.
 
 Usage:
-    python scripts/regexp_transplant_demo.py --hermes C:/src/hermes-v96/build/bin/Release
+    python scripts/regexp_transplant_demo.py --hermes <hermes>/hermes-v96/build/bin/Release
 
     # or point at the pieces individually
     python scripts/regexp_transplant_demo.py --hermesc <path> --hvm <path> --cli <path>

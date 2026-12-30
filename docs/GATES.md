@@ -202,7 +202,7 @@ use the env fixtures and the normal gate with `--sample` (about 5 minutes), and 
 bundles (`--bundles` or `compare_snapshot.sh`) once per batch of fixes, not per commit. It keeps, per bundle, the output, the bad variables, the B2 copy
 census (copies called in all and per original) and the ratchet line, under
 `$HD_SNAPSHOT_ROOT/<commit>/` (default `hd-snapshots` beside the main checkout,
-`C:/src/hd-snapshots` here), and points `feat-s3.latest` at it.
+`../hd-snapshots` here), and points `feat-s3.latest` at it.
 
 A branch then compares against that one baseline, never against an older output
 lying around:
