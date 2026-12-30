@@ -78,28 +78,26 @@ fn split_live_ranges(cfg: &mut CFG) {
     crate::pipeline::timing::stage_mark("F2/ ssa: pass 1");
     // Pass 1, union the reaching definitions of every use.
     for block in cfg.blocks() {
-        let mut cur = block_entry_reaching(&rd, block.id);
-        for (i, stmt) in block.statements.iter().enumerate() {
+        // The registers the block has defined by here: one definition reaches.
+        let mut made: HashSet<u32> = HashSet::new();
+        for stmt in &block.statements {
             for r in stmt_reads(stmt) {
-                union_reaching(&mut uf, &def_id, cur.get(&r));
+                if !made.contains(&r) {
+                    union_reaching(&mut uf, &def_id, rd.defs_for(block.id, r));
+                }
             }
             if let Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(r)),
                 ..
             } = stmt
             {
-                cur.insert(
-                    *r,
-                    vec![DefSite {
-                        block: block.id,
-                        stmt_index: i,
-                        register: *r,
-                    }],
-                );
+                made.insert(*r);
             }
         }
         for r in terminator_reads(&block.terminator) {
-            union_reaching(&mut uf, &def_id, cur.get(&r));
+            if !made.contains(&r) {
+                union_reaching(&mut uf, &def_id, rd.defs_for(block.id, r));
+            }
         }
     }
 
@@ -125,22 +123,27 @@ fn split_live_ranges(cfg: &mut CFG) {
     crate::pipeline::timing::stage_mark("F2/ ssa: pass 2");
     // Pass 2, rewrite uses and definitions to their class's register number.
     for block_id in cfg.block_ids().collect::<Vec<_>>() {
-        let mut cur = block_entry_reaching(&rd, block_id);
         let stmts = match cfg.get_mut(block_id) {
             Some(b) => std::mem::take(&mut b.statements),
             None => continue,
         };
         let mut new_stmts = Vec::with_capacity(stmts.len());
+        // The versions of the registers the block has defined by here.
+        let mut made: HashMap<u32, u32> = HashMap::new();
         // A read of register r resolves to the version of the class its
         // current reaching defs belong to (they were all unioned in pass 1).
-        // Built once per block, then kept up to date at each definition.
-        let mut read_map: BTreeMap<u32, u32> = cur
-            .iter()
-            .filter_map(|(r, defs)| {
-                let first = defs.first()?;
-                version_of(&mut uf, first).map(|v| (*r, v))
-            })
-            .collect();
+        let versions = |uf: &mut UnionFind, made: &HashMap<u32, u32>, reads: HashSet<u32>| {
+            reads
+                .into_iter()
+                .filter_map(|r| {
+                    let v = match made.get(&r) {
+                        Some(v) => Some(*v),
+                        None => version_of(uf, rd.defs_for(block_id, r).first()?),
+                    };
+                    v.map(|v| (r, v))
+                })
+                .collect::<BTreeMap<u32, u32>>()
+        };
         for (i, mut stmt) in stmts.into_iter().enumerate() {
             let def_orig = match &stmt {
                 Statement::Assign {
@@ -150,6 +153,7 @@ fn split_live_ranges(cfg: &mut CFG) {
                 _ => None,
             };
 
+            let read_map = versions(&mut uf, &made, stmt_reads(&stmt));
             rewrite_reads_in_stmt(&mut stmt, &read_map);
 
             if let Some(r) = def_orig {
@@ -158,8 +162,7 @@ fn split_live_ranges(cfg: &mut CFG) {
                     stmt_index: i,
                     register: r,
                 };
-                let version = version_of(&mut uf, &site);
-                if let Some(v) = version {
+                if let Some(v) = version_of(&mut uf, &site) {
                     if let Statement::Assign {
                         target: AssignTarget::Binding(Binding::Register(t)),
                         ..
@@ -167,17 +170,15 @@ fn split_live_ranges(cfg: &mut CFG) {
                     {
                         *t = v;
                     }
-                    read_map.insert(r, v);
-                } else {
-                    read_map.remove(&r);
+                    made.insert(r, v);
                 }
-                cur.insert(r, vec![site]);
             }
             new_stmts.push(stmt);
         }
 
         if let Some(block) = cfg.get_mut(block_id) {
             block.statements = new_stmts;
+            let read_map = versions(&mut uf, &made, terminator_reads(&block.terminator));
             rewrite_reads_in_terminator(&mut block.terminator, &read_map);
         }
     }
@@ -214,31 +215,11 @@ impl UnionFind {
     }
 }
 
-// Reaching definitions on entry to a block, grouped by register.
-fn block_entry_reaching(
-    rd: &ReachingDefs,
-    block: crate::ir::BlockId,
-) -> HashMap<u32, Vec<DefSite>> {
-    let mut cur: HashMap<u32, Vec<DefSite>> = HashMap::new();
-    if let Some(in_set) = rd.reaching_in.get(&block) {
-        for d in in_set {
-            cur.entry(d.register).or_default().push(*d);
-        }
-    }
-    cur
-}
-
 // Union together all definitions that reach a single use.
-fn union_reaching(
-    uf: &mut UnionFind,
-    def_id: &HashMap<DefSite, usize>,
-    defs: Option<&Vec<DefSite>>,
-) {
-    if let Some(defs) = defs {
-        let ids: Vec<usize> = defs.iter().filter_map(|d| def_id.get(d).copied()).collect();
-        for w in ids.windows(2) {
-            uf.union(w[0], w[1]);
-        }
+fn union_reaching(uf: &mut UnionFind, def_id: &HashMap<DefSite, usize>, defs: &[DefSite]) {
+    let ids: Vec<usize> = defs.iter().filter_map(|d| def_id.get(d).copied()).collect();
+    for w in ids.windows(2) {
+        uf.union(w[0], w[1]);
     }
 }
 
@@ -246,7 +227,7 @@ fn union_reaching(
 // including the object and key of a member or index target and the operand
 // of a `delete`. The register a plain assignment writes is a definition, not
 // a read, and is left out.
-fn stmt_reads(stmt: &Statement) -> HashSet<u32> {
+pub(super) fn stmt_reads(stmt: &Statement) -> HashSet<u32> {
     struct C(HashSet<u32>);
     impl<'a> Visitor<'a> for C {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -266,7 +247,7 @@ fn stmt_reads(stmt: &Statement) -> HashSet<u32> {
     c.0
 }
 
-fn terminator_reads(term: &Terminator) -> HashSet<u32> {
+pub(super) fn terminator_reads(term: &Terminator) -> HashSet<u32> {
     let mut regs = HashSet::new();
     match term {
         Terminator::Return(Some(e)) | Terminator::Throw(e) => collect_reg_reads(e, &mut regs),
@@ -277,7 +258,7 @@ fn terminator_reads(term: &Terminator) -> HashSet<u32> {
     regs
 }
 
-fn collect_reg_reads(expr: &Expression, out: &mut HashSet<u32>) {
+pub(super) fn collect_reg_reads(expr: &Expression, out: &mut HashSet<u32>) {
     struct C<'a>(&'a mut HashSet<u32>);
     impl<'a, 'b> Visitor<'b> for C<'a> {
         fn visit_expression(&mut self, e: &'b Expression) {

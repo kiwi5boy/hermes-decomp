@@ -1,6 +1,8 @@
 use super::substitute::{substitute_stmt, substitute_terminator};
-use crate::ir::{AssignTarget, Binding, BlockId, Expression, Statement, Value, CFG};
-use std::collections::BTreeMap;
+use crate::analysis::reaching::{BlockReach, DefSite, ReachingDefs};
+use crate::ir::{AssignTarget, Binding, BlockId, Expression, Statement, Terminator, Value, CFG};
+use crate::transforms::ssa::{collect_reg_reads, stmt_reads, terminator_reads};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 // Take out the `globalThis.x = globalThis.x` of a script's `var x`
 // (`handle_declare_global`) where the script sets `x` itself: the store makes
@@ -53,9 +55,6 @@ pub fn drop_set_globals(cfg: &mut CFG) {
 // the `globalThis` reads up front frees the register so only the later values
 // occupy it, and the freeze stays correct. Must run BEFORE `transform_to_ssa`.
 pub fn resolve_global_reads(cfg: &mut CFG) {
-    use crate::analysis::reaching::{DefSite, ReachingDefs};
-    use std::collections::HashSet;
-
     // Definition sites that assign `globalThis`.
     let mut global_defs: HashSet<DefSite> = HashSet::new();
     for block in cfg.blocks() {
@@ -83,7 +82,7 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
     let rd = ReachingDefs::analyze_only(cfg, &global_regs);
 
     // Copies map for the registers whose current reaching defs are all `globalThis`.
-    let global_copies = |reaching: &BTreeMap<u32, Vec<DefSite>>| -> BTreeMap<u32, Expression> {
+    let global_copies = |reaching: &BTreeMap<u32, &[DefSite]>| -> BTreeMap<u32, Expression> {
         reaching
             .iter()
             .filter(|(_, defs)| !defs.is_empty() && defs.iter().all(|d| global_defs.contains(d)))
@@ -93,12 +92,7 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
 
     for block_id in cfg.block_ids().collect::<Vec<_>>() {
         // Reaching defs grouped per register at block entry.
-        let mut reaching: BTreeMap<u32, Vec<DefSite>> = BTreeMap::new();
-        if let Some(in_set) = rd.reaching_in.get(&block_id) {
-            for d in in_set {
-                reaching.entry(d.register).or_default().push(*d);
-            }
-        }
+        let reaching: BTreeMap<u32, &[DefSite]> = rd.at_entry(block_id).collect();
 
         let block = match cfg.get_mut(block_id) {
             Some(b) => b,
@@ -131,7 +125,6 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
                 } else {
                     copies.remove(r);
                 }
-                reaching.insert(*r, vec![site]);
             }
             new_stmts.push(new_stmt);
         }
@@ -176,9 +169,6 @@ pub fn resolve_global_reads(cfg: &mut CFG) {
 // Must run AFTER `transform_to_ssa` (which gives the copy target its own single
 // definition) and is idempotent, so it is safe within the propagation loop.
 pub fn propagate_copies(cfg: &mut CFG) {
-    use crate::analysis::reaching::{DefSite, ReachingDefs};
-    use std::collections::{HashMap, HashSet};
-
     // Count register definitions to identify single-def copy targets.
     let mut def_count: HashMap<u32, usize> = HashMap::new();
     for block in cfg.blocks() {
@@ -194,11 +184,10 @@ pub fn propagate_copies(cfg: &mut CFG) {
     }
 
     // Register-to-register copies `a = b` where `a` is defined exactly once.
-    // `a` -> source register `b`, plus the copy's definition site.
+    // `a` -> source register `b`.
     let mut copies: HashMap<u32, u32> = HashMap::new();
-    let mut copy_sites: HashMap<u32, DefSite> = HashMap::new();
     for block in cfg.blocks() {
-        for (i, stmt) in block.statements.iter().enumerate() {
+        for stmt in &block.statements {
             if let Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(a)),
                 value: Expression::Value(Value::Binding(Binding::Register(b))),
@@ -206,14 +195,6 @@ pub fn propagate_copies(cfg: &mut CFG) {
             {
                 if a != b && def_count.get(a).copied().unwrap_or(0) == 1 {
                     copies.insert(*a, *b);
-                    copy_sites.insert(
-                        *a,
-                        DefSite {
-                            block: block.id,
-                            stmt_index: i,
-                            register: *a,
-                        },
-                    );
                 }
             }
         }
@@ -223,121 +204,167 @@ pub fn propagate_copies(cfg: &mut CFG) {
     }
 
     crate::pipeline::timing::stage_mark("F3/ copies: reaching");
-    // Only the copies' source registers' reaching sets are read below.
-    let sources: HashSet<u32> = copies.values().copied().collect();
-    let rd = ReachingDefs::analyze_only(cfg, &sources);
-
-    // Reaching-definition set of every register on entry to `block`.
-    let per_reg_reaching = |block: BlockId| -> HashMap<u32, HashSet<DefSite>> {
-        let mut cur: HashMap<u32, HashSet<DefSite>> = HashMap::new();
-        if let Some(in_set) = rd.reaching_in.get(&block) {
-            for d in in_set {
-                cur.entry(d.register).or_default().insert(*d);
-            }
-        }
-        cur
-    };
-
-    // The copies made at each statement, so a statement looks up its own
-    // instead of every copy in the function.
-    let mut copies_at: HashMap<(BlockId, usize), Vec<u32>> = HashMap::new();
-    for (a, site) in &copy_sites {
-        copies_at
-            .entry((site.block, site.stmt_index))
-            .or_default()
-            .push(*a);
-    }
+    let sources = SourceDefs::new(cfg, copies.values().copied().collect());
 
     crate::pipeline::timing::stage_mark("F3/ copies: pass 1");
     // Pass 1, record each copy's source-register reaching set at the copy point.
-    let mut signatures: HashMap<u32, HashSet<DefSite>> = HashMap::new();
+    let mut signatures: HashMap<u32, Vec<DefSite>> = HashMap::new();
     for block in cfg.blocks() {
-        let mut cur = per_reg_reaching(block.id);
+        let mut here = sources.at_entry(block.id);
         for (i, stmt) in block.statements.iter().enumerate() {
-            for a in copies_at.get(&(block.id, i)).into_iter().flatten() {
-                let b = &copies[a];
-                signatures.insert(*a, cur.get(b).cloned().unwrap_or_default());
+            let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                ..
+            } = stmt
+            else {
+                continue;
+            };
+            // A register in `copies` has this one definition.
+            if let Some(b) = copies.get(r) {
+                signatures.insert(*r, here.reaching(*b));
+            }
+            here.define(*r, i);
+        }
+    }
+
+    crate::pipeline::timing::stage_mark("F3/ copies: pass 2");
+    // Pass 2, substitute uses. A copy `a` (of `b`) applies at a program point
+    // only where its source's reaching set still matches the signature recorded
+    // at the copy. It is asked of the registers a statement reads: a table of
+    // every copy that applies, kept through each block, took 19 s of a function
+    // with 4,000 constants.
+    let applying = |reads: HashSet<u32>, here: &PointDefs| -> BTreeMap<u32, Expression> {
+        reads
+            .into_iter()
+            .filter_map(|a| {
+                let b = *copies.get(&a)?;
+                let applies = signatures.get(&a)? == &here.reaching(b);
+                applies.then_some((a, Expression::Value(Value::Binding(Binding::Register(b)))))
+            })
+            .collect()
+    };
+    for block_id in cfg.block_ids().collect::<Vec<_>>() {
+        let mut here = sources.at_entry(block_id);
+        let Some(block) = cfg.get_mut(block_id) else {
+            continue;
+        };
+        for (i, stmt) in block.statements.iter_mut().enumerate() {
+            let active = applying(stmt_reads(stmt), &here);
+            if !active.is_empty() {
+                *stmt = substitute_stmt(stmt, &active);
             }
             if let Statement::Assign {
                 target: AssignTarget::Binding(Binding::Register(r)),
                 ..
             } = stmt
             {
-                let mut set = HashSet::new();
-                set.insert(DefSite {
+                here.define(*r, i);
+            }
+        }
+        let mut reads = terminator_reads(&block.terminator);
+        if let Terminator::Switch { cases, .. } = &block.terminator {
+            for (value, _) in cases {
+                collect_reg_reads(value, &mut reads);
+            }
+        }
+        let active = applying(reads, &here);
+        if !active.is_empty() {
+            block.terminator = substitute_terminator(&block.terminator, &active);
+        }
+    }
+}
+
+// The reaching definitions of the registers copies are made from. Most have one
+// definition, which reaches every block its own runs before; the full analysis,
+// whose sets grow with blocks times registers, is left for the others.
+struct SourceDefs {
+    single: HashMap<u32, DefSite>,
+    reach: BlockReach,
+    several: HashSet<u32>,
+    rd: ReachingDefs,
+}
+
+impl SourceDefs {
+    fn new(cfg: &CFG, sources: HashSet<u32>) -> Self {
+        let mut single: HashMap<u32, DefSite> = HashMap::new();
+        let mut several: HashSet<u32> = HashSet::new();
+        for block in cfg.blocks() {
+            for (i, stmt) in block.statements.iter().enumerate() {
+                let Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(r)),
+                    ..
+                } = stmt
+                else {
+                    continue;
+                };
+                if !sources.contains(r) {
+                    continue;
+                }
+                let site = DefSite {
                     block: block.id,
                     stmt_index: i,
                     register: *r,
-                });
-                cur.insert(*r, set);
-            }
-        }
-    }
-
-    // Whether copy `a` (of `b`) applies at a program point whose reaching sets
-    // are `cur`: only where its source's reaching set still matches the
-    // signature recorded at the copy.
-    let applies = |a: u32, b: u32, cur: &HashMap<u32, HashSet<DefSite>>| -> bool {
-        signatures
-            .get(&a)
-            .is_some_and(|sig| cur.get(&b).map_or(sig.is_empty(), |now| now == sig))
-    };
-    let substitution = |b: u32| Expression::Value(Value::Binding(Binding::Register(b)));
-    // The copies of each source register: a definition of `b` changes whether
-    // those copies apply, and no other.
-    let mut copies_of: HashMap<u32, Vec<u32>> = HashMap::new();
-    for (a, b) in &copies {
-        copies_of.entry(*b).or_default().push(*a);
-    }
-
-    crate::pipeline::timing::stage_mark("F3/ copies: pass 2");
-    // Pass 2, substitute uses. The active map (`a` -> `b`) is built once per
-    // block, then kept up to date at each register definition.
-    for block_id in cfg.block_ids().collect::<Vec<_>>() {
-        let mut cur = per_reg_reaching(block_id);
-        let stmts = match cfg.get_mut(block_id) {
-            Some(b) => std::mem::take(&mut b.statements),
-            None => continue,
-        };
-        let mut active: BTreeMap<u32, Expression> = copies
-            .iter()
-            .filter(|(a, b)| applies(**a, **b, &cur))
-            .map(|(a, b)| (*a, substitution(*b)))
-            .collect();
-        let mut new_stmts = Vec::with_capacity(stmts.len());
-        for (i, stmt) in stmts.into_iter().enumerate() {
-            let new_stmt = if active.is_empty() {
-                stmt
-            } else {
-                substitute_stmt(&stmt, &active)
-            };
-            if let Statement::Assign {
-                target: AssignTarget::Binding(Binding::Register(r)),
-                ..
-            } = &new_stmt
-            {
-                let mut set = HashSet::new();
-                set.insert(DefSite {
-                    block: block_id,
-                    stmt_index: i,
-                    register: *r,
-                });
-                cur.insert(*r, set);
-                for a in copies_of.get(r).into_iter().flatten() {
-                    if applies(*a, *r, &cur) {
-                        active.insert(*a, substitution(*r));
-                    } else {
-                        active.remove(a);
-                    }
+                };
+                if single.insert(*r, site).is_some() {
+                    several.insert(*r);
                 }
             }
-            new_stmts.push(new_stmt);
         }
-        if let Some(block) = cfg.get_mut(block_id) {
-            block.statements = new_stmts;
-            if !active.is_empty() {
-                block.terminator = substitute_terminator(&block.terminator, &active);
+        single.retain(|r, _| !several.contains(r));
+        SourceDefs {
+            single,
+            reach: BlockReach::new(cfg),
+            rd: ReachingDefs::analyze_only(cfg, &several),
+            several,
+        }
+    }
+
+    fn at_entry(&self, block: BlockId) -> PointDefs<'_> {
+        PointDefs {
+            of: self,
+            block,
+            several: HashMap::new(),
+            made: HashSet::new(),
+        }
+    }
+}
+
+// The source registers' reaching definitions at a point of a block.
+struct PointDefs<'a> {
+    of: &'a SourceDefs,
+    block: BlockId,
+    // The definition of a register with several that the block has made by here.
+    several: HashMap<u32, DefSite>,
+    // The registers with one definition whose definition the point is past.
+    made: HashSet<u32>,
+}
+
+impl PointDefs<'_> {
+    fn define(&mut self, register: u32, stmt_index: usize) {
+        if self.of.several.contains(&register) {
+            let site = DefSite {
+                block: self.block,
+                stmt_index,
+                register,
+            };
+            self.several.insert(register, site);
+        } else if self.of.single.contains_key(&register) {
+            self.made.insert(register);
+        }
+    }
+
+    // In order, so that two sets compare.
+    fn reaching(&self, register: u32) -> Vec<DefSite> {
+        match self.of.single.get(&register) {
+            Some(site) => {
+                let reaches = self.made.contains(&register)
+                    || self.of.reach.runs_before(site.block, self.block);
+                reaches.then_some(*site).into_iter().collect()
             }
+            None => match self.several.get(&register) {
+                Some(site) => vec![*site],
+                None => self.of.rd.defs_for(self.block, register).to_vec(),
+            },
         }
     }
 }
