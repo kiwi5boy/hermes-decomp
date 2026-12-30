@@ -84,8 +84,8 @@ pub use logic_simplify::simplify_logic_advanced;
 pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked};
 pub use name_inference::infer_names;
 pub use objects::{
-    fold_slot_index_fills, fold_slot_index_fills_nested, sink_literals_to_fills,
-    transform_object_literals,
+    fold_slot_index_fills, fold_slot_index_fills_nested, put_literals_in_fills,
+    sink_literals_to_fills, transform_object_literals,
 };
 pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;

@@ -18,13 +18,11 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Object literals left open when another literal sits between their lines.
-2. Babel classes with an async method.
-3. Parameter defaults still in the body: first count how many are real defaults.
+Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/small-faults` (`921276e`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/rest-generators` (`6d51a4b`), with `--bundles`, 2026-12-30: 55 work-count rows accepted (37 a rest parameter's extra generator gone, 12 Babel classes rebuilt, 6 reads hermesc merges), out of order CoachRX 233 26 → 27, Discord 154 → 156, Expensify, BlueWallet and Rocket.Chat lowered. `round-trip` failed once on `capture_vs_local` (v98), whose output had not changed, and passed alone: its node runs stop after 5 s. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -57,7 +55,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
-| Parameter defaults still in the body: one with branches of its own, one that is no literal below other code, and tests inside nested blocks | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open | tests of a parameter against `undefined` at the top of a body, the app's own among them: Equinox 260, CoachRX 233 57, BlueWallet 151, Rocket.Chat 179, Expensify 438, Discord 48; `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
+| Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `decompile --show-offsets` prints wrong code: it puts a comment before every instruction, and the passes match neighbouring statements | GENERATOR_LIFT_PLAN.md | open: needs the offsets kept outside the statements, or the flag kept to `--assembly` and `disasm` | only with that flag: about 210 of 667 samples run wrong, on v96, v98 and v99; the v96 generator part is fixed |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
@@ -94,10 +92,11 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 |---|---|---|
 | A `finally` left through a labelled block around the `try` prints as a catch with copies and a flag | open, minor | CoachRX 233 1805 |
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
-| A Babel class with an async method stays a function and a method list | open | its entry gets the function later (`entry.value = …`); Rocket.Chat 23 |
+| A Babel class's async method on v96 stays an entry of `_createClass` | open, minor | the function it is made in is not written out there, so its value is a call: Equinox 128 entries. They are defined after the class body's methods, so the order of the names changes |
+| A Babel class made inside an `if` stays a function and a method list | open, minor | `rebuild_babel_classes` reads a function's own list only; Rocket.Chat 1 (module 1705) |
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
-| A literal stays open when an inner literal comes between two of its calls (`obj = { title: t("a"), prompt: null }; obj2 = { count: n }; obj.prompt = t("b", obj2);`): folding `obj2` into its call would close it (`transforms/objects/slot_fills.rs`) | open | about 230 stores in Expensify, 100 each in CoachRX 233 and Rocket.Chat |
+| A literal stays open where an `if` or another statement comes between its values, or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/slot_fills.rs`, `sink.rs` | open, minor | stores with a block between: Equinox 17, CoachRX 233 1,938, BlueWallet 1,319, Rocket.Chat 1,115; with other statements only: 12, 784, 1,671, 945 |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -166,6 +165,16 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **An `async` function with a rest parameter threw** (`wip/rest-generators`, `generator_wrapper.rs`): on v98 and v99 it printed as a
+  function that calls `.next()` on a promise, a generator as one inside another. 5 `async` functions in CoachRX 233; 11 generators in
+  BlueWallet. Samples `async_rest`. And **the defaults left in bodies are counted**: 47 real ones in six apps, two kinds of them placed
+  (`b = Buffer.from([2])`, and one nothing reads, `b = o.x`). Sample `placed_defaults`.
+- **Babel classes with async methods print as classes** (`wip/async-class-methods`, `class_patterns/babel.rs`): an entry that gets its
+  function later is read whole, a class stored straight into the exports is found, and so is one named `_X`. Rebuilt: BlueWallet 583 to 884,
+  Rocket.Chat 439 to 574, Equinox 647 to 662. Samples `babel_async_methods`, and `async_class_methods` (a bundle).
+- **A literal made for one value of another goes where it is read** (`wip/inner-literals`, `objects/inner.rs`): `{ title: t("a"), prompt: t("b", { count: n }) }`,
+  not two literals and a store. Stores left waiting on a later literal: Equinox 24 to 1, CoachRX 233 610 to 295, BlueWallet 368 to 137,
+  Rocket.Chat 377 to 79. A `{ key, value }` stays, since a Babel class is read by its entries. Sample `inner_literals`.
 - **The three small known faults** (`wip/small-faults`). A v96 generator's `finally` left by `break` or `continue` prints as one
   (`gen_finally_jumps`, off the `KNOWN` list; `gen_catch_jumps`). `--show-offsets` finds a v96 generator's yields; the flag turned
   out to break far more than that (Open items). `return __d(fn, id)` was already found, since `ff73b86`.

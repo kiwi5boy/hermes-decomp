@@ -478,7 +478,7 @@ impl PipelineContext {
         let from_caller = |e: &Expression| match e {
             Expression::Value(Value::Parameter(_) | Value::This | Value::Arguments) => true,
             Expression::Value(Value::Binding(crate::ir::Binding::Variable(v))) => v == "arguments",
-            _ => false,
+            e => super::generator_wrapper::is_rest_parameter(e),
         };
         body.iter()
             .filter(|stmt| {
@@ -1379,7 +1379,7 @@ impl PipelineContext {
         // literal down to the fills that complete it and fold them, in every
         // nested body, now that no generator machine is left to hide.
         let literals = |fid: u32, stmts: &mut Vec<Statement>| {
-            let mut steps = [std::time::Duration::ZERO; 4];
+            let mut steps = [std::time::Duration::ZERO; 5];
             let old = std::mem::take(stmts);
             *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
                 let at = std::time::Instant::now();
@@ -1393,8 +1393,18 @@ impl PipelineContext {
                 let s = transforms::fold_object_literals(s, &changing);
                 steps[2] += at.elapsed();
                 let at = std::time::Instant::now();
-                let s = transforms::fold_array_literals(s, &changing);
+                let mut s = transforms::fold_array_literals(s, &changing);
                 steps[3] += at.elapsed();
+                // One of these made inside another's: whole now, it goes where it is read,
+                // and the store that reads it follows its literal. Each round is a level.
+                let at = std::time::Instant::now();
+                while transforms::put_literals_in_fills(&mut s, &changing) {
+                    s = transforms::sink_literals_to_fills(s, &changing);
+                    transforms::fold_slot_index_fills_nested(&mut s, &changing);
+                    s = transforms::fold_object_literals(s, &changing);
+                    s = transforms::fold_array_literals(s, &changing);
+                }
+                steps[4] += at.elapsed();
                 s
             });
             steps
@@ -1414,6 +1424,7 @@ impl PipelineContext {
             "W16i/ slot fills (summed over threads)",
             "W16i/ object folds (summed over threads)",
             "W16i/ array folds (summed over threads)",
+            "W16i/ inner literals (summed over threads)",
         ]
         .into_iter()
         .zip(steps)

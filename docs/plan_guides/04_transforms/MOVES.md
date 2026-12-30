@@ -11,6 +11,7 @@ change the value, and nothing it passes sees the value's effect. Each pass below
 | Chain access (F19) | `chain_access/mod.rs` | a property read, to its use | the model above, and `FreshObjects` for stores | yes |
 | Literals moved down (W16i) | `objects/sink.rs` | a literal, to its last fill | the shared rule: `nature_of` for each statement it passes | yes |
 | Object folds (F12) | `objects/mod.rs` | `o.a = v`, up into `o = {}` | stops at a call and at a register `v` reads; `Crossed` for what stays below | yes |
+| Inner literals (W16i) | `objects/inner.rs` | a literal, into the store right after it | the full model (`mark_written_out`) | yes |
 | Shape fills (F12, W16i) | `objects/slot_fills.rs` | `o[N] = v`, `o.a = v`, up into the literal | the same, and `passes_later`; a literal that moves down instead asks `lets_down` | yes |
 | Property fold before JSX (W16a3, W16e) | `patterns/jsx/fold.rs` | `o.a = v`, up into the literal | the shared rule, through `Ran` (when each kind of thing was last done) and `passes_later` | yes |
 | String joins (F9) | `data_flow/concat_propagate.rs` | `"a" + o.x`, into every later read | `copy_holds`: the full model, statement by statement | yes |

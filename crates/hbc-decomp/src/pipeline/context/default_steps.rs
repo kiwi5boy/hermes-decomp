@@ -18,7 +18,7 @@ pub(super) fn joined(
         reads.visit_expression(&whole);
         match reads.1 {
             // `const _Buffer = Buffer;` beside a read of `Buffer`.
-            0 if matches!(value, Expression::Value(_)) => continue,
+            0 if matches!(value, Expression::Value(_)) || reads_again(&whole, value) => continue,
             1 => {}
             _ => return None,
         }
@@ -36,6 +36,20 @@ pub(super) fn joined(
         Put(&name.name, value).visit_expression(&mut whole);
     }
     Some(whole)
+}
+
+// `const _Buffer = globalThis.Buffer;` beside another read of it.
+fn reads_again(whole: &Expression, value: &Expression) -> bool {
+    struct Find<'a>(&'a Expression, bool);
+    impl<'b> Visitor<'b> for Find<'_> {
+        fn visit_expression(&mut self, e: &'b Expression) {
+            self.1 |= e == self.0;
+            self.walk_expression(e);
+        }
+    }
+    let mut find = Find(value, false);
+    find.visit_expression(whole);
+    is_path(value) && find.1
 }
 
 struct Count<'a>(&'a str, usize);
@@ -155,5 +169,31 @@ pub(super) fn is_literal(e: &Expression) -> bool {
             .iter()
             .all(|p| p.key.computed().is_none() && is_literal(&p.value)),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::VarKind;
+
+    fn global(name: &str) -> Expression {
+        Expression::member(Expression::Value(Value::Global), name)
+    }
+
+    // `const _Buffer = Buffer; x = Buffer.from(1);`: the copy is read by nothing.
+    #[test]
+    fn a_copy_of_what_is_read_again_goes() {
+        let copy = |value| Statement::Let {
+            name: "_Buffer".into(),
+            value,
+            kind: VarKind::Const,
+        };
+        let made = Expression::call(Expression::member(global("Buffer"), "from"), vec![]);
+        let joined_with = |step| joined(&[step], &made, &|_| true);
+        assert_eq!(joined_with(copy(global("Buffer"))), Some(made.clone()));
+        // A read nothing repeats, and a call, may each do something.
+        assert_eq!(joined_with(copy(global("Blob"))), None);
+        assert_eq!(joined_with(copy(made.clone())), None);
     }
 }

@@ -81,13 +81,13 @@ pub fn sink_literals_to_fills(stmts: Vec<Statement>, changing: Changing<'_>) -> 
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-enum Obj {
+pub(super) enum Obj {
     Register(u32),
     Name(String),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     Object,
     Array,
 }
@@ -176,7 +176,7 @@ fn plan(
     None
 }
 
-fn literal_def(stmt: &Statement) -> Option<(Obj, Kind)> {
+pub(super) fn literal_def(stmt: &Statement) -> Option<(Obj, Kind)> {
     let (obj, value) = match stmt {
         Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
@@ -218,7 +218,7 @@ fn is_obj(e: &Expression, obj: &Obj) -> bool {
 }
 
 // `obj[N] = v` (constant N), or for an object `obj.key = v`: the value.
-fn fill_value<'a>(stmt: &'a Statement, obj: &Obj, kind: Kind) -> Option<&'a Expression> {
+pub(super) fn fill_value<'a>(stmt: &'a Statement, obj: &Obj, kind: Kind) -> Option<&'a Expression> {
     let Statement::Assign { target, value } = stmt else {
         return None;
     };
@@ -238,13 +238,13 @@ fn fill_value<'a>(stmt: &'a Statement, obj: &Obj, kind: Kind) -> Option<&'a Expr
 
 // A binding as this pass compares them: register, variable name, or env slot.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
-enum Key {
+pub(super) enum Key {
     Reg(u32),
     Name(String),
     Slot(u32, u32),
 }
 
-fn key_of(b: &Binding) -> Key {
+pub(super) fn key_of(b: &Binding) -> Key {
     match b {
         Binding::Register(r) => Key::Reg(*r),
         Binding::Variable(v) => Key::Name(v.name.clone()),
@@ -252,7 +252,7 @@ fn key_of(b: &Binding) -> Key {
     }
 }
 
-fn obj_key(obj: &Obj) -> Key {
+pub(super) fn obj_key(obj: &Obj) -> Key {
     match obj {
         Obj::Register(r) => Key::Reg(*r),
         Obj::Name(n) => Key::Name(n.clone()),

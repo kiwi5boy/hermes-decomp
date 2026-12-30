@@ -13,6 +13,37 @@ pub(super) fn generator_wrapper_steps_once(body: &[Statement]) -> bool {
     wrapper(body).is_some_and(|(_, kicked)| kicked)
 }
 
+// A rest parameter's value, `[...arguments]` or `[...arguments].slice(2)`. A generator with
+// one steps once at the call, like one with a default.
+pub(super) fn is_rest_parameter(e: &crate::ir::Expression) -> bool {
+    use crate::ir::{Binding, Constant, Expression, PropertyKey, Value};
+    let list = match e {
+        Expression::Call { callee, arguments } => match (callee.as_ref(), arguments.as_slice()) {
+            (
+                Expression::Member {
+                    object,
+                    property: PropertyKey::Ident(p),
+                    ..
+                },
+                [Expression::Value(Value::Constant(Constant::Integer(_)))],
+            ) if p == "slice" => object.as_ref(),
+            _ => return false,
+        },
+        e => e,
+    };
+    let Expression::Array { elements } = list else {
+        return false;
+    };
+    let [Some(Expression::Spread(of))] = elements.as_slice() else {
+        return false;
+    };
+    match of.as_ref() {
+        Expression::Value(Value::Arguments) => true,
+        Expression::Value(Value::Binding(Binding::Variable(v))) => v == "arguments",
+        _ => false,
+    }
+}
+
 fn wrapper(body: &[Statement]) -> Option<(u32, bool)> {
     use crate::ir::{AssignTarget, Expression, Value};
 
@@ -40,7 +71,7 @@ fn wrapper(body: &[Statement]) -> Option<(u32, bool)> {
                     && v.as_bytes().get(3).is_some_and(|b| b.is_ascii_digit())
                     && v[3..].chars().all(|c| c.is_ascii_digit()))
         }
-        _ => false,
+        e => is_rest_parameter(e),
     };
     let is_env_init = |s: &Statement| -> bool {
         match s {

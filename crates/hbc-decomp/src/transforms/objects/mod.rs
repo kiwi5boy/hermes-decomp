@@ -6,10 +6,12 @@ use crate::transforms::inline::eval_order::{Changing, Crossed};
 use std::collections::HashSet;
 
 mod inline_literals;
+mod inner;
 mod sink;
 mod slot_fills;
 
 use inline_literals::inline_single_use_literals;
+pub use inner::put_literals_in_fills;
 pub use sink::sink_literals_to_fills;
 pub use slot_fills::{fold_slot_index_fills, fold_slot_index_fills_nested};
 
