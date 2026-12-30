@@ -8,7 +8,7 @@ the one before it produced; none of them decompiles a bundle twice.
 | unit + env fixtures | `cargo nextest run -p hbc-decomp` | minutes | the shape you fixed, in a 30-line program run on the real VM |
 | gate | `bash scripts/build/gates.sh --nextest` | ~5 min | clippy, tests, round trip, parse check, ratchets on Equinox and CoachRX 2.1.233 |
 | gate + samples | add `--sample` | +seconds | the sample modules of those bundles, against the latest snapshot |
-| large ratchets | add `--bundles` | ~6.5 min in all | the other bundles too (all but the paused CoachRX 2.1.230), three at once under the lock |
+| large ratchets | add `--bundles` | ~6.5 min in all | the other bundles too, three at once under the lock |
 | compare | `bash scripts/measure/compare_snapshot.sh` | ~15 min | every bundle against the branch's latest snapshot, name by name |
 | snapshot | `bash scripts/measure/snapshot.sh feat-s3` | ~15 min | the new baseline, after a merge |
 | recompile | `python -I scripts/measure/recompile_check.py <bundle> <out.js> --report <tsv>` | ~1 min | our output, compiled again with the bundle's own hermesc, holds the names, strings, numbers and calls of the app's bytecode; the ratchets run it on every bundle they decompile and fail on lost text |

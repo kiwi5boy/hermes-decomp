@@ -25,23 +25,25 @@ Nothing is lined up: pick from the open rows below.
 - **Last full gate:** `wip/patterns-from-code` (`98badf7`), with `--bundles`, 2026-12-30: all passed. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
-- **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
+- **The per-app check alone** (`output_ratchets.sh`) skips the six large apps, Discord among them, without `--bundles`.
 - **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
-| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 26 | 2 |
-| CoachRX 2.1.230 (paused) | 0 | 0 | 0 | 3 (21) | 0 | 25 | 0 |
-| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 94 | 5 |
+| CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 24 | 0 |
+| Mattermost 2.47.1 | 0 | 0 | 0 | 3 (11) | 0 | 79 | 2 |
+| Expensify 9.5.14-3 | 0 | 1 | 0 | 2 (17) | 4 | 93 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
 | Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 154 | 2 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 158 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
-seven, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. CoachRX 2.1.230 is paused
-(docs/GATES.md): the full gate skips it, so Equinox is the only v96 app there. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
-17 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code.
+eight, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230 and
+Mattermost are v96. Mattermost's rows are its first run's: module 3382 has two undeclared names and a hidden variable, 570 a hidden
+one; none is fixed yet. The work-count lists of CoachRX 230 and Mattermost are as measured, not read. Hidden (docs/GATES.md): each row left was read, and is the app's own `undefined`. The first three number columns are limits. The bad-variable rows are the lists,
+20 in all; of those read (IDENTITY_PLAN.md A4), none prints wrong code but Mattermost's two in 3382.
 
 ## Open items
 
@@ -95,7 +97,8 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A Babel class made inside an `if` stays a function and a method list | open, minor | `rebuild_babel_classes` reads a function's own list only; Rocket.Chat 1 (module 1705) |
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in the five apps |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted |
-| A literal stays open where an `if` or another statement comes between its values, or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/slot_fills.rs`, `sink.rs` | open, minor | stores with a block between: Equinox 17, CoachRX 233 1,938, BlueWallet 1,319, Rocket.Chat 1,115; with other statements only: 12, 784, 1,671, 945 |
+| A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor; most of what is left was not read | stores with a block between: Equinox 6, CoachRX 233 1,112, BlueWallet 869, Rocket.Chat 677 (were 17, 1,938, 1,319, 1,115) |
+| A ClojureScript app cannot be decompiled: Status 2.34.4 (v96, `status-2.34.4.hbc`) has its whole program in one function of 4.4 MB (F273; the next is 111 KB) | `pipeline/ir_gen.rs`, `analysis/closure` | open | "W1/ build functions" 230 s, then IR generation past 10 minutes and 30 GB, stopped |
 | Lost blocks that labelled blocks don't reach | parked | one real jump (zlib's `inflate_fast`, Expensify F60260); the other 11 counted print right or cannot run |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
@@ -164,6 +167,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **More literals close** (`wip/open-literals`): a block that cannot leave the list no longer keeps one open, nor a function made in between when
+  nothing runs before the last value, and an object read only for its method goes into the call (`title: LANGUAGES.default.t("Chats")`). Open
+  literals 4,275 to 3,155 in CoachRX 233, BlueWallet and Rocket.Chat. Fixture `open_literals`. The 7 new order rows and 2 work rows were
+  read: a call past an `if` that calls nothing joins the next stretch, which then looks like another one of the module.
+- **Mattermost joins the gate, CoachRX 230 is back**: three v96 apps in place of one.
 - **Patterns declared in place** (`wip/patterns-from-code`): `let a; tmp = { a: 1 }; ({ a } = tmp);` is `const { a } = tmp;`. Whether a
   name is used in between was a search of the text, which took a property or a string for the variable; the code is asked too. So is it for a
   module's own `let x;` and `const require`: some were for a name bound over several lines, or in a string.

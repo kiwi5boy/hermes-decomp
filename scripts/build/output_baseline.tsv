@@ -25,7 +25,7 @@
 # `Infinity`. Each of the first counts was read: the app's own `undefined`, tested or passed on.
 # 2026-12-29: BlueWallet and Rocket.Chat (v99) added, every row of their first lists read and none
 # wrong code (the out-of-order ones by group and sample); BlueWallet's 18 used before declared are
-# bignumber.js's own order. CoachRX 230 (v96) is paused to keep the run short: Equinox is the v96 app.
+# bignumber.js's own order. CoachRX 230 (v96) was paused to 2026-12-30; back, with Mattermost, for more v96 code.
 # A bundle not on this machine is skipped. Lower a ceiling whenever the real
 # count drops.
 # 2026-10-28, after S3.4: Discord's one unparsable module is `_fireSurveyAction`
@@ -70,7 +70,8 @@
 # count they are 4539, 1768, 1527, 7456, 5390.
 equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	1
 coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	0	0	0	3	2
-coachrx-2.1.230	paused	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	0
+coachrx-2.1.230	large	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	0
+mattermost-2.47.1	large	C:/apks/bench/mattermost-2.47.1.hbc	0	0	0	0	0	0	0	2
 expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	1	0	0	4	5
 bluewallet-8.0.5	large	C:/apks/bench/bluewallet-8.0.5.hbc	0	0	0	0	0	18	2	5
 rocketchat-4.80.0	large	C:/apks/bench/rocketchat-4.80.0.hbc	0	0	0	0	0	0	2	1

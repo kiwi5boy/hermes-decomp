@@ -4431,7 +4431,6 @@
 3679	44930	read .State	1	update app 3, ours 2
 3679	44930	read .TextInput	1	update app 3, ours 2
 3679	48132	===	2	?anon_0_scrollIntoView app 13, ours 15
-3687	24868	===	1	YesNoButton app 5, ours 6
 3691	24876	===	1	ChatThread app 13, ours 14
 3695	37348	+	1	app 2, ours 3
 3695	37348	<	1	app 2, ours 3
