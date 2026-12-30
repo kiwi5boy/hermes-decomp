@@ -890,7 +890,6 @@
 10939	106835	read .charCodeAt	1	app 3, ours 4
 10939	106859	read .Alternatives	1	app 1, ours 0
 10939	106863	read .Lazy	1	app 1, ours 0
-10939	10940	read .__r	1	<module> app 0, ours 1
 10939	10940	read .define	3	<module> app 1, ours 4
 10939	143359	read .Symbol	1	app 1, ours 2
 10939	143374	read .create	1	app 0, ours 1
@@ -5159,7 +5158,6 @@
 15089	69368	===	2	useAccountIgnoredUsersSettingDescription app 2, ours 4
 15090	69374	===	2	ConnectedIgnoredUsersList app 2, ours 4
 15095	15096	read .__r	1	<module> app 0, ours 1
-151	152	read .__r	1	<module> app 0, ours 1
 1510	25344	===	3	navigate app 0, ours 3
 15100	69406	===	2	UnconfirmedNotice app 8, ours 10
 15106	69462	===	2	AgeConfirmationNotice app 7, ours 9
@@ -9066,11 +9064,9 @@
 18228	151742	===	2	?anon_0_ app 20, ours 18
 1825	86792	read .ReanimatedError	1	validateType app 2, ours 3
 18252	79744	read .push	1	getBlockedUserInGDMTableRows app 0, ours 1
-1826	1827	read .__r	1	<module> app 0, ours 1
 18261	151762	===	3	?anon_0_ app 33, ours 36
 18261	151762	read .info	1	?anon_0_ app 4, ours 5
 18261	151762	read .reportCallEnded	1	?anon_0_ app 2, ours 3
-1827	1828	read .__r	1	<module> app 0, ours 1
 18273	18274	read .__r	1	<module> app 0, ours 1
 18275	79828	===	2	PhoneThenEmailInterstitial app 5, ours 7
 18275	79830	===	2	VerificationModal app 8, ours 10
@@ -9851,7 +9847,6 @@
 263	82282	+	4	IntersectionObserver app 4, ours 0
 266	267	read .__r	1	<module> app 0, ours 1
 267	268	read .__r	1	<module> app 0, ours 1
-273	274	read .__r	1	<module> app 0, ours 1
 283	19956	+	2	processResponderEvent app 5, ours 7
 283	19956	<	2	processResponderEvent app 6, ours 8
 283	19956	===	1	processResponderEvent app 23, ours 24
@@ -9928,7 +9923,6 @@
 324	82527	===	4	addCells app 1, ours 5
 324	82527	read .first	1	addCells app 10, ours 9
 324	82530	+	1	_findRegion app 5, ours 6
-325	326	read .__r	1	<module> app 0, ours 1
 326	20053	===	4	ItemWithSeparator app 2, ours 6
 328	20059	read .accessibilityLabel	1	_BaseImage app 1, ours 2
 328	20059	read .accessibilityLabelledBy	1	_BaseImage app 1, ours 2
@@ -9968,7 +9962,6 @@
 354	20095	read .stopTogether	2	maybeVectorAnim app 2, ours 0
 354	355	read .__r	1	<module> app 0, ours 1
 356	82674	read ._animation	1	animate app 3, ours 2
-357	358	read .__r	1	<module> app 0, ours 1
 363	82687	read .create	1	interpolate app 0, ours 1
 379	380	read .__r	1	<module> app 0, ours 1
 379	380	read .importDefault	1	<module> app 0, ours 1
@@ -12750,7 +12743,6 @@
 7843	45077	read .SRATIONAL	1	readTag app 1, ours 2
 7843	45077	read .tagTypes	2	readTag app 3, ours 5
 7843	7844	read .__r	1	<module> app 0, ours 1
-7845	7846	read .__r	1	<module> app 0, ours 1
 7847	7848	read .__r	1	<module> app 0, ours 1
 7849	7850	read .__r	1	<module> app 0, ours 1
 7854	45182	read .decode	1	getTagDescription app 1, ours 2
@@ -12773,7 +12765,6 @@
 7871	45292	read .repeat	6	read app 6, ours 12
 7871	7872	read .__r	1	<module> app 0, ours 1
 7871	7872	read .importDefault	1	<module> app 0, ours 1
-7874	7875	read .__r	1	<module> app 0, ours 1
 7875	7876	read .__r	1	<module> app 0, ours 1
 7876	141101	===	3	?anon_0_ app 25, ours 22
 7877	45306	===	2	getAutomodErrorMessageFromErrorResponse app 2, ours 4
