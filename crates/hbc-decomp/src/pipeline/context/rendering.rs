@@ -1,5 +1,6 @@
 // Rendering: inline body building and this-usage detection helpers.
 
+mod constructed;
 mod missing;
 mod self_names;
 
@@ -628,6 +629,12 @@ impl PipelineContext {
 
         let tt = crate::pipeline::timing::start("W17/ names hiding a variable");
         self.unnamed_functions = Arc::new(self.functions_hiding_an_outer_variable(file, &prepared));
+        self.constructed_functions = Arc::new(constructed::constructed_functions(
+            file,
+            &prepared,
+            |f| self.variant_origin.get(&f).copied().unwrap_or(f),
+            |f| self.printed_function_name(file, f),
+        ));
         tt.end();
 
         // Reverse dependency map: child function id -> parents that reference it by
@@ -1922,6 +1929,7 @@ impl PipelineContext {
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
                 .with_inline_bodies(Arc::clone(existing_inline))
                 .with_unnamed_functions(Arc::clone(&self.unnamed_functions))
+                .with_constructed_functions(Arc::clone(&self.constructed_functions))
                 .with_method_homes(Arc::clone(&self.method_homes))
                 .with_wide_ids(self.wide_ids());
             inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
