@@ -1,6 +1,7 @@
 mod conversion;
 mod exceptions;
 pub(crate) mod labels;
+mod live;
 mod loops;
 mod recovery;
 
@@ -136,6 +137,7 @@ pub(crate) struct RecoveryCtx<'a> {
     pub try_frames: Vec<usize>,
     // The next register free for a copied block, once one has been copied.
     pub next_reg: std::cell::Cell<Option<u32>>,
+    function_regs: &'a std::cell::OnceCell<recovery::FunctionRegs>,
     // try start -> the handlers whose range starts there, outermost first.
     pub try_starts: &'a BTreeMap<BlockId, Vec<&'a CfgExceptionHandler>>,
     // Catch blocks of the tries being recovered: the next handler at a start
