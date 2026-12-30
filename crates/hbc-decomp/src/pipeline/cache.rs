@@ -51,7 +51,8 @@ use super::DecompileOptionsV2;
 // 31: `ClosureContext.pattern_slots`. 32: `ClosureContext.fresh_slots`.
 // 33: `ClosureContext.async_generators`. 34: `ClosureContext.babel_async`.
 // 36: `constructed_functions`. 37: `nested_facts`.
-pub const CACHE_VERSION: u32 = 37;
+// 38: `inline_bodies` with their parts.
+pub const CACHE_VERSION: u32 = 38;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.
@@ -170,7 +171,7 @@ struct PipelineSnapshot {
     registry: MetroRegistry,
     closure_ctx: Option<ClosureContext>,
     global_analysis: GlobalAnalysis,
-    inline_bodies: BTreeMap<u32, String>,
+    inline_bodies: BTreeMap<u32, crate::transforms::FunctionText>,
     unnamed_functions: std::collections::BTreeSet<u32>,
     constructed_functions: std::collections::BTreeSet<u32>,
     method_homes: crate::transforms::MethodHomes,
@@ -191,7 +192,7 @@ struct PipelineSnapshotRef<'a> {
     registry: &'a MetroRegistry,
     closure_ctx: &'a Option<ClosureContext>,
     global_analysis: &'a GlobalAnalysis,
-    inline_bodies: &'a BTreeMap<u32, String>,
+    inline_bodies: &'a BTreeMap<u32, crate::transforms::FunctionText>,
     unnamed_functions: &'a std::collections::BTreeSet<u32>,
     constructed_functions: &'a std::collections::BTreeSet<u32>,
     method_homes: &'a crate::transforms::MethodHomes,
@@ -478,7 +479,10 @@ mod tests {
             registry,
             closure_ctx: None,
             global_analysis: GlobalAnalysis::new(),
-            inline_bodies: Arc::new(BTreeMap::from([(42u32, "body".to_string())])),
+            inline_bodies: Arc::new(BTreeMap::from([(
+                42u32,
+                crate::transforms::FunctionText::foreign("body".to_string()),
+            )])),
             unnamed_functions: Arc::new(std::collections::BTreeSet::from([42u32])),
             constructed_functions: Arc::new(std::collections::BTreeSet::from([42u32])),
             method_homes: Arc::new(BTreeMap::from([(42u32, Default::default())])),
@@ -515,7 +519,7 @@ mod tests {
         assert_eq!(m.exports.get("default"), Some(&42));
         assert!(restored.all_ir.contains_key(&42));
         assert_eq!(
-            restored.inline_bodies.get(&42).map(String::as_str),
+            restored.inline_bodies.get(&42).map(|b| b.as_str()),
             Some("body")
         );
         assert!(restored.unnamed_functions.contains(&42));

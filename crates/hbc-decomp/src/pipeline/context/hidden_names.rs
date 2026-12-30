@@ -31,7 +31,7 @@ impl PipelineContext {
     pub(super) fn name_hiding_locals(
         &self,
         prepared: &mut Bodies,
-        texts: &BTreeMap<u32, String>,
+        texts: &BTreeMap<u32, crate::transforms::FunctionText>,
         parents: &BTreeMap<u32, Vec<u32>>,
     ) -> BTreeSet<u32> {
         let Some(ctx) = self.closure_ctx.as_ref() else {
@@ -143,7 +143,7 @@ impl PipelineContext {
         &mut self,
         file: &crate::BytecodeFile,
         prepared: &mut Bodies,
-        texts: &BTreeMap<u32, String>,
+        texts: &BTreeMap<u32, crate::transforms::FunctionText>,
         parents: &BTreeMap<u32, Vec<u32>>,
     ) -> BTreeSet<u32> {
         let mut changed = BTreeSet::new();

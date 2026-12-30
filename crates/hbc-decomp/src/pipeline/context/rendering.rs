@@ -19,7 +19,7 @@ const MAX_INLINE_BODY_CHARS: usize = 32_000_000;
 
 use crate::file::BytecodeFile;
 use crate::ir::Statement;
-use crate::transforms::{self, template_lines, Codegen, CodegenOptions};
+use crate::transforms::{self, template_lines, Codegen, CodegenOptions, FunctionText};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -746,11 +746,11 @@ impl PipelineContext {
                 // A body that grew past the cap keeps its previous rendering:
                 // a function of that size only exists through embedding, and
                 // holding it would let one pass take the whole run with it.
-                if body.len() > MAX_INLINE_BODY_CHARS && current.contains_key(&id) {
+                if body.as_str().len() > MAX_INLINE_BODY_CHARS && current.contains_key(&id) {
                     capped += 1;
                     log::debug!(
                         "[pipeline] inline bodies: F{id} kept at its previous size, {} chars over cap",
-                        body.len()
+                        body.as_str().len()
                     );
                     continue;
                 }
@@ -774,7 +774,7 @@ impl PipelineContext {
             // and, where one function is referenced from many sites, with the
             // number of sites. Past a fixed budget the run is no longer
             // rendering, it is copying: stop here and leave the rest as holes.
-            let bytes: usize = current.values().map(String::len).sum();
+            let bytes: usize = current.values().map(|b| b.as_str().len()).sum();
             if bytes > MAX_INLINE_BODY_BYTES {
                 log::debug!(
                     "[pipeline] inline bodies: {bytes} bytes after pass, over budget, stopping"
@@ -840,11 +840,8 @@ impl PipelineContext {
                 for (id, body) in updated {
                     // Only keep a re-render that removes holes. A pass that
                     // copies a still-empty body into every caller multiplies them.
-                    let old = current
-                        .get(&id)
-                        .map(|s| s.matches(crate::transforms::BODY_HOLE).count())
-                        .unwrap_or(0);
-                    if body.matches(crate::transforms::BODY_HOLE).count() <= old {
+                    let old = current.get(&id).map(|s| s.holes()).unwrap_or(0);
+                    if body.holes() <= old {
                         current.insert(id, body);
                     }
                 }
@@ -1840,10 +1837,10 @@ impl PipelineContext {
         &self,
         file: &BytecodeFile,
         prepared: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-        existing_inline: &Arc<BTreeMap<u32, String>>,
+        existing_inline: &Arc<BTreeMap<u32, FunctionText>>,
         only: Option<&BTreeSet<u32>>,
         imports: &Arc<BTreeMap<u32, String>>,
-    ) -> BTreeMap<u32, String> {
+    ) -> BTreeMap<u32, FunctionText> {
         // Each function body renders independently from the shared `existing_inline`
         // map (read only) into its own entry, so a pass over the functions is
         // embarrassingly parallel. On a large bundle this is the dominant cost, so
@@ -1900,7 +1897,7 @@ impl PipelineContext {
         params: &[String],
         body: &[Statement],
         bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-        texts: &BTreeMap<u32, String>,
+        texts: &BTreeMap<u32, FunctionText>,
     ) -> Option<super::param_defaults::Defaults> {
         file.function_headers.get(func_id as usize)?;
         let counted = crate::pipeline::user_param_count(file, func_id);
@@ -1908,7 +1905,9 @@ impl PipelineContext {
             let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
             self.worklet_source_for(file, origin).or_else(|| {
                 let built = !bodies.contains_key(&f);
-                built.then(|| texts.get(&f).cloned()).flatten()
+                built
+                    .then(|| texts.get(&f).map(|t| t.as_str().to_string()))
+                    .flatten()
             })
         };
         let free = super::free_names::FreeNames {
@@ -1938,9 +1937,9 @@ impl PipelineContext {
         func_id: u32,
         (params, body_stmts): (&[String], &[Statement]),
         bodies: &BTreeMap<u32, (Vec<String>, Vec<Statement>)>,
-        existing_inline: &Arc<BTreeMap<u32, String>>,
+        existing_inline: &Arc<BTreeMap<u32, FunctionText>>,
         imports: Option<&Arc<BTreeMap<u32, String>>>,
-    ) -> String {
+    ) -> FunctionText {
         // A creator's copy of a shared body (S3.3) is that function otherwise.
         let func_id = self
             .variant_origin
@@ -1952,7 +1951,7 @@ impl PipelineContext {
             // from the embedded `__initData.code` string instead of decompiling
             // (the compiled form often mis-renders, e.g. as a `class`).
             if let Some(src) = self.worklet_source_for(file, func_id) {
-                return src;
+                return FunctionText::foreign(src);
             }
             // Render the body with existing inline bodies for nested functions
             let mut inner_codegen = Codegen::new(CodegenOptions::default())
@@ -1969,15 +1968,7 @@ impl PipelineContext {
                 Some(d) => {
                     let printed = d.params.iter().map(|(name, value)| match value {
                         Some(v) => {
-                            let v =
-                                inner_codegen.generate_statements(&[Statement::Expr(v.clone())]);
-                            // An object literal stands in parentheses as a statement.
-                            let v = v.trim().trim_end_matches(';');
-                            let v = match v.strip_prefix('(').and_then(|v| v.strip_suffix(')')) {
-                                Some(bare) if bare.starts_with('{') => bare,
-                                _ => v,
-                            };
-                            format!("{name} = {v}")
+                            format!("{name} = {}", inner_codegen.generate_expr(v))
                         }
                         None => name.clone(),
                     });
@@ -2025,45 +2016,21 @@ impl PipelineContext {
             let is_arrow = !is_generator && (!uses_this || uses_super);
             let func_name = self.printed_function_name(file, func_id);
 
-            let async_prefix = if is_async { "async " } else { "" };
-            let gen_star = if is_generator { "*" } else { "" };
             let params_str = params.join(", ");
 
-            let rendered = if is_arrow && (func_name.is_none() || uses_super) {
-                // Arrow function rendering
-                if body_stmts.len() == 1 {
-                    if let Statement::Return(Some(expr)) = &body_stmts[0] {
-                        // Concise arrow: (params) => expr
-                        let expr_str =
-                            inner_codegen.generate_statements(&[Statement::Expr(expr.clone())]);
-                        let expr_trimmed = expr_str.trim().trim_end_matches(';');
-                        // Wrap in parens if it starts with { (object literal ambiguity)
-                        if expr_trimmed.starts_with('{') {
-                            format!("{async_prefix}({params_str}) => ({expr_trimmed})")
-                        } else {
-                            format!("{async_prefix}({params_str}) => {expr_trimmed}")
-                        }
-                    } else {
-                        // Single non-return statement: block arrow
-                        format!("{async_prefix}({params_str}) => {{\n{body_trimmed}\n}}")
+            let block = format!("{{\n{body_trimmed}\n}}");
+            if is_arrow && (func_name.is_none() || uses_super) {
+                match body_stmts {
+                    [Statement::Return(Some(value))] => {
+                        let value = inner_codegen.generate_expr(value);
+                        FunctionText::arrow(is_async, &params_str, Err(&value))
                     }
-                } else {
-                    // Block arrow
-                    format!("{async_prefix}({params_str}) => {{\n{body_trimmed}\n}}")
+                    _ => FunctionText::arrow(is_async, &params_str, Ok(&block)),
                 }
             } else {
-                // Regular function rendering
-                match &func_name {
-                    Some(n) => format!(
-                        "{async_prefix}function{gen_star} {n}({params_str}) {{\n{body_trimmed}\n}}"
-                    ),
-                    None => format!(
-                        "{async_prefix}function{gen_star}({params_str}) {{\n{body_trimmed}\n}}"
-                    ),
-                }
-            };
-
-            rendered
+                let kind = (is_async, is_generator);
+                FunctionText::function(kind, func_name.as_deref(), &params_str, &block)
+            }
         }
     }
 
@@ -2432,11 +2399,8 @@ mod prep_timers {
     }
 }
 
-fn count_body_holes(bodies: &BTreeMap<u32, String>) -> usize {
-    bodies
-        .par_iter()
-        .map(|(_, s)| s.matches(crate::transforms::BODY_HOLE).count())
-        .sum()
+fn count_body_holes(bodies: &BTreeMap<u32, FunctionText>) -> usize {
+    bodies.par_iter().map(|(_, s)| s.holes()).sum()
 }
 
 pub(super) fn collect_function_refs(stmts: &[crate::ir::Statement], out: &mut Vec<u32>) {

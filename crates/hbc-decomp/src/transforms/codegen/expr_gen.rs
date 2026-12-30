@@ -1,4 +1,4 @@
-use super::{indent_multiline, template_lines, Codegen};
+use super::{indent_multiline, template_lines, Codegen, FunctionText};
 
 // Deepest expression nesting the renderer follows before eliding the rest.
 // Each level costs a few frames of `generate_expr`; the 64 MB worker stack
@@ -11,7 +11,7 @@ impl Codegen {
     //
     // Bounded: this is the real output path (the `Display` impl is the debug one),
     // and both recurse once per level of nesting. See `crate::ir::depth`.
-    pub(super) fn generate_expr(&self, expr: &crate::ir::Expression) -> String {
+    pub fn generate_expr(&self, expr: &crate::ir::Expression) -> String {
         let depth = self.expr_depth.get();
         if depth >= MAX_EXPR_DEPTH {
             return "/* expression nested too deep to render */ undefined".to_string();
@@ -22,34 +22,43 @@ impl Codegen {
         out
     }
 
-    // A function whose name binds nothing inside its body where it stands: the
-    // caller prints a method or a declaration (`export default function f`).
-    pub(super) fn generate_function_with_name(&self, expr: &crate::ir::Expression) -> String {
-        if let crate::ir::Expression::Function { id, .. } = expr {
-            if let Some(rendered) = self.inline_bodies.get(&id.0) {
-                return self.inline_function_text(rendered);
-            }
+    // A function as it prints: rendered already, or with a hole for its body.
+    pub(super) fn function_text(
+        &self,
+        expr: &crate::ir::Expression,
+    ) -> Option<std::borrow::Cow<'_, FunctionText>> {
+        use std::borrow::Cow;
+        let crate::ir::Expression::Function {
+            id,
+            name,
+            is_arrow,
+            is_async,
+            is_generator,
+            ..
+        } = expr
+        else {
+            return None;
+        };
+        if let Some(rendered) = self.inline_bodies.get(&id.0) {
+            return Some(Cow::Borrowed(rendered));
         }
-        self.generate_expr(expr)
+        let hole = super::body_hole(id.0);
+        Some(Cow::Owned(if *is_arrow && name.is_none() {
+            FunctionText::arrow(*is_async, "", Ok(&hole))
+        } else {
+            // Async generators (Babel pattern) render as async, not function*
+            let star = *is_generator && !*is_async && !*is_arrow;
+            FunctionText::function((*is_async, star), name.as_deref(), "", &hole)
+        }))
     }
 
-    // A rendered body at the current indent: the first line stays, the rest
-    // take it.
-    fn inline_function_text(&self, rendered: &str) -> String {
-        if self.indent_level == 0 {
-            return rendered.to_string();
+    // A function whose name binds nothing inside its body where it stands: the
+    // caller prints a declaration (`export default function f`).
+    pub(super) fn generate_function_with_name(&self, expr: &crate::ir::Expression) -> String {
+        match self.function_text(expr) {
+            Some(text) => text.at(&self.current_indent()),
+            None => self.generate_expr(expr),
         }
-        let indent = self.current_indent();
-        let mut lines = rendered.lines();
-        let mut result = String::new();
-        if let Some(first) = lines.next() {
-            result.push_str(first);
-        }
-        for line in lines {
-            result.push('\n');
-            template_lines::indent_line(&mut result, line, &indent);
-        }
-        result
     }
 
     // `x = <x as a number> + 1` is `x++`: (`x`, `++`). Only that spelling converts a
@@ -591,34 +600,14 @@ impl Codegen {
                     }
                 }
             }
-            Expression::Function {
-                id,
-                name,
-                is_arrow,
-                is_async,
-                is_generator,
-                ..
-            } => {
-                if let Some(rendered) = self.inline_bodies.get(&id.0) {
-                    let text = self.inline_function_text(rendered);
-                    if self.unnamed_functions.contains(&id.0) {
-                        without_function_name(text)
-                    } else {
-                        text
+            Expression::Function { id, .. } => {
+                let indent = self.current_indent();
+                match self.function_text(expr) {
+                    Some(text) if self.unnamed_functions.contains(&id.0) => {
+                        text.nameless_at(&indent)
                     }
-                } else {
-                    let async_prefix = if *is_async { "async " } else { "" };
-                    // Async generators (Babel pattern) render as async, not function*
-                    let gen_star = if *is_generator && !*is_async { "*" } else { "" };
-                    let hole = super::body_hole(id.0);
-                    match (is_arrow, name) {
-                        (true, Some(n)) => format!("{async_prefix}function {n}() {hole}"),
-                        (true, None) => format!("{async_prefix}() => {hole}"),
-                        (false, Some(n)) => {
-                            format!("{async_prefix}function{gen_star} {n}() {hole}")
-                        }
-                        (false, None) => format!("{async_prefix}function{gen_star}() {hole}"),
-                    }
+                    Some(text) => text.at(&indent),
+                    None => String::new(),
                 }
             }
             Expression::Assignment { target, value } => {
@@ -804,21 +793,6 @@ fn with_constructor_target(call: String, target: &str) -> String {
     }
 }
 
-// `async function* name(a) {` as `async function*(a) {`. Text of another shape
-// (an arrow, a recovered worklet) has no name to drop.
-fn without_function_name(mut text: String) -> String {
-    let head = text.strip_prefix("async ").unwrap_or(&text);
-    let Some(rest) = head.strip_prefix("function") else {
-        return text;
-    };
-    let rest = rest.strip_prefix('*').unwrap_or(rest);
-    if let (true, Some(paren)) = (rest.starts_with(' '), rest.find('(')) {
-        let start = text.len() - rest.len();
-        text.replace_range(start..start + paren, "");
-    }
-    text
-}
-
 // Escape a template-literal quasi so embedded `` ` `` / `${` / `\` don't break
 // the surrounding backticks. A carriage return is written `\r`: the language
 // reads a raw one inside a template as a line feed.
@@ -897,22 +871,4 @@ fn jsx_plain_attribute(val: &crate::ir::Expression) -> Option<&str> {
         .chars()
         .any(|c| matches!(c, '"' | '\\' | '&') || c.is_control());
     plain.then_some(s.as_str())
-}
-
-#[cfg(test)]
-mod function_name_tests {
-    use super::without_function_name;
-
-    #[test]
-    fn only_a_function_expression_loses_its_name() {
-        for (text, want) in [
-            ("function keys(o) {\n}", "function(o) {\n}"),
-            ("async function f() {\n}", "async function() {\n}"),
-            ("async function* f(a) {\n}", "async function*(a) {\n}"),
-            ("function(a) {\n  f(a);\n}", "function(a) {\n  f(a);\n}"),
-            ("(a) => f(a)", "(a) => f(a)"),
-        ] {
-            assert_eq!(without_function_name(text.to_string()), want);
-        }
-    }
 }

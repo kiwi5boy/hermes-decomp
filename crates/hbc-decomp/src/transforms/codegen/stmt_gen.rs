@@ -1,5 +1,5 @@
 use super::nested_facts::Said;
-use super::{replace_whole_word, sanitize_loop_var, Codegen};
+use super::{named_head, Codegen};
 use crate::ir::{Binding, Statement};
 
 impl Codegen {
@@ -95,13 +95,8 @@ impl Codegen {
                         // Only a declaration that carries the name may stand
                         // alone; an anonymous `function(...)` or an arrow
                         // keeps its `const`.
-                        let declares = [
-                            format!("function {name}("),
-                            format!("function* {name}("),
-                            format!("async function {name}("),
-                            format!("async function* {name}("),
-                        ];
-                        if declares.iter().any(|d| rendered.starts_with(d.as_str())) {
+                        let text = self.function_text(value);
+                        if text.is_some_and(|t| t.name() == Some(name.as_str())) {
                             return format!("{indent}{rendered}\n");
                         }
                         return format!("{indent}{kind} {name} = {rendered};\n");
@@ -290,19 +285,14 @@ impl Codegen {
                 iterable,
                 body,
             } => {
-                let var_name = sanitize_loop_var(variable, "item");
-                let kind = loop_var_kind(body, variable);
+                let (var_name, body) = named_head(variable, "item", body);
+                let kind = loop_var_kind(&body, &var_name);
                 let mut out = format!(
                     "{indent}for ({kind} {var_name} of {}) {{\n",
                     self.generate_expr(iterable)
                 );
                 self.indent_level += 1;
-                let body_str = self.generate_statements(body);
-                if var_name != *variable {
-                    out.push_str(&replace_whole_word(&body_str, variable, &var_name));
-                } else {
-                    out.push_str(&body_str);
-                }
+                out.push_str(&self.generate_statements(&body));
                 self.indent_level -= 1;
                 out.push_str(&format!("{indent}}}\n"));
                 out
@@ -312,19 +302,14 @@ impl Codegen {
                 object,
                 body,
             } => {
-                let var_name = sanitize_loop_var(variable, "key");
-                let kind = loop_var_kind(body, variable);
+                let (var_name, body) = named_head(variable, "key", body);
+                let kind = loop_var_kind(&body, &var_name);
                 let mut out = format!(
                     "{indent}for ({kind} {var_name} in {}) {{\n",
                     self.generate_expr(object)
                 );
                 self.indent_level += 1;
-                let body_str = self.generate_statements(body);
-                if var_name != *variable {
-                    out.push_str(&replace_whole_word(&body_str, variable, &var_name));
-                } else {
-                    out.push_str(&body_str);
-                }
+                out.push_str(&self.generate_statements(&body));
                 self.indent_level -= 1;
                 out.push_str(&format!("{indent}}}\n"));
                 out
@@ -419,16 +404,14 @@ impl Codegen {
                     // The whole-program rendering of the method's function (named,
                     // inlined, closure-resolved) is the better body; the IR body
                     // the class analyzer fetched went through the per-function
-                    // pipeline only. Take the rendered function and rewrite its
-                    // head into method syntax.
+                    // pipeline only. It prints as a method.
                     let from_inline = match &method.value {
                         crate::ir::Expression::Function { id, .. }
                             if self.inline_bodies.contains_key(&id.0) =>
                         {
-                            let text = self.generate_expr(&method.value);
-                            (!text.contains(super::BODY_HOLE))
-                                .then(|| method_from_function_text(&text, &key, &method_indent))
-                                .flatten()
+                            self.function_text(&method.value)
+                                .filter(|text| text.holes() == 0)
+                                .and_then(|text| text.method_at(&key, &method_indent))
                         }
                         _ => None,
                     };
@@ -513,83 +496,6 @@ impl Codegen {
     }
 }
 
-// Rewrite a rendered function expression into a class method named `key`:
-// `async function f(a) {…}` becomes `async key(a) {…}`, `function* f()`
-// becomes `*key()`, `(a) => {…}` becomes `key(a) {…}` and a concise arrow
-// `(a) => expr` becomes `key(a) { return expr; }`. `None` when the text has
-// no shape this understands, so the caller falls back to the IR body. `indent` is the
-// method's own.
-pub(super) fn method_from_function_text(text: &str, key: &str, indent: &str) -> Option<String> {
-    let (is_async, rest) = match text.strip_prefix("async ") {
-        Some(r) => (true, r),
-        None => (false, text),
-    };
-    let async_prefix = if is_async { "async " } else { "" };
-    if let Some(r) = rest.strip_prefix("function") {
-        let (star, r) = match r.strip_prefix('*') {
-            Some(r) => ("*", r),
-            None => ("", r),
-        };
-        // `function name(` or `function(`: everything from the parameter list on
-        // is kept as is.
-        let paren = r.find('(')?;
-        let head = r[..paren].trim();
-        if !head.is_empty() && !crate::util::is_valid_identifier(head) {
-            return None;
-        }
-        return Some(format!("{async_prefix}{star}{key}{}", &r[paren..]));
-    }
-    // Arrow: `(params) => body`. The renderer always parenthesises params.
-    if !rest.starts_with('(') {
-        return None;
-    }
-    let arrow = params_end(rest).filter(|&i| rest[i..].starts_with(") =>"))?;
-    let params = &rest[..=arrow];
-    let body = rest[arrow + ") =>".len()..].trim_start();
-    if body.starts_with('{') {
-        return Some(format!("{async_prefix}{key}{params} {body}"));
-    }
-    // Concise body: its lines are already indented for the method's level, so
-    // the return line is pushed one level in and the brace closes at the
-    // method's indent.
-    let whole = body.starts_with('(') && params_end(body) == Some(body.len() - 1);
-    let body = if whole {
-        &body[1..body.len() - 1]
-    } else {
-        body
-    };
-    Some(format!(
-        "{async_prefix}{key}{params} {{\n{indent}  return {body};\n{indent}}}"
-    ))
-}
-
-// Where the parenthesis that opens `text` closes. A default can hold an arrow function or
-// a string with one in it.
-fn params_end(text: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut chars = text.char_indices();
-    while let Some((i, c)) = chars.next() {
-        match (quote, c) {
-            (Some(_), '\\') => {
-                chars.next();
-            }
-            (Some(q), _) if c == q => quote = None,
-            (Some(_), _) => {}
-            (None, '"' | '\'' | '`') => quote = Some(c),
-            (None, '(') => depth += 1,
-            (None, ')') => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(i);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 // `let` for a loop variable the body assigns (`item = tmp147`), else `const`.
 fn loop_var_kind(body: &[Statement], variable: &str) -> &'static str {
     use crate::ir::{AssignTarget, Visitor};
@@ -610,51 +516,5 @@ fn loop_var_kind(body: &[Statement], variable: &str) -> &'static str {
         "let"
     } else {
         "const"
-    }
-}
-
-#[cfg(test)]
-mod method_text_tests {
-    use super::method_from_function_text;
-
-    #[test]
-    fn function_heads_become_method_heads() {
-        assert_eq!(
-            method_from_function_text("function one(a, b) {\n  return a;\n}", "one", ""),
-            Some("one(a, b) {\n  return a;\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("async function f() {\n}", "load", ""),
-            Some("async load() {\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("function* f() {\n}", "items", ""),
-            Some("*items() {\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("function() {\n}", "\"a b\"", ""),
-            Some("\"a b\"() {\n}".into())
-        );
-    }
-
-    #[test]
-    fn arrows_become_methods() {
-        assert_eq!(
-            method_from_function_text("(x) => {\n  return x;\n}", "id", ""),
-            Some("id(x) {\n  return x;\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("async (x) => x.y", "get", ""),
-            Some("async get(x) {\n  return x.y;\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("() => ({ a: 1 })", "make", ""),
-            Some("make() {\n  return { a: 1 };\n}".into())
-        );
-        assert_eq!(
-            method_from_function_text("() => (a || b)(c)", "go", "  "),
-            Some("go() {\n    return (a || b)(c);\n  }".into())
-        );
-        assert_eq!(method_from_function_text("x => x", "id", ""), None);
     }
 }

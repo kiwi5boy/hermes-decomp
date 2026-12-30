@@ -18,13 +18,13 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Function bodies as data until the module prints: steps 3 to 6 (see Structure below).
+1. Function bodies as data until the module prints: steps 5 and 6 (see Structure below).
 2. In no fixed order: Babel classes with an async method, and the three small known faults (`return __d(…)`, `--show-offsets` on a v96 generator, a v96 generator's
    `finally` left by `break` or `continue`).
 
 ## Gate state
 
-- **Last full gate:** `wip/bodies-as-data` (`b3c968d`), with `--bundles`, 2026-12-30: all passed but Equinox's work-count list, whose 3 new rows were read and accepted (an `arguments.length` test that is a default in the header now). CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/methods-as-data` (`6610a61`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -108,7 +108,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words. Steps 1 (parameter defaults) and 2 (getters, `export *`, private names) are done. Left: 3, methods printed as methods, not a printed function's first line rewritten; 4, loop, `catch` and import renames on variables, not text; 5, each function printed once; 6, the cache stores the bodies | `rendering.rs` (`prepared`, `inline_bodies`), `codegen/` (`method_from_function_text`, `replace_whole_word`, `rename_everywhere`) | open | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. Cache, Discord: 561 MB, bodies 242 MB where the text is 121. The import rename touched 2 places in the six apps, both right |
+| Function bodies kept as data until the module prints, each printed once, children first: checks then see variables, not words. Steps 1 (parameter defaults), 2 (getters, `export *`, private names), 3 (methods, `FunctionText`) and 4 (loop and `catch` variables) are done. Left: import renames, still on text, since the nested functions are text by then (needs 5 and 6); 5, each function printed once; 6, the cache stores the bodies | `rendering.rs` (`prepared`, `inline_bodies`), `codegen/` (`rename_everywhere`) | open | peak memory with the data kept: Discord 4,571 MB against 4,242, Equinox 1,577 against 1,559. No speed to win: the repeated printing is under 1 s of Discord's run. Cache, Discord: 561 MB, bodies 242 MB where the text is 121. The import rename touched 2 places in the six apps, both right |
 
 ### Speed
 
@@ -168,6 +168,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Methods are put together from a printed function's parts, not its text** (`wip/methods-as-data`, `codegen/function_text.rs`):
+  90 more async and generator functions print as methods, and a default that is a function loses its parentheses. Loop and
+  `catch` variables are renamed in the statements.
 - **Checks on nested functions read their bodies, not their text** (`wip/bodies-as-data`, `free_names.rs`, `codegen/nested_facts.rs`):
   a parameter's default no longer stays in the body because a property or an inner variable has the same name; getters,
   `export *` loops and private names print the same as before.

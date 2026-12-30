@@ -1,4 +1,4 @@
-use super::{is_effectively_empty, replace_whole_word, sanitize_loop_var, Codegen};
+use super::{is_effectively_empty, named_head, Codegen};
 use crate::ir::Statement;
 
 impl Codegen {
@@ -170,16 +170,11 @@ impl Codegen {
 
         if !catch_body.is_empty() || catch_param.is_some() {
             let raw_param = catch_param.unwrap_or("e");
-            let param = sanitize_loop_var(raw_param, "err");
+            let catch_body = undeclare_catch_param(catch_body, raw_param);
+            let (param, catch_body) = named_head(raw_param, "err", &catch_body);
             out.push_str(&format!("{indent}}} catch ({param}) {{\n"));
             self.indent_level += 1;
-            let catch_body = undeclare_catch_param(catch_body, raw_param);
-            let catch_str = self.generate_statements(&catch_body);
-            if param != raw_param {
-                out.push_str(&replace_whole_word(&catch_str, raw_param, &param));
-            } else {
-                out.push_str(&catch_str);
-            }
+            out.push_str(&self.generate_statements(&catch_body));
             self.indent_level -= 1;
         }
 

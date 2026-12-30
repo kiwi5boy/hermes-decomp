@@ -47,7 +47,7 @@ pub struct PipelineContext {
     pub global_analysis: crate::analysis::GlobalAnalysis,
     // Pre-rendered inline function bodies (function_id → complete function expression string).
     // Built once after all IR is generated, supports multi-level nesting.
-    pub(super) inline_bodies: Arc<BTreeMap<u32, String>>,
+    pub(super) inline_bodies: Arc<BTreeMap<u32, crate::transforms::FunctionText>>,
     // Functions whose expression prints without its name: a use of that
     // spelling inside them means another variable (rendering/self_names.rs).
     pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,

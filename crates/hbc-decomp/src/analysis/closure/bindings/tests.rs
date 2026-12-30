@@ -87,7 +87,9 @@ fn findings(c: Case) -> Findings {
     let own = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let ctx = c.ctx;
     let bodies: Bodies = [(INNER, (own(c.inner.0), c.inner.2))].into();
-    let texts: BTreeMap<u32, String> = [(INNER, c.inner.1.to_string())].into();
+    let name = function_name_in(c.inner.1);
+    let text = crate::transforms::FunctionText::function((false, false), name, "", "{}");
+    let texts = BTreeMap::from([(INNER, text)]);
     let origin = BTreeMap::new();
     let all = bodies
         .iter()

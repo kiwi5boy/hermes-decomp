@@ -65,10 +65,8 @@ impl Codegen {
             .any(|home| super::proto_literal::is_method_of(self, &prop.value, home))
         {
             let key = self.format_key(&prop.key);
-            let rendered = self.generate_expr(&prop.value);
-            if let Some(method) =
-                super::stmt_gen::method_from_function_text(&rendered, &key, &self.current_indent())
-            {
+            let text = self.function_text(&prop.value);
+            if let Some(method) = text.and_then(|t| t.method_at(&key, &self.current_indent())) {
                 return method;
             }
         }
@@ -78,8 +76,6 @@ impl Codegen {
             if let Expression::Function {
                 id,
                 name: Some(fn_name),
-                is_generator,
-                is_async,
                 ..
             } = &prop.value
             {
@@ -89,37 +85,15 @@ impl Codegen {
                     && crate::util::is_valid_identifier(key_name)
                     && !self.constructed_functions.contains(&id.0)
                 {
-                    let rendered = self.generate_function_with_name(&prop.value);
-                    // Strip "function name" or "async function name" prefix to get method shorthand
-                    // e.g. "function get(arg0) { ... }" → "get(arg0) { ... }"
-                    // e.g. "async function foo() { ... }" → "async foo() { ... }"
-                    let method = if *is_async {
-                        if let Some(rest) = rendered.strip_prefix("async function* ") {
-                            Some(format!("async *{rest}"))
-                        } else {
-                            rendered
-                                .strip_prefix("async function ")
-                                .map(|rest| format!("async {rest}"))
-                        }
-                    } else if *is_generator {
-                        rendered
-                            .strip_prefix("function* ")
-                            .map(|rest| format!("*{rest}"))
-                    } else {
-                        rendered.strip_prefix("function ").map(str::to_string)
-                    };
-                    let Some(method) = method else {
-                        // The inline body came out as an arrow or something
-                        // else that is not a declaration, or without a name (a
-                        // reserved word, `return`): no method shorthand, and
-                        // the key must not be lost.
-                        return format!(
-                            "{}: {}",
-                            self.format_key(&prop.key),
-                            self.generate_expr(&prop.value)
-                        );
-                    };
-                    return method;
+                    // One that printed as an arrow, or without a name (a reserved
+                    // word, `return`), keeps its key.
+                    let text = self.function_text(&prop.value);
+                    let method = text
+                        .filter(|t| t.name().is_some())
+                        .and_then(|t| t.method_at(key_name, &self.current_indent()));
+                    if let Some(method) = method {
+                        return method;
+                    }
                 }
             }
         }
