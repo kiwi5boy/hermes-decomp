@@ -164,6 +164,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **Code out of order is a list, not a ceiling** (`wip/order-list`, `scripts/build/out_of_order/`): each row has its module, function and
+  the app's order, so a new one no longer passes in the place of a fixed one. The same rows as the counts had, 473 in seven apps; few read.
 - **`--assembly` prints the same code as without it** (`wip/assembly-offsets`), by the offsets of `--show-offsets`, counted in the
   file. Its margin was full and its code wrong; now 18 to 30% of statements have an offset. `disasm` shows them all.
 - **`--show-offsets` prints the same code as without it** (`wip/show-offsets`, `transforms/codegen/offsets.rs`): the offsets were

@@ -19,6 +19,10 @@
 # (recompile_losses.sh). Skipped, and says so, without a hermesc for the bundle's
 # bytecode version.
 #
+# And the out-of-order ratchet, from the same compile (--order): the stretches of code whose
+# calls and stores are the app's in another order, against scripts/build/out_of_order/<label>.tsv
+# (out_of_order.sh).
+#
 # And the work-count ratchet, from the same compile, function by function
 # (recompile_check.py --counts, scripts/measure/work_check.py): how often each does a sum, a test or a read, against
 # scripts/build/work_counts/<label>.tsv (work_counts.sh). Bundles only, not samples.
@@ -96,12 +100,12 @@ timed() { # <times file> <row start> <name> <command...>
 # Measure one row. Writes its report to $WORK/<n>.out and, when the row fails,
 # touches $WORK/<n>.fail. Nothing it does is shared with another row: its own
 # temp files, and --no-cache so no .hdcache is written beside the bundle.
-measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <order_max> <hidden_max> <size>
-  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" order_max="${11}" hidden_max="${12}" size="${13}"
+measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <hidden_max> <size>
+  local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" hidden_max="${11}" size="${12}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
   local work worked counts=() times="$ROOT/target/ratchets/$label.times.tsv" from=$SECONDS soon
   local node=(node --max-old-space-size=12000) rows="$ROOT/target/ratchets/$label"
-  local lost unprinted parse consts raw enum early called never hidden order status names wrong bad covered losses recompiled keep=
+  local lost unprinted parse consts raw enum early called never hidden moved status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   # A native path: the decompiler opens it.
   wrong="$ROOT/target/ratchets/$label.wrong.tsv"
@@ -134,7 +138,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   { timed "$times" "$from" never "${node[@]}" "$MEASURE/never.mjs" "$out" "$rows.never.tsv" >/dev/null && : >"$WORK/$n.c.never"; } &
   { timed "$times" "$from" hidden "${node[@]}" "$MEASURE/hidden.mjs" "$out" "$rows.hidden.tsv" >/dev/null && : >"$WORK/$n.c.hidden"; } &
   losses="$rows.recompile.tsv"
-  rm -f "$losses"
+  rm -f "$losses" "$rows.order.tsv" "$rows.moved.tsv"
   timed "$times" "$from" recompile_check python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" --jobs 12 \
     --report "$WORK/$n.recompile" --losses "$losses" \
     --order "$rows.order.tsv" ${counts[@]+"${counts[@]}"} >"$WORK/$n.recompiled" 2>&1 </dev/null &
@@ -150,7 +154,6 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   enum_max=${enum_max:-0}
   early_max=${early_max:-0}
   never_max=${never_max:-0}
-  order_max=${order_max:-0}
   # Only the reads that throw: the rest are often the app's own `undefined`.
   never= hidden=
   [ -f "$WORK/$n.c.never" ] && never=$(awk -F'\t' '$5 == "called" || $5 == "property"' "$rows.never.tsv" | wc -l | tr -d ' ')
@@ -158,8 +161,6 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   # that throw, and variables named as a value.
   [ -f "$WORK/$n.c.hidden" ] && hidden=$(wc -l < "$rows.hidden.tsv" | tr -d ' ')
   recompiled="$(tr -d '\r' < "$WORK/$n.recompiled")"
-  # Empty with no hermesc for the bundle's version: not checked, as the lost text.
-  order=$(printf '%s\n' "$recompiled" | sed -n 's/.*in another order: \([0-9]*\) .*/\1/p')
   [ -n "$keep" ] && [ -f "$WORK/$n.recompile" ] && cp "$WORK/$n.recompile" "$keep/recompile.tsv"
   worked="$(printf '%s\n' "$recompiled" | grep '^counted apart')"
   [ -n "$keep" ] && [ -f "$work" ] && cp "$work" "$keep/work.tsv"
@@ -182,6 +183,15 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
     names="$names
 $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
      ${recompiled%%$'\n'*}" || status=FAIL
+    awk -F'\t' '$1 == "effect" { print $2 "\t" $3 "\t" $4 "\t1\t" $5 }' "$rows.order.tsv" > "$rows.moved.tsv"
+    moved="$(bash "$ROOT/scripts/build/out_of_order.sh" check "$label" "$rows.moved.tsv")" || status=FAIL
+    # No list, nothing listed.
+    if [ ! -f "$ROOT/scripts/build/out_of_order/$label.tsv" ]; then
+      moved="     out of order: $(wc -l < "$rows.moved.tsv" | tr -d ' ') new, none listed"
+      [ -s "$rows.moved.tsv" ] && status=FAIL
+    fi
+    names="$names
+$moved"
   else
     case "$recompiled" in
       *'no hermesc'*) ;;
@@ -205,15 +215,15 @@ $(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
      work counts: not checked, ${recompiled##*$'\n'}"
   fi
   if [ "$parse" -gt "$parse_max" ] || [ "$consts" -gt "$consts_max" ] || [ "$raw" -gt "$raw_max" ] || [ "$lost" -gt "$lost_max" ] || [ "$enum" -gt "$enum_max" ] || [ "$early" -gt "$early_max" ] ||
-    [ "$never" -gt "$never_max" ] || [ "${order:-0}" -gt "$order_max" ] || [ "$hidden" -gt "$hidden_max" ]; then
+    [ "$never" -gt "$never_max" ] || [ "$hidden" -gt "$hidden_max" ]; then
     status=FAIL
   fi
   [ "$status" = FAIL ] && : > "$WORK/$n.fail"
   {
-    printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s), used before declared %s (ceiling %s), never set %s (ceiling %s), out of order %s (ceiling %s), hidden %s (ceiling %s)\n' \
-      "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max" "$early" "$early_max" "$never" "$never_max" "${order:-unchecked}" "$order_max" "$hidden" "$hidden_max"
+    printf '%-4s %s: unparsable %s (ceiling %s), consts written %s (ceiling %s), raw machines %s (ceiling %s), lost blocks %s (ceiling %s), unrecovered for-in %s (ceiling %s), used before declared %s (ceiling %s), never set %s (ceiling %s), hidden %s (ceiling %s)\n' \
+      "$status" "$label" "$parse" "$parse_max" "$consts" "$consts_max" "$raw" "$raw_max" "$lost" "$lost_max" "$enum" "$enum_max" "$early" "$early_max" "$never" "$never_max" "$hidden" "$hidden_max"
     if [ "$status" = OK ] && { [ "$parse" -lt "$parse_max" ] || [ "$consts" -lt "$consts_max" ] || [ "$raw" -lt "$raw_max" ] || [ "$lost" -lt "$lost_max" ] || [ "$enum" -lt "$enum_max" ] || [ "$early" -lt "$early_max" ] ||
-      [ "$never" -lt "$never_max" ] || [ "${order:-$order_max}" -lt "$order_max" ] || [ "$hidden" -lt "$hidden_max" ]; }; then
+      [ "$never" -lt "$never_max" ] || [ "$hidden" -lt "$hidden_max" ]; }; then
       printf '     below the ceiling: lower it in %s\n' "$BASELINE"
     fi
     [ "$unprinted" -gt 0 ] && printf '     lost blocks in the first pass, not printed: %s\n' "$unprinted"
@@ -225,7 +235,7 @@ $(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
 n=0
 matched=
 rows=()
-while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max early_max never_max order_max hidden_max; do
+while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max enum_max early_max never_max hidden_max; do
   case "$label" in ''|'#'*) continue ;; esac
   n=$((n+1))
   if [ -n "$ONLY" ]; then
@@ -246,7 +256,7 @@ while IFS=$'\t' read -r label size bundle parse_max consts_max raw_max lost_max 
     printf 'skip: %s is not on this machine\n' "$label" > "$WORK/$n.out"
     continue
   fi
-  rows+=("$(wc -c < "$path" | tr -d ' ')"$'\t'"$n"$'\t'"$path"$'\t'"$label"$'\t'"$size"$'\t'"$parse_max $consts_max $raw_max $lost_max $enum_max ${early_max:-0} ${never_max:-0} ${order_max:-0} ${hidden_max:-0}")
+  rows+=("$(wc -c < "$path" | tr -d ' ')"$'\t'"$n"$'\t'"$path"$'\t'"$label"$'\t'"$size"$'\t'"$parse_max $consts_max $raw_max $lost_max $enum_max ${early_max:-0} ${never_max:-0} ${hidden_max:-0}")
 done < "$BASELINE"
 # Up to <jobs> of the rows on stdin at once.
 pool() { # <jobs>

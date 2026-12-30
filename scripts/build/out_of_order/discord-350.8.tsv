@@ -1,0 +1,156 @@
+10171	F142765	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+10179	SocialLayerStorefrontGiftModal	call ?#2; call useConfig/1	1	call useConfig/1; call ?#2
+10247	PresenceActivityStatus	call ?#2; call ?#3	1	call ?#3; call ?#2
+10283	ChannelRow	call ?#2; call useStateFromStores/2; store the result of useStateFromStores/2; call for/1	1	call useStateFromStores/2; store the result of useStateFromStores/2; call ?#2; call for/1
+10484	MessagesConnected	call ?#2; call useStateFromStores/3; call for/1	1	call useStateFromStores/3; call ?#2; call for/1
+10502	F105381, ne	call ?#2; call track/2	1	call track/2; call ?#2
+10687	F105931, F143118	call ?#2; call castChannelIdAsMessageId/1	1	call castChannelIdAsMessageId/1; call ?#2
+10697	F143142	store ?; call ?#2	1	call ?#2; store ?
+10740	F106315	store ?; call ?#2; store ?	1	store ?; store ?; call ?#2
+10746	F106332, I	call ?#2; call castGuildIdAsEveryoneGuildRoleId/1	1	call castGuildIdAsEveryoneGuildRoleId/1; call ?#2
+10747	useSearchableConfig	store ?; call useState/1; call ?#3; store ?	1	call useState/1; call ?#3; store ?; store ?
+10788	F143261	store ?; store ?; store ?; store ?; call put/3; call catch/1	1	call put/3; store ?; store ?; store ?; store ?; call catch/1
+10788	subscribePlayerStateNotifications	store ?; call put/3; call catch/1	1	call put/3; store ?; call catch/1
+10807	F143266	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+10854	F143295, F143297	call ?#2; store ?	1	store ?; call ?#2
+10854	F143295, F143302	call ?#2; call new ?#2	1	call new ?#2; call ?#2
+10854	F143296	store ?; store ?; call ?#2; store ?	1	store ?; call ?#2; store ?; store ?
+10957	getAndroidWebViewShellConfig	call lastIndexOf/1; call substring/1; call concat#6; call new URL/1; call concat#3; call substring/2	1	call lastIndexOf/1; call substring/1; call new URL/1; call concat#3; call substring/2; call concat#6
+11253	F107927	call ?#2; call spanToJSON/1	1	call spanToJSON/1; call ?#2
+11423	F155261, F57187, previewFrameHeld, waitForPreviewFrameIdentity	call ?#2; call getConjureBuilderPreviewFrame/1	1	call getConjureBuilderPreviewFrame/1; call ?#2
+11459	AutomodUserProfileQuarantineAlert	call ?#2; call useStateFromStores/3	1	call useStateFromStores/3; call ?#2
+11676	F144088	store ?; store ?; store ?; call map/1; store the result of map/1	1	store ?; store ?; call map/1; store ?; store the result of map/1
+11808	useAppLauncherFrecentApps	call ?#2; call useDiscovery/1	1	call useDiscovery/1; call ?#2
+12122	insertOrJumpCommandOption	call keys#1; call new Set/1; call add/1; store ?	1	call keys#1; call new Set/1; store ?; call add/1
+12247	useBoostToUnlockFeaturedPowerup	call ?#2; call useStateFromStores/2; call for/1	1	call useStateFromStores/2; call ?#2; call for/1
+12253	useGuildPowerupRollbackModalConfig	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
+12389	ChatPlaceholderRow	call ?#3; call concat#3; call ?#3; call ?#3; call ?#3	1	call concat#3; call ?#3; call ?#3; call ?#3; call ?#3
+12666	onPress	call ?#2; call hideActionSheet/0; call ?#1	1	call ?#1; call ?#2; call hideActionSheet/0
+12733	GiftingBadgeLevelUpProgress	call ?#2; call getGiftingBadgeTierIconUrl/2	1	call getGiftingBadgeTierIconUrl/2; call ?#2
+12872	GuildChannelHeader, useChannelName	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
+12978	F145396	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
+12985	useQuestBarSubtitle	call ?#2; call useIsQuestProgressing/1	1	call useIsQuestProgressing/1; call ?#2
+1305	F1306	call ?#2; call ?#1; call ?#2	1	call ?#1; call ?#2; call ?#2
+13170	useUserProfileActivity	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
+13267	F145666	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+13541	handleThreadMemberListUpdate	call map/1; store .guildId; store false; call forEach#2	1	store .guildId; call map/1; store false; call forEach#2
+13691	F116559, n	call ?#2; call track/2	1	call track/2; call ?#2
+13785	F145971	call dispatch/1; store ?	1	store ?; call dispatch/1
+13792	F116782, X	call ?#2; call fetchSubscriptions/0	1	call fetchSubscriptions/0; call ?#2
+13837	F155709	store ?; call ?#2	1	call ?#2; store ?
+13869	F116991, F116996, F117000, GiftingBadgeIntro, UserSettingsGiftingBadgeProgress, w	call ?#2; call ?#3	1	call ?#3; call ?#2
+13935	_connect	call toString/0; call bind/1; store .compressionHandler; store ?; store the result of bind/1; call dataReady/1; store ?; call enableNativeLogger/1; put ._ws; store ?	1	call toString/0; store .compressionHandler; call bind/1; store ?; store the result of bind/1; call dataReady/1; store ?; call enableNativeLogger/1; put ._ws; store ?
+13953	F13954	put .assign; put .setTyped; put .shrinkBuf; store ?; store ?; call setTyped/1	1	put .setTyped; store ?; store ?; call setTyped/1; put .assign; put .shrinkBuf
+14077	F155740, F155741	call ?#2; call transitionToGuild/1	1	call transitionToGuild/1; call ?#2
+14455	F14456	call ?#2; call ?#2; put .toLocaleLowerCase; store .toLocaleLowerCase; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call ?#2; put .toLocaleLowerCase; store .toLocaleLowerCase; call fileFinishedImporting/1
+14563	F14564	store .call; call ?#2	1	call ?#2; store .call
+14589	F14590	store .call; call ?#2	1	call ?#2; store .call
+1461	formatValue	call keys#2; store ?; call forEach#2; store ?	1	call keys#2; store ?; store ?; call forEach#2
+14615	F14616	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#2; call ?#2	1	call ?#2; call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2
+14629	F14630	call ?#2; put .URL; call ?#2; put .URLSearchParams	1	call ?#2; call ?#2; put .URL; put .URLSearchParams
+1463	F1464	call ?#2; call ?#1; store the result of ?#1; call ?#2; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments	1	call ?#2; call ?#2; call ?#1; store the result of ?#1; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments
+14639	F14640	put .any; put .boolean; put .void; call ?#3; put .byte; call ?#3; put .octet; call ?#3; put .short; call ?#3; put .unsigned short; call ?#3; put .long; call ?#3; put .unsigned long; call ?#3; put .long long; call ?#3; put .ByteString; put .DOMString; put .USVString; put .double; put .float; put .object; put .unrestricted double; put .unrestricted float; put .unsigned long long; call getOwnPropertyDescriptor/2; put .ArrayBuffer; store .get; call getOwnPropertyDescriptor/2; put .DataView; store .get; call forEach#2; put .ArrayBufferView; put .BufferSource; put .DOMTimeStamp; put .Function; put .VoidFunction	1	call getOwnPropertyDescriptor/2; store .get; call getOwnPropertyDescriptor/2; store .get; call forEach#2; put .any; put .boolean; put .void; call ?#3; put .byte; call ?#3; put .octet; call ?#3; put .short; call ?#3; put .unsigned short; call ?#3; put .long; call ?#3; put .unsigned long; call ?#3; put .long long; call ?#3; put .ArrayBuffer; put .ArrayBufferView; put .BufferSource; put .ByteString; put .DOMString; put .DOMTimeStamp; put .DataView; put .Function; put .USVString; put .VoidFunction; put .double; put .float; put .object; put .unrestricted double; put .unrestricted float; put .unsigned long long
+14661	F14662	call ?#2; call createApexExperiment/1; store the result of createApexExperiment/1; call setInterval/2; store the result of setInterval/2; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call createApexExperiment/1; store the result of createApexExperiment/1; call setInterval/2; store the result of setInterval/2; call fileFinishedImporting/1
+14662	F14663	call ?#2; call configure/1; call useReactNative/0; call connect/0; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call configure/1; call useReactNative/0; call connect/0; call fileFinishedImporting/1
+14763	F146469	store ?; store ?; call filter/1; store ?; store ?; store ?	1	store ?; store ?; store ?; call filter/1; store ?; store ?
+14784	F146483	store ?; store ?; call ?#2	1	store ?; call ?#2; store ?
+14788	F146492	call ?#2; call transformVoiceState/3	1	call transformVoiceState/3; call ?#2
+14795	F118595	call ?#2; call new ?#3	1	call new ?#3; call ?#2
+14843	EditUserProfileBanner	call ?#2; call canUseCollectibles/1	1	call canUseCollectibles/1; call ?#2
+14851	F118840, se	call ?#2; call hex2rgb2hsv/1	1	call hex2rgb2hsv/1; call ?#2
+1491	F1492	call ?#2; put .decode; put .parse; call ?#2; put .encode; put .stringify	1	call ?#2; call ?#2; put .decode; put .encode; put .parse; put .stringify
+1494	getPalette	call ?#2; call ?#3	1	call ?#3; call ?#2
+15400	useAdDecisionForPlacement, useDeliveredCreativeForPlacement	call ?#2; call useStateFromStores/3	1	call useStateFromStores/3; call ?#2
+15424	x	call ?#3; call getCurrentTrackFor/1; store ?; store ?	1	store ?; call ?#3; call getCurrentTrackFor/1; store ?
+15573	CustomThemeBackground, GradientThemeBackground	call ?#2; call isThemeDark/1	1	call isThemeDark/1; call ?#2
+1577	getRouteConfigsFromChildren	store ?; call toArray/1; call reduce/2	1	call toArray/1; store ?; call reduce/2
+15880	F156073	call string#2; call ?#2; store ?	1	store ?; call string#2; call ?#2
+16000	F147578	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
+16232	F72935	call ?#2; call new ?#2	1	call new ?#2; call ?#2
+16421	F157955, F157957	store ?; call ?#2; call stringify/1; call send/1; store ?	1	store ?; call ?#2; store ?; call stringify/1; call send/1
+16471	MessagesItemChannelBase	call ?#2; call useStateFromStoresObject/2; call for/1	1	call useStateFromStoresObject/2; call ?#2; call for/1
+16476	F124575, v	call ?#2; call getRelativeTimestamp/2	1	call getRelativeTimestamp/2; call ?#2
+16476	useRelativeTimestamp	call useState/1; call ?#3; store ?	1	store ?; call useState/1; call ?#3
+16557	getActionSheetButtons	call ?#2; call push/1	1	call push/1; call ?#2
+17002	useNavigationTTIRegionHierarchy	store ?; call useEffect/2; call useEffect/2	1	call useEffect/2; call useEffect/2; store ?
+17152	MediaKeyboardBottomSheet	call useLayoutEffect/2; call ?#2; call ?#1	1	call ?#2; call useLayoutEffect/2; call ?#1
+17335	F129023, o	call ?#2; call overviewView/1	1	call overviewView/1; call ?#2
+17445	F149626, F156475	call ?#3; store ?	1	store ?; call ?#3
+17507	ConnectedAutoAnalytics	call ?#2; call useStateFromStores/3	1	call useStateFromStores/3; call ?#2
+17521	F130079, y	call ?#2; call track/2	1	call track/2; call ?#2
+17678	PIPContent	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
+17699	E, F131235	call ?#2; call hideActionSheet/0	1	call hideActionSheet/0; call ?#2
+17741	F131382, l	call ?#2; call ?#1	1	call ?#1; call ?#2
+17866	AnimatedStreamCard, AnimatedUserCardInner, AnimatedWrapper, SelfStreamCard, SpeakingIndicator, VoicePanelCard	call ?#2; call ?#3	1	call ?#3; call ?#2
+17906	Te, l, ne, s	call ?#2; call runOnJS/1	1	call runOnJS/1; call ?#2
+17990	CutoutImage	call ?#2; call v4/0	1	call v4/0; call ?#2
+17993	Guild, SearchResultsInner, renderItemJSX	call ?#2; call ?#3	1	call ?#3; call ?#2
+18003	UnmemoedVoiceOrStageChannelBase	call ?#2; call ?#1	1	call ?#1; call ?#2
+18012	F18013	call ?#2; call ?#2; call setUpdateRules/1; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call ?#2; call setUpdateRules/1; call fileFinishedImporting/1
+18037	F18038	call ?#2; call new ?#2; call log/1; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call new ?#2; call log/1; call fileFinishedImporting/1
+18170	F151680	store ?; call ?#2; call dispatch/1; store ?; store ?	1	call dispatch/1; store ?; call ?#2; store ?; store ?
+18374	F134551	call ?#3; call from/1; call map/1; call ?#4	1	call from/1; call ?#3; call map/1; call ?#4
+18557	usePriceTiers	call ?#2; call ?#3; call ?#3; store ?; store ?; store ?	1	call ?#3; call ?#3; store ?; store ?; store ?; call ?#2
+18722	F152405	call ?#2; call ?#2; store ?	1	call ?#2; store ?; call ?#2
+18749	DispatcherBridge	store ?; call ?#1; store ?	1	store ?; store ?; call ?#1
+1897	useSystemKeyboardHeight	store ?; call ?#2; call useAppEntryKey/0; store the result of useAppEntryKey/0	1	store ?; call useAppEntryKey/0; store the result of useAppEntryKey/0; call ?#2
+1942	F1943	call ?#2; put .IntlPolyfill; call ?#2	1	call ?#2; call ?#2; put .IntlPolyfill
+2125	handleLoadForumPosts	call values/1; call reduce/2; store .guildId; store ?	1	store .guildId; call values/1; call reduce/2; store ?
+2125	hangdleMemberSafetyGuildMemberSearchSuccess	call map/1; store .guildId; store ?	1	store .guildId; call map/1; store ?
+349	F136581	call ?#2; call findNodeHandle/1	1	call findNodeHandle/1; call ?#2
+476	F136705	call ?#2; call requestPermission/1	1	call requestPermission/1; call ?#2
+4769	F90575, getIntervalForInvoice	call get#2; call ?#2; call ?#3	1	call get#2; call ?#3; call ?#2
+4790	F138543	store ._data; store ?; call keys#2; call forEach#2; call ?#2; call _generator/2; call ?#3; call stringify/1	1	call keys#2; store ._data; store ?; call forEach#2; call ?#2; call _generator/2; call ?#3; call stringify/1
+4873	F153667	store ?; call concat#2; call new Error/1	1	call concat#2; call new Error/1; store ?
+4890	F157298	call ?#2; store ?	1	store ?; call ?#2
+4951	F153677	call ?#4; store .pathname	1	store .pathname; call ?#4
+526	F527	store .hasOwnProperty; store .toString; call ?#2	1	call ?#2; store .hasOwnProperty; store .toString
+5385	F34898, useButtonPressAnimationProps, useForegroundColor	call ?#2; call c/1	1	call c/1; call ?#2
+5699	F5700	call ?#2; call ?#3; store the result of ?#3; call ?#2; call ?#4	1	call ?#2; call ?#2; call ?#3; store the result of ?#3; call ?#4
+5724	F139379	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
+5909	useWatchAgeVerificationStatusChange	call ?#2; call useStateFromStores/2; call for/1	1	call useStateFromStores/2; call ?#2; call for/1
+5930	F92539	call dispatch/1; store ?	1	store ?; call dispatch/1
+6097	requestMembers	call isArray/1; store ?	1	store ?; call isArray/1
+6260	F93356, b	call ?#2; call track/2	1	call track/2; call ?#2
+6305	useKeyboardIsOpen	store ?; call ?#2; call useAppEntryKey/0; store the result of useAppEntryKey/0	1	store ?; call useAppEntryKey/0; store the result of useAppEntryKey/0; call ?#2
+6871	ProviderConnectionCard	call ?#2; call useStartProviderConnection/1; store .startConnection	1	call useStartProviderConnection/1; store .startConnection; call ?#2
+6958	F140346	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+7139	F140483, F140486	call ?#5; store ?	1	store ?; call ?#5
+7144	F157364	store ?; call createFromServer/1; call ?#2; store ?	1	store ?; call createFromServer/1; store ?; call ?#2
+7171	F140543	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+7192	F140567	store ?; call ?#1; store ?	1	store ?; store ?; call ?#1
+7258	F140618	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+7493	handleClose, showAgeVerificationGetStartedModal	call ?#2; call dispatch/1	1	call dispatch/1; call ?#2
+7734	useHasMaxConnections	call ?#2; call ?#1	1	call ?#1; call ?#2
+7764	F141064, F141067	store ?; store ?; call warn/2	1	store ?; call warn/2; store ?
+7821	loadView	call ?#2; call read/4	1	call read/4; call ?#2
+7876	F141101	store ?; call ?#2; store ?; store ?	1	call ?#2; store ?; store ?; store ?
+8087	F141157	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
+8325	F141239	store ?; call concat#6; call new Error/1	1	call concat#6; call new Error/1; store ?
+8325	F141240	store ?; call error/2; call ?#2	1	call error/2; store ?; call ?#2
+8370	VideoBackground	call ?#2; call ?#3	1	call ?#3; call ?#2
+8518	Bt	call apply#3; put .dtstart; call apply#3; put ._exdate; put ._exrule; put ._rdate; put ._rrule; put .tzid; store ?; call dtstart/1	1	store ?; call apply#3; put .dtstart; call apply#3; put ._exdate; put ._exrule; put ._rdate; put ._rrule; put .tzid; call dtstart/1
+8518	F154406	call tzid/0; store ._exrule; store .accept; store ?; store the result of tzid/0; call forEach#2; put .accept	1	store ._exrule; call tzid/0; store .accept; store ?; store the result of tzid/0; call forEach#2; put .accept
+8758	InstantInviteRow	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
+8949	F100029, L	call ?#3; call ?#4	1	call ?#4; call ?#3
+902	renderContent	call ?#11; put .__d; store ?	1	store ?; call ?#11; put .__d
+915	F916	call defineProperty#4; call ?#2; put .WINDOW	1	call ?#2; call defineProperty#4; put .WINDOW
+9166	F50210, useFilteredQuests, useGetOrFetchApplicationForConsoleQuests, useIsQuestProgressingOnConsole, useLaunchInGameActivityQuest, useQuestCollectibles, useQuestCompletionDetails, useQuestFormattedDate, useQuestPreviewActions, useQuests, useShouldShowQuestsActivityPanelItem, useThirdPartyTaskDetails	call ?#2; call c/1	1	call c/1; call ?#2
+9166	useIsQuestEligibleForMembersListPopout, useSortMetadata	call ?#2; call useStateFromStores/2; call for/1	1	call useStateFromStores/2; call ?#2; call for/1
+9166	useLaunchInGameActivityQuest	call ?#2; call getActivityApplicationId/1	1	call getActivityApplicationId/1; call ?#2
+9167	F142025	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
+9199	openGameLinkDirectly	call ?#2; call getCtaLink/1	1	call getCtaLink/1; call ?#2
+9322	useFacepileUsers	call ?#2; call useStateFromStoresArray/2; store the result of useStateFromStoresArray/2	1	call useStateFromStoresArray/2; store the result of useStateFromStoresArray/2; call ?#2
+9395	F142228	call ?#3; store the result of ?#3; call ?#2; call track/2	1	call ?#3; store the result of ?#3; call track/2; call ?#2
+9421	handlePrimaryButtonPress	call ?#1; call ?#2; call hideActionSheet/0	1	call ?#1; call hideActionSheet/0; call ?#2
+9421	handleSecondaryButtonPress	call ?#2; call hideActionSheet/0	1	call hideActionSheet/0; call ?#2
+9592	MessagePreviewReactions	call ?#2; call ?#3	1	call ?#3; call ?#2
+964	F965	call ?#1; store ?; store the result of ?#1; call ?#2; store ?; call ?#2; store ?; call ?#2; store ?; call ?#2; store ?; call ?#2; store ?; call ?#1; store the result of ?#1; call ?#1; store ?; store ?; store the result of ?#1; call new WeakMap/0; store ?; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1	1	call ?#1; store ?; store ?; store the result of ?#1; call ?#2; store ?; call ?#2; store ?; call ?#2; store ?; call ?#2; store ?; call ?#2; call ?#1; store the result of ?#1; call ?#1; store ?; store ?; store the result of ?#1; call new WeakMap/0; store ?; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1; call ?#1; store the result of ?#1
+964	initMediaInteractionObserver	store ?; store ?; call addEventListener/3; call ?#2; store "pause"; store the result of ?#2	1	store ?; call addEventListener/3; call ?#2; store "pause"; store ?; store the result of ?#2
+964	initMediaInteractionObserver	store ?; store ?; call addEventListener/3; call ?#2; store "seeked"; store the result of ?#2	1	store ?; call addEventListener/3; call ?#2; store "seeked"; store ?; store the result of ?#2
+964	initMediaInteractionObserver	store ?; store ?; call addEventListener/3; call ?#2; store "volumechange"; store the result of ?#2	1	store ?; call addEventListener/3; call ?#2; store "volumechange"; store ?; store the result of ?#2
+964	initMoveObserver	store ?; store ?; call addEventListener/3; store "touchmove"; store ?	1	store ?; call addEventListener/3; store "touchmove"; store ?; store ?
+9646	F102193, P	call ?#2; call handleSurveyCleanup/0	1	call handleSurveyCleanup/0; call ?#2
+965	F966	call now/0; call toString/0; store ?; call ?#2; store "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; store ?	1	call now/0; call toString/0; store ?; store ?; call ?#2; store "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+9675	LongPressMessageActionSheet	call ?#2; call ?#2; call string#2	1	call string#2; call ?#2; call ?#2
+9692	F102341	call ?#2; call changeThreadSettings/2	1	call changeThreadSettings/2; call ?#2

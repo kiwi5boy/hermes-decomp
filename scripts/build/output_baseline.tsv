@@ -19,8 +19,7 @@
 # 2026-12-27 also those a nested function reads that is called above it (early_calls.mjs).
 # never set (scripts/measure/never.mjs, 2026-12-26): `let`s read as `x()` or `x.y` with no value
 # ever given and no test of them, a TypeError when that line runs.
-# out of order (recompile_check.py --order, 2026-12-26): stretches of code whose calls and stores are
-# the app's in another order. Some are hermesc's own placement, so a trend and not a list of bugs.
+# (Code out of order was a column here until 2026-12-30: scripts/build/out_of_order/ lists it now.)
 # hidden (scripts/measure/hidden.mjs, 2026-12-28): variables read before anything can have set them,
 # where an outer one of the name is likely meant or the read throws, and those named `NaN` or
 # `Infinity`. Each of the first counts was read: the app's own `undefined`, tested or passed on.
@@ -69,13 +68,13 @@
 # 1812, 1553, 7483, 5462 -> 2885, 1111, 479, 5697, 3781 is mostly a stricter count, not fewer losses: a
 # block reached again is no longer counted where the path to it still falls through to it. By the old
 # count they are 4539, 1768, 1527, 7456, 5390.
-equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	66	1
-coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	0	0	0	3	27	2
-coachrx-2.1.230	paused	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	25	0
-expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	1	0	0	4	93	5
-bluewallet-8.0.5	large	C:/apks/bench/bluewallet-8.0.5.hbc	0	0	0	0	0	18	2	70	5
-rocketchat-4.80.0	large	C:/apks/bench/rocketchat-4.80.0.hbc	0	0	0	0	0	0	2	36	1
-discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	0	0	0	2	156	2
+equinox-11.48.0	quick	C:/apks/bench/equinox-11.48.0.hbc	0	1	0	0	0	0	0	1
+coachrx-2.1.233	quick	C:/apks/bench/coachrx-2.1.233.hbc	0	0	0	0	0	0	3	2
+coachrx-2.1.230	paused	C:/apks/bench/coachrx-2.1.230.hbc	0	0	0	0	0	0	0	0
+expensify-9.5.14-3	large	C:/apks/bench/expensify-9.5.14-3.hbc	0	0	0	1	0	0	4	5
+bluewallet-8.0.5	large	C:/apks/bench/bluewallet-8.0.5.hbc	0	0	0	0	0	18	2	5
+rocketchat-4.80.0	large	C:/apks/bench/rocketchat-4.80.0.hbc	0	0	0	0	0	0	2	1
+discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	0	0	0	2	2
 # 2026-12-28, a copied block keeps its `try`: Discord out of order 220 to 221, in module 13837, whose
 # statements run as before; a second copy of them is gone. Accepted by the user.
 # 2026-12-27, a loop round's variables declared in it: Expensify out of order 131 to 133, both in module
@@ -83,29 +82,29 @@ discord-350.8	large	C:/apks/bench/discord-350.8.hbc	0	0	0	0	0	0	2	156	2
 # stretch holds the same calls as another one of the app's. Accepted by the user.
 # 2026-12-26: small Metro-style bundles, each the shape of a fault that only a large app had shown, so
 # every quick run checks it (tests/fixtures/bundles/<name>.js says which; hermesc -O -emit-binary -out).
-sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0	0	0	0
-sample-module_maps-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v99.hbc	0	0	0	0	0	0	0	0
-sample-module_maps_set_again-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v98.hbc	0	0	0	0	0	0	0	0
-sample-module_maps_set_again-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v99.hbc	0	0	0	0	0	0	0	0
-sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v98.hbc	0	0	0	0	0	0	0	0
-sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0	0	0	0
-sample-argument_left_out_wrapper-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/argument_left_out_wrapper.v98.hbc	0	0	0	0	0	0	0	0
-sample-argument_left_out_wrapper-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/argument_left_out_wrapper.v99.hbc	0	0	0	0	0	0	0	0
-sample-inlined_factories-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v98.hbc	0	0	0	0	0	0	0	0
-sample-inlined_factories-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v99.hbc	0	0	0	0	0	0	0	0
-sample-import_named_as_method-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/import_named_as_method.v98.hbc	0	0	0	0	0	0	0	0
-sample-import_named_as_method-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/import_named_as_method.v99.hbc	0	0	0	0	0	0	0	0
-sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc	0	0	0	0	0	0	0	0
-sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0	0	0	0
-sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0	0
-sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0	0
-sample-declared_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v98.hbc	0	0	0	0	0	0	0	0
-sample-exports_used_while_loading-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v98.hbc	0	0	0	0	0	0	0	2
-sample-exports_used_while_loading-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v99.hbc	0	0	0	0	0	0	0	2
-sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0	1
-sample-declared_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v99.hbc	0	0	0	0	0	0	0	0
-sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0	1
-sample-app_global_in_a_local-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v98.hbc	0	0	0	0	0	0	0	0
-sample-app_global_in_a_local-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v99.hbc	0	0	0	0	0	0	0	0
-sample-async_class_methods-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v98.hbc	0	0	0	0	0	0	0	0
-sample-async_class_methods-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v99.hbc	0	0	0	0	0	0	0	0
+sample-module_maps-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v98.hbc	0	0	0	0	0	0	0
+sample-module_maps-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps.v99.hbc	0	0	0	0	0	0	0
+sample-module_maps_set_again-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v98.hbc	0	0	0	0	0	0	0
+sample-module_maps_set_again-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_again.v99.hbc	0	0	0	0	0	0	0
+sample-module_maps_set_by_init-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v98.hbc	0	0	0	0	0	0	0
+sample-module_maps_set_by_init-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_maps_set_by_init.v99.hbc	0	0	0	0	0	0	0
+sample-argument_left_out_wrapper-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/argument_left_out_wrapper.v98.hbc	0	0	0	0	0	0	0
+sample-argument_left_out_wrapper-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/argument_left_out_wrapper.v99.hbc	0	0	0	0	0	0	0
+sample-inlined_factories-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v98.hbc	0	0	0	0	0	0	0
+sample-inlined_factories-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/inlined_factories.v99.hbc	0	0	0	0	0	0	0
+sample-import_named_as_method-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/import_named_as_method.v98.hbc	0	0	0	0	0	0	0
+sample-import_named_as_method-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/import_named_as_method.v99.hbc	0	0	0	0	0	0	0
+sample-shared_module_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc	0	0	0	0	0	0	0
+sample-shared_module_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/shared_module_names.v99.hbc	0	0	0	0	0	0	0
+sample-awaiter_global-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v98.hbc	0	0	0	0	0	0	0
+sample-awaiter_global-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/awaiter_global.v99.hbc	0	0	0	0	0	0	0
+sample-declared_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v98.hbc	0	0	0	0	0	0	0
+sample-exports_used_while_loading-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v98.hbc	0	0	0	0	0	0	0
+sample-exports_used_while_loading-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exports_used_while_loading.v99.hbc	0	0	0	0	0	0	0
+sample-exported_global_names-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v98.hbc	0	0	0	0	0	0	0
+sample-declared_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/declared_global_names.v99.hbc	0	0	0	0	0	0	0
+sample-exported_global_names-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/exported_global_names.v99.hbc	0	0	0	0	0	0	0
+sample-app_global_in_a_local-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v98.hbc	0	0	0	0	0	0	0
+sample-app_global_in_a_local-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v99.hbc	0	0	0	0	0	0	0
+sample-async_class_methods-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v98.hbc	0	0	0	0	0	0	0
+sample-async_class_methods-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v99.hbc	0	0	0	0	0	0	0
