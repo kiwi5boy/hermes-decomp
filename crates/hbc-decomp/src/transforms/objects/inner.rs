@@ -8,17 +8,21 @@
 // come down (its call would pass the read of `n`), so it prints with a placeholder. The
 // source had `obj2` where it is read: put there, the store follows the literal and folds.
 //
-// Only the literal right before the store goes, so it passes nothing but what the store
+// So does an object read only for its method, which the bytecode keeps in a register for the
+// call's `this`: `d = l.default; obj.title = d.t("a")` is `obj.title = l.default.t("a")`.
+//
+// Only the one right before the store goes, so it passes nothing but what the store
 // runs before it reads it, which the inliners' rule allows or not (`mark_written_out`).
 
 use super::sink::{fill_value, key_of, literal_def, obj_key, Key, Kind, Obj};
 use crate::ir::{
-    map_nested_bodies_mut, AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Visitor,
+    map_nested_bodies_mut, AssignTarget, Binding, Expression, MutVisitor, PropertyKey, Statement,
+    Value, Visitor,
 };
 use crate::transforms::inline::eval_order::{self, mark_written_out, Changing, Place};
 use std::collections::HashMap;
 
-// Whether any literal went.
+// Whether anything went.
 pub fn put_literals_in_fills(statements: &mut Vec<Statement>, changing: Changing<'_>) -> bool {
     let mut open = Open(false);
     open.list(statements);
@@ -51,9 +55,11 @@ fn in_list(list: &mut Vec<Statement>, counts: &Counts, changing: Changing<'_>) -
             .map(|(o, _)| obj_key(o))
         {
             while let Some(literal) = out.last().and_then(|made| {
-                let (b, literal) = made_once(made, counts)?;
-                (key_of(b) != filled && stays_in_order(&s, b, literal, changing))
-                    .then(|| (key_of(b), literal.clone()))
+                let (b, value) = made_once(made, counts)?;
+                (key_of(b) != filled
+                    && (is_whole(value) || (is_read(value) && calls_on(&s, b)))
+                    && stays_in_order(&s, b, value, changing))
+                .then(|| (key_of(b), value.clone()))
             }) {
                 let mut put = Put(Some(literal));
                 put.visit_statement(&mut s);
@@ -68,8 +74,7 @@ fn in_list(list: &mut Vec<Statement>, counts: &Counts, changing: Changing<'_>) -
     any
 }
 
-// The binding a statement sets to a whole literal, where that is its one write, and one
-// other statement reads it, once.
+// The binding a statement sets, and to what, where that is its one write and it is read once.
 fn made_once<'a>(stmt: &'a Statement, counts: &Counts) -> Option<(&'a Binding, &'a Expression)> {
     let Statement::Assign {
         target: AssignTarget::Binding(b),
@@ -83,7 +88,7 @@ fn made_once<'a>(stmt: &'a Statement, counts: &Counts) -> Option<(&'a Binding, &
         Binding::Variable(v) => v.slot.is_none(),
         Binding::ClosureVar { .. } => false,
     };
-    (own && is_whole(value) && counts.0.get(&key_of(b)) == Some(&(1, 1))).then_some((b, value))
+    (own && counts.0.get(&key_of(b)) == Some(&(1, 1))).then_some((b, value))
 }
 
 // A `{ key, value }` stays: the list of a Babel class's methods is read by its entries.
@@ -98,6 +103,32 @@ fn is_whole(value: &Expression) -> bool {
         }
         _ => false,
     }
+}
+
+// `a.b`, `this.b.c`
+fn is_read(value: &Expression) -> bool {
+    matches!(value, Expression::Member { object, property: PropertyKey::Ident(_), .. }
+        if is_read(object) || matches!(object.as_ref(),
+            Expression::Value(Value::Binding(_) | Value::Parameter(_) | Value::This)))
+}
+
+// Whether the statement calls a method of what `b` holds: `b.m(…)`. Not `b.call(o, …)`,
+// where `b` is most often the method: `o.m.call(o, …)` reads worse than its own line.
+fn calls_on(stmt: &Statement, b: &Binding) -> bool {
+    struct Calls<'b>(&'b Binding, bool);
+    impl<'a> Visitor<'a> for Calls<'_> {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Call { callee, .. } = e {
+                self.1 |= matches!(callee.as_ref(), Expression::Member { object, property, .. }
+                    if !property.is_named("call") && matches!(object.as_ref(),
+                        Expression::Value(Value::Binding(o)) if o == self.0));
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut calls = Calls(b, false);
+    calls.visit_statement(stmt);
+    calls.1
 }
 
 fn stays_in_order(
@@ -189,7 +220,7 @@ impl<'a> Visitor<'a> for Open {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{Constant, ObjectProperty, PropertyKey};
+    use crate::ir::{Constant, ObjectProperty};
 
     fn reg(r: u32) -> Expression {
         Expression::Value(Value::Binding(Binding::Register(r)))
@@ -231,6 +262,33 @@ mod tests {
         assert!(put_literals_in_fills(&mut out, &|_| true));
         assert_eq!(out.len(), 2);
         assert!(matches!(&out[1], Statement::Assign { value, .. } if *value == want));
+    }
+
+    // `r1 = { p: null }; r2 = r5.d; r1.p = r2.m(<argument>)`
+    fn on_a_read(method: &str, argument: Expression) -> Vec<Statement> {
+        let callee = Expression::member(reg(2), method);
+        list(
+            Expression::member(reg(5), "d"),
+            Expression::call(callee, vec![reg(9), argument]),
+        )
+    }
+
+    #[test]
+    fn an_object_read_for_its_method_goes_too() {
+        let mut out = on_a_read("m", reg(6));
+        assert!(put_literals_in_fills(&mut out, &|_| true));
+        assert_eq!(out.len(), 2);
+        let read = Expression::member(reg(5), "d");
+        let want = Expression::call(Expression::member(read, "m"), vec![reg(9), reg(6)]);
+        assert!(matches!(&out[1], Statement::Assign { value, .. } if *value == want));
+    }
+
+    #[test]
+    fn a_method_read_for_its_call_and_an_object_read_twice_stay() {
+        assert_eq!(put(on_a_read("call", reg(6))), None);
+        assert_eq!(put(on_a_read("m", reg(2))), None);
+        // Read, but not for a method: `r1.p = r2`.
+        assert_eq!(put(list(Expression::member(reg(5), "d"), reg(2))), None);
     }
 
     #[test]
