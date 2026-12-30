@@ -253,27 +253,10 @@ fn render_bundle(
     let mut module_functions: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut orphans: Vec<u32> = Vec::new();
 
-    let get_root = |func_id: u32| -> u32 {
-        if pipeline.registry.function_to_module.contains_key(&func_id) {
-            return func_id;
-        }
-
-        if let Some(ctx) = &pipeline.closure_ctx {
-            let mut visited = HashSet::new();
-            let mut current = func_id;
-
-            while let Some(&parent) = ctx.parent_function.get(&current) {
-                if !visited.insert(current) {
-                    break;
-                }
-                if pipeline.registry.function_to_module.contains_key(&parent) {
-                    return parent;
-                }
-                current = parent;
-            }
-            return current;
-        }
-        func_id
+    let get_root = |func_id: u32| {
+        pipeline
+            .registry
+            .module_root(pipeline.closure_ctx.as_ref(), func_id)
     };
 
     let child_functions: HashSet<u32> = if let Some(ctx) = &pipeline.closure_ctx {

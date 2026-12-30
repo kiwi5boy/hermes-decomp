@@ -1,6 +1,4 @@
-use crate::ir::{
-    is_nan_check, is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value,
-};
+use crate::ir::{is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value};
 
 use super::esm_cleanup::{inline_hoisted_aliases_and_trim, remove_esm_boilerplate};
 
@@ -798,11 +796,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             Statement::Return(None) if tail && i == stmts.len() - 1 => {
                 continue;
             }
-            // Remove dead `while (x !== x)` loops (NaN check artifact from Hermes bytecode)
-            // `x !== x` is only true when x is NaN, but these loops are always dead code
-            Statement::While { condition, .. } if is_nan_check(condition) => {
-                continue;
-            }
             // Remove empty while/for loops (artifact of structure recovery)
             Statement::While { body, .. }
             | Statement::DoWhile { body, .. }
@@ -811,18 +804,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
             | Statement::ForOf { body, .. }
                 if body.is_empty() && !head_has_effects(stmt) =>
             {
-                continue;
-            }
-            // Remove ESM interop guard: `if (!this) { BODY } else { ... }` -> BODY
-            // In ESM, `this` is always undefined, so the then-branch always executes
-            Statement::If {
-                condition,
-                then_body,
-                ..
-            } if is_not_this(condition) => {
-                for s in then_body {
-                    result.push(s.clone());
-                }
                 continue;
             }
             _ => result.push(stmt.clone()),
@@ -894,18 +875,6 @@ fn cleanup_noise_here(stmts: Vec<Statement>) -> Vec<Statement> {
     });
 
     result
-}
-
-// Check if expression is `!this` (ESM interop guard condition)
-fn is_not_this(expr: &Expression) -> bool {
-    if let Expression::Unary {
-        op: crate::ir::UnaryOp::Not,
-        operand,
-    } = expr
-    {
-        return matches!(&**operand, Expression::Value(Value::This));
-    }
-    false
 }
 
 // What a loop evaluates outside its body does something: `while (step());`.

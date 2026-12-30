@@ -7,6 +7,8 @@
 10002	10003	read .ReferenceWithTimezone	1	<module> app 0, ours 1
 10002	10003	read .Weekday	1	<module> app 0, ours 1
 10002	10003	read .__r	1	<module> app 0, ours 1
+10006	103679	read .construct	1	SVTimeUnitCasualRelativeFormatParser app 1, ours 0
+10006	103679	read .constructor	1	SVTimeUnitCasualRelativeFormatParser app 1, ours 0
 10007	103688	===	2	innerExtract app 8, ours 10
 10007	103688	read .imply	30	innerExtract app 25, ours 55
 10008	53134	===	2	User app 18, ours 20
@@ -80,14 +82,12 @@
 10066	142654	read .productId	2	?anon_0_ app 26, ours 28
 10066	142655	===	3	?anon_0_ app 14, ours 11
 10066	142658	===	3	?anon_0_ app 15, ours 12
-10067	53315	read .isThemeDark	4	app 0, ours 4
 10090	53322	===	4	useFetchClaimableGiftingPromotionRewardSkuIds app 5, ours 9
 10090	53323	===	2	useFetchClaimableGiftingPromotionRewardSkuIds app 0, ours 2
 10091	53333	===	2	useFetchPurchases app 14, ours 16
 10093	53342	===	2	useMaybeFetchCollectiblesCategories app 6, ours 8
 10094	53344	===	4	useMaybeFetchCollectiblesCategoriesShared app 20, ours 24
 10094	53345	===	2	useMaybeFetchCollectiblesCategoriesShared app 1, ours 3
-10098	103979	read .dispatch	1	app 0, ours 1
 10100	154707	===	3	?anon_0_ app 14, ours 11
 10106	53365	===	2	GiftingBadgeInfoActionSheet app 22, ours 24
 10108	53371	read .claimableRewards	1	PremiumGiftFeaturesCard app 1, ours 2
@@ -154,8 +154,7 @@
 10175	10176	read .__r	1	<module> app 0, ours 1
 10175	10176	read .importDefault	1	<module> app 0, ours 1
 10177	10178	===	3	<module> app 0, ours 3
-10178	53568	===	4	useSubscriptionSelection app 2, ours 6
-10178	53569	===	2	useSubscriptionSelection app 0, ours 2
+10178	53568	read .c	1	useSubscriptionSelection app 1, ours 0
 10179	53570	==	1	SocialLayerStorefrontGiftModal app 3, ours 4
 10179	53570	read .applicationId	1	SocialLayerStorefrontGiftModal app 5, ours 6
 1018	1019	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
@@ -174,10 +173,9 @@
 10219	53604	===	2	SearchableUserList app 80, ours 82
 10219	53605	===	2	SearchableUserList app 17, ours 19
 1022	22238	===	2	instrumentReactRouter app 1, ours 3
+1022	84492	===	2	app 2, ours 4
 10220	104368	==	1	app 0, ours 1
 10220	104368	===	1	app 4, ours 5
-10220	104369	==	1	app 0, ours 1
-10220	104369	===	1	app 0, ours 1
 10220	53608	read .push	1	parseUserSearchResults app 0, ours 1
 10220	53616	read .delete	1	updateUser app 2, ours 3
 10220	53616	read .getRelationshipType	1	updateUser app 1, ours 2
@@ -189,18 +187,14 @@
 10227	104427	read .token	1	f app 2, ours 1
 10227	104427	read .unsafe_rawColors	1	f app 2, ours 1
 10227	104431	read .hex	1	A app 2, ours 1
-10227	104433	read .hex	1	app 2, ours 1
 10227	53652	read .customTheme	1	CustomThemedGradient app 1, ours 2
 10227	53652	read .overlayOpacity	1	CustomThemedGradient app 1, ours 2
 10227	53654	read .activeGuildTheme	1	ActiveGuildThemeGradient app 1, ours 2
 10227	53654	read .theme	1	ActiveGuildThemeGradient app 1, ours 2
-10227	53655	read .c	1	ThemedGradient app 1, ours 0
-10227	53655	read .for	1	ThemedGradient app 1, ours 0
-10227	53655	read .gradientOverride	1	ThemedGradient app 1, ours 2
-10227	53655	read .overlayOpacity	1	ThemedGradient app 1, ours 2
-10227	53656	===	4	ThemedGradient app 4, ours 8
-10227	53656	read .c	1	ThemedGradient app 0, ours 1
-10227	53656	read .for	1	ThemedGradient app 0, ours 1
+10227	53655	===	3	ThemedGradient app 5, ours 8
+10227	53656	===	1	ThemedGradient app 4, ours 5
+10227	53656	read .gradientOverride	1	ThemedGradient app 1, ours 2
+10227	53656	read .overlayOpacity	1	ThemedGradient app 1, ours 2
 10229	10230	read .__r	1	<module> app 0, ours 1
 10229	10230	read .importDefault	1	<module> app 0, ours 1
 10229	104454	==	1	app 3, ours 4
@@ -408,9 +402,12 @@
 10349	53958	read .color	1	ChannelNotificationIcon app 1, ours 2
 10349	53958	read .style	1	ChannelNotificationIcon app 1, ours 2
 10364	54001	==	2	ChatView app 5, ours 7
-1037	22324	read .debug	1	app 1, ours 2
-1037	22324	read .isSentrySpan	1	app 0, ours 1
-1037	22324	read .warn	1	app 1, ours 2
+1037	22325	read .debug	1	app 3, ours 4
+1037	22325	read .warn	1	app 3, ours 4
+1037	22326	read .debug	1	app 3, ours 4
+1037	22326	read .warn	1	app 3, ours 4
+1037	22327	read .debug	1	app 1, ours 2
+1037	22327	read .warn	1	app 1, ours 2
 10374	104802	read ._WORKLET	1	u app 0, ours 1
 10374	54021	read ._WORKLET	1	u app 0, ours 1
 1038	152912	+	16	?anon_0_ app 32, ours 48
@@ -452,6 +449,8 @@
 10418	54130	===	2	IgnoreConfirmationActionSheet app 0, ours 2
 10419	54131	===	2	StrangerDangerMoreTipsModalActionItems app 31, ours 33
 10421	54135	read .push	1	InappropriateConversationWarningBanner app 0, ours 1
+10426	10427	read .__r	1	<module> app 0, ours 1
+10426	10427	read .importDefault	1	<module> app 0, ours 1
 10427	54144	===	2	useShouldShowHelplineLink app 6, ours 8
 10431	54155	read .inappropriateConversationWarnings	1	getSafetyAlertsSettingOrDefault app 1, ours 2
 10436	54164	===	2	VibingWumpusScreen app 31, ours 33
@@ -498,6 +497,7 @@
 10484	54289	===	3	MessagesConnected app 233, ours 236
 10484	54290	===	4	MessagesConnected app 1, ours 5
 10484	54290	read .ref	1	MessagesConnected app 1, ours 2
+10490	154759	read .pollsByChannelId	1	app 3, ours 4
 10495	142959	===	3	?anon_0_ app 17, ours 14
 10501	54393	read .code	1	GiftCodeRedeemModal app 1, ours 2
 10501	54393	read .giftCodeDebugOverride	1	GiftCodeRedeemModal app 1, ours 2
@@ -563,12 +563,15 @@
 10538	54539	===	2	TieredTenureBadgeActionSheet app 49, ours 51
 10538	54540	read .intl	1	TieredTenureBadgeActionSheet app 4, ours 3
 10538	54540	read .t	1	TieredTenureBadgeActionSheet app 5, ours 4
+1056	1057	read .__r	1	<module> app 0, ours 1
 1056	84614	read .startsWith	1	beforeBreadcrumb app 2, ours 3
 10565	54546	===	2	useTieredTenureBadge app 1, ours 3
 10565	54550	===	2	usePremiumSince app 4, ours 6
 10565	54552	===	2	useTieredTenureBadgesFromSubscriptionData app 3, ours 5
 10565	54554	===	2	useTieredTenureEarnedOnDate app 3, ours 5
 10565	54556	===	2	useTieredTenureBadgeData app 6, ours 8
+10566	143005	==	1	app 1, ours 0
+10566	143006	==	1	app 1, ours 0
 10568	54567	read .badgeRef	1	OrbsBadgeCoachmark app 2, ours 3
 10570	54570	===	2	TieredTenureBadgeCoachmark app 12, ours 14
 10571	54572	===	2	BadgeCatalogRasterIcon app 14, ours 16
@@ -618,6 +621,8 @@
 10628	54744	read .profileFrame	1	ProfileFrameUserPreview app 1, ours 2
 10630	10631	read .__r	1	<module> app 0, ours 1
 10630	54748	===	2	GiftBoxAnimation app 17, ours 19
+10635	105757	===	3	app 0, ours 3
+10635	105758	===	3	app 0, ours 3
 10636	105763	read .5ayf7w	1	renderMessage app 1, ours 2
 10636	105763	read .intl	1	renderMessage app 3, ours 4
 10636	105763	read .t	1	renderMessage app 3, ours 4
@@ -640,8 +645,7 @@
 10668	10669	read .__r	1	<module> app 0, ours 1
 10668	10669	read .importDefault	1	<module> app 0, ours 1
 10670	54924	===	2	useScrollState app 3, ours 5
-10670	54926	===	4	useMessagesState app 2, ours 6
-10670	54927	===	2	useMessagesState app 0, ours 2
+10670	54926	read .c	1	useMessagesState app 1, ours 0
 10673	54942	===	2	useCanSeeExperimentEmbeds app 1, ours 3
 10674	54947	===	2	getLegacyOverridesInfo app 1, ours 3
 10674	54948	===	2	useLegacyExperiments app 6, ours 8
@@ -718,6 +722,8 @@
 10694	106066	==	1	handleMessageAccessibilityAction app 12, ours 13
 10694	106066	read .author	1	handleMessageAccessibilityAction app 2, ours 3
 10694	106066	read .id	1	handleMessageAccessibilityAction app 5, ours 6
+10694	10695	read .__r	1	<module> app 0, ours 1
+10694	10695	read .importDefault	1	<module> app 0, ours 1
 10696	55042	+	1	handleMessagesTapImage app 2, ours 3
 10696	55042	<	1	handleMessagesTapImage app 4, ours 5
 10697	143143	==	5	?anon_0_ app 20, ours 25
@@ -931,6 +937,11 @@
 10899	55652	read .animate	1	MessageLoadingSpinner app 1, ours 2
 10899	55653	read .animate	1	MessageLoadingSpinner app 1, ours 2
 10902	55656	read .ref	1	ZoomLayout app 1, ours 2
+10906	143334	==	1	UserTileTsx1 app 1, ours 0
+10906	143334	===	2	UserTileTsx1 app 0, ours 2
+10906	143334	read .__closure	1	UserTileTsx1 app 0, ours 1
+10906	143334	read .onLongPress	1	UserTileTsx1 app 0, ours 1
+10906	143334	read .participant	1	UserTileTsx1 app 0, ours 1
 10907	55678	read .push	1	handleReceivedVoiceChannelEffect app 0, ours 1
 10908	55682	===	2	useAvatarSpeakingColor app 6, ours 8
 10917	55689	===	2	AnimatedEffectEmoji app 11, ours 13
@@ -955,7 +966,6 @@
 10939	10940	read .define	3	<module> app 1, ours 4
 10939	143359	read .Symbol	1	app 1, ours 2
 10939	143374	read .create	1	app 0, ours 1
-10939	143384	read .create	1	inherits app 0, ours 1
 10939	143413	read .charCodeAt	1	app 1, ours 2
 10939	143438	+	1	app 14, ours 15
 10939	143438	<	1	app 27, ours 28
@@ -964,7 +974,6 @@
 10939	154868	+	1	app 2, ours 3
 10939	154875	==	1	app 2, ours 3
 10939	154875	read .clone	3	app 2, ours 5
-10939	154883	read .Set	2	app 0, ours 2
 10939	154891	+	1	app 9, ours 10
 10939	154917	read .create	2	createBuffer app 0, ours 2
 10939	154922	*	3	slowToString app 1, ours 4
@@ -1029,10 +1038,6 @@
 10939	157617	read .toString	6	has app 2, ours 8
 10939	157619	read .create	1	slice app 0, ours 1
 10939	157620	read .create	1	concat app 0, ours 1
-10939	157647	%	1	app 1, ours 2
-10939	157647	==	1	app 1, ours 2
-10939	157647	read .createError	2	app 2, ours 4
-10939	157647	read .key	1	app 1, ours 2
 10939	157652	read .createError	1	app 2, ours 3
 10939	157652	read .key	1	app 1, ours 2
 10939	158370	read .createError	1	app 4, ours 5
@@ -1055,6 +1060,8 @@
 10954	55794	===	2	WebViewContextProvider app 0, ours 2
 10955	55796	===	2	useStableSafeAreaInsets app 2, ours 4
 10955	55797	===	2	useStableSafeAreaInsets app 0, ours 2
+1096	1097	+	14	<module> app 25, ours 11
+1096	1097	read .push	2	<module> app 0, ours 2
 10963	55808	===	2	EmbeddedActivityBackgroundImageWithOverlay app 14, ours 16
 10963	55809	===	2	EmbeddedActivityBackgroundImageWithOverlay app 2, ours 4
 10964	143466	===	2	app 2, ours 4
@@ -1091,6 +1098,11 @@
 10978	55868	===	2	AnimatedPrompt app 6, ours 8
 10981	55890	read .getPrototypeOf	1	StageMusicManager app 0, ours 1
 10986	107057	read .create	2	app 0, ours 2
+10986	10987	read .MEDIA	3	<module> app 3, ours 0
+10986	10987	read .NOTIFICATION	6	<module> app 6, ours 0
+10986	10987	read .NOTIFICATION_NO_VIBRATION	4	<module> app 4, ours 0
+10986	10987	read .RING_TONE	2	<module> app 2, ours 0
+10986	10987	read .VOICE	20	<module> app 20, ours 0
 10989	55931	read .color	1	MusicSlashIcon app 1, ours 2
 10989	55931	read .style	1	MusicSlashIcon app 1, ours 2
 10994	55936	read .color	1	DoorExitIcon app 1, ours 2
@@ -1107,7 +1119,6 @@
 11008	55957	read .color	1	HandRequestSpeakListIcon app 1, ours 2
 11008	55957	read .style	1	HandRequestSpeakListIcon app 1, ours 2
 11010	55958	===	2	useToggleRequestToSpeak app 9, ours 11
-11011	107093	read .Storage	1	app 1, ours 2
 11011	55960	===	2	useLocalStorageState app 7, ours 9
 11011	55961	===	2	useLocalStorageState app 0, ours 2
 11013	55965	read .color	1	HandRequestDenyIcon app 1, ours 2
@@ -1163,6 +1174,7 @@
 11054	11055	read .__r	1	<module> app 0, ours 1
 11054	11055	read .importDefault	1	<module> app 0, ours 1
 11055	107333	===	2	z app 0, ours 2
+11055	107345	===	2	app 0, ours 2
 11055	56109	===	2	MobileGoLiveActionSheet app 62, ours 64
 11055	56109	read .PRESET_MOBILE_DEFAULT	2	MobileGoLiveActionSheet app 2, ours 4
 11055	56109	read .intl	1	MobileGoLiveActionSheet app 7, ours 6
@@ -1279,6 +1291,7 @@
 11205	11206	read ._browserPerformanceTimeOriginMode	1	<module> app 0, ours 1
 11206	56466	+	2	errorCallback app 2, ours 0
 11209	11210	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
+1121	23193	read .slice	1	warn app 0, ours 1
 11213	107784	+	2	app 2, ours 4
 11213	107784	<	2	app 4, ours 6
 11216	56501	==	2	convertToPlainObject app 0, ours 2
@@ -1308,8 +1321,6 @@
 11237	56581	===	2	withScope app 1, ours 3
 11238	11239	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 11242	56586	read .__SENTRY_TRACING__	1	hasTracingEnabled app 1, ours 2
-11244	107900	read ._setSpanForScope	1	app 0, ours 1
-11244	107900	read .handleCallbackErrors	1	app 0, ours 1
 11244	56589	===	2	_startRootSpan app 2, ours 4
 11248	56603	===	1	logSpanStart app 3, ours 4
 11254	107929	read .decode	1	readJson app 1, ours 2
@@ -1326,6 +1337,10 @@
 11258	56652	read .withIsolationScope	2	withMonitor app 1, ours 3
 11264	56665	==	1	getReportDialogEndpoint app 0, ours 1
 11265	107973	read .slice	1	emit app 0, ours 1
+11267	107992	read .construct	1	SentryError app 1, ours 0
+11267	107992	read .constructor	1	SentryError app 1, ours 0
+11269	107996	read .construct	1	ServerRuntimeClient app 1, ours 0
+11269	107996	read .constructor	1	ServerRuntimeClient app 1, ours 0
 11269	108003	===	2	captureCheckIn app 0, ours 2
 11270	56680	==	1	eventFromUnknownInput app 0, ours 1
 11270	56680	===	2	eventFromUnknownInput app 1, ours 3
@@ -1338,14 +1353,20 @@
 1128	23226	===	2	getNormalizedLocale app 3, ours 5
 1128	23226	read .find	2	getNormalizedLocale app 2, ours 4
 11294	56724	<	1	parseCookie app 3, ours 4
-113	136355	read .slice	1	app 0, ours 1
 11310	108062	===	2	_flush app 2, ours 4
 11315	108088	===	2	app 1, ours 3
 11315	108088	read .push	1	app 0, ours 1
 11315	56773	read .push	1	_addTracingHeadersToFetchRequest app 3, ours 4
 11321	56783	===	2	parseFetchArgs app 2, ours 4
 11322	56786	read .create	3	supportsFetch app 0, ours 3
+11322	56788	read .DOMError	2	supportsDOMError app 0, ours 2
+11322	56788	read .create	1	supportsDOMError app 0, ours 1
+11322	56789	read .DOMException	2	supportsDOMException app 0, ours 2
+11322	56789	read .create	1	supportsDOMException app 0, ours 1
+11322	56790	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
+11322	56790	read .create	1	supportsErrorEvent app 0, ours 1
 11322	56792	read .create	1	supportsReferrerPolicy app 0, ours 1
+11325	56799	read .__SENTRY_BROWSER_BUNDLE__	2	isBrowserBundle app 1, ours 3
 11339	143713	read .ModalActionCreators	1	useModalPanGestureTsx2 app 0, ours 1
 11339	143713	read .__closure	1	useModalPanGestureTsx2 app 0, ours 1
 11339	143713	read ._worklet_11729446781846_init_data	1	useModalPanGestureTsx2 app 0, ours 1
@@ -1357,10 +1378,6 @@
 11339	143713	read .thresholdVelocity	1	useModalPanGestureTsx2 app 0, ours 1
 11339	143713	read .translateY	1	useModalPanGestureTsx2 app 0, ours 1
 11339	143713	read .withSpring	1	useModalPanGestureTsx2 app 2, ours 1
-11343	143717	==	1	?anon_0_ app 7, ours 6
-11343	143717	read .isManualBuildOverrideLink	1	?anon_0_ app 1, ours 0
-11343	143718	==	1	?anon_0_ app 6, ours 7
-11343	143718	read .isManualBuildOverrideLink	1	?anon_0_ app 0, ours 1
 11346	108160	read .IS_MEMBER	1	app 1, ours 2
 11346	56857	===	2	useGuildProfileCTA app 19, ours 21
 11346	56857	read .IS_MEMBER	1	useGuildProfileCTA app 1, ours 2
@@ -1391,6 +1408,7 @@
 11392	11393	read .__r	1	<module> app 0, ours 1
 11392	11393	read .importDefault	1	<module> app 0, ours 1
 11395	108407	read .transferOwnershipProtected	1	handleTransferOwnership app 1, ours 2
+11395	57013	read .getPrototypeOf	1	GuildSettingsModalMemberEdit app 0, ours 1
 11397	57035	===	2	RoleName app 21, ours 23
 11401	57054	===	2	GuildDisableCommunication app 0, ours 2
 11403	57057	read .guildId	1	GuildEnableCommunicationAlert app 1, ours 2
@@ -1508,7 +1526,6 @@
 11540	57630	read .style	1	GiftIcon app 1, ours 2
 11541	57632	read .color	1	PiggyBankIcon app 1, ours 2
 11541	57632	read .style	1	PiggyBankIcon app 1, ours 2
-11558	109045	read .closeForwardModal	1	app 0, ours 1
 11558	57657	==	2	ForwardModal app 3, ours 5
 11558	57657	===	2	ForwardModal app 73, ours 75
 11558	57658	===	2	ForwardModal app 2, ours 4
@@ -1643,7 +1660,6 @@
 11675	144087	===	3	?anon_0_ app 16, ours 13
 11676	144088	===	3	?anon_0_ app 25, ours 22
 11676	144088	read .push	1	?anon_0_ app 0, ours 1
-11676	155340	read .trackForumAddMediaToOriginalPostClicked	1	app 0, ours 1
 11676	58048	===	4	AddMediaToOriginalForumPostActionSheet app 50, ours 54
 11676	58049	===	4	AddMediaToOriginalForumPostActionSheet app 0, ours 4
 11684	58086	===	2	ForumPostGridBody app 31, ours 33
@@ -1726,6 +1742,9 @@
 117	19417	read .alternate	4	commitMutationEffectsOnFiber app 3, ours 7
 117	19417	read .stateNode	2	commitMutationEffectsOnFiber app 4, ours 6
 117	19417	read .updateQueue	1	commitMutationEffectsOnFiber app 4, ours 5
+117	19421	&	2	recursivelyTraverseReappearLayoutEffects app 3, ours 5
+117	19421	===	34	recursivelyTraverseReappearLayoutEffects app 6, ours 40
+117	19421	read .sibling	32	recursivelyTraverseReappearLayoutEffects app 1, ours 33
 117	19425	&	2	commitPassiveMountOnFiber app 9, ours 11
 117	19448	&	16	completeUnitOfWork app 35, ours 51
 117	19448	+	32	completeUnitOfWork app 27, ours 59
@@ -1761,6 +1780,14 @@
 117	19448	read .validAttributes	4	completeUnitOfWork app 2, ours 6
 117	19448	read .viewConfig	2	completeUnitOfWork app 1, ours 3
 117	19448	|	16	completeUnitOfWork app 35, ours 51
+117	19449	&	7	unwindUnitOfWork app 12, ours 19
+117	19449	+	5	unwindUnitOfWork app 13, ours 18
+117	19449	<	5	unwindUnitOfWork app 13, ours 18
+117	19449	===	100	unwindUnitOfWork app 12, ours 112
+117	19449	read .current	1	unwindUnitOfWork app 4, ours 5
+117	19449	read .flags	37	unwindUnitOfWork app 7, ours 44
+117	19449	read .sibling	62	unwindUnitOfWork app 1, ours 63
+117	19449	|	32	unwindUnitOfWork app 6, ours 38
 117	19457	===	2	captureCommitPhaseError app 13, ours 15
 117	19458	&	1	pingSuspendedRoot app 5, ours 6
 117	19458	|	1	pingSuspendedRoot app 2, ours 3
@@ -1777,6 +1804,12 @@
 117	19531	read .nativeFabricUIManager	1	app 0, ours 1
 117	19538	read .create	1	app 0, ours 1
 117	19539	read .nativeFabricUIManager	1	app 0, ours 1
+117	81650	===	3	updateElement app 8, ours 11
+117	81650	read .key	2	updateElement app 2, ours 4
+117	81650	read .mode	2	updateElement app 1, ours 3
+117	81650	read .props	8	updateElement app 5, ours 13
+117	81650	read .ref	5	updateElement app 2, ours 7
+117	81650	read .type	2	updateElement app 3, ours 5
 117	81651	read .create	1	updatePortal app 0, ours 1
 117	81653	===	1	createChild app 16, ours 15
 117	81653	read .create	3	createChild app 0, ours 3
@@ -1809,8 +1842,6 @@
 11718	58178	===	2	useActivityShelfItems app 8, ours 10
 11719	58180	===	1	useActivityShelfData app 18, ours 19
 11719	58180	read .for	1	useActivityShelfData app 5, ours 6
-1172	1173	===	2	<module> app 3, ours 1
-1172	1173	read .create	2	<module> app 3, ours 1
 1172	1173	read .define	2	<module> app 1, ours 3
 1172	1173	read .self	1	<module> app 1, ours 2
 1172	23320	read .SuppressedError	1	app 1, ours 2
@@ -1889,11 +1920,14 @@
 1176	1177	read .markdownFormatter	1	<module> app 0, ours 1
 1176	1177	read .reactFormatter	1	<module> app 0, ours 1
 1176	1177	read .stringFormatter	1	<module> app 0, ours 1
-11761	109814	read .smartOutput	1	react app 0, ours 1
+1177	84894	read .construct	1	AstBuilder app 1, ours 0
+1177	84894	read .constructor	1	AstBuilder app 1, ours 0
 11772	58418	===	2	useFormattedTimestamp app 6, ours 8
 11772	58419	===	2	useFormattedTimestamp app 2, ours 4
 11773	58422	===	1	HeroMedia app 27, ours 26
 11773	58423	===	1	HeroMedia app 2, ours 1
+1178	84901	read .construct	1	MarkdownBuilder app 1, ours 0
+1178	84901	read .constructor	1	MarkdownBuilder app 1, ours 0
 11781	58447	read ./eVltv	1	RecommendationsBannerCard app 1, ours 2
 11781	58447	read .Text	1	RecommendationsBannerCard app 3, ours 4
 11781	58447	read .badge	1	RecommendationsBannerCard app 1, ours 2
@@ -1908,6 +1942,8 @@
 11781	58448	read .notifsContainer	1	RecommendationsBannerCard app 1, ours 2
 11781	58448	read .promotedLabelWrapper	1	RecommendationsBannerCard app 1, ours 2
 11781	58448	read .t	1	RecommendationsBannerCard app 1, ours 2
+1179	84905	read .construct	1	StringBuilder app 1, ours 0
+1179	84905	read .constructor	1	StringBuilder app 1, ours 0
 11792	144204	read .ref	1	ScrollViewGestureAware app 1, ours 2
 11792	58476	read .ref	1	AppLauncherFlashList app 1, ours 2
 11794	58486	===	2	useCommandsExpanded app 4, ours 6
@@ -2061,6 +2097,7 @@
 11914	58757	===	4	useCreatePollCommonData app 1, ours 5
 11915	58758	===	4	useRequest app 0, ours 4
 11920	110451	==	1	focusNext app 6, ours 7
+11920	58774	read .create	1	restartState app 0, ours 1
 11921	58779	read .color	1	CalendarPlusIcon app 1, ours 2
 11921	58779	read .style	1	CalendarPlusIcon app 1, ours 2
 11926	58788	===	2	useRenderPollAnswerImage app 19, ours 21
@@ -2117,7 +2154,6 @@
 12	135948	===	3	baseInvoke app 7, ours 10
 12	135950	&	1	baseIsEqual app 3, ours 4
 12	135950	==	5	baseIsEqual app 25, ours 30
-12	135950	===	3	baseIsEqual app 19, ours 16
 12	135950	read .byteLength	2	baseIsEqual app 4, ours 6
 12	135950	read .create	6	baseIsEqual app 0, ours 6
 12	135950	read .delete	1	baseIsEqual app 3, ours 4
@@ -2153,6 +2189,7 @@
 12	136105	<	1	app 6, ours 7
 12	136130	===	3	app 4, ours 7
 12	136155	+	1	concat app 10, ours 9
+12	136158	read .create	1	create app 0, ours 1
 12	136173	===	2	fromPairs app 0, ours 2
 12	136196	+	2	sortedUniq app 2, ours 4
 12	136196	===	1	sortedUniq app 2, ours 3
@@ -2184,18 +2221,18 @@
 12	152500	===	3	app 4, ours 7
 12	152508	===	3	app 4, ours 7
 12	152517	===	3	app 4, ours 7
-12	152518	===	3	app 4, ours 7
-12	152523	===	6	app 8, ours 14
+12	152523	===	1	app 8, ours 7
 12	152532	read .create	1	app 0, ours 1
 12	152536	read .create	1	app 0, ours 1
 12	152538	read .create	2	app 0, ours 2
 12	156938	===	3	wrapper app 9, ours 12
 12	156939	===	3	wrapper app 5, ours 8
 12	158143	===	3	app 4, ours 7
+12	18926	read .define	3	app 1, ours 4
+12	18926	read .parseInt	1	app 0, ours 1
+12	18926	read .self	5	app 1, ours 6
 12	81417	===	3	apply app 4, ours 7
 12	81437	read .create	2	runInContext app 1, ours 3
-120	19542	read .enableIntersectionObserverByDefault	1	setUpDefaltReactNativeEnvironment app 1, ours 0
-120	19542	read .enableMutationObserverByDefault	1	setUpDefaltReactNativeEnvironment app 1, ours 0
 12002	59039	===	2	GuildDirectorySearch app 26, ours 28
 12002	59040	===	4	GuildDirectorySearch app 1, ours 5
 12013	110802	read .ref	1	children app 1, ours 2
@@ -2211,6 +2248,11 @@
 12033	59129	read .onHubGuildInfoSet	1	CreateGuildContainer app 1, ours 2
 12034	59130	===	1	CreateGuild app 43, ours 44
 12035	59132	===	2	GuildDirectoryRow app 1, ours 3
+12038	110864	read .MEDIA_ATTACHMENT	1	app 1, ours 2
+12038	110864	read .author	1	app 3, ours 4
+12038	110864	read .channel_id	1	app 3, ours 4
+12038	110864	read .id	1	app 3, ours 4
+12038	110864	read .push	1	app 2, ours 3
 12038	12039	read .__r	1	<module> app 0, ours 1
 12038	12039	read .importDefault	1	<module> app 0, ours 1
 12038	59138	read .LinkIcon	1	getUrlIcon app 3, ours 4
@@ -2240,6 +2282,7 @@
 12055	59312	read .style	1	TiktokNeutralIcon app 1, ours 2
 12057	59314	read .color	1	TwitterNeutralIcon app 1, ours 2
 12057	59314	read .style	1	TwitterNeutralIcon app 1, ours 2
+12060	59329	read .getPrototypeOf	1	SearchSessionAnalyticsManager app 0, ours 1
 12061	59343	read .slice	1	initialize app 0, ours 1
 12062	59354	+	1	updateVisibility app 1, ours 2
 12062	59354	==	1	updateVisibility app 7, ours 8
@@ -2306,7 +2349,7 @@
 1209	23520	read .Error	1	internalBinaryRead app 1, ours 0
 1209	23521	===	2	binaryReadMap7 app 2, ours 4
 1209	23521	read .Error	1	binaryReadMap7 app 1, ours 0
-1209	23525	===	2	internalBinaryRead app 5, ours 7
+1209	23525	===	1	internalBinaryRead app 5, ours 6
 1209	23525	read .Error	1	internalBinaryRead app 1, ours 0
 1209	23529	===	2	internalBinaryRead app 4, ours 6
 1209	23529	read .Error	1	internalBinaryRead app 1, ours 0
@@ -2404,7 +2447,7 @@
 1209	23656	read .Error	1	internalBinaryRead app 1, ours 0
 1209	23660	===	2	internalBinaryRead app 4, ours 6
 1209	23660	read .Error	1	internalBinaryRead app 1, ours 0
-1209	23664	===	2	internalBinaryRead app 4, ours 6
+1209	23664	===	3	internalBinaryRead app 4, ours 7
 1209	23664	read .Error	1	internalBinaryRead app 1, ours 0
 1209	23668	===	2	internalBinaryRead app 4, ours 6
 1209	23668	read .Error	1	internalBinaryRead app 1, ours 0
@@ -2454,6 +2497,58 @@
 12096	59526	===	2	useMeasuredHeight app 3, ours 5
 12096	59527	===	2	useMeasuredHeight app 1, ours 3
 12096	59528	===	6	ACWrapper app 5, ours 11
+1210	1211	read .BinaryReader	1	<module> app 0, ours 1
+1210	1211	read .BinaryWriter	1	<module> app 0, ours 1
+1210	1211	read .LongType	1	<module> app 0, ours 1
+1210	1211	read .MESSAGE_TYPE	1	<module> app 0, ours 1
+1210	1211	read .MessageType	1	<module> app 0, ours 1
+1210	1211	read .PbLong	1	<module> app 0, ours 1
+1210	1211	read .PbULong	1	<module> app 0, ours 1
+1210	1211	read .ReflectionBinaryReader	1	<module> app 0, ours 1
+1210	1211	read .ReflectionBinaryWriter	1	<module> app 0, ours 1
+1210	1211	read .ReflectionJsonReader	1	<module> app 0, ours 1
+1210	1211	read .ReflectionJsonWriter	1	<module> app 0, ours 1
+1210	1211	read .ReflectionTypeCheck	1	<module> app 0, ours 1
+1210	1211	read .RepeatType	1	<module> app 0, ours 1
+1210	1211	read .ScalarType	1	<module> app 0, ours 1
+1210	1211	read .UnknownFieldHandler	1	<module> app 0, ours 1
+1210	1211	read .WireType	1	<module> app 0, ours 1
+1210	1211	read .__r	1	<module> app 0, ours 1
+1210	1211	read .assert	1	<module> app 0, ours 1
+1210	1211	read .assertFloat32	1	<module> app 0, ours 1
+1210	1211	read .assertInt32	1	<module> app 0, ours 1
+1210	1211	read .assertNever	1	<module> app 0, ours 1
+1210	1211	read .assertUInt32	1	<module> app 0, ours 1
+1210	1211	read .base64decode	1	<module> app 0, ours 1
+1210	1211	read .base64encode	1	<module> app 0, ours 1
+1210	1211	read .binaryReadOptions	1	<module> app 0, ours 1
+1210	1211	read .binaryWriteOptions	1	<module> app 0, ours 1
+1210	1211	read .clearOneofValue	1	<module> app 0, ours 1
+1210	1211	read .containsMessageType	1	<module> app 0, ours 1
+1210	1211	read .getOneofValue	1	<module> app 0, ours 1
+1210	1211	read .getSelectedOneofValue	1	<module> app 0, ours 1
+1210	1211	read .isEnumObject	1	<module> app 0, ours 1
+1210	1211	read .isJsonObject	1	<module> app 0, ours 1
+1210	1211	read .isOneofGroup	1	<module> app 0, ours 1
+1210	1211	read .jsonReadOptions	1	<module> app 0, ours 1
+1210	1211	read .jsonWriteOptions	1	<module> app 0, ours 1
+1210	1211	read .listEnumNames	1	<module> app 0, ours 1
+1210	1211	read .listEnumNumbers	1	<module> app 0, ours 1
+1210	1211	read .listEnumValues	1	<module> app 0, ours 1
+1210	1211	read .lowerCamelCase	1	<module> app 0, ours 1
+1210	1211	read .mergeBinaryOptions	1	<module> app 0, ours 1
+1210	1211	read .mergeJsonOptions	1	<module> app 0, ours 1
+1210	1211	read .normalizeFieldInfo	1	<module> app 0, ours 1
+1210	1211	read .readFieldOption	1	<module> app 0, ours 1
+1210	1211	read .readFieldOptions	1	<module> app 0, ours 1
+1210	1211	read .readMessageOption	1	<module> app 0, ours 1
+1210	1211	read .reflectionCreate	1	<module> app 0, ours 1
+1210	1211	read .reflectionEquals	1	<module> app 0, ours 1
+1210	1211	read .reflectionMergePartial	1	<module> app 0, ours 1
+1210	1211	read .reflectionScalarDefault	1	<module> app 0, ours 1
+1210	1211	read .setOneofValue	1	<module> app 0, ours 1
+1210	1211	read .typeofJsonValue	1	<module> app 0, ours 1
+1210	1211	read .utf8read	1	<module> app 0, ours 1
 12100	111122	read .getGamePlatformAvailabilityLabel	1	u app 1, ours 2
 12100	111124	read .getGamePlatformAvailabilityLabel	1	app 1, ours 2
 12106	59567	===	2	useMentionAnchor app 18, ours 20
@@ -2562,6 +2657,7 @@
 12185	59813	read .guildId	1	openChannelPicker app 1, ours 2
 12185	59813	read .onClose	1	openChannelPicker app 1, ours 2
 12185	59813	read .selectedChannel	1	openChannelPicker app 1, ours 2
+122	123	read .__r	1	<module> app 0, ours 1
 1220	23789	read .push	2	mergeJsonOptions app 0, ours 2
 12205	59847	read .color	1	ChatXIcon app 1, ours 2
 12205	59847	read .style	1	ChatXIcon app 1, ours 2
@@ -2873,7 +2969,6 @@
 12511	60688	===	2	HubEmailConnectionPinVerify app 0, ours 2
 12514	60694	===	6	HubEmailConnectionGuildSelectSearch app 0, ours 6
 12518	60698	===	4	ChannelPrompt app 0, ours 4
-12520	112691	read .startContactSyncForDiscoverability	1	app 0, ours 1
 12520	60701	===	2	DiscoverabilityLandingScene app 7, ours 9
 12528	60712	===	2	GuildDirectoryCategorySelector app 27, ours 29
 12528	60713	===	2	GuildDirectoryCategorySelector app 0, ours 2
@@ -3031,6 +3126,7 @@
 1264	85403	^	3	MurmurHashV2 app 8, ours 11
 12640	113171	read .push	1	app 2, ours 3
 12641	113172	read .create	3	u app 0, ours 3
+12641	113173	read .create	3	app 0, ours 3
 12641	61161	read .substring	7	serializeComponentRenderAverages app 7, ours 14
 12644	61170	===	1	BugReporterFeature app 12, ours 13
 12648	61181	==	4	ReactorNotificationIcon app 4, ours 8
@@ -3117,7 +3213,7 @@
 12735	61389	read .sku	1	CollectiblesWishlistItemCard app 1, ours 2
 12735	61389	read .source	1	CollectiblesWishlistItemCard app 1, ours 2
 12735	61389	read .wishlistOwnerId	1	CollectiblesWishlistItemCard app 1, ours 2
-12736	61394	read .sentGifts	1	getSentGift app 1, ours 2
+12736	61393	read .sentGifts	1	hasSentGift app 1, ours 2
 12737	61397	read .name	1	PremiumWishlistItemCard app 3, ours 4
 12737	61398	read .name	1	PremiumWishlistItemCard app 1, ours 2
 12737	61398	read .size	1	PremiumWishlistItemCard app 1, ours 2
@@ -3151,8 +3247,6 @@
 1276	24231	read .fromCharCode	4	slowToString app 3, ours 7
 1276	24231	read .min	1	slowToString app 2, ours 3
 1276	24231	read .slice	3	slowToString app 2, ours 5
-1276	24232	+	1	bidirectionalIndexOf app 3, ours 2
-1276	24232	===	1	bidirectionalIndexOf app 3, ours 2
 1276	24235	+	5	utf8ToBytes app 13, ours 18
 1276	24235	<	5	utf8ToBytes app 18, ours 23
 1276	24258	%	3	write app 3, ours 6
@@ -3203,6 +3297,8 @@
 12822	61582	read .style	1	KeyboardIcon app 1, ours 2
 12824	113633	==	2	_ app 2, ours 4
 12824	113633	read .fetchChannelFollowerStats	1	_ app 1, ours 2
+12824	113635	==	2	app 2, ours 4
+12824	113635	read .fetchChannelFollowerStats	1	app 1, ours 2
 12830	61613	===	2	EditAttachmentActionSheet app 32, ours 34
 12830	61614	===	2	EditAttachmentActionSheet app 0, ours 2
 12836	12837	read .__r	1	<module> app 0, ours 1
@@ -3241,6 +3337,7 @@
 12876	61749	read .style	1	WindowLaunchIcon app 1, ours 2
 12878	61751	read .color	1	VideoDenyIcon app 1, ours 2
 12878	61751	read .style	1	VideoDenyIcon app 1, ours 2
+1288	24311	read .charAt	2	md5 app 2, ours 4
 12880	145330	===	3	?anon_0_ app 14, ours 11
 12880	145331	===	3	?anon_0_ app 14, ours 11
 12882	113843	read .ref	1	children app 1, ours 2
@@ -3339,6 +3436,7 @@
 12985	62030	read .gameTitle	1	_getQuestsInstructionsToWinReward app 8, ours 9
 12985	62030	read .intl	1	_getQuestsInstructionsToWinReward app 12, ours 13
 12985	62030	read .messages	1	_getQuestsInstructionsToWinReward app 9, ours 10
+12985	62031	read .PLAY	1	getSimplifiedQuestTaskType app 2, ours 3
 12985	62034	===	3	useQuestsInstructionsToWinReward app 12, ours 15
 12985	62038	===	2	useQuestBarSubtitle app 25, ours 27
 12985	62040	===	2	useQuestBarTitle app 12, ours 14
@@ -3500,6 +3598,7 @@
 13086	62360	===	6	MediaViewerItem app 0, ours 6
 13088	62364	===	2	useEntranceAnimation app 6, ours 8
 13088	62365	===	2	useEntranceAnimation app 0, ours 2
+1309	1310	read .Symbol	1	<module> app 1, ours 2
 1309	24406	read .Symbol	1	hasNativeSymbols app 1, ours 2
 13090	62367	===	2	useMediaViewerClosePosition app 11, ours 13
 13090	62368	===	2	useMediaViewerClosePosition app 1, ours 3
@@ -3580,6 +3679,8 @@
 13163	62573	read .channelId	2	getActivityChannelId app 2, ours 4
 13163	62573	read .getVoiceStateForSession	1	getActivityChannelId app 1, ours 2
 13163	62573	read .session_id	1	getActivityChannelId app 2, ours 3
+13164	13165	read .__r	1	<module> app 0, ours 1
+13164	13165	read .importDefault	1	<module> app 0, ours 1
 13164	62574	read .CANNOT_JOIN	1	getActivityJoinability app 9, ours 10
 13164	62574	read .JOINED	1	getActivityJoinability app 1, ours 2
 13169	62585	===	2	AnimatedContainer app 12, ours 14
@@ -3615,6 +3716,8 @@
 13185	62630	===	2	useIsModalPresented app 0, ours 2
 13188	62637	read .color	1	PaperPlusIcon app 1, ours 2
 13188	62637	read .style	1	PaperPlusIcon app 1, ours 2
+13190	13191	read .__r	1	<module> app 0, ours 1
+13190	13191	read .importDefault	1	<module> app 0, ours 1
 13190	62642	===	2	PrimaryInfo app 32, ours 34
 13190	62643	===	2	PrimaryInfo app 2, ours 4
 13190	62650	==	13	UserProfileContent app 28, ours 41
@@ -3695,10 +3798,11 @@
 13282	13283	read .JSONSchemaGenerator	1	<module> app 0, ours 1
 13282	13283	read .__r	1	<module> app 0, ours 1
 13282	13283	read .toJSONSchema	1	<module> app 0, ours 1
-13286	115181	read .indexOf	1	app 1, ours 0
+13286	115181	===	1	app 3, ours 2
 13286	115208	===	1	app 2, ours 1
 13286	63205	==	1	numKeys app 0, ours 1
 13286	63222	===	2	parsedType app 4, ours 2
+13286	63223	===	3	issue app 0, ours 3
 13286	63230	read .create	1	app 0, ours 1
 13286	63231	===	8	app 9, ours 1
 13287	115232	read .create	1	app 0, ours 1
@@ -3732,6 +3836,7 @@
 13308	115414	read .format	3	app 6, ours 9
 13342	115478	read .slice	1	add app 0, ours 1
 13344	115503	read .counter	2	extractToDef app 2, ours 4
+13345	115517	read .push	1	app 0, ours 1
 13345	63875	===	4	toJSONSchema app 3, ours 7
 13345	63902	read .push	2	app 0, ours 2
 13345	63903	+	1	app 1, ours 0
@@ -3883,6 +3988,8 @@
 1349	24482	read .message	1	APIError app 4, ours 5
 1349	24482	read .retry_after	1	APIError app 1, ours 2
 1349	24482	read .status	5	APIError app 5, ours 10
+13498	13499	read .__r	1	<module> app 0, ours 1
+13498	13499	read .importDefault	1	<module> app 0, ours 1
 13517	64624	===	6	createInviteEmbed app 12, ours 18
 13518	64629	===	1	createGuildInvite app 3, ours 4
 1352	24492	==	4	APIError app 5, ours 9
@@ -3995,7 +4102,6 @@
 13637	64892	===	2	NitroOrbsDeliveredModal app 23, ours 25
 13637	64893	===	2	NitroOrbsDeliveredModal app 0, ours 2
 1364	24514	read .define	3	app 1, ours 4
-1364	85532	==	1	reduce app 0, ours 1
 1364	85534	+	19	parse app 76, ours 95
 1364	85534	==	4	parse app 56, ours 60
 1364	85534	read .documentMode	1	parse app 3, ours 4
@@ -4004,11 +4110,8 @@
 1364	85534	read .test	5	parse app 70, ours 75
 1364	85534	read .unshift	2	parse app 13, ours 15
 13647	64909	===	2	PremiumSubscriptionHeader app 5, ours 7
-13672	116489	read .hideActionSheet	1	onPress app 0, ours 1
-13672	116492	read .hideActionSheet	1	onPress app 1, ours 0
 13673	13674	read .__r	1	<module> app 0, ours 1
 13681	64922	===	2	useAppleSubscriptionOwnership app 16, ours 18
-13683	116508	read .captureBillingException	1	app 0, ours 1
 13684	116533	read .then	1	app 1, ours 2
 13684	145913	===	3	?anon_0_ app 15, ours 12
 13684	145914	===	3	?anon_0_ app 15, ours 12
@@ -4125,13 +4228,11 @@
 1384	24620	read .GLOBAL_ENV	1	makeUrl app 1, ours 2
 1384	24620	read .INVITE_HOST	1	makeUrl app 1, ours 2
 1384	24620	read .host	1	makeUrl app 1, ours 2
-1385	24633	+	2	app 12, ours 10
-1385	24633	read .includeBoundaries	2	app 2, ours 4
+1385	1386	+	54	<module> app 54, ours 0
+1385	24632	+	18	ip app 28, ours 10
 13850	65284	===	58	BoostGemPixel app 6, ours 64
 13851	65286	===	2	PremiumPlanSelectYearlyUpsellModal app 31, ours 33
 13851	65287	===	2	PremiumPlanSelectYearlyUpsellModal app 2, ours 4
-13853	145999	read .makeComboId	1	app 1, ours 0
-13853	145999	read .parseComboId	1	app 0, ours 1
 13853	65291	===	2	UserSettingsPremiumGifting app 4, ours 6
 13855	65294	==	2	OutboundPromotionCard app 1, ours 3
 13857	65297	==	4	OutboundPromotionClaimAlert app 6, ours 10
@@ -4139,7 +4240,6 @@
 13857	65298	==	2	OutboundPromotionClaimAlert app 6, ours 8
 13857	65298	===	4	OutboundPromotionClaimAlert app 0, ours 4
 13858	65299	===	2	useResettingValue app 7, ours 9
-13858	65300	===	2	useResettingValue app 0, ours 2
 1386	24636	read .create	1	urlParse app 0, ours 1
 1386	24637	<	1	app 15, ours 16
 1386	24637	===	1	app 17, ours 18
@@ -4183,6 +4283,7 @@
 13917	13918	read .__r	1	<module> app 0, ours 1
 13921	65451	===	4	SubscribeModalSuccessAlert app 28, ours 32
 13921	65452	===	4	SubscribeModalSuccessAlert app 0, ours 4
+13923	65453	read .getPrototypeOf	1	SequencedLottieAnimationView app 0, ours 1
 13923	65456	read .currentScene	1	playScene app 2, ours 3
 13933	13934	read .__r	1	<module> app 0, ours 1
 13933	13934	read .importDefault	1	<module> app 0, ours 1
@@ -4256,6 +4357,8 @@
 13977	65983	read .merged_members	1	hydrateReadyPayloadPrioritized app 1, ours 2
 13977	65983	read .private_channels	1	hydrateReadyPayloadPrioritized app 1, ours 2
 13977	65983	read .users	1	hydrateReadyPayloadPrioritized app 1, ours 2
+1398	1399	read .construct	38	<module> app 0, ours 38
+1398	1399	read .getPrototypeOf	38	<module> app 0, ours 38
 1398	24749	===	2	internalBinaryRead app 7, ours 9
 1398	24749	read .Error	1	internalBinaryRead app 1, ours 0
 1398	24753	+	5	internalBinaryRead app 6, ours 11
@@ -4418,13 +4521,11 @@
 14	81462	read .create	2	app 0, ours 2
 14	81464	read .create	2	app 0, ours 2
 14	81465	read .create	1	app 0, ours 1
-14	81467	read .create	1	app 0, ours 1
 14	81468	read .create	1	app 0, ours 1
 14	81471	read .create	1	app 0, ours 1
+14	81472	read .create	1	app 0, ours 1
 14	81473	read .create	3	app 0, ours 3
 14	81474	read .create	1	app 0, ours 1
-14	81477	read .create	1	app 0, ours 1
-14	81478	read .create	1	app 0, ours 1
 14	81479	read .create	2	app 0, ours 2
 14	81486	read .create	1	app 0, ours 1
 14	81487	read .create	1	app 0, ours 1
@@ -4451,12 +4552,18 @@
 14008	66204	==	1	computeGuildMediaState app 7, ours 8
 14011	14012	read .construct	1	<module> app 0, ours 1
 14011	14012	read .getPrototypeOf	1	<module> app 0, ours 1
+14011	66228	===	1	LocalAppDetectionStore app 0, ours 1
+14011	66228	read .construct	1	LocalAppDetectionStore app 0, ours 1
+14011	66228	read .getPrototypeOf	1	LocalAppDetectionStore app 0, ours 1
 14015	14016	read .__r	1	<module> app 0, ours 1
 14015	14016	read .importDefault	1	<module> app 0, ours 1
 14015	146066	read .cancelLocalNotifications	2	app 2, ours 4
 14015	146066	read .delete	1	app 1, ours 2
 14016	14017	read .construct	1	<module> app 0, ours 1
 14016	14017	read .getPrototypeOf	1	<module> app 0, ours 1
+14016	66247	===	1	MessagePreviewStore app 0, ours 1
+14016	66247	read .construct	1	MessagePreviewStore app 0, ours 1
+14016	66247	read .getPrototypeOf	1	MessagePreviewStore app 0, ours 1
 14017	66268	read .generation	1	messageGeneration app 2, ours 3
 14018	66295	===	1	handleMessageReactionAdd app 1, ours 2
 14018	66295	read .messages	1	handleMessageReactionAdd app 2, ours 3
@@ -4494,6 +4601,8 @@
 1407	1408	read .importDefault	1	<module> app 0, ours 1
 1407	25004	===	3	buildGummyColors app 0, ours 3
 1407	25005	===	3	rebuildGummySourceColor app 0, ours 3
+14077	14078	read .__r	1	<module> app 0, ours 1
+14077	14078	read .importDefault	1	<module> app 0, ours 1
 14077	155742	==	1	?anon_0_ app 5, ours 6
 14080	66588	===	2	AddFriendModalScene app 21, ours 23
 14080	66589	===	2	AddFriendModalScene app 0, ours 2
@@ -4697,8 +4806,6 @@
 14207	66861	read .guilds	1	isFetchingGuild app 1, ours 2
 14207	66862	read .guilds	1	getGuild app 1, ours 2
 14207	66863	read .guilds	1	hasFetchFailed app 1, ours 2
-14216	117667	read .presentEmoji	1	onPress app 0, ours 1
-14216	117673	read .presentEmoji	1	onPress app 0, ours 1
 14223	66911	===	2	Menu app 18, ours 20
 14226	66914	read .onTouchDown	1	PassthroughTouchView app 1, ours 2
 14231	66923	==	7	AILoader app 1, ours 8
@@ -4771,6 +4878,9 @@
 14335	14336	+	3	<module> app 130, ours 127
 14335	14336	read .COERCE	1	<module> app 1, ours 2
 14335	14336	read .COERCEFULL	1	<module> app 1, ours 2
+14368	67156	===	1	app 6, ours 7
+14368	67156	read .operator	1	app 5, ours 6
+14368	67156	read .semver	1	app 2, ours 3
 14373	67161	==	8	simpleSubset app 0, ours 8
 14373	67161	read .iterator	1	simpleSubset app 0, ours 1
 14380	146283	===	2	toUglyKey app 2, ours 4
@@ -4829,6 +4939,7 @@
 14430	67322	read .onAccessibilityBlur	1	AccessibilityFocusView app 1, ours 2
 14430	67322	read .onAccessibilityFocus	1	AccessibilityFocusView app 1, ours 2
 14438	67335	===	2	Badge app 34, ours 36
+14440	67343	read .getPrototypeOf	1	InputView app 0, ours 1
 14442	67356	read .darkSource	1	ThemedEmptyState app 1, ours 2
 14442	67356	read .lightSource	1	ThemedEmptyState app 1, ours 2
 14454	14455	read .construct	4	<module> app 0, ours 4
@@ -4889,7 +5000,7 @@
 14464	14465	read .Symbol	1	<module> app 1, ours 2
 14464	14465	read .define	2	<module> app 1, ours 3
 14464	146306	read .d	1	Decimal app 4, ours 3
-14466	118160	read .create	1	ObjectWithoutPrototypeCache app 1, ours 2
+14466	67449	read .create	1	create app 1, ours 2
 14470	67454	===	1	GetOption app 6, ours 5
 14476	67461	===	2	IsWellFormedUnitIdentifier app 1, ours 3
 14481	67466	read .invariant	1	FormatNumericToString app 2, ours 3
@@ -4938,10 +5049,6 @@
 1457	25098	<	2	get app 2, ours 4
 1457	25098	read .maxAge	2	get app 3, ours 5
 1457	25098	read .now	2	get app 2, ours 4
-1457	25122	+	1	app 1, ours 2
-1457	25122	<	2	app 2, ours 4
-1457	25122	read .maxAge	2	app 3, ours 5
-1457	25122	read .now	2	app 2, ours 4
 1457	85747	+	1	app 2, ours 3
 1457	85747	<	2	app 2, ours 4
 1457	85747	read .maxAge	2	app 4, ours 6
@@ -4965,7 +5072,6 @@
 1461	25181	read .process	1	app 3, ours 2
 1461	85760	read .process	1	deprecated app 2, ours 1
 14610	67591	in	3	defineProperty app 3, ours 6
-14612	67593	read .f	1	app 1, ours 0
 14614	14615	read .String	3	<module> app 0, ours 3
 14617	14618	read .WeakMap	1	<module> app 1, ours 2
 14617	14618	read .__r	1	<module> app 0, ours 1
@@ -5063,6 +5169,7 @@
 14652	67844	===	2	useManagers app 1, ours 3
 14652	67846	===	2	useAuthenticated app 3, ours 5
 14652	67850	===	2	App app 2, ours 4
+14653	67852	read .getPrototypeOf	1	MobileNativeUpdateStore app 0, ours 1
 14658	67895	read .push	1	handleTrackTrigger app 0, ours 1
 14659	67898	read .create	1	handleTabOpened app 0, ours 1
 14659	67932	read .create	1	handleIcymiTabFocussed app 0, ours 1
@@ -5088,6 +5195,7 @@
 14687	146418	read .startTimer	1	onSend app 1, ours 2
 14687	155819	===	2	app 1, ours 3
 1469	1470	read .create	1	<module> app 0, ours 1
+1469	25242	+	1	app 1, ours 2
 1469	25243	+	1	app 1, ours 2
 14690	118376	read .construct	1	StorybookSwitcher app 1, ours 0
 14690	118376	read .constructor	1	StorybookSwitcher app 1, ours 0
@@ -5176,16 +5284,12 @@
 14784	146482	===	3	?anon_0_ app 29, ours 26
 14784	146482	read .ApplicationIntegrationType	1	?anon_0_ app 3, ours 4
 14784	146482	read .USER_INSTALL	1	?anon_0_ app 1, ours 2
-14795	118607	read .DISPATCH	2	app 1, ours 3
-14795	118607	read .dispatch	2	app 1, ours 3
-14795	118607	read .evt	2	app 2, ours 4
-14795	118607	read .socket	2	app 1, ours 3
-1480	25263	read .create	1	inherits app 0, ours 1
 14804	68551	read .getPrototypeOf	1	_initialize app 0, ours 1
 14804	68552	read .getPrototypeOf	1	_terminate app 0, ours 1
 14806	146510	===	3	?anon_0_ app 12, ours 9
 14806	155857	===	3	?anon_0_ app 12, ours 9
 14806	155858	===	3	?anon_0_ app 27, ours 24
+14806	68564	read .getPrototypeOf	1	EmbeddedActivitiesManager app 0, ours 1
 14807	68568	read .getPrototypeOf	1	_initialize app 0, ours 1
 14807	68569	read .getPrototypeOf	1	_terminate app 0, ours 1
 14808	14809	read .__r	1	<module> app 0, ours 1
@@ -5196,10 +5300,14 @@
 14812	14813	read .__r	1	<module> app 0, ours 1
 14812	14813	read .importDefault	1	<module> app 0, ours 1
 14812	155859	===	3	?anon_0_ app 14, ours 11
+14812	68593	read .getPrototypeOf	1	SoundboardManager app 0, ours 1
 14816	118687	===	1	handleAppStateChanged app 4, ours 3
+14816	68603	read .getPrototypeOf	1	VoiceMessagesPlaybackManager app 0, ours 1
+14822	68618	read .getPrototypeOf	1	SessionAdManager app 0, ours 1
 14825	146526	+	1	?anon_0_ app 5, ours 6
 14825	146526	read .info	1	?anon_0_ app 1, ours 2
 14825	146526	read .stringify	1	?anon_0_ app 2, ours 3
+14825	68636	read .getPrototypeOf	1	LocalMessageCacheManager app 0, ours 1
 14827	118724	==	2	v app 6, ours 8
 14827	118724	===	3	v app 1, ours 4
 14827	118724	read .CHANNEL	2	v app 1, ours 3
@@ -5304,11 +5412,8 @@
 14906	68844	===	2	useUserAvailableGuildsWithTags app 1, ours 3
 14907	68846	===	2	useGuildTagCreationUpsell app 6, ours 8
 14914	14915	read .__r	1	<module> app 0, ours 1
-1493	25288	===	6	app 7, ours 1
-1493	85793	===	6	app 6, ours 0
 14935	68890	===	5	UserProfileTryItOutFields app 48, ours 53
 14936	68892	===	2	useTryItOutProfileTheme app 9, ours 11
-1494	85796	read .Image	1	app 0, ours 1
 1494	85798	read .Image	1	app 0, ours 1
 14940	14941	read .__r	1	<module> app 0, ours 1
 14940	14941	read .importDefault	1	<module> app 0, ours 1
@@ -5355,7 +5460,6 @@
 14967	68990	===	2	SettingsAccountHeader app 9, ours 11
 14971	69002	read .Text	1	SearchListSectionSubLabel app 1, ours 2
 14971	69003	read .Text	1	SearchListSectionSubLabel app 1, ours 2
-14973	119304	read .trackSettingSearchResultPress	1	app 0, ours 1
 14973	69016	read .useSelectedGuildId	1	GuildSelectorSetting app 1, ours 2
 14973	69026	===	2	SliderSetting app 5, ours 7
 14973	69031	===	1	PressableSettingSearchResult app 16, ours 17
@@ -5512,6 +5616,7 @@
 15171	69708	read .color	1	ChatCheckIcon app 1, ours 2
 15171	69708	read .style	1	ChatCheckIcon app 1, ours 2
 15173	119867	===	1	app 3, ours 2
+15173	119868	===	1	app 2, ours 1
 15173	15174	read .__r	1	<module> app 0, ours 1
 15173	15174	read .importDefault	1	<module> app 0, ours 1
 15175	119871	===	2	M app 0, ours 2
@@ -5809,6 +5914,7 @@
 15424	70561	read .toLowerCase	2	ct app 8, ours 10
 15424	70573	===	2	monitor app 3, ours 5
 15429	70648	===	4	app 3, ours 7
+15429	70649	===	4	app 0, ours 4
 15430	155982	read .construct	6	parseCue app 0, ours 6
 15430	155982	read .create	4	parseCue app 0, ours 4
 15430	155982	read .getPrototypeOf	6	parseCue app 0, ours 6
@@ -5816,6 +5922,7 @@
 15430	70651	read .create	2	parseVtt app 0, ours 2
 15430	70651	read .getPrototypeOf	3	parseVtt app 0, ours 3
 15434	70657	===	2	QuestGameLogotype app 17, ours 19
+15435	121242	read .push	1	app 0, ours 1
 15435	70660	==	1	QuestContextMenu app 3, ours 4
 15435	70660	read .id	2	QuestContextMenu app 15, ours 17
 15437	70662	==	4	VideoQuestModalHeader app 2, ours 6
@@ -5945,7 +6052,6 @@
 15525	121703	read .listings	1	s app 1, ours 2
 15525	121704	read .listings	1	app 1, ours 2
 15525	121705	read .listings	1	app 1, ours 2
-15525	121733	read .push	2	app 0, ours 2
 15525	147301	===	3	?anon_0_ app 21, ours 18
 15525	147302	===	3	?anon_0_ app 16, ours 13
 15525	147302	read .push	1	?anon_0_ app 0, ours 1
@@ -5965,9 +6071,6 @@
 15548	71077	===	2	useVoiceSensitivitySettingDescription app 7, ours 9
 15549	71081	===	2	useOutputVolumeSettingValue app 1, ours 3
 15550	71086	===	2	useStreamVolumeSettingValue app 1, ours 3
-15550	71089	===	1	useHasStreamVolumeSetting app 0, ours 1
-15550	71089	read .c	1	useHasStreamVolumeSetting app 0, ours 1
-15550	71089	read .for	1	useHasStreamVolumeSetting app 0, ours 1
 15552	71095	===	2	useAndroidMobileOverlaySettingValue app 1, ours 3
 15553	71101	===	2	useHasNoiseSuppressionKrispSetting app 1, ours 3
 15554	71107	===	2	useNoiseSuppressionSettingValue app 1, ours 3
@@ -6008,11 +6111,9 @@
 15571	71161	read .map	1	SettingsAppearanceThemeCarousel app 1, ours 2
 15571	71161	read .t	1	SettingsAppearanceThemeCarousel app 3, ours 4
 15573	71165	===	2	DefaultThemeBackground app 11, ours 13
-1559	153008	read .encode	1	app 3, ours 4
+1559	153007	read .push	2	app 0, ours 2
 1559	153008	read .push	2	app 0, ours 2
-1559	153008	read .strict	1	app 3, ours 4
 1559	153009	read .push	2	app 0, ours 2
-1559	153011	read .join	1	app 1, ours 2
 1559	153011	read .push	2	app 0, ours 2
 1559	25441	===	2	parse app 8, ours 10
 1559	25443	===	2	app 2, ours 4
@@ -6165,6 +6266,8 @@
 15766	71538	===	2	useVideoUploadQualitySettingValue app 1, ours 3
 15767	71543	===	2	useDataSavingModeSettingValue app 1, ours 3
 15768	71547	===	2	useSaveCameraUploadsToDeviceValue app 1, ours 3
+1577	1578	read .__r	1	<module> app 0, ours 1
+1577	1578	read .importDefault	1	<module> app 0, ours 1
 1577	25476	===	1	getRouteConfigsFromChildren app 1, ours 0
 1577	25478	===	5	useNavigationBuilder app 11, ours 16
 1577	25478	read .CommonActions	1	useNavigationBuilder app 1, ours 2
@@ -6197,6 +6300,7 @@
 15845	71804	read .style	1	FileUpIcon app 1, ours 2
 15849	15850	read .__r	1	<module> app 0, ours 1
 15849	15850	read .importDefault	1	<module> app 0, ours 1
+15849	71812	read .getPrototypeOf	1	ChangeLog app 0, ours 1
 15850	15851	read .PLAYER_ERROR_NAMES	1	<module> app 0, ours 1
 15850	15851	read .PLAYER_STATES_NAMES	1	<module> app 0, ours 1
 15850	15851	read .__r	1	<module> app 0, ours 1
@@ -6210,6 +6314,8 @@
 15853	147423	read .then	2	invoke app 2, ours 4
 15856	71831	read .create	1	_interopRequireWildcard app 0, ours 1
 15858	71838	+	2	MAIN_SCRIPT app 43, ours 45
+15861	15862	read .WebView	1	<module> app 0, ours 1
+15861	15862	read .__r	1	<module> app 0, ours 1
 15866	71856	read .color	1	MobilePhoneSettingsIcon app 1, ours 2
 15866	71856	read .style	1	MobilePhoneSettingsIcon app 1, ours 2
 15869	71864	read .color	1	WrenchIcon app 1, ours 2
@@ -6244,6 +6350,7 @@
 1589	86005	read .push	1	app 0, ours 1
 1589	86006	read .name	1	describe app 1, ours 2
 1589	86006	read .push	1	describe app 0, ours 1
+15890	122423	===	2	app 0, ours 2
 15890	15891	read .__r	1	<module> app 0, ours 1
 15890	15891	read .importDefault	1	<module> app 0, ours 1
 15890	71950	===	2	LoggedEvent app 17, ours 19
@@ -6296,7 +6403,6 @@
 15930	122518	read .apps	2	app 1, ours 3
 15930	122525	read .apps	3	app 1, ours 4
 15930	72039	===	2	MultiGuildDevTools app 43, ours 45
-15932	122535	===	1	app 2, ours 1
 15933	72061	===	6	LocaleInfo app 14, ours 20
 15933	72062	===	4	LocaleInfo app 1, ours 5
 15968	72129	===	10	DevToolsOTATestScreen app 32, ours 42
@@ -6464,6 +6570,7 @@
 16139	72649	===	2	ExampleImageButton app 15, ours 17
 16139	72650	===	2	ExampleImageButton app 1, ours 3
 16143	16144	read .__r	1	<module> app 0, ours 1
+16144	123405	===	2	app 0, ours 2
 16145	16146	read .__r	1	<module> app 0, ours 1
 16146	72673	===	2	UserSettingsDesignSystemButtonGroup app 10, ours 12
 16147	16148	read .__r	1	<module> app 0, ours 1
@@ -6494,13 +6601,9 @@
 16162	72718	===	3	UserSettingsDesignSystemAlertModal app 34, ours 37
 16165	16166	read .__r	1	<module> app 0, ours 1
 16166	72726	+	1	onPress app 3, ours 2
-16166	72726	read .CircleInformationIcon	1	onPress app 0, ours 1
 16166	72727	+	1	onPress app 3, ours 2
-16166	72727	read .CopyIcon	1	onPress app 0, ours 1
 16166	72728	+	1	onPress app 3, ours 2
-16166	72728	read .CircleInformationIcon	1	onPress app 1, ours 0
 16166	72729	+	1	onPress app 3, ours 2
-16166	72729	read .CopyIcon	1	onPress app 1, ours 0
 16166	72730	+	1	onPress app 3, ours 2
 16166	72731	+	1	onPress app 3, ours 2
 16166	72732	+	3	onPress app 9, ours 6
@@ -6531,6 +6634,7 @@
 16179	72796	===	2	SwitchesScreen app 0, ours 2
 16179	72797	===	2	UserSettingsDesignSystemModal app 2, ours 4
 16180	16181	read .__r	1	<module> app 0, ours 1
+16181	123537	===	2	app 0, ours 2
 16182	16183	read .__r	1	<module> app 0, ours 1
 16184	16185	read .__r	1	<module> app 0, ours 1
 16185	72812	===	10	DemoActionSheet app 25, ours 35
@@ -6578,7 +6682,6 @@
 16226	72929	+	1	baseUniq app 3, ours 4
 16226	72929	<	1	baseUniq app 3, ours 4
 16226	72929	read .push	3	baseUniq app 4, ours 7
-16228	72931	==	1	baseIndexOf app 1, ours 0
 16235	72939	===	2	WishlistButtonCoachmark app 9, ours 11
 16235	72940	===	2	WishlistButtonCoachmark app 1, ours 3
 16244	72958	===	1	_default app 1, ours 2
@@ -6597,6 +6700,7 @@
 16275	16276	read .__r	1	<module> app 0, ours 1
 16277	16278	read .__r	1	<module> app 0, ours 1
 16280	16281	read .__r	1	<module> app 0, ours 1
+16281	123891	read .push	3	app 0, ours 3
 16281	73072	===	4	useDataPrivacySettings app 8, ours 12
 16281	73073	read .push	1	useDataPrivacySettings app 3, ours 4
 16281	73074	===	2	DataAndPrivacySettings app 5, ours 7
@@ -6606,6 +6710,13 @@
 16286	73097	===	2	SettingsPrivacyAndSafetyGuildSelectActionSheet app 14, ours 16
 16290	73107	===	2	useAuthorizedSlayerApplications app 12, ours 14
 16295	73126	===	1	useValue app 1, ours 2
+16295	73131	===	1	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 2
+16295	73131	read .MessageRequestRestrictedGuildIds	2	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 3
+16295	73131	read .add	1	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 2
+16295	73131	read .delete	1	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 2
+16295	73131	read .from	2	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 3
+16295	73131	read .getSanitizedMessageRequestRestrictedGuilds	1	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 2
+16295	73131	read .updateSetting	2	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 3
 16304	73154	===	2	useIsAllowGameFriendDMsSettingVisible app 1, ours 3
 16308	16309	read .__r	1	<module> app 0, ours 1
 16311	73190	read .ParentalControlledDefaultMessageRequestRestricted	1	onAllowMessageRequestsFromServerMembersValueChange app 1, ours 2
@@ -6700,6 +6811,7 @@
 16421	73549	===	2	useAuthWebsocket app 19, ours 21
 16421	73550	===	2	useAuthWebsocket app 1, ours 3
 16422	16423	read .create	1	<module> app 0, ours 1
+16429	73564	read .getPrototypeOf	1	AuthManager app 0, ours 1
 16438	124355	read .routes	1	F app 2, ours 3
 16438	124371	read .routes	1	app 2, ours 3
 16438	73578	===	7	MainTabsNavigatorPanel app 83, ours 90
@@ -6714,6 +6826,8 @@
 16441	148071	read .x	1	l app 4, ours 5
 16453	16454	read .__r	1	<module> app 0, ours 1
 16457	124440	===	1	setPanelX app 2, ours 3
+16461	16462	read .__r	1	<module> app 0, ours 1
+16461	16462	read .importDefault	1	<module> app 0, ours 1
 16462	124453	read .index	1	He app 1, ours 2
 16462	124453	read .routes	1	He app 1, ours 2
 16462	124470	read .index	1	app 1, ours 2
@@ -6791,7 +6905,6 @@
 16468	73660	===	2	useMessageRequestCounts app 4, ours 6
 16468	73665	read .alternateVariant	1	MessageRequestsButton app 1, ours 2
 16470	73668	===	2	MessagesItemChannelFast app 2, ours 4
-16470	73669	===	2	MessagesItemChannelFast app 0, ours 2
 16470	73670	===	2	MessagesItemChannelFlash app 5, ours 7
 16470	73671	===	2	MessagesItemChannelFlash app 0, ours 2
 16470	73672	===	2	MessagesItemChannelLegend app 3, ours 5
@@ -6830,7 +6943,6 @@
 16481	124694	read .scroll	1	app 2, ours 3
 16481	124694	read .scrollPending	1	app 1, ours 2
 16481	124697	read .didColumnsChange	1	app 2, ours 1
-16481	124700	read .push	1	app 0, ours 1
 16481	148149	+	4	findAvailableContainers app 6, ours 10
 16481	148149	<	6	findAvailableContainers app 7, ours 13
 16481	148149	===	6	findAvailableContainers app 6, ours 12
@@ -6901,6 +7013,10 @@
 16481	73811	read .id	1	PositionViewState2 app 1, ours 2
 16481	73811	read .refView	1	PositionViewState2 app 1, ours 2
 16481	73811	read .style	1	PositionViewState2 app 1, ours 2
+16481	73812	read .horizontal	1	PositionViewAnimated2 app 1, ours 2
+16481	73812	read .id	1	PositionViewAnimated2 app 1, ours 2
+16481	73812	read .refView	1	PositionViewAnimated2 app 1, ours 2
+16481	73812	read .style	1	PositionViewAnimated2 app 1, ours 2
 16481	73813	===	1	PositionViewSticky2 app 6, ours 7
 16481	73813	read .animatedScrollY	1	PositionViewSticky2 app 1, ours 2
 16481	73813	read .horizontal	1	PositionViewSticky2 app 1, ours 2
@@ -6944,7 +7060,6 @@
 16481	73830	read .columnWrapperStyle	4	LegendListInner2 app 4, ours 8
 16481	73835	===	2	useRecyclingState app 1, ours 3
 16482	73840	===	2	MessagesItemSuggestedFriendFast app 2, ours 4
-16482	73841	===	2	MessagesItemSuggestedFriendFast app 0, ours 2
 16482	73842	===	2	MessagesItemSuggestedFriendFlash app 4, ours 6
 16482	73843	===	2	MessagesItemSuggestedFriendFlash app 0, ours 2
 16482	73844	===	2	MessagesItemSuggestedFriendLegend app 3, ours 5
@@ -6996,10 +7111,6 @@
 16541	124927	read .row	1	N app 3, ours 4
 16541	124932	read .row	1	app 3, ours 4
 16541	73987	===	2	MessagesFlashList app 36, ours 38
-16542	124954	read .MESSAGES_ITEM_SEPERATOR_HEIGHT	1	app 1, ours 0
-16542	124954	read .MessagesItemChannelFast	2	app 0, ours 2
-16542	124954	read .MessagesItemSuggestedFriendFast	1	app 0, ours 1
-16542	124954	read .channelId	2	app 0, ours 2
 16542	73990	===	2	MessagesFastestList app 44, ours 46
 16545	16546	read .__r	1	<module> app 0, ours 1
 16545	16546	read .importDefault	1	<module> app 0, ours 1
@@ -7036,9 +7147,6 @@
 16585	74121	+	3	sortCategoryList app 1, ours 4
 16585	74121	===	3	sortCategoryList app 2, ours 5
 16585	74121	read .GUILD_TEXT	3	sortCategoryList app 1, ours 4
-16587	148331	+	2	app 1, ours 3
-16587	148331	read .id	4	app 3, ours 7
-16587	148331	read .push	2	app 1, ours 3
 16587	16588	read .__r	1	<module> app 0, ours 1
 16587	16588	read .importDefault	1	<module> app 0, ours 1
 16589	74159	===	1	render app 1, ours 2
@@ -7050,6 +7158,13 @@
 16597	74182	===	2	GuildHeaderCoachmarks app 4, ours 6
 16601	74188	===	8	GuildThemeNuxActionSheet app 45, ours 53
 16601	74189	===	6	GuildThemeNuxActionSheet app 1, ours 7
+16604	125296	==	1	app 5, ours 6
+16604	125296	read .angle	1	app 1, ours 2
+16604	125296	read .colors	2	app 3, ours 5
+16604	125296	read .getGuildThemePreset	1	app 1, ours 2
+16604	125296	read .getGuildThemePresetAppearance	1	app 1, ours 2
+16604	125296	read .map	2	app 2, ours 4
+16604	125296	read .presetId	1	app 1, ours 2
 16604	74197	==	1	GuildThemePreviewArt app 6, ours 7
 16604	74197	read .angle	1	GuildThemePreviewArt app 4, ours 5
 16604	74197	read .colors	2	GuildThemePreviewArt app 6, ours 8
@@ -7117,6 +7232,7 @@
 16680	74438	==	2	StageVoiceChannel app 3, ours 5
 16685	74457	===	4	GuildTooltipActionSheetsGuard app 2, ours 6
 16685	74458	===	2	GuildTooltipActionSheetsGuard app 0, ours 2
+1669	1670	==	3	<module> app 2, ours 5
 16693	74467	===	2	GuildRoleSubscriptionTierTemplateUpsellActionSheet app 32, ours 34
 16693	74468	===	2	GuildRoleSubscriptionTierTemplateUpsellActionSheet app 0, ours 2
 1670	153035	===	3	app 1, ours 4
@@ -7163,6 +7279,9 @@
 16755	125940	===	1	T app 2, ours 3
 16755	125940	read .TransitionStates	1	T app 2, ours 3
 16755	125940	read .YEETED	1	T app 2, ours 3
+16755	125943	===	1	app 2, ours 3
+16755	125943	read .TransitionStates	1	app 2, ours 3
+16755	125943	read .YEETED	1	app 2, ours 3
 16755	148525	read .id	3	app 4, ours 7
 16755	148527	read .id	3	app 4, ours 7
 16755	74633	===	2	TransitionWrapper app 11, ours 13
@@ -7204,6 +7323,7 @@
 16817	16818	read .__r	1	<module> app 0, ours 1
 16817	16818	read .importDefault	1	<module> app 0, ours 1
 16817	74777	===	2	GuildsBarUnreadBars app 15, ours 17
+16818	74779	read .getPrototypeOf	1	UnreadBar app 0, ours 1
 1682	86135	===	2	NativeReanimatedModule app 2, ours 4
 1682	86135	read .ReanimatedError	2	NativeReanimatedModule app 1, ours 3
 1682	86135	read .__reanimatedModuleProxy	4	NativeReanimatedModule app 3, ours 7
@@ -7286,8 +7406,6 @@
 16882	75026	===	4	ForYouItemsWrapped app 37, ours 41
 16882	75027	===	2	ForYouItemsWrapped app 2, ours 4
 16885	126621	read .id	1	app 1, ours 2
-16885	148721	read .getDMFromUserId	1	app 0, ours 1
-16885	148721	read .sendWave	1	app 0, ours 1
 16885	75034	===	1	useItemActionButtonPropsV2 app 22, ours 23
 16885	75034	read .ACTION	1	useItemActionButtonPropsV2 app 8, ours 9
 16885	75034	read .intl	2	useItemActionButtonPropsV2 app 21, ours 23
@@ -7326,6 +7444,7 @@
 16927	75120	===	5	GuildScoreSettings app 25, ours 30
 16927	75122	===	6	ChannelScoreSettings app 33, ours 39
 1693	1694	read .__r	1	<module> app 0, ours 1
+16934	126771	read .ICYMIInfoScreens	1	app 5, ours 4
 16936	75130	===	2	ICYMIInfoScreen app 1, ours 3
 16937	148771	===	3	?anon_0_ app 14, ours 11
 16944	75162	===	2	ICYMITopicsScreen app 0, ours 2
@@ -7435,19 +7554,12 @@
 16999	75560	===	2	NavTTIView app 9, ours 11
 17002	75567	===	4	useNavigationTTIRegionHierarchy app 15, ours 19
 17002	75568	===	4	useNavigationTTIRegionHierarchy app 3, ours 7
-17003	127256	read .subscribeNavigationTTIRegionDebugMeasurements	1	app 0, ours 1
 17003	75578	==	9	NavigationTTIRegionDebugOverlay app 5, ours 14
 17003	75578	===	3	NavigationTTIRegionDebugOverlay app 53, ours 56
 17003	75579	==	7	NavigationTTIRegionDebugOverlay app 5, ours 12
 17003	75579	===	3	NavigationTTIRegionDebugOverlay app 8, ours 11
 17004	75583	==	4	PurchasePage app 3, ours 7
 17006	17007	read .__r	1	<module> app 0, ours 1
-17006	75591	===	1	LegalDisclaimer app 1, ours 0
-17006	75591	read .c	1	LegalDisclaimer app 1, ours 0
-17006	75591	read .for	1	LegalDisclaimer app 1, ours 0
-17006	75592	===	1	LegalDisclaimer app 0, ours 1
-17006	75592	read .c	1	LegalDisclaimer app 0, ours 1
-17006	75592	read .for	1	LegalDisclaimer app 0, ours 1
 17006	75593	==	3	SocialBadge app 1, ours 4
 17006	75595	==	2	GuildRoleSubscriptionPurchasePage app 10, ours 12
 17008	75599	===	2	useActiveSubscriptionListingForGroup app 16, ours 18
@@ -7491,8 +7603,6 @@
 1706	25646	read .__reanimatedLoggerConfig	2	createWorkletRuntime app 0, ours 2
 17060	75728	===	4	ConjureCreateSheet app 2, ours 6
 17062	75730	===	2	useConjureAppSlotsLeft app 2, ours 4
-17066	127634	read .conjureNormalizeFast	1	onChange app 0, ours 1
-17066	127642	read .conjureNormalizeFast	1	onChange app 1, ours 0
 17066	75752	===	2	ConjureEffortPicker app 30, ours 32
 17066	75752	read .tier	1	ConjureEffortPicker app 5, ours 6
 17066	75753	===	2	ConjureEffortPicker app 2, ours 4
@@ -7505,6 +7615,8 @@
 17072	75770	read .style	1	ChatShieldIcon app 1, ours 2
 17076	75783	===	4	ConjureRemixSheet app 23, ours 27
 17076	75784	===	2	ConjureRemixSheet app 0, ours 2
+17078	17079	read .__r	1	<module> app 0, ours 1
+17078	17079	read .importDefault	1	<module> app 0, ours 1
 17079	75790	read .color	1	RemixIcon app 1, ours 2
 17079	75790	read .style	1	RemixIcon app 1, ours 2
 17081	75792	read .color	1	LinkPlusIcon app 1, ours 2
@@ -7540,6 +7652,7 @@
 17102	75871	===	2	ConjureGuildPickerSheet app 40, ours 42
 17102	75872	===	2	ConjureGuildPickerSheet app 2, ours 4
 17106	75881	===	2	useConjureStaffAccessTarget app 4, ours 6
+17107	127875	read .push	1	app 0, ours 1
 17107	75889	===	9	ConjureChatScene app 11, ours 20
 17109	75903	==	1	labelConjureDesignTarget app 1, ours 0
 17111	17112	read .__r	1	<module> app 0, ours 1
@@ -7578,6 +7691,7 @@
 17142	76059	===	2	useConjureControlPhase app 1, ours 3
 17143	76063	read .color	1	SparklesIcon app 1, ours 2
 17143	76063	read .style	1	SparklesIcon app 1, ours 2
+17147	128106	read .push	1	app 0, ours 1
 17148	76074	===	2	useAppLauncherActionSheet app 3, ours 5
 17149	76076	===	1	useMediaKeyboardConfig app 20, ours 21
 17151	76082	===	2	MediaKeyboardFloatingSendInner app 20, ours 22
@@ -7641,8 +7755,6 @@
 17194	128477	===	4	ve app 0, ours 4
 17194	128486	===	4	ee app 0, ours 4
 17194	128489	===	4	ae app 0, ours 4
-17194	149276	read .cancelAnimation	1	app 1, ours 2
-17194	149279	read .cancelAnimation	1	app 1, ours 2
 17194	17195	read .__r	1	<module> app 0, ours 1
 17194	17195	read .importDefault	1	<module> app 0, ours 1
 17194	76286	===	2	ConjureShellGlow app 63, ours 65
@@ -7661,8 +7773,6 @@
 17217	76350	read .push	3	splitMarkdownBlocks app 7, ours 10
 17218	76351	===	4	useConjureRevealedText app 15, ours 19
 17218	76352	===	2	useConjureRevealedText app 3, ours 5
-17221	149302	read .cancelAnimation	1	app 1, ours 2
-17221	149304	read .cancelAnimation	1	app 1, ours 2
 17221	76360	===	4	ConjureReminderSlot app 13, ours 17
 17221	76361	===	2	ConjureReminderSlot app 1, ours 3
 17226	76375	read .color	1	StopIcon app 1, ours 2
@@ -7935,46 +8045,17 @@
 17450	149727	===	1	r_Suffix_Verb_Step2b$esjava$0 app 3, ours 2
 17450	149728	===	1	r_Suffix_Verb_Step2c$esjava$0 app 4, ours 3
 17450	149729	===	1	r_Suffix_All_alef_maqsura$esjava$0 app 3, ours 2
-17450	149730	+	3	stem$esjava$0 app 30, ours 27
-17450	149730	<	3	stem$esjava$0 app 3, ours 0
-17450	149730	read .B_is_defined	2	stem$esjava$0 app 2, ours 0
-17450	149730	read .B_is_noun	2	stem$esjava$0 app 2, ours 0
-17450	149730	read .B_is_verb	2	stem$esjava$0 app 2, ours 0
+17450	149730	+	35	stem$esjava$0 app 30, ours 65
+17450	149730	read .B_is_defined	5	stem$esjava$0 app 2, ours 7
+17450	149730	read .B_is_verb	1	stem$esjava$0 app 2, ours 3
 17450	149730	read .cursor	3	stem$esjava$0 app 22, ours 25
-17450	149730	read .eq_s_b$esjava$1	6	stem$esjava$0 app 0, ours 6
-17450	149730	read .limit	3	stem$esjava$0 app 28, ours 25
-17450	149730	read .limit_backward	2	stem$esjava$0 app 3, ours 1
-17450	149730	read .r_Checks1$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Normalize_post$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Normalize_pre$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step1$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step2$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step3_Verb$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step3a_Noun$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step3b_Noun$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Prefix_Step4_Verb$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_All_alef_maqsura$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Noun_Step1a$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Noun_Step1b$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Noun_Step2a$esjava$0	3	stem$esjava$0 app 3, ours 0
-17450	149730	read .r_Suffix_Noun_Step2b$esjava$0	3	stem$esjava$0 app 3, ours 0
-17450	149730	read .r_Suffix_Noun_Step2c1$esjava$0	2	stem$esjava$0 app 2, ours 0
-17450	149730	read .r_Suffix_Noun_Step2c2$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Noun_Step3$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Verb_Step1$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Verb_Step2a$esjava$0	2	stem$esjava$0 app 2, ours 0
-17450	149730	read .r_Suffix_Verb_Step2b$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_Suffix_Verb_Step2c$esjava$0	1	stem$esjava$0 app 1, ours 0
-17450	149730	read .r_i_verb_suffix$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_mark_regions$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_postlude$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_prelude$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_residual_suffix$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_standard_suffix$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_un_accent$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_un_double$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .r_verb_suffix$esjava$0	1	stem$esjava$0 app 0, ours 1
-17450	149730	read .slice_from$esjava$1	6	stem$esjava$0 app 0, ours 6
+17450	149730	read .limit	31	stem$esjava$0 app 28, ours 59
+17450	149730	read .r_Prefix_Step3_Verb$esjava$0	1	stem$esjava$0 app 1, ours 2
+17450	149730	read .r_Prefix_Step4_Verb$esjava$0	2	stem$esjava$0 app 1, ours 3
+17450	149730	read .r_Suffix_Noun_Step1b$esjava$0	2	stem$esjava$0 app 1, ours 3
+17450	149730	read .r_Suffix_Noun_Step2a$esjava$0	7	stem$esjava$0 app 3, ours 10
+17450	149730	read .r_Suffix_Noun_Step2b$esjava$0	13	stem$esjava$0 app 3, ours 16
+17450	149730	read .r_Suffix_Noun_Step2c1$esjava$0	2	stem$esjava$0 app 2, ours 4
 17450	149740	read .create	161	get app 0, ours 161
 17450	149741	read .create	5	get app 0, ours 5
 17450	149742	read .create	5	get app 0, ours 5
@@ -8158,6 +8239,10 @@
 17450	150040	===	1	r_plural$esjava$0 app 9, ours 8
 17450	150041	read .slice_del$esjava$0	3	r_owned$esjava$0 app 1, ours 4
 17450	150041	read .slice_from$esjava$1	3	r_owned$esjava$0 app 2, ours 5
+17450	150042	read .slice_del$esjava$0	9	r_sing_owner$esjava$0 app 1, ours 10
+17450	150042	read .slice_from$esjava$1	8	r_sing_owner$esjava$0 app 2, ours 10
+17450	150043	read .slice_del$esjava$0	16	r_plur_owner$esjava$0 app 1, ours 17
+17450	150043	read .slice_from$esjava$1	10	r_plur_owner$esjava$0 app 2, ours 12
 17450	150044	+	2	stem$esjava$0 app 18, ours 16
 17450	150044	read .cursor	1	stem$esjava$0 app 11, ours 10
 17450	150044	read .limit	2	stem$esjava$0 app 19, ours 17
@@ -8225,6 +8310,17 @@
 17450	150167	read .cursor	2	r_residual_form$esjava$0 app 8, ours 10
 17450	150167	read .eq_s_b$esjava$1	2	r_residual_form$esjava$0 app 4, ours 6
 17450	150167	read .limit	2	r_residual_form$esjava$0 app 6, ours 8
+17450	150168	+	13	stem$esjava$0 app 14, ours 27
+17450	150168	read .cursor	12	stem$esjava$0 app 13, ours 25
+17450	150168	read .eq_s_b$esjava$1	4	stem$esjava$0 app 2, ours 6
+17450	150168	read .limit	10	stem$esjava$0 app 15, ours 25
+17450	150168	read .r_RV$esjava$0	1	stem$esjava$0 app 1, ours 0
+17450	150168	read .r_i_verb_suffix$esjava$0	1	stem$esjava$0 app 0, ours 1
+17450	150168	read .r_residual_form$esjava$0	1	stem$esjava$0 app 1, ours 0
+17450	150168	read .r_un_accent$esjava$0	1	stem$esjava$0 app 0, ours 1
+17450	150168	read .r_un_double$esjava$0	1	stem$esjava$0 app 0, ours 1
+17450	150168	read .slice_del$esjava$0	1	stem$esjava$0 app 1, ours 0
+17450	150168	read .slice_from$esjava$1	6	stem$esjava$0 app 0, ours 6
 17450	150176	read .create	3	get app 0, ours 3
 17450	150177	read .create	3	get app 0, ours 3
 17450	150178	read .create	4	get app 0, ours 4
@@ -8441,6 +8537,7 @@
 17464	77124	===	2	FloatingBanner app 32, ours 34
 17464	77125	===	2	FloatingBanner app 0, ours 2
 17464	77126	===	2	GroupDMNitroUpsellBanner app 25, ours 27
+17471	129747	read .create	2	s app 0, ours 2
 17481	77175	==	1	CreatedBy app 7, ours 8
 17481	77175	read .format	1	CreatedBy app 1, ours 2
 17481	77175	read .imPXd5	1	CreatedBy app 1, ours 2
@@ -8610,7 +8707,28 @@
 17595	77604	===	2	useGuildMemberData app 10, ours 12
 17595	77608	===	3	ChannelSettingsPermissionsList app 41, ours 44
 17595	77609	===	2	ChannelSettingsPermissionsList app 7, ours 9
-17597	130692	read .trackForumEnableAutomodClicked	1	setUpAutomod app 0, ours 1
+17596	150766	===	1	app 2, ours 3
+17596	156549	==	6	?anon_0_ app 5, ours 11
+17596	156549	===	4	?anon_0_ app 14, ours 18
+17596	156549	read .ETE/oC	12	?anon_0_ app 1, ours 13
+17596	156549	read .MEMBER	2	?anon_0_ app 1, ours 3
+17596	156549	read .PermissionOverwriteType	4	?anon_0_ app 2, ours 6
+17596	156549	read .ROLE	2	?anon_0_ app 1, ours 3
+17596	156549	read .format	12	?anon_0_ app 1, ours 13
+17596	156549	read .getGuild	2	?anon_0_ app 1, ours 3
+17596	156549	read .getName	2	?anon_0_ app 1, ours 3
+17596	156549	read .getRole	2	?anon_0_ app 1, ours 3
+17596	156549	read .getUser	2	?anon_0_ app 1, ours 3
+17596	156549	read .guild_id	2	?anon_0_ app 3, ours 5
+17596	156549	read .id	6	?anon_0_ app 5, ours 11
+17596	156549	read .intl	48	?anon_0_ app 4, ours 52
+17596	156549	read .name	2	?anon_0_ app 1, ours 3
+17596	156549	read .psXQHP	12	?anon_0_ app 1, ours 13
+17596	156549	read .show	12	?anon_0_ app 1, ours 13
+17596	156549	read .t	48	?anon_0_ app 4, ours 52
+17596	156549	read .type	4	?anon_0_ app 2, ours 6
+17596	156549	read .vElC9b	12	?anon_0_ app 1, ours 13
+17596	156549	read .yslqFM	12	?anon_0_ app 1, ours 13
 17597	17598	read .__r	1	<module> app 0, ours 1
 17597	17598	read .importAll	1	<module> app 0, ours 1
 17597	77612	read .push	3	generateChannelPermissionSpec app 0, ours 3
@@ -8619,6 +8737,11 @@
 1760	86424	read ._isFirstRender	1	filterNonAnimatedProps app 1, ours 2
 1760	86424	read .isChromeDebugger	1	filterNonAnimatedProps app 1, ours 2
 1760	86424	read .isSharedValue	1	filterNonAnimatedProps app 1, ours 2
+17600	130697	==	3	o app 1, ours 4
+17600	130697	===	1	o app 2, ours 3
+17600	130697	read .MANAGE_GUILD	3	o app 1, ours 4
+17600	130697	read .can	3	o app 1, ours 4
+17600	130697	read .getGuild	3	o app 1, ours 4
 17600	130699	==	2	u app 2, ours 4
 17600	130699	read .COMMUNITY	1	u app 1, ours 2
 17600	130699	read .features	1	u app 1, ours 2
@@ -8684,12 +8807,6 @@
 17669	77822	===	2	RestrictedBlockedMessageGroup app 12, ours 14
 17669	77823	===	2	RestrictedBlockedMessageGroup app 0, ours 2
 17671	17672	read .__r	1	<module> app 0, ours 1
-17671	77827	===	1	SettingHeaderBadge app 2, ours 1
-17671	77827	read .c	1	SettingHeaderBadge app 1, ours 0
-17671	77827	read .for	1	SettingHeaderBadge app 1, ours 0
-17671	77828	===	1	SettingHeaderBadge app 1, ours 2
-17671	77828	read .c	1	SettingHeaderBadge app 0, ours 1
-17671	77828	read .for	1	SettingHeaderBadge app 0, ours 1
 17674	77831	===	2	useAutoSettingsSearchSessionAnalytics app 8, ours 10
 17675	77834	===	2	SettingsOverviewScreen app 4, ours 6
 17676	77836	===	2	SuspendedUserSafetyHubPage app 11, ours 13
@@ -8698,9 +8815,6 @@
 17678	77846	===	2	PIPContentContainer app 5, ours 7
 17678	77847	===	2	PIPContentContainer app 0, ours 2
 17681	77852	===	2	BurstReactionAnimationContainerInner app 10, ours 12
-17681	77855	===	1	BurstReactionAnimationContainer app 0, ours 1
-17681	77855	read .c	1	BurstReactionAnimationContainer app 0, ours 1
-17681	77855	read .for	1	BurstReactionAnimationContainer app 0, ours 1
 17682	77856	===	3	MenuContainer app 1, ours 4
 17684	17685	read .__r	1	<module> app 0, ours 1
 17684	77866	===	2	AlertWrapper app 19, ours 21
@@ -8785,6 +8899,10 @@
 17765	78109	==	2	ActivityPanelPIPView app 2, ours 4
 17765	78109	===	2	ActivityPanelPIPView app 12, ours 14
 17767	131509	===	1	getClampedPIPPosition app 5, ours 6
+17769	151007	==	1	useMorphablePanelGestureTsx1 app 1, ours 0
+17769	151007	===	2	useMorphablePanelGestureTsx1 app 0, ours 2
+17769	151007	read .__closure	1	useMorphablePanelGestureTsx1 app 0, ours 1
+17769	151007	read .onTapGestureStart	1	useMorphablePanelGestureTsx1 app 0, ours 1
 17769	151008	read .__closure	1	useMorphablePanelGestureTsx7 app 0, ours 1
 17769	151008	read .initialGestureOffset	1	useMorphablePanelGestureTsx7 app 0, ours 1
 17769	151008	read .safeArea	1	useMorphablePanelGestureTsx7 app 0, ours 1
@@ -8810,6 +8928,10 @@
 17769	151010	read .safeArea	1	useMorphablePanelGestureTsx5 app 0, ours 1
 17769	151010	read .updateSharedValueIfChanged	1	useMorphablePanelGestureTsx5 app 0, ours 1
 17769	151010	read .wrapperOffset	1	useMorphablePanelGestureTsx5 app 0, ours 1
+17769	151011	read .__closure	1	useMorphablePanelGestureTsx4 app 0, ours 1
+17769	151011	read .initialGestureOffset	1	useMorphablePanelGestureTsx4 app 0, ours 1
+17769	151011	read .updateSharedValueIfChanged	1	useMorphablePanelGestureTsx4 app 0, ours 1
+17769	151011	read .wrapperOffset	1	useMorphablePanelGestureTsx4 app 0, ours 1
 17769	151012	==	1	useMorphablePanelGestureTsx3 app 1, ours 0
 17769	151012	===	2	useMorphablePanelGestureTsx3 app 2, ours 4
 17769	151012	read .MorphablePanelModes	1	useMorphablePanelGestureTsx3 app 0, ours 1
@@ -8823,6 +8945,9 @@
 17769	151012	read .updateSharedValueIfChanged	1	useMorphablePanelGestureTsx3 app 0, ours 1
 17769	151012	read .windowDimensions	1	useMorphablePanelGestureTsx3 app 0, ours 1
 17769	151012	read .wrapperOffset	1	useMorphablePanelGestureTsx3 app 0, ours 1
+17769	151013	read .__closure	1	useMorphablePanelGestureTsx2 app 0, ours 1
+17769	151013	read .initialGestureOffset	1	useMorphablePanelGestureTsx2 app 0, ours 1
+17769	151013	read .updateSharedValueIfChanged	1	useMorphablePanelGestureTsx2 app 0, ours 1
 17771	78117	===	2	BaseActivityPanelFocusedView app 17, ours 19
 17771	78119	===	3	ActivityPanelFocusedView app 11, ours 14
 17772	78125	==	2	ActivityPanelHeaderContentInner app 6, ours 8
@@ -8921,6 +9046,11 @@
 17797	151047	read .scrollPosition	1	VoicePanelUITsx14 app 0, ours 1
 17797	151047	read .updateSharedValueIfChanged	1	VoicePanelUITsx14 app 0, ours 1
 17797	151047	read .wrapperOffset	1	VoicePanelUITsx14 app 0, ours 1
+17797	151048	read .__closure	1	VoicePanelUITsx13 app 0, ours 1
+17797	151048	read .gestureState	1	VoicePanelUITsx13 app 0, ours 1
+17797	151048	read .lockScrolling	1	VoicePanelUITsx13 app 0, ours 1
+17797	151048	read .updateSharedValueIfChanged	1	VoicePanelUITsx13 app 0, ours 1
+17797	151048	read .wrapperOffset	1	VoicePanelUITsx13 app 0, ours 1
 17797	151049	read .MIN_DISMISS_MOVE_PERCENTAGE	1	VoicePanelUITsx12 app 0, ours 1
 17797	151049	read .VoicePanelModes	1	VoicePanelUITsx12 app 0, ours 1
 17797	151049	read .__closure	1	VoicePanelUITsx12 app 0, ours 1
@@ -9031,6 +9161,15 @@
 17867	151148	read .hideControls	1	VoicePanelVideoRendererTsx25 app 0, ours 1
 17867	151148	read .runOnJS	1	VoicePanelVideoRendererTsx25 app 2, ours 1
 17867	151148	read .showControls	1	VoicePanelVideoRendererTsx25 app 0, ours 1
+17867	151149	==	1	VoicePanelVideoRendererTsx30 app 1, ours 0
+17867	151149	===	2	VoicePanelVideoRendererTsx30 app 1, ours 3
+17867	151149	read .__closure	1	VoicePanelVideoRendererTsx30 app 0, ours 1
+17867	151149	read .focused	1	VoicePanelVideoRendererTsx30 app 0, ours 1
+17867	151149	read .id	1	VoicePanelVideoRendererTsx30 app 1, ours 2
+17867	151150	read .__closure	1	VoicePanelVideoRendererTsx29 app 0, ours 1
+17867	151150	read .currentSizeThreshold	1	VoicePanelVideoRendererTsx29 app 0, ours 1
+17867	151150	read .isInPanToZoom	1	VoicePanelVideoRendererTsx29 app 0, ours 1
+17867	151150	read .numGesturesActive	1	VoicePanelVideoRendererTsx29 app 0, ours 1
 17867	151151	*	3	VoicePanelVideoRendererTsx28 app 8, ours 5
 17867	151151	+	4	VoicePanelVideoRendererTsx28 app 10, ours 6
 17867	151151	<	1	VoicePanelVideoRendererTsx28 app 1, ours 0
@@ -9044,6 +9183,18 @@
 17867	151151	read .scale	1	VoicePanelVideoRendererTsx28 app 0, ours 1
 17867	151151	read .translateX	1	VoicePanelVideoRendererTsx28 app 0, ours 1
 17867	151151	read .translateY	1	VoicePanelVideoRendererTsx28 app 0, ours 1
+17867	151152	read .__closure	1	VoicePanelVideoRendererTsx27 app 0, ours 1
+17867	151152	read .handleMovementEnd	1	VoicePanelVideoRendererTsx27 app 0, ours 1
+17867	151152	read .numGesturesActive	1	VoicePanelVideoRendererTsx27 app 0, ours 1
+17867	151153	==	1	VoicePanelVideoRendererTsx36 app 1, ours 0
+17867	151153	===	2	VoicePanelVideoRendererTsx36 app 1, ours 3
+17867	151153	read .__closure	1	VoicePanelVideoRendererTsx36 app 0, ours 1
+17867	151153	read .focused	1	VoicePanelVideoRendererTsx36 app 0, ours 1
+17867	151153	read .id	1	VoicePanelVideoRendererTsx36 app 1, ours 2
+17867	151154	read .PAN_TO_ZOOM_TAP_TIME_MILLIS	1	VoicePanelVideoRendererTsx35 app 0, ours 1
+17867	151154	read .__closure	1	VoicePanelVideoRendererTsx35 app 0, ours 1
+17867	151154	read .isInPanToZoom	1	VoicePanelVideoRendererTsx35 app 0, ours 1
+17867	151154	read .lastTapTimestamp	1	VoicePanelVideoRendererTsx35 app 0, ours 1
 17867	151155	read .__closure	1	VoicePanelVideoRendererTsx34 app 0, ours 1
 17867	151155	read .currentSizeThreshold	1	VoicePanelVideoRendererTsx34 app 0, ours 1
 17867	151155	read .hideControls	1	VoicePanelVideoRendererTsx34 app 0, ours 1
@@ -9072,10 +9223,8 @@
 17867	151157	read .translateX	1	VoicePanelVideoRendererTsx32 app 0, ours 1
 17867	151157	read .translateY	1	VoicePanelVideoRendererTsx32 app 0, ours 1
 17867	151157	read .withSpring	1	VoicePanelVideoRendererTsx32 app 2, ours 1
-17867	151168	read .PAN_TO_ZOOM_TAP_TIME_MILLIS	1	S app 0, ours 1
-17867	151168	read .__closure	1	S app 0, ours 1
-17867	151168	read .isInPanToZoom	1	S app 0, ours 1
-17867	151168	read .lastTapTimestamp	1	S app 0, ours 1
+17867	151158	read .__closure	1	VoicePanelVideoRendererTsx31 app 0, ours 1
+17867	151158	read .isInPanToZoom	1	VoicePanelVideoRendererTsx31 app 0, ours 1
 17867	78451	===	2	VideoRenderer app 64, ours 66
 17867	78452	===	2	VideoRenderer app 6, ours 8
 17868	78459	===	2	clearLock app 2, ours 4
@@ -9104,7 +9253,6 @@
 17896	78555	read .transitionCleanUp	1	PreJoinTransitioner app 1, ours 2
 17896	78555	read .transitionState	1	PreJoinTransitioner app 1, ours 2
 179	180	read .__r	1	<module> app 0, ours 1
-17900	132433	read .PIP	1	app 0, ours 1
 17900	151229	read .INACTIVE_GESTURE_STATE	1	VoicePanelPIPTsx11 app 0, ours 1
 17900	151229	read .__closure	1	VoicePanelPIPTsx11 app 0, ours 1
 17900	151229	read .gestureState	1	VoicePanelPIPTsx11 app 0, ours 1
@@ -9138,6 +9286,11 @@
 17900	151232	read .settlePIPPosition	1	VoicePanelPIPTsx8 app 0, ours 1
 17900	151232	read .updateSharedValueIfChanged	1	VoicePanelPIPTsx8 app 0, ours 1
 17900	151232	read .wrapperOffset	1	VoicePanelPIPTsx8 app 0, ours 1
+17900	151233	read .INACTIVE_GESTURE_STATE	1	VoicePanelPIPTsx7 app 0, ours 1
+17900	151233	read .__closure	1	VoicePanelPIPTsx7 app 0, ours 1
+17900	151233	read .gestureState	1	VoicePanelPIPTsx7 app 0, ours 1
+17900	151233	read .updateSharedValueIfChanged	1	VoicePanelPIPTsx7 app 0, ours 1
+17900	151233	read .wrapperOffset	1	VoicePanelPIPTsx7 app 0, ours 1
 17900	151234	read .__closure	1	VoicePanelPIPTsx12 app 0, ours 1
 17900	151234	read .setFocused	1	VoicePanelPIPTsx12 app 0, ours 1
 17900	151235	read .VoicePanelControlsModes	1	VoicePanelPIPTsx13 app 0, ours 1
@@ -9244,6 +9397,8 @@
 17932	78680	read .style	1	ScreenXIcon app 1, ours 2
 17933	132649	==	1	T app 2, ours 3
 17933	132649	read .handleToggleVideo	1	T app 1, ours 2
+17933	132653	==	1	app 2, ours 3
+17933	132653	read .handleToggleVideo	1	app 1, ours 2
 17934	78685	===	2	VoicePanelNoVideoPermissionsAlert app 3, ours 5
 17936	78689	===	2	useSoundboardConfig app 13, ours 15
 17938	78694	read .color	1	MobilePhoneShareIcon app 1, ours 2
@@ -9262,7 +9417,6 @@
 17948	78740	===	2	HideSelfVideo app 8, ours 10
 17948	78741	===	2	HideSelfVideo app 0, ours 2
 17948	78746	===	2	ToggleShowActivitiesDebugOverlay app 5, ours 7
-1795	86720	read .ref	1	app 1, ours 2
 17950	78755	read .onConfirm	1	HideSelfStreamAndVideoConfirmDialog app 1, ours 2
 17950	78755	read .type	1	HideSelfStreamAndVideoConfirmDialog app 1, ours 2
 17951	78756	===	2	useHideSelfVideo app 12, ours 14
@@ -9360,9 +9514,6 @@
 18024	133328	read .increment	2	onMessage app 2, ours 4
 18024	133328	read .track	4	onMessage app 3, ours 7
 18024	133330	+	1	app 2, ours 1
-18024	133330	read .paths	1	app 0, ours 1
-18024	133330	read .pushLazy	1	app 0, ours 1
-18024	133330	read .v4	1	app 0, ours 1
 18024	133331	+	3	onMessage app 4, ours 7
 18024	133331	==	2	onMessage app 2, ours 4
 18024	133331	read .CAPTCHA_EVENT	4	onMessage app 4, ours 8
@@ -9372,6 +9523,7 @@
 18024	133331	read .MetricEvents	2	onMessage app 2, ours 4
 18024	133331	read .increment	2	onMessage app 2, ours 4
 18024	133331	read .track	4	onMessage app 3, ours 7
+18024	133332	+	1	app 2, ours 1
 18024	133333	+	1	app 2, ours 1
 18024	151495	+	3	onMessage app 4, ours 7
 18024	151495	read .CAPTCHA_EVENT	4	onMessage app 4, ours 8
@@ -9402,14 +9554,15 @@
 18039	151505	read .transitionTo	1	app 1, ours 2
 18040	79167	===	2	AcceptInviteModal app 3, ours 5
 18042	79171	read .getPrototypeOf	1	AgeGateManager app 0, ours 1
-18043	151511	read .popAll	1	app 0, ours 1
 18045	79182	==	1	ExistingUserAgeGate app 3, ours 4
 18045	79182	===	7	ExistingUserAgeGate app 54, ours 61
 18045	79182	read .nsfwAllowed	1	ExistingUserAgeGate app 2, ours 3
 18045	79183	===	5	ExistingUserAgeGate app 6, ours 11
 18047	79185	===	2	ExistingUserAgeGateConfirm app 16, ours 18
 18047	79186	===	2	ExistingUserAgeGateConfirm app 0, ours 2
+18049	79190	read .getPrototypeOf	1	AgeVerificationManager app 0, ours 1
 18052	79202	read .openRemovedContentModal	1	handleAutomodContentDeleted app 1, ours 2
+18055	79208	read .getPrototypeOf	1	ATTManager app 0, ours 1
 18056	79213	read .getPrototypeOf	1	AudioSessionModeManager app 0, ours 1
 18057	18058	read .__r	1	<module> app 0, ours 1
 18057	18058	read .importDefault	1	<module> app 0, ours 1
@@ -9430,6 +9583,7 @@
 18063	79245	read .getPrototypeOf	1	CallIdleManager app 0, ours 1
 18064	79246	read .getPrototypeOf	1	CacheManager app 0, ours 1
 18065	156653	read .dispatch	3	?anon_0_ app 11, ours 8
+18065	79251	read .getPrototypeOf	1	ChangelogManager app 0, ours 1
 18069	133455	read .stop	1	_handleRing app 1, ours 2
 18070	156657	read .eligible	1	app 1, ours 2
 18070	156657	read .push	1	app 2, ours 3
@@ -9437,8 +9591,10 @@
 18073	79271	read .getPrototypeOf	1	CommonTriggerPointManager app 0, ours 1
 18079	133473	==	1	manageExpiringStatus app 2, ours 3
 18079	133473	read .stop	1	manageExpiringStatus app 2, ours 3
-18089	133500	read .hasUnscannedMedia	1	app 0, ours 1
+18082	79293	read .getPrototypeOf	1	DmSettingsUpsellManager app 0, ours 1
+18087	79300	read .getPrototypeOf	1	TopEmojisDataManager app 0, ours 1
 1809	25782	read .push	2	useAnimatedReaction app 1, ours 3
+18092	158063	===	2	app 1, ours 3
 18092	79329	===	1	handleAppStateUpdate app 2, ours 3
 18095	79341	read .getPrototypeOf	1	FeedbackManager app 0, ours 1
 18095	79342	==	1	possiblyShowFeedbackModal app 4, ours 5
@@ -9446,7 +9602,6 @@
 18099	18100	read .__r	1	<module> app 0, ours 1
 18099	18100	read .importDefault	1	<module> app 0, ours 1
 181	19703	read .slice	1	setImmediate app 0, ours 1
-1810	86748	read .isFabric	1	app 0, ours 1
 18100	133545	read .freeformConfig	1	app 1, ours 2
 18100	79355	===	2	FeedbackActionSheetV2 app 3, ours 5
 18106	133559	read .presentFeedbackSent	1	trackReport app 1, ours 2
@@ -9455,10 +9610,13 @@
 18107	151590	===	3	?anon_0_ app 12, ours 9
 1811	86751	read .endsWith	4	l app 5, ours 9
 1811	86751	read .eventName	4	l app 5, ours 9
+18112	79372	read .getPrototypeOf	1	ForumManager app 0, ours 1
 18114	133596	read .disconnectRemote	1	handleConsoleCommandUpdate app 1, ours 2
 18114	18115	read .__r	1	<module> app 0, ours 1
 18114	18115	read .importDefault	1	<module> app 0, ours 1
+18114	79384	read .getPrototypeOf	1	GameConsoleManager app 0, ours 1
 18116	156677	===	3	?anon_0_ app 14, ours 11
+18116	79386	read .getPrototypeOf	1	GuildOnboardingHomeManager app 0, ours 1
 18119	79390	read .getPrototypeOf	1	GuildPowerupsManager app 0, ours 1
 1812	86753	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 18124	79407	read .getPrototypeOf	1	HolidayEventsManager app 0, ours 1
@@ -9470,15 +9628,20 @@
 18142	79461	==	3	RadioGroupActionComponent app 3, ours 6
 18147	79467	===	2	InteractionIframeModal app 42, ours 44
 18147	79468	===	2	InteractionIframeModal app 0, ours 2
+18149	79470	read .getPrototypeOf	1	IOSUserIdentifiersManager app 0, ours 1
+18152	151654	read .push	1	app 0, ours 1
 18156	79487	===	2	useIsActivityPanelFullscreen app 1, ours 3
 18158	151658	read ._analyticsReportsRemaining	1	?anon_0_ app 3, ours 4
 18158	151660	==	1	?anon_0_ app 2, ours 3
 18158	151660	===	3	?anon_0_ app 9, ours 12
 18158	151660	read .getSession	1	?anon_0_ app 1, ours 2
+18160	79503	read .getPrototypeOf	1	LoginRequiredActionManager app 0, ours 1
 18161	18162	read .construct	1	<module> app 0, ours 1
 18161	18162	read .getPrototypeOf	1	<module> app 0, ours 1
 18163	133735	read .construct	1	PQueue app 1, ours 0
 18163	133735	read .constructor	1	PQueue app 1, ours 0
+18164	133767	read .construct	1	TimeoutError app 1, ours 0
+18164	133767	read .constructor	1	TimeoutError app 1, ours 0
 18168	18169	read .create	1	<module> app 2, ours 3
 18168	79517	read .create	1	EventEmitter app 0, ours 1
 18168	79520	read ._events	2	listenerCount app 1, ours 3
@@ -9490,6 +9653,7 @@
 18168	79525	==	1	removeAllListeners app 1, ours 0
 18168	79525	===	1	removeAllListeners app 0, ours 1
 18168	79525	read .create	2	removeAllListeners app 0, ours 2
+18176	79543	read .getPrototypeOf	1	MessageQueueManager app 0, ours 1
 18178	133790	read .ComponentDispatch	1	enqueue app 1, ours 2
 18178	133790	read .NAVIGATOR_READY	1	enqueue app 1, ours 2
 18178	133790	read .subscribeOnce	1	enqueue app 1, ours 2
@@ -9504,6 +9668,7 @@
 18185	18186	read .DISCOVERABILITY	1	<module> app 1, ours 0
 18185	18186	read .GUILD_TEMPLATE	1	<module> app 1, ours 0
 18185	18186	read .STUDENT_HUB	1	<module> app 1, ours 0
+18185	79572	read .getPrototypeOf	1	NewUserManager app 0, ours 1
 18188	156713	==	3	?anon_0_ app 4, ours 7
 18188	156713	read .announcePendingAvatarChange	2	?anon_0_ app 1, ours 3
 18188	156713	read .createPendingImage	1	?anon_0_ app 1, ours 2
@@ -9545,17 +9710,24 @@
 18222	133918	read .enqueue	1	app 1, ours 2
 18228	151742	===	2	?anon_0_ app 20, ours 18
 18230	79676	read .getPrototypeOf	1	ParticipantFocusManager app 0, ours 1
+18232	79684	read .getPrototypeOf	1	GiftIntentReconcilingManager app 0, ours 1
 18233	79698	read .getPrototypeOf	1	PromotionsManager app 0, ours 1
 18234	79708	read .getPrototypeOf	1	ProximitySensorManager app 0, ours 1
+18236	79709	read .getPrototypeOf	1	PushNotificationCacheManager app 0, ours 1
+18242	79722	read .getPrototypeOf	1	RTCReconnectTimeoutManager app 0, ours 1
 18246	79729	read .getPrototypeOf	1	SearchTokensManager app 0, ours 1
 18247	79732	read .getPrototypeOf	1	SelectedChannelManager app 0, ours 1
 18248	79737	read .getPrototypeOf	1	SelfPresenceStoreManager app 0, ours 1
 1825	86792	read .ReanimatedError	1	validateType app 2, ours 3
 18252	79744	read .push	1	getBlockedUserInGDMTableRows app 0, ours 1
 18254	79752	read .getPrototypeOf	1	StageBoostUpsellManager app 0, ours 1
+18255	79755	read .getPrototypeOf	1	StageChannelRequestToSpeakMessageManager app 0, ours 1
+1826	1827	read .__r	1	<module> app 0, ours 1
+18260	79760	read .getPrototypeOf	1	SubscriptionManager app 0, ours 1
 18261	151762	===	3	?anon_0_ app 33, ours 36
 18261	151762	read .info	1	?anon_0_ app 4, ours 5
 18261	151762	read .reportCallEnded	1	?anon_0_ app 2, ours 3
+18261	79761	read .getPrototypeOf	1	TelecomManager app 0, ours 1
 18263	79784	read .getPrototypeOf	1	ThreadManager app 0, ours 1
 18269	79803	read .getPrototypeOf	1	UserSettingsManager app 0, ours 1
 1827	1828	read .__r	1	<module> app 0, ours 1
@@ -9565,14 +9737,12 @@
 18275	79830	===	2	VerificationModal app 8, ours 10
 18277	18278	read .__r	1	<module> app 0, ours 1
 18281	79841	===	3	Overview app 20, ours 23
-18282	151774	read .catch	1	app 0, ours 1
 18282	18283	read .define	3	<module> app 1, ours 4
 18283	79847	===	2	NewTermsModal app 35, ours 37
 18283	79848	===	2	NewTermsModal app 0, ours 2
 18284	134094	read .INCOMING	1	render app 1, ours 2
 18284	134096	read .CHANNEL_FOLLOWER	1	render app 1, ours 2
-18284	134101	read .stopReordering	1	render app 1, ours 0
-18284	134120	read .stopReordering	2	render app 0, ours 2
+18284	134101	read .stopReordering	1	render app 1, ours 2
 18285	134183	read .index	1	k app 1, ours 2
 18285	134183	read .routes	1	k app 1, ours 2
 18285	134190	read .index	1	app 1, ours 2
@@ -9583,19 +9753,27 @@
 18289	79872	read .style	1	ModerationIcon app 1, ours 2
 1829	25815	read .jestAnimatedStyle	1	getCurrentStyle app 1, ours 2
 1829	25815	read .props	1	getCurrentStyle app 3, ours 4
+1829	25817	==	5	compareAndFormatDifferences app 0, ours 5
 1829	25819	read .jest	3	app 0, ours 3
 1829	25820	read .jest	2	app 0, ours 2
 1829	25821	read .jest	2	app 0, ours 2
 1829	86806	==	1	toHaveAnimatedProps app 1, ours 2
 1829	86806	read .jestAnimatedProps	2	toHaveAnimatedProps app 3, ours 5
 1829	86806	read .props	2	toHaveAnimatedProps app 3, ours 5
+18291	134200	==	3	s app 1, ours 4
+18291	134200	===	1	s app 2, ours 3
+18291	134200	read .filter	3	s app 1, ours 4
+18291	134200	read .getChannels	3	s app 1, ours 4
+18291	134200	read .map	3	s app 1, ours 4
 18297	151781	==	1	onSelect app 3, ours 4
 18297	151781	===	1	onSelect app 1, ours 0
 18297	79904	===	3	ConnectedGuildSettingsModalOverview app 19, ours 22
+18299	79908	read .getPrototypeOf	1	AssetChooser app 0, ours 1
 183	19707	read .slice	1	setTimeout app 0, ours 1
 183	19708	read .slice	1	setInterval app 0, ours 1
 183	19709	read .slice	1	queueReactNativeMicrotask app 0, ours 1
 18302	79923	===	2	ConnectedGuildSettingsModalModeration app 9, ours 11
+18303	151785	===	2	app 3, ours 5
 18304	79927	===	2	useSyncAutomodRules app 0, ours 2
 18304	79929	===	4	useSyncAutomodRulesEffect app 5, ours 9
 18306	151801	===	3	?anon_0_ app 16, ours 19
@@ -9711,10 +9889,6 @@
 18427	156835	read .t	1	?anon_0_ app 1, ours 2
 18431	18432	read .__r	1	<module> app 0, ours 1
 18434	80435	===	2	GuildSettingsRoleEditPermission app 0, ours 2
-18435	134923	read .hideActionSheet	1	handleTemplateSelect app 0, ours 1
-18435	134923	read .roleTemplateAppliedToast	1	handleTemplateSelect app 0, ours 1
-18435	134925	read .hideActionSheet	1	handleTemplateSelect app 1, ours 0
-18435	134925	read .roleTemplateAppliedToast	1	handleTemplateSelect app 1, ours 0
 18435	80436	===	2	RolePermissionTemplatesActionSheet app 9, ours 11
 18436	80439	===	2	GuildSettingsRoleMembers app 1, ours 3
 18437	134936	read .configuration	2	app 1, ours 3
@@ -9730,6 +9904,7 @@
 18438	80454	read .configuration	1	NumericalConfigRule app 2, ours 3
 18440	80477	===	2	SelectConnectionActionSheet app 28, ours 30
 18440	80478	===	2	SelectConnectionActionSheet app 2, ours 4
+18444	80492	read .getPrototypeOf	1	GuildSettingsModalVanityURL app 0, ours 1
 18448	80512	===	2	GuildSettingsModalInstantInvites app 2, ours 4
 18449	18450	read .__r	1	<module> app 0, ours 1
 18451	18452	read .__r	1	<module> app 0, ours 1
@@ -9749,6 +9924,8 @@
 18468	80564	===	2	EnableCommunityModalScreen app 24, ours 26
 18468	80565	==	1	EnableCommunityModalScreen app 4, ours 5
 18469	80566	===	2	SafetyCheckScreen app 43, ours 45
+18471	135123	read .LIGHT	1	o app 1, ours 0
+18471	135123	read .create	1	o app 0, ours 1
 18471	18472	read .__r	1	<module> app 0, ours 1
 18474	18475	read .__r	1	<module> app 0, ours 1
 18482	135137	==	1	A app 2, ours 3
@@ -9766,7 +9943,6 @@
 18484	80591	read .intl	1	getGuildAnalyticsCardProps app 2, ours 3
 18484	80591	read .t	1	getGuildAnalyticsCardProps app 2, ours 3
 18484	80591	read .xO2msf	1	getGuildAnalyticsCardProps app 1, ours 2
-18487	135159	read .replace	1	app 1, ours 0
 18505	80618	read .color	1	ArrowLargeDownIcon app 1, ours 2
 18505	80618	read .style	1	ArrowLargeDownIcon app 1, ours 2
 18506	80619	==	1	GuildSettingsRoleSubscriptionsEmptyContent app 1, ours 2
@@ -9879,7 +10055,7 @@
 18620	80988	===	2	AdvancedInstantInviteScreen app 1, ours 3
 18628	18629	read .construct	1	<module> app 0, ours 1
 18628	18629	read .getPrototypeOf	1	<module> app 0, ours 1
-1863	25884	read .useSharedValue	2	app 2, ours 4
+18631	81029	read .getPrototypeOf	1	MidjourneyOnboardingManager app 0, ours 1
 18632	81031	read .getPrototypeOf	1	NativeNotificationsManager app 0, ours 1
 18636	152314	===	3	?anon_0_ app 16, ours 13
 18636	18637	read .__r	1	<module> app 0, ours 1
@@ -9887,7 +10063,7 @@
 18636	81048	+	3	scheduleNextFetch app 5, ours 8
 18636	81048	<	3	scheduleNextFetch app 4, ours 7
 18636	81048	==	4	scheduleNextFetch app 9, ours 13
-18636	81048	===	1	scheduleNextFetch app 4, ours 3
+18636	81048	===	1	scheduleNextFetch app 4, ours 5
 18636	81048	read .getFeed	1	scheduleNextFetch app 3, ours 4
 18636	81048	read .getIdleSince	3	scheduleNextFetch app 1, ours 4
 18636	81048	read .hidden	1	scheduleNextFetch app 1, ours 2
@@ -9898,6 +10074,7 @@
 18638	18639	read .importDefault	1	<module> app 0, ours 1
 18638	81059	read .getPrototypeOf	1	QuestFetchManager app 0, ours 1
 18640	135627	read .quest	1	ensureImpression app 1, ours 2
+18640	81063	read .getPrototypeOf	1	QuestMobileEmbedVisibilityManager app 0, ours 1
 18640	81064	read .getPrototypeOf	1	_initialize app 0, ours 1
 18640	81065	read .getPrototypeOf	1	_terminate app 0, ours 1
 18642	81072	read .getPrototypeOf	1	NativeExperimentBridgeManager app 0, ours 1
@@ -9933,6 +10110,7 @@
 18652	156887	read .rejectWithMigratedError	1	?anon_0_ app 1, ours 2
 18652	156887	read .stringify	1	?anon_0_ app 1, ours 2
 18652	156887	read .total	1	?anon_0_ app 1, ours 2
+18652	81087	read .getPrototypeOf	1	GlobalDiscoveryServersFeaturedSearchManager app 0, ours 1
 18653	152329	===	3	?anon_0_ app 12, ours 9
 18655	18656	read .__r	1	<module> app 0, ours 1
 18655	18656	read .construct	1	<module> app 0, ours 1
@@ -9980,6 +10158,7 @@
 18679	152334	read .isStreamMarkedFull	1	app 2, ours 3
 18679	152334	read .watchStream	1	app 2, ours 3
 18679	81154	read .getPrototypeOf	1	BaseApplicationStreamingManager app 0, ours 1
+18682	81158	read .getPrototypeOf	1	LibdiscoreExperimentManager app 0, ours 1
 18683	81165	read .push	1	setChannelActivity app 7, ours 8
 18683	81167	read .getPrototypeOf	1	NativeIntentsManager app 0, ours 1
 18688	152336	===	3	?anon_0_ app 23, ours 20
@@ -9993,6 +10172,7 @@
 18697	81217	===	4	EnterEmailScreen app 5, ours 9
 18697	81218	===	2	EnterEmailScreen app 0, ours 2
 18699	81221	===	2	app 15, ours 17
+18699	81222	===	2	app 0, ours 2
 1870	25892	read .ScrollViewComponent	1	app 1, ours 2
 1870	25892	read .applyWorkaroundForContentInsetHitTestBug	1	app 1, ours 2
 1870	25892	read .bottomPadding	1	app 1, ours 2
@@ -10029,6 +10209,37 @@
 18727	152416	==	1	?anon_0_ app 2, ours 3
 18727	152416	===	3	?anon_0_ app 14, ours 17
 18727	152416	read .markNotificationCenterRemoteItemAcked	1	?anon_0_ app 1, ours 2
+18727	18728	read .__r	1	<module> app 0, ours 1
+18727	18728	read .importDefault	1	<module> app 0, ours 1
+18727	81306	==	36	receiveNotification_ app 15, ours 51
+18727	81306	===	9	receiveNotification_ app 8, ours 17
+18727	81306	in	135	receiveNotification_ app 15, ours 150
+18727	81306	read .CHANNEL	9	receiveNotification_ app 1, ours 10
+18727	81306	read .GUILD	9	receiveNotification_ app 1, ours 10
+18727	81306	read .NOTIFICATION_CLICKED	9	receiveNotification_ app 1, ours 10
+18727	81306	read .channel_id	36	receiveNotification_ app 8, ours 44
+18727	81306	read .channel_type	9	receiveNotification_ app 1, ours 10
+18727	81306	read .deeplink	27	receiveNotification_ app 6, ours 33
+18727	81306	read .dispatch	18	receiveNotification_ app 2, ours 20
+18727	81306	read .guild_id	27	receiveNotification_ app 5, ours 32
+18727	81306	read .image_url	9	receiveNotification_ app 1, ours 10
+18727	81306	read .join_id	9	receiveNotification_ app 1, ours 10
+18727	81306	read .mention_type	9	receiveNotification_ app 1, ours 10
+18727	81306	read .message	36	receiveNotification_ app 4, ours 40
+18727	81306	read .message_id	18	receiveNotification_ app 6, ours 24
+18727	81306	read .message_type_	9	receiveNotification_ app 1, ours 10
+18727	81306	read .notif_instance_id	9	receiveNotification_ app 1, ours 10
+18727	81306	read .notif_type_id	9	receiveNotification_ app 1, ours 10
+18727	81306	read .notification_id	9	receiveNotification_ app 1, ours 10
+18727	81306	read .payload	9	receiveNotification_ app 2, ours 11
+18727	81306	read .popAll	9	receiveNotification_ app 1, ours 10
+18727	81306	read .rel_type	9	receiveNotification_ app 1, ours 10
+18727	81306	read .then	9	receiveNotification_ app 1, ours 10
+18727	81306	read .track	9	receiveNotification_ app 1, ours 10
+18727	81306	read .tracking_type	9	receiveNotification_ app 2, ours 11
+18727	81306	read .transitionTo	9	receiveNotification_ app 1, ours 10
+18727	81306	read .type	18	receiveNotification_ app 11, ours 29
+18727	81306	read .user_id	18	receiveNotification_ app 4, ours 22
 18727	81307	read .Emitter	2	receiveNotification app 1, ours 3
 18727	81307	read .batched	2	receiveNotification app 1, ours 3
 1874	1875	+	4	<module> app 4, ours 0
@@ -10075,6 +10286,7 @@
 1907	25999	+	1	app 1, ours 2
 1907	26000	+	3	app 5, ours 8
 1908	26005	read .create	1	app 0, ours 1
+1911	1912	read .create	1	<module> app 0, ours 1
 1911	86968	read .create	1	parse app 0, ours 1
 1912	26014	read .create	1	app 0, ours 1
 1912	26014	read .replace	1	app 1, ours 2
@@ -10131,7 +10343,6 @@
 1943	26066	==	1	GetFormatDateTime app 1, ours 0
 1943	26067	==	1	FormatDateTime app 0, ours 1
 1943	26068	read .create	1	supportedLocalesOf app 0, ours 1
-1943	26076	read .create	1	app 0, ours 1
 1943	26078	==	1	value app 1, ours 0
 1943	26078	read .create	1	value app 0, ours 1
 1943	26079	==	1	value app 1, ours 0
@@ -10158,6 +10369,9 @@
 1990	26118	read .ImageData	1	parseFirstFrame app 0, ours 1
 1991	26121	read .construct	1	fromServer app 0, ours 1
 1991	26121	read .getPrototypeOf	2	fromServer app 0, ours 2
+1992	26124	read .construct	1	fromServer app 0, ours 1
+1992	26124	read .getPrototypeOf	1	fromServer app 0, ours 1
+1992	26124	read .sku_id	1	fromServer app 1, ours 2
 1996	138220	==	2	v app 14, ours 12
 1996	138220	===	2	v app 11, ours 13
 1996	87076	===	3	decodeImage app 3, ours 6
@@ -10192,6 +10406,7 @@
 2003	26141	===	1	ZoomedInTelemetryImpl app 0, ours 1
 2003	26141	read .construct	1	ZoomedInTelemetryImpl app 0, ours 1
 2003	26141	read .getPrototypeOf	1	ZoomedInTelemetryImpl app 0, ours 1
+2005	26148	read .getPrototypeOf	1	BaseTelemetryExportChannel app 0, ours 1
 2009	26178	===	4	app 7, ours 11
 2009	26178	read .Rpc	1	app 2, ours 3
 2009	26178	read .isFinite	4	app 8, ours 12
@@ -10222,8 +10437,6 @@
 2012	87180	read .INTEGRATED	1	app 1, ours 2
 2012	87180	read .WEBCAM	1	app 1, ours 2
 2013	2014	read .__r	1	<module> app 0, ours 1
-2015	26469	read .create	1	app 0, ours 1
-2015	26470	read .create	1	app 0, ours 1
 2021	26622	==	3	GameRecord app 19, ours 22
 2021	26622	read .localized_rating	1	GameRecord app 1, ours 2
 2021	26622	read .localized_rating_count	1	GameRecord app 1, ours 2
@@ -10244,8 +10457,14 @@
 2023	26651	read .create	1	createFromServer app 0, ours 1
 2023	26651	read .getPrototypeOf	1	createFromServer app 0, ours 1
 2039	87323	==	1	app 2, ours 1
+2041	26879	read .FRIENDS_AND_ALL_GUILDS	1	app 1, ours 2
+2041	26879	read .ProfileVisibility	1	app 2, ours 3
 2041	26881	read .UNKNOWN	1	app 1, ours 2
 2041	26899	read .disableDoubleTap	1	app 1, ours 2
+2041	26903	read .COZY	1	app 1, ours 2
+2041	26903	read .ChannelListLayoutTypes	1	app 1, ours 2
+2041	26905	read .ALL	1	app 1, ours 2
+2041	26905	read .MessagePreviewTypes	1	app 1, ours 2
 2041	26911	read .backgroundGradientPresetId	1	app 1, ours 2
 2042	26974	read .animateEmoji	1	updateExistingSettings app 1, ours 2
 2042	26974	read .animateStickers	1	updateExistingSettings app 1, ours 2
@@ -10272,6 +10491,7 @@
 2057	138287	read .succeed	1	?anon_0_ app 2, ours 3
 206	19773	===	2	toByteArray app 4, ours 6
 206	207	read .charCodeAt	1	<module> app 3, ours 4
+2060	27146	read .create	2	DelayedCall app 0, ours 2
 2060	27157	read .create	4	BatchInvocationManager app 0, ours 4
 2060	27159	read .create	1	reset app 0, ours 1
 2064	27166	read .ComponentDispatch	1	updateEmbeddedActivities app 2, ours 3
@@ -10312,6 +10532,7 @@
 2088	27527	==	1	getK2Key app 2, ours 3
 2088	27539	read .create	3	addSecondaryKVIndex app 0, ours 3
 2088	27540	read .create	3	addSecondaryKKVIndex app 0, ours 3
+2088	27541	read .create	2	intoKV app 0, ours 2
 2088	27545	read .root	1	hasRecord app 2, ours 3
 2088	27545	read .state	1	hasRecord app 1, ours 2
 2088	27546	read .root	1	getRecord app 2, ours 3
@@ -10338,6 +10559,8 @@
 2095	27598	read .create	2	withoutLogging app 0, ours 2
 2095	27609	read .create	2	upgradeTransaction app 0, ours 2
 2095	27613	read .create	2	fromDatabaseTransaction app 0, ours 2
+2096	27617	read .create	2	fromDatabaseTransaction app 0, ours 2
+2096	27640	read .create	2	upgradeTransaction app 0, ours 2
 2099	138310	read .create	1	?anon_0_ app 0, ours 1
 2099	27648	read .create	2	openSyncUnsafe app 0, ours 2
 2099	27660	read .create	2	transaction app 0, ours 2
@@ -10352,6 +10575,7 @@
 2104	27760	read .create	2	fromDatabaseTransaction app 0, ours 2
 2106	27773	read .create	2	withoutLogging app 0, ours 2
 2106	27785	read .create	2	upgradeTransaction app 0, ours 2
+2106	27787	read .create	2	fromTableTransaction app 0, ours 2
 2106	27788	read .create	2	fromDatabaseTransaction app 0, ours 2
 2108	138315	<	1	tryUntil app 2, ours 1
 2108	138317	+	4	?anon_0_ app 8, ours 12
@@ -10403,6 +10627,8 @@
 227	82242	===	2	forEach app 2, ours 4
 227	82244	===	2	value app 2, ours 4
 228	229	read .Symbol	2	<module> app 2, ours 4
+228	82248	read .construct	1	AbortSignal app 1, ours 0
+228	82248	read .constructor	1	AbortSignal app 1, ours 0
 229	19809	read .console	1	preventDefault app 1, ours 2
 229	19817	read .console	1	set returnValue app 1, ours 2
 229	230	read .window	1	<module> app 2, ours 3
@@ -10415,7 +10641,7 @@
 237	19832	read .slice	1	logToConsole app 0, ours 1
 245	19874	+	1	setSurfaceProps app 5, ours 6
 255	256	read .__r	1	<module> app 0, ours 1
-262	82281	read .__r	1	app 0, ours 1
+262	263	read .__r	1	<module> app 0, ours 1
 263	136456	===	2	normalizeRootMargin app 7, ours 9
 263	152575	+	2	app 2, ours 0
 263	152577	+	2	app 2, ours 0
@@ -10423,7 +10649,8 @@
 263	264	read .importAll	1	<module> app 0, ours 1
 263	82282	+	4	IntersectionObserver app 4, ours 0
 266	267	read .__r	1	<module> app 0, ours 1
-267	82305	read .__r	1	app 0, ours 1
+267	268	read .__r	1	<module> app 0, ours 1
+273	274	read .__r	1	<module> app 0, ours 1
 283	19956	+	2	processResponderEvent app 5, ours 7
 283	19956	<	2	processResponderEvent app 6, ours 8
 283	19956	===	1	processResponderEvent app 23, ours 24
@@ -10477,6 +10704,7 @@
 304	82403	read .hidden	1	app 3, ours 4
 31	19106	===	2	genModule app 0, ours 2
 31	32	read .__r	1	<module> app 0, ours 1
+312	313	read .__r	1	<module> app 0, ours 1
 313	20033	<	1	elementsThatOverlapOffsets app 7, ours 8
 313	20035	+	1	computeWindowedRenderLimits app 21, ours 22
 313	20035	<	7	computeWindowedRenderLimits app 22, ours 29
@@ -10630,14 +10858,13 @@
 438	82993	read .removeClippedSubviews	1	VirtualCollectionView app 1, ours 2
 438	82993	read .testID	1	VirtualCollectionView app 1, ours 2
 4444	30802	===	1	dateTimeLongFormatter app 12, ours 11
-447	82998	==	1	app 1, ours 0
-447	82998	read .isReduceMotionEnabled	1	app 1, ours 0
+445	446	read .__r	1	<module> app 0, ours 1
+445	446	read .importDefault	1	<module> app 0, ours 1
 4492	30852	<	8	intlFormatDistance app 10, ours 18
 4492	30852	read .abs	5	intlFormatDistance app 9, ours 14
 4492	30852	read .secondsInMonth	2	intlFormatDistance app 1, ours 3
 4492	30852	read .secondsInQuarter	2	intlFormatDistance app 1, ours 3
 4492	30852	read .secondsInYear	2	intlFormatDistance app 1, ours 3
-450	20334	read .dismissActionSheet	2	dismissActionSheet app 2, ours 0
 4502	89816	===	1	_createSuperInternal app 2, ours 1
 4504	89829	===	1	_createSuperInternal app 2, ours 1
 4506	89841	===	1	_createSuperInternal app 2, ours 1
@@ -10672,6 +10899,8 @@
 4539	90104	===	1	_createSuperInternal app 2, ours 1
 4540	90113	===	1	_createSuperInternal app 2, ours 1
 4541	90122	===	1	_createSuperInternal app 2, ours 1
+463	464	read .__r	1	<module> app 0, ours 1
+463	464	read .importDefault	1	<module> app 0, ours 1
 4701	4702	read .define	3	<module> app 1, ours 4
 4701	4702	read .split	10	<module> app 10, ours 20
 4702	138379	+	1	app 12, ours 13
@@ -10743,6 +10972,15 @@
 4702	90303	read .getUTCMonth	1	getSetWeekYear app 1, ours 0
 4702	90303	read .month	1	getSetWeekYear app 1, ours 0
 4702	90303	read .year	3	getSetWeekYear app 3, ours 0
+4702	90304	<	1	getSetISOWeekYear app 1, ours 0
+4702	90304	==	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .date	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .dayOfYear	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .getUTCDate	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .getUTCFullYear	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .getUTCMonth	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .month	1	getSetISOWeekYear app 1, ours 0
+4702	90304	read .year	3	getSetISOWeekYear app 3, ours 0
 4702	90329	read .Function	1	calendar app 1, ours 2
 4702	90333	read .Function	1	relativeTime app 1, ours 2
 4702	90333	read ._relativeTime	1	relativeTime app 1, ours 2
@@ -10764,6 +11002,8 @@
 4707	4708	read .split	10	<module> app 10, ours 20
 4708	4709	read .define	3	<module> app 1, ours 4
 4709	4710	read .define	3	<module> app 1, ours 4
+4709	90403	+	90	translate app 2, ours 92
+4709	90403	<	6	translate app 1, ours 7
 4710	4711	read .define	3	<module> app 1, ours 4
 4711	4712	read .define	3	<module> app 1, ours 4
 4711	4712	read .split	12	<module> app 12, ours 24
@@ -10797,6 +11037,9 @@
 4729	4730	read .define	3	<module> app 1, ours 4
 4729	4730	read .split	10	<module> app 10, ours 20
 4730	4731	read .define	3	<module> app 1, ours 4
+4733	4734	read .__r	1	<module> app 0, ours 1
+4733	4734	read .shallow	1	<module> app 0, ours 1
+4733	4734	read .useShallow	1	<module> app 0, ours 1
 4741	4742	read .__r	1	<module> app 0, ours 1
 4741	4742	read .importAll	1	<module> app 0, ours 1
 4745	31268	read .valueIndexes	1	size app 1, ours 2
@@ -10889,8 +11132,6 @@
 4789	138426	===	3	?anon_0_ app 20, ours 17
 479	136707	read .create	1	app 0, ours 1
 479	136708	read .create	1	app 0, ours 1
-4790	138456	read .client	4	app 4, ours 0
-4790	138456	read .hostedFields	4	app 4, ours 0
 4790	138469	===	2	matches app 1, ours 3
 4790	138527	read .authenticationInsight	1	creditCardTokenizationFastlaneResponseAdapter app 2, ours 3
 4790	138527	read .customerAuthenticationRegulationEnvironment	1	creditCardTokenizationFastlaneResponseAdapter app 1, ours 2
@@ -10980,6 +11221,16 @@
 4790	90745	read .addEntropy	1	app 2, ours 3
 4790	90745	read .random	1	app 2, ours 3
 4791	31920	read .create	1	parseV8BillingAddressSkemaErrorToBillingError app 0, ours 1
+4791	4792	read .ADDRESS_CITY	1	<module> app 3, ours 2
+4791	4792	read .ADDRESS_COUNTRY	1	<module> app 3, ours 2
+4791	4792	read .ADDRESS_LINE_1	1	<module> app 4, ours 3
+4791	4792	read .ADDRESS_LINE_2	1	<module> app 4, ours 3
+4791	4792	read .ADDRESS_STATE	1	<module> app 3, ours 2
+4791	4792	read .ADDRESS_ZIP	1	<module> app 1, ours 0
+4791	4792	read .CARD_EXPIRATION_DATE	1	<module> app 5, ours 4
+4791	4792	read .CARD_EXPIRATION_MONTH	1	<module> app 1, ours 0
+4791	4792	read .CARD_EXPIRATION_YEAR	1	<module> app 1, ours 0
+4791	4792	read .CARD_NUMBER	1	<module> app 3, ours 2
 4792	31921	===	1	APIErrorWithDefaultMessage app 0, ours 1
 4792	31921	read .construct	1	APIErrorWithDefaultMessage app 0, ours 1
 4792	31921	read .getPrototypeOf	1	APIErrorWithDefaultMessage app 0, ours 1
@@ -11009,6 +11260,8 @@
 4823	32036	===	2	mergeProps app 4, ours 6
 4824	32037	===	2	useFocus app 2, ours 4
 4824	32038	===	2	useFocus app 0, ours 2
+4832	32055	read .checked	1	useCheckboxA11yNative app 1, ours 2
+4832	32056	read .selected	1	useRadioA11yNative app 1, ours 2
 4833	32057	==	1	useFieldLabelA11yNative app 3, ours 4
 4833	32058	==	1	useFieldLabelA11yNative app 3, ours 4
 4844	32078	==	1	BaseRiveInner app 19, ours 20
@@ -11076,6 +11329,7 @@
 4960	32499	===	2	useNewUserDismissibleContent app 6, ours 8
 4962	32507	===	2	useName app 7, ours 9
 4962	32515	===	2	useUserTag app 1, ours 3
+4967	32588	===	3	hexToRgbArray app 0, ours 3
 4967	32595	===	3	getComplimentaryPaletteForColor app 1, ours 4
 4967	32597	+	1	getAccessibleForegroundColor app 3, ours 4
 4967	32597	<	2	getAccessibleForegroundColor app 7, ours 9
@@ -11101,11 +11355,8 @@
 4976	32642	read .index	2	getOpenModalKey app 1, ours 3
 4976	32642	read .routes	2	getOpenModalKey app 1, ours 3
 4976	32644	===	2	useIsModalOpen app 2, ours 4
-4976	32645	===	2	useIsModalOpen app 0, ours 2
 4976	32646	===	2	useOpenModalKey app 2, ours 4
-4976	32647	===	2	useOpenModalKey app 0, ours 2
 4976	32648	===	2	useCurrentNavigationRouteName app 2, ours 4
-4976	32649	===	2	useCurrentNavigationRouteName app 0, ours 2
 4976	32654	+	1	popModal app 2, ours 3
 4976	32654	<	1	popModal app 2, ours 3
 4976	32654	==	2	popModal app 12, ours 14
@@ -11123,6 +11374,7 @@
 4976	91160	read .index	2	app 1, ours 3
 4976	91160	read .routes	2	app 1, ours 3
 4990	153687	===	2	app 0, ours 2
+4999	32737	===	2	app 2, ours 4
 5003	32753	===	2	useActiveGuildTheme app 1, ours 3
 5003	32755	===	2	useIsGuildThemePreviewActive app 1, ours 3
 5006	32786	===	1	snapshotSelectedGuildId app 3, ours 4
@@ -11248,12 +11500,19 @@
 5119	33596	read ._pingTimeouts	4	_handlePingTimeout app 6, ours 10
 5119	33602	read .onConnectCallbackAt	1	_trackVoiceConnectionSuccess app 4, ours 5
 5119	33630	read ._nextFailureId	1	_handleMLSFailure app 1, ours 2
+5119	5120	read .__r	1	<module> app 0, ours 1
+5119	5120	read .importDefault	1	<module> app 0, ours 1
 5120	33657	===	1	handleSpeaking app 4, ours 5
 5120	33657	read .NONE	1	handleSpeaking app 2, ours 3
 5120	33657	read .isSampling	1	handleSpeaking app 2, ours 3
 5120	33657	read .startSampling	1	handleSpeaking app 1, ours 2
+5121	33678	read .create	1	startNew app 0, ours 1
+5121	33679	read .create	1	TimeOut app 0, ours 1
 5121	33689	read .create	2	DurationEnabled app 0, ours 2
 5121	5122	read .create	1	<module> app 0, ours 1
+5121	91543	+	2	fromMilliseconds app 4, ours 2
+5121	91543	read .create	2	fromMilliseconds app 0, ours 2
+5121	91543	read .milliseconds	2	fromMilliseconds app 4, ours 2
 5121	91544	*	1	fromSeconds app 2, ours 1
 5121	91544	+	1	fromSeconds app 4, ours 3
 5121	91544	read .create	2	fromSeconds app 0, ours 2
@@ -11261,12 +11520,16 @@
 5121	91545	+	1	fromMinutes app 4, ours 3
 5121	91545	read .create	2	fromMinutes app 0, ours 2
 5121	91545	read .milliseconds	1	fromMinutes app 4, ours 3
+5121	91546	+	2	fromHours app 4, ours 2
+5121	91546	read .create	2	fromHours app 0, ours 2
+5121	91546	read .milliseconds	2	fromHours app 4, ours 2
 5122	157306	read .then	1	app 2, ours 3
 5122	91549	read .create	1	wrap app 1, ours 2
 5122	91566	read .create	2	app 1, ours 3
 5122	91573	+	1	abrupt app 2, ours 3
 5122	91573	<	1	abrupt app 6, ours 7
 5130	33714	in	2	updateAveragedStatsHelper app 8, ours 6
+5135	33745	read .create	2	empty app 0, ours 2
 5135	33746	read .create	4	put app 0, ours 4
 5138	5139	read .__r	1	<module> app 0, ours 1
 5138	5139	read .importDefault	1	<module> app 0, ours 1
@@ -11315,11 +11578,8 @@
 5151	34032	read .create	1	getDefaultGoliveQuality app 0, ours 1
 5152	34033	read .create	1	MediaSinkWantsLadder app 0, ours 1
 5156	5157	read .__r	1	<module> app 0, ours 1
-5161	91722	read .create	1	app 0, ours 1
-5166	34054	read .getOwnPropertySymbols	1	app 0, ours 1
 5191	34076	===	3	apply app 4, ours 7
 5199	34088	read .create	1	app 0, ours 1
-5204	34098	<	1	reduce app 1, ours 0
 5209	91741	==	1	app 2, ours 3
 5209	91741	===	1	app 2, ours 3
 5209	91741	read .replace	1	app 1, ours 2
@@ -11330,7 +11590,6 @@
 5217	91754	===	2	update app 15, ours 17
 5217	91759	read .videoSsrcs	1	app 1, ours 2
 5219	34271	read .define	3	app 1, ours 4
-5219	91764	==	1	reduce app 0, ours 1
 5219	91766	+	19	parse app 67, ours 86
 5219	91766	==	3	parse app 53, ours 56
 5219	91766	read .documentMode	1	parse app 3, ours 4
@@ -11352,6 +11611,7 @@
 5258	34445	===	2	useLastUsedVideoBackgroundOption app 5, ours 7
 5258	34445	read .isDefaultBackgroundOption	1	useLastUsedVideoBackgroundOption app 1, ours 2
 5258	34447	read .isDefaultBackgroundOption	1	getLastUsedVideoBackgroundOption app 1, ours 2
+5258	91802	read .isDefaultBackgroundOption	1	app 1, ours 2
 5260	34467	===	1	saveClientTheme app 2, ours 3
 5270	34475	===	2	useMaxQuality app 12, ours 14
 5274	34489	+	5	explodePlayoutMetrics app 10, ours 15
@@ -11368,9 +11628,9 @@
 5278	34551	read .create	1	app 0, ours 1
 5278	34551	read .get_child	1	app 21, ours 22
 5279	34557	read ._ancestors	1	app 5, ours 6
-5279	34561	read .create	1	app 0, ours 1
 5280	34573	read .create	2	app 0, ours 2
 5280	34574	read .create	1	app 0, ours 1
+5290	34614	read .create	2	create app 0, ours 2
 5291	34617	===	1	round app 1, ours 0
 5291	91860	read .aggregatedProperties	1	app 2, ours 3
 5291	91860	read .framesCodec	2	app 1, ours 3
@@ -11380,6 +11640,7 @@
 5292	34657	+	3	collectAggregationStats app 3, ours 6
 5292	34657	<	1	collectAggregationStats app 1, ours 2
 5292	34657	===	1	collectAggregationStats app 3, ours 4
+5292	34663	read .getPrototypeOf	1	OutboundStats app 0, ours 1
 5296	34679	==	1	app 1, ours 2
 5296	34679	read .getThermalState	1	app 1, ours 2
 5300	34688	read .confirmText	1	show app 2, ours 3
@@ -11401,6 +11662,7 @@
 5329	34762	===	2	DelayedFreeze app 0, ours 2
 5333	91946	read .push	2	app 0, ours 2
 5333	91947	read .push	2	app 0, ours 2
+5343	5344	read .create	1	<module> app 0, ours 1
 5346	34792	read .activityState	1	ScreenStackItem app 1, ours 2
 5346	34792	read .contentStyle	1	ScreenStackItem app 1, ours 2
 5346	34792	read .headerConfig	1	ScreenStackItem app 1, ours 2
@@ -11528,10 +11790,11 @@
 5637	35408	===	1	StripeError app 0, ours 1
 5637	35408	read .construct	2	StripeError app 0, ours 2
 5637	35408	read .getPrototypeOf	2	StripeError app 0, ours 2
+5642	35416	read .getPrototypeOf	1	ClientOutdatedAcceptGiftError app 0, ours 1
 5644	35421	+	1	getAssetURL app 12, ours 11
 5645	35426	===	1	allSettled app 1, ours 0
-5656	35437	read .map	1	getPolyfill app 1, ours 0
 5666	35447	+	1	ToPrimitive app 7, ours 8
+5666	5667	read .Symbol	1	<module> app 1, ours 2
 5672	35454	read .trim	4	getPolyfill app 6, ours 10
 5675	5676	read .Symbol	1	<module> app 1, ours 2
 5677	35464	===	1	keys app 5, ours 6
@@ -11563,7 +11826,6 @@
 5743	35664	===	1	AdyenPaymentConfirmationHandler app 0, ours 1
 5743	35664	read .construct	1	AdyenPaymentConfirmationHandler app 0, ours 1
 5743	35664	read .getPrototypeOf	1	AdyenPaymentConfirmationHandler app 0, ours 1
-5745	139462	read .regeneratorRuntime	1	app 0, ours 1
 5745	139480	===	2	match app 3, ours 5
 5745	153783	read .regeneratorRuntime	1	t app 0, ours 1
 5745	35668	read .Symbol	1	t app 1, ours 2
@@ -11572,12 +11834,15 @@
 5745	92336	read .input	4	app 4, ours 8
 5745	92337	read .create	1	app 0, ours 1
 5749	35735	read .stickers	1	createStickerPackCategory app 3, ours 4
+575	152646	read .getPrototypeOf	1	FluxContainer app 0, ours 1
 575	152651	read .ref	1	ForwardRef app 1, ours 2
+575	152652	read .getPrototypeOf	1	FluxContainer app 0, ours 1
 575	83154	==	2	getCachedResult app 4, ours 6
 575	83155	==	2	memoizedFunction app 5, ours 7
 5752	35755	read .createMessageRecord	1	mergeMessage app 1, ours 2
 5752	35757	read .create	2	clone app 0, ours 2
 5752	35769	read .push	2	cache app 0, ours 2
+5752	35772	read .create	4	ChannelMessages app 0, ours 4
 5752	35776	read .create	5	getOrCreate app 0, ours 5
 5752	35780	read .create	5	mutate app 0, ours 5
 5752	35809	read .push	2	_merge app 0, ours 2
@@ -11643,6 +11908,7 @@
 5909	36157	===	2	useIsAssignedByDiscord app 1, ours 3
 5909	36161	===	2	useIsAgeVerified app 3, ours 5
 5909	36163	===	2	useWatchAgeVerificationStatusChange app 7, ours 9
+5915	36461	read .create	8	fromConnectionOpen app 0, ours 8
 5921	36491	===	2	useHasAgeGatedFeatures app 1, ours 3
 5921	36493	===	2	useHasTeenDefaults app 1, ours 3
 5924	36519	==	2	useAgeGateVerifyContentForGuild app 7, ours 9
@@ -11678,6 +11944,10 @@
 5960	92609	read .GUILD_SELECT	1	o app 2, ours 3
 5960	92609	read .OVERVIEW	1	o app 2, ours 3
 5960	92609	read .push	2	o app 3, ours 5
+5960	92612	==	1	app 3, ours 4
+5960	92612	read .GUILD_SELECT	1	app 2, ours 3
+5960	92612	read .OVERVIEW	1	app 2, ours 3
+5960	92612	read .push	2	app 3, ours 5
 5963	36761	read .sourceIds	1	handleGuildFolderEditLocal app 1, ours 2
 5963	36761	read .targetId	1	handleGuildFolderEditLocal app 1, ours 2
 5963	5964	read .construct	1	<module> app 0, ours 1
@@ -11696,9 +11966,6 @@
 5971	36988	read .create	7	fromType app 0, ours 7
 5971	36988	read .getPrototypeOf	8	fromType app 0, ours 8
 5972	5973	+	1	<module> app 2, ours 3
-5984	139557	read .encode	1	app 3, ours 4
-5984	139557	read .join	1	app 1, ours 2
-5984	139557	read .strict	1	app 3, ours 4
 5986	37000	read .split	1	shouldUseNative app 1, ours 2
 5987	37007	read .create	1	updateGuildEmoji app 0, ours 1
 5987	37008	read .diversitySurrogate	1	handleUserSettingsProtoStoreChange app 1, ours 2
@@ -11792,7 +12059,10 @@
 6062	37761	read .create	1	getMessages app 0, ours 1
 6062	37762	read .create	1	getCursor app 0, ours 1
 6062	37763	read .create	1	getAnalyticsId app 0, ours 1
+6062	92922	read .create	1	app 0, ours 1
 6062	92923	read .create	1	app 0, ours 1
+6062	92924	read .create	1	app 0, ours 1
+6062	92925	read .create	1	app 0, ours 1
 6071	37800	===	2	useCanUIRequestGatewaySocket app 1, ours 3
 6072	37804	===	2	useIsChannelFocused app 4, ours 6
 6072	37805	===	2	useIsChannelFocused app 0, ours 2
@@ -11867,6 +12137,8 @@
 6140	38360	read .freeze	1	getGPUDriverVersions app 1, ours 2
 6140	38360	read .resolve	1	getGPUDriverVersions app 1, ours 2
 6140	38422	===	2	isModuleVersionAtLeast app 1, ours 3
+6140	6141	read .__r	1	<module> app 0, ours 1
+6140	6141	read .create	1	<module> app 0, ours 1
 6151	38456	===	2	useUserVerificationState app 1, ours 3
 6154	38467	read .animating	1	ActivityIndicator app 1, ours 2
 6154	38467	read .size	1	ActivityIndicator app 1, ours 2
@@ -11940,6 +12212,8 @@
 6180	38527	read .trailing	1	TableRow app 1, ours 2
 6180	38527	read .variant	1	TableRow app 1, ours 2
 6180	38528	==	2	TableRowInner app 6, ours 8
+6182	38531	===	1	app 12, ours 11
+6182	38532	===	1	app 12, ours 11
 6182	38534	read .border	1	Card app 1, ours 2
 6182	38534	read .end	1	Card app 1, ours 2
 6182	38534	read .shadow	1	Card app 1, ours 2
@@ -11983,7 +12257,6 @@
 6201	38591	read .labelStyle	1	HeaderTextButton app 1, ours 2
 6201	38591	read .text	1	HeaderTextButton app 1, ours 2
 6201	93280	==	1	s app 1, ours 2
-6201	93282	==	1	app 1, ours 2
 6201	93287	read .onPress	1	renderBackButton app 1, ours 2
 6201	93288	read .onPress	1	renderBackImage app 1, ours 2
 6205	38615	read .color	1	ArrowLargeLeftIcon app 1, ours 2
@@ -12064,6 +12337,16 @@
 6274	38778	===	2	ResendEmail app 0, ours 2
 6280	38787	===	2	ConfirmEmailChangeStart app 0, ours 2
 6284	38793	===	4	ConfirmEmailCode app 1, ours 5
+6285	38794	read .accessibilityLabel	1	app 1, ours 2
+6285	38794	read .enableAndroidSanitizedInputWorkaround	1	app 1, ours 2
+6285	38794	read .error	1	app 2, ours 3
+6285	38794	read .hint	1	app 2, ours 3
+6285	38794	read .keyboardType	1	app 1, ours 2
+6285	38794	read .label	1	app 2, ours 3
+6285	38794	read .ref	1	app 1, ours 2
+6285	38794	read .secureTextEntry	1	app 1, ours 2
+6285	38794	read .style	1	app 1, ours 2
+6285	38794	read .textStyle	1	app 1, ours 2
 6285	6286	read .__r	1	<module> app 0, ours 1
 6285	6286	read .importDefault	1	<module> app 0, ours 1
 6286	38796	read .ref	1	TextInput app 1, ours 2
@@ -12119,12 +12402,12 @@
 6380	93592	read .attachHandlers	1	app 1, ours 2
 6380	93592	read .dropHandlers	1	app 1, ours 2
 6386	6387	read .__r	1	<module> app 0, ours 1
+6386	93601	read .slice	1	runWorklet app 0, ours 1
 6386	93604	+	3	s app 1, ours 4
 6386	93604	<	3	s app 2, ours 5
 6387	6388	read .navigator	1	<module> app 1, ours 2
 6391	38930	===	2	useJSResponderHandler app 1, ours 3
 6392	38931	===	2	bindSharedValues app 2, ours 4
-640	20984	==	1	hasIn app 1, ours 0
 6404	38941	==	1	prepareConfigForNativeSide app 2, ours 3
 6404	38941	read .Reanimated	1	prepareConfigForNativeSide app 1, ours 2
 6404	38941	read .isSharedValue	1	prepareConfigForNativeSide app 1, ours 2
@@ -12139,7 +12422,6 @@
 643	20987	==	2	baseIsEqual app 4, ours 6
 6430	38976	+	16	transformPanProps app 16, ours 0
 6435	38983	===	2	_default app 2, ours 4
-6435	93686	read .numberAsInset	1	app 1, ours 2
 6438	38991	===	2	useIsScreenReaderEnabled app 0, ours 2
 644	20988	==	3	baseIsEqualDeep app 5, ours 8
 6443	38994	read .slice	1	useComposedGesture app 0, ours 1
@@ -12163,6 +12445,8 @@
 6477	139896	<	1	handleOnChange app 4, ours 5
 6477	139896	read .isScrollablePositionLocked	1	handleOnChange app 2, ours 3
 6477	139896	read .sqrt	1	handleOnChange app 3, ours 4
+65	66	read .__r	1	<module> app 0, ours 1
+65	66	read .importAll	1	<module> app 0, ours 1
 6501	39066	read .nativeGestureRef	1	app 1, ours 2
 6501	39066	read .refreshControlGestureRef	1	app 1, ours 2
 6501	39066	read .style	1	app 1, ours 2
@@ -12192,6 +12476,7 @@
 6590	39134	===	2	app 3, ours 5
 6590	94160	===	1	app 4, ours 3
 6603	39149	===	2	useRecyclingState app 0, ours 2
+6606	39151	===	2	app 0, ours 2
 6608	39152	read .enableFooterMarginAdjustment	1	BottomSheetViewComponent app 1, ours 2
 6608	39152	read .focusHook	1	BottomSheetViewComponent app 1, ours 2
 6608	39152	read .onLayout	1	BottomSheetViewComponent app 1, ours 2
@@ -12223,6 +12508,8 @@
 6620	39160	read .renderTrailingComponent	1	app 1, ours 2
 6620	39160	read .style	1	app 1, ours 2
 6623	39167	===	8	Login app 2, ours 10
+6623	6624	read .__r	1	<module> app 0, ours 1
+6623	6624	read .importDefault	1	<module> app 0, ours 1
 6629	39178	===	2	OneTimeLoginForgotPasswordConfirmAlertModal app 2, ours 4
 6631	6632	read .__r	1	<module> app 0, ours 1
 6635	39195	read .charCodeAt	1	app 1, ours 2
@@ -12251,8 +12538,6 @@
 6669	39249	===	4	EnterEmail app 34, ours 38
 6669	39250	===	2	EnterEmail app 2, ours 4
 6672	39274	read .create	2	fromBlob app 0, ours 2
-6674	39282	read .define	3	app 1, ours 4
-6674	39282	read .self	1	app 0, ours 1
 6682	39291	===	4	UserSettingsConfirmPasswordInner app 2, ours 6
 6682	6683	read .__r	1	<module> app 0, ours 1
 6682	6683	read .importDefault	1	<module> app 0, ours 1
@@ -12284,6 +12569,7 @@
 6692	157350	read .renderHeader	1	children app 1, ours 2
 6692	94339	read .push	2	getDerivedStateFromProps app 1, ours 3
 6696	94340	===	2	app 13, ours 15
+67	19174	==	57	getNativeComponentAttributes app 6, ours 63
 6702	140133	read .options	1	app 6, ours 7
 6702	140133	read .scenes	2	app 1, ours 3
 6702	94356	+	1	getDerivedStateFromProps app 4, ours 5
@@ -12418,6 +12704,7 @@
 6812	6813	read .__r	1	<module> app 0, ours 1
 6812	6813	read .importDefault	1	<module> app 0, ours 1
 6812	94682	===	1	Ht app 2, ours 1
+6812	94701	===	1	app 2, ours 1
 6813	39809	===	2	RulesPrompt app 49, ours 51
 6813	39810	===	2	RulesPrompt app 0, ours 2
 6814	39821	read .bottom	1	SafeAreaPaddingView app 2, ours 3
@@ -12633,7 +12920,6 @@
 6936	40290	==	7	useResolvedUserPrice app 11, ours 18
 6936	40290	read .find	1	useResolvedUserPrice app 1, ours 2
 6936	40290	read .userPrice	4	useResolvedUserPrice app 3, ours 7
-6936	40296	===	2	useFormatSKUPrice app 3, ours 5
 694	83345	+	2	errorCallback app 2, ours 0
 6941	40330	===	2	app 1, ours 3
 6942	6943	read .define	2	<module> app 1, ours 3
@@ -12665,8 +12951,6 @@
 6959	140351	===	3	?anon_0_ app 14, ours 11
 6959	140351	read .priceTier	1	?anon_0_ app 1, ours 2
 6964	40490	===	2	useIsUserInCreatorMonetizationEligibleCountry app 1, ours 3
-6965	40496	read .c	1	useGuildShopVisibleInGuild app 1, ours 0
-6965	40497	read .c	1	useGuildShopVisibleInGuild app 0, ours 1
 6968	40504	===	2	getContextForPermission app 1, ours 3
 6968	40505	===	2	canAccessMemberSafetyPage app 2, ours 4
 6968	40506	===	2	hasBulkBanningPermissions app 2, ours 4
@@ -12700,17 +12984,36 @@
 700	21099	read .slice	1	_maybeLog app 0, ours 1
 7001	95332	read .push	2	app 0, ours 2
 7004	140387	read .finishRequesting	2	?anon_0_ app 5, ours 3
+7004	40796	read .create	3	RequestQueue app 0, ours 3
 7004	7005	read .create	2	<module> app 0, ours 2
 7006	40828	read .id	1	updateState app 3, ours 4
 7006	40830	read .id	1	updateFromThreadMessages app 3, ours 4
 7006	40831	read .id	1	updateFromThread app 3, ours 4
+7006	40832	+	1	updateFromServerThread app 1, ours 0
+7006	40832	==	2	updateFromServerThread app 4, ours 2
+7006	40832	in	1	updateFromServerThread app 2, ours 1
+7006	40832	read .guild_id	1	updateFromServerThread app 1, ours 0
+7006	40832	read .has	1	updateFromServerThread app 1, ours 0
+7006	40832	read .id	3	updateFromServerThread app 5, ours 2
+7006	40832	read .messageCount	1	updateFromServerThread app 1, ours 0
+7006	40832	read .parentId	2	updateFromServerThread app 2, ours 0
+7006	40832	read .parent_id	1	updateFromServerThread app 1, ours 0
+7006	40832	read .type	1	updateFromServerThread app 1, ours 0
+7006	40833	+	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	==	2	handleThreadCreateOrUpdate app 2, ours 0
+7006	40833	in	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	read .guild_id	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	read .has	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	read .id	3	handleThreadCreateOrUpdate app 3, ours 0
+7006	40833	read .messageCount	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	read .parentId	2	handleThreadCreateOrUpdate app 2, ours 0
+7006	40833	read .parent_id	1	handleThreadCreateOrUpdate app 1, ours 0
+7006	40833	read .type	1	handleThreadCreateOrUpdate app 1, ours 0
 7006	40850	read .id	1	handleMessageCreate app 5, ours 6
 7006	40851	read .channel_id	4	handleMessageUpdate app 1, ours 5
 7006	95355	read .id	1	app 3, ours 4
 7009	7010	read .__r	1	<module> app 0, ours 1
 7018	40949	===	2	sendRequest app 1, ours 3
-7018	95412	read .showFailedToast	1	app 0, ours 1
-7018	95416	read .showFailedToast	1	app 0, ours 1
 7023	40966	==	1	validateDiscordTag app 1, ours 2
 7023	40966	===	4	validateDiscordTag app 0, ours 4
 7023	40966	read .FRIEND_REQUEST_FAILED	1	validateDiscordTag app 1, ours 2
@@ -12757,12 +13060,21 @@
 7048	95484	read .intl	2	app 2, ours 4
 7048	95484	read .show	1	app 1, ours 2
 7048	95484	read .t	2	app 2, ours 4
+7049	41057	read .available	1	soundboardSoundFromAPI app 1, ours 2
+7049	41057	read .emoji_id	1	soundboardSoundFromAPI app 1, ours 2
+7049	41057	read .emoji_name	1	soundboardSoundFromAPI app 1, ours 2
+7049	41057	read .sound_id	1	soundboardSoundFromAPI app 1, ours 2
+7049	41057	read .user_id	1	soundboardSoundFromAPI app 1, ours 2
+7049	41058	read .emojiId	1	soundboardSoundToAPI app 1, ours 2
+7049	41058	read .emojiName	1	soundboardSoundToAPI app 1, ours 2
+7049	41058	read .guildId	1	soundboardSoundToAPI app 1, ours 2
+7049	41058	read .soundId	1	soundboardSoundToAPI app 1, ours 2
+7049	41058	read .userId	1	soundboardSoundToAPI app 1, ours 2
 7051	41060	===	2	useGuildIdsToFetchSoundsFor app 4, ours 6
 7052	140448	==	1	?anon_0_ app 12, ours 13
 7056	41088	===	2	useSoundBoardDismissContentTypes app 4, ours 6
 7061	7062	read .__r	1	<module> app 0, ours 1
 7061	7062	read .importDefault	1	<module> app 0, ours 1
-7061	95514	read .Image	1	app 0, ours 1
 7088	41122	read .onClose	1	SearchBarNav app 1, ours 2
 7088	41122	read .ref	1	SearchBarNav app 1, ours 2
 709	83370	+	1	app 2, ours 3
@@ -12860,6 +13172,9 @@
 7150	41505	read .dismissable	1	showRetryConfirmModal app 1, ours 2
 7150	41505	read .key	1	showRetryConfirmModal app 1, ours 2
 7150	41505	read .onCloseCallback	1	showRetryConfirmModal app 1, ours 2
+7150	95791	read .dismissable	1	app 1, ours 2
+7150	95791	read .key	1	app 1, ours 2
+7150	95791	read .onCloseCallback	1	app 1, ours 2
 7161	41511	===	1	app 19, ours 20
 7161	41511	read .for	1	app 2, ours 3
 7161	41511	read .intl	1	app 4, ours 5
@@ -12889,6 +13204,11 @@
 7168	41549	read .userTrialOffers	1	getUnacknowledgedOffers app 1, ours 2
 7168	41549	read .values	1	getUnacknowledgedOffers app 1, ours 2
 7168	41553	read .userTrialOffers	1	getReferrer app 1, ours 2
+7168	95830	read .CHANNEL_OPENED	1	app 1, ours 2
+7168	95830	read .JOIN_VOICE_CHANNEL	1	app 1, ours 2
+7168	95830	read .PREMIUM_UPSELL_VIEWED	1	app 1, ours 2
+7168	95830	read .USER_PROFILE_ACTION	1	app 1, ours 2
+7168	95830	read .VIDEO_STREAM_ENDED	1	app 1, ours 2
 7169	41569	read .construct	1	createFromServer app 0, ours 1
 7169	41569	read .getPrototypeOf	1	createFromServer app 0, ours 1
 7171	7172	read .create	1	<module> app 0, ours 1
@@ -12908,6 +13228,7 @@
 7174	41666	read .hasAfterCached	1	_tryFetchMessagesCached app 1, ours 2
 7174	41677	read .Q87rI/	1	validateMessage app 1, ours 2
 7174	41677	read .t	1	validateMessage app 2, ours 3
+7176	41706	read .getPrototypeOf	1	MessageRoundtripTrackerStoreClass app 0, ours 1
 7179	140564	===	3	?anon_0_ app 18, ours 15
 7183	41755	===	2	drainClickstream app 2, ours 4
 719	83394	read .create	1	clone app 0, ours 1
@@ -12935,6 +13256,7 @@
 7196	41849	read .getPrototypeOf	1	FileSystemStore app 0, ours 1
 7196	7197	read .construct	1	<module> app 0, ours 1
 7196	7197	read .getPrototypeOf	1	<module> app 0, ours 1
+7199	41890	read .create	2	chain app 0, ours 2
 7204	41902	read .push	1	deriveMemberUsers app 2, ours 3
 7206	7207	read .create	1	<module> app 0, ours 1
 7207	7208	read .__r	1	<module> app 0, ours 1
@@ -13090,7 +13412,6 @@
 7271	42575	read .DEFAULT	2	getBundleItemsPriceSum app 1, ours 3
 7271	42575	read .DISCORD_ORB	1	getBundleItemsPriceSum app 1, ours 2
 7271	42575	read .MOBILE	1	getBundleItemsPriceSum app 1, ours 2
-7271	42576	read .prices	1	extractPriceByPurchaseTypes app 2, ours 3
 7271	42596	read .prices	1	getFormattedPriceForCollectiblesProduct app 2, ours 3
 7271	42597	===	2	getProductDiscount app 2, ours 4
 7271	42597	read .DEFAULT	4	getProductDiscount app 2, ours 6
@@ -13108,6 +13429,7 @@
 7271	42614	read .DISCORD_ORB	1	getStrikeThroughPriceAmountForCollectiblesProduct app 1, ours 2
 7271	42614	read .MOBILE	1	getStrikeThroughPriceAmountForCollectiblesProduct app 2, ours 3
 7271	42614	read .prices	1	getStrikeThroughPriceAmountForCollectiblesProduct app 2, ours 3
+7271	96225	read .prices	1	app 2, ours 3
 7271	96227	read .push	1	app 1, ours 2
 7272	42620	read .create	2	fromServer app 0, ours 2
 7273	140631	read .push	1	app 0, ours 1
@@ -13163,6 +13485,7 @@
 7292	42698	read .create	2	fromServer app 0, ours 2
 7294	42700	read .create	2	fromServer app 0, ours 2
 7295	42702	read .create	2	fromServer app 0, ours 2
+7296	42704	read .create	1	fromServer app 0, ours 1
 7297	42706	read .create	2	fromServer app 0, ours 2
 7298	42708	read .create	2	fromServer app 0, ours 2
 7299	42710	read .create	2	fromServer app 0, ours 2
@@ -13231,8 +13554,6 @@
 7412	43592	===	2	useAdUser app 1, ours 3
 7412	43593	===	2	useAdUser app 0, ours 2
 742	21240	===	3	_startRootSpan app 2, ours 5
-742	83491	read ._setSpanForScope	1	app 0, ours 1
-742	83491	read .handleCallbackErrors	1	app 0, ours 1
 7424	43665	read .platform	6	handleStreamCreate app 0, ours 6
 7424	43665	read .startsWith	3	handleStreamCreate app 3, ours 6
 7425	43671	===	1	StreamRTCConnection app 0, ours 1
@@ -13287,6 +13608,7 @@
 7488	7489	read .__r	1	<module> app 0, ours 1
 7488	7489	read .importAll	1	<module> app 0, ours 1
 749	83511	read .create	1	then app 0, ours 1
+749	83513	read .create	1	_finally app 0, ours 1
 7493	43983	==	1	showAgeVerification app 3, ours 4
 7493	43983	read .externalWindow	1	showAgeVerification app 1, ours 2
 7493	43983	read .incodeParameters	1	showAgeVerification app 1, ours 2
@@ -13298,6 +13620,9 @@
 7493	43983	read .webviewUrl	1	showAgeVerification app 1, ours 2
 7493	7494	read .__r	1	<module> app 0, ours 1
 7493	7494	read .importDefault	1	<module> app 0, ours 1
+7498	44009	===	1	NativePermissionStore app 0, ours 1
+7498	44009	read .construct	1	NativePermissionStore app 0, ours 1
+7498	44009	read .getPrototypeOf	1	NativePermissionStore app 0, ours 1
 7498	44012	read .permissionStates	1	hasPermission app 1, ours 2
 750	83518	+	1	processDebugIds app 2, ours 3
 750	83518	<	1	processDebugIds app 2, ours 3
@@ -13317,10 +13642,14 @@
 752	83545	read .slice	1	emit app 0, ours 1
 7528	44114	===	2	AgeVerificationQuestUnsupportedAlertModal app 2, ours 4
 7531	44123	===	2	useIsExpressiveModalV2Enabled app 2, ours 4
+754	136877	+	2	app 2, ours 0
+754	152701	+	2	app 2, ours 0
 7540	44193	===	4	useAvailableMethodsV2 app 4, ours 8
 7542	7543	read .__r	1	<module> app 0, ours 1
 7542	7543	read .importDefault	1	<module> app 0, ours 1
 7544	44205	===	2	MethodsScreen app 0, ours 2
+7544	7545	read .__r	1	<module> app 0, ours 1
+7544	7545	read .importDefault	1	<module> app 0, ours 1
 7544	96774	read .closeAgeVerificationAuthSession	2	app 1, ours 3
 7544	96774	read .getIsAgeVerificationAuthSessionAwaitingResult	1	app 1, ours 2
 7544	96774	read .getIsAgeVerificationAuthSessionOpen	1	app 1, ours 2
@@ -13348,6 +13677,7 @@
 7569	44247	read .maxFontSizeMultiplier	1	IconButton app 1, ours 2
 7569	44247	read .ref	1	IconButton app 1, ours 2
 7570	44250	read .ref	1	BaseIconButton app 1, ours 2
+7580	44261	===	6	extractTransform app 0, ours 6
 7582	44269	read .create	1	peg$parse app 0, ours 1
 7582	7583	read .create	1	<module> app 0, ours 1
 7582	96825	===	6	peg$parsetransforms app 6, ours 12
@@ -13453,6 +13783,14 @@
 767	83577	read .construct	1	ServerRuntimeClient app 1, ours 0
 767	83577	read .constructor	1	ServerRuntimeClient app 1, ours 0
 767	83582	===	2	captureCheckIn app 0, ours 2
+7678	44405	+	4	SvgCss app 4, ours 0
+7678	44406	+	4	SvgCssUri app 4, ours 0
+7678	44407	+	4	SvgWithCss app 4, ours 0
+7678	44408	+	4	SvgWithCssUri app 4, ours 0
+7678	44409	+	4	inlineStyles app 4, ours 0
+7678	44410	+	4	LocalSvg app 4, ours 0
+7678	44411	+	4	WithLocalSvg app 4, ours 0
+7678	44412	+	4	loadLocalRawResource app 4, ours 0
 7679	44417	===	2	getStyle app 1, ours 3
 7679	44423	===	2	SvgUri app 1, ours 3
 7679	97091	===	2	openingTag app 16, ours 18
@@ -13467,6 +13805,7 @@
 7688	7689	read .__r	1	<module> app 0, ours 1
 7688	7689	read .importDefault	1	<module> app 0, ours 1
 769	21329	==	1	eventFromUnknownInput app 5, ours 6
+7697	97148	read .AgeVerificationModalVersion	1	app 2, ours 1
 7701	44474	read .color	1	LinkExternalSmallIcon app 1, ours 2
 7701	44474	read .style	1	LinkExternalSmallIcon app 1, ours 2
 7705	44479	===	4	useAgeVerificationMethods app 13, ours 17
@@ -13536,7 +13875,6 @@
 7752	44711	read .create	1	fromJson app 0, ours 1
 7752	44735	read .create	1	resetState app 0, ours 1
 7752	44735	read .getPrototypeOf	1	resetState app 0, ours 1
-7752	97357	read .create	3	app 0, ours 3
 7756	44773	read .location	1	getNitroFileUploadLimitBytes app 2, ours 1
 7761	44794	read .define	5	app 1, ours 6
 7762	44801	read .create	1	LibdiscoreHttpClient app 0, ours 1
@@ -13553,6 +13891,7 @@
 7764	44825	read .frameRate	1	convertVideo app 3, ours 4
 7764	44839	read .HIGH	1	getImageCompressionQuality app 1, ours 2
 7765	44843	read .mediaType	1	launchImageLibrary app 2, ours 3
+7765	97414	read .mediaType	1	app 2, ours 3
 777	21348	read .slice	1	parameterize app 0, ours 1
 7772	7773	read .__r	1	<module> app 0, ours 1
 7772	7773	read .importDefault	1	<module> app 0, ours 1
@@ -13579,6 +13918,7 @@
 7820	141084	===	1	?anon_0_ app 14, ours 15
 7820	45016	read .create	1	create app 0, ours 1
 7821	154185	read .__non_webpack_require__	1	app 0, ours 1
+7821	157429	read .__non_webpack_require__	1	requireNodeFs app 0, ours 1
 7821	45023	<	1	loadView app 5, ours 6
 7821	45023	instanceof	2	loadView app 1, ours 3
 7821	45023	read .USE_ICC	1	loadView app 2, ours 3
@@ -13607,6 +13947,8 @@
 7830	7831	read .importDefault	1	<module> app 0, ours 1
 7832	45050	+	2	parseBox app 55, ours 57
 7832	45050	read .entryCount	1	parseBox app 2, ours 1
+7836	7837	read .__r	1	<module> app 0, ours 1
+7836	7837	read .importDefault	1	<module> app 0, ours 1
 7843	45077	/	3	readTag app 1, ours 4
 7843	45077	===	10	readTag app 9, ours 19
 7843	45077	read .RATIONAL	1	readTag app 1, ours 2
@@ -13617,6 +13959,8 @@
 7847	7848	read .__r	1	<module> app 0, ours 1
 7849	7850	read .__r	1	<module> app 0, ours 1
 7854	45182	read .decode	1	getTagDescription app 1, ours 2
+7854	7855	read .__r	1	<module> app 0, ours 1
+7854	7855	read .importDefault	1	<module> app 0, ours 1
 7855	45185	+	1	getCreationTime app 8, ours 9
 7856	45210	read .join	1	decode app 1, ours 2
 7856	45210	read .map	1	decode app 1, ours 2
@@ -13634,6 +13978,10 @@
 7870	45291	read .COMPRESSION_METHOD_NONE	1	read app 3, ours 4
 7870	45291	read .TYPE_ITXT	2	read app 6, ours 8
 7871	45292	read .repeat	6	read app 6, ours 12
+7871	7872	read .__r	1	<module> app 0, ours 1
+7871	7872	read .importDefault	1	<module> app 0, ours 1
+7874	7875	read .__r	1	<module> app 0, ours 1
+7875	7876	read .__r	1	<module> app 0, ours 1
 7876	141101	===	3	?anon_0_ app 25, ours 22
 7877	45306	===	2	getAutomodErrorMessageFromErrorResponse app 2, ours 4
 7877	45306	read .AUTOMOD_MESSAGE_BLOCKED	1	getAutomodErrorMessageFromErrorResponse app 1, ours 2
@@ -13650,6 +13998,8 @@
 7878	45312	read .getAvatarSource	1	createMessageContent app 1, ours 2
 7878	45312	read .getGuildMemberAvatarSource	1	createMessageContent app 1, ours 2
 7878	45312	read .id	1	createMessageContent app 20, ours 21
+7878	7879	read .__r	1	<module> app 0, ours 1
+7878	7879	read .importDefault	1	<module> app 0, ours 1
 7879	45316	read .id	1	getInteraction app 1, ours 2
 7882	45354	read .id	2	handleUploadProgress app 4, ours 6
 7882	45359	read .id	2	handleUploadFileUpdate app 6, ours 8
@@ -13692,6 +14042,7 @@
 7964	45705	read .onComplete	1	FadeOutLottieAnimation app 1, ours 2
 7968	45713	read .create	2	maybeCreateSingleForwardForMessage app 0, ours 2
 7970	97643	read .emoji	1	app 1, ours 2
+7970	97644	read .burst_count	1	app 1, ours 2
 7975	45729	===	9	processColorStrings app 3, ours 12
 798	21386	read .cause	1	_extractErrorData app 6, ours 5
 7981	45739	read .eQIttH	1	getMessageAccessibilityActionFromLabel app 2, ours 3
@@ -13786,6 +14137,7 @@
 8117	46099	read .date	1	LinkInner app 2, ours 3
 8117	46099	read .revision	2	LinkInner app 2, ours 4
 8117	46101	read .getMessageRules	1	app 1, ours 0
+8117	46102	read .getMessageRules	1	app 1, ours 0
 8118	46105	===	2	useCurrentChangelog app 14, ours 16
 8120	97822	read .interpolations	1	parse app 1, ours 2
 8121	46123	===	11	ChangeLogParagraph app 21, ours 32
@@ -13837,6 +14189,8 @@
 8140	46239	read .Error	1	internalBinaryRead app 1, ours 0
 8140	46243	===	2	internalBinaryRead app 5, ours 7
 8140	46243	read .Error	1	internalBinaryRead app 1, ours 0
+8140	8141	read .construct	11	<module> app 0, ours 11
+8140	8141	read .getPrototypeOf	11	<module> app 0, ours 11
 8141	46247	===	2	internalBinaryRead app 10, ours 12
 8141	46247	read .Error	1	internalBinaryRead app 1, ours 0
 8141	46251	===	2	internalBinaryRead app 4, ours 6
@@ -13967,6 +14321,8 @@
 8154	46474	read .ignoreTraits	5	getChannelIconComponent app 23, ours 28
 8154	46474	read .isSpoilerChannel	1	getChannelIconComponent app 6, ours 7
 8154	46474	read .linkedLobby	1	getChannelIconComponent app 1, ours 2
+8154	8155	read .__r	1	<module> app 0, ours 1
+8154	8155	read .importDefault	1	<module> app 0, ours 1
 817	21450	===	1	createMcpSpan app 4, ours 3
 818	21455	===	2	getRequestArguments app 2, ours 4
 8193	46484	read .color	1	ExperimentalLfgIcon app 1, ours 2
@@ -14050,11 +14406,11 @@
 8233	46575	===	2	useGameProfileObscured app 4, ours 6
 8238	8239	read .__r	1	<module> app 0, ours 1
 8238	8239	read .importDefault	1	<module> app 0, ours 1
+824	136917	read .slice	1	app 1, ours 2
 824	21466	read .captureError	3	captureHandlerError app 5, ours 8
 8243	46605	read .VISUAL_PLACEHOLDER	1	transformToRowGeneratedComponent app 1, ours 2
 8243	46607	read .VISUAL_PLACEHOLDER	1	transformUnfurledMediaItem app 1, ours 2
 8243	97985	read .VISUAL_PLACEHOLDER	1	app 1, ours 2
-8245	141194	+	1	app 1, ours 0
 8247	46638	read .getPrototypeOf	1	set app 0, ours 1
 8249	141195	===	3	?anon_0_ app 17, ours 14
 8249	46640	read .now	1	getInteractionTimeoutTimestamp app 1, ours 2
@@ -14104,7 +14460,6 @@
 8270	46740	===	2	getAssetImage app 2, ours 4
 8270	46741	+	1	getAssetIds app 5, ours 4
 8278	46757	===	2	EditAvatarDecorationInner app 26, ours 28
-8279	98065	read .announcePendingAvatarChange	1	app 0, ours 1
 828	21481	read .join	1	formatConsoleArgs app 1, ours 2
 828	21481	read .map	1	formatConsoleArgs app 1, ours 2
 8280	46784	read .guildId	1	handleSetPendingChanges app 1, ours 2
@@ -14129,6 +14484,7 @@
 8291	46872	read .create	2	useShopProductItems app 0, ours 2
 8291	46874	read .create	2	getPurchasedItem app 0, ours 2
 8291	46875	read .bundledProducts	2	getBundleItemNames app 7, ours 9
+8291	98108	read .create	2	app 0, ours 2
 8292	46876	===	2	EditCollectiblesCTAButton app 33, ours 35
 8293	46878	===	2	useCollectiblesData app 7, ours 9
 8297	46889	===	12	ProductDetailsActionSheetContent app 84, ours 96
@@ -14165,6 +14521,7 @@
 8327	154232	read .getConstants	2	getBaseDirectory app 3, ours 5
 8328	47036	===	2	parseLayerFilename app 8, ours 10
 8328	8329	+	2	<module> app 6, ours 4
+833	21499	read .GEN_AI_INVOKE_AGENT_OPERATION_ATTRIBUTE	5	getSpanOpFromName app 1, ours 6
 8339	141243	===	3	?anon_0_ app 16, ours 13
 8339	141244	===	3	?anon_0_ app 16, ours 13
 8340	141246	read .id	1	app 3, ours 4
@@ -14218,8 +14575,10 @@
 8370	47160	read .url	1	VideoBackground app 1, ours 2
 8370	47160	read .user	1	VideoBackground app 1, ours 2
 8371	47161	===	2	useGetIsMounted app 2, ours 4
+8372	47163	read .getPrototypeOf	1	VideoBackgroundManager app 0, ours 1
 8373	47164	===	2	useProfileTileGradient app 4, ours 6
 8373	47165	===	2	useProfileTileGradient app 0, ours 2
+8375	47169	===	12	computeVideoTileGradientStops app 0, ours 12
 8377	47175	read .backgroundColor	1	UserProfileAvatar app 1, ours 2
 8377	47175	read .ref	1	UserProfileAvatar app 1, ours 2
 8377	47175	read .size	1	UserProfileAvatar app 1, ours 2
@@ -14293,6 +14652,7 @@
 8420	47297	===	2	MediaModalWebVideoFile app 21, ours 23
 8421	47300	===	2	VideoComponent app 30, ours 32
 8421	47301	===	2	VideoComponent app 8, ours 10
+8421	47302	read .getPrototypeOf	1	Video app 0, ours 1
 8422	98574	===	2	toTypeString app 2, ours 0
 8434	98578	+	1	checkType app 23, ours 24
 8434	98578	read .message	1	checkType app 1, ours 2
@@ -14386,6 +14746,25 @@
 8516	47750	read .slice	1	generateNextRecurrences app 2, ours 3
 8516	8517	read .__r	1	<module> app 0, ours 1
 8516	8517	read .importDefault	1	<module> app 0, ours 1
+8518	141427	+	186	Q app 21, ours 207
+8518	141427	<	24	Q app 4, ours 28
+8518	141427	===	119	Q app 27, ours 146
+8518	141427	neg	12	Q app 2, ours 14
+8518	141427	read .WEEKLY	6	Q app 3, ours 9
+8518	141427	read .YEARLY	11	Q app 2, ours 13
+8518	141427	read .accept	243	Q app 28, ours 271
+8518	141427	read .bymonth	143	Q app 1, ours 144
+8518	141427	read .bymonthday	6	Q app 1, ours 7
+8518	141427	read .byweekday	6	Q app 1, ours 7
+8518	141427	read .create	1	Q app 0, ours 1
+8518	141427	read .expect	17	Q app 10, ours 27
+8518	141427	read .isDone	17	Q app 3, ours 20
+8518	141427	read .nextSymbol	238	Q app 23, ours 261
+8518	141427	read .parse	17	Q app 9, ours 26
+8518	141427	read .push	155	Q app 4, ours 159
+8518	141427	read .substr	12	Q app 2, ours 14
+8518	141427	read .text	34	Q app 18, ours 52
+8518	141427	read .toUpperCase	12	Q app 2, ours 14
 8518	141433	read .create	2	ct app 0, ours 2
 8518	141434	===	3	At app 41, ours 44
 8518	141434	read .create	3	At app 0, ours 3
@@ -14399,7 +14778,6 @@
 8518	141438	==	1	Jt app 1, ours 2
 8518	141441	read .Symbol	1	r app 1, ours 2
 8518	141475	read .create	1	j app 0, ours 1
-8518	154293	read .create	1	app 0, ours 1
 8518	154294	read .create	1	app 0, ours 1
 8518	154299	read .after	1	t app 2, ours 1
 8518	154299	read .before	1	t app 2, ours 1
@@ -14411,17 +14789,13 @@
 8518	154367	===	2	app 39, ours 41
 8518	154389	==	3	t app 17, ours 20
 8518	154389	read .create	1	t app 0, ours 1
-8518	154391	read .create	1	app 0, ours 1
 8518	154396	read .create	1	app 0, ours 1
 8518	154397	read .create	1	app 0, ours 1
 8518	154398	read .create	1	app 0, ours 1
 8518	154399	read .create	1	app 0, ours 1
 8518	154406	read .create	1	app 0, ours 1
 8518	154417	read .create	1	app 0, ours 1
-8518	157447	read .create	1	app 0, ours 1
-8518	157449	read .create	1	app 0, ours 1
 8518	157451	==	1	app 1, ours 2
-8518	157463	read .create	1	app 0, ours 1
 8518	158304	read .create	1	app 0, ours 1
 8518	158307	read .create	1	app 0, ours 1
 8518	47757	read .create	10	m app 2, ours 12
@@ -14448,7 +14822,6 @@
 8530	47829	==	1	showGuildEventModeratorActionSheet app 15, ours 16
 8530	47829	read .push	1	showGuildEventModeratorActionSheet app 16, ours 17
 8530	98845	==	2	onCreate app 1, ours 3
-8530	98861	read .presentCopiedToClipboard	1	onPress app 0, ours 1
 8531	47830	==	2	EditGuildEventRecurrenceModal app 1, ours 3
 8531	47831	===	2	EditGuildEventRecurrenceModal app 0, ours 2
 8533	47833	===	2	EditGuildEventModalNavbar app 28, ours 30
@@ -14485,13 +14858,19 @@
 8547	47884	read .blurTheme	1	BackgroundBlurFillWithPress app 1, ours 2
 8547	47884	read .pressed	1	BackgroundBlurFillWithPress app 1, ours 2
 8547	47884	read .style	1	BackgroundBlurFillWithPress app 1, ours 2
+8551	141501	read .MODERATE_STAGE_CHANNEL_PERMISSIONS	1	app 1, ours 2
+8551	141501	read .can	1	app 1, ours 2
+8551	141501	read .isGuildStageVoice	1	app 2, ours 3
+8551	141501	read .push	2	app 1, ours 3
+8551	141502	read .MODERATE_STAGE_CHANNEL_PERMISSIONS	1	app 1, ours 2
+8551	141502	read .can	1	app 1, ours 2
+8551	141502	read .isGuildStageVoice	1	app 2, ours 3
+8551	141502	read .push	2	app 1, ours 3
 8554	47892	read .color	1	LocationIcon app 1, ours 2
 8554	47892	read .style	1	LocationIcon app 1, ours 2
 8557	47897	===	2	ActionSheetFooter app 10, ours 12
 8557	47899	===	2	DatePickerActionSheet app 47, ours 49
 8557	47900	===	4	DatePickerActionSheet app 3, ours 7
-856	157007	read .GEN_AI_INVOKE_AGENT_OPERATION_ATTRIBUTE	1	apply app 1, ours 0
-856	83725	read .GEN_AI_INVOKE_AGENT_OPERATION_ATTRIBUTE	1	apply app 0, ours 1
 8562	8563	read .__r	1	<module> app 0, ours 1
 8564	47919	===	3	colorToHex app 9, ours 12
 8565	154424	read .5HzXO5	1	?anon_0_ app 1, ours 2
@@ -14593,6 +14972,8 @@
 8598	99060	read .permissionOverwrites	1	app 1, ours 2
 8598	99063	read .permissionOverwrites	1	app 1, ours 2
 8598	99068	read .permissionOverwrites	1	app 1, ours 2
+860	83729	read .construct	1	SentryError app 1, ours 0
+860	83729	read .constructor	1	SentryError app 1, ours 0
 8600	8601	read .__r	1	<module> app 0, ours 1
 8600	8601	read .importAll	1	<module> app 0, ours 1
 8605	8606	read .__r	1	<module> app 0, ours 1
@@ -14620,6 +15001,12 @@
 8617	48104	read .color	1	ShieldUserIcon app 1, ours 2
 8617	48104	read .style	1	ShieldUserIcon app 1, ours 2
 862	21597	read .create	3	_isFetchSupported app 0, ours 3
+862	21599	read .DOMError	2	supportsDOMError app 0, ours 2
+862	21599	read .create	1	supportsDOMError app 0, ours 1
+862	21600	read .DOMException	2	supportsDOMException app 0, ours 2
+862	21600	read .create	1	supportsDOMException app 0, ours 1
+862	21601	read .ErrorEvent	2	supportsErrorEvent app 0, ours 2
+862	21601	read .create	1	supportsErrorEvent app 0, ours 1
 862	21604	read .create	1	supportsReferrerPolicy app 0, ours 1
 8620	48109	read .ref	1	app 1, ours 2
 8620	48113	read .preventNativeModalDismiss	1	app 1, ours 2
@@ -14646,8 +15033,6 @@
 8633	141603	read .rejectWithMigratedError	1	?anon_0_ app 1, ours 2
 8633	48162	read .profile	1	updateGuild app 2, ours 3
 8633	48162	read .safetyAlertsChannelId	1	updateGuild app 1, ours 2
-8633	99176	read .checkGuildTemplateDirty	1	app 0, ours 1
-8633	99179	read .dispatch	1	app 0, ours 1
 8634	48179	==	1	handleFormInit app 2, ours 3
 8634	48179	===	1	handleFormInit app 3, ours 4
 8634	48179	read .LANDING	1	handleFormInit app 1, ours 2
@@ -14657,8 +15042,8 @@
 8642	48269	==	2	EditGuildEventDetails app 4, ours 6
 8642	48269	===	2	EditGuildEventDetails app 54, ours 56
 8642	48270	===	4	EditGuildEventDetails app 1, ours 5
-8642	99216	==	1	app 0, ours 1
 8647	48279	===	3	EditGuildScheduledEventResetWarningAlert app 4, ours 7
+865	21611	read .__SENTRY_BROWSER_BUNDLE__	2	isBrowserBundle app 1, ours 3
 8650	48296	===	2	useGuildUpcomingEventsNotice app 6, ours 8
 8650	48304	===	2	useImminentUpcomingGuildEvents app 8, ours 10
 8650	48305	===	2	useImminentUpcomingGuildEvents app 0, ours 2
@@ -14727,6 +15112,7 @@
 8702	48618	===	2	useDebouncedQueryValue app 0, ours 2
 8702	48619	===	2	useDebouncedGameAutocomplete app 20, ours 22
 8702	48620	===	2	useDebouncedGameAutocomplete app 3, ours 5
+8704	48625	read .create	2	getGameSearchSession app 0, ours 2
 8704	99532	read .results	1	select app 4, ours 5
 871	136945	read .process	5	?anon_0_ app 7, ours 2
 8712	48635	read .resolve	1	fetchUserAffinitiesV2 app 1, ours 2
@@ -14889,6 +15275,7 @@
 8925	49227	read .secondaryColor	1	CirclePlayIcon app 1, ours 2
 8925	49227	read .style	1	CirclePlayIcon app 1, ours 2
 8928	49229	read .ref	1	GameProfileHorizontalScrollView app 1, ours 2
+893	894	read .__r	1	<module> app 0, ours 1
 8941	49253	===	2	GameProfileLinkAccount app 33, ours 35
 8943	100011	<	1	A app 1, ours 2
 8943	141797	<	1	app 1, ours 2
@@ -14941,6 +15328,10 @@
 8981	49419	read .getPrototypeOf	1	fromSKU app 0, ours 1
 8985	141827	===	3	?anon_0_ app 12, ours 9
 8985	141828	===	3	?anon_0_ app 12, ours 9
+8985	141829	===	5	?anon_0_ app 11, ours 6
+8985	141829	read .body	1	?anon_0_ app 1, ours 0
+8985	141829	read .dispatch	2	?anon_0_ app 2, ours 0
+8985	141829	read .transformStorefrontPricesServer	1	?anon_0_ app 1, ours 0
 8987	49455	==	1	getPromotionsForApplication app 3, ours 4
 8987	49455	read .promotions	1	getPromotionsForApplication app 1, ours 2
 8988	49462	read .construct	1	createFromServer app 0, ours 1
@@ -14949,6 +15340,8 @@
 8991	49475	===	2	useCurrentUserPlayedSocialLayerStorefrontGamesApplicationIds app 1, ours 3
 8991	49477	===	3	useCurrentUserPlayingSocialLayerStorefrontGamesApplicationIds app 1, ours 4
 8991	49480	===	2	useIsCurrentUserInSocialLayerStorefrontGuildsApplicationIds app 3, ours 5
+9	18875	read .create	45	TTITrackers app 0, ours 45
+9	18876	read .getPrototypeOf	1	TTITracker app 0, ours 1
 9000	49514	===	2	useProfileDimensions app 3, ours 5
 9000	49515	===	2	useProfileDimensions app 0, ours 2
 9000	49516	===	2	ProfileEffect app 0, ours 2
@@ -15028,6 +15421,9 @@
 9057	49651	==	1	useFetchVirtualCurrencyBalance app 3, ours 4
 9057	49651	===	2	useFetchVirtualCurrencyBalance app 10, ours 12
 9057	49651	read .disableFetch	1	useFetchVirtualCurrencyBalance app 3, ours 4
+9058	49653	===	1	VirtualCurrencyStore app 0, ours 1
+9058	49653	read .construct	1	VirtualCurrencyStore app 0, ours 1
+9058	49653	read .getPrototypeOf	1	VirtualCurrencyStore app 0, ours 1
 9059	141872	===	3	?anon_0_ app 15, ours 12
 906	21803	read .__SENTRY_RELEASE__	1	applyDefaultOptions app 1, ours 2
 906	83847	read .__SENTRY_RELEASE__	1	BrowserClient app 1, ours 2
@@ -15278,6 +15674,8 @@
 9199	50432	read .androidAppId	2	getDirectAppStoreLinkFromCta app 2, ours 4
 92	136354	&	2	_superPropGet app 2, ours 0
 92	81639	read .slice	1	emit app 0, ours 1
+9200	9201	read .__r	1	<module> app 0, ours 1
+9200	9201	read .importDefault	1	<module> app 0, ours 1
 9205	50458	read .color	1	ScreenStreamIcon app 1, ours 2
 9205	50458	read .style	1	ScreenStreamIcon app 1, ours 2
 9207	50460	read .color	1	GameControllerIcon app 1, ours 2
@@ -15287,7 +15685,6 @@
 9218	50474	===	2	TwoWayLinkDiscordConsent app 29, ours 31
 9218	50475	===	2	TwoWayLinkDiscordConsent app 0, ours 2
 9219	142065	===	1	app 2, ours 1
-9219	142071	read .finishSamsungAuthorization	1	app 0, ours 1
 9219	154535	===	3	?anon_0_ app 25, ours 22
 9219	50476	===	4	useOAuth2AuthorizeForm app 20, ours 24
 9222	50489	read .format	1	getSecurityMessage app 2, ours 3
@@ -15395,7 +15792,6 @@
 9289	50909	read .create	1	2 app 0, ours 1
 9291	50929	===	4	ScheduledMessagesPage app 22, ours 26
 9291	50930	===	2	ScheduledMessagesPage app 2, ours 4
-9293	101208	read .params	1	renderHeader app 1, ours 0
 9293	50949	read .color	1	GenericHeaderTitle app 1, ours 2
 9293	50949	read .icon	1	GenericHeaderTitle app 1, ours 2
 9293	50949	read .maxFontSizeMultiplier	1	GenericHeaderTitle app 1, ours 2
@@ -15415,6 +15811,7 @@
 9300	9301	read .__r	1	<module> app 0, ours 1
 9300	9301	read .importDefault	1	<module> app 0, ours 1
 9304	50987	===	2	useActiveThemeType app 6, ours 8
+931	21838	read .PerformanceEventTiming	1	app 1, ours 2
 9311	51026	==	1	openThreadAsSidebar app 3, ours 4
 9311	51026	read .INSTANT	1	openThreadAsSidebar app 1, ours 2
 9311	51026	read .JumpType	1	openThreadAsSidebar app 1, ours 2
@@ -15429,6 +15826,7 @@
 9312	51031	read .getGuild	1	fetchMessages app 1, ours 2
 9312	51031	read .loadingMore	1	fetchMessages app 2, ours 3
 9312	51031	read .ready	1	fetchMessages app 2, ours 3
+9312	51044	read .getPrototypeOf	1	MessageManager app 0, ours 1
 9313	9314	read .__r	1	<module> app 0, ours 1
 9313	9314	read .importDefault	1	<module> app 0, ours 1
 9317	51083	read .color	1	PhoneCallIcon app 1, ours 2
@@ -15497,6 +15895,7 @@
 937	83906	read .metric	2	app 1, ours 3
 9374	51303	==	2	ConversationFocusView app 3, ours 5
 9375	154568	===	1	app 3, ours 2
+9375	51305	read .getPrototypeOf	1	ChatPreviewBase app 0, ours 1
 9375	51309	==	1	render app 5, ours 6
 9375	51309	read .PressableOpacity	4	render app 1, ours 5
 9375	51309	read .SafeAreaPaddingView	4	render app 1, ours 5
@@ -15579,7 +15978,6 @@
 9392	101567	read .isFetchingForPremiumSKUs	1	app 1, ours 2
 9392	101567	read .pending	1	app 1, ours 2
 9392	51402	===	2	usePremiumPlanPrice app 25, ours 27
-9394	101580	read .push	2	app 0, ours 2
 9394	51407	===	2	useGoogleSkuIds app 9, ours 11
 9394	51408	===	2	useGoogleSkuIds app 1, ours 3
 9394	51409	===	2	useLoadedGoogleSkuIds app 10, ours 12
@@ -15627,12 +16025,6 @@
 9436	9437	read .__r	1	<module> app 0, ours 1
 9436	9437	read .importDefault	1	<module> app 0, ours 1
 9437	51531	===	5	useBurstToggleCoachmark app 8, ours 13
-9438	51533	===	1	useCoachmark app 1, ours 0
-9438	51533	read .c	1	useCoachmark app 1, ours 0
-9438	51533	read .for	1	useCoachmark app 1, ours 0
-9438	51534	===	1	useCoachmark app 0, ours 1
-9438	51534	read .c	1	useCoachmark app 0, ours 1
-9438	51534	read .for	1	useCoachmark app 0, ours 1
 944	137061	===	2	apply app 0, ours 2
 9440	51543	===	2	AnimatedTooltip app 4, ours 6
 9440	51544	===	2	AnimatedTooltip app 0, ours 2
@@ -15651,7 +16043,6 @@
 9447	51562	read .push	1	Coachmark app 0, ours 1
 9448	51572	read .aspectRatio	1	Graphic app 1, ours 2
 9448	51572	read .style	1	Graphic app 1, ours 2
-945	83919	===	2	app 0, ours 2
 9450	101748	+	3	l app 2, ours 5
 9450	101748	<	1	l app 1, ours 2
 9450	101748	read .EXPRESSION_FOOTER_HEIGHT	2	l app 1, ours 3
@@ -15702,6 +16093,10 @@
 9554	51747	===	9	EmojiGrid app 20, ours 29
 9559	51754	===	2	EmojiPickerCategoriesItem app 26, ours 28
 9559	51755	===	2	EmojiPickerCategoriesItem app 2, ours 4
+956	83935	==	2	preprocessEvent app 1, ours 3
+956	83935	read .getHttpRequestData	2	preprocessEvent app 1, ours 3
+956	83935	read .headers	4	preprocessEvent app 2, ours 6
+956	83935	read .request	6	preprocessEvent app 2, ours 8
 9561	51759	read .color	1	LightbulbIcon app 1, ours 2
 9561	51759	read .style	1	LightbulbIcon app 1, ours 2
 9563	51761	read .color	1	NatureIcon app 1, ours 2
@@ -15734,10 +16129,12 @@
 9586	51813	===	2	ReactionEmojiOptionsActionSheet app 49, ours 51
 9587	51815	===	2	Tab app 15, ours 17
 9587	51816	===	2	Tab app 0, ours 2
+9588	51818	read .getPrototypeOf	1	SwipeableFastList app 0, ours 1
 9590	102041	===	1	f app 3, ours 4
 9590	142330	read ._WORKLET	1	n app 0, ours 1
 9590	142331	read ._WORKLET	1	o app 0, ours 1
 9590	154591	read ._WORKLET	1	close app 0, ours 1
+9602	51870	read .getPrototypeOf	1	MessageViewTrackingManager app 0, ours 1
 9602	51871	read .currentlyVisibleMessageTimers	1	handleMessageBecameVisible app 2, ours 3
 9602	9603	read .__r	1	<module> app 0, ours 1
 9602	9603	read .importDefault	1	<module> app 0, ours 1
@@ -15847,7 +16244,13 @@
 964	84149	read .tagName	1	handleClick app 3, ours 4
 964	84158	read .Element	1	app 0, ours 1
 964	84163	read .slice	1	app 0, ours 1
+964	84166	read .construct	1	EventBufferSizeExceededError app 1, ours 0
+964	84166	read .constructor	1	EventBufferSizeExceededError app 1, ours 0
 964	84180	read ._id	1	_getAndIncrementId app 1, ours 2
+964	84211	read .construct	1	TransportStatusCodeError app 1, ours 0
+964	84211	read .constructor	1	TransportStatusCodeError app 1, ours 0
+964	84212	read .construct	1	RateLimitError app 1, ours 0
+964	84212	read .constructor	1	RateLimitError app 1, ours 0
 964	84243	read .log	1	_initializeRecording app 1, ours 2
 964	965	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 964	965	read .charCodeAt	1	<module> app 1, ours 2
@@ -15926,8 +16329,6 @@
 968	84335	read .startTrackingLongTasks	2	setup app 1, ours 3
 968	84336	read .addEventListener	1	afterAllSetup app 0, ours 1
 9681	52143	===	2	usePollMessageContextItemTypes app 5, ours 7
-9685	142394	read .CONTEXT_MENU_IMAGE_SAVE_FAILED	1	app 0, ours 1
-9685	142394	read .track	1	app 0, ours 1
 9685	52161	==	3	longPressMessageOptionHandler app 41, ours 44
 9685	52161	read .ETE/oC	3	longPressMessageOptionHandler app 3, ours 6
 9685	52161	read .VL1KOk	3	longPressMessageOptionHandler app 1, ours 4
@@ -15963,7 +16364,9 @@
 9693	142413	===	3	?anon_0_ app 14, ours 11
 9694	52198	read .ForumLayout	1	normalizeChannelPropertyForCompare app 3, ours 4
 9694	52198	read .LIST	1	normalizeChannelPropertyForCompare app 1, ours 2
+9696	102369	read .getPrototypeOf	1	_superprop_getUpload app 0, ours 1
 9696	142421	===	2	?anon_0_ app 14, ours 16
+9696	52232	read .getPrototypeOf	1	CloudUploader app 0, ours 1
 9699	9700	read .create	1	<module> app 0, ours 1
 9700	102395	<	2	app 3, ours 1
 9700	102395	read .size	2	app 2, ours 0
@@ -15983,6 +16386,7 @@
 971	84344	+	2	app 3, ours 1
 9712	9713	read .__r	1	<module> app 0, ours 1
 9712	9713	read .importDefault	1	<module> app 0, ours 1
+9719	52327	read .getPrototypeOf	1	ForumGuidelinesManager app 0, ours 1
 9720	52333	read .color	1	PencilIcon app 1, ours 2
 9720	52333	read .style	1	PencilIcon app 1, ours 2
 9721	52334	===	2	RoleLabel app 14, ours 16
@@ -16019,6 +16423,7 @@
 9753	52434	===	4	StickerPicker app 2, ours 6
 9753	9754	read .__r	1	<module> app 0, ours 1
 9753	9754	read .importDefault	1	<module> app 0, ours 1
+9754	102592	read .push	1	app 0, ours 1
 9754	52435	===	2	useFetchStickerPack app 3, ours 5
 9754	52439	===	2	useFetchStickerPacks app 1, ours 3
 9754	52441	===	2	useGuildStickerCategories app 10, ours 12
@@ -16026,6 +16431,7 @@
 9754	52453	===	4	useStickerForRenderableSticker app 15, ours 19
 9754	52454	===	4	useStickerForRenderableSticker app 1, ours 5
 9756	52477	===	2	useStickerCategories app 11, ours 13
+9758	102622	read .filter	1	app 2, ours 3
 9763	52489	===	2	StickerPackDetailActionSheet app 31, ours 33
 9763	52490	===	2	StickerPackDetailActionSheet app 0, ours 2
 9769	52500	==	1	StickerPickerListRow app 2, ours 3
@@ -16047,6 +16453,7 @@
 9778	52520	===	2	NitroUpsellButton app 9, ours 11
 9780	52529	===	2	StickersPremiumUpsellAlert app 27, ours 29
 9785	52533	===	2	app 23, ours 25
+9785	52534	===	2	app 0, ours 2
 9786	102709	read .scroll	1	Re app 2, ours 3
 9786	102727	read .scroll	1	app 2, ours 3
 9792	52549	==	1	StickerCategoryItem app 4, ours 5
@@ -16056,6 +16463,8 @@
 9795	102782	+	1	app 1, ours 2
 9795	102782	<	1	app 1, ours 2
 9798	142541	===	3	?anon_0_ app 61, ours 58
+9798	9799	read .__r	1	<module> app 0, ours 1
+9798	9799	read .importAll	1	<module> app 0, ours 1
 9802	102816	read .id	1	resolveChannel app 2, ours 3
 9802	9803	read .__r	1	<module> app 0, ours 1
 9802	9803	read .importDefault	1	<module> app 0, ours 1
@@ -16086,18 +16495,30 @@
 9812	102840	read .create	1	clone app 0, ours 1
 9812	102840	read .parsers	1	clone app 2, ours 1
 9812	102840	read .refiners	1	clone app 2, ours 1
+9814	102853	read .construct	1	ENTimeUnitWithinFormatParser app 1, ours 0
+9814	102853	read .constructor	1	ENTimeUnitWithinFormatParser app 1, ours 0
 9819	102861	read .create	1	fromDate app 0, ours 1
 9819	102862	read .create	1	fromInput app 0, ours 1
 9819	102871	read .create	1	clone app 0, ours 1
 9819	102883	read .create	1	createRelativeFromReference app 0, ours 1
 9819	102885	read .create	1	clone app 0, ours 1
+9825	102903	read .construct	1	ENMonthNameMiddleEndianParser app 1, ours 0
+9825	102903	read .constructor	1	ENMonthNameMiddleEndianParser app 1, ours 0
+9827	102913	read .construct	1	ENYearMonthDayParser app 1, ours 0
+9827	102913	read .constructor	1	ENYearMonthDayParser app 1, ours 0
 9827	102915	===	2	innerExtract app 0, ours 2
+9829	102924	read .construct	1	ENTimeExpressionParser app 1, ours 0
+9829	102924	read .constructor	1	ENTimeExpressionParser app 1, ours 0
 9830	102936	read .checkAndReturnWithoutFollowingPattern	1	extract app 1, ours 2
 9830	102938	<	2	extractFollowingTimeComponents app 14, ours 16
 9830	102938	read .AM	1	extractFollowingTimeComponents app 5, ours 6
 9830	102938	read .Meridiem	2	extractFollowingTimeComponents app 10, ours 12
 9830	102938	read .PM	1	extractFollowingTimeComponents app 5, ours 6
 9830	102938	read .imply	2	extractFollowingTimeComponents app 7, ours 9
+9831	102945	read .construct	1	ENTimeUnitAgoFormatParser app 1, ours 0
+9831	102945	read .constructor	1	ENTimeUnitAgoFormatParser app 1, ours 0
+9832	102950	read .construct	1	ENTimeUnitLaterFormatParser app 1, ours 0
+9832	102950	read .constructor	1	ENTimeUnitLaterFormatParser app 1, ours 0
 9834	102961	<	4	mergeResults app 6, ours 10
 9834	102961	read .addDuration	8	mergeResults app 8, ours 16
 9834	102961	read .getFullYear	4	mergeResults app 4, ours 8
@@ -16113,10 +16534,16 @@
 9843	52717	<	1	getDaysToWeekday app 8, ours 9
 9843	52717	read .getDay	1	getDaysToWeekday app 7, ours 8
 9845	103001	===	2	extract app 0, ours 2
+9846	103004	read .construct	1	ENTimeUnitCasualRelativeFormatParser app 1, ours 0
+9846	103004	read .constructor	1	ENTimeUnitCasualRelativeFormatParser app 1, ours 0
 985	84399	===	1	app 3, ours 4
 985	84399	read ._sentryModuleMetadata	2	app 5, ours 7
 985	84399	read ._sentryWorkerError	3	app 4, ours 7
 985	84399	read .isPlainObject	4	app 4, ours 8
+9851	103024	read .construct	1	ENUnlikelyFormatFilter app 1, ours 0
+9851	103024	read .constructor	1	ENUnlikelyFormatFilter app 1, ours 0
+9856	103036	read .construct	1	UnlikelyFormatFilter app 1, ours 0
+9856	103036	read .constructor	1	UnlikelyFormatFilter app 1, ours 0
 9856	103037	read .isStrictModeValid	1	isValid app 1, ours 2
 9856	103037	read .strictMode	1	isValid app 1, ours 2
 9859	9860	read .Chrono	1	<module> app 2, ours 3
@@ -16126,6 +16553,8 @@
 9859	9860	read .ReferenceWithTimezone	1	<module> app 0, ours 1
 9859	9860	read .Weekday	1	<module> app 0, ours 1
 9859	9860	read .__r	1	<module> app 0, ours 1
+9869	103092	read .construct	1	DETimeUnitAgoFormatParser app 1, ours 0
+9869	103092	read .constructor	1	DETimeUnitAgoFormatParser app 1, ours 0
 9871	9872	read .Chrono	1	<module> app 2, ours 3
 9871	9872	read .Meridiem	1	<module> app 0, ours 1
 9871	9872	read .ParsingComponents	1	<module> app 0, ours 1
@@ -16134,6 +16563,10 @@
 9871	9872	read .Weekday	1	<module> app 0, ours 1
 9871	9872	read .__r	1	<module> app 0, ours 1
 988	157067	read .push	2	?anon_0_ app 0, ours 2
+9881	103142	read .construct	1	FRTimeUnitAgoFormatParser app 1, ours 0
+9881	103142	read .constructor	1	FRTimeUnitAgoFormatParser app 1, ours 0
+9883	103152	read .construct	1	FRTimeUnitAgoFormatParser app 1, ours 0
+9883	103152	read .constructor	1	FRTimeUnitAgoFormatParser app 1, ours 0
 9884	9885	read .Chrono	1	<module> app 2, ours 3
 9884	9885	read .Meridiem	1	<module> app 0, ours 1
 9884	9885	read .ParsingComponents	1	<module> app 0, ours 1
@@ -16159,6 +16592,10 @@
 9904	9905	read .Weekday	1	<module> app 0, ours 1
 9904	9905	read .__r	1	<module> app 0, ours 1
 992	22175	read .push	2	addNativeThreadCpuProfileToHermes app 1, ours 3
+9920	103300	read .construct	1	NLTimeUnitAgoFormatParser app 1, ours 0
+9920	103300	read .constructor	1	NLTimeUnitAgoFormatParser app 1, ours 0
+9921	103305	read .construct	1	NLTimeUnitLaterFormatParser app 1, ours 0
+9921	103305	read .constructor	1	NLTimeUnitLaterFormatParser app 1, ours 0
 9922	9923	read .Chrono	1	<module> app 2, ours 3
 9922	9923	read .Meridiem	1	<module> app 0, ours 1
 9922	9923	read .ParsingComponents	1	<module> app 0, ours 1
@@ -16193,6 +16630,8 @@
 9943	9944	read .Weekday	1	<module> app 0, ours 1
 9943	9944	read .__r	1	<module> app 0, ours 1
 9945	9946	+	6	<module> app 14, ours 8
+9949	103415	read .construct	1	RUTimeExpressionParser app 1, ours 0
+9949	103415	read .constructor	1	RUTimeExpressionParser app 1, ours 0
 9954	103448	read .midnight	1	innerExtract app 1, ours 2
 9954	103448	read .reference	1	innerExtract app 7, ours 8
 9958	9959	read .Chrono	1	<module> app 2, ours 3
@@ -16211,9 +16650,17 @@
 9968	9969	read .__r	1	<module> app 0, ours 1
 997	84434	+	1	iteratee app 4, ours 3
 9970	9971	+	6	<module> app 14, ours 8
+9974	103530	read .construct	1	UKTimeExpressionParser app 1, ours 0
+9974	103530	read .constructor	1	UKTimeExpressionParser app 1, ours 0
 9974	103536	+	2	extractPrimaryTimeComponents app 2, ours 4
 9974	103536	<	2	extractPrimaryTimeComponents app 6, ours 8
 9974	103536	read .Meridiem	1	extractPrimaryTimeComponents app 4, ours 5
 9974	103536	read .PM	1	extractPrimaryTimeComponents app 2, ours 3
 9979	103563	read .midnight	2	innerExtract app 1, ours 3
 9979	103563	read .reference	2	innerExtract app 7, ours 9
+9991	103611	read .construct	1	ENTimeExpressionParser app 1, ours 0
+9991	103611	read .constructor	1	ENTimeExpressionParser app 1, ours 0
+9992	103618	read .construct	1	ENTimeUnitAgoFormatParser app 1, ours 0
+9992	103618	read .constructor	1	ENTimeUnitAgoFormatParser app 1, ours 0
+9993	103623	read .construct	1	ENTimeUnitLaterFormatParser app 1, ours 0
+9993	103623	read .constructor	1	ENTimeUnitLaterFormatParser app 1, ours 0

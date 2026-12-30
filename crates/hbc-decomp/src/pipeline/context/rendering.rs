@@ -825,7 +825,7 @@ impl PipelineContext {
         }
     }
 
-    // The recovered worklet source for `func_id`, looked up by the function's
+    // The recovered worklet source for `func_id`, looked up by its module and
     // bytecode name (the join key, both the name and the source come from the
     // binary). Returns the source already shaped as a function expression.
     pub(super) fn worklet_source_for(&self, file: &BytecodeFile, func_id: u32) -> Option<String> {
@@ -837,7 +837,10 @@ impl PipelineContext {
             .get(func_id as usize)
             .and_then(|h| file.string_at(h.function_name()))
             .map(|e| e.value.clone())?;
-        let src = self.worklet_sources.get(&name)?;
+        let module = self
+            .registry
+            .module_root(self.closure_ctx.as_ref(), func_id);
+        let src = self.worklet_sources.get(&module)?.get(&name)?;
         // The recovered text is the source of one function; an `export`
         // keyword on it belongs to the module it came from, not to the
         // expression position it is rendered in.

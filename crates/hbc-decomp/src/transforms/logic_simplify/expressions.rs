@@ -1,6 +1,5 @@
 use super::utils::{
-    exprs_equal, is_boolean_expr, is_falsy, is_simple_value, is_truthy, negate_expr, negate_value,
-    truth_of,
+    exprs_equal, is_boolean_expr, is_falsy, is_truthy, negate_expr, negate_value, truth_of,
 };
 use crate::ir::{BinaryOp, Constant, Expression, UnaryOp, Value};
 
@@ -229,17 +228,11 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
                 return left;
             }
         }
-        // x === x → true (for simple values)
-        BinaryOp::StrictEq => {
-            if is_simple_value(&left) && exprs_equal(&left, &right) {
-                return Expression::Value(Value::Constant(Constant::Bool(true)));
-            }
-        }
-        // x !== x → false (for simple values)
-        BinaryOp::StrictNeq => {
-            if is_simple_value(&left) && exprs_equal(&left, &right) {
-                return Expression::Value(Value::Constant(Constant::Bool(false)));
-            }
+        // `x !== x` is how code tests for NaN, so only a value that equals itself folds.
+        BinaryOp::StrictEq | BinaryOp::StrictNeq
+            if equals_itself(&left) && exprs_equal(&left, &right) =>
+        {
+            return Expression::Value(Value::Constant(Constant::Bool(op == BinaryOp::StrictEq)));
         }
         _ => {}
     }
@@ -248,6 +241,14 @@ fn simplify_binary(op: BinaryOp, left: Expression, right: Expression) -> Express
         op,
         left: Box::new(left),
         right: Box::new(right),
+    }
+}
+
+fn equals_itself(e: &Expression) -> bool {
+    match e {
+        Expression::Value(Value::Constant(Constant::Number(n))) => !n.is_nan(),
+        Expression::Value(v) => matches!(v, Value::Constant(_) | Value::Global),
+        _ => false,
     }
 }
 

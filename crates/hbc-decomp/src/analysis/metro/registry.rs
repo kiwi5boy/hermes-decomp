@@ -1,5 +1,7 @@
+use crate::analysis::closure::ClosureContext;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 // Parameter role assignments for a Metro factory function.
 //
@@ -380,6 +382,20 @@ impl MetroRegistry {
                 .get(&function_id)
                 .and_then(|mod_id| self.modules.get(mod_id))
         })
+    }
+
+    /// The factory of the module `function_id` is in, or the outermost function
+    /// around it when it is in none.
+    pub fn module_root(&self, closures: Option<&ClosureContext>, function_id: u32) -> u32 {
+        let mut current = function_id;
+        let mut visited = HashSet::new();
+        while !self.function_to_module.contains_key(&current) && visited.insert(current) {
+            match closures.and_then(|c| c.parent_function.get(&current)) {
+                Some(&parent) => current = parent,
+                None => break,
+            }
+        }
+        current
     }
 
     // Graph related helpers that just access the struct (not traversing) can stay here,

@@ -50,7 +50,7 @@ use super::DecompileOptionsV2;
 // 30: `ClosureContext.changing_slots`, `changing_seen`.
 // 31: `ClosureContext.pattern_slots`. 32: `ClosureContext.fresh_slots`.
 // 33: `ClosureContext.async_generators`. 34: `ClosureContext.babel_async`.
-pub const CACHE_VERSION: u32 = 34;
+pub const CACHE_VERSION: u32 = 35;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.
@@ -171,7 +171,7 @@ struct PipelineSnapshot {
     global_analysis: GlobalAnalysis,
     inline_bodies: BTreeMap<u32, String>,
     unnamed_functions: std::collections::BTreeSet<u32>,
-    worklet_sources: BTreeMap<String, String>,
+    worklet_sources: crate::transforms::WorkletSources,
     variant_origin: BTreeMap<u32, u32>,
     holder_variants: BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     copy_writes: BTreeMap<u32, BTreeMap<String, usize>>,
@@ -189,7 +189,7 @@ struct PipelineSnapshotRef<'a> {
     global_analysis: &'a GlobalAnalysis,
     inline_bodies: &'a BTreeMap<u32, String>,
     unnamed_functions: &'a std::collections::BTreeSet<u32>,
-    worklet_sources: &'a BTreeMap<String, String>,
+    worklet_sources: &'a crate::transforms::WorkletSources,
     variant_origin: &'a BTreeMap<u32, u32>,
     holder_variants: &'a BTreeMap<u32, BTreeMap<(u32, u32), u32>>,
     copy_writes: &'a BTreeMap<u32, BTreeMap<String, usize>>,

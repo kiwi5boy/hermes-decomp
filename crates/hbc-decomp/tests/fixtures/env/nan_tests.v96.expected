@@ -1,0 +1,5 @@
+1 2 3
+[["a",1,true],["b",{},false],["c",null,false]]
+5 NaN 3
+7 1
+true true false
