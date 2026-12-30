@@ -49,6 +49,8 @@ pub struct PipelineContext {
     // Functions whose expression prints without its name: a use of that
     // spelling inside them means another variable (rendering/self_names.rs).
     pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
+    // The home objects of the functions that read `super`.
+    pub(super) method_homes: Arc<crate::transforms::MethodHomes>,
     // parent function id → its direct child function ids, inverted once from the
     // closure context's child → parent map. `extra_writes_for_function` walks this
     // per function, so building it per call was quadratic over the whole bundle.
@@ -275,6 +277,7 @@ impl PipelineContext {
             global_analysis,
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
+            method_homes: Arc::default(),
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
             child_functions,

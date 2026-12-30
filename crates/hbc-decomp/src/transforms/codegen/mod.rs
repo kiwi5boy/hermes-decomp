@@ -9,6 +9,7 @@ mod esm_order;
 mod esm_patterns;
 mod expr_gen;
 mod format;
+mod method_homes;
 mod pattern_decls;
 mod proto_literal;
 mod stmt_gen;
@@ -17,6 +18,8 @@ pub(crate) mod text_edits;
 
 #[cfg(test)]
 mod tests;
+
+pub use method_homes::{drop_parent_reads, method_homes, reads_super, MethodHomes};
 
 use crate::ir::Statement;
 use std::collections::BTreeMap;
@@ -296,6 +299,7 @@ pub struct Codegen {
     // Functions whose own name, on an expression, would hide a variable they
     // use. A method or a declaration binds no name inside, and keeps it.
     pub(super) unnamed_functions: Arc<std::collections::BTreeSet<u32>>,
+    pub(super) method_homes: Arc<MethodHomes>,
     // Names written by the function bodies that get inlined into this module, with
     // the child's own `let` declarations already excluded. Those bodies are only
     // available here as rendered strings, so the ESM pass cannot see their writes
@@ -332,6 +336,7 @@ impl Codegen {
             wide_ids: Arc::default(),
             inline_bodies: Arc::new(BTreeMap::new()),
             unnamed_functions: Arc::default(),
+            method_homes: Arc::default(),
             nested_writes: BTreeMap::new(),
             module_slot_names: std::collections::BTreeSet::new(),
             dependency_list: None,
@@ -377,6 +382,11 @@ impl Codegen {
 
     pub fn with_inline_bodies(mut self, bodies: Arc<BTreeMap<u32, String>>) -> Self {
         self.inline_bodies = bodies;
+        self
+    }
+
+    pub fn with_method_homes(mut self, homes: Arc<MethodHomes>) -> Self {
+        self.method_homes = homes;
         self
     }
 

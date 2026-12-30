@@ -426,14 +426,14 @@ impl Codegen {
                         {
                             let text = self.generate_expr(&method.value);
                             (!text.contains(super::BODY_HOLE))
-                                .then(|| method_from_function_text(&text, &key))
+                                .then(|| method_from_function_text(&text, &key, &method_indent))
                                 .flatten()
                         }
                         _ => None,
                     };
                     if let Some(text) = from_inline {
                         methods_out.push_str(kind_prefix);
-                        methods_out.push_str(&super::proto_literal::without_parent_reads(text));
+                        methods_out.push_str(&text);
                         methods_out.push('\n');
                     } else if let crate::ir::Expression::Function {
                         is_async,
@@ -452,7 +452,7 @@ impl Codegen {
                             ));
                             self.indent_level += 1;
                             let text = self.generate_statements(body);
-                            methods_out.push_str(&super::proto_literal::without_parent_reads(text));
+                            methods_out.push_str(&text);
                             self.indent_level -= 1;
                             methods_out.push_str(&format!("{method_indent}}}\n"));
                         } else {
@@ -514,8 +514,9 @@ impl Codegen {
 // `async function f(a) {…}` becomes `async key(a) {…}`, `function* f()`
 // becomes `*key()`, `(a) => {…}` becomes `key(a) {…}` and a concise arrow
 // `(a) => expr` becomes `key(a) { return expr; }`. `None` when the text has
-// no shape this understands, so the caller falls back to the IR body.
-pub(super) fn method_from_function_text(text: &str, key: &str) -> Option<String> {
+// no shape this understands, so the caller falls back to the IR body. `indent` is the
+// method's own.
+pub(super) fn method_from_function_text(text: &str, key: &str, indent: &str) -> Option<String> {
     let (is_async, rest) = match text.strip_prefix("async ") {
         Some(r) => (true, r),
         None => (false, text),
@@ -547,18 +548,15 @@ pub(super) fn method_from_function_text(text: &str, key: &str) -> Option<String>
     }
     // Concise body: its lines are already indented for the method's level, so
     // the return line is pushed one level in and the brace closes at the
-    // method's indent, which is the indent of the text's last line.
-    let last_indent: String = text
-        .lines()
-        .last()
-        .map(|l| l.chars().take_while(|c| *c == ' ').collect())
-        .unwrap_or_default();
-    let body = body
-        .strip_prefix('(')
-        .and_then(|b| b.strip_suffix(')'))
-        .unwrap_or(body);
+    // method's indent.
+    let whole = body.starts_with('(') && params_end(body) == Some(body.len() - 1);
+    let body = if whole {
+        &body[1..body.len() - 1]
+    } else {
+        body
+    };
     Some(format!(
-        "{async_prefix}{key}{params} {{\n{last_indent}  return {body};\n{last_indent}}}"
+        "{async_prefix}{key}{params} {{\n{indent}  return {body};\n{indent}}}"
     ))
 }
 
@@ -643,19 +641,19 @@ mod method_text_tests {
     #[test]
     fn function_heads_become_method_heads() {
         assert_eq!(
-            method_from_function_text("function one(a, b) {\n  return a;\n}", "one"),
+            method_from_function_text("function one(a, b) {\n  return a;\n}", "one", ""),
             Some("one(a, b) {\n  return a;\n}".into())
         );
         assert_eq!(
-            method_from_function_text("async function f() {\n}", "load"),
+            method_from_function_text("async function f() {\n}", "load", ""),
             Some("async load() {\n}".into())
         );
         assert_eq!(
-            method_from_function_text("function* f() {\n}", "items"),
+            method_from_function_text("function* f() {\n}", "items", ""),
             Some("*items() {\n}".into())
         );
         assert_eq!(
-            method_from_function_text("function() {\n}", "\"a b\""),
+            method_from_function_text("function() {\n}", "\"a b\"", ""),
             Some("\"a b\"() {\n}".into())
         );
     }
@@ -663,18 +661,22 @@ mod method_text_tests {
     #[test]
     fn arrows_become_methods() {
         assert_eq!(
-            method_from_function_text("(x) => {\n  return x;\n}", "id"),
+            method_from_function_text("(x) => {\n  return x;\n}", "id", ""),
             Some("id(x) {\n  return x;\n}".into())
         );
         assert_eq!(
-            method_from_function_text("async (x) => x.y", "get"),
+            method_from_function_text("async (x) => x.y", "get", ""),
             Some("async get(x) {\n  return x.y;\n}".into())
         );
         assert_eq!(
-            method_from_function_text("() => ({ a: 1 })", "make"),
+            method_from_function_text("() => ({ a: 1 })", "make", ""),
             Some("make() {\n  return { a: 1 };\n}".into())
         );
-        assert_eq!(method_from_function_text("x => x", "id"), None);
+        assert_eq!(
+            method_from_function_text("() => (a || b)(c)", "go", "  "),
+            Some("go() {\n    return (a || b)(c);\n  }".into())
+        );
+        assert_eq!(method_from_function_text("x => x", "id", ""), None);
     }
 }
 
