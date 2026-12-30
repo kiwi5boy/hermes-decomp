@@ -81,10 +81,7 @@ pub(super) fn fold_duplicate_defaults(
         let Some(local) = import.whole_name() else {
             return true;
         };
-        // FIXME: ids over 32 bits count as none here, so modules of one name with such ids
-        // become the first of them.
-        let id = import.id.filter(|id| u32::try_from(*id).is_ok());
-        let source = (import.module.clone(), id);
+        let source = (import.module.clone(), import.id);
         let Some(kept) = first.get(&source) else {
             first.insert(source, local.to_string());
             return true;
@@ -216,5 +213,17 @@ mod tests {
             others,
             [("extractTimestampAll".into(), "extractTimestamp".into())]
         );
+    }
+    // Metro can number its modules with hashes, which do not fit in 32 bits.
+    #[test]
+    fn two_modules_of_one_name_and_large_ids_stay_two() {
+        let input = vec![
+            whole("filter", "filter", 16289824355043),
+            whole("filter2", "filter", 9710592532331),
+        ];
+        let mut imports = input.clone();
+        let body = [Line::Code("use(filter, filter2);".into())];
+        assert!(fold_duplicate_defaults(&mut imports, &body, &[]).is_empty());
+        assert_eq!(imports, input);
     }
 }

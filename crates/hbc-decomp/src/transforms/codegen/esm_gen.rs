@@ -1,8 +1,6 @@
 use super::esm_clashes as clashes;
 use super::esm_imports::{consolidate_imports, fold_duplicate_defaults, fold_named_aliases};
-use super::esm_lines::{
-    mentions as mentions_word, module_mentions, rename_everywhere, Binds, Export, Import, Line,
-};
+use super::esm_lines::{module_mentions, rename_everywhere, Binds, Export, Import, Line};
 use super::esm_scan::{calls_require, top_level_bound_names, undeclared_assignments};
 use super::text_edits;
 use super::{sanitize_import_name, Codegen, DescriptorInfo, EsmClassification};
@@ -448,9 +446,7 @@ impl Codegen {
         // `export * from "m"` binds nothing: a module that also uses `m` (`export *
         // from "./scale"; create(scale.vertical)`) still imports it.
         for (i, name, import, alias) in reexported_loads.into_iter().rev() {
-            // FIXME: the name of the module in `export * from "m"` is no use of `m`.
-            let in_a_specifier = || exports.iter().any(|e| mentions_word(&e.to_string(), &name));
-            if module_mentions(&body, &exports, &name) || in_a_specifier() {
+            if module_mentions(&body, &exports, &name) {
                 text_edits::printed(i);
                 if let Some((at, local)) = alias {
                     let line = alias_line(&import, local, &mut declared_aliases);
