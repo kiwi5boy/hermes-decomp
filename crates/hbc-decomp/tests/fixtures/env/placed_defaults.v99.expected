@@ -1,0 +1,2 @@
+from; tx 3; tx 1; from; t2 4; t2 1; net; u 1; u 1; true; 0
+0 1 0 [1,2,[1]]

@@ -18,7 +18,7 @@ Last updated 2026-12-30.
 Closure naming is one subsystem, so its branches run one after another. Generators, output defects and
 tooling may run beside them. Checks and small samples come before more naming work.
 
-1. Parameter defaults still in the body: first count how many are real defaults.
+Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
@@ -55,7 +55,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | Item | Plan doc | State | Latest numbers |
 |---|---|---|---|
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
-| Parameter defaults still in the body: one with branches of its own, one that is no literal below other code, and tests inside nested blocks | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open | tests of a parameter against `undefined` at the top of a body, the app's own among them: Equinox 260, CoachRX 233 57, BlueWallet 151, Rocket.Chat 179, Expensify 438, Discord 48; `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
+| Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `decompile --show-offsets` prints wrong code: it puts a comment before every instruction, and the passes match neighbouring statements | GENERATOR_LIFT_PLAN.md | open: needs the offsets kept outside the statements, or the flag kept to `--assembly` and `disasm` | only with that flag: about 210 of 667 samples run wrong, on v96, v98 and v99; the v96 generator part is fixed |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
@@ -165,6 +165,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **An `async` function with a rest parameter threw** (`wip/rest-generators`, `generator_wrapper.rs`): on v98 and v99 it printed as a
+  function that calls `.next()` on a promise, a generator as one inside another. 5 `async` functions in CoachRX 233; 11 generators in
+  BlueWallet. Samples `async_rest`. And **the defaults left in bodies are counted**: 47 real ones in six apps, two kinds of them placed
+  (`b = Buffer.from([2])`, and one nothing reads, `b = o.x`). Sample `placed_defaults`.
 - **Babel classes with async methods print as classes** (`wip/async-class-methods`, `class_patterns/babel.rs`): an entry that gets its
   function later is read whole, a class stored straight into the exports is found, and so is one named `_X`. Rebuilt: BlueWallet 583 to 884,
   Rocket.Chat 439 to 574, Equinox 647 to 662. Samples `babel_async_methods`, and `async_class_methods` (a bundle).

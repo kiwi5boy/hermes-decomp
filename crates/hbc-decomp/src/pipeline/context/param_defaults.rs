@@ -171,9 +171,9 @@ fn next(
                 through: BTreeSet::new(),
             };
             // `if (p === undefined) { p = V; }`
-            if target == params[index] {
+            let Some(target) = target.filter(|t| *t != params[index]) else {
                 return by.is_none().then_some(found);
-            }
+            };
             // `let x = p; if (p === undefined) { x = V; }`, `x` read by no copy before it
             // has its value.
             if copies.values().any(|c| c.of.as_deref() == Some(target)) {
@@ -299,11 +299,11 @@ fn set<'b>(
     }
 }
 
-// `if (tested === undefined) { target = value; }`
+// `if (tested === undefined) { target = value; }`; no target where only the value is left.
 fn test<'b>(
     s: &'b Statement,
     changing: Changing<'_>,
-) -> Option<(&'b Expression, &'b str, Expression)> {
+) -> Option<(&'b Expression, Option<&'b str>, Expression)> {
     let Statement::If {
         condition,
         then_body,
@@ -324,6 +324,11 @@ fn test<'b>(
         return None;
     };
     let (last, steps) = then_body.split_last()?;
+    // `function f(a, b = o.x)` with `b` never read: only the default's read is left.
+    if let (Statement::Expr(value), []) = (last, steps) {
+        let default = *op == wanted && else_body.is_empty() && is_undefined(right);
+        return default.then(|| (left.as_ref(), None, value.clone()));
+    }
     let Statement::Assign {
         target: AssignTarget::Binding(Binding::Variable(target)),
         value,
@@ -335,7 +340,7 @@ fn test<'b>(
         return None;
     }
     let value = default_steps::joined(steps, value, changing)?;
-    Some((left, target.name.as_str(), value))
+    Some((left, Some(target.name.as_str()), value))
 }
 
 pub(super) fn is_undefined(e: &Expression) -> bool {
