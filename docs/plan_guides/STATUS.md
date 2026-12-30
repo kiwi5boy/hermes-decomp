@@ -24,7 +24,7 @@ tooling may run beside them. Checks and small samples come before more naming wo
 
 ## Gate state
 
-- **Last full gate:** `wip/print-once` (`4772c4c`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
+- **Last full gate:** `wip/small-faults` (`921276e`), with `--bundles`, 2026-12-30: all passed, no list or limit changed. CoachRX 230: within its limits; only its work-count list, from the old pairing, does not match.
 - **Snapshot:** `feat-s3.latest` in `C:/src/hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
