@@ -701,3 +701,49 @@ fn the_later_children_are_the_elements() {
     assert_eq!(children, vec![var("later")]);
     assert!(outer(Expression::call(var("make"), vec![])).is_none());
 }
+
+// obj = { a: 1 }; <call>; return jsx("Inner", obj)
+#[test]
+fn props_a_call_may_have_changed_stay_a_variable() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let resolved = |call: Expression| {
+        let stmts = vec![
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Variable("obj".into())),
+                value: Expression::Object {
+                    properties: vec![ObjectProperty {
+                        key: PropertyKey::Ident("a".to_string()),
+                        value: Expression::constant(Constant::Integer(1)),
+                    }],
+                },
+            },
+            Statement::Expr(call),
+            Statement::Return(Some(Expression::call(
+                var("jsx"),
+                vec![var("Inner"), var("obj")],
+            ))),
+        ];
+        let out = super::props::resolve_prop_object_vars(stmts);
+        !out.last().unwrap().to_string().contains("obj")
+    };
+    let assign = || Expression::member(var("Object"), "assign");
+    assert!(!resolved(Expression::call(
+        assign(),
+        vec![var("obj"), var("props")]
+    )));
+    assert!(!resolved(Expression::call(var("fill"), vec![var("obj")])));
+    assert!(!resolved(Expression::call(
+        Expression::member(var("obj"), "set"),
+        vec![]
+    )));
+    // Read by these, and by no other.
+    assert!(resolved(Expression::call(
+        assign(),
+        vec![var("other"), var("obj")]
+    )));
+    assert!(resolved(Expression::call(
+        var("jsx"),
+        vec![var("Outer"), var("obj")]
+    )));
+    assert!(resolved(Expression::call(var("log"), vec![var("other")])));
+}

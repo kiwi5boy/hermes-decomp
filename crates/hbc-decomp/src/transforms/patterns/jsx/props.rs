@@ -136,6 +136,11 @@ fn invalidate_written(objects: &mut BTreeMap<String, Expression>, value: &Expres
 
 struct WrittenNames(BTreeSet<String>);
 
+fn is_object_assign(callee: &Expression) -> bool {
+    matches!(callee, Expression::Member { object, property, .. }
+        if property.is_named("assign") && object.to_string() == "Object")
+}
+
 impl WrittenNames {
     fn record(&mut self, expr: &Expression) {
         if let Some(name) = base_variable(expr) {
@@ -148,6 +153,28 @@ impl<'a> Visitor<'a> for WrittenNames {
     // `let`, loop heads, catch parameters and classes.
     fn visit_binding_def(&mut self, name: &'a str) {
         self.0.insert(name.to_string());
+    }
+
+    // An object handed to a call may come back changed: `Object.assign(p, props)`, then
+    // `jsx(Tag, p)`, printed the literal `p` started as, and the element lost `props`.
+    // An element's own call reads its props, and `Object.assign` its sources.
+    fn visit_expression(&mut self, e: &'a Expression) {
+        if let Expression::Call { callee, arguments } | Expression::New { callee, arguments } = e {
+            if !super::is_jsx_call(callee) {
+                let given = if is_object_assign(callee) {
+                    arguments.get(..1).unwrap_or_default()
+                } else {
+                    arguments
+                };
+                for a in given {
+                    self.record(a);
+                }
+                if let Expression::Member { object, .. } = callee.as_ref() {
+                    self.record(object);
+                }
+            }
+        }
+        self.walk_expression(e);
     }
 
     // Statement and expression-position writes both arrive here.
