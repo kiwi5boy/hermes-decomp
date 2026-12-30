@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/order-list` (`72f17c2`), with `--bundles`, 2026-12-30: all passed but four samples whose out-of-order ceiling had no list yet; they pass with one. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/module-lines` (`0a63616`), with `--bundles`, 2026-12-30: all passed but four samples whose out-of-order ceiling had no list yet; they pass with one. CoachRX 230 not run; at `6d51a4b` it was within its limits, and only its work-count list, from the old pairing, did not match. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, a full gate about 6.5 min (5 with nothing to build). Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the four large apps, Discord among them, without `--bundles`.
@@ -164,6 +164,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **A module's statements as data, step 1** (`wip/module-lines`): three steps that edited its text, and one rename, changed nothing in
+  seven apps and 704 samples and are gone. Left: what a line declares, the names it reads and writes, `const { a } = x`, two renames.
 - **Code out of order is a list, not a ceiling** (`wip/order-list`, `scripts/build/out_of_order/`): each row has its module, function and
   the app's order, so a new one no longer passes in the place of a fixed one. The same rows as the counts had, 473 in seven apps; few read.
 - **`--assembly` prints the same code as without it** (`wip/assembly-offsets`), by the offsets of `--show-offsets`, counted in the

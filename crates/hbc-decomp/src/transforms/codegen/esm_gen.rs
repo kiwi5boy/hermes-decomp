@@ -1,9 +1,9 @@
 use super::esm_clashes as clashes;
 use super::esm_imports::{consolidate_imports, fold_duplicate_defaults, fold_named_aliases};
-use super::esm_lines::{module_mentions, rename_everywhere, Binds, Export, Import, Line};
+use super::esm_lines::{module_mentions, rename_everywhere, Export, Import, Line};
 use super::esm_scan::{calls_require, top_level_bound_names, undeclared_assignments};
 use super::text_edits;
-use super::{sanitize_import_name, Codegen, DescriptorInfo, EsmClassification};
+use super::{Codegen, DescriptorInfo, EsmClassification};
 use crate::ir::Statement;
 
 impl Codegen {
@@ -471,15 +471,6 @@ impl Codegen {
             }
         }
 
-        // Post-pass: rename closure_N imports to meaningful names
-        // e.g. `import closure_0 from "_typeof"` → `import _typeof from "_typeof"`
-        let closure_renames = placeholder_import_renames(&imports);
-        for (old, new_name) in &closure_renames {
-            text_edits::all(old, new_name);
-            imports.iter_mut().for_each(|i| i.rename(old, new_name));
-        }
-        rename_everywhere(&closure_renames, &mut body, &mut exports);
-
         // The same dependency required from many functions is one import (`_curry2`
         // x65), and so are the named imports of one module. Two different
         // dependencies that inferred one name are still two bindings of it, so they
@@ -506,15 +497,12 @@ impl Codegen {
         keep_one_default(&mut exports);
 
         // Each name of the module's scope gets one binding.
-        clashes::dedupe_function_export_collisions(&mut body, &mut exports);
         clashes::resolve_import_declaration_collisions(&mut imports, &body, &mut exports);
-        clashes::assign_classes_over_a_value(&mut body);
         clashes::demote_alias_lines_shadowed_by_declarations(&mut body);
         clashes::raise_alias_lines_over_their_reads(&mut body);
         clashes::declare_written_exports(&imports, &mut body, &exports);
         clashes::dedupe_const_export_collisions(&imports, &body, &mut exports);
         clashes::dedupe_exported_function_collisions(&imports, &mut body, &mut exports);
-        clashes::drop_hoists_shadowed_by_declarations(&mut body);
 
         // A module that still calls `require` needs it bound. Metro keeps some
         // dependencies lazy, most visibly in the React Native index where every
@@ -661,34 +649,6 @@ fn alias_line(
         declares: declared.insert(name.clone()),
         name,
     }
-}
-
-// The module's name for each import that has a placeholder (`closure_0`), where no other
-// import has it. One with an id was looked at with the statements
-// (`import_binding_renames`).
-fn placeholder_import_renames(imports: &[Import]) -> Vec<(String, String)> {
-    let mut used: std::collections::HashSet<String> = (imports.iter())
-        .filter_map(Import::whole_name)
-        .map(str::to_string)
-        .collect();
-    let mut renames = std::collections::BTreeMap::new();
-    for import in imports {
-        let local = match &import.binds {
-            Binds::Whole(local) if import.id.is_none() => Some(local),
-            Binds::Named(specifiers) => (specifiers.iter())
-                .find(|s| s.export == "default")
-                .map(|s| &s.local),
-            _ => None,
-        };
-        let Some(local) = local.filter(|l| crate::ir::placeholder::has_prefix(l)) else {
-            continue;
-        };
-        let name = sanitize_import_name(&import.module);
-        if !name.is_empty() && used.insert(name.clone()) {
-            renames.insert(local.clone(), name);
-        }
-    }
-    renames.into_iter().collect()
 }
 
 // A second `export default` is a parse error, and the whole module would be lost for it.
@@ -987,21 +947,6 @@ mod tests {
         assert_eq!(line("size"), "size = size_mod;\n");
         assert_eq!(line("other"), "let other = other_mod;\n");
         assert_eq!(line("size"), "size = size_mod;\n");
-    }
-
-    #[test]
-    fn a_placeholder_takes_the_name_of_its_module() {
-        let imports = [
-            Import::whole("closure_0", "_typeof", None),
-            Import::named("default", "closure_1", "lib/thing", None),
-            Import::whole("closure_2", "taken", None),
-            Import::whole("taken", "other", None),
-        ];
-        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(
-            placeholder_import_renames(&imports),
-            [pair("closure_0", "_typeof"), pair("closure_1", "thing")]
-        );
     }
 
     #[test]
