@@ -2432,7 +2432,6 @@
 3382	32903	read .isNaN	1	readScalar$1 app 1, ours 2
 3382	32906	===	6	writeField$1 app 13, ours 19
 3382	32916	===	2	readMessage app 2, ours 4
-3382	32919	===	2	readField app 4, ours 6
 3382	32932	===	2	_loop app 16, ours 18
 3382	32932	read .BYTES	1	_loop app 3, ours 4
 3382	32932	read .T	1	_loop app 7, ours 8

@@ -259,7 +259,6 @@
 1245	1246	read .define	3	<module> app 1, ours 4
 1246	1247	read .define	3	<module> app 1, ours 4
 1248	19526	<	1	getString app 3, ours 2
-1248	19526	===	1	getString app 2, ours 3
 1248	29465	read ._fallbackValues	1	app 1, ours 2
 1249	7214	read .charAt	1	randomPseudo app 1, ours 2
 1250	1251	read .ServerLanguagesProvider	1	<module> app 0, ours 1
@@ -739,8 +738,6 @@
 1423	1424	read .p2wpkh	1	<module> app 0, ours 1
 1423	1424	read .p2wsh	1	<module> app 0, ours 1
 1437	1438	read .charAt	1	<module> app 1, ours 2
-1437	20262	+	1	__decode app 9, ours 10
-1437	20262	===	1	__decode app 6, ours 7
 1438	7919	===	2	toHashTree app 0, ours 2
 1441	7930	read .decompile	1	p2wsh app 3, ours 4
 1441	7930	read .output	2	p2wsh app 14, ours 16
@@ -930,8 +927,6 @@
 1604	8555	===	2	loadPublicKey app 13, ours 11
 1605	1606	read .charAt	1	<module> app 1, ours 2
 1605	8577	read .charAt	2	encode app 2, ours 4
-1605	8578	+	1	__decode app 9, ours 10
-1605	8578	===	1	__decode app 6, ours 7
 161	3956	==	2	diffProperties app 0, ours 2
 161	3957	==	1	addNestedProperty app 1, ours 2
 1618	21051	+	2	getTransactions app 12, ours 14
@@ -1068,8 +1063,6 @@
 1761	9206	read .toString	1	hrpToMillisat app 1, ours 2
 1762	1763	read .charAt	1	<module> app 1, ours 2
 1762	9216	read .charAt	2	encode app 2, ours 4
-1762	9217	+	1	__decode app 9, ours 10
-1762	9217	===	1	__decode app 6, ours 7
 1763	1764	read .Block	1	<module> app 0, ours 1
 1763	1764	read .OPS	1	<module> app 0, ours 1
 1763	1764	read .Psbt	1	<module> app 0, ours 1
@@ -1077,8 +1070,6 @@
 1763	1764	read .__r	1	<module> app 0, ours 1
 1763	1764	read .initEccLib	1	<module> app 0, ours 1
 1768	1769	read .charAt	1	<module> app 1, ours 2
-1768	21661	+	1	__decode app 9, ours 10
-1768	21661	===	1	__decode app 6, ours 7
 1771	1772	read .__r	1	<module> app 0, ours 1
 1771	1772	read .p2data	1	<module> app 0, ours 1
 1771	1772	read .p2ms	1	<module> app 0, ours 1
@@ -2168,10 +2159,6 @@
 2124	23985	read .push	3	encode2 app 0, ours 3
 2124	23990	read .push	3	encode2 app 0, ours 3
 2124	24005	read .create	3	decode app 0, ours 3
-2124	24021	+	4	fee app 8, ours 12
-2124	24021	<	1	fee app 5, ours 6
-2124	24021	===	1	fee app 2, ours 3
-2124	24021	read .witnessUtxo	1	fee app 2, ours 3
 2124	36613	==	1	?anon_0_ app 20, ours 21
 2124	36613	===	1	?anon_0_ app 23, ours 24
 2124	36613	read .aborted	1	?anon_0_ app 4, ours 5
