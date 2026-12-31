@@ -1,0 +1,6 @@
+store:1 return:2 pass:3 method:4
+1,2,3,4,many:5,6
+no b
+branch:6 branch:7 loop:0,loop:1,loop:2 8
+first:1 second:2 second:2
+9, 12, 10 11 true
