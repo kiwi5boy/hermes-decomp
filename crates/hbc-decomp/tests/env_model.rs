@@ -384,6 +384,18 @@ fn an_inlined_subclass_constructor_is_a_new() {
     }
 }
 
+// `try { if (!x) return; … } finally { F }`: F, copied to both ways out, is one `finally`, not a
+// `catch` with a copy behind each.
+#[test]
+fn a_finally_copied_to_two_ways_out_is_one() {
+    for v in [96, 98, 99] {
+        let hbc = fixture_dir().join(format!("try_ways_out.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        let at = js.find("function staysAFinally").expect("the function");
+        assert!(js[at..].contains("} finally {"), "v{v}: no `finally`");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]

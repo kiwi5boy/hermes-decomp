@@ -18,8 +18,8 @@ use super::recovery::{reaches, recover_structure};
 use super::{LostWay, RecoveryCtx, Structure};
 use crate::analysis::loops::LoopInfo;
 use crate::ir::{
-    expr_uses_register, AssignTarget, Binding, BlockId, Constant, Expression, Statement,
-    Terminator, UnaryOp, Value, CFG,
+    expr_uses_register, AssignTarget, Binding, BlockId, CfgExceptionHandler, Constant, Expression,
+    Statement, Terminator, UnaryOp, Value, CFG,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -338,6 +338,7 @@ pub(super) fn print_the_rest(
     cfg: &CFG,
     loops: &[LoopInfo],
     first: &Reading,
+    ways_out: &BTreeMap<BlockId, Vec<BlockId>>,
     attempt: impl Fn(BTreeMap<BlockId, Vec<BlockId>>) -> Reading,
     met: &mut Vec<LostWay>,
 ) -> Option<Reading> {
@@ -362,10 +363,11 @@ pub(super) fn print_the_rest(
                 label_at.entry(at).or_default().push(b);
             }
         }
-        // The one that runs last goes outermost: the others can fall into it.
-        for bs in label_at.values_mut() {
-            bs.sort_by_key(|b| std::cmp::Reverse(order.number[b]));
+        for (at, ways) in ways_out {
+            let held = label_at.entry(*at).or_default();
+            held.extend(ways.iter().filter(|b| !endings.contains(b)));
         }
+        outermost_last_run(&order, &mut label_at);
         let read = attempt(label_at);
         ways = read.lost.clone();
         copies = read.copies.clone();
@@ -398,6 +400,90 @@ pub(super) fn print_the_rest(
         }
     }
     best
+}
+
+// Where the code after a `try` starts, for one with several ways out.
+#[derive(Default)]
+pub(super) struct WaysOut {
+    // Catch block -> the way out that prints straight after its `try`.
+    pub after: BTreeMap<BlockId, BlockId>,
+    // The other ways out, each after a labelled block around the `try`.
+    pub label_at: BTreeMap<BlockId, Vec<BlockId>>,
+}
+
+// A `try` ends where its range does. With one way out, or one its `catch` reaches, that is
+// where the code after it starts. With more, every one that can throw belongs behind the
+// `try`: printed inside, its error ran the `catch`, and a `finally` ran twice. The first
+// prints next, the others behind a label.
+//
+//     label0: { try { if (a()) break label0; b(); } catch { return; } c(); }
+//     d();
+pub(super) fn ways_out(
+    cfg: &CFG,
+    loops: &[LoopInfo],
+    handlers: &[&CfgExceptionHandler],
+) -> WaysOut {
+    let mut out = WaysOut::default();
+    // A generator's ranges and the copies of its `finally`s are read by the passes that lift it.
+    if !cfg.finally_copies.is_empty() {
+        return out;
+    }
+    let mut order: Option<Order> = None;
+    for h in handlers.iter().filter(|h| !h.exact_range) {
+        let region: HashSet<BlockId> = cfg
+            .exception_edge_sources(h.catch_block)
+            .into_iter()
+            .collect();
+        // A `break` or `continue` of a loop around the `try` prints as one.
+        let around = |b: BlockId| {
+            loops.iter().any(|l| {
+                (l.header == b || l.exit == Some(b)) && l.body.contains(&h.try_block_start)
+            })
+        };
+        let catches = |b: BlockId| cfg.exception_handlers.iter().any(|h| h.catch_block == b);
+        let ways: BTreeSet<BlockId> = super::recovery::region_exits(cfg, &region, h.catch_block)
+            .into_iter()
+            .map(|b| super::recovery::past_quiet(cfg, b, &region, &around))
+            .filter(|b| !around(*b) && !catches(*b))
+            .filter(|b| super::recovery::can_throw_from(cfg, *b, &region))
+            .collect();
+        if ways.is_empty() {
+            continue;
+        }
+        let order = order.get_or_insert_with(|| Order::new(cfg));
+        let known = super::recovery::try_region_exit(cfg, &region, h.catch_block, false);
+        let first = ways
+            .iter()
+            .copied()
+            .filter(|b| order.number.contains_key(b))
+            .min_by_key(|b| order.number[b]);
+        let Some(after) = known.or(first) else {
+            continue;
+        };
+        if known.is_some() && ways.iter().all(|b| *b == after) {
+            continue;
+        }
+        out.after.insert(h.catch_block, after);
+        for &way in ways.iter().filter(|b| **b != after) {
+            if let Some(at) = order.place(cfg, loops, way, false) {
+                let held = out.label_at.entry(at).or_default();
+                if !held.contains(&way) {
+                    held.push(way);
+                }
+            }
+        }
+    }
+    if let Some(order) = &order {
+        outermost_last_run(order, &mut out.label_at);
+    }
+    out
+}
+
+// The one that runs last goes outermost: the others can fall into it.
+fn outermost_last_run(order: &Order, label_at: &mut BTreeMap<BlockId, Vec<BlockId>>) {
+    for bs in label_at.values_mut() {
+        bs.sort_by_key(|b| std::cmp::Reverse(order.number.get(b).copied()));
+    }
 }
 
 // `cfg` with an empty header for each loop whose header dominates a lost ending in

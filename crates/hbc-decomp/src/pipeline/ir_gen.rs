@@ -326,6 +326,62 @@ enum Finally<'a> {
     Awaited,
 }
 
+// The statements of a function without `.return` sides, its `finally`s folded back.
+//
+// hermesc copies a `finally` to each way out of its `try`. The fold finds the copies where each
+// way ends inside the `try`, not behind it and a label, so of a `try` with several ways out that
+// reading is kept if it gives a `finally` more, and no jump is lost for it.
+fn tree_with_finallys(
+    cfg: &crate::ir::CFG,
+    print: transforms::generator::machine_cfg::BodyPrint,
+) -> Vec<Statement> {
+    use crate::analysis::structure::probe_losses;
+    use std::collections::BTreeSet;
+    let read = |whole: &BTreeSet<crate::ir::BlockId>| {
+        let analysis = StructureAnalysis::analyze_whole(cfg, whole);
+        crate::pipeline::timing::stage_mark("F5/ to statements");
+        let tree = analysis.root.to_statements(cfg);
+        let tree = transforms::generator::machine_cfg::fold_awaited(tree, print);
+        (tree, analysis.split)
+    };
+    let mut whole = BTreeSet::new();
+    if !cfg.exception_handlers.is_empty() {
+        let ((tree, split), mut lost) = probe_losses(|| read(&whole));
+        if split.is_empty() && lost == 0 {
+            return tree;
+        }
+        let mut most = finallys(&tree);
+        for catch in split {
+            whole.insert(catch);
+            let ((tree, _), loses) = probe_losses(|| read(&whole));
+            let found = finallys(&tree);
+            if found > most && loses <= lost {
+                (most, lost) = (found, loses);
+            } else {
+                whole.remove(&catch);
+            }
+        }
+    }
+    read(&whole).0
+}
+
+fn finallys(stmts: &[Statement]) -> usize {
+    struct Count(usize);
+    impl<'a> crate::ir::Visitor<'a> for Count {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            self.0 += usize::from(
+                matches!(s, Statement::TryCatch { finally_body, .. } if !finally_body.is_empty()),
+            );
+            self.walk_statement(s);
+        }
+    }
+    let mut count = Count(0);
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut count, s);
+    }
+    count.0
+}
+
 // Structure recovery and everything after it.
 fn statements_from_cfg(
     cfg: &crate::ir::CFG,
@@ -344,14 +400,17 @@ fn statements_from_cfg(
     // STAGE F5: Structure Recovery (CFG -> if/while/for/switch/try)
     let statements = if options.recover_structures {
         crate::pipeline::timing::stage_mark("F5/ analyze");
-        let analysis = StructureAnalysis::analyze(cfg);
-        // The `f.call === functionPrototypeCall` diamonds hermesc emits are
-        // still plain if/else here; fold them before anything reshapes them.
-        crate::pipeline::timing::stage_mark("F5/ to statements");
-        let tree = analysis.root.to_statements(cfg);
-        crate::pipeline::timing::stage_mark("F5/ folds");
         // `generate_ir` has checked this one already.
         let print = |f: u32| body_print(file, f);
+        let tree = match finally {
+            Finally::Awaited => tree_with_finallys(cfg, &print),
+            Finally::Copies(..) => {
+                let analysis = StructureAnalysis::analyze(cfg);
+                crate::pipeline::timing::stage_mark("F5/ to statements");
+                analysis.root.to_statements(cfg)
+            }
+        };
+        crate::pipeline::timing::stage_mark("F5/ folds");
         let tree = match finally {
             Finally::Copies(copies, open) => {
                 use transforms::generator::machine_cfg::fold_finally;
@@ -362,9 +421,11 @@ fn statements_from_cfg(
                     })
                     .unwrap_or(tree)
             }
-            Finally::Awaited => transforms::generator::machine_cfg::fold_awaited(tree, &print),
+            Finally::Awaited => tree,
         };
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
+        // The `f.call === functionPrototypeCall` diamonds hermesc emits are
+        // still plain if/else here; fold them before anything reshapes them.
         let mut tree = transforms::fold_builtin_guards(tree);
         transforms::store_caught_registers(&mut tree);
         // HBC 99's inlined-call guard (`typeof f === "function"` or throw) nests
