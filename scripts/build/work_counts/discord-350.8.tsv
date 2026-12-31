@@ -6780,10 +6780,8 @@
 16756	125964	read .withSpring	3	h app 3, ours 6
 16756	125974	read .push	1	app 0, ours 1
 1677	86133	+	1	valueUnpacker app 11, ours 12
-1677	86133	===	1	valueUnpacker app 7, ours 8
 1677	86133	read ._toString	1	valueUnpacker app 0, ours 1
 1677	86133	read .code	1	valueUnpacker app 3, ours 4
-1677	86133	read .eval	4	valueUnpacker app 0, ours 4
 16770	74667	===	2	GuildsBarMessages app 10, ours 12
 16772	74670	===	2	HomeDrawerDMsRow app 5, ours 7
 16773	74674	===	2	GuildsBarFavorites app 23, ours 25

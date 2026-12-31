@@ -102,7 +102,7 @@ pub(super) fn find<B>(
 }
 
 #[derive(PartialEq)]
-enum Use {
+pub(super) enum Use {
     // A `SelectObject` picks between the object and what the call returned.
     Picked,
     // Anything else reads the object: it is the instance.
@@ -111,7 +111,7 @@ enum Use {
 
 // The first use of the object after the call, on any way on from it: it may be past a
 // branch (`n = new C(a); if (b) ...`). None where only the call's result is used.
-fn first_use<'a>(
+pub(super) fn first_use<'a>(
     insts: &'a [Instruction],
     name: &impl Fn(&Instruction) -> &'a str,
     targets: impl Fn(&Instruction) -> Vec<u32>,

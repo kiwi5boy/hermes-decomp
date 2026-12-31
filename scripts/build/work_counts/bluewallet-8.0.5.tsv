@@ -4372,8 +4372,6 @@
 633	5182	read .slice	1	scheduleOnUI app 0, ours 1
 633	5184	read .slice	1	runOnUISync app 0, ours 1
 633	5187	read .slice	1	runOnUIAsync app 0, ours 1
-639	28956	===	1	valueUnpacker app 4, ours 5
-639	28956	read .eval	4	valueUnpacker app 0, ours 4
 640	641	read .__r	1	<module> app 0, ours 1
 641	5189	read .WorkletsModule	1	createSerializable app 20, ours 21
 641	5189	read .createSerializableUndefined	1	createSerializable app 2, ours 3
