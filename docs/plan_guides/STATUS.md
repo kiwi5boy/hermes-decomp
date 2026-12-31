@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/comparison-parens` (`e38efc9`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, but for 16 work-count rows, read and accepted by the user (code the wrong comparison had made dead). `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/late-new` (`e77a6aa`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -165,6 +165,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **A new object first used past a branch was lost** (`wip/late-new`, HBC 98 and later): `n = new C(a); if (b) ...; use(n)` used the register's older value,
+  such as `C.prototype`. 8 functions, all in BlueWallet's two copies of bignumber.js (power, `integerValue`, fractions, random). Fixture
+  `known_new_after_branch`. No count showed it. Found by comparing what each operation works on with the app's, over 2,067 functions printed and
+  compiled alone; no other fault was found there. That comparison leaves out generators, classes and module bodies, and is not in the gate.
 - **A comparison compared again lost its parentheses** (`wip/comparison-parens`): `!(a === (b === c))` printed as `a !== b === c`. 31 places in six apps,
   among them BlueWallet's `loadPublicKey` and React Compiler's memo checks. The gate now allows no chain of comparisons (docs/GATES.md). No count
   showed it, as the number of comparisons was right. Fixture `comparison_of_comparison`. Found while looking for lost calls: no more were found.
