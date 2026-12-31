@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/conditional-require` (`5eb71d0`), with `--bundles`, 2026-12-31: none of the nine apps skipped, seven new rows, read and accepted: five modules whose import prints above other code, two of Discord 5053 (the module ids that tell its `require("react-native")` calls apart are comments, so hermesc sees one text). `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/input-check` (`b99936d`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
