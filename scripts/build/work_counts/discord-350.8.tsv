@@ -2377,8 +2377,6 @@
 1210	1211	read .setOneofValue	1	<module> app 0, ours 1
 1210	1211	read .typeofJsonValue	1	<module> app 0, ours 1
 1210	1211	read .utf8read	1	<module> app 0, ours 1
-12100	111122	read .getGamePlatformAvailabilityLabel	1	u app 1, ours 2
-12100	111124	read .getGamePlatformAvailabilityLabel	1	app 1, ours 2
 12106	59567	===	2	useMentionAnchor app 18, ours 20
 12106	59568	===	2	useMentionAnchor app 9, ours 11
 12110	59575	===	2	ApplicationCommandDiscovery app 58, ours 60
@@ -11226,7 +11224,6 @@
 6744	39427	read .ref	1	FastestList app 1, ours 2
 6747	94437	read .section	1	n app 5, ours 4
 6747	94438	read .section	1	app 5, ours 4
-6756	39445	read .items	1	FastestListChildren app 1, ours 2
 6756	94450	+	8	app 21, ours 29
 6756	94450	===	2	app 9, ours 11
 6756	94450	read .push	4	app 8, ours 12

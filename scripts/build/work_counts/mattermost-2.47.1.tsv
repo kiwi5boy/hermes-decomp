@@ -6272,8 +6272,6 @@
 5055	54746	<	2	getChannelFromChannelName app 4, ours 2
 5058	54763	===	6	InlineActionButton app 1, ours 7
 5059	54788	<	3	?anon_0_ app 3, ours 0
-5063	54812	read .View	1	Highlighter app 1, ours 2
-5063	54812	read .useCallback	1	Highlighter app 2, ours 3
 5066	54842	<	2	flattenCodeTree app 4, ours 2
 5066	54845	<	1	createWrappedLine app 1, ours 0
 5066	54847	<	1	createLine app 2, ours 1
@@ -8361,7 +8359,6 @@
 7178	67511	===	3	setPropertyValue app 14, ours 17
 7178	67511	read .isArray	1	setPropertyValue app 2, ours 3
 7180	67524	===	8	SectionNoticeComponentLibrary app 0, ours 8
-7180	67524	read .useMemo	1	SectionNoticeComponentLibrary app 1, ours 2
 7192	67559	===	2	ReportProblem app 1, ours 3
 7193	67569	===	2	AppLogs app 0, ours 2
 7196	67586	===	2	app 0, ours 2
@@ -8553,7 +8550,6 @@
 7362	68901	read .hideSnackBar	1	snack_barTsx4 app 0, ours 1
 7362	68901	read .scheduleOnRN	1	snack_barTsx4 app 0, ours 1
 7364	68914	===	2	WatermarkScreen app 0, ours 2
-7364	68920	read .from	1	app 1, ours 2
 7365	68923	===	2	RootIndex app 0, ours 2
 76	491	read .exec	2	processTransformOrigin app 3, ours 5
 769	7640	read .identity	1	generate app 2, ours 3

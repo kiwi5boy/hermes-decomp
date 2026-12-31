@@ -4642,10 +4642,6 @@
 3774	41959	<	1	withoutInactiveUnofferedConnections app 1, ours 0
 3774	41961	<	1	hasActiveGarminConnection app 1, ours 0
 3800	42087	===	10	WorkoutDetails app 0, ours 10
-3800	42135	read .can_swap_exercises	1	app 1, ours 2
-3800	42135	read .client_uploads_disabled	1	app 1, ours 2
-3800	42135	read .is_linked	1	app 3, ours 4
-3800	42135	read .state	1	app 1, ours 2
 3802	42158	===	8	LifestyleDetails app 0, ours 8
 3805	42217	===	6	WeeklyCheckins app 0, ours 6
 3808	42260	===	2	ExerciseHistory app 0, ours 2
