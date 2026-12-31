@@ -142,6 +142,8 @@ impl Codegen {
                         let side = |e: &Expression, p| if is_and_or(e) { u8::MAX } else { p };
                         (side(left, l_prec), side(right, r_prec))
                     }
+                    // `(a === b) === c` parses without them, but reads as a chain.
+                    _ if is_equality(op) => (prec + 1, prec + 1),
                     _ => (l_prec, r_prec),
                 };
                 // `#f in obj` is the one place a private name stands alone.
@@ -181,8 +183,8 @@ impl Codegen {
                         };
                         if let Some(neg_op) = negated {
                             let prec = neg_op.precedence();
-                            let l = self.generate_expr_with_parens(left, prec);
-                            let r = self.generate_expr_with_parens(right, prec);
+                            let l = self.generate_expr_with_parens(left, prec + 1);
+                            let r = self.generate_expr_with_parens(right, prec + 1);
                             return format!("{l} {neg_op} {r}");
                         }
                         // Non-comparison binary: add parens to avoid precedence issues
@@ -761,6 +763,13 @@ impl Codegen {
                 parent_prec > 2
             }
             crate::ir::Expression::Function { .. } => parent_prec > 0,
+            // `!(a === b)` prints as `a !== b`, and binds as that does.
+            crate::ir::Expression::Unary {
+                op: crate::ir::UnaryOp::Not,
+                operand,
+            } if matches!(operand.as_ref(), crate::ir::Expression::Binary { op, .. } if is_equality(op)) => {
+                crate::ir::BinaryOp::StrictEq.precedence() < parent_prec
+            }
             crate::ir::Expression::Unary { .. } => parent_prec > 15,
             _ => false,
         };
@@ -836,6 +845,11 @@ pub(super) fn needs_parens_as_lhs(expr: &crate::ir::Expression) -> bool {
             | crate::ir::Expression::Yield { .. }
             | crate::ir::Expression::Function { .. }
     )
+}
+
+fn is_equality(op: &crate::ir::BinaryOp) -> bool {
+    use crate::ir::BinaryOp::{Eq, Neq, StrictEq, StrictNeq};
+    matches!(op, Eq | Neq | StrictEq | StrictNeq)
 }
 
 fn is_and_or(expr: &crate::ir::Expression) -> bool {

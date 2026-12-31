@@ -52,6 +52,12 @@ all of them, so one site fixed and another broken by as many references cancel o
 
 ### Pausing an app
 
+### Comparisons of comparisons
+
+`a !== (b === c)` printed without its parentheses compares `a !== b` with `c`: it parses, and does the same
+work as often, so no other check sees it. The printer writes them on either side, and `const_assign.mjs`
+counts the chains without (`chainedComparisons`; `--list` names the lines). None are allowed.
+
 ### Work counts
 
 The same recompiled output, function by function: `output_ratchets.sh` also fails when a function

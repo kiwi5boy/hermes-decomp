@@ -105,7 +105,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
   local work worked counts=() times="$ROOT/target/ratchets/$label.times.tsv" from=$SECONDS soon
   local node=(node --max-old-space-size=12000) rows="$ROOT/target/ratchets/$label"
-  local lost unprinted parse consts raw enum early called never hidden moved status names wrong bad covered losses recompiled keep=
+  local lost unprinted parse consts chained raw enum early called never hidden moved status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
   # A native path: the decompiler opens it.
   wrong="$ROOT/target/ratchets/$label.wrong.tsv"
@@ -147,6 +147,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   wait
   parse=$(head -1 "$WORK/$n.c.parse" | sed -n 's/.*"unparsedChunks":\([0-9]*\).*/\1/p')
   consts=$(sed -n 's/.*"constsWritten":\([0-9]*\).*/\1/p' "$WORK/$n.c.consts")
+  chained=$(sed -n 's/.*"chainedComparisons":\([0-9]*\).*/\1/p' "$WORK/$n.c.consts")
   early=$(sed -n 's/.*"uses":\([0-9]*\).*/\1/p' "$WORK/$n.c.early")
   called=$(sed -n 's/.*"variables":\([0-9]*\).*/\1/p' "$WORK/$n.c.called")
   soon=$(sed -n 's/.*"uses":\([0-9]*\).*/\1/p' "$WORK/$n.c.soon")
@@ -170,7 +171,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   [ -f "$pairs" ] && [ -f "$wrong.vars" ] && python -I "$MEASURE/bad_variables.py" "$pairs" "$wrong.vars" "$bad"
   [ -n "$keep" ] && [ -f "$bad" ] && cp "$bad" "$keep/bad.tsv"
   rm -f "$pairs" "$wrong.vars"
-  if [ -z "$parse" ] || [ -z "$consts" ] || [ -z "$early" ] || [ -z "$never" ] || [ -z "$hidden" ] || [ ! -f "$wrong" ] || [ ! -f "$bad" ]; then
+  if [ -z "$parse" ] || [ -z "$consts" ] || [ -z "$chained" ] || [ -z "$early" ] || [ -z "$never" ] || [ -z "$hidden" ] || [ ! -f "$wrong" ] || [ ! -f "$bad" ]; then
     printf 'FAIL %s: could not measure\n' "$label" > "$res"
     : > "$WORK/$n.fail"
     return
@@ -179,6 +180,12 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   names="$(bash "$ROOT/scripts/build/bad_variables.sh" check "$label" "$bad")" || status=FAIL
   names="$names
      $covered"
+  # `a === b === c`: the parentheses that say which two are compared first were lost.
+  if [ "$chained" -gt 0 ]; then
+    status=FAIL
+    names="$names
+     comparisons without their parentheses: $chained (none allowed; const_assign.mjs --list names them)"
+  fi
   if [ -f "$losses" ]; then
     names="$names
 $(bash "$ROOT/scripts/build/recompile_losses.sh" check "$label" "$losses")
