@@ -502,8 +502,7 @@ impl PipelineContext {
                 .with_module_slot_names(self.slot_names_of(function_id).into_iter().collect());
             crate::pipeline::timing::live_mark("codegen/ declarations");
             transforms::end_module_without_return(&mut statements, &|e| codegen.loads_module(e));
-            self.insert_factory_declarations(function_id, &mut statements, &params);
-            let extra = self.extra_writes_for_function(function_id);
+            let extra = self.insert_factory_declarations(function_id, &mut statements, &params);
             crate::analysis::closure::stamps::record_render(
                 self.closure_ctx.as_ref(),
                 function_id,

@@ -120,8 +120,11 @@ impl Codegen {
 // The same for a module's top level, whose lines the ESM pass has rewritten as
 // text by the time they are settled. `after` prints below them.
 pub(super) fn declare_module_patterns(lines: &mut [Line], after: &[String]) {
+    let patterns: Vec<Option<Pattern>> = lines.iter().map(|l| plain_pattern(&l.text())).collect();
+    if patterns.iter().all(Option::is_none) {
+        return;
+    }
     let mut texts: Vec<String> = lines.iter().map(|l| l.text().into_owned()).collect();
-    let patterns: Vec<Option<Pattern>> = texts.iter().map(|l| plain_pattern(l)).collect();
     let names: Vec<Option<Names>> = lines.iter().map(|l| l.uses().cloned()).collect();
     declare(
         "",
@@ -206,7 +209,12 @@ fn declare(
     // The names declared with no value so far: the pieces that declare each,
     // and store the `undefined` it has in it again.
     let mut open: HashMap<String, Vec<usize>> = HashMap::new();
-    for (k, pattern) in patterns.into_iter().enumerate() {
+    // Below the last pattern nothing is left to declare.
+    let end = patterns
+        .iter()
+        .rposition(Option::is_some)
+        .map_or(0, |k| k + 1);
+    for (k, pattern) in patterns.into_iter().enumerate().take(end) {
         if let Some(line) = texts[k].strip_prefix(indent) {
             if let Some(name) = line
                 .strip_prefix("let ")
@@ -237,9 +245,20 @@ fn declare(
             }
             *texts[k] = format!("{indent}{kind} {} = {};\n", p.text, p.value.text);
         }
-        open.retain(|n, _| {
-            !mentions(texts[k], n) || names[k].as_ref().is_some_and(|names| !names.may_have(n))
-        });
+        let used: Vec<String> = {
+            let may_have = |n: &String| names[k].as_ref().is_none_or(|names| names.may_have(n));
+            let asked: Vec<&String> = open.keys().filter(|n| may_have(n)).collect();
+            // A module can have thousands of names open: its text is read once for them all.
+            let words = (asked.len() > 8).then(|| variables_in(texts[k]));
+            let is_used = |n: &str| match &words {
+                Some(words) => words.contains(n),
+                None => mentions(texts[k], n),
+            };
+            (asked.into_iter().filter(|n| is_used(n)).cloned()).collect()
+        };
+        for n in used {
+            open.remove(&n);
+        }
     }
 }
 
@@ -320,6 +339,18 @@ fn occurrences<'t>(text: &'t str, name: &'t str) -> impl Iterator<Item = usize> 
 
 fn mentions(text: &str, name: &str) -> bool {
     occurrences(text, name).next().is_some()
+}
+
+// Every identifier `mentions` finds in `text`.
+fn variables_in(text: &str) -> HashSet<&str> {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$' || !c.is_ascii();
+    text.split(|c| !word(c))
+        .filter(|w| !w.is_empty())
+        .filter(|w| {
+            let before = &text[..w.as_ptr() as usize - text.as_ptr() as usize];
+            !before.ends_with('.') || before.ends_with("...")
+        })
+        .collect()
 }
 
 // Whether `text` may assign `name`. A default (`{ name = 1 }`) reads as one,
@@ -417,6 +448,20 @@ mod tests {
         };
         let text = print(&[unset("a"), again, pattern(&["a"], var("x"))]);
         assert_eq!(text, "const { a } = x;\n");
+    }
+
+    #[test]
+    fn variables_read_at_once_are_the_ones_mentioned() {
+        let text = "f(a.b, ...c, $d); x_1 = `${e}é`; é.g = [h];";
+        for name in [
+            "f", "a", "b", "c", "$d", "d", "x_1", "x", "e", "é", "g", "h",
+        ] {
+            assert_eq!(
+                variables_in(text).contains(name),
+                mentions(text, name),
+                "{name}"
+            );
+        }
     }
 
     #[test]
