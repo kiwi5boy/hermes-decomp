@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/jsx-props-left` (`bc81e28`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/names-apart-early` (`a74db23`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed but for 8 new rows, all read and accepted. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -166,6 +166,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **Locals named like an outer variable are apart before inlining** (`wip/names-apart-early`): inlining took the two for one and dropped a store.
+  CoachRX 230's d3 scales (4622, 4624), Expensify's (6384) and its suggestion text in 11 languages, and flags or `null` checks in Discord 7444,
+  8806 and 10566 are right again. A local keeps the outer name only where one variable prints the same (`merged_locals.rs`). 8 new rows accepted:
+  3 count the tests of an array pattern, 2 are the same `getEnumType` calls inside a list, 3 are a repeated `self = this` no longer printed.
+  17 rows went. Left: Expensify 911's default parameter prints in the body.
 - **A call in JSX props ran twice** (`wip/jsx-props-left`): `({ children: useMemo(f) }); return <View>{useMemo(f)}</View>`. The props object goes once
   nothing else reads it, and reads were counted by name, so a captured `obj` nearby kept a local `obj`. 6 calls in Mattermost, Expensify and
   Discord, about 32 objects left behind in all. The gate now allows none that repeats a call (docs/GATES.md, "Props left behind"). Found by looking for
