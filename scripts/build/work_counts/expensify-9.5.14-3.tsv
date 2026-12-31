@@ -4251,6 +4251,7 @@
 2719	2721	==	1	<module> app 0, ours 1
 2719	2721	read .IS_ENV_WITH_LOCAL_ASSETS	1	<module> app 1, ours 2
 2719	2721	read .setCustomSourceTransformer	2	<module> app 2, ours 4
+272	274	read .__r	1	<module> app 0, ours 1
 2722	2724	read .AppOwnership	1	<module> app 0, ours 1
 2722	2724	read .ExecutionEnvironment	1	<module> app 0, ours 1
 2722	2724	read .UserInterfaceIdiom	1	<module> app 0, ours 1
@@ -6220,6 +6221,7 @@
 4915	43159	===	1	prepareConfigForNativeSide app 2, ours 3
 4915	43159	read .maybeUnpackValue	1	prepareConfigForNativeSide app 2, ours 3
 4915	43159	read .normalizeHitSlop	1	prepareConfigForNativeSide app 1, ours 2
+4919	4921	read .__r	1	<module> app 0, ours 1
 4923	101412	===	2	setMode app 4, ours 6
 4923	101412	read .ANIMATED	1	setMode app 2, ours 3
 4923	101412	read .InterceptingDetectorMode	2	setMode app 4, ours 6
@@ -7179,6 +7181,7 @@
 5679	79109	read .constructor	1	SkiaPictureView app 1, ours 0
 5698	44627	===	2	useCameraDevices app 0, ours 2
 5703	5705	read .__r	1	<module> app 0, ours 1
+5704	5706	read .__r	1	<module> app 0, ours 1
 5705	5707	read .__r	1	<module> app 0, ours 1
 5706	5708	read .__r	1	<module> app 0, ours 1
 5707	5709	read .__r	1	<module> app 0, ours 1
@@ -8869,6 +8872,7 @@
 7194	50072	read .enabled	1	MaybeScreenContainer app 1, ours 2
 7194	50073	read .active	1	MaybeScreen app 1, ours 2
 7194	50073	read .enabled	1	MaybeScreen app 1, ours 2
+7194	7196	read .__r	1	<module> app 0, ours 1
 7195	50075	==	1	CardContainerInner app 2, ours 3
 7197	50079	===	2	app 4, ours 6
 7198	82309	==	2	app 3, ours 5

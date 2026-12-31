@@ -1799,6 +1799,7 @@
 2707	29842	read .registerBridgeStore	1	<module> app 0, ours 1
 2710	29905	read .AsyncStoragePersistor	1	<module> app 0, ours 1
 2710	29905	read .__r	1	<module> app 0, ours 1
+2711	29909	read .__r	1	<module> app 0, ours 1
 2714	29927	&	2	_superPropGet app 2, ours 0
 2716	30101	<	1	?anon_0_ app 1, ours 0
 2716	30111	<	1	reportInternalError app 1, ours 0
@@ -4010,6 +4011,7 @@
 5413	48703	read .create	1	<module> app 0, ours 1
 5417	48717	read .create	1	_interopRequireWildcard app 0, ours 1
 5417	48718	===	4	ReviewAndPay app 1, ours 5
+542	5852	read .__r	1	<module> app 0, ours 1
 5427	48776	read .create	1	<module> app 0, ours 1
 5427	48779	===	2	useFlexTender app 5, ours 7
 543	5855	read .BaseAnimationBuilder	1	<module> app 0, ours 1
@@ -4237,6 +4239,7 @@
 5494	49178	read .create	1	<module> app 1, ours 2
 5495	49182	read .create	1	<module> app 1, ours 2
 5495	49185	===	2	HeaderBackButton app 9, ours 11
+5497	49191	read .__r	1	<module> app 0, ours 1
 5497	49191	read .create	1	<module> app 0, ours 1
 5498	49195	read .create	1	<module> app 0, ours 1
 5503	49207	read .create	1	<module> app 0, ours 1
@@ -5815,6 +5818,7 @@
 643	7771	read .__closure	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
 643	7771	read .runOnJS	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
 643	7771	read .updater	1	reactNativeReanimated_JSPropsUpdaterTs1 app 0, ours 1
+6437	55399	read .__r	1	<module> app 0, ours 1
 6441	55427	+	2	NotAWorkletError app 20, ours 18
 6446	55443	read .create	1	<module> app 1, ours 2
 6448	55451	read .create	1	<module> app 0, ours 1
@@ -5837,6 +5841,8 @@
 6468	55498	===	2	useCameraDevices app 0, ours 2
 6473	55529	read .__closure	1	reactNativeVisionCamera_withFrameRefCountingTs1 app 0, ours 1
 6473	55529	read .frameProcessor	1	reactNativeVisionCamera_withFrameRefCountingTs1 app 0, ours 1
+6474	55530	read .__r	1	<module> app 0, ours 1
+6476	55537	read .__r	1	<module> app 0, ours 1
 6476	55539	read .__closure	1	reactNativeVisionCamera_runAsyncTs1 app 0, ours 1
 6476	55539	read .isAsyncContextBusy	1	reactNativeVisionCamera_runAsyncTs1 app 0, ours 1
 6478	55553	==	1	reactNativeVisionCamera_useSkiaFrameProcessorTs6 app 3, ours 2
@@ -6986,6 +6992,7 @@
 7727	62893	read .valueOf	1	<module> app 1, ours 2
 773	9111	read .create	1	_interopRequireWildcard app 0, ours 1
 7740	62923	read .Array	1	<module> app 1, ours 2
+7740	62923	read .__r	1	<module> app 0, ours 1
 7741	62928	==	1	app 0, ours 1
 7749	62953	===	1	slice app 6, ours 7
 775	9130	<	1	binaryLikeToArrayBuffer app 1, ours 0
