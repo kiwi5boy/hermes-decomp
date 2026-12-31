@@ -557,7 +557,7 @@ fn is_rethrow_only_handler(
 // that followed it read the machine's body and took a destructuring's close
 // there for this catch's. The machine then lost its catch, and with it every
 // lift that needs the catch's labels.
-fn is_iterator_cleanup_handler(
+pub(crate) fn is_iterator_cleanup_handler(
     insts: &[Instruction],
     format: &BytecodeFormat,
     target_offset: u32,

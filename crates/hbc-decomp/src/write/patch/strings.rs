@@ -931,6 +931,7 @@ mod tests {
             resolve_strings: true,
             enable_color: false,
             show_literals: false,
+            show_tries: false,
         };
         let before = crate::disassemble_function(&file, &format, 0, &disasm_opts)
             .expect("disasm before add_string");

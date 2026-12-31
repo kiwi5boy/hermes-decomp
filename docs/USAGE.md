@@ -32,7 +32,7 @@ hermes-decomp versions          # HBC opcode tables 40-99
 
 ```bash
 hermes-decomp disasm app.hbc --function 5 --output disasm.txt
-# --show-offsets  --no-labels  --no-strings  --info
+# --show-offsets  --no-labels  --no-strings  --info  --literals  --tries
 # --literals   also list the strings an object or array literal takes from its table
 ```
 

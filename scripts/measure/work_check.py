@@ -15,7 +15,8 @@ usage: python scripts/measure/work_check.py <bundle.hbc> <decompiled.js> [--rows
 
 rows: module, function id in the app, its name, fact, count in the app, count in ours
 counts: the rows of work_counts.sh, without the facts a compiler or a literal moves (soft), but
-        with a store made fewer times (store_lost)
+        with a store made fewer times (store_lost), and with the calls that are inside a `try`
+        in one of the two and outside it in the other (moved)
 """
 
 import argparse
@@ -53,6 +54,60 @@ GET = re.compile(r'(?:Try)?GetById\w* r\d+, r\d+, .*"((?:[^"\\]|\\.)*)"')
 PUT = re.compile(r'(?:Try)?PutById\w* .*"((?:[^"\\]|\\.)*)"')
 
 
+# How deep in `try`s the calls after this line of `disasm --tries` are.
+TRIES = re.compile(r"\s*; in (\d+) try$")
+IN_A_TRY = "calls in a try"
+
+
+class Facts(Counter):
+    """What a function does, how often, and beside it how many calls it makes how deep in `try`s."""
+
+    def __init__(self, facts=(), deep=()):
+        super().__init__(facts)
+        self.deep = Counter(deep)
+
+    def __reduce__(self):
+        return Facts, (dict(self), dict(self.deep))
+
+
+def moved(app, ours):
+    """How many calls the app makes at a lesser depth and we at a greater (below 0: the other way):
+    the most that crossed the border of any depth. A call one of the two makes more often is none."""
+    best = 0
+    for k in range(1, max([*app, *ours, 0]) + 1):
+        out = sum(n for d, n in app.items() if d < k) - sum(n for d, n in ours.items() if d < k)
+        in_ = sum(n for d, n in ours.items() if d >= k) - sum(n for d, n in app.items() if d >= k)
+        if out * in_ > 0:
+            best = max(best, min(out, in_, key=abs), key=abs)
+    return best
+
+
+def alike(app, ours, paired):
+    """Of our functions that do just what one of the app's does (`paired` holds the others), one for
+    each: of its name if only one has it, then one whose calls are as deep, then any."""
+    once = [Counter(f[1] for f in side) for side in (app, ours)]
+    named = {f[1]: f[2] for f in ours if f[1] and once[0][f[1]] == once[1][f[1]] == 1}
+    pool = defaultdict(list)
+    for f in ours:
+        if f[1] not in named:
+            pool[frozenset(f[2].items())].append(f[2])
+    out, left = {}, []
+    for i, name, c in app:
+        if i in paired:
+            continue
+        if name in named:
+            out[i] = named[name]
+            continue
+        same = pool.get(frozenset(c.items()), [])
+        k = next((k for k, g in enumerate(same) if g.deep == c.deep), None)
+        if k is None:
+            left.append((i, same))
+        else:
+            out[i] = same.pop(k)
+    out.update((i, same.pop()) for i, same in left if same)
+    return out
+
+
 @cache
 def soft(fact):
     """Counts that differ for other reasons than our printing: how a literal is filled, how a
@@ -75,12 +130,14 @@ def functions(lines, root):
     """`{module: [(id, name, Counter)]}`."""
     own, parent, module, names = {}, {}, {}, {}
     cur, c, held, text, joins, internal = None, None, {}, {}, set(), set()
+    deep = 0
     for line in lines:
         if line.startswith("function "):
             m = HEAD.match(line)
             cur, held, text, joins, internal = int(m[1]), {}, {}, set(), set()
             names[cur] = m[2] or ""
-            c = own[cur] = Counter()
+            c = own[cur] = Facts()
+            deep = 0
             r = root(cur, line)
             if r is not None:
                 module[cur] = r
@@ -89,6 +146,10 @@ def functions(lines, root):
         if cur is None or not s:
             continue
         op = s.split(None, 1)[0]
+        if op == ";":
+            m = TRIES.match(line)
+            deep = int(m[1]) if m else deep
+            continue
         if op.endswith(":"):
             held = {}
             continue
@@ -122,6 +183,7 @@ def functions(lines, root):
                 c["+"] += max(argc - 1 - empty, 0)
             else:
                 c["call"] += 1
+                c.deep[deep] += 1
         m = rc.READ.match(s)
         w = rc.WRITES.match(s)
         if m:
@@ -312,7 +374,15 @@ def compare(modules):
             n["same"] += same
             by.append({x[0] for x in alone})
         in_, gone, out, lost = by
+        exact = None
         for i, name, c in app:
+            if any(c.deep[k] for k in c.deep if k):
+                exact = exact or [alike(app, side, p.keys() | a) for side, p, a in ((ours, in_, gone), (apart, out, lost))]
+                facts = [e.get(i) or p.get(i) for e, p in zip(exact, (in_, out))]
+                by_ = min((moved(c.deep, g.deep) for g in facts if g is not None), key=abs, default=0)
+                if by_:
+                    inside = sum(k for d, k in c.deep.items() if d)
+                    rows.append((m, i, name, IN_A_TRY, inside, inside + by_))
             if i in gone or i in lost:
                 n["unpaired"] += 1
                 continue

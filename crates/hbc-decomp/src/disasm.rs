@@ -3,7 +3,8 @@ use std::collections::BTreeSet;
 use colored::*;
 
 use crate::error::Result;
-use crate::file::{BytecodeFile, Instruction};
+use crate::file::{BytecodeFile, ExceptionHandler, Instruction};
+use crate::ir::is_iterator_cleanup_handler;
 use crate::opcode::{BytecodeFormat, Operand, OperandType, OperandValue};
 use crate::util::escape_js_string;
 
@@ -16,6 +17,8 @@ pub struct DisasmOptions {
     // The strings an object, array or string-switch instruction takes from its table,
     // after the instruction: `NewObjectWithBuffer r1, 0, 4 ; "a", "b"`.
     pub show_literals: bool,
+    // `; in 1 try` above an instruction where the number of `try`s around it changes.
+    pub show_tries: bool,
 }
 
 impl Default for DisasmOptions {
@@ -26,6 +29,7 @@ impl Default for DisasmOptions {
             resolve_strings: true,
             enable_color: false,
             show_literals: false,
+            show_tries: false,
         }
     }
 }
@@ -43,6 +47,12 @@ pub fn disassemble_function(
         .get(function_id as usize)
         .map_or(0, |h| h.offset().saturating_sub(file.instruction_offset));
     let mut out = String::new();
+    let tries = if options.show_tries {
+        source_tries(file, format, function_id, &instructions)
+    } else {
+        Vec::new()
+    };
+    let mut around = 0;
 
     for insn in &instructions {
         if options.show_labels && label_offsets.contains(&insn.offset) {
@@ -52,6 +62,14 @@ pub fn disassemble_function(
             } else {
                 out.push_str(&format!("{label}\n"));
             }
+        }
+        let now = tries
+            .iter()
+            .filter(|h| (h.start..h.end).contains(&insn.offset))
+            .count();
+        if now != around {
+            around = now;
+            out.push_str(&format!("; in {now} try\n"));
         }
         out.push_str(&format_instruction(insn, file, format, options));
         if options.show_literals {
@@ -68,6 +86,21 @@ pub fn disassemble_function(
     }
 
     Ok(out)
+}
+
+// A function's handlers but those that only close the iterator of a `for...of` or a pattern:
+// the source has no `try` for them.
+fn source_tries<'f>(
+    file: &'f BytecodeFile,
+    format: &BytecodeFormat,
+    function_id: u32,
+    instructions: &[Instruction],
+) -> Vec<&'f ExceptionHandler> {
+    let handlers = file.exception_handlers.get(&function_id);
+    let all = handlers.map_or(&[][..], Vec::as_slice);
+    all.iter()
+        .filter(|h| !is_iterator_cleanup_handler(instructions, format, h.target, all))
+        .collect()
 }
 
 pub fn disassemble_all(
@@ -261,6 +294,41 @@ fn format_operand_value(value: &OperandValue) -> String {
             } else {
                 v.to_string()
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod try_tests {
+    use super::*;
+
+    // The depth in effect at the function's first `text`.
+    fn depth_at(fixture: &str, function: u32, text: &str) -> String {
+        let path = format!(
+            "{}/tests/fixtures/env/{fixture}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let file = BytecodeFile::parse_auto(&std::fs::read(path).unwrap()).unwrap();
+        let format = BytecodeFormat::for_version(file.header.version).unwrap();
+        let options = DisasmOptions {
+            show_tries: true,
+            show_offsets: false,
+            ..DisasmOptions::default()
+        };
+        let listed = disassemble_function(&file, &format, function, &options).unwrap();
+        let before = listed.split(text).next().unwrap();
+        assert!(before.len() < listed.len(), "no {text} in {listed}");
+        let last = before.lines().rev().find(|l| l.starts_with("; in "));
+        last.unwrap_or("; in 0 try").to_string()
+    }
+
+    // returnsInside: `try { if (!q('a')) … } catch …; q('b')`.
+    #[test]
+    fn tries_are_counted_around_each_instruction() {
+        for v in [96, 98, 99] {
+            let f = format!("try_ways_out.v{v}.hbc");
+            assert_eq!(depth_at(&f, 1, "\"a\""), "; in 1 try", "v{v}");
+            assert_eq!(depth_at(&f, 1, "\"b\""), "; in 0 try", "v{v}");
         }
     }
 }

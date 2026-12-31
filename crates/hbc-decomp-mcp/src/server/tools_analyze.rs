@@ -231,6 +231,7 @@ impl HermesService {
                 resolve_strings: true,
                 enable_color: false,
                 show_literals: false,
+                show_tries: false,
             };
             let asm = hbc_decomp::disassemble_function(
                 &loaded.file,

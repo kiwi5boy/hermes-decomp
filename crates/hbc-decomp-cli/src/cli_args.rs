@@ -85,6 +85,9 @@ pub enum Command {
         /// from its table.
         #[arg(long)]
         literals: bool,
+        /// Say above an instruction how many `try`s are around it, where that changes.
+        #[arg(long)]
+        tries: bool,
         /// Print a per-function metadata banner (params, frame, regs, flags, handlers).
         #[arg(long)]
         info: bool,

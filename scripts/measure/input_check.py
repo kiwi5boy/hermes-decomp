@@ -402,8 +402,8 @@ def functions(lines, module_of):
         if line.startswith("function "):
             close()
             f, body = int(wc.HEAD.match(line)[1]), []
-        elif f in module_of:
-            body.append(line.strip())
+        elif f in module_of and not (line := line.strip()).startswith(";"):
+            body.append(line)
     close()
     return dict(out)
 

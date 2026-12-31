@@ -291,14 +291,14 @@ def reordered(app, ours, named):
 
 
 def function_lines(lines):
-    """Each function's header and its lines, stripped, without the empty ones."""
+    """Each function's header and its lines, stripped, without the empty ones and `; in 1 try`."""
     head, body = None, []
     for line in lines:
         if line.startswith("function "):
             if head:
                 yield head, body
             head, body = line, []
-        elif head and (line := line.strip()):
+        elif head and (line := line.strip()) and line[0] != ";":
             body.append(line)
     if head:
         yield head, body
@@ -429,7 +429,7 @@ def only_paths(lines, factory, wanted):
         if line.startswith("function "):
             close()
             cur, code = int(line.split()[1].rstrip(":")), []
-        elif cur is not None and (s := line.strip()):
+        elif cur is not None and (s := line.strip()) and s[0] != ";":
             code.append(s)
             if re.match(r"Create\w*(?:Closure|Generator|Class)", s):
                 ids = re.findall(r", (\d+)\b", s)
@@ -455,7 +455,7 @@ def run(cmd):
 
 
 def disassemble(decomp, hbc, out):
-    r = run([decomp, "disasm", "--literals", hbc, "-o", out])
+    r = run([decomp, "disasm", "--literals", "--tries", hbc, "-o", out])
     if r.returncode:
         sys.exit(f"recompile_check: disasm of {hbc} failed: {r.stderr[-400:]}")
 
