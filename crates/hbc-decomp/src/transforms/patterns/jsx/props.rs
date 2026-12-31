@@ -1,5 +1,6 @@
 use crate::ir::{
-    map_nested_bodies_mut, AssignTarget, Binding, Expression, Statement, Value, Var, Visitor,
+    map_nested_bodies_mut, AssignTarget, Binding, Expression, SlotRef, Statement, Value, Var,
+    Visitor,
 };
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,40 +14,57 @@ use std::collections::{BTreeMap, BTreeSet};
 // the call carries the literal, otherwise it stays behind as a dead object
 // that later reads as a stray `{ ... };` statement.
 pub(super) struct PropScope {
-    map: BTreeMap<String, Expression>,
+    map: BTreeMap<String, Known>,
     consumed: RefCell<Vec<String>>,
 }
 
+// An object literal and the variable that holds it.
+struct Known {
+    var: Var,
+    literal: Expression,
+}
+
 impl PropScope {
-    fn get(&self, name: &str) -> Option<&Expression> {
-        let found = self.map.get(name)?;
-        self.consumed.borrow_mut().push(name.to_string());
-        Some(found)
+    fn get(&self, var: &Var) -> Option<&Expression> {
+        let found = self.map.get(var.as_str())?;
+        if is_namesake(var.slot, &found.var) {
+            return None;
+        }
+        self.consumed.borrow_mut().push(var.name.clone());
+        Some(&found.literal)
     }
 }
 
+// Whether a variable spelled like `var`, standing for `slot`, is another one: a
+// captured `obj` beside a local `obj`.
+fn is_namesake(slot: Option<SlotRef>, var: &Var) -> bool {
+    slot.is_some() && slot != var.slot
+}
+
 pub(super) fn resolve_prop_object_vars(stmts: Vec<Statement>) -> Vec<Statement> {
-    let mut uses: BTreeMap<String, usize> = BTreeMap::new();
-    count_variable_uses(&stmts, &mut uses);
+    let mut uses = Uses::new();
+    collect_variable_uses(&stmts, &mut uses);
 
     let mut out = Vec::with_capacity(stmts.len());
     let mut scope = PropScope {
         map: BTreeMap::new(),
         consumed: RefCell::new(Vec::new()),
     };
-    // Where each literal's definition is, and how often its own value reads a
-    // namesake: `obj = { cutout: obj }` around a captured `obj`.
-    let mut def_index: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    // Where each literal's definition is, and the variable it defines.
+    let mut def_index: BTreeMap<String, (usize, Var)> = BTreeMap::new();
 
     for stmt in stmts {
         match stmt {
             Statement::Let { name, value, kind } => {
-                let own = reads_of_namesake(&value, &name);
                 let value = maybe_subst_call(value, &scope);
                 invalidate_written(&mut scope.map, &value);
                 if matches!(value, Expression::Object { .. }) {
-                    scope.map.insert(name.name.clone(), value.clone());
-                    def_index.insert(name.name.clone(), (out.len(), own));
+                    let known = Known {
+                        var: name.clone(),
+                        literal: value.clone(),
+                    };
+                    scope.map.insert(name.name.clone(), known);
+                    def_index.insert(name.name.clone(), (out.len(), name.clone()));
                 } else {
                     scope.map.remove(name.as_str());
                     def_index.remove(name.as_str());
@@ -57,12 +75,15 @@ pub(super) fn resolve_prop_object_vars(stmts: Vec<Statement>) -> Vec<Statement> 
                 target: AssignTarget::Binding(Binding::Variable(name)),
                 value,
             } => {
-                let own = reads_of_namesake(&value, &name);
                 let value = maybe_subst_call(value, &scope);
                 invalidate_written(&mut scope.map, &value);
                 if matches!(value, Expression::Object { .. }) {
-                    scope.map.insert(name.name.clone(), value.clone());
-                    def_index.insert(name.name.clone(), (out.len(), own));
+                    let known = Known {
+                        var: name.clone(),
+                        literal: value.clone(),
+                    };
+                    scope.map.insert(name.name.clone(), known);
+                    def_index.insert(name.name.clone(), (out.len(), name.clone()));
                 } else {
                     scope.map.remove(name.as_str());
                     def_index.remove(name.as_str());
@@ -96,8 +117,11 @@ pub(super) fn resolve_prop_object_vars(stmts: Vec<Statement>) -> Vec<Statement> 
         .borrow()
         .iter()
         .filter_map(|name| {
-            let &(index, own) = def_index.get(name)?;
-            (uses.get(name).copied().unwrap_or(0) == 1 + own).then_some(index)
+            // A read of a namesake (`tmp = obj[k]`, or `obj = { cutout: obj }`,
+            // around a captured `obj`) does not need this definition.
+            let (index, var) = def_index.get(name)?;
+            let reads = uses.get(name)?.iter();
+            (reads.filter(|&&slot| !is_namesake(slot, var)).count() == 1).then_some(*index)
         })
         .collect();
     drop.sort_unstable();
@@ -130,7 +154,7 @@ fn written_names(visit: impl FnOnce(&mut WrittenNames)) -> BTreeSet<String> {
 
 // Drop every recorded literal the expression writes to, so a stale one is never
 // substituted into a later jsx call (`let x = (p.a = 1)` mutates `p`).
-fn invalidate_written(objects: &mut BTreeMap<String, Expression>, value: &Expression) {
+fn invalidate_written(objects: &mut BTreeMap<String, Known>, value: &Expression) {
     if objects.is_empty() {
         return;
     }
@@ -199,12 +223,15 @@ impl<'a> Visitor<'a> for WrittenNames {
     }
 }
 
-pub(super) fn count_variable_uses(stmts: &[Statement], uses: &mut BTreeMap<String, usize>) {
-    struct C<'a>(&'a mut BTreeMap<String, usize>);
+// Every read of a variable, by its name: which slot it stood for, if any.
+pub(super) type Uses = BTreeMap<String, Vec<Option<SlotRef>>>;
+
+pub(super) fn collect_variable_uses(stmts: &[Statement], uses: &mut Uses) {
+    struct C<'a>(&'a mut Uses);
     impl<'a, 'b> Visitor<'b> for C<'a> {
         fn visit_expression(&mut self, e: &'b Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(name))) = e {
-                *self.0.entry(name.name.clone()).or_insert(0) += 1;
+            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+                self.0.entry(v.name.clone()).or_default().push(v.slot);
             }
             self.walk_expression(e);
         }
@@ -213,24 +240,6 @@ pub(super) fn count_variable_uses(stmts: &[Statement], uses: &mut BTreeMap<Strin
     for s in stmts {
         c.visit_statement(s);
     }
-}
-
-// Reads in `expr` of a variable spelled like `var` that is another one: a slot
-// `var` is not.
-fn reads_of_namesake(expr: &Expression, var: &Var) -> usize {
-    struct Namesakes<'v>(&'v Var, usize);
-    impl<'a> Visitor<'a> for Namesakes<'_> {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                let another = v.slot.is_some() && v.slot != self.0.slot;
-                self.1 += (v.name == self.0.name && another) as usize;
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut found = Namesakes(var, 0);
-    found.visit_expression(expr);
-    found.1
 }
 
 fn maybe_subst_call(mut expr: Expression, objects: &PropScope) -> Expression {

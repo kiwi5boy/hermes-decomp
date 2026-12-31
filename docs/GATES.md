@@ -58,6 +58,12 @@ all of them, so one site fixed and another broken by as many references cancel o
 work as often, so no other check sees it. The printer writes them on either side, and `const_assign.mjs`
 counts the chains without (`chainedComparisons`; `--list` names the lines). None are allowed.
 
+### Props left behind
+
+`({ onPress: f() }); return <View onPress={f()} />` calls `f` twice: the props were copied into the element,
+and the object stayed. `const_assign.mjs` counts the objects that nothing reads, hold a call, and are given again
+in full to an element or object up to five statements later (`repeatedProps`; `--list` names the lines). None are allowed.
+
 ### Work counts
 
 The same recompiled output, function by function: `output_ratchets.sh` also fails when a function
