@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/own-require-line` (`5881be7`), with `--bundles`, 2026-12-31: none of the nine apps skipped, no limit raised, one new out-of-order row, accepted (Discord 2013, an import printed above a call); 2,037 work-count rows gone. `round-trip` failed on the busy machine and passed alone: its node runs stop after 5 s.
+- **Last full gate:** `wip/conditional-require` (`5eb71d0`), with `--bundles`, 2026-12-31: none of the nine apps skipped, seven new rows, read and accepted: five modules whose import prints above other code, two of Discord 5053 (the module ids that tell its `require("react-native")` calls apart are comments, so hermesc sees one text). `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -30,15 +30,15 @@ Nothing is lined up: pick from the open rows below.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 65 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 24 | 0 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 25 | 0 |
 | Mattermost 2.47.1 | 0 | 0 | 0 | 1 (9) | 0 | 79 | 2 |
 | Status 2.34.4 | 0 | 0 | 0 | 1 (12) | 0 | 25 | 0 |
 | Expensify 9.5.14-3 | 0 | 0 | 0 | 2 (17) | 4 | 93 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
-| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 158 | 2 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 37 | 1 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 160 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 nine, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230,
@@ -59,7 +59,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
-| A module the app loads only behind an `if` is a top-level import, so it always loads (Status 383 loads 271 on iOS only) | [04_transforms/MOVES.md](04_transforms/MOVES.md) | open: 1,052 imports in 717 modules of the nine apps, 43 of them picking what the module exports. Some were plain imports that Metro moved to their use: the bytecode does not say which | – |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
@@ -167,6 +166,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **A module the app loads only behind a branch is loaded there** (`wip/conditional-require`), not by an import, which always loads: React's
+  production and development files, polyfills, the file of the other platform. Some of these were plain imports that Metro moved to their use; the
+  bytecode does not say which. `module_hoist/optional.rs`, fixture `conditional_modules`.
+  A kept `require("react-native" /* 5054 */)` has the module's id where another module has the name too.
 - **The work counts take our `const require = globalThis.__r;` line as the module's loader** (`wip/own-require-line`), not as a read of `__r`
   that the app lacks: `scripts/measure/recompile_wrap.mjs`, a test in `order_test.py`.
 

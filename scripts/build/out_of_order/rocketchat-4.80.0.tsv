@@ -28,7 +28,6 @@
 4400	F38833, F38834	call ?#2; store ?; store ?	1	store ?; call ?#2; store ?
 4457	getLastNotificationResponse	call ?#2; call mapNotificationResponse/1	1	call mapNotificationResponse/1; call ?#2
 4536	F38867, F38871	call setState/1; store ?	1	store ?; call setState/1
-4553	F17194	call ?#2; call new ?#2	1	call new ?#2; call ?#2
 4586	F36324	call ?#4; call assign#4; call ?#2; store ?	1	store ?; call ?#4; call assign#4; call ?#2
 4607	unstable_headerRightItems	store "teams"; call t/1	1	call t/1; store "teams"
 4607	unstable_headerRightItems	store "users"; call t/1	1	call t/1; store "users"

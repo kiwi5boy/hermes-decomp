@@ -1680,7 +1680,6 @@
 368	22515	===	4	ItemWithSeparator app 1, ours 5
 368	22539	+	1	_subExtractor app 15, ours 16
 377	22589	===	2	app 2, ours 4
-383	22623	===	1	<module> app 2, ours 1
 383	22686	===	2	render app 13, ours 15
 398	22750	===	2	ScrollViewStickyHeader app 0, ours 2
 416	22933	===	2	Pressable app 6, ours 8

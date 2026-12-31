@@ -157,6 +157,12 @@ impl Codegen {
         None
     }
 
+    // Whether two modules of the bundle print under this name.
+    pub(super) fn is_shared_name(&self, name: &str) -> bool {
+        let names = self.import_map.iter().flat_map(|names| names.values());
+        names.filter(|n| *n == name).nth(1).is_some()
+    }
+
     pub(crate) fn loads_module(&self, expr: &crate::ir::Expression) -> bool {
         self.resolve_require_module_id(expr).is_some()
     }

@@ -12,8 +12,8 @@
 //   * require / importDefault / importAll of the same id stay distinct.
 //   * Existing factory-top bindings are reused.
 //   * Lazy RN getters are left alone; an id is hoisted only if never used lazily.
-//   * A module the factory loads inside a `try` stays there: its `catch` answers a
-//     load that fails, and an import runs outside it.
+//   * A module the factory loads only inside a `try` or behind a branch stays there:
+//     an import always runs, and outside the `catch` that answers it failing.
 //   * The exact loader callee is preserved on inject.
 
 mod detect;

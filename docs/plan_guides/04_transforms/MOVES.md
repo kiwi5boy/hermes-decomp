@@ -23,7 +23,7 @@ change the value, and nothing it passes sees the value's effect. Each pass below
 | Put-back calls (W16j) | `call_originals/one_use.rs`, `uninline.rs` | an argument, or a copied stretch | `has_effect` and the bindings it reads | no sample fails (`env/moves_put_back`) |
 | Creations (W16g) | `creation_factory/lowered.rs`, `hoist_closures.rs` | a function's creation | nothing on the way runs code | no sample fails (`env/moves_put_back`) |
 | Private statics | `codegen/class_statics.rs` | a write, up into the class | passes only `C.prototype` reads | by reading |
-| Imports, exports | `module_hoist/`, `codegen/esm_order.rs` | `require` to the top, exports down | by design, also from an `if`; one a factory loads only in a `try` stays, and so does an export used while loading | read (STATUS.md, statement order) |
+| Imports, exports | `module_hoist/`, `codegen/esm_order.rs` | `require` to the top, exports down | by design; one a factory loads only in a `try` or behind a branch stays, and so does an export used while loading | read (STATUS.md, statement order) |
 
 ## The shared rule
 
