@@ -59,7 +59,6 @@ This code parses and does something else, or may. Small ones that need no other 
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
-| A module the app loads only behind an `if` is a top-level import, so it always loads (Status 383 loads 271 on iOS only) | [04_transforms/MOVES.md](04_transforms/MOVES.md) | open: 1,052 imports in 717 modules of the nine apps, 43 of them picking what the module exports. Some were plain imports that Metro moved to their use: the bytecode does not say which | – |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
@@ -167,6 +166,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **A module the app loads only behind a branch is loaded there** (`wip/conditional-require`), not by an import, which always loads: React's
+  production and development files, polyfills, the file of the other platform. Some of these were plain imports that Metro moved to their use; the
+  bytecode does not say which. `module_hoist/optional.rs`, fixture `conditional_modules`.
 - **The work counts take our `const require = globalThis.__r;` line as the module's loader** (`wip/own-require-line`), not as a read of `__r`
   that the app lacks: `scripts/measure/recompile_wrap.mjs`, a test in `order_test.py`.
 

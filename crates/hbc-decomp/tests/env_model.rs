@@ -325,6 +325,26 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// A module a factory loads only where a branch goes is loaded there: an import always loads.
+#[test]
+fn a_module_behind_a_branch_is_loaded_there() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [98, 99] {
+        let hbc = bundles.join(format!("conditional_modules.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "  module.exports = require(\"module_1\");",
+            "  module.exports = require(\"module_2\");",
+            "const name = global.mode.bind || require(\"module_4\").name;",
+            "import _mod5 from \"module_5\" /* 5 */;",
+            "import _mod6 from \"module_6\" /* 6 */;",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+        assert_eq!(js.matches("\nimport ").count(), 2, "v{v}");
+    }
+}
+
 // A subclass's constructor hermesc inlined is `new C(...)` again, whatever it does around
 // `super`, and a `Reflect.construct` that is not all of the constructor stays.
 #[test]

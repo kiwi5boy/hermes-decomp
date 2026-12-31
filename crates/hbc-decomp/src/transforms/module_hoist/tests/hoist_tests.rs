@@ -528,6 +528,61 @@ fn a_load_the_factory_tries_stays_in_its_try() {
 }
 
 #[test]
+fn a_load_behind_a_branch_stays_there() {
+    let load = || call("require", int(530));
+    let or = Expression::Binary {
+        op: crate::ir::BinaryOp::LogicalOr,
+        left: Box::new(int(0)),
+        right: Box::new(load()),
+    };
+    let choice = Expression::Conditional {
+        condition: Box::new(int(0)),
+        then_expr: Box::new(int(1)),
+        else_expr: Box::new(load()),
+    };
+    for kept in [
+        branch(int(0), vec![set("a", load())]),
+        set("a", or),
+        set("a", choice),
+        Statement::While {
+            condition: int(0),
+            body: vec![set("a", load())],
+        },
+    ] {
+        let mut all_ir = BTreeMap::from([(1, vec![kept])]);
+        let before = all_ir.clone();
+        let reg = empty_registry_with_factory(1, 10, vec![530], &[(530, "M")]);
+        hoist(&mut all_ir, &reg, &BTreeMap::new());
+        assert_eq!(all_ir, before);
+    }
+}
+
+#[test]
+fn a_load_every_run_makes_is_an_import() {
+    let load = || call("require", int(530));
+    for body in [
+        vec![branch(load(), vec![])],
+        vec![
+            branch(int(0), vec![set("a", load())]),
+            Statement::Expr(member(load(), "x")),
+        ],
+    ] {
+        let mut all_ir = BTreeMap::from([(1, body)]);
+        let reg = empty_registry_with_factory(1, 10, vec![530], &[(530, "M")]);
+        hoist(&mut all_ir, &reg, &BTreeMap::new());
+        assert!(factory_has_injected_loader(&all_ir[&1]));
+    }
+}
+
+fn branch(condition: Expression, then_body: Vec<Statement>) -> Statement {
+    Statement::If {
+        condition,
+        then_body,
+        else_body: vec![],
+    }
+}
+
+#[test]
 fn a_load_a_function_tries_is_an_import() {
     let tried = in_try(vec![Statement::Expr(call("require", int(530)))], vec![]);
     let mut all_ir = BTreeMap::from([(1, vec![]), (2, vec![tried])]);
