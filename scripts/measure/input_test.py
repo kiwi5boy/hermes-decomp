@@ -12,15 +12,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import input_check as ic
 
 
+def told(text):
+    return ic.operations([x.strip() for x in text.strip().split("\n")])
+
+
 def does(text):
-    return set(ic.operations([x.strip() for x in text.strip().split("\n")]))
+    return set(told(text))
 
 
 def row(app, ours, name="f"):
     """The rows for one function whose counts agree."""
     count = Counter({"===": 1})
     sides = ([(1, name, count)], [(9, name, count)])
-    return ic.compare([(5, sides, ({1: tuple(does(app))}, {9: tuple(does(ours))}))])[0]
+    return ic.compare([(5, sides, ({1: told(app)}, {9: told(ours)}))])[0]
 
 
 KIND = """
@@ -103,9 +107,82 @@ class Inputs(unittest.TestCase):
     def test_a_comma_in_a_string(self):
         self.assertEqual(ic.operands(r'r1, r2, 3, "a, \"b\", c"'), ["r1", "r2", "3", r'"a, \"b\", c"'])
 
+    def test_a_typeof_test_in_its_three_forms(self):
+        old = """
+            LoadParam r0, 1
+            TypeOf r1, r0
+            LoadConstString r2, "{}"
+            JStrictNotEqual L1, r1, r2
+            L1:
+            Ret r0
+        """
+        jump = "LoadParam r0, 1\nJmpTypeOfIsLong L1, r0, {}\nL1:\nRet r0"
+        held = "LoadParam r0, 1\nTypeOfIs r1, r0, {}\nRet r1"
+        for name, mask in (("number", 32), ("object", 258), ("function", 128)):
+            for m in (mask, 511 ^ mask):
+                self.assertEqual(does(jump.format(m)), {("typeof", "arg0", name)})
+                self.assertEqual(does(held.format(m)), {("typeof", "arg0", name)})
+            self.assertEqual(does(old.format(name)), {("typeof", "arg0", name)})
+        self.assertEqual(len(row(old.format("number"), jump.format(4))), 1)
+
+    def test_the_this_of_an_apply(self):
+        text = """
+            LoadParam r0, 1
+            GetById r1, r0, 0, "apply"
+            LoadParam r2, {}
+            LoadParam r3, 2
+            Call3 r0, r1, r0, r2, r3
+        """
+        self.assertEqual(does(text.format(0)), {("apply", "arg0.apply", "-", "this", "arg1")})
+        self.assertEqual(len(row(text.format(0), text.format(3))), 1)
+
+    def test_a_call_through_call_is_a_call(self):
+        plain = """
+            LoadParam r0, 1
+            GetById r1, r0, 0, "go"
+            Call2 r2, r1, r0, r0
+            LoadConstString r3, "ok"
+            StrictEq r2, r2, r3
+        """
+        through = plain.replace("Call2 r2, r1,", 'GetById r4, r1, 1, "call"\nCall3 r2, r4, r1,')
+        self.assertEqual(does(plain), does(through))
+        self.assertIn(("===", '"ok"', "arg0.go()"), does(plain))
+
+    def test_one_done_twice_for_the_other(self):
+        two = """
+            LoadParam r0, 1
+            LoadParam r1, {}
+            LoadParam r2, 3
+            Less r3, r0, r2
+            Less r3, r1, r2
+        """
+        self.assertEqual(row(two.format(2), two.format(2)), [])
+        (one,) = row(two.format(2), two.format(1))
+        self.assertEqual(one[2], "< arg1 arg2")
+        # The app's own operation twice, and ours with another beside it: nothing is missing.
+        (one,) = row(two.format(1), two.format(2))
+        self.assertEqual(one[2], "ONLY OURS < arg1 arg2")
+
+    def test_what_counts_as_the_other_one(self):
+        def near(x, y):
+            return bool(ic.near(tuple(x.split()), {tuple(y.split()): 1}))
+
+        self.assertTrue(near("call f - a", "call f - b"))
+        self.assertTrue(near("typeof a string", "typeof b string"))
+        self.assertFalse(near("call f a b", "call f c d"))
+        # An `async` function in place of the generator the app wraps, and an unread argument.
+        self.assertFalse(near("call f - g()", "call f - fn"))
+        self.assertFalse(near("call f - a", "call f - undefined"))
+        # Nothing known is the same in both.
+        self.assertFalse(near("call ? - a", "call ? - b"))
+
+    def test_the_global_object_is_no_receiver(self):
+        self.assertEqual(ic.called("f", "global", ["a"]), ic.called("f", "undefined", ["a"]))
+        self.assertTrue(ic.same("?.Buffer", "Buffer"))
+
     def test_what_inlining_changes_is_no_row(self):
         count = Counter({"===": 1})
-        a, b = (tuple(does(KIND.format(i, "StrictEq"))) for i in (1, 2))
+        a, b = (told(KIND.format(i, "StrictEq")) for i in (1, 2))
         sides = ([(1, "f", count)], [(9, "f", count)], [(4, "f", count)])
         self.assertEqual(ic.compare([(5, sides, ({1: a}, {9: b}, {4: a}))])[0], [])
         self.assertEqual(len(ic.compare([(5, sides, ({1: a}, {9: b}, {4: b}))])[0]), 1)

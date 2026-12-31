@@ -88,8 +88,10 @@ a `require(…)` stands for the loader Metro passes in, and is compiled as that,
 
 A sum of the wrong two variables has the right count. `scripts/measure/input_check.py` follows each
 register back to what filled it, on both sides, and `output_ratchets.sh` fails when a function does a
-comparison, a sum, a call or a named store on another value than the app's function does and
+comparison, a sum, a `typeof` test, a call or a named store on another value than the app's function does and
 `scripts/build/inputs/<label>.tsv` (`module, function, the app's operation, 1, ours`) does not list it.
+Where the app does two that differ in one input and ours does one of them twice, the row says `ours twice`,
+or `ONLY OURS` when it is the app that repeats itself. `f.call(…)` counts as `f(…)`.
 `inputs.sh` has `lower` and `accept` like the other lists.
 
 A value it cannot follow is `?` and fits any: one from a closure variable, a module, an object literal, a
