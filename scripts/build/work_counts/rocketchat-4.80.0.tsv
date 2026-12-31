@@ -914,8 +914,6 @@
 1575	1577	read .getBundleUrl	1	<module> app 0, ours 1
 1577	1579	read .__r	1	<module> app 0, ours 1
 1577	1579	read .fetchThenEvalAsync	1	<module> app 0, ours 1
-1578	22892	===	1	app 2, ours 3
-1578	22892	read .eval	4	app 0, ours 4
 158	6788	===	4	structuredCloneInternal app 11, ours 7
 15806161656640	5746	read .__r	1	<module> app 0, ours 1
 1584	10289	+	2	getManifest app 2, ours 4
@@ -1668,8 +1666,6 @@
 2523	38077	<	1	app 1, ours 0
 2525	11943	<	1	carriesNoId app 1, ours 0
 2529	24291	read .create	1	HmacSha256 app 0, ours 1
-2529	24295	===	2	createMethod app 2, ours 4
-2529	24295	read .eval	6	createMethod app 0, ours 6
 2529	2531	read .create	1	<module> app 0, ours 1
 2529	2531	read .define	4	<module> app 1, ours 5
 2529	2531	read .process	2	<module> app 3, ours 1
@@ -3609,8 +3605,7 @@
 618	7751	+	5	serialize app 55, ours 50
 619	7754	<	1	getChildren app 1, ours 0
 622	624	read .Symbol	1	<module> app 1, ours 0
-623	7778	===	3	inject app 1, ours 4
-623	7778	read .eval	4	inject app 0, ours 4
+623	7778	===	2	inject app 1, ours 3
 624	626	read .create	1	<module> app 2, ours 3
 624	7782	read .create	1	EventEmitter app 0, ours 1
 624	7787	read .create	1	on app 0, ours 1
@@ -3897,8 +3892,6 @@
 705	707	read .__r	1	<module> app 0, ours 1
 7055548057325	5282	read .__r	1	<module> app 0, ours 1
 707	709	read .__r	1	<module> app 0, ours 1
-7080096045807	30713	===	1	valueUnpacker app 4, ours 5
-7080096045807	30713	read .eval	4	valueUnpacker app 0, ours 4
 709	31767	===	2	app 0, ours 2
 709	31768	===	2	app 0, ours 2
 709	31769	===	2	app 0, ours 2

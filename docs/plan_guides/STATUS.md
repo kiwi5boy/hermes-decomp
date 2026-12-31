@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/new-without-pick` (`80c5c46`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/direct-eval` (`03f9b01`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -165,6 +165,11 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **`eval(code)` printed as `eval()`** (`wip/direct-eval`): the code sat where `this` goes. 19 places in eight apps, among them Reanimated's
+  worklet loader and Expensify's bundle loader. From HBC 97 the test whether `eval` is still the builtin is gone too: `builder/direct_eval.rs`.
+  `CallRequire` had the same mistake; none of the nine apps has one, so that half is untested. Fixture `direct_eval`. Found by reading the calls,
+  `new`s and property stores that only one side has, in all nine apps: the only fault there (repeated shapes read by example). Not read:
+  comparisons and arithmetic (sampled in BlueWallet only). Not compared: module bodies and functions over 15,000 instructions.
 - **A `new` hermesc knows only by its result was lost** (`wip/new-without-pick`, HBC 98 and later): `CreateThisForNew` + `Construct` or `Call` with no
   `SelectObject` printed an empty object with the real one thrown away, or a call without its `new`. In rrule, chroma and mux (Discord), RxJS
   `SafeSubscriber`, web streams, `UAParser`, jQuery `Deferred` and Redux Toolkit. Fixture `new_without_pick`. Found by searching for objects made

@@ -66,8 +66,6 @@
 1020	46423	===	4	?anon_2_loadFileAsync app 13, ours 9
 1023	1030	read .getBundleUrl	1	<module> app 0, ours 1
 1025	1032	read .fetchThenEvalAsync	1	<module> app 0, ours 1
-1026	31589	===	1	app 2, ours 3
-1026	31589	read .eval	4	app 0, ours 4
 1032	1039	read .CodedError	1	<module> app 0, ours 1
 1032	1039	read .EventEmitter	1	<module> app 0, ours 1
 1032	1039	read .LegacyEventEmitter	1	<module> app 0, ours 1
@@ -5785,8 +5783,6 @@
 561	40828	read .slice	1	setIntervalPolyfill app 0, ours 1
 563	40833	read .slice	1	setTimeoutPolyfill app 0, ours 1
 566	573	read .__r	1	<module> app 0, ours 1
-567	40839	===	1	valueUnpacker app 4, ours 5
-567	40839	read .eval	4	valueUnpacker app 0, ours 4
 574	8621	read .create	1	Blob app 0, ours 1
 58	5567	==	5	getNativeComponentAttributes app 6, ours 11
 583	40847	read .slice	1	setTimeoutPolyfill app 0, ours 1
