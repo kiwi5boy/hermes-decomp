@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/names-apart-early` (`a74db23`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed but for 8 new rows, all read and accepted. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/check-speed` (`2d1e8d4`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -166,6 +166,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **A faster full gate** (`wip/check-speed`), every row file unchanged: the nine apps' step takes 581 s instead of 878 s. The recompile step
+  listed the modules by decompiling the whole app again; `modules --ids` reads them from the entry function. The input comparison takes a
+  function's differences once, not once per operation. Recompile step: Expensify 385 s to 78 s, Discord 306 s to 107 s.
 - **Locals named like an outer variable are apart before inlining** (`wip/names-apart-early`): inlining took the two for one and dropped a store.
   CoachRX 230's d3 scales (4622, 4624), Expensify's (6384) and its suggestion text in 11 languages, and flags or `null` checks in Discord 7444,
   8806 and 10566 are right again. A local keeps the outer name only where one variable prints the same (`merged_locals.rs`). 8 new rows accepted:
