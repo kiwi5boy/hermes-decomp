@@ -206,6 +206,9 @@ pub enum Command {
         /// Show only the first N modules.
         #[arg(long)]
         limit: Option<usize>,
+        /// Leave out names and exports: ids, factories and dependencies need no decompile.
+        #[arg(long)]
+        ids: bool,
         /// Emit JSON instead of the text report.
         #[arg(long)]
         json: bool,

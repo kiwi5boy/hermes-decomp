@@ -426,12 +426,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             input,
             format: format_args,
             limit,
+            ids,
             json,
         } => {
             let (file, bytes) = helpers::load_file_with_bytes(&input, &format_args)?;
             let format = load_format(&file, format_args.format_version)?;
-            let cache_path = hbc_decomp::default_cache_path(&input);
-            commands::extract_cmd::print_modules(&file, &format, &bytes, &cache_path, limit, json)?;
+            if ids {
+                let registry = hbc_decomp::PipelineContext::build_metro_registry(&file, &format);
+                commands::extract_cmd::print_registry(&registry, limit, json)?;
+            } else {
+                let cache_path = hbc_decomp::default_cache_path(&input);
+                commands::extract_cmd::print_modules(
+                    &file,
+                    &format,
+                    &bytes,
+                    &cache_path,
+                    limit,
+                    json,
+                )?;
+            }
         }
         Command::Debug {
             input,

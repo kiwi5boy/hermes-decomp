@@ -88,7 +88,7 @@ hermes-decomp callgraph app.hbc
 hermes-decomp callgraph app.hbc --function 42 --depth 3 --dot > calls.dot
 
 hermes-decomp extract app.hbc -o modules/       # --no-strings
-hermes-decomp modules app.hbc --limit 50
+hermes-decomp modules app.hbc --limit 50      # --ids: no names or exports, no decompile
 hermes-decomp deps app.hbc --module 0 --depth 3
 
 hermes-decomp dump app.hbc --kind strings

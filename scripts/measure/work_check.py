@@ -259,7 +259,7 @@ def batch(args):
 
 def read_app(decomp, bundle, dis):
     """The app's own functions."""
-    r = rc.run([decomp, "modules", "--json", bundle])
+    r = rc.run([decomp, "modules", "--ids", "--json", bundle])
     factory = {m["function_id"]: m["module_id"] for m in json.loads(r.stdout[r.stdout.index("{"):])["modules"]}
     if not os.path.exists(dis):
         rc.disassemble(decomp, bundle, dis)

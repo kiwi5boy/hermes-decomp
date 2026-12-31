@@ -8,7 +8,9 @@ use crate::transforms;
 use std::collections::BTreeMap;
 
 impl PipelineContext {
-    pub(super) fn build_metro_registry(
+    // The modules the entry function registers: their ids, factories and dependencies.
+    // Their names and exports come from the later stages.
+    pub fn build_metro_registry(
         file: &BytecodeFile,
         format: &BytecodeFormat,
     ) -> crate::analysis::MetroRegistry {
