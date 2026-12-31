@@ -782,8 +782,8 @@ impl PipelineContext {
     // (`items = [..]; <slot items> = items`), but for one the slot is read
     // beside: `rest = [f, rest]` is `items[1] = <slot items>` before that
     // store, and merged the list held itself. That is settled in the first
-    // call, before W13 drops the store, and so is a local written more often
-    // than it is stored: its other writes would land in the outer variable.
+    // call, before W13 drops the store, and so is a local that one name with
+    // the outer variable would print wrong (`merged_locals`).
     fn separate_locals_from_captures(
         all_ir: &mut BTreeMap<u32, Vec<Statement>>,
         ctx: &ClosureContext,
@@ -796,7 +796,7 @@ impl PipelineContext {
             captured: bool,
             // Captured off the chain.
             off_chain: bool,
-            plain_writes: usize,
+            plain_write: bool,
         }
         struct Scan<'c> {
             ctx: &'c ClosureContext,
@@ -830,7 +830,7 @@ impl PipelineContext {
                         u.captured = true
                     }
                     Some(_) => {}
-                    None => u.plain_writes += usize::from(write),
+                    None => u.plain_write |= write,
                 }
             }
         }
@@ -860,8 +860,6 @@ impl PipelineContext {
             written: HashSet<String>,
             read: HashSet<String>,
             found: HashSet<String>,
-            // How often a local is stored into a slot of its name.
-            stored: HashMap<String, usize>,
         }
         impl<'a> Visitor<'a> for Beside {
             fn visit_statement(&mut self, s: &'a Statement) {
@@ -881,9 +879,6 @@ impl PipelineContext {
                 }
                 let own = matches!(value, Expression::Value(Value::Binding(Binding::Variable(v)))
                     if v.slot.is_none() && v.name == target.name);
-                if own {
-                    *self.stored.entry(target.name.clone()).or_default() += 1;
-                }
                 if own && self.read.contains(&target.name) {
                     self.found.insert(target.name.clone());
                 }
@@ -940,10 +935,12 @@ impl PipelineContext {
                 .filter_map(|&r| ctx.known_scope_id(r))
                 .collect();
             let mut beside = Beside::default();
+            let mut merging = HashSet::new();
             if when == Separate::BeforeInlining {
                 for s in body.iter() {
                     beside.visit_statement(s);
                 }
+                merging = super::merged_locals::merging_locals(body, &ctx.may_change(fid, body));
             }
             let mut scan = Scan {
                 ctx,
@@ -962,9 +959,8 @@ impl PipelineContext {
                 .uses
                 .iter()
                 .filter(|(n, u)| {
-                    let merges =
-                        !u.off_chain && beside.stored.get(*n).is_some_and(|&k| u.plain_writes <= k);
-                    u.captured && u.plain_writes > 0 && !merges || beside.found.contains(*n)
+                    let merges = !u.off_chain && merging.contains(*n);
+                    u.captured && u.plain_write && !merges || beside.found.contains(*n)
                 })
                 .map(|(n, _)| n.clone())
                 .collect();
@@ -2056,13 +2052,12 @@ mod separate_locals_tests {
     fn a_local_with_a_write_that_is_not_stored_is_apart() {
         let body = vec![
             write(var("flag", None)),
-            read(var("flag", None)),
-            write(var("flag", None)),
             store(var("flag", None), var("flag", Some(OUTER))),
+            write(var("flag", None)),
         ];
         assert_eq!(
             written_before_inlining(&nested(), body),
-            ["flag2", "flag2", "[flag]"]
+            ["flag2", "[flag]", "flag2"]
         );
     }
 }
