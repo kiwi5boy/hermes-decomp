@@ -1048,7 +1048,6 @@
 1353	17470	<	1	reactNativeErrorHandlersIntegration app 1, ours 0
 1353	17472	<	1	onUnhandled app 1, ours 0
 1353	17472	===	1	onUnhandled app 1, ours 0
-1354	17474	read .__r	1	<module> app 0, ours 1
 1356	17487	+	1	onUnhandled app 1, ours 2
 1356	17487	read .displayId	2	onUnhandled app 2, ours 4
 1356	17487	read .error	2	onUnhandled app 3, ours 5
@@ -1449,7 +1448,6 @@
 1487	18948	read .padding	1	reactNativeKeyboardController_indexTs4 app 0, ours 1
 1487	18948	read .scroll	1	reactNativeKeyboardController_indexTs4 app 0, ours 1
 1487	18948	read .targetKeyboardHeight	1	reactNativeKeyboardController_indexTs4 app 0, ours 1
-1488	18950	read .__r	1	<module> app 0, ours 1
 1488	18960	read .__closure	1	reactNativeKeyboardController_helpersTs1 app 0, ours 1
 1488	18960	read .interpolate	1	reactNativeKeyboardController_helpersTs1 app 0, ours 1
 1488	18962	<	1	reactNativeKeyboardController_helpersTs2 app 3, ours 2
@@ -1715,7 +1713,6 @@
 1573	20039	<	1	createReduxContextHook app 1, ours 0
 1576	20057	<	1	connect app 1, ours 0
 1578	20082	==	1	app 0, ours 1
-158	2364	read .__r	1	<module> app 0, ours 1
 1595	20176	read .ReactReduxContext	1	<module> app 0, ours 1
 1595	20176	read .createDispatchHook	1	<module> app 0, ours 1
 1595	20176	read .createSelectorHook	1	<module> app 0, ours 1
@@ -1785,7 +1782,6 @@
 1724	21341	read .PermissionStatus	1	<module> app 0, ours 1
 1733	21392	===	2	useLastNotificationResponse app 0, ours 2
 1749	21488	<	1	ApiError app 1, ours 0
-175	2515	read .__r	1	<module> app 0, ours 1
 1751	21508	<	3	?anon_0_ app 3, ours 0
 1754	21585	===	1	f app 1, ours 2
 1754	21599	===	3	ee app 3, ours 6
@@ -1798,7 +1794,6 @@
 1757	22042	read .defaultEqualityCheck	1	<module> app 0, ours 1
 1757	22042	read .defaultMemoize	1	<module> app 1, ours 2
 1759	22083	===	7	?anon_0_ app 0, ours 7
-1764	22194	read .__r	1	<module> app 0, ours 1
 1764	22194	read .define	3	<module> app 1, ours 4
 1764	22195	neg	1	app 0, ours 1
 1764	22217	+	1	app 11, ours 12
@@ -1827,7 +1822,6 @@
 1794	23374	<	2	_default app 2, ours 0
 1796	23405	<	2	_default app 2, ours 0
 1798	23417	<	2	_default app 2, ours 0
-180	2571	read .__r	1	<module> app 0, ours 1
 1802	23467	<	2	_default app 2, ours 0
 1804	23479	<	2	_default app 2, ours 0
 1806	23491	<	2	_default app 2, ours 0
@@ -1927,7 +1921,6 @@
 191	2701	<	1	abrupt app 6, ours 7
 1919	25848	read .Children	1	extractText app 2, ours 3
 1919	25848	read .map	1	extractText app 1, ours 2
-192	2706	read .__r	1	<module> app 0, ours 1
 1923	25866	===	2	extractViewBox app 1, ours 3
 1928	25899	+	4	extractGradient app 6, ours 10
 1928	25899	read .warn	1	extractGradient app 1, ours 2
@@ -2077,7 +2070,6 @@
 2151	27804	<	1	withBadge app 1, ours 0
 2152	27807	read .BottomSheet	1	<module> app 1, ours 2
 2154	27815	read .Button	1	<module> app 1, ours 2
-2155	27818	read .__r	1	<module> app 0, ours 1
 2156	27832	read .ButtonGroup	1	<module> app 1, ours 2
 2158	27845	read .Text	1	<module> app 0, ours 1
 2163	27862	read .Divider	1	<module> app 0, ours 1
@@ -2088,13 +2080,11 @@
 2183	27935	read .Divider	1	<module> app 1, ours 2
 2184	27938	read .FAB	1	<module> app 1, ours 2
 2186	27946	read .Header	1	<module> app 1, ours 2
-2187	27949	read .__r	1	<module> app 0, ours 1
 2189	27957	read .Icon	1	<module> app 1, ours 2
 2190	27960	read .Image	1	<module> app 7, ours 8
 2191	27963	read .Input	1	<module> app 1, ours 2
 2193	27981	read .LinearProgress	1	<module> app 1, ours 2
 2194	27989	===	2	LinearProgress app 16, ours 18
-2196	27996	read .__r	1	<module> app 0, ours 1
 2201	28017	read .Input	1	<module> app 0, ours 1
 2203	28023	read .CheckBox	1	<module> app 0, ours 1
 2205	28029	read .ButtonGroup	1	<module> app 0, ours 1
@@ -2168,7 +2158,6 @@
 2323	29054	read .state	1	app 2, ours 3
 2328	29107	===	2	useDescriptors app 0, ours 2
 2328	29109	read .push	1	app 0, ours 1
-234	3287	read .__r	1	<module> app 0, ours 1
 2347	29300	===	2	NavigationContainerInner app 3, ours 5
 2354	29353	===	2	extractPathFromURL app 1, ours 3
 2355	29361	===	2	useThenable app 0, ours 2
@@ -2215,7 +2204,6 @@
 2430	30278	read .height	1	getDefaultHeaderHeight app 1, ours 0
 2430	30278	read .width	1	getDefaultHeaderHeight app 1, ours 0
 2437	30310	===	2	HeaderBackButton app 7, ours 9
-2439	30317	read .__r	1	<module> app 0, ours 1
 2449	30360	===	2	Screen app 4, ours 6
 2454	30385	===	5	HeaderConfig app 14, ours 19
 2457	30396	==	1	formReducer app 0, ours 1
@@ -2394,7 +2382,6 @@
 2526	30940	read .__closure	1	gorhom_animateTs1 app 0, ours 1
 2526	30940	read .withSpring	1	gorhom_animateTs1 app 0, ours 1
 2526	30940	read .withTiming	1	gorhom_animateTs1 app 0, ours 1
-2527	30941	read .__r	1	<module> app 0, ours 1
 2527	30944	read .Easing	1	gorhom_getKeyboardAnimationConfigsTs1 app 0, ours 1
 2527	30944	read .__closure	1	gorhom_getKeyboardAnimationConfigsTs1 app 0, ours 1
 2531	30958	read .findNodeHandle	1	<module> app 0, ours 1
@@ -2606,7 +2593,6 @@
 2587	31325	===	1	app 6, ours 7
 2590	31345	<	1	useBottomSheetScrollableCreator app 1, ours 0
 2591	31347	read .createBottomSheetScrollableComponent	1	<module> app 0, ours 1
-2592	31355	read .__r	1	<module> app 0, ours 1
 2594	31369	read .SCROLLABLE_DECELERATION_RATE_MAPPER	1	gorhom_createBottomSheetScrollableComponentTsx1 app 0, ours 1
 2594	31369	read .SCROLLABLE_STATUS	1	gorhom_createBottomSheetScrollableComponentTsx1 app 0, ours 1
 2594	31369	read .__closure	1	gorhom_createBottomSheetScrollableComponentTsx1 app 0, ours 1
@@ -2646,7 +2632,6 @@
 2614	31461	read .TouchableWithoutFeedback	1	<module> app 0, ours 1
 2615	31469	===	10	BottomSheetProvider app 0, ours 10
 2615	31473	<	3	app 3, ours 0
-2616	31475	read .__r	1	<module> app 0, ours 1
 2618	31519	===	10	WorkoutCommentsBottomSheet app 2, ours 12
 2618	31541	<	1	?anon_0_ app 2, ours 1
 2619	31570	read .PATTERN_CHARS	1	<module> app 0, ours 1
@@ -2901,7 +2886,6 @@
 2844	33121	==	1	__assign app 0, ours 1
 2846	33152	===	2	MessagesCoach app 5, ours 7
 2849	33212	<	1	useKeyboardDismissOnScrollUp app 1, ours 0
-285	4102	read .__r	1	<module> app 0, ours 1
 2859	33265	===	2	Avatar app 2, ours 4
 286	4168	<	1	loopImpl app 1, ours 0
 286	4170	<	1	restart app 1, ours 0
@@ -3110,7 +3094,6 @@
 3149	36583	<	1	app 1, ours 0
 3149	36583	===	3	app 4, ours 7
 3149	36585	===	3	app 2, ours 5
-3153	36629	read .__r	1	<module> app 0, ours 1
 3155	36645	===	8	Home app 1, ours 9
 3158	36698	===	1	?anon_0_ app 5, ours 4
 3158	36698	put .current	1	?anon_0_ app 5, ours 4
@@ -4219,7 +4202,6 @@
 3318	38067	read .isWeb	1	reanimatedColorPicker_PreviewTextTsx1 app 0, ours 1
 3318	38067	read .returnedResults	1	reanimatedColorPicker_PreviewTextTsx1 app 0, ours 1
 3318	38067	read .saturationValue	1	reanimatedColorPicker_PreviewTextTsx1 app 0, ours 1
-332	4877	read .__r	1	<module> app 0, ours 1
 3321	38090	<	1	hasIconDimensions app 3, ours 2
 3323	38112	read .push	2	flattenCandidates app 0, ours 2
 3323	38115	===	2	MemberPicker app 2, ours 4
@@ -4243,7 +4225,6 @@
 3396	38605	===	1	showResult app 7, ours 6
 3396	38605	read .result	1	showResult app 8, ours 7
 340	5052	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
-3404	38663	read .__r	1	<module> app 0, ours 1
 342	5089	<	1	ViewabilityHelper app 1, ours 0
 342	5091	+	1	computeViewableItems app 5, ours 6
 342	5091	<	1	computeViewableItems app 6, ours 7
@@ -4892,7 +4873,6 @@
 3979	44171	read .PaymentMethodLayout	1	<module> app 0, ours 1
 3996	44273	<	1	?anon_0_ app 1, ours 0
 3997	44292	===	4	useEmbeddedPaymentElement app 0, ours 4
-4	645	read .__r	1	<module> app 0, ours 1
 4000	44357	+	2	buildUserAgent app 3, ours 1
 4001	44358	read .NavigationBar	1	<module> app 0, ours 1
 4001	44360	===	4	ConnectAccountOnboarding app 0, ours 4
@@ -5186,7 +5166,6 @@
 4301	46943	read .onSize	1	shopify_ContainerNativeTs3 app 0, ours 1
 4301	46943	read .sharedRecorder	1	shopify_ContainerNativeTs3 app 0, ours 1
 4301	46943	read .sharedValues	1	shopify_ContainerNativeTs3 app 0, ours 1
-4304	46956	read .__r	1	<module> app 0, ours 1
 4307	47017	read .__closure	1	shopify_utilsTs2 app 0, ours 1
 4307	47017	read .isSharedValue	1	shopify_utilsTs2 app 0, ours 1
 4307	47017	read .mapKeys	1	shopify_utilsTs2 app 0, ours 1
@@ -5398,7 +5377,6 @@
 4333	47442	read .Skia	1	shopify_PictureTs1 app 0, ours 1
 4333	47442	read .__closure	1	shopify_PictureTs1 app 0, ours 1
 4333	47442	read .isRect	1	shopify_PictureTs1 app 0, ours 1
-4335	47446	read .__r	1	<module> app 0, ours 1
 4335	47454	<	2	shopify_VectorTs1 app 2, ours 0
 4335	47454	==	1	shopify_VectorTs1 app 1, ours 0
 4335	47454	===	2	shopify_VectorTs1 app 1, ours 3
@@ -5421,7 +5399,6 @@
 4336	47488	read .__closure	1	shopify_RectTs7 app 0, ours 1
 4336	47488	read .isRRect	1	shopify_RectTs7 app 0, ours 1
 4336	47488	read .vec	1	shopify_RectTs7 app 0, ours 1
-4337	47489	read .__r	1	<module> app 0, ours 1
 4337	47492	read .Skia	1	shopify_RRectTsx1 app 0, ours 1
 4337	47492	read .__closure	1	shopify_RRectTsx1 app 0, ours 1
 4338	47496	read .Skia	1	shopify_MatrixTs1 app 0, ours 1
@@ -5471,7 +5448,6 @@
 4350	47620	read .Skia	1	shopify_interpolateColorsTs3 app 0, ours 1
 4350	47620	read .__closure	1	shopify_interpolateColorsTs3 app 0, ours 1
 4350	47620	read .mix	1	shopify_interpolateColorsTs3 app 0, ours 1
-4351	47621	read .__r	1	<module> app 0, ours 1
 4351	47625	read .__closure	1	shopify_interpolateVectorTs1 app 0, ours 1
 4351	47625	read .interpolate	1	shopify_interpolateVectorTs1 app 0, ours 1
 4352	47635	+	1	shopify_interpolatePathsTs2 app 12, ours 11
@@ -5876,7 +5852,6 @@
 490	6250	read .handlerTag	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 490	6250	read .setGestureState	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 490	6250	read .warningMessage	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
-491	6251	read .__r	1	<module> app 0, ours 1
 491	6254	read .__closure	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 491	6254	read .tagMessage	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 492	6255	read .BaseAnimationBuilder	1	<module> app 0, ours 1
@@ -6092,7 +6067,6 @@
 497	6485	read .setupSetTimeout	1	reactNativeWorklets_initializersTs3 app 0, ours 1
 500	6503	+	1	WorkletsErrorConstructor app 2, ours 1
 507	6545	<	1	setIntervalPolyfill app 4, ours 3
-509	6551	read .__r	1	<module> app 0, ours 1
 51	1044	read .exec	2	processTransformOrigin app 3, ours 5
 510	6571	read .__closure	1	reactNativeWorklets_threadsTs5 app 0, ours 1
 510	6571	read .args	1	reactNativeWorklets_threadsTs5 app 0, ours 1
@@ -6142,8 +6116,6 @@
 528	6807	read .__closure	1	reactNativeWorklets_runtimesTs3 app 0, ours 1
 528	6807	read .args	1	reactNativeWorklets_runtimesTs3 app 0, ours 1
 528	6807	read .worklet	1	reactNativeWorklets_runtimesTs3 app 0, ours 1
-530	6812	read .__r	1	<module> app 0, ours 1
-533	6839	read .__r	1	<module> app 0, ours 1
 533	6843	<	1	setTimeoutPolyfill app 4, ours 3
 537	6871	+	1	ReanimatedErrorConstructor app 2, ours 1
 538	6874	+	2	<module> app 2, ours 0
@@ -6167,7 +6139,6 @@
 542	6985	read .__closure	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
 542	6985	read .maybeAddSuffix	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
 542	6985	read .parseBoxShadowString	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
-545	6998	read .__r	1	<module> app 0, ours 1
 547	7017	===	4	maybeSwapComponents app 1, ours 5
 547	7023	==	3	reactNativeReanimated_transformOriginTs7 app 3, ours 0
 547	7023	===	6	reactNativeReanimated_transformOriginTs7 app 0, ours 6
@@ -7326,7 +7297,6 @@
 792	9824	read .setGestureState	1	<module> app 0, ours 1
 792	9824	read .setNativeProps	1	<module> app 0, ours 1
 793	9836	<	1	dispatchCommandNative app 1, ours 0
-794	9837	read .__r	1	<module> app 0, ours 1
 801	9869	read .ScreenTransition	1	<module> app 0, ours 1
 801	9869	read .finishScreenTransition	1	<module> app 0, ours 1
 801	9869	read .startScreenTransition	1	<module> app 0, ours 1
@@ -7465,7 +7435,6 @@
 924	10918	read .useEventListener	1	<module> app 0, ours 1
 925	10934	read .EXDevLauncher	1	<module> app 1, ours 0
 925	10934	read .NativeModules	1	<module> app 1, ours 0
-927	10936	read .__r	1	<module> app 0, ours 1
 930	10986	===	1	handler app 8, ours 9
 930	10988	<	2	TextDecoder app 2, ours 0
 930	10992	<	1	decode app 1, ours 0

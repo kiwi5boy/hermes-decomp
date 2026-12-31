@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/inlined-new` (`270e730`), with `--bundles`, 2026-12-31: none of the nine apps skipped, no limit raised, nothing new but the 59 `__r` rows accepted with `wip/try-require` (the `const require = globalThis.__r;` line of a module that keeps a `require(…)`); 200 work-count rows gone. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/own-require-line` (`5881be7`), with `--bundles`, 2026-12-31: none of the nine apps skipped, no limit raised, one new out-of-order row, accepted (Discord 2013, an import printed above a call); 2,037 work-count rows gone. `round-trip` failed on the busy machine and passed alone: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
