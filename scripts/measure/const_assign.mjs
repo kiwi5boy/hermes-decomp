@@ -5,6 +5,9 @@
 // callback assigning a captured variable) is counted apart: that is the shape a
 // wrong declaration kind for a captured slot takes.
 //
+// Also counts a comparison compared again without parentheses: `a === b === c` is
+// `(a === b) === c`, and our printer writes them on either side, so a chain is one it lost.
+//
 // usage: node const_assign.mjs <decompiled.js> [--list <rows.tsv>]
 import fs from 'node:fs';
 import * as acorn from 'acorn';
@@ -54,6 +57,9 @@ let consts = 0;
 let sameFunction = 0;
 let nested = 0;
 let unparsed = 0;
+let chained = 0;
+const EQUALITY = new Set(['==', '!=', '===', '!==']);
+const isEquality = (n) => n?.type === 'BinaryExpression' && EQUALITY.has(n.operator);
 const rows = [];
 chunks.forEach((text, i) => {
   let ast;
@@ -70,6 +76,27 @@ chunks.forEach((text, i) => {
     ecmaVersion: 2022, sourceType: 'module', fallback: 'iteration',
   });
   const header = text.slice(0, text.indexOf('\n'));
+  const todo = [ast];
+  while (todo.length) {
+    const node = todo.pop();
+    // With parentheses the left side starts after the `(`.
+    if (isEquality(node) && isEquality(node.left) && node.left.start === node.start) {
+      chained++;
+      rows.push([
+        starts[i] + node.loc.start.line - 1,
+        'chained',
+        text.slice(node.start, node.end).split('\n')[0].slice(0, 120),
+        header,
+      ].join('\t'));
+    }
+    for (const key in node) {
+      const v = node[key];
+      if (key === 'loc' || !v || typeof v !== 'object') continue;
+      if (Array.isArray(v)) {
+        for (const x of v) if (x?.type) todo.push(x);
+      } else if (v.type) todo.push(v);
+    }
+  }
   for (const scope of manager.scopes) {
     for (const v of scope.variables) {
       const def = v.defs.find((d) => d.type === 'Variable' && d.parent.kind === 'const');
@@ -93,4 +120,4 @@ chunks.forEach((text, i) => {
   }
 });
 if (listOut) fs.writeFileSync(listOut, rows.join('\n') + '\n');
-console.log(JSON.stringify({ constsWritten: consts, writesSameFunction: sameFunction, writesNested: nested, unparsedChunks: unparsed }));
+console.log(JSON.stringify({ constsWritten: consts, writesSameFunction: sameFunction, writesNested: nested, chainedComparisons: chained, unparsedChunks: unparsed }));

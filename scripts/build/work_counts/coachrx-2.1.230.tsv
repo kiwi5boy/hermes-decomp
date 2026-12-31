@@ -1744,6 +1744,7 @@
 1627	20772	<	1	computeNextBackoffInterval app 7, ours 6
 1628	20783	read .process	1	fail app 2, ours 1
 1628	20787	read .name	2	compareExceptionKey app 2, ours 4
+1628	20799	===	2	internalMatch app 3, ours 5
 1629	20826	===	1	_toPrimitive app 5, ours 4
 1629	20846	<	1	endsWith app 1, ours 0
 1629	20846	===	1	endsWith app 2, ours 1

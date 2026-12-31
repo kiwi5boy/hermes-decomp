@@ -6354,7 +6354,6 @@
 16441	148071	read .fail	2	l app 3, ours 5
 16441	148071	read .x	1	l app 4, ours 5
 16453	16454	read .__r	1	<module> app 0, ours 1
-16457	124440	===	1	setPanelX app 2, ours 3
 16461	16462	read .__r	1	<module> app 0, ours 1
 16461	16462	read .importDefault	1	<module> app 0, ours 1
 16462	148099	read .__closure	1	useHomeDrawerGestureTsx20 app 0, ours 1
@@ -7259,7 +7258,7 @@
 17291	76473	==	1	useSampleUser app 2, ours 3
 17291	76473	read .username	1	useSampleUser app 2, ours 3
 17291	76477	==	2	useConjurePlanBotPreviewItems app 14, ours 16
-17291	76477	===	4	useConjurePlanBotPreviewItems app 23, ours 27
+17291	76477	===	3	useConjurePlanBotPreviewItems app 23, ours 26
 17291	76478	===	1	useConjurePlanBotPreviewItems app 1, ours 2
 17294	76487	read .color	1	ActivitiesIcon app 1, ours 2
 17294	76487	read .style	1	ActivitiesIcon app 1, ours 2
@@ -8175,7 +8174,7 @@
 17635	77748	===	2	ContextMenuCommandNavigator app 12, ours 14
 17636	130892	===	3	Be app 6, ours 9
 17636	130902	===	3	app 6, ours 9
-17636	77750	===	4	ContextMenuCommandRootScreen app 64, ours 68
+17636	77750	===	3	ContextMenuCommandRootScreen app 64, ours 67
 17636	77751	===	3	ContextMenuCommandRootScreen app 1, ours 4
 17637	77758	==	3	ContextMenuCommandItem app 4, ours 7
 17637	77758	read .Pk4Mz3	1	ContextMenuCommandItem app 1, ours 2
@@ -9080,7 +9079,6 @@
 18291	134200	read .getChannels	3	s app 1, ours 4
 18291	134200	read .map	3	s app 1, ours 4
 18297	151781	==	1	onSelect app 3, ours 4
-18297	151781	===	1	onSelect app 1, ours 0
 18297	79904	===	3	ConnectedGuildSettingsModalOverview app 19, ours 22
 183	19707	read .slice	1	setTimeout app 0, ours 1
 183	19708	read .slice	1	setInterval app 0, ours 1

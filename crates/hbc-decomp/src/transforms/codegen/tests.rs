@@ -1097,3 +1097,37 @@ fn a_literals_async_function_of_its_keys_name_is_a_method() {
     let text = codegen.format_property(&property(2));
     assert_eq!(text, "push: function(a) {\n}");
 }
+
+// `a !== (b === c)` printed as `a !== b === c`, which compares `a !== b` with `c`.
+#[test]
+fn a_comparison_of_a_comparison_is_parenthesized() {
+    use crate::ir::BinaryOp::{Add, StrictEq, StrictNeq};
+    use crate::ir::UnaryOp::Not;
+    let var = |n: &str| {
+        Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+            n.into(),
+        )))
+    };
+    let binary = |op, left, right| Expression::Binary {
+        op,
+        left: Box::new(left),
+        right: Box::new(right),
+    };
+    let not = |e| Expression::Unary {
+        op: Not,
+        operand: Box::new(e),
+    };
+    let same = || binary(StrictEq, var("b"), var("c"));
+    let codegen = Codegen::new(CodegenOptions::new());
+    for (e, text) in [
+        (not(binary(StrictEq, var("a"), same())), "a !== (b === c)"),
+        (binary(StrictNeq, var("a"), same()), "a !== (b === c)"),
+        (binary(StrictEq, var("a"), not(same())), "a === (b !== c)"),
+        (binary(StrictEq, same(), var("a")), "(b === c) === a"),
+        (not(binary(StrictEq, same(), var("a"))), "(b === c) !== a"),
+        (binary(Add, not(same()), var("a")), "(b !== c) + a"),
+        (not(same()), "b !== c"),
+    ] {
+        assert_eq!(codegen.generate_expr(&e), text);
+    }
+}

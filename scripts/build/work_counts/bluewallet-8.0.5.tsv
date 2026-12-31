@@ -940,7 +940,13 @@
 1584	1585	read .ECPairFactory	2	<module> app 0, ours 2
 1584	1585	read .__r	1	<module> app 0, ours 1
 1584	1585	read .networks	1	<module> app 0, ours 1
-1604	8555	===	2	loadPublicKey app 13, ours 11
+1604	8555	read .b	1	loadPublicKey app 3, ours 4
+1604	8555	read .isZero	1	loadPublicKey app 2, ours 3
+1604	8555	read .keyPair	1	loadPublicKey app 2, ours 3
+1604	8555	read .redIAdd	1	loadPublicKey app 3, ours 4
+1604	8555	read .redIMul	1	loadPublicKey app 3, ours 4
+1604	8555	read .redISub	1	loadPublicKey app 2, ours 3
+1604	8555	read .redSqr	2	loadPublicKey app 5, ours 7
 1605	1606	read .charAt	1	<module> app 1, ours 2
 1605	8577	read .charAt	2	encode app 2, ours 4
 161	3956	==	2	diffProperties app 0, ours 2
@@ -1011,7 +1017,7 @@
 1718	8958	read .push	2	signatureBlocksAction app 3, ours 5
 1721	21525	read .create	2	app 0, ours 2
 1721	8962	read .process	1	fail app 2, ours 1
-1721	8970	===	1	internalMatch app 2, ours 1
+1721	8970	===	1	internalMatch app 2, ours 3
 1722	8994	<	1	app 2, ours 1
 1723	1724	read .process	2	<module> app 2, ours 0
 1723	21546	read .process	1	deprecated app 2, ours 1
@@ -1131,7 +1137,13 @@
 187	16144	read .create	1	app 0, ours 1
 187	4014	read .create	1	app 0, ours 1
 189	190	read .__r	1	<module> app 0, ours 1
-1908	9443	===	2	loadPublicKey app 13, ours 11
+1908	9443	read .b	1	loadPublicKey app 3, ours 4
+1908	9443	read .isZero	1	loadPublicKey app 2, ours 3
+1908	9443	read .keyPair	1	loadPublicKey app 2, ours 3
+1908	9443	read .redIAdd	1	loadPublicKey app 3, ours 4
+1908	9443	read .redIMul	1	loadPublicKey app 3, ours 4
+1908	9443	read .redISub	1	loadPublicKey app 2, ours 3
+1908	9443	read .redSqr	2	loadPublicKey app 5, ours 7
 1909	21954	===	4	encrypt app 0, ours 4
 1909	21955	===	4	decrypt app 2, ours 6
 1909	21956	===	4	processCfb app 0, ours 4
@@ -2153,11 +2165,6 @@
 2123	11603	read .fill	2	hmacDrbg app 4, ours 6
 2123	11609	===	1	_recover app 4, ours 5
 2123	11614	read .slice	1	taggedHash app 0, ours 1
-2123	23915	%	1	fromBytes app 1, ours 0
-2123	23915	+	1	fromBytes app 3, ours 2
-2123	23915	<	1	fromBytes app 1, ours 0
-2123	23915	===	3	fromBytes app 8, ours 5
-2123	23915	neg	1	fromBytes app 1, ours 0
 2123	32462	===	6	?anon_0_ app 15, ours 9
 2123	32462	read .sha256Async	1	?anon_0_ app 1, ours 0
 2123	32463	read .sha256Async	1	?anon_0_ app 0, ours 1
