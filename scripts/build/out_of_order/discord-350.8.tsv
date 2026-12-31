@@ -66,7 +66,6 @@
 1577	getRouteConfigsFromChildren	store ?; call toArray/1; call reduce/2	1	call toArray/1; store ?; call reduce/2
 15880	F156073	call string#2; call ?#2; store ?	1	store ?; call string#2; call ?#2
 16000	F147578	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
-16232	F72935	call ?#2; call new ?#2	1	call new ?#2; call ?#2
 16421	F157955, F157957	store ?; call ?#2; call stringify/1; call send/1; store ?	1	store ?; call ?#2; store ?; call stringify/1; call send/1
 16471	MessagesItemChannelBase	call ?#2; call useStateFromStoresObject/2; call for/1	1	call useStateFromStoresObject/2; call ?#2; call for/1
 16476	F124575, v	call ?#2; call getRelativeTimestamp/2	1	call getRelativeTimestamp/2; call ?#2
@@ -106,8 +105,10 @@
 4873	F153667	store ?; call concat#2; call new Error/1	1	call concat#2; call new Error/1; store ?
 4890	F157298	call ?#2; store ?	1	store ?; call ?#2
 4951	F153677	call ?#4; store .pathname	1	store .pathname; call ?#4
+5053	F91294, browserManagerOpenUrl, browserManagerSelectBrowser	call ?#2; call isAndroid/0	1	call isAndroid/0; call ?#2
 526	F527	store .hasOwnProperty; store .toString; call ?#2	1	call ?#2; store .hasOwnProperty; store .toString
 5385	F34898, useButtonPressAnimationProps, useForegroundColor	call ?#2; call c/1	1	call c/1; call ?#2
+5668	F5669	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#1	1	call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#1
 5699	F5700	call ?#2; call ?#3; store the result of ?#3; call ?#2; call ?#4	1	call ?#2; call ?#2; call ?#3; store the result of ?#3; call ?#4
 5724	F139379	call dispatch/1; store ?; store ?	1	store ?; call dispatch/1; store ?
 5909	useWatchAgeVerificationStatusChange	call ?#2; call useStateFromStores/2; call for/1	1	call useStateFromStores/2; call ?#2; call for/1

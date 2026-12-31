@@ -12,8 +12,8 @@
 1828	slice	call ?#2; call ?#3	1	call ?#3; call ?#2
 1828	slice	call ?#3; call ?#2; call ?#2	1	call ?#2; call ?#2; call ?#3
 2198	F20208	call ?#2; call ?#1; call ?#2	1	call ?#1; call ?#2; call ?#2
+2244	F20306	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#1	1	call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#1
 2249	F20323	call ?#2; call ?#1; store the result of ?#1; call ?#2; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments	1	call ?#2; call ?#2; call ?#1; store the result of ?#1; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments
-2263	F20377	call ?#2; call ?#3; call ?#2; call ?#3; store the result of ?#3; call ?#2; call ?#2; store the result of ?#2	1	call ?#2; call ?#2; call ?#2; call ?#3; call ?#3; store the result of ?#3; call ?#2; store the result of ?#2
 2270	F20400	call ?#2; call ?#3; store the result of ?#3; call ?#2; call ?#3; store the result of ?#3	1	call ?#2; call ?#2; call ?#3; store the result of ?#3; call ?#3; store the result of ?#3
 2740	F25303	call ?#2; call logDebug/1	1	call logDebug/1; call ?#2
 3006	F28255	call ?#2; call extractPathFromURL/2	1	call extractPathFromURL/2; call ?#2

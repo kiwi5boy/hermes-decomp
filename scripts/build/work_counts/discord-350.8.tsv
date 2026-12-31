@@ -10244,6 +10244,7 @@
 5049	32955	read .style	1	TrashIcon app 1, ours 2
 5051	32957	read .color	1	ClockIcon app 1, ours 2
 5051	32957	read .style	1	ClockIcon app 1, ours 2
+5053	32972	read .openInChromeURL	1	browserManagerOpenUrl app 2, ours 1
 5053	32972	read .performURLNavigation	2	browserManagerOpenUrl app 1, ours 3
 5053	32972	read .resolve	2	browserManagerOpenUrl app 1, ours 3
 5067	32998	read .hapticOptions	1	TouchableHaptic app 1, ours 2

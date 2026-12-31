@@ -35,6 +35,7 @@
 11847	handleExpiredSession	store ?; call default#2; call catch/1; call finally/1; store the result of finally/1	1	call default#2; store ?; call catch/1; call finally/1; store the result of finally/1
 1187	F69144	store ?; store ?; store ?; call toArray/1; call reduce/2	1	call toArray/1; store ?; store ?; store ?; call reduce/2
 1187	getRouteConfigsFromChildren	store ?; call toArray/1; call reduce/2	1	call toArray/1; store ?; call reduce/2
+11889	F11891	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#1	1	call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#1
 1240	parseErrorStack	call ?#2; call error/2	1	call error/2; call ?#2
 1266	_setAppStartEndData, _setRootComponentCreationTimestampMs, createJSExecutionStartSpan, extendAppStart, setRootComponentCreationTimestampMs, setSpanDurationAsMeasurementOnTransactionEvent	call ?#2; call warn/1	1	call warn/1; call ?#2
 1331	F98994	call ?#2; call concat#5; call log/1; store ?	1	call concat#5; call log/1; call ?#2; store ?
@@ -58,7 +59,6 @@
 6411	Frame	store ?; call domain/0; call default#3	1	call domain/0; call default#3; store ?
 6702	clearWatch	call ?#2; call unregisterCallback/1	1	call unregisterCallback/1; call ?#2
 6719	getAllExpensesToHoldIfApplicable, getReportPrimaryAction	call ?#2; call hasOnlyHeldExpenses/1	1	call hasOnlyHeldExpenses/1; call ?#2
-6778	F47961	call ?#2; call new ?#2	1	call new ?#2; call ?#2
 6792	MiniQuickEmojiReactions	store ?; call concat#3; call default#2; call default#3	1	call concat#3; call default#2; call default#3; store ?
 6827084126607	LoadingBarTsx2	call get#1; call concat#3; call get#1; call concat#3	1	call get#1; call get#1; call concat#3; call concat#3
 6844	SidebarOrderedReportsContextProvider	store ?; call default#2; call default#3	1	call default#2; call default#3; store ?

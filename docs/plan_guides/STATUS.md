@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/own-require-line` (`5881be7`), with `--bundles`, 2026-12-31: none of the nine apps skipped, no limit raised, one new out-of-order row, accepted (Discord 2013, an import printed above a call); 2,037 work-count rows gone. `round-trip` failed on the busy machine and passed alone: its node runs stop after 5 s.
+- **Last full gate:** `wip/conditional-require` (`5eb71d0`), with `--bundles`, 2026-12-31: none of the nine apps skipped, seven new rows, read and accepted: five modules whose import prints above other code, two of Discord 5053 (the module ids that tell its `require("react-native")` calls apart are comments, so hermesc sees one text). `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -30,15 +30,15 @@ Nothing is lined up: pick from the open rows below.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 66 | 1 |
+| Equinox 11.48.0 | 1 | 0 | 0 | 1 (9) | 0 | 65 | 1 |
 | CoachRX 2.1.233 | 0 | 0 | 0 | 2 (20) | 3 | 27 | 2 |
-| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 24 | 0 |
+| CoachRX 2.1.230 | 0 | 0 | 0 | 3 (21) | 0 | 25 | 0 |
 | Mattermost 2.47.1 | 0 | 0 | 0 | 1 (9) | 0 | 79 | 2 |
 | Status 2.34.4 | 0 | 0 | 0 | 1 (12) | 0 | 25 | 0 |
 | Expensify 9.5.14-3 | 0 | 0 | 0 | 2 (17) | 4 | 93 | 5 |
 | BlueWallet 8.0.5 | 0 | 0 | 0 | 1 (9) | 2 | 71 | 5 |
-| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 38 | 1 |
-| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 158 | 2 |
+| Rocket.Chat 4.80.0 | 0 | 0 | 0 | 2 (17) | 2 | 37 | 1 |
+| Discord 350.8 | 0 | 0 | 0 | 6 (37) | 2 | 160 | 2 |
 
 Unparsable modules, raw generator machines and variables used before their declaration are 0 on all
 nine, but for BlueWallet's 18 used before declared, which are bignumber.js's own order. Equinox, CoachRX 2.1.230,

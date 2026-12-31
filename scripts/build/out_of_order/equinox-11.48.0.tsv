@@ -11,7 +11,6 @@
 2107	getIntrospectionQuery	call ?#3; store ?	1	store ?; call ?#3
 2138	F27482	put .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE; put .__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED; put .__SERVER_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE; call ?#2; call assign#3	1	call ?#2; put .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE; put .__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED; put .__SERVER_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE; call assign#3
 2253	reorder	call ?#2; call ?#3	1	call ?#3; call ?#2
-2635	F28891	call ?#2; call new ?#2	1	call new ?#2; call ?#2
 3726	F37160, F37173, F37174	call ?#2; call ?#3	1	call ?#3; call ?#2
 3747	F37293, F37296	call ?#2; call default#3	1	call default#3; call ?#2
 3994	F38881	call ?#2; call getMonthFormat/1; call format/1	1	call getMonthFormat/1; call format/1; call ?#2
@@ -32,7 +31,6 @@
 6411	F55158	call ?#2; call filterSelectionHaptic/0; call find/1; call ?#2	1	call ?#2; call find/1; call ?#2; call filterSelectionHaptic/0
 71	F1074	call now/0; call ?#2; call ?#2; call default#1; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call currentTimestamp/0; call now/0; call markPoint/2; call markPoint/1	1	call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call now/0; call default#1; call currentTimestamp/0; call now/0; call markPoint/2; call markPoint/1
 7452	F61545	call ?#2; call ?#2; call default#2; call selectedDateVar/1	1	call ?#2; call default#2; call selectedDateVar/1; call ?#2
-7600	F62515	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#2; store the result of ?#2; call new Date/1; call String/1	1	call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2; store the result of ?#2; call new Date/1; call String/1
 7601	F62517	store .call; call ?#2	1	call ?#2; store .call
 7641	F62609	store .call; call ?#2	1	call ?#2; store .call
 7646	F62620	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#2; call ?#2	1	call ?#2; call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2
@@ -40,6 +38,7 @@
 7766	F62999	call ?#2; call ?#3	1	call ?#3; call ?#2
 7776	F63082	store ?; call ?#2; store ?	1	store ?; store ?; call ?#2
 785	F9518	call ?#2; call ?#1; store the result of ?#1; call ?#2; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments	1	call ?#2; call ?#2; call ?#1; store the result of ?#1; call ?#2; store the result of ?#2; call ?#1; put .isLegacyArguments
+7962	F64747	call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#1	1	call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#1
 7964	F64753	put .IS_EXPO; store ?; store ?; call View/2; store ?; store the result of View/2; call ?#2; put .default	1	store ?; store ?; call View/2; put .IS_EXPO; store ?; store the result of View/2; call ?#2; put .default
 797	F9543	call ?#2; call ?#1; call ?#2	1	call ?#1; call ?#2; call ?#2
 7988	F65025	call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2; store ?; store ?; store the result of ?#2; call ?#2; call storiesOf/2; call addDecorator/1; call add/2; call add/2	1	call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2; call ?#2; store the result of ?#2; call ?#2; store ?; store ?; store the result of ?#2; call storiesOf/2; call addDecorator/1; call add/2; call add/2
