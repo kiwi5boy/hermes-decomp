@@ -7,6 +7,7 @@
 //! `SelectObject` is gone too, and `o` is the instance. Read one by one they were
 //! `o = Object.create(C.prototype); C(a);`: the call lost the object it fills.
 
+use super::jump_analysis::explicit_targets;
 use crate::ir::{AssignTarget, Binding, Expression, Statement};
 use crate::opcode::OperandType;
 use crate::{BytecodeFile, BytecodeFormat, Instruction};
@@ -25,6 +26,7 @@ pub(super) fn find<B>(
     format: &BytecodeFormat,
     file: &BytecodeFile,
     block_starts: &BTreeMap<u32, B>,
+    func_bytecode_offset: u32,
     frame_size: u32,
 ) -> KnownNews {
     let name = |inst: &Instruction| {
@@ -50,23 +52,13 @@ pub(super) fn find<B>(
             let rest = (insts[i + 1..].iter())
                 .take_while(|later| !block_starts.contains_key(&later.offset));
             if let Some(call) = call_on(rest, &name, object, constructor, frame_size) {
-                let picked = insts[i + 1..]
-                    .iter()
-                    .skip_while(|later| later.offset != call)
-                    .skip(1)
-                    .find_map(|later| {
-                        if name(later) == "SelectObject" && reg(later, 1) == Some(object) {
-                            return Some(true);
-                        }
-                        let gone = block_starts.contains_key(&later.offset)
-                            || super::env_values::written(name(later), later).contains(&object);
-                        gone.then_some(false)
-                    });
                 out.made.insert(inst.offset);
                 if same {
                     out.made.insert(read);
                 }
-                let picked = picked == Some(true);
+                let targets =
+                    |inst: &Instruction| explicit_targets(inst, format, file, func_bytecode_offset);
+                let picked = is_picked(insts, &name, targets, call, object);
                 out.calls.insert(call, (!picked).then_some(object));
             }
         }
@@ -100,6 +92,43 @@ pub(super) fn find<B>(
         }
     }
     out
+}
+
+// Whether a `SelectObject` picks between the object and what the call returned, on any
+// way on from the call: the first use may be past a branch (`n = new C(a); if (b) ...`).
+fn is_picked<'a>(
+    insts: &'a [Instruction],
+    name: &impl Fn(&Instruction) -> &'a str,
+    targets: impl Fn(&Instruction) -> Vec<u32>,
+    call: u32,
+    object: u32,
+) -> bool {
+    let at = |offset: u32| insts.binary_search_by_key(&offset, |i| i.offset).ok();
+    let mut seen = HashSet::new();
+    let mut open: Vec<usize> = at(call).map(|i| i + 1).into_iter().collect();
+    while let Some(start) = open.pop() {
+        for (i, inst) in insts.iter().enumerate().skip(start) {
+            if !seen.insert(i) {
+                break;
+            }
+            let n = name(inst);
+            if n == "SelectObject"
+                && inst.operands.get(1).and_then(|o| o.value.as_u32()) == Some(object)
+            {
+                return true;
+            }
+            if super::env_values::written(n, inst).contains(&object) {
+                break;
+            }
+            open.extend(targets(inst).into_iter().filter_map(at));
+            if matches!(n, "Jmp" | "JmpLong" | "Ret" | "Throw")
+                || matches!(n, "SwitchImm" | "UIntSwitchImm" | "StringSwitchImm")
+            {
+                break;
+            }
+        }
+    }
+    false
 }
 
 // The call of the constructor on the object, before anything else reads it.
