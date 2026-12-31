@@ -7,11 +7,37 @@
 // read once the outer variable may have moved on.
 
 use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, Visitor};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-type Names = BTreeSet<String>;
+// A set of the names in `Walk::outer`, a bit each.
+#[derive(Clone, PartialEq)]
+struct Names(Vec<u64>);
 
-#[derive(Clone, Default, PartialEq)]
+impl Names {
+    fn none_of(count: usize) -> Self {
+        Self(vec![0; count.div_ceil(64)])
+    }
+
+    fn insert(&mut self, i: usize) {
+        self.0[i / 64] |= 1 << (i % 64);
+    }
+
+    fn remove(&mut self, i: usize) {
+        self.0[i / 64] &= !(1 << (i % 64));
+    }
+
+    fn contains(&self, i: usize) -> bool {
+        self.0[i / 64] & (1 << (i % 64)) != 0
+    }
+
+    fn extend(&mut self, other: &Self) {
+        for (a, b) in self.0.iter_mut().zip(&other.0) {
+            *a |= b;
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
 struct State {
     // Locals written and not stored yet.
     unsaved: Names,
@@ -20,16 +46,17 @@ struct State {
 }
 
 impl State {
-    fn join(&mut self, other: State) {
-        self.unsaved.extend(other.unsaved);
-        self.stale.extend(other.stale);
+    fn join(&mut self, other: &State) {
+        self.unsaved.extend(&other.unsaved);
+        self.stale.extend(&other.stale);
     }
 }
 
 struct Walk {
-    // The outer variables a local of the same name is stored into, and whether a call
-    // may change them.
-    outer: BTreeMap<String, bool>,
+    // The outer variables a local of the same name is stored into, numbered.
+    outer: HashMap<String, usize>,
+    // Those a call may change.
+    changing: Names,
     now: State,
     // Every local that was stale at some point: what a jump out of a loop may bring.
     ever_stale: Names,
@@ -47,19 +74,29 @@ pub(super) fn merging_locals(
     if stores.0.is_empty() {
         return HashSet::new();
     }
+    let none = Names::none_of(stores.0.len());
     let mut walk = Walk {
-        outer: (stores.0.into_iter())
-            .map(|(name, var)| (name, may_change(&Binding::Variable(var))))
-            .collect(),
-        now: State::default(),
-        ever_stale: Names::new(),
-        apart: Names::new(),
+        outer: HashMap::new(),
+        changing: none.clone(),
+        now: State {
+            unsaved: none.clone(),
+            stale: none.clone(),
+        },
+        ever_stale: none.clone(),
+        apart: none,
     };
+    for (i, (name, var)) in stores.0.into_iter().enumerate() {
+        walk.outer.insert(name, i);
+        if may_change(&Binding::Variable(var)) {
+            walk.changing.insert(i);
+        }
+    }
     walk.list(body);
     walk.leave();
     let apart = walk.apart;
-    (walk.outer.into_keys())
-        .filter(|n| !apart.contains(n))
+    (walk.outer.into_iter())
+        .filter(|&(_, i)| !apart.contains(i))
+        .map(|(name, _)| name)
         .collect()
 }
 
@@ -97,29 +134,20 @@ impl Walk {
 
     // Other code runs, or control leaves the body.
     fn leave(&mut self) {
-        self.apart.append(&mut self.now.unsaved);
+        self.apart.extend(&self.now.unsaved);
+        self.now.unsaved.0.fill(0);
     }
 
     fn call(&mut self) {
         self.leave();
-        let changed: Vec<String> = (self.outer.iter())
-            .filter(|(_, &changes)| changes)
-            .map(|(n, _)| n.clone())
-            .collect();
-        for n in changed {
-            self.mark_stale(&n);
-        }
-    }
-
-    fn mark_stale(&mut self, name: &str) {
-        self.now.stale.insert(name.to_owned());
-        self.ever_stale.insert(name.to_owned());
+        self.now.stale.extend(&self.changing);
+        self.ever_stale.extend(&self.changing);
     }
 
     fn write(&mut self, to: &Var, value: &Expression) {
-        if !self.outer.contains_key(&to.name) {
+        let Some(&i) = self.outer.get(&to.name) else {
             return;
-        }
+        };
         let from = match value {
             Expression::Value(Value::Binding(Binding::Variable(v))) if v.name == to.name => {
                 Some(v.slot.is_some())
@@ -127,14 +155,15 @@ impl Walk {
             _ => None,
         };
         let copies_the_other = from == Some(to.slot.is_none());
-        self.now.unsaved.remove(&to.name);
+        self.now.unsaved.remove(i);
         if copies_the_other {
-            self.now.stale.remove(&to.name);
+            self.now.stale.remove(i);
         } else if to.slot.is_some() {
-            self.mark_stale(&to.name);
+            self.now.stale.insert(i);
+            self.ever_stale.insert(i);
         } else {
-            self.now.stale.remove(&to.name);
-            self.now.unsaved.insert(to.name.clone());
+            self.now.stale.remove(i);
+            self.now.unsaved.insert(i);
         }
     }
 
@@ -142,11 +171,11 @@ impl Walk {
     fn repeat(&mut self, mut run: impl FnMut(&mut Self)) {
         for _ in 0..2 {
             let before = self.now.clone();
-            let ever = self.ever_stale.len();
+            let ever = self.ever_stale.clone();
             run(self);
-            self.now.join(before.clone());
+            self.now.join(&before);
             // Another run would start as this one did. Nested loops double the runs.
-            if self.now == before && self.ever_stale.len() == ever {
+            if self.now == before && self.ever_stale == ever {
                 break;
             }
         }
@@ -156,12 +185,12 @@ impl Walk {
     // Past a statement that jumps can leave: any state inside may be the one here.
     // What was unsaved at a jump is apart already.
     fn after_jumps(&mut self) {
-        self.now.stale.extend(self.ever_stale.iter().cloned());
+        self.now.stale.extend(&self.ever_stale);
     }
 
     fn rebind(&mut self, name: &str) {
-        if self.outer.contains_key(name) {
-            self.apart.insert(name.to_owned());
+        if let Some(&i) = self.outer.get(name) {
+            self.apart.insert(i);
         }
     }
 }
@@ -200,7 +229,7 @@ impl<'a> Visitor<'a> for Walk {
                 self.list(then_body);
                 let then = std::mem::replace(&mut self.now, before);
                 self.list(else_body);
-                self.now.join(then);
+                self.now.join(&then);
             }
             Statement::While { condition, body } => self.repeat(|w| {
                 w.visit_expression(condition);
@@ -254,11 +283,11 @@ impl<'a> Visitor<'a> for Walk {
                 self.visit_expression(discriminant);
                 let entry = self.now.clone();
                 for (test, body) in cases {
-                    self.now.join(entry.clone());
+                    self.now.join(&entry);
                     self.visit_expression(test);
                     self.list(body);
                 }
-                self.now.join(entry);
+                self.now.join(&entry);
                 self.list(default.as_deref().unwrap_or(&[]));
                 self.after_jumps();
             }
@@ -291,12 +320,14 @@ impl<'a> Visitor<'a> for Walk {
 
     fn visit_expression(&mut self, e: &'a Expression) {
         if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-            let split = match v.slot {
-                Some(_) => self.now.unsaved.contains(&v.name),
-                None => self.now.stale.contains(&v.name),
-            };
-            if split {
-                self.apart.insert(v.name.clone());
+            if let Some(&i) = self.outer.get(&v.name) {
+                let split = match v.slot {
+                    Some(_) => self.now.unsaved.contains(i),
+                    None => self.now.stale.contains(i),
+                };
+                if split {
+                    self.apart.insert(i);
+                }
             }
         }
         self.walk_expression(e);
