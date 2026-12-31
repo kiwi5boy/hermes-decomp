@@ -1,0 +1,453 @@
+"""Input check: does each function of our output work on the values the app's function works on?
+
+work_check.py counts how often a function does a thing. A sum of the wrong two variables has the
+right count. This one follows each register back to what filled it, so a comparison, a sum, a call
+or a store becomes a fact with its inputs: `=== arg0.kind "ok"`, `call arg1.push - arg0`. It pairs the
+functions as work_check.py does, and a row is an operation both functions do, on other inputs.
+
+What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
+literal, a register filled differently on two ways. So a row means two known values differ. Most
+are hermesc's doing all the same (a value read again or kept, a branch folded), hence the lists.
+
+The rows are made by recompile_check.py --inputs, from the compile it does anyway:
+    module, function id in the app, the app's operation and inputs, 1, "name: ours <what we do>"
+Module bodies, whose loads are imports in our text, and functions over MOST instructions are left out.
+"""
+
+import os
+import re
+from collections import Counter, defaultdict
+from functools import lru_cache
+from heapq import heappop, heappush
+
+import work_check as wc
+
+# Instructions in a function, past which following every register takes minutes.
+MOST = 15000
+# How far back a value is followed, and how many steps the walk over one function may take.
+DEPTH = 3
+STEPS = 200000
+# What a row shows of an operation: a string in it can be a page.
+LONGEST = 300
+UNKNOWN = "?"
+
+OPS = {
+    "Add": "+", "AddN": "+", "AddS": "+", "Sub": "-", "SubN": "-", "Mul": "*", "MulN": "*", "Div": "/",
+    "DivN": "/", "Mod": "%", "BitAnd": "&", "BitOr": "|", "BitXor": "^", "LShift": "<<", "RShift": ">>",
+    "URshift": ">>>", "InstanceOf": "instanceof", "IsIn": "in", "Eq": "==", "Neq": "==", "StrictEq": "===",
+    "StrictNeq": "===", "Less": "<", "LessEq": "<=", "Greater": ">", "GreaterEq": ">=",
+}
+JUMPS = {
+    "JStrictEqual": "===", "JStrictNotEqual": "===", "JEqual": "==", "JNotEqual": "==", "JLess": "<",
+    "JNotLess": "<", "JLessEqual": "<=", "JNotLessEqual": "<=", "JGreater": ">", "JNotGreater": ">",
+    "JGreaterEqual": ">=", "JNotGreaterEqual": ">=",
+}
+EITHER_WAY = {"===", "==", "*", "&", "|", "^"}
+CONSTANTS = {
+    "Zero": "0", "Null": "null", "Undefined": "undefined", "True": "true", "False": "false",
+    "Empty": UNKNOWN, "BigInt": UNKNOWN,
+}
+LABEL = re.compile(r"(L\d+):$")
+REGISTER = re.compile(r"r\d+$")
+# These name a register first and do not write it.
+WRITES_NONE = re.compile(
+    r"J|Put|Store|Ret|Throw|Define|Debugger|Switch|Unreachable|IteratorClose|SaveGenerator|StartGenerator"
+    r"|CompleteGenerator|Declare|AsyncBreak|Profile"
+)
+ENDS = {"Jmp", "JmpLong", "Ret", "Throw", "Unreachable"}
+# Calls our text prints as something else, or the app's helpers do: JSX, a spread, a template.
+OTHER_FORM = {
+    "jsx", "jsxs", "assign", "concat", "defineProperty", "iterator", "create", "call", "apply", "bind",
+}
+A_MODULE = re.compile(r'\?\[.*\]$|\d+$|"module_.*"$|\?$')
+SMALL = {UNKNOWN, "undefined", "null", "0", "1"}
+SAYS_LITTLE = {"undefined", "null", "true", "false", "0", "1", "{}", "[]", "fn"}
+
+
+class Either(str):
+    """A register that holds one of a few known values, by the way taken there."""
+
+    def __new__(cls, ways):
+        o = str.__new__(cls, "{" + " / ".join(sorted(ways)) + "}")
+        o.ways = frozenset(ways)
+        return o
+
+    def __reduce__(self):
+        return Either, (self.ways,)
+
+
+def operands(text):
+    """`r1, r2, "a, b"` in its parts."""
+    out, at, quoted, i = [], 0, False, 0
+    while i < len(text):
+        c = text[i]
+        if quoted and c == "\\":
+            i += 1
+        elif c == '"':
+            quoted = not quoted
+        elif c == "," and not quoted:
+            out.append(text[at:i].strip())
+            at = i + 1
+        i += 1
+    last = text[at:].strip()
+    return [*out, last] if last else out
+
+
+class Values:
+    """What each register of one function holds at each instruction, as text."""
+
+    def __init__(self, lines):
+        self.code, labels = [], {}
+        for line in lines:
+            m = LABEL.match(line)
+            if m:
+                labels[m[1]] = len(self.code)
+            elif line:
+                op, _, rest = line.partition(" ")
+                self.code.append((op, operands(rest)))
+        self.memo, self.at = {}, {}
+        if self.code:
+            self.walk(labels)
+
+    def walk(self, labels):
+        """`at[k]`: for each register, the instructions that may have filled it before `k`."""
+        n = len(self.code)
+        after = []
+        for k, (op, args) in enumerate(self.code):
+            to = [labels[x] for x in args if labels.get(x, n) < n]
+            if op not in ENDS and k + 1 < n:
+                to.append(k + 1)
+            after.append(to)
+        heads = {t for k in range(n) for t in after[k] if t != k + 1}
+        heads |= {k + 1 for k in range(n) if after[k] != [k + 1]}
+        coming, steps = {}, 0
+        nowhere = frozenset([-1])
+        for root in [0] + [k for k in range(n) if self.code[k][0] == "Catch"]:
+            coming.setdefault(root, {})
+            todo = [root]
+            while todo and steps < STEPS:
+                # The first one waiting: what leads to a place is mostly above it.
+                k = heappop(todo)
+                held = dict(coming[k])
+                while True:
+                    steps += 1
+                    op, args = self.code[k]
+                    # What it reads; a long call's arguments are not named.
+                    long = op.startswith(("Call", "Construct"))
+                    self.at[k] = dict(held) if long else {r: held[r] for r in args if r in held}
+                    if args and REGISTER.match(args[0]) and not WRITES_NONE.match(op):
+                        held[args[0]] = frozenset([k])
+                    if after[k] == [k + 1] and k + 1 not in heads:
+                        k += 1
+                        continue
+                    for t in after[k]:
+                        old = coming.get(t)
+                        if old is None:
+                            coming[t] = dict(held)
+                            heappush(todo, t)
+                            continue
+                        more = [(r, x | old.get(r, nowhere)) for r, x in held.items() if old.get(r) != x]
+                        more += [(r, x | nowhere) for r, x in old.items() if r not in held]
+                        more = [(r, x) for r, x in more if old.get(r) != x]
+                        if more:
+                            old.update(more)
+                            heappush(todo, t)
+                    break
+
+    def register(self, k, r, depth=DEPTH):
+        """What `r` holds just before instruction `k`."""
+        fills = self.at.get(k, {}).get(r)
+        if not fills or -1 in fills:
+            return UNKNOWN
+        values = {self.value(x, depth) for x in fills}
+        if len(values) == 1:
+            return values.pop()
+        few = depth == DEPTH and len(values) <= 4 and UNKNOWN not in values
+        return Either(values) if few else UNKNOWN
+
+    def value(self, k, depth):
+        if depth < 0:
+            return UNKNOWN
+        if (k, depth) not in self.memo:
+            self.memo[k, depth] = UNKNOWN  # a loop's own value
+            v = self.made(k, depth)
+            opaque = v.startswith("__") or v in ("{}", "require")
+            self.memo[k, depth] = UNKNOWN if opaque else v
+        return self.memo[k, depth]
+
+    def made(self, k, depth):
+        op, a = self.code[k]
+
+        def of(i):
+            return self.register(k, a[i], depth - 1)
+
+        if op in ("Mov", "MovLong", "ToNumeric", "ToNumber"):
+            return self.register(k, a[1], depth)
+        if op == "SelectObject":
+            return self.register(k, a[2], depth)
+        if op.startswith("LoadConst"):
+            v = CONSTANTS.get(op.removeprefix("LoadConst")) or (a[1] if len(a) > 1 else UNKNOWN)
+            return re.sub(r"^(-?\d+)\.0$", r"\1", v)
+        if op.startswith("LoadParam"):
+            return "this" if a[1] == "0" else f"arg{int(a[1]) - 1}"
+        if op.startswith("LoadThis") or op == "CoerceThisNS":
+            return "this"
+        if op == "GetGlobalObject":
+            return "global"
+        if op.startswith("TryGetById"):
+            name = a[-1].strip('"')
+            # A variable our text could not declare, or one a wrapped module leaves free.
+            return UNKNOWN if name.startswith("closure_") else "global" if name == "globalThis" else name
+        if op.startswith("GetById"):
+            name = a[-1].strip('"')
+            return name if of(1) == "global" else f"{of(1)}.{name}"
+        if op == "GetByIndex":
+            return f"{of(1)}[{a[2]}]"
+        if op.startswith("GetByVal"):
+            i = of(2)
+            return f"{of(1)}." + i.strip('"') if re.fullmatch(r'"[\w$]+"', i) else f"{of(1)}[{i}]"
+        if op in ("Inc", "Dec"):
+            return f"({of(1)}{'+' if op == 'Inc' else '-'}1)"
+        if op in OPS:
+            x, y = of(1), of(2)
+            if OPS[op] in EITHER_WAY:
+                x, y = sorted((x, y))
+            return ("!" if op in ("Neq", "StrictNeq") else "") + f"({x}{OPS[op]}{y})"
+        if op in ("Not", "Negate", "BitNot"):
+            return {"Not": "!", "Negate": "-", "BitNot": "~"}[op] + of(1)
+        if op == "TypeOf":
+            return "typeof"
+        if re.match(r"Call\d|Call$|CallL", op):
+            f = of(1)
+            if f == "fn" or (f.endswith(".concat") and "Hermes" in f):
+                return UNKNOWN
+            return UNKNOWN if f == "Object.create" else f + "()"
+        if op.startswith(("Construct", "CallWithNew")):
+            return "new " + of(1)
+        if op.startswith("NewArray"):
+            return "[]"
+        if op.startswith(("CreateClosure", "CreateGenerator", "CreateAsync")):
+            return "fn"
+        return "re" if op == "CreateRegExp" else UNKNOWN
+
+
+def called(f, this, args):
+    """The fact of a call, or None for one that says nothing or prints another way."""
+    while f.endswith(".call") and args and this == f[:-5]:
+        f, this, args = f[:-5], args[0], args[1:]
+    receiver = re.sub(r"(\.[\w$]+|\[[^\[\]]*\])$", "", f)
+    if this in ("undefined", "0", "null", UNKNOWN) or same(receiver, this):
+        this = "-"
+    if f in (UNKNOWN, "require") and len(args) == 1 and A_MODULE.match(args[0]):
+        return None
+    if f.rsplit(".", 1)[-1] in OTHER_FORM:
+        return None
+    return ("call", f, this, *args)
+
+
+def operations(lines):
+    """What one function does, each with its inputs, in the order it is written."""
+    values = Values(lines)
+    code = values.code
+    highest = max((int(x[1:]) for _, a in code for x in a if REGISTER.match(x)), default=0)
+    facts = {}
+    for k, (op, a) in enumerate(code):
+        if k not in values.at:
+            continue
+        short = op.removesuffix("Long")
+        jump = short if short in JUMPS else short.removesuffix("N")
+        if re.match(r"Call\d$", op):
+            f, this, *args = (values.register(k, r) for r in a[1:])
+            facts[called(f, this, args)] = 1
+        elif op in ("Call", "CallLong") or op.startswith("Construct"):
+            # The arguments are the highest registers, the receiver on top.
+            args = [values.register(k, f"r{highest - i}") for i in range(int(a[2]))]
+            f = values.register(k, a[1])
+            facts[called(f, args[0], args[1:]) if op.startswith("Call") else ("new", f, *args[1:])] = 1
+        elif op.startswith(("PutById", "TryPutById")):
+            of = values.register(k, a[0])
+            if of not in ("global", "[]") and not of.startswith("new"):
+                facts["put." + a[-1].strip('"'), of, values.register(k, a[1])] = 1
+        else:
+            if jump in JUMPS:
+                what, x, y = JUMPS[jump], values.register(k, a[1]), values.register(k, a[2])
+            elif op in OPS:
+                what, x, y = OPS[op], values.register(k, a[1]), values.register(k, a[2])
+            elif op in ("Inc", "Dec"):
+                what, x, y = "+" if op == "Inc" else "-", values.register(k, a[1]), "1"
+            else:
+                continue
+            if "typeof" in (x, y) or {x, y} <= SMALL:
+                continue
+            if what in (">", ">="):
+                what, x, y = "<" + what[1:], y, x
+            if what in EITHER_WAY:
+                x, y = sorted((x, y))
+            facts[what, x, y] = 1
+    facts.pop(None, None)
+    return tuple(facts)
+
+
+def functions(lines, module_of):
+    """`{module: {function id: operations}}` for the functions `module_of` knows; None for a long one."""
+    out, body, f = defaultdict(dict), [], None
+
+    def close():
+        if f in module_of:
+            out[module_of[f]][f] = operations(body) if len(body) <= MOST else None
+
+    for line in lines:
+        if line.startswith("function "):
+            close()
+            f, body = int(wc.HEAD.match(line)[1]), []
+        elif f in module_of:
+            body.append(line.strip())
+    close()
+    return dict(out)
+
+
+def app_pieces(dis, count):
+    """The disassembly in `count` byte ranges, each starting at a function."""
+    size, starts = os.path.getsize(dis), [0]
+    with open(dis, "rb") as f:
+        for i in range(1, count):
+            f.seek(size * i // count)
+            f.readline()
+            while (line := f.readline()) and not line.startswith(b"function "):
+                pass
+            starts.append(f.tell() - len(line))
+    return [(dis, a, b) for a, b in zip(starts, [*starts[1:], size], strict=True) if a < b]
+
+
+def app_functions(piece, module_of):
+    dis, start, end = piece
+    with open(dis, "rb") as f:
+        f.seek(start)
+        lines = f.read(end - start).decode("utf-8", "replace").split("\n")
+    return functions(lines, module_of)
+
+
+def modules_of(found):
+    """Function id to module, from what work_check.functions returns, without the module bodies."""
+    return {f: m for m, fs in found.items() for f, name, _ in fs if name != "<module>"}
+
+
+@lru_cache(1 << 16)
+def same(p, q):
+    """Whether two values may be one: `?` is anything, also inside another."""
+    if isinstance(p, Either) or isinstance(q, Either):
+        if not (isinstance(p, Either) and isinstance(q, Either)):
+            return True
+
+        def telling(ways):
+            return [x for x in ways if x not in SAYS_LITTLE and "()" not in x and UNKNOWN not in x]
+
+        return all(any(same(x, y) for y in q.ways) for x in telling(p.ways)) or all(
+            any(same(x, y) for y in p.ways) for x in telling(q.ways)
+        )
+    if p == q or UNKNOWN in (p, q):
+        return True
+
+    if UNKNOWN in p and UNKNOWN in q and p.split(UNKNOWN)[-1][-8:] == q.split(UNKNOWN)[-1][-8:]:
+        return True
+    return (UNKNOWN in p and fits(p, q)) or (UNKNOWN in q and fits(q, p))
+
+
+def fits(pattern, text):
+    """Whether `text` is `pattern` with something, or nothing, for each `?`."""
+    first, *middle, last = pattern.split(UNKNOWN)
+    at, end = len(first), len(text) - len(last)
+    if at > end or not text.startswith(first) or not text.endswith(last):
+        return False
+    for part in middle:
+        at = text.find(part, at, end)
+        if at < 0:
+            return False
+        at += len(part)
+    return True
+
+
+def match(p, q):
+    if p[0] != q[0] or len(p) != len(q):
+        return False
+    if all(map(same, p[1:], q[1:])):
+        return True
+    return p[0] in EITHER_WAY and same(p[1], q[2]) and same(p[2], q[1])
+
+
+def without(facts, others):
+    """The facts no other one matches."""
+    known, by_kind = set(others), defaultdict(list)
+    for g in others:
+        by_kind[g[0], len(g)].append(g)
+    return [f for f in facts if f not in known and not any(match(f, g) for g in by_kind[f[0], len(f)])]
+
+
+def pairs(app, ours, app_inputs, our_inputs):
+    """Our function for each of the app's: work_check.pair's, and among those that count the same,
+    the one whose inputs are closest."""
+    once = [Counter(f[1] for f in side) for side in (app, ours)]
+    named = {f[1]: f for f in ours if f[1] and once[0][f[1]] == once[1][f[1]] == 1}
+    pool = defaultdict(list)
+    for f in ours:
+        if f[1] not in named:
+            pool[frozenset(f[2].items())].append(f)
+    out, left = {}, []
+
+    def apart(f, g):
+        a, b = app_inputs.get(f[0]), our_inputs.get(g[0])
+        return 99 if a is None or b is None else len(without(a, b)) + len(without(b, a))
+
+    for f in app:
+        if f[1] in named:
+            out[f[0]] = named[f[1]][0]
+            continue
+        alike = pool[frozenset(f[2].items())]
+        if alike:
+            best = min(range(min(len(alike), 12)), key=lambda i: apart(f, alike[i])) if len(alike) > 1 else 0
+            out[f[0]] = alike.pop(best)[0]
+        else:
+            left.append(f)
+    rest = [f for fs in pool.values() for f in fs]
+    if left and rest:
+        out.update((a[0], b[0]) for a, b in wc.pair(left, rest)[1])
+    return out
+
+
+def compare(modules):
+    """The rows of some modules, each `(id, (app, ours, ours without inlining), their operations)`."""
+    rows, n = [], Counter()
+    for m, sides, inputs in modules:
+        app, *prints = sides
+        found = [pairs(app, p, inputs[0], x) for p, x in zip(prints, inputs[1:], strict=True)]
+        for f, name, _ in app:
+            a = inputs[0].get(f)
+            ours = [x[to[f]] for to, x in zip(found, inputs[1:], strict=True) if x.get(to.get(f)) is not None]
+            if a is None or not ours:
+                n["not compared"] += name != "<module>"
+                continue
+            n["compared"] += 1
+            # What hermesc inlines is in one of our two compiles and not in the other.
+            gone = [x for x in a if all(x in without(a, o) for o in ours)]
+            if not gone:
+                continue
+            new = [x for x in without(ours[0], a) if len(ours) == 1 or any(match(x, y) for y in ours[1])]
+            for x in gone:
+                instead = [y for y in new if y[0] == x[0]]
+                if instead:
+                    note = "; ".join(" ".join(y) for y in instead[:3])
+                    rows.append((m, f, " ".join(x), 1, f"{name}: ours {note}"))
+    return [(m, f, *(re.sub(r"\s+", " ", x)[:LONGEST] if isinstance(x, str) else x for x in r)) for m, f, *r in rows], n
+
+
+def summed(rows, n):
+    return f"inputs: {len(rows)} in {len({r[1] for r in rows})} functions of {n['compared']} compared"
+
+
+def parts(app, ours, apart, inputs):
+    """What `compare` takes, in parts for a pool."""
+    both = [
+        (m, (app[m], ours[m], apart.get(m, [])), tuple(x.get(m, {}) for x in inputs))
+        for m in sorted(app.keys() & ours.keys())
+    ]
+    return [both[i : i + 100] for i in range(0, len(both), 100)]

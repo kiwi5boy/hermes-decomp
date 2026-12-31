@@ -26,6 +26,7 @@
 # And the work-count ratchet, from the same compile, function by function
 # (recompile_check.py --counts, scripts/measure/work_check.py): how often each does a sum, a test or a read, against
 # scripts/build/work_counts/<label>.tsv (work_counts.sh). Bundles only, not samples.
+# What each operation works on, against scripts/build/inputs/<label>.tsv (inputs.sh): the same.
 #
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
 # (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
@@ -103,7 +104,7 @@ timed() { # <times file> <row start> <name> <command...>
 measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <enum_max> <early_max> <never_max> <hidden_max> <size>
   local n="$1" label="$2" path="$3" parse_max="$4" consts_max="$5" raw_max="$6" lost_max="$7" enum_max="$8" early_max="$9" never_max="${10}" hidden_max="${11}" size="${12}"
   local res="$WORK/$n.out" out="$WORK/$n.js" trace="$WORK/$n.trace" pairs="$WORK/$n.pairs"
-  local work worked counts=() times="$ROOT/target/ratchets/$label.times.tsv" from=$SECONDS soon
+  local work worked worked_on counts=() times="$ROOT/target/ratchets/$label.times.tsv" from=$SECONDS soon
   local node=(node --max-old-space-size=12000) rows="$ROOT/target/ratchets/$label"
   local lost unprinted parse consts chained raw enum early called never hidden moved status names wrong bad covered losses recompiled keep=
   [ -n "$KEEP" ] && { keep="$KEEP/$label"; mkdir -p "$keep"; }
@@ -124,9 +125,10 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   fi
   rm -f "$trace"
   work="$ROOT/target/ratchets/$label.work.tsv"
-  rm -f "$work"
+  worked_on="$ROOT/target/ratchets/$label.inputs.tsv"
+  rm -f "$work" "$worked_on"
   # A bundle's work counts come from the same compile as its lost text.
-  case "$label" in sample-*) ;; *) counts=(--counts "$work") ;; esac
+  case "$label" in sample-*) ;; *) counts=(--counts "$work" --inputs "$worked_on") ;; esac
   # Each reads the whole output on its own, and writes only its own files.
   timed "$times" "$from" undeclared "${node[@]}" "$MEASURE/undeclared.mjs" "$out" --per-module --module-dump "$pairs" >"$WORK/$n.c.parse" &
   timed "$times" "$from" const_assign "${node[@]}" "$MEASURE/const_assign.mjs" "$out" >"$WORK/$n.c.consts" &
@@ -163,8 +165,9 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   [ -f "$WORK/$n.c.hidden" ] && hidden=$(wc -l < "$rows.hidden.tsv" | tr -d ' ')
   recompiled="$(tr -d '\r' < "$WORK/$n.recompiled")"
   [ -n "$keep" ] && [ -f "$WORK/$n.recompile" ] && cp "$WORK/$n.recompile" "$keep/recompile.tsv"
-  worked="$(printf '%s\n' "$recompiled" | grep '^counted apart')"
+  worked="$(printf '%s\n' "$recompiled" | grep -E '^(counted apart|inputs): ' | sed '2,$s/^/     /')"
   [ -n "$keep" ] && [ -f "$work" ] && cp "$work" "$keep/work.tsv"
+  [ -n "$keep" ] && [ -f "$worked_on" ] && cp "$worked_on" "$keep/inputs.tsv"
   if [ -n "$keep" ]; then mv "$out" "$keep/out.js"; else rm -f "$out"; fi
   [ -f "$pairs" ] && LC_ALL=C sort -t $'\t' -k1,1 -k2,2 "$pairs" > "$ROOT/target/ratchets/$label.undeclared.tsv"
   [ -n "$keep" ] && [ -f "$pairs" ] && cp "$ROOT/target/ratchets/$label.undeclared.tsv" "$keep/pairs.tsv"
@@ -210,6 +213,9 @@ $moved"
   if [ -f "$work" ]; then
     # A list left out of a commit reads as nothing to check against.
     [ -f "$ROOT/scripts/build/work_counts/$label.tsv" ] || status=FAIL
+    [ -f "$ROOT/scripts/build/inputs/$label.tsv" ] && [ -f "$worked_on" ] || status=FAIL
+    names="$names
+$(bash "$ROOT/scripts/build/inputs.sh" check "$label" "$worked_on")" || status=FAIL
     names="$names
 $(bash "$ROOT/scripts/build/work_counts.sh" check "$label" "$work")
      $worked" || status=FAIL

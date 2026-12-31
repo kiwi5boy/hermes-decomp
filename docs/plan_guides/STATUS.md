@@ -26,7 +26,7 @@ Nothing is lined up: pick from the open rows below.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
-- **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`.
+- **Limits** are `scripts/build/output_baseline.tsv` and the lists beside it: `bad_variables/`, `recompile_losses/`, `work_counts/`, `inputs/`.
 
 | Bundle | Consts written | Lost blocks | Unrecovered for-in | Bad-variable rows (references) | Never set, throws | Out of order | Hidden |
 |---|---|---|---|---|---|---|---|
@@ -166,6 +166,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **The full check compares what each operation works on** (`wip/input-check`): `scripts/measure/input_check.py`, from the compile the recompile
+  check does anyway; lists in `scripts/build/inputs/` (`inputs.sh`), tests in `input_test.py`. Of 60 wrong variables planted in CoachRX 233's output it
+  finds 51, the work counts none. The lists start at 15,705 rows, sorted by kind before, few read one by one. The recompile step got faster with it:
+  functions that cannot match are not scored, and the two compiles of a batch overlap (one Status module prints as 18 MB, 56 s a compile).
 - **A module the app loads only behind a branch is loaded there** (`wip/conditional-require`), not by an import, which always loads: React's
   production and development files, polyfills, the file of the other platform. Some of these were plain imports that Metro moved to their use; the
   bytecode does not say which. `module_hoist/optional.rs`, fixture `conditional_modules`.

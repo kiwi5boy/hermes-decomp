@@ -27,6 +27,7 @@ import struct
 import sys
 import tempfile
 from collections import Counter, defaultdict
+from functools import cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recompile_check as rc
@@ -52,6 +53,7 @@ GET = re.compile(r'(?:Try)?GetById\w* r\d+, r\d+, .*"((?:[^"\\]|\\.)*)"')
 PUT = re.compile(r'(?:Try)?PutById\w* .*"((?:[^"\\]|\\.)*)"')
 
 
+@cache
 def soft(fact):
     """Counts that differ for other reasons than our printing: how a literal is filled, how a
     call or an indexed read is compiled, a `throw` hermesc adds for a `const`."""
@@ -152,8 +154,15 @@ def functions(lines, root):
 
 
 def weight(facts):
-    """How much two functions' shared facts say: a call or an indexed read may be an import."""
-    return sum(n * (0.2 if soft(k) else 1) for k, n in facts.items())
+    """How much two functions' shared facts say, in fifths: a call or an indexed read may be an import."""
+    return sum(n * (1 if soft(k) else 5) for k, n in facts.items())
+
+
+def shared(a, b):
+    """`weight(a & b)`."""
+    if len(a) > len(b):
+        a, b = b, a
+    return sum(min(n, b[k]) * (1 if soft(k) else 5) for k, n in a.items() if k in b)
 
 
 def pair(app, ours):
@@ -184,14 +193,19 @@ def pair(app, ours):
             left.append(f)
     rest = [f for fs in pool.values() for f in fs]
     scored = []
+    weights = [weight(b[2]) for b in rest]
     for i, a in enumerate(left):
+        own = weight(a[2])
         for j, b in enumerate(rest):
-            both = weight(a[2] & b[2])
-            if not both or (a[1] == "<module>") != (b[1] == "<module>"):
+            more = 0.25 if a[1] and a[1] == b[1] else 0
+            # What two functions share is no more than the smaller one, of no less than the larger.
+            if min(own, weights[j]) < (0.599 - more) * max(own, weights[j]):
                 continue
-            score = both / weight(a[2] | b[2]) + (0.25 if a[1] and a[1] == b[1] else 0)
-            if score >= 0.6:
-                scored.append((-score, i, j))
+            if (a[1] == "<module>") != (b[1] == "<module>"):
+                continue
+            both = shared(a[2], b[2])
+            if both and both / (own + weights[j] - both) + more >= 0.6:
+                scored.append((-both / (own + weights[j] - both) - more, i, j))
     di, dj = set(), set()
     for _, i, j in sorted(scored):
         if i in di or j in dj:
@@ -202,8 +216,9 @@ def pair(app, ours):
     return same, pairs, [f for i, f in enumerate(left) if i not in di]
 
 
-def compiled(args, tag, flags):
-    """The functions of one batch, compiled with these flags."""
+def compiled(args, tag, flags, inputs=None):
+    """The functions of one batch, compiled with these flags. `inputs` gets what input_check.py
+    says of each."""
     decomp, hermesc, work, index = args[:4]
     with open(f"{work}/w{index}.json", encoding="utf-8") as f:
         modules = json.load(f)
@@ -217,7 +232,13 @@ def compiled(args, tag, flags):
         if r.returncode == 0:
             rc.disassemble(decomp, hbc, dis)
             with open(dis, encoding="utf-8", errors="replace") as f:
-                found.update(functions(f, rc.wrapped_root))
+                lines = f.readlines()
+            new = functions(lines, rc.wrapped_root)
+            found.update(new)
+            if inputs is not None:
+                import input_check
+
+                inputs.update(input_check.functions(lines, input_check.modules_of(new)))
             return
         m = re.search(r":(\d+):\d+: error: ", r.stderr)
         bad = 0 if len(part) == 1 else rc.at_line(part, int(m[1])) if m else None
