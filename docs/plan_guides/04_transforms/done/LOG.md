@@ -1,0 +1,247 @@
+# Log: what the output prints
+
+Finished work, most recent first, moved here from [STATUS.md](../../STATUS.md) on 2026-12-31. Each entry is as it was
+written then: "above", "below" and the numbers are of its own date.
+
+## Settled: read, nothing to fix
+
+- **Calls and stores in another order than the app's:** read on 2026-12-29 (Done, statement order). What is left is by design, or two
+  like functions compared. The limits are in the table above.
+
+## 2026-12-31
+
+- **A call in JSX props ran twice** (`wip/jsx-props-left`): `({ children: useMemo(f) }); return <View>{useMemo(f)}</View>`. The props object goes once
+  nothing else reads it, and reads were counted by name, so a captured `obj` nearby kept a local `obj`. 6 calls in Mattermost, Expensify and
+  Discord, about 32 objects left behind in all. The gate now allows none that repeats a call (docs/GATES.md, "Props left behind"). Found by looking for
+  calls made more often on one path than in the app; the most suspicious of those rows were read, not all.
+- **A module the app loads only behind a branch is loaded there** (`wip/conditional-require`), not by an import, which always loads: React's
+  production and development files, polyfills, the file of the other platform. Some of these were plain imports that Metro moved to their use; the
+  bytecode does not say which. `module_hoist/optional.rs`, fixture `conditional_modules`.
+  A kept `require("react-native" /* 5054 */)` has the module's id where another module has the name too.
+
+## 2026-12-30
+
+- **An inlined subclass constructor is `new X()` again** (`wip/inlined-new`, HBC 98 and later): 278 calls in Discord and 13 in CoachRX 233 printed as
+  `Reflect.construct(Object.getPrototypeOf(X), […], X)` and a copy of the constructor's body. All of the constructor must be there, or the call stays:
+  `class_patterns/inlined_derived.rs`. Fixture `inlined_derived_new`.
+- **An optional module's load left its `try`** (`wip/try-require`): `try { x = require(N) } catch {}` became a top-level import, outside the `catch`.
+  A module that a factory's own body loads only inside a `try` is now loaded there (`module_hoist/optional.rs`). In functions it is still an import:
+  Metro's inline requires put ordinary imports there. Fixture `bundles/optional_modules`. Found by comparing the module bodies, below.
+- **`eval(code)` printed as `eval()`** (`wip/direct-eval`): the code sat where `this` goes. 19 places in eight apps, among them Reanimated's
+  worklet loader and Expensify's bundle loader. From HBC 97 the test whether `eval` is still the builtin is gone too: `builder/direct_eval.rs`.
+  `CallRequire` had the same mistake; none of the nine apps has one, so that half is untested. Fixture `direct_eval`. Found by reading the calls,
+  `new`s and property stores that only one side has, in all nine apps: the only fault there (repeated shapes read by example).
+- **A `new` hermesc knows only by its result was lost** (`wip/new-without-pick`, HBC 98 and later): `CreateThisForNew` + `Construct` or `Call` with no
+  `SelectObject` printed an empty object with the real one thrown away, or a call without its `new`. In rrule, chroma and mux (Discord), RxJS
+  `SafeSubscriber`, web streams, `UAParser`, jQuery `Deferred` and Redux Toolkit. Fixture `new_without_pick`. Found by searching for objects made
+  and thrown away. The input comparison now runs over whole apps too: 454,936 functions, 9,381 with the same operation on other inputs, 466 of them
+  still so when compiled alone; no fault among those, read mostly as one line each. What this
+  round left out was read later (above). Not in the gate.
+- **A new object first used past a branch was lost** (`wip/late-new`, HBC 98 and later): `n = new C(a); if (b) ...; use(n)` used the register's older value,
+  such as `C.prototype`. 8 functions, all in BlueWallet's two copies of bignumber.js (power, `integerValue`, fractions, random). Fixture
+  `known_new_after_branch`. No count showed it. Found by comparing what each operation works on with the app's, over 2,067 functions printed and
+  compiled alone; no other fault was found there. That comparison leaves out generators, classes and module bodies, and is not in the gate.
+- **A comparison compared again lost its parentheses** (`wip/comparison-parens`): `!(a === (b === c))` printed as `a !== b === c`. 31 places in six apps,
+  among them BlueWallet's `loadPublicKey` and React Compiler's memo checks. The gate now allows no chain of comparisons (docs/GATES.md). No count
+  showed it, as the number of comparisons was right. Fixture `comparison_of_comparison`. Found while looking for lost calls: no more were found.
+- **A call replaced in a list was lost** (`wip/overwritten-element`): `a = [f(), g()]; a[1] = 0` printed as `[f(), 0]`, so `g` never ran. The object fold kept
+  such a store, the array fold did not check. Wrong before: `parse_ClrtClient` and `parse_Palette` in Expensify's spreadsheet reader, whose position
+  was a byte short after each colour. Fixture `element_overwritten`. Found by going through the 8,955 "ours does less" rows; no other loss was found.
+- **An update before a second one was lost** (`wip/dropped-updates`): of two stores in a row to one element or property, a cleanup step dropped the first,
+  also when the second reads it (`d[31] &= 127; d[31] |= 64`). Wrong before: ed25519's `sign` and Google's 64-bit `Long` multiply (Status), the
+  duration helpers, the stemmers' cursor and `x = x || 0` before a sum (Discord), `l += 2` in a spreadsheet writer (Expensify). Fixture
+  `element_updated_twice`. The gate missed it, since the work counts left stores out, and 48 rows it did list as harmless were this bug: a listed
+  row is no proof. A store made fewer times than the app's is a row now (194, read: literals, `finally` copies, one `?:` for two branches).
+- **No app loses a block** (`wip/status-faults`): a `break` out of a search loop and the loop's own end can meet at one block after it. The labelled
+  block for that ending started inside the loop, at the test that decides both, so the end's way printed as nothing. It starts at the loop where code is lost
+  otherwise. Wrong before: React's search for a Suspense boundary (Status, two copies) and, parked until now as harmless, zlib's `inflate_fast` in
+  Expensify, which did not write back its position and bits at the end of a compressed block. The other seven apps are byte-identical.
+  Fixture `loop_search_then_else`. Status's `hResult` was the `delete` fault below.
+- **Loops that test `undefined`** (same branch): a loop whose header begins with statements and tests `undefined` had those statements printed
+  once, before the loop, so it tested the first value forever (BlueWallet's bech32 decoder; also both CoachRX, Mattermost and Rocket.Chat). Only
+  headers that step an iterator are taken out now. Fixture `loop_header_tests_undefined`.
+- **A module's early `return`** (same branch) leaves a labelled block: ES modules may not `return`. The parse check allowed it, which hid seven modules that did not
+  parse (Equinox 102, 130, 291, 362; BlueWallet 1605, 1762; Expensify 2719) beside Status's three. It counts them now. What such a
+  module loads after the `return` goes ahead of the block, so every path still loads it. Fixture `module_returns_early`.
+- **More literals close** (`wip/open-literals`): a block that cannot leave the list no longer keeps one open, nor a function made in between when
+  nothing runs before the last value, and an object read only for its method goes into the call (`title: LANGUAGES.default.t("Chats")`). Open
+  literals 4,275 to 3,155 in CoachRX 233, BlueWallet and Rocket.Chat. Fixture `open_literals`. The 7 new order rows and 2 work rows were
+  read: a call past an `if` that calls nothing joins the next stretch, which then looks like another one of the module.
+- **Patterns declared in place** (`wip/patterns-from-code`): `let a; tmp = { a: 1 }; ({ a } = tmp);` is `const { a } = tmp;`. Whether a
+  name is used in between was a search of the text, which took a property or a string for the variable; the code is asked too. So is it for a
+  module's own `let x;` and `const require`: some were for a name bound over several lines, or in a string.
+- **A module's statements as data, step 2** (`wip/module-lines`): a line carries the names its statement declares, and as what; four
+  steps ask it instead of parsing the text.
+- **A module's statements as data, step 1** (`wip/module-lines`): three steps that edited its text, and one rename, changed nothing in
+  seven apps and 704 samples and are gone. Left: what a line declares, the names it reads and writes, `const { a } = x`, two renames.
+- **`--assembly` prints the same code as without it** (`wip/assembly-offsets`), by the offsets of `--show-offsets`, counted in the
+  file. Its margin was full and its code wrong; now 18 to 30% of statements have an offset. `disasm` shows them all.
+- **`--show-offsets` prints the same code as without it** (`wip/show-offsets`, `transforms/codegen/offsets.rs`): the offsets were
+  comments among the statements, and about 210 of 667 samples ran wrong. Now a statement gets its offset when it is printed, from a
+  name, string or function its function's bytecode has at one instruction; 18 to 30% of statements have one. A test compares every sample.
+- **An `async` function with a rest parameter threw** (`wip/rest-generators`, `generator_wrapper.rs`): on v98 and v99 it printed as a
+  function that calls `.next()` on a promise, a generator as one inside another. 5 `async` functions in CoachRX 233; 11 generators in
+  BlueWallet. Samples `async_rest`. And **the defaults left in bodies are counted**: 47 real ones in six apps, two kinds of them placed
+  (`b = Buffer.from([2])`, and one nothing reads, `b = o.x`). Sample `placed_defaults`.
+- **Babel classes with async methods print as classes** (`wip/async-class-methods`, `class_patterns/babel.rs`): an entry that gets its
+  function later is read whole, a class stored straight into the exports is found, and so is one named `_X`. Rebuilt: BlueWallet 583 to 884,
+  Rocket.Chat 439 to 574, Equinox 647 to 662. Samples `babel_async_methods`, and `async_class_methods` (a bundle).
+- **A literal made for one value of another goes where it is read** (`wip/inner-literals`, `objects/inner.rs`): `{ title: t("a"), prompt: t("b", { count: n }) }`,
+  not two literals and a store. Stores left waiting on a later literal: Equinox 24 to 1, CoachRX 233 610 to 295, BlueWallet 368 to 137,
+  Rocket.Chat 377 to 79. A `{ key, value }` stays, since a Babel class is read by its entries. Sample `inner_literals`.
+- **The three small known faults** (`wip/small-faults`). A v96 generator's `finally` left by `break` or `continue` prints as one
+  (`gen_finally_jumps`, off the `KNOWN` list; `gen_catch_jumps`). `--show-offsets` finds a v96 generator's yields; the flag turned
+  out to break far more than that (Open items). `return __d(fn, id)` was already found, since `ff73b86`.
+- **Each nested function prints once, after those it makes** (`wip/print-once`, `rendering/in_order.rs`), those built from
+  bytecode included; before, all printed with holes and then again until nothing changed. Same output in all six apps.
+- **Methods are put together from a printed function's parts, not its text** (`wip/methods-as-data`, `codegen/function_text.rs`):
+  90 more async and generator functions print as methods, and a default that is a function loses its parentheses. Loop and
+  `catch` variables are renamed in the statements.
+- **Checks on nested functions read their bodies, not their text** (`wip/bodies-as-data`, `free_names.rs`, `codegen/nested_facts.rs`):
+  a parameter's default no longer stays in the body because a property or an inner variable has the same name; getters,
+  `export *` loops and private names print the same as before.
+- **A function `new` may be called on is not printed as a method** (`wip/method-or-function`, `rendering/constructed.rs`):
+  `{ P: function (t) { … } }` came out as `{ P(t) { … } }`, on which `new` throws. BlueWallet's BSON classes and Equinox's
+  CSS syntax errors were. Fixture `constructed_in_literal`.
+- **More parameter defaults in the header** (`wip/late-defaults`, `default_steps.rs`): made in several steps, read off
+  `this`, or below other code. About 380 headers in six apps. Fixture `late_param_defaults`.
+- **Imports and exports are data until the module prints** (`wip/esm-as-data`, `codegen/esm_lines.rs`, `esm_clashes.rs`, `esm_scan.rs`):
+  no step takes a printed line apart again; about 1,600 lines fewer. Output the same but for one Expensify line
+  (`export { default as default }` is now `export { default }`).
+
+## 2026-12-29
+
+- **One rule for a value written at several reads** (`wip/one-fold-rule`, `inline/inline_named/`): a name, a constant or a test of those may be
+  repeated; a property read or a call was made once and stays in its variable. A name read once past an `if` is read by its own name
+  (`wip/single-read-names`). A props object that reads a captured namesake is no longer left beside its element (six in Discord).
+- **Whose method reads `super`** (`wip/method-home`) is worked out once from the bodies (`codegen/method_homes.rs`); codegen no longer looks
+  for `Object.getPrototypeOf(…)` in printed text. One-line methods made from arrows are indented as the others are.
+- **Props an element lost** (`wip/jsx-written-props`): `Object.assign(obj, props); jsx(Tag, obj)` printed the literal `obj` started
+  as (`<Tag a={1} />`), and a call moved above the filling of the object it reads (`<View>{null}</View>`, `flatten(items)` before
+  `items` was filled). Only the accepted work-count rows showed any of it (204 gone).
+- **Lines nothing uses** (`wip/leftover-lines`): `Object.create(C.prototype);` before `new C()` (885 lines, one left) and an unused `const prototypeOf = …` in methods
+  that read `super` (491, none left). A class made for one instance, `new (_createClass(C, …))()`, prints with its methods.
+- **Three tests and sources that printed wrong** (`wip/work-count-read`), found by reading work-count rows. *A test for `NaN` stays:* `x !== x` printed as
+  `false` since the first release (lodash's `defaultTo`, `isMatchWith`; all six apps). *A test of `this` stays:* `if (!this)` was taken as always true
+  (axios's `this || defaults`, lodash's `createBind`). *A worklet prints its own source,* looked up by module and name: 42 of the 276 checked in Equinox
+  printed another file's. Fixtures `env/{nan_tests,this_tested}`. The work check now pairs functions of one name first; the six lists were written
+  again, 9,521 rows new and 1,085 gone. The new rows where ours does less were gone through, a lone `<` by its pattern (default arguments): no lost code.
+- **The named inliner in steps** (`wip/inline-named-split`): the 330-line main function of `inline_named.rs` is a struct per block with one record per
+  folded definition, in six files under `inline/inline_named/`. All seven apps print the same, byte for byte.
+- **One rule for when code may move, the rest** (`wip/move-rule-rest`). Literals moved down, the property fold before JSX and the fills ask the
+  shared rule, told which captured variables a call may change; a temporary and a captured variable share a name only while both hold the
+  same value (`closure/apart/together.rs`). *Real cases fixed:* React Native's image `srcset` reader (five apps), React's scheduler comparing
+  after a call. A property the app reads once is no longer read again when it is written out late (`inline_named/block.rs`): 253 work-count rows
+  gone. Fixtures `env/{moves_literals_down,copy_then_change,moves_put_back,read_once}`. *Left:* one literal inside another between two calls
+  prints right but stays open ([MOVES.md](../MOVES.md)).
+- **Work done once is printed once** (2026-12-29): a sum, a join or a looked-up key read in several places stays in its variable
+  (`inline_named/`, `concat_propagate.rs`; fixture `env/work_once`), where each read used to do it again. The full gate now compares
+  how often each function does its work (`work_check.py`, `work_counts.sh`).
+- **One rule for when code may move, first part** (`wip/move-rule`). String joins, folds into a literal and the property fold before JSX ask
+  the inliners' rule (`inline/eval_order.rs`; [MOVES.md](../MOVES.md) lists every pass that moves code). *Real cases fixed:* a join
+  added twice in BlueWallet 2634 (`</svg>`), Equinox 649 and Discord 1714 and 1457. *Left:* a property read beside a spread whose own
+  iterator changes it (`env/moves_keep_values`, on the known list; no app case). *Next:* done below.
+- **Statement order, self-inlined helpers, `finally`s that leave** (`wip/merge-finally-order`). *Order:* an export the module uses
+  while it loads is set where the app sets it (74 uses in five apps read it too early: Discord's pako and chrono, Expensify's
+  Reanimated flags), counted by `early_exports.mjs` in the gate; an object literal's calls keep their order (Equinox 5900 ran a
+  filter before the `map` above it). The 590 rows of six apps: all 16 with calls in another order and all 25 with property stores
+  were read. Of 150 slot stores, those that cross a call of the app's were read or checked for touching the slot, the 81 that cross only library calls or
+  module loads were sampled. Of 399 module loads, every row where a call that is not a load could have moved was read (38), five could not be matched to our side, and the rest were settled
+  by script: only the loads moved. *Self-inlined:* a helper inlined into itself through a callback is
+  called again (`mergeInternals`; Rocket.Chat's nested lists, CoachRX 233's photo upload retry and Discord's Spotify and image
+  retries kept the first attempt's values). *`finally`:* `finally { return }` in a generator, and a `return` lost past a `catch` (BlueWallet).
+- **v96 `async` functions** (`wip/v96-async-helper`): `helper(function* () {…})` with Babel's `_asyncToGenerator`, recognised by what
+  the helper does, prints as a plain `async` function (Equinox 854 calls, CoachRX 230 901). Only a generator such a helper or
+  `spawnAsync` is given prints as `async`: Babel's async generators and TypeScript's `__awaiter` keep their helper and their `yield`s.
+  A v96 function that sets up shared variables and returns the generator it makes is a plain function again, so the generator runs.
+
+## 2026-12-28
+
+- **Two new apps, first part** (`wip/two-apps`): modules registered without a dependency list are found (about 1,600 in the
+  two), machines that test the resumed value early lift, `__awaiter` gets a generator, an export written twice compiles,
+  classes that share a constructor print apart, and nothing falls into a handler behind a call that always throws.
+- **From another fork's fixes** (`wip/other-forks`): `x++` converts to a number as Hermes does, `[a, ...b]` with `b` made
+  after the literal, `"s" + (n + 1)` keeps its sum, module ids too large for an integer, and `Cargo.lock` counts in the
+  cache's fingerprint. Largest functions first was tried: same output, no faster, dropped.
+- **A `finally` around a labelled block** (Discord 17107): a `catch` that leaves past the code behind its `try` folds.
+- **Five small items** (`wip/small-items`): Babel classes the rebuild missed (`Reflect.construct`, wrapped natives), member
+  array patterns, generator defaults that act run at the call, a resume register shared by several entries, setters that
+  stored into a throwaway local (react-query's `notifyManager`), `try` ranges and `catch` exits (lodash's
+  `defineProperty`, prop-types, React's scheduler), and two more kinds in the hidden-variable check, lost writes and reads
+  in a loop before the write.
+- **Small gaps from the lost-text lists** (`wip/small-gaps`): an export that is only ever `undefined` prints
+  (`export const X = undefined;`), and a test whose outcomes are equal stays where it reads a property. The recompile
+  check leaves out the path Metro passes `require` where the bytecode uses it for nothing else. All 188 rows of
+  Expensify and Discord were read first: none was wrong code.
+- **A property read whose value nothing uses is kept** (`wip/unused-reads`): `arg0.type;`, or in its pattern. It runs a getter,
+  and throws on a missing object. Reads of a literal, `arguments` and a global are still dropped. About 60 to 130
+  lines an app, and 82 rows fewer in the lost-text lists.
+- **A constructor is a class only when a call without `new` fails** (`wip/called-parents`): the bytecode's mark on a native
+  class, or Babel's check. React's `Component`, lodash's `Hash` and TypeScript's ES5 classes print as functions, so a subclass
+  can run them. Classes: Equinox 823 to 671, CoachRX 233 625 to 580, CoachRX 230 631 to 589, Expensify 851 to 735, Discord
+  2,025 to 1,899; those with `extends` are as many as before. TypeScript's subclasses stay functions.
+- **Defaults print in the object pattern** (`wip/param-pattern-defaults`, `4806a6e`): `const { a = 1, b } = props`, in the
+  body, not yet in the parameter list. Tests written out went from 2,158 to 774 in CoachRX 233, 3,490 to 1,192 in Discord.
+- **A pattern inside an array pattern** (`wip/nested-patterns`, `bfb8ad7`) prints inside it.
+- **Older Babel subclasses are classes** (`wip/older-babel-classes`, `c3572d6`): 14 more in Equinox, 13 in CoachRX 230. The
+  unread `const self = this;` and `const prototype = …` beside `new X(…)` go: 24,000 lines in three apps.
+- **Classes whose `prototype` is replaced** (`wip/class-prototype`, fixtures `proto_replaced`, `known_new`, `babel_sub`,
+  `ts_extends`): such a constructor is a function; Babel's subclasses print as `class X extends Y` with `super(…)`; a
+  constructor hermesc inlined the `new` of is a `new` again; a class called without `new` is a function. The recompile
+  check ignores a lost `key` or `constructor` in a module that prints a class.
+- **Babel's parameter defaults** (`wip/babel-defaults`, `537b10f`, fixture `babel_defaults`) print in the parameter list:
+  `arguments[N] === undefined` tests fell on Equinox from 971 to 67, CoachRX 230 717 to 85, Expensify 25 to 2.
+- **Native async generators and `for await`** (`wip/native-async-gen`, fixtures `native_async_gen`, `native_for_await`):
+  a v99 `async function*` prints as one; an async function with a native `for await` is lifted on v98 and v99.
+
+## 2026-12-27
+
+- **Parameter defaults** (`wip/param-defaults`): `function f(a, b = 2)` prints so, generators and `async` functions
+  too. The header counts parameters up to the first default, so a test on one past it is the compiler's and one within
+  it the source's. 2,576 defaults in CoachRX 233 and Expensify, 10,800 lines fewer; a function's `length` is right, and
+  a generator's defaults run when it is called
+- **`for...of` and its `catch`es** (`wip/v96-forof-catch`): the source's `catch` in a `for...of` was dropped, silently,
+  where it broke, returned or went on (10 in CoachRX 233 and Expensify: React Native's observers, Firebase's
+  components): only `IteratorClose r, 1` marks the compiler's. A loop with a global read is a `for...of` again
+  (about 240 in four apps, v96 generators' closes with them), and a `try` whose every way out returns or jumps
+  has its `finally` back. Comparing the copies went on for ever where one held a `NaN` (Discord 30863).
+- **Array patterns, and `yield*` in a `finally`** (`wip/generator-patterns`): a pattern prints when it does the same on
+  every path (holes, defaults, a rest, in generators too): 2,600 fewer lines on CoachRX 233. v96 lost the default of
+  `[a, b = a]`. A call in a pattern printed its hidden receiver (`str.replace(str, …)`). A `.return()` during a `yield*`
+  runs the `finally`s around it on v98/v99 (CoachRX 230 4546), and one inside a `for...of` in nested `try`s reads as
+  the source has it (Discord's role save)
+- **`finally`s, defaults and patterns that suspend** (`wip/generator-finally`): v96 `.return()` runs a `finally` that
+  yields, is left early or is around a `yield*`; a captured parameter's default stays (Expensify, Sentry's HTTP module);
+  a pattern's later elements are values (Discord 5736)
+- **Generators stopped inside a `for...of`** (`wip/v96-forof-finally`): the iterator is closed and the `finally` runs, v96
+  to v99; 175 loops closed by hand in CoachRX 233, Expensify and Discord are `for...of` again. A closure above such a
+  loop reads the loop's variable.
+- **Patterns declared in place** (`wip/patterns-in-place`): `const { a, b } = x`, 17,000 fewer lines on CoachRX 233.
+- **Retry loops and skipped code** (`wip/retry-loops`): lost blocks, counted in printed code only, 12 on all five apps.
+
+## 2026-12-26
+
+- **Object rest** (`wip/object-rest`): one inside a larger expression keeps its omitted keys out (162 lines); a
+  default export set on the marked exports; wide module ids as the bundle writes them.
+
+## 2026-12-25
+
+- **Code after a `try` printed inside it** (`wip/v96-finally`), and errors lost after the handler.
+- **A `finally` that throws or suspends** (`wip/swallowed-error`): no raw generator left on any bundle.
+- **Lost values, writes, calls, exports and text** (`wip/recompile-finds`, `wip/boolean-values`,
+  `wip/lost-exports`, `wip/dropped-objects`, `wip/call-and-text`), found with the recompile check.
+- **Two silent errors found against npm source** (`54e3752`).
+- **Labelled blocks** (`wip/labelled-blocks`): lost blocks 12,161 → 1,206, undeclared 19,776 → 11,323.
+
+## 2026-12-24
+
+- **Conditions that lost their second half** (`wip/lost-conditions`): lost blocks 13,953 → 12,161.
+- **Raw generator machines** (`wip/discord-raw-machines`): 35 → 6.
+- **Builtin calls taken for the bundle's own** (`wip/builtin-calls`), and small fixes (`wip/small-fixes`).
+- **Array defaults, object rests, function expressions, classes, B2 double effects, parent cycles**
+  (`713420d`, `8522dae`, `c93a032`, `a9572db`, `89eb505`). OUTPUT_DEFECTS_PLAN.md §10–12.
+
+## 2026-12-23 and earlier
+
+- **LATER_FIXES_PLAN:** item 1, L1–L4, L5's `gen_delegate` and `gen_try_catch_finally`.
+- **GENERATOR_LIFT_PLAN:** G0, G1, G2, G3a, G3b, G3c, G3d (most of it).

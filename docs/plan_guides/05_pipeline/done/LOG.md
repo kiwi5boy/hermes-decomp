@@ -1,0 +1,75 @@
+# Log: speed, the gate and its checks
+
+Finished work, most recent first, moved here from [STATUS.md](../../STATUS.md) on 2026-12-31. Each entry is as it was
+written then: "above", "below" and the numbers are of its own date.
+
+## Settled: read, nothing to fix
+
+- **The `lost` lists:** read for all seven apps, the rows whose text is elsewhere in the module by group and sample. What is left is
+  harmless: enum tables printed as one object, pieces of a joined string, `fn.call(obj, …)`, places in a module's import list, and
+  code the app cannot reach.
+
+## 2026-12-31
+
+- **Printing a very large module** (`wip/print-speed`), output byte-identical in the nine apps: Status's module 15, 18 MB of text, searched each
+  line for every name still undeclared, and the whole text for every name it owns. Status's codegen 25 s to 5.6 s, 99 s to 80 s in all.
+- **Nested loops no longer double the work** (`wip/separate-speed`), output byte-identical in the nine apps: `merged_locals.rs`, new in
+  `wip/names-apart-early`, walked each loop's body twice, 2^d for loops d deep. BlueWallet 195 s to 15 s; alone, Expensify takes 54 s, Discord
+  80 s and Status 99 s. Compare the decompile times in `<label>.times.tsv` before a merge: this one was missed.
+- **A faster full gate** (`wip/check-speed`), every row file unchanged: the nine apps' step takes 581 s instead of 878 s. The recompile step
+  listed the modules by decompiling the whole app again; `modules --ids` reads them from the entry function. The input comparison takes a
+  function's differences once, not once per operation. Recompile step: Expensify 385 s to 78 s, Discord 306 s to 107 s.
+- **The full check compares what each operation works on** (`wip/input-check`): `scripts/measure/input_check.py`, from the compile the recompile
+  check does anyway; lists in `scripts/build/inputs/` (`inputs.sh`), tests in `input_test.py`. Of 60 wrong variables planted in CoachRX 233's output it
+  finds 51, the work counts none. The lists start at 15,705 rows, sorted by kind before, few read one by one. The recompile step got faster with it:
+  functions that cannot match are not scored, and the two compiles of a batch overlap (one Status module prints as 18 MB, 56 s a compile).
+- **The work counts take our `const require = globalThis.__r;` line as the module's loader** (`wip/own-require-line`), not as a read of `__r`
+  that the app lacks: `scripts/measure/recompile_wrap.mjs`, a test in `order_test.py`.
+
+## 2026-12-30
+
+- **The rest of the input comparison was read**, all nine apps, no other fault: 2,531 generators by script, the unexplained ones by eye; about 640
+  functions where only one side has a comparison or a sum, some 40 closely and the rest skimmed; about 63,000 module bodies and very long functions,
+  leftovers by example. Not compared: Status functions 273 and 635 (602,000 and 794,000 instructions), and functions the script could not pair.
+- **Status joins the gate** (`wip/module-return`): all 3,597 modules parse; its first results are its limits. Its four never-set variables are the
+  libraries' own unpassed `undefined` and an optional argument. The wrong-variable check walked a function once per merged pair and had not
+  finished Status in six minutes; it walks once now, with the same verdicts.
+- **Status finishes** (`wip/giant-function`): 98 s and 4.6 GB, where it was stopped at 10 minutes and 30 GB. Its main function has 601,644
+  instructions, 7,368 registers and about 18,500 constants, and some twelve steps walked the function, or copied a table of its names, once
+  per name, branch or nested function. They now do it once. The output of the eight apps of the gate is byte-identical. New log:
+  `--log stages=trace` prints a slow function's stages as they start.
+- **Mattermost joins the gate, CoachRX 230 is back**: three v96 apps in place of one.
+- **Code out of order is a list, not a ceiling** (`wip/order-list`, `scripts/build/out_of_order/`): each row has its module, function and
+  the app's order, so a new one no longer passes in the place of a fixed one. The same rows as the counts had, 473 in seven apps; few read.
+
+## 2026-12-29
+
+- **The order check** (`wip/order-check-names`) keeps names past an `if`, knows `new`, and no longer compares two different
+  functions. Out of order on the same output: 577 → 450 in the six apps, limits lowered to match.
+- **The full gate in half the time** (`wip/gate-speed`): 12.5 min to 5 (6.5 when the decompiler has to be built). The bundles run side by side, a bundle's
+  checks together, and one compile of the output feeds the lost text and the work counts. Every result file is the same. Cores are the limit now, not memory
+  (15 GB at the peak); each step's seconds are in `target/ratchets/<label>.times.tsv`.
+
+## 2026-12-28
+
+- **Speed** (`wip/speed-discord`, `d0b0562`), output byte-identical: nine passes run in parallel or no longer repeat
+  work. Discord 90 s to 75 s on the quick build.
+
+## 2026-12-27
+
+- **Speed** (`wip/speed-serial-passes`, `wip/speed-allocator`), output unchanged: CoachRX 233 28.5 s to 12.6 s, Discord 188 s to 65 s.
+- **Short-circuit shapes left from G3d** (`(a && b || c) && d`, also in a loop): checked, right on v96, v98 and v99.
+- **Plans archived:** finished stages moved to `done/`, open parts kept under the old names.
+
+## 2026-12-26
+
+- **Samples for large-app regressions** (`e03c9b2`), and ratchet rows by variable, not name (`649abd1`).
+- **Package names for modules:** measured, not worth building; about half of 44 sampled labels were wrong.
+
+## 2026-12-25
+
+- **Recompile check** (`wip/recompile-check`): `recompile_check.py`, now in the gate.
+
+## 2026-12-23 and earlier
+
+- **Speed, output byte-identical** (23 and 24): Discord about 58 → 6 min, `d875afe` to `f35e2eb`.

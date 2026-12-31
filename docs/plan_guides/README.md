@@ -43,13 +43,14 @@ plan_guides/
     closure_model/IDENTITY_PLAN.md  plan A: every access names its scope, every variable an identity
     closure_model/INLINED_HELPERS_PLAN.md  plan B: hermesc's inlined helpers put back as calls
     closure_model/SELF_CREATING_SHARED_PLAN.md  shared functions that create themselves
-    closure_model/done/       finished plans, and the full text of the three above
+    closure_model/done/       finished plans, the full text of the three above, and LOG.md: finished fixes by date
   04_transforms/
     RISKS.md                  register: small open defects, standing hazards
     GENERATOR_LIFT_PLAN.md    what is open in generators, async functions and structuring
-    done/                     OUTPUT_DEFECTS, LATER_FIXES, and the full GENERATOR_LIFT plan
+    done/                     OUTPUT_DEFECTS, LATER_FIXES, the full GENERATOR_LIFT plan, and LOG.md
   05_pipeline/
     RISKS.md                  F8, F13 — the cache; cascade vs. the cache, stage labels (both fixed)
+    done/LOG.md               finished work on speed, the gate and its checks, by date
   06_write/
     RISKS.md                  invariants, design limits, risk register (R1–R28 bar the four
                               CLI-surface rows R17/R18/R20/R22, now in 07_frontends), open Qs, open work

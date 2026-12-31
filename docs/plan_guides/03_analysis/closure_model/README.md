@@ -28,6 +28,7 @@ parses, runs and reads the wrong variable. Why fixes kept breaking it:
 
 | Doc | Purpose | Closed |
 |---|---|---|
+| [LOG.md](done/LOG.md) | Every finished fix, by date | – |
 | [IDENTITY_PLAN.md](done/IDENTITY_PLAN.md) | Plan A in full: A0–A3, A4a, A4d-i to v | open part above |
 | [INLINED_HELPERS_PLAN.md](done/INLINED_HELPERS_PLAN.md) | Plan B in full: B0–B4 | open part above |
 | [SELF_CREATING_SHARED_PLAN.md](done/SELF_CREATING_SHARED_PLAN.md) | SC0–SC4 in full | open part above |
