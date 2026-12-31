@@ -140,6 +140,16 @@ impl<'a> IRBuilder<'a> {
             return Ok(cfg);
         }
 
+        let evals = super::direct_eval::find(
+            instructions,
+            self.format,
+            self.file,
+            exception_handlers,
+            func_bytecode_offset,
+            frame_size,
+        );
+        let instructions = evals.as_ref().map_or(instructions, |e| &e.instructions);
+
         let block_starts = find_block_starts_with_handlers(
             instructions,
             self.format,
@@ -289,6 +299,11 @@ impl<'a> IRBuilder<'a> {
                 (&mut result, news.calls.get(&inst.offset))
             {
                 super::known_new::as_new(stmt, *object);
+            }
+            if let FlowResult::Statement(stmt) = &mut result {
+                if let Some(evals) = &evals {
+                    evals.apply(inst.offset, stmt);
+                }
             }
             if let FlowResult::Statement(stmt) = &mut result {
                 if host_reads.contains(&inst.offset) {

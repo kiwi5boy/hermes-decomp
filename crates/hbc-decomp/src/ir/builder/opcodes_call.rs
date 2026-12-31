@@ -522,7 +522,11 @@ pub fn handle_call_require(inst: &Instruction) -> Option<Statement> {
             callee: Box::new(Expression::Value(Value::Binding(Binding::Variable(
                 "require".into(),
             )))),
-            arguments: vec![arg_expr],
+            // `this` comes first.
+            arguments: vec![
+                Expression::Value(Value::Constant(Constant::Undefined)),
+                arg_expr,
+            ],
         },
     })
 }
@@ -537,10 +541,12 @@ pub fn handle_direct_eval(inst: &Instruction) -> Option<Statement> {
     Some(Statement::Assign {
         target: AssignTarget::Binding(Binding::Register(dst)),
         value: Expression::Call {
-            callee: Box::new(Expression::Value(Value::Binding(Binding::Variable(
-                crate::ir::Var::free("eval"),
-            )))),
-            arguments: vec![source],
+            callee: Box::new(super::direct_eval::eval_by_name()),
+            // `this` comes first.
+            arguments: vec![
+                Expression::Value(Value::Constant(Constant::Undefined)),
+                source,
+            ],
         },
     })
 }
