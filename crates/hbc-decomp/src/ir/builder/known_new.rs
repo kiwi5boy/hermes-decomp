@@ -6,6 +6,10 @@
 //! the same form as ordinary calls"). Where `C` returns no object the
 //! `SelectObject` is gone too, and `o` is the instance. Read one by one they were
 //! `o = Object.create(C.prototype); C(a);`: the call lost the object it fills.
+//!
+//! A `C` of which hermesc knows the result only, `CreateThisForNew o, C` + `Construct` or
+//! `Call dst, C`, loses its `SelectObject` the same way (`simplifyGetConstructedObjectInst`): `o` is
+//! the instance where `C` returns no object, `dst` where it always returns one.
 
 use super::jump_analysis::explicit_targets;
 use crate::ir::{AssignTarget, Binding, Expression, Statement};
@@ -44,22 +48,25 @@ pub(super) fn find<B>(
             protos.clear();
         }
         let n = name(inst);
-        let made = (n == "NewObjectWithParent")
-            .then(|| Some((reg(inst, 0)?, protos.get(&reg(inst, 1)?)?.clone())))
-            .flatten();
-        if let Some((object, (read, constructor))) = made {
-            let same = reg(inst, 1) == Some(object);
+        let made = match n {
+            "NewObjectWithParent" => reg(inst, 1).and_then(|r| protos.get(&r)).cloned(),
+            "CreateThisForNew" => reg(inst, 1).map(|c| (inst.offset, HashSet::from([c]))),
+            _ => None,
+        };
+        if let (Some(object), Some((read, constructor))) = (reg(inst, 0), made) {
+            let same = n == "NewObjectWithParent" && reg(inst, 1) == Some(object);
             let rest = (insts[i + 1..].iter())
                 .take_while(|later| !block_starts.contains_key(&later.offset));
-            if let Some(call) = call_on(rest, &name, object, constructor, frame_size) {
+            if let Some((call, holders)) = call_on(rest, &name, object, constructor, frame_size) {
+                let targets =
+                    |inst: &Instruction| explicit_targets(inst, format, file, func_bytecode_offset);
+                let used = first_use(insts, &name, targets, call, holders, frame_size);
+                let itself = used == Some(Use::Itself);
                 out.made.insert(inst.offset);
                 if same {
                     out.made.insert(read);
                 }
-                let targets =
-                    |inst: &Instruction| explicit_targets(inst, format, file, func_bytecode_offset);
-                let picked = is_picked(insts, &name, targets, call, object);
-                out.calls.insert(call, (!picked).then_some(object));
+                out.calls.insert(call, itself.then_some(object));
             }
         }
         let from = reg(inst, 1);
@@ -94,33 +101,62 @@ pub(super) fn find<B>(
     out
 }
 
-// Whether a `SelectObject` picks between the object and what the call returned, on any
-// way on from the call: the first use may be past a branch (`n = new C(a); if (b) ...`).
-fn is_picked<'a>(
+#[derive(PartialEq)]
+enum Use {
+    // A `SelectObject` picks between the object and what the call returned.
+    Picked,
+    // Anything else reads the object: it is the instance.
+    Itself,
+}
+
+// The first use of the object after the call, on any way on from it: it may be past a
+// branch (`n = new C(a); if (b) ...`). None where only the call's result is used.
+fn first_use<'a>(
     insts: &'a [Instruction],
     name: &impl Fn(&Instruction) -> &'a str,
     targets: impl Fn(&Instruction) -> Vec<u32>,
     call: u32,
-    object: u32,
-) -> bool {
+    holders: HashSet<u32>,
+    frame_size: u32,
+) -> Option<Use> {
+    let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
     let at = |offset: u32| insts.binary_search_by_key(&offset, |i| i.offset).ok();
-    let mut seen = HashSet::new();
-    let mut open: Vec<usize> = at(call).map(|i| i + 1).into_iter().collect();
-    while let Some(start) = open.pop() {
+    // Ways that meet may hold it in different registers: go on while one adds any.
+    let mut seen: HashMap<usize, HashSet<u32>> = HashMap::new();
+    let mut open = vec![(at(call)? + 1, holders)];
+    while let Some((start, mut holders)) = open.pop() {
         for (i, inst) in insts.iter().enumerate().skip(start) {
-            if !seen.insert(i) {
+            let before = seen.entry(i).or_default();
+            if holders.is_subset(before) {
                 break;
             }
+            before.extend(&holders);
             let n = name(inst);
-            if n == "SelectObject"
-                && inst.operands.get(1).and_then(|o| o.value.as_u32()) == Some(object)
+            let written = super::env_values::written(n, inst);
+            if n == "Mov" || n == "MovLong" {
+                if let (Some(to), Some(from)) = (reg(inst, 0), reg(inst, 1)) {
+                    if holders.contains(&from) {
+                        holders.insert(to);
+                    } else {
+                        holders.remove(&to);
+                    }
+                }
+                continue;
+            }
+            if n == "SelectObject" && reg(inst, 1).is_some_and(|r| holders.contains(&r)) {
+                return Some(Use::Picked);
+            }
+            if reads(inst, !written.is_empty(), &holders)
+                || takes_from_frame(n, inst, &holders, frame_size)
             {
-                return true;
+                return Some(Use::Itself);
             }
-            if super::env_values::written(n, inst).contains(&object) {
-                break;
+            for r in written {
+                holders.remove(&r);
             }
-            open.extend(targets(inst).into_iter().filter_map(at));
+            open.extend(
+                (targets(inst).into_iter().filter_map(at)).map(|next| (next, holders.clone())),
+            );
             if matches!(n, "Jmp" | "JmpLong" | "Ret" | "Throw")
                 || matches!(n, "SwitchImm" | "UIntSwitchImm" | "StringSwitchImm")
             {
@@ -128,17 +164,40 @@ fn is_picked<'a>(
             }
         }
     }
-    false
+    None
 }
 
-// The call of the constructor on the object, before anything else reads it.
+// Whether the instruction names one of the registers and reads it.
+fn reads(inst: &Instruction, writes: bool, holders: &HashSet<u32>) -> bool {
+    inst.operands.iter().skip(usize::from(writes)).any(|o| {
+        matches!(o.ty, OperandType::Reg8 | OperandType::Reg32)
+            && o.value.as_u32().is_some_and(|r| holders.contains(&r))
+    })
+}
+
+// Whether a call takes one of the registers as an argument, which it does not name.
+fn takes_from_frame(n: &str, inst: &Instruction, holders: &HashSet<u32>, frame_size: u32) -> bool {
+    let count = match n {
+        "Call" | "CallLong" | "Construct" | "ConstructLong" => inst.operands.get(2),
+        "CallWithNewTarget" | "CallWithNewTargetLong" => inst.operands.get(3),
+        _ => None,
+    };
+    let count = count.and_then(|o| o.value.as_u32()).unwrap_or(0);
+    let Some(this) = frame_size.checked_sub(super::opcodes_call::THIS_FROM_TOP_97) else {
+        return false;
+    };
+    (holders.iter()).any(|&r| r <= this && this - r < count)
+}
+
+// The call of the constructor on the object, before anything else reads it, and the
+// registers that hold the object after it.
 fn call_on<'a>(
     rest: impl Iterator<Item = &'a Instruction>,
     name: &impl Fn(&Instruction) -> &'a str,
     object: u32,
     mut constructor: HashSet<u32>,
     frame_size: u32,
-) -> Option<u32> {
+) -> Option<(u32, HashSet<u32>)> {
     let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
     let mut holders = HashSet::from([object]);
     constructor.remove(&object);
@@ -167,15 +226,15 @@ fn call_on<'a>(
                 "Call1" | "Call2" | "Call3" | "Call4" => reg(inst, 2),
                 _ => frame_size.checked_sub(super::opcodes_call::THIS_FROM_TOP_97),
             };
-            return this.filter(|r| holders.contains(r)).map(|_| inst.offset);
+            let this = this.filter(|r| holders.contains(r))?;
+            // The call leaves its own argument's register behind.
+            if this != object {
+                holders.remove(&this);
+            }
+            return Some((inst.offset, holders));
         }
         // Any other instruction that may read it, by its register operands.
-        let first = usize::from(!written.is_empty());
-        let reads = (inst.operands.iter().skip(first)).any(|o| {
-            matches!(o.ty, OperandType::Reg8 | OperandType::Reg32)
-                && o.value.as_u32().is_some_and(|r| holders.contains(&r))
-        });
-        if reads || callee && holders.len() > 1 {
+        if reads(inst, !written.is_empty(), &holders) || callee && holders.len() > 1 {
             return None;
         }
         for r in written {
