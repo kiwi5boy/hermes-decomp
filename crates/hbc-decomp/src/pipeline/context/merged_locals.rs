@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 type Names = BTreeSet<String>;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 struct State {
     // Locals written and not stored yet.
     unsaved: Names,
@@ -142,8 +142,13 @@ impl Walk {
     fn repeat(&mut self, mut run: impl FnMut(&mut Self)) {
         for _ in 0..2 {
             let before = self.now.clone();
+            let ever = self.ever_stale.len();
             run(self);
-            self.now.join(before);
+            self.now.join(before.clone());
+            // Another run would start as this one did. Nested loops double the runs.
+            if self.now == before && self.ever_stale.len() == ever {
+                break;
+            }
         }
         self.after_jumps();
     }
@@ -424,6 +429,20 @@ mod tests {
         ];
         assert!(merges(&body, false));
         assert!(!merges(&body, true));
+    }
+
+    // Two walks of each loop's body are 2^40 of the innermost one's.
+    #[test]
+    fn loops_forty_deep_are_walked_in_time() {
+        let mut body = vec![set("x", false, call()), store(), Statement::Expr(call())];
+        for _ in 0..40 {
+            body = vec![Statement::While {
+                condition: var("y", false),
+                body,
+            }];
+        }
+        assert!(merges(&body, false));
+        assert!(merges(&body, true));
     }
 
     #[test]
