@@ -469,7 +469,6 @@
 1179	1181	read .usesMetricSystem	1	<module> app 0, ours 1
 11802431254685	5537	read .__r	1	<module> app 0, ours 1
 1184	1186	read .define	3	<module> app 1, ours 4
-1184	22102	read .create	1	O app 0, ours 1
 1184	9306	put .en	1	app 2, ours 1
 1185	1187	read .define	3	<module> app 1, ours 4
 11853170398715	5540	read .__r	1	<module> app 0, ours 1

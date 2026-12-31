@@ -261,7 +261,6 @@
 1243	29417	===	2	app 5, ours 7
 1243	7202	==	1	compare app 4, ours 5
 1244	1245	read .define	3	<module> app 1, ours 4
-1244	19506	read .create	1	O app 0, ours 1
 1244	7203	put .en	1	app 2, ours 1
 1245	1246	read .define	3	<module> app 1, ours 4
 1246	1247	read .define	3	<module> app 1, ours 4
