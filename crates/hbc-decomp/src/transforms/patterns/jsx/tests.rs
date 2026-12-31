@@ -551,6 +551,31 @@ fn a_tag_is_a_read_of_its_variable() {
     assert_eq!(uses.get("x"), Some(&vec![None]));
 }
 
+// A local `Fragment` beside a captured one is numbered; an outer variable that
+// the app itself calls `Fragment2` is a component of its own.
+#[test]
+fn a_numbered_local_fragment_prints_without_a_name() {
+    let tag_of = |slot| {
+        let tag = crate::ir::Var {
+            name: "Fragment2".into(),
+            slot,
+            local: None,
+        };
+        let var = |v| Expression::Value(Value::Binding(Binding::Variable(v)));
+        let mut e = Expression::call(
+            var("jsx".into()),
+            vec![var(tag), Expression::Object { properties: vec![] }],
+        );
+        JSXReconstructor::new().visit_expression(&mut e);
+        let Expression::JSXElement { tag, .. } = e else {
+            panic!("not an element: {e:?}");
+        };
+        matches!(*tag, Expression::Value(Value::Constant(Constant::String(s))) if s.is_empty())
+    };
+    assert!(tag_of(None));
+    assert!(!tag_of(Some(crate::ir::SlotRef { owner: 1, slot: 0 })));
+}
+
 // `n = {}`, a call that can see `n` (a closure capturing it is created, or it is
 // passed along), then `n.default = m`: the store stays after the call, which
 // may add keys first (`_interopRequireWildcard`'s `forEach`).
