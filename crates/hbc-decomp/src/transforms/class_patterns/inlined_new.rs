@@ -33,15 +33,21 @@ use crate::ir::{
 };
 
 const DOUBLE_INIT: &str = "Cannot initialize private field twice.";
-const NOT_A_FUNCTION: &str = "Trying to call a non-function";
+pub(super) const NOT_A_FUNCTION: &str = "Trying to call a non-function";
 
-struct Ctor {
-    derived: bool,
+pub(super) struct Ctor {
+    function: u32,
+    pub(super) derived: bool,
     // Parameter names as the whole-program rendering prints them.
     params: Vec<Option<String>>,
-    body: Vec<Statement>,
+    pub(super) body: Vec<Statement>,
     // Every private name the class's methods use, and its brand (`#Name`).
-    names: HashSet<String>,
+    pub(super) names: HashSet<String>,
+    // The function that declares the class, its name there, and the
+    // environment slots that hold it.
+    pub(super) home: u32,
+    pub(super) class: String,
+    pub(super) slots: HashSet<crate::ir::SlotRef>,
 }
 
 pub fn restore_inlined_constructors(
@@ -54,8 +60,9 @@ pub fn restore_inlined_constructors(
         return;
     }
     use rayon::prelude::*;
-    all_ir.par_iter_mut().for_each(|(_, body)| {
+    all_ir.par_iter_mut().for_each(|(f, body)| {
         rewrite_list(body, &ctors);
+        super::inlined_derived::restore(*f, body, &ctors);
     });
 }
 
@@ -64,8 +71,8 @@ fn collect_ctors(
     param_names: &BTreeMap<u32, Vec<Option<String>>>,
 ) -> Vec<Ctor> {
     let mut out = Vec::new();
-    for body in all_ir.values() {
-        each_statement(body, &mut |s| {
+    for (home, home_body) in all_ir {
+        each_statement(home_body, &mut |s| {
             let Statement::Class {
                 name,
                 super_class,
@@ -96,19 +103,38 @@ fn collect_ctors(
                 }
             }
             out.push(Ctor {
+                function: fid,
                 derived: super_class.is_some(),
                 params: param_names.get(&fid).cloned().unwrap_or_default(),
                 body: body.clone(),
                 names,
+                home: *home,
+                class: name.name.clone(),
+                slots: slots_of(name, home_body),
             });
         });
     }
     out
 }
 
+// The slots `name` is in: its own, and those its function copies it to.
+fn slots_of(name: &crate::ir::Var, home: &[Statement]) -> HashSet<crate::ir::SlotRef> {
+    let mut slots: HashSet<_> = name.slot.into_iter().collect();
+    each_statement(home, &mut |s| {
+        if let Some((Binding::Variable(to), Expression::Value(Value::Binding(from)))) =
+            definition(s)
+        {
+            if matches!(from, Binding::Variable(v) if v.name == name.name) {
+                slots.extend(to.slot);
+            }
+        }
+    });
+    slots
+}
+
 // Every statement, nested lists included (not into class bodies or closures,
 // which are bodies of their own).
-fn each_statement(stmts: &[Statement], f: &mut impl FnMut(&Statement)) {
+pub(super) fn each_statement(stmts: &[Statement], f: &mut impl FnMut(&Statement)) {
     for s in stmts {
         f(s);
         for list in nested(s) {
@@ -117,7 +143,7 @@ fn each_statement(stmts: &[Statement], f: &mut impl FnMut(&Statement)) {
     }
 }
 
-fn nested(s: &Statement) -> Vec<&Vec<Statement>> {
+pub(super) fn nested(s: &Statement) -> Vec<&Vec<Statement>> {
     match s {
         Statement::If {
             then_body,
@@ -145,7 +171,7 @@ fn nested(s: &Statement) -> Vec<&Vec<Statement>> {
     }
 }
 
-fn nested_mut(s: &mut Statement) -> Vec<&mut Vec<Statement>> {
+pub(super) fn nested_mut(s: &mut Statement) -> Vec<&mut Vec<Statement>> {
     match s {
         Statement::If {
             then_body,
@@ -201,7 +227,7 @@ fn private_names(stmts: &[Statement], out: &mut HashSet<String>) {
 }
 
 // The bindings read anywhere in `stmts`, as `key`s.
-fn reads(stmts: &[Statement]) -> HashSet<String> {
+pub(super) fn reads(stmts: &[Statement]) -> HashSet<String> {
     struct R(HashSet<String>);
     impl<'a> Visitor<'a> for R {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -218,7 +244,7 @@ fn reads(stmts: &[Statement]) -> HashSet<String> {
     r.0
 }
 
-fn key(b: &Binding) -> String {
+pub(super) fn key(b: &Binding) -> String {
     match b {
         Binding::Register(r) => format!("R{r}"),
         Binding::Variable(v) => format!("V{}", v.as_str()),
@@ -238,7 +264,11 @@ fn is_global(e: &Expression, name: &str) -> bool {
     }
 }
 
-fn method_call<'e>(e: &'e Expression, object: &str, method: &str) -> Option<&'e [Expression]> {
+pub(super) fn method_call<'e>(
+    e: &'e Expression,
+    object: &str,
+    method: &str,
+) -> Option<&'e [Expression]> {
     let Expression::Call { callee, arguments } = e else {
         return None;
     };
@@ -255,7 +285,7 @@ fn method_call<'e>(e: &'e Expression, object: &str, method: &str) -> Option<&'e 
 
 // `throw new TypeError(message)`, or the error made into a local first and
 // thrown from it (inlined later).
-fn throws_type_error(stmts: &[Statement], message: &str) -> bool {
+pub(super) fn throws_type_error(stmts: &[Statement], message: &str) -> bool {
     let is_error = |e: &Expression| {
         matches!(e, Expression::New { callee, arguments }
             if is_global(callee, "TypeError")
@@ -277,7 +307,7 @@ fn throws_type_error(stmts: &[Statement], message: &str) -> bool {
 }
 
 // `o = <value>` as a statement: the binding and the value.
-fn definition(s: &Statement) -> Option<(Binding, &Expression)> {
+pub(super) fn definition(s: &Statement) -> Option<(Binding, &Expression)> {
     match s {
         Statement::Let { name, value, .. } => Some((Binding::Variable(name.clone()), value)),
         Statement::Assign {
@@ -288,7 +318,7 @@ fn definition(s: &Statement) -> Option<(Binding, &Expression)> {
     }
 }
 
-fn definition_value_mut(s: &mut Statement) -> Option<&mut Expression> {
+pub(super) fn definition_value_mut(s: &mut Statement) -> Option<&mut Expression> {
     match s {
         Statement::Let { value, .. }
         | Statement::Assign {
@@ -573,26 +603,7 @@ fn match_ctor(
     if u.caller_locals.iter().any(|l| later.contains(l)) {
         return None;
     }
-    // Up to the last argument that is not `undefined`: the constructor reads
-    // no `arguments`, so the ones after it are the same as none.
-    let is_undefined =
-        |j: &Json| j.pointer("/Value/Constant").and_then(Json::as_str) == Some("Undefined");
-    let count = u
-        .bound
-        .iter()
-        .filter(|(_, j)| !is_undefined(j))
-        .map(|(i, _)| i + 1)
-        .max()
-        .unwrap_or(0);
-    let arguments = (0..count)
-        .map(|i| {
-            u.bound
-                .get(&i)
-                .and_then(|j| serde_json::from_value::<Expression>(j.clone()).ok())
-                .unwrap_or(Expression::Value(Value::Constant(Constant::Undefined)))
-        })
-        .collect();
-    Some((arguments, consumed))
+    Some((u.arguments(), consumed))
 }
 
 fn leading_installs_this(stmts: &[Statement]) -> usize {
@@ -621,7 +632,7 @@ fn leading_installs_this(stmts: &[Statement]) -> usize {
         .count()
 }
 
-fn reads_arguments(stmts: &[Statement]) -> bool {
+pub(super) fn reads_arguments(stmts: &[Statement]) -> bool {
     struct A(bool);
     impl<'a> Visitor<'a> for A {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -639,26 +650,33 @@ fn reads_arguments(stmts: &[Statement]) -> bool {
 }
 
 #[derive(Clone)]
-struct Unifier {
+pub(super) struct Unifier {
     params: Vec<Option<String>>,
     receiver: String,
     // The constructor's names for `this`, and the caller's for the receiver.
     this_aliases: HashSet<String>,
-    receiver_aliases: HashSet<String>,
+    pub(super) receiver_aliases: HashSet<String>,
     // Bindings the constructor defines: those map to caller locals one to one.
     template_locals: HashSet<String>,
     map: HashMap<String, String>,
     rev: HashMap<String, String>,
     bound: BTreeMap<usize, Json>,
-    caller_locals: HashSet<String>,
+    pub(super) caller_locals: HashSet<String>,
+    // One of them is captured: a closure reads it too.
+    pub(super) captured: bool,
 }
 
 impl Unifier {
-    fn new(ctor: &Ctor, receiver: &Binding) -> Self {
+    pub(super) fn new(ctor: &Ctor, receiver: &Binding) -> Self {
         let mut template_locals = HashSet::new();
         each_statement(&ctor.body, &mut |s| {
             if let Some((b, _)) = definition(s) {
-                template_locals.insert(key(&b));
+                // One of a scope outside the constructor is the caller's too.
+                let outer = matches!(&b, Binding::Variable(v)
+                    if v.slot.is_some_and(|slot| slot.owner != ctor.function));
+                if !outer {
+                    template_locals.insert(key(&b));
+                }
             }
             match s {
                 Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } => {
@@ -683,7 +701,28 @@ impl Unifier {
             rev: HashMap::new(),
             bound: BTreeMap::new(),
             caller_locals: HashSet::new(),
+            captured: false,
         }
+    }
+
+    // The arguments found, up to the last that is not `undefined`: the
+    // constructor reads no `arguments`, so the ones after it are the same as
+    // none.
+    pub(super) fn arguments(&self) -> Vec<Expression> {
+        let is_undefined =
+            |j: &Json| j.pointer("/Value/Constant").and_then(Json::as_str) == Some("Undefined");
+        let count = (self.bound.iter())
+            .filter(|(_, j)| !is_undefined(j))
+            .map(|(i, _)| i + 1)
+            .max()
+            .unwrap_or(0);
+        (0..count)
+            .map(|i| {
+                (self.bound.get(&i))
+                    .and_then(|j| serde_json::from_value::<Expression>(j.clone()).ok())
+                    .unwrap_or(Expression::Value(Value::Constant(Constant::Undefined)))
+            })
+            .collect()
     }
 
     fn param_index(&self, k: &str) -> Option<usize> {
@@ -730,7 +769,7 @@ impl Unifier {
 
     // Matches all of `template` against a prefix of `caller` (all of it when
     // `full`): how much of `caller` that took.
-    fn list(
+    pub(super) fn list(
         &mut self,
         template: &[Statement],
         caller: &[Statement],
@@ -960,7 +999,7 @@ impl Unifier {
         self.list(t, c, &[], true).is_some()
     }
 
-    fn expr(&mut self, t: &Expression, c: &Expression) -> bool {
+    pub(super) fn expr(&mut self, t: &Expression, c: &Expression) -> bool {
         let (Some(a), Some(b)) = (json(t), json(c)) else {
             return false;
         };
@@ -1002,6 +1041,16 @@ impl Unifier {
                 let Some(ck) = binding_key(cb) else {
                     return false;
                 };
+                let slot = |b: &Json| {
+                    let slot = single(b, "Variable")?.get("slot")?;
+                    (!slot.is_null()).then(|| slot.clone())
+                };
+                let own = self.template_locals.contains(&tk);
+                self.captured |= own && slot(cb).is_some();
+                // Two scopes' variables can have one name.
+                if !own && slot(tb).zip(slot(cb)).is_some_and(|(a, b)| a != b) {
+                    return false;
+                }
                 return self.binding_keys(tk, ck);
             }
         }
@@ -1016,6 +1065,9 @@ impl Unifier {
             if self.this_aliases.contains(&tk) || self.param_index(&tk).is_some() {
                 return false;
             }
+            let stored = single(c, "Variable").and_then(|v| v.get("slot"));
+            self.captured |=
+                self.template_locals.contains(&tk) && stored.is_some_and(|s| !s.is_null());
             return self.binding_keys(tk, ck);
         }
         match (t, c) {
@@ -1141,7 +1193,7 @@ fn forwarded(caller: &[Statement], after: &[Statement]) -> Option<Statement> {
     Some(next)
 }
 
-fn count_reads(stmts: &[Statement], k: &str) -> usize {
+pub(super) fn count_reads(stmts: &[Statement], k: &str) -> usize {
     struct N<'k>(&'k str, usize);
     impl<'a> Visitor<'a> for N<'_> {
         fn visit_expression(&mut self, e: &'a Expression) {

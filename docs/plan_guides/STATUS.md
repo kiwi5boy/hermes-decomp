@@ -78,7 +78,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. At `0f68365`: Expensify 2,615, 495 and 14; Discord 2,924, 3,980 and 9 |
 | Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
-| `new X()` with X's constructor inlined by hermesc prints as `Reflect.construct(Object.getPrototypeOf(X), […], X)` | `transforms/class_patterns/ctor_this.rs` | open, readability | Discord 392 lines, CoachRX 233 19, at `deaa8ad` |
+| `new X()` with X's constructor inlined by hermesc still prints as `Reflect.construct(Object.getPrototypeOf(X), […], X)` where part of the constructor was computed ahead, returns early, or was given a function | `class_patterns/inlined_derived.rs` | open, readability | Discord 111 lines, CoachRX 233 3 |
 | Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: CoachRX 233 29, Expensify 39, at `fb40c22` |
 | Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs measuring again |
@@ -167,6 +167,9 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **An inlined subclass constructor is `new X()` again** (`wip/inlined-new`, HBC 98 and later): 278 calls in Discord and 13 in CoachRX 233 printed as
+  `Reflect.construct(Object.getPrototypeOf(X), […], X)` and a copy of the constructor's body. All of the constructor must be there, or the call stays:
+  `class_patterns/inlined_derived.rs`. Fixture `inlined_derived_new`.
 - **An optional module's load left its `try`** (`wip/try-require`): `try { x = require(N) } catch {}` became a top-level import, outside the `catch`.
   A module that a factory's own body loads only inside a `try` is now loaded there (`module_hoist/optional.rs`). In functions it is still an import:
   Metro's inline requires put ordinary imports there. Fixture `bundles/optional_modules`. Found by comparing the module bodies, below.
