@@ -1,7 +1,6 @@
 1026	21790	call ?.default - this ?	1	Root: ours call new ?.init -
 1026	21790	call ?.default - this ? []	1	Root: ours call new ?.init -
 1026	21790	call ?.default().init -	1	Root: ours call new ?.init -
-1142	22021	call ?().useNavigationBuilder().render - ?.jsx()	1	StandardNavigationNavigator: ours call ?.useNavigationBuilder().render - jsx()
 1152	32197	call arg0 - ?	1	: ours call arg0 - ? ?
 117	6345	call ? - "ViewTransition"	1	describeFiber: ours call ? - "Activity"
 117	6497	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
@@ -10,21 +9,10 @@
 117	6533	=== arg0.alternate.stateNode null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
 117	6533	call ? - arg0.alternate arg0.alternate.return	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
 117	6567	| 33554432 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
-11802431254685	30917	call ?._setGestureState - arg0 arg1	1	setGestureStateNative: ours call _setGestureState global arg0 arg1
-12253604818901	30933	call ?._updateProps - []	1	setNativePropsNative: ours call _updateProps global []
-12254150098174	30934	call ?._dispatchCommand - arg0.value arg1 ?	1	dispatchCommandNative: ours call _dispatchCommand global arg0.value arg1 {[] / arg2}
-12273380872688	30936	call ?._frameCallbackRegistry.manageStateFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSNativeTs3: ours call _frameCallbackRegistry.manageStateFrameCallback - ? ?
 130	19329	call ?().setInstanceHandle - ?.default() arg0	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 130	19329	call ?().setOwnerDocument - ?.default() arg1	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 130	19329	call ?.default - this ?	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
-13436616391027	37421	call ?._updateProps - ?	1	flush: ours call _updateProps global ?; call _maybeFlushUIUpdatesQueue global
-13447850142077	37422	call ?._getAnimationTimestamp -	1	getLayoutAnimationStartTimestamp: ours call _getAnimationTimestamp global
-13453464559990	37426	call ?._notifyAboutProgress - ? ?.value	1	: ours call _notifyAboutProgress global ? ?.value
 139	19373	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
-1391	9685	== ?.HermesInternal null	1	load: ours == global null; == HermesInternal null; == HermesInternal.hasPromise null
-1391	9685	== ?.HermesInternal.hasPromise null	1	load: ours == global null; == HermesInternal null; == HermesInternal.hasPromise null
-1391	9685	call ?.HermesInternal.enablePromiseRejectionTracker - ?	1	load: ours call HermesInternal.hasPromise -; call HermesInternal.enablePromiseRejectionTracker - ?
-1391	9685	call ?.HermesInternal.hasPromise -	1	load: ours call HermesInternal.hasPromise -; call HermesInternal.enablePromiseRejectionTracker - ?
 1399	9700	=== arg0 undefined	1	validate: ours === arg0 null
 1399	9702	=== arg0 undefined	1	validate: ours === arg0 null
 1399	9721	=== arg0 null	1	validate: ours === ?().length arg0.length
@@ -37,9 +25,7 @@
 1409	9745	call ("000000000"+arg0).substr - (("000000000"+arg0).length-arg1)	1	pad: ours call ?.substr - (?.concat().length-arg1)
 1432	9843	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 1432	9843	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
-14949954448399	31043	call ?._getAnimationTimestamp -	1	styleUpdater: ours call _getAnimationTimestamp global
 1504	10081	=== ?().c()[46] ?.jsxs()	1	: ours === ?.c()[46] jsx()
-15250727695399	18873	call ?._getAnimationTimestamp -	1	valueSetter: ours call _getAnimationTimestamp global
 154	19461	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 154	19461	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
 154	19461	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
@@ -61,52 +47,23 @@
 162	19475	call ?.default - ?.default() ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
 162	19475	call ?.default - this ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
 162	19475	call ?.default - this ? []	1	PerformanceEventTiming: ours call ?.default - new ? ?
-162	19481	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
-162	19482	call ?.queueMicrotask - fn	1	entries: ours call queueMicrotask global ?
-162	19483	call ?.queueMicrotask - fn	1	forEach: ours call queueMicrotask global ?
-162	19484	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
-162	19485	call ?.queueMicrotask - fn	1	has: ours call queueMicrotask global ?
-162	19486	call ?.queueMicrotask - fn	1	keys: ours call queueMicrotask global ?
-162	19487	call ?.queueMicrotask - fn	1	values: ours call queueMicrotask global ?
-1630	10417	== ?.process null	1	isTest: ours == null process
 1642	22988	call ?.default - ?.default()	1	ModuleNotFoundError: ours call ?.default - new ?
 1642	22988	call ?.default - this ?	1	ModuleNotFoundError: ours call ?.default - new ?
 1642	22988	call ?.default - this ? []	1	ModuleNotFoundError: ours call ?.default - new ?
-1650	10441	== ?.FinalizationRegistry null	1	addMemoryWarningListener: ours == WeakRef null; == FinalizationRegistry null
-1650	10441	== ?.WeakRef null	1	addMemoryWarningListener: ours == WeakRef null; == FinalizationRegistry null
-1651	10442	== ?.FinalizationRegistry null	1	addContentChangedListener: ours == WeakRef null; == FinalizationRegistry null
-1651	10442	== ?.WeakRef null	1	addContentChangedListener: ours == WeakRef null; == FinalizationRegistry null
-16688413683693	31117	call ?._frameCallbackRegistry.registerFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSNativeTs1: ours call _frameCallbackRegistry.registerFrameCallback - ? ?
 167	19502	call ?.default - ?.default() ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 167	19502	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 167	19502	call ?.default - this ? []	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 1744	23181	call this._dispatcher "find" [] fn	1	: ours call this._dispatcher "queryIds" [] arg1
 1744	23187	call this._dispatcher "queryIds" [] arg1	1	: ours call this._dispatcher "find" [] fn
-176	6839	call ?.queueMicrotask - fn	1	setImmediate: ours call queueMicrotask global fn
-178	19542	call ?.performance.now -	1	: ours call performance.now -
-178	31353	call ?.performance.now -	1	timeRemaining: ours call performance.now -
-1803	10752	call ?.nativeWatermelonCreateAdapter - arg2 arg3.usesExclusiveLocking	1	: ours call nativeWatermelonCreateAdapter global arg2 arg3.usesExclusiveLocking
-1803	10752	put._db ? ?.nativeWatermelonCreateAdapter()	1	: ours put._db ? nativeWatermelonCreateAdapter()
-1803	23225	call ?.nativeWatermelonCreateAdapter - arg0 arg1.usesExclusiveLocking	1	SqliteJsiDispatcher: ours call nativeWatermelonCreateAdapter global arg0 arg1.usesExclusiveLocking
-1803	23225	put._db this ?.nativeWatermelonCreateAdapter()	1	SqliteJsiDispatcher: ours put._db this nativeWatermelonCreateAdapter()
-184	6863	== ?.RN$hasHandledFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
-184	6863	== ?.RN$notifyOfFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
-184	6863	call ?.RN$hasHandledFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
-184	6863	call ?.RN$notifyOfFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
 194	19601	call ?.default - this ?	1	XMLHttpRequest: ours call new ?._reset -
 194	19601	call ?.default()._reset -	1	XMLHttpRequest: ours call new ?._reset -
-196	31374	+ arg0 ?.unescape().length	1	: ours + arg0 unescape().length
-196	31374	call ?.unescape - encodeURI()	1	: ours call unescape global encodeURI()
 218	19727	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 218	19727	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
 2204	11569	call ?() - arg0	1	: ours call ? - ? arg0 ?[arg0]; call ? - ? ? arg0
 2204	23659	call ? - ? arg0 ?[arg0]	1	: ours call ? - ? arg0; call ? - ? ?[arg0]
 2204	23659	call ?() - ? ? arg0	1	: ours call ? - ? arg0; call ? - ? ?[arg0]
-2223218412693	30544	call ?._frameCallbackRegistry.unregisterFrameCallback - ?	1	reactNativeReanimated_FrameCallbackRegistryJSNativeTs2: ours call _frameCallbackRegistry.unregisterFrameCallback - ?
+2255	11602	call ?()() ?.toString() 8 -1	1	_unsupportedIterableToArray: ours call ?() - 8 -1
 2295	11631	new ? ((("Cannot delete property "+?())+" of ")+?()())	1	: ours new ? ((?.concat()+" of ")+?())
-231	19801	call ?.RN$registerCallableModule - arg0 arg1	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
-231	19801	call ?.RN$registerCallableModule - arg0 fn	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
-2349	23690	call ?.default() "".concat() ?[?.toLowerCase()].bmp "]"	1	: ours call ?.default() - ?[?.toLowerCase()].bmp "]"
 2356	23779	call ?().contentWindow.document.write - ?()	1	Ai: ours call ?().contentWindow.document.write - "<script>document.F=Object</script>"
 2436	24121	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 2438	11790	call btoa - arg0	1	: ours call ? - this arg0
@@ -137,10 +94,6 @@
 2602	12132	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 2606	12223	=== 0 ?()[0]	1	serializeUrlencoded: ours === arg1 undefined
 2656	33666	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ? - 2663 ?.paths
-2732	12696	put.enumerateDevices ?.navigator.mediaDevices ?.default.enumerateDevices.bind()	1	registerGlobals: ours put.enumerateDevices navigator.mediaDevices ?.default.enumerateDevices.bind()
-2732	12696	put.getDisplayMedia ?.navigator.mediaDevices ?.default.getDisplayMedia.bind()	1	registerGlobals: ours put.getDisplayMedia navigator.mediaDevices ?.default.getDisplayMedia.bind()
-2732	12696	put.getUserMedia ?.navigator.mediaDevices ?.default.getUserMedia.bind()	1	registerGlobals: ours put.getUserMedia navigator.mediaDevices ?.default.getUserMedia.bind()
-2732	12696	put.mediaDevices ?.navigator ?	1	registerGlobals: ours put.mediaDevices navigator ?
 2739	24850	call ?.default - this ?	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
 2739	24850	call ?.mediaStreamCreate - ?.default().id	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
 2742	24917	call ? - ? "preventDefault" ?() 3	1	EventWrapper: ours call ? - ? "stopPropagation" new ? 3; call ? - ? "preventDefault" new ? 3; call ?.set - new ? ?
@@ -156,41 +109,27 @@
 2814	25267	call ?().alwaysValidSchema - ? ?[arg0]	1	: ours call ?.alwaysValidSchema - ? arg0
 2814	25270	call ?().alwaysValidSchema - ? arg0	1	: ours call ?.alwaysValidSchema - ? ?[arg0]
 2850	25307	call ?().resolveRef ?.self ?.schemaEnv.root ?.baseId ?[?].$ref	1	: ours call ?.resolveRef - ?.schemaEnv.root ?.baseId ?[?].$ref; call Object - ? undefined undefined
-2853	25323	call ?().resolveSchema this new ?().SchemaEnv {arg0 / {?.call() / {this.refs[?().normalizeId()] / this.schemas[?().normalizeId()]}}}	1	getSchema: ours call ?.resolveSchema - new ?.SchemaEnv {arg0 / {?.call() / {this.refs[?.normalizeId()] / this.schemas[?.normalizeId()]}}}
+2853	25323	call ?().resolveSchema this new ?().SchemaEnv {arg0 / {?() / {this.refs[?().normalizeId()] / this.schemas[?().normalizeId()]}}}	1	getSchema: ours call ?.resolveSchema - new ?.SchemaEnv {arg0 / {?() / {this.refs[?.normalizeId()] / this.schemas[?.normalizeId()]}}}
 2853	25333	call ?().getSchemaRefs this arg0 ?().normalizeId()	1	_addSchema: ours call ?.getSchemaRefs - arg0 ?.normalizeId()
 2853	25335	call ?().compileSchema this arg0	1	_compileSchemaEnv: ours call ?.compileSchema - arg0
 2853	25336	call ?().compileSchema this arg0	1	_compileMetaSchema: ours call ?.compileSchema - arg0
 2939	25802	put.isValue this (?.value===this.key[0])	1	Reference: ours put.isValue ? (?.key[0]===?.value)
 2979	25858	call ? - this ?	1	ValidationError: ours call Error.captureStackTrace - new ? ?
 2979	25858	call Error.captureStackTrace - ?() ?	1	ValidationError: ours call Error.captureStackTrace - new ? ?
-316	19981	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
 332	20124	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
-332	20129	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
-336	20148	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
 3475	26607	call ?.default - fn	1	: ours call ?.setState - ?
 3483	34610	call ? - ? arg1 ?	1	?anon_0_: ours call ? - ? ? arg1 ?
-35	19132	call ? - ?.nativeRequireModuleConfig() ?	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
-35	19132	call ?() - ?.nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
-35	19132	call ?.nativeRequireModuleConfig - ?.name	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
 352	20209	call ?.default - this ?	1	FlatList: ours call new ?._checkProps - new ?.props
 352	20209	call ?.default - this ? []	1	FlatList: ours call new ?._checkProps - new ?.props
 352	20209	call ?.default()._checkProps - ?.default().props	1	FlatList: ours call new ?._checkProps - new ?.props
 355	20225	call ?._getItemKey - ?.default().props {0 / ?().props.maintainVisibleContentPosition.minIndexForVisible / undefined}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 355	20225	call ?.default - this ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 355	20225	call ?.default - this ? []	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
-359	20286	call ?.performance.now -	1	activate: ours call performance.now -
-359	20286	put._samplesStartTime this ?.performance.now()	1	activate: ours put._samplesStartTime this performance.now()
-359	20287	- ?.performance.now() this._samplesStartTime	1	deactivateAndFlush: ours - performance.now() this._samplesStartTime
-359	20287	call ?.performance.now -	1	deactivateAndFlush: ours call performance.now -
-359	20288	- ?.performance.now() this._anyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
-359	20288	- ?.performance.now() this._mostlyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
-359	20288	call ?.performance.now -	1	computeBlankness: ours call performance.now -
-359	20288	put._anyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._anyBlankStartTime this performance.now()
-359	20288	put._mostlyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._mostlyBlankStartTime this performance.now()
 3620	27222	call ?.createElement - ?.KeyboardAvoidingView ? ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3620	27222	call ?.createElement - ?.View ? this.makeBackdrop() ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3620	27222	call ?.createElement - ?.View Object.assign() {?.createElement() / this.props.children}	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3620	27222	call ?.createElement - ?.View null	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
+3620	34779	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	: ours twice call ?.createElement - ?.View ? {!!?.props.customBackdrop / ?.props.customBackdrop}
 3724	15058	=== ("x."+arg0).indexOf() -1	1	lookup: ours === -1 ?.concat().indexOf()
 3761	15311	call ?.createElement - ? null "At end:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 3761	15311	call ?.createElement - ? null "ComputedScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
@@ -202,16 +141,9 @@
 3761	15311	call ?.createElement - ? null ?.createElement() ?.createElement()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 3761	15311	call ?.createElement - ? null ?.toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 3761	15311	call ?.createElement - ? null String()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15344	call ?.createElement - ? Object.assign() ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {?.createElement() / arg0.ListEmptyComponent / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPaddingEnabled} {?.createElement() / {!arg0.ListEmptyCom	1	ListComponent2: ours call ?.createElement - ? {Object.assign() / Object.assign.call()} jsx() {arg0.ListHeaderComponent / {?.createElement() / ?.createElement.call()}} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / jsx() / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPadding
-380	31603	call ?.performance.now -	1	: ours call performance.now -
-380	31603	put._lastMomentumScrollBeginTime ? ?.performance.now()	1	: ours put._lastMomentumScrollBeginTime ? performance.now()
-380	31604	call ?.performance.now -	1	: ours call performance.now -
-380	31604	put._lastMomentumScrollEndTime ? ?.performance.now()	1	: ours put._lastMomentumScrollEndTime ? performance.now()
-380	31607	- ?.performance.now() ?._lastMomentumScrollEndTime	1	: ours - performance.now() ?._lastMomentumScrollEndTime
-380	31607	call ?.performance.now -	1	: ours call performance.now -
+3761	15344	call ?.createElement - ? Object.assign() ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {?.createElement() / arg0.ListEmptyComponent / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPaddingEnabled} {?.createElement() / {!arg0.ListEmptyCom	1	ListComponent2: ours call ?.createElement - ? Object.assign() jsx() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / jsx() / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPaddingEnabled} {?.createElement() / {!arg0.ListEmptyCompon
 3828	15579	/ (arg0+?) (?+?)	1	countBars: ours / (arg0+1) 4
 3828	15579	call Math.floor - ((arg0+?)/(?+?))	1	countBars: ours call Math.floor - ((arg0+1)/4)
-387	7323	== ?.nativeFabricUIManager null	1	configureNext: ours == global null; == nativeFabricUIManager null
 3889	27916	new ?.default arg1.detune arg0 ?.default()	1	AudioBufferBaseSourceNode: ours new ?.default arg1.detune arg0 new ?; new ?.default arg1.playbackRate arg0 new ?
 3889	27916	new ?.default arg1.playbackRate arg0 ?.default()	1	AudioBufferBaseSourceNode: ours new ?.default arg1.detune arg0 new ?; new ?.default arg1.playbackRate arg0 new ?
 3895	27960	call ?.default - ?.default()	1	SessionActivationError: ours call ?.default - new ?
@@ -242,38 +174,21 @@
 4138	16268	call Error -	1	: ours call Error this
 4139	16269	call ?() arg0 arg0.data arg0.headers null arg0.transformRequest	1	dispatchRequest: ours call ? - arg0.data arg0.headers null arg0.transformRequest
 4140	16270	call ?() this {"canceled" / arg0} ?().ERR_CANCELED arg1 arg2	1	CanceledError: ours call ? - {"canceled" / arg0} ?.ERR_CANCELED arg1 arg2
-43	19141	call ?.nativeCallSyncHook - arg0 arg1 arg2	1	callNativeSyncHook: ours call nativeCallSyncHook global arg0 arg1 arg2
-43	19143	call ?.nativeFlushQueueImmediate - this._queue	1	enqueueNativeCall: ours call nativeFlushQueueImmediate global this._queue
-43	31324	=== ?.RN$Bridgeless true	1	: ours === RN$Bridgeless true
 4312	28996	call ?.default - this ?	1	UploadProgress: ours call new ?.init -
 4312	28996	call ?.default - this ? []	1	UploadProgress: ours call new ?.init -
 4312	28996	call ?.default().init -	1	UploadProgress: ours call new ?.init -
-44	6186	call ?.nativeTraceIsTracing - ?	1	isEnabled: ours call nativeTraceIsTracing global 8192
-44	6188	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg1	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
-44	6188	call ?.nativeTraceIsTracing - ?	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
-44	6189	call ?.nativeTraceEndSection - ? arg0	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
-44	6189	call ?.nativeTraceIsTracing - ?	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
-44	6190	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg2	1	trace: ours call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg2; call nativeTraceEndSection global 8192; call nativeTraceEndSection global ?
-44	6190	call ?.nativeTraceEndSection - ?	1	trace: ours call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg2; call nativeTraceEndSection global 8192; call nativeTraceEndSection global ?
-44	6191	call ?.nativeTraceBeginAsyncSection - ? {arg0 / arg0()} ? arg1	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
-44	6191	call ?.nativeTraceIsTracing - ?	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
-44	6192	call ?.nativeTraceEndAsyncSection - ? {arg0 / arg0()} arg1 arg2	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
-44	6192	call ?.nativeTraceIsTracing - ?	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
-44	6193	call ?.nativeTraceCounter - ? {arg0 / arg0()} arg1	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
-44	6193	call ?.nativeTraceIsTracing - ?	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
 4582	39871	call ? - ?().deleteRoom()	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ? ?
 4582	39871	call ?().deleteRoom - ?().ERoomType.t ?	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ? ?
 4582	40185	call ?().deleteRoom - ?().ERoomType.t ? ?	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ?; call ? - ?.deleteRoom()
 4702	29815	call ?.default - this ?	1	ScreenLockConfigView: ours call new ?.init -
 4702	29815	call ?.default - this ? []	1	ScreenLockConfigView: ours call new ?.init -
 4702	29815	call ?.default().init -	1	ScreenLockConfigView: ours call new ?.init -
+4905	36746	apply ?.apply - undefined ?	1	: ours apply ?.apply - this ?
 4945	30364	call undefined - ?	1	onDirectCallRejected: ours call ? -
 4945	30364	call undefined ?().hideActionSheetRef	1	onDirectCallRejected: ours call ? -
 4945	36857	call undefined ?().notifyUser ? ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36857	call undefined ?().videoConferenceCancel ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36860	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
-4966	18111	call define - fn	1	: ours call define global fn
-4966	39284	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 4966	39323	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 4966	39323	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 4966	39323	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
@@ -288,18 +203,9 @@
 591	20785	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 623	20885	call ? - this ?	1	HMRClient: ours call new ?.on - "update" fn
 623	20885	call ?().on - "update" fn	1	HMRClient: ours call new ?.on - "update" fn
-623	20885	new ?.WebSocket arg0	1	HMRClient: ours new WebSocket arg0
-623	7778	call ?.globalEvalWithSourceUrl - ?()[1] arg0.sourceURL	1	inject: ours call globalEvalWithSourceUrl global ? arg0.sourceURL
 68	19178	call ?.default - this ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 68	19178	call ?.default - this ? ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 725	21215	call ? -	1	custom: ours call new ?.custom - arg0
 725	21215	call ?().custom - arg0	1	custom: ours call new ?.custom - arg0
-759	21334	put.children this._PropsFilter.filterNonAnimatedProps() ?.jsx()	1	render: ours put.children this._PropsFilter.filterNonAnimatedProps() jsx()
-7718830244700	30742	=== ?._measure() null	1	measureNative: ours === _measure() null
-7718830244700	30742	call ?._measure - arg0.value	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
-7718830244700	30742	call isNaN - ?._measure().x	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
-7787106895175	30745	call ?.UpdatePropsManager.update - arg0 {?.build() / arg1} ?	1	reactNativeReanimated_updatePropsNativeTs1: ours call UpdatePropsManager.update - arg0 {?.build() / arg1} {arg2 / false}
 804	21421	=== ?.default()[0] null	1	update: ours === arg1 undefined
 804	21421	=== ?.default()[1] null	1	update: ours === arg1 undefined
-89	6298	== ?.nativeFabricUIManager null	1	getFabricUIManager: ours == nativeFabricUIManager null
-89	6298	call ? - ?.nativeFabricUIManager ?	1	getFabricUIManager: ours call ? - nativeFabricUIManager ?
