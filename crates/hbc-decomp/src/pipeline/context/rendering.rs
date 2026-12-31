@@ -1182,12 +1182,13 @@ impl PipelineContext {
     // Declare a module factory's variables: codegen binds what the module writes
     // and never declares (an import, or a module-level `let`). Its class
     // methods are declared like any function.
+    // Gives back what the functions below write, which takes a walk of them all.
     pub(super) fn insert_factory_declarations(
         &self,
         func_id: u32,
         stmts: &mut Vec<Statement>,
         params: &[String],
-    ) {
+    ) -> BTreeMap<String, usize> {
         self.declare_class_methods(stmts);
         let extra = self.extra_writes_for_function(func_id);
         // A slot the module fills only inside a block (`if (x) h = a; else h =
@@ -1216,6 +1217,7 @@ impl PipelineContext {
             &fresh_slots,
             &read_by,
         );
+        extra
     }
 
     // Keep the own-slot names something reads as this function's variable:

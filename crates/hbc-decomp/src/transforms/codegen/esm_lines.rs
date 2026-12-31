@@ -9,6 +9,7 @@ use crate::constants::is_reserved_word;
 use crate::ir::Statement;
 use crate::util::{escape_js_string, escape_js_string_bare, is_valid_identifier};
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::fmt;
 
 // `import … from "module" /* id */;`. The id is the key a reader maps back to a file, as
@@ -586,6 +587,22 @@ pub(super) fn mentions(code: &str, name: &str) -> bool {
 pub(super) fn module_mentions(body: &[Line], exports: &[Export], name: &str) -> bool {
     body.iter().any(|l| mentions(&l.text(), name))
         || exports.iter().any(|e| mentions(e.code(), name))
+}
+
+// Every name of ASCII word characters `module_mentions` finds, for asking about many.
+pub(super) fn module_words(body: &[Line], exports: &[Export]) -> HashSet<String> {
+    let mut words = HashSet::new();
+    let mut take = |code: &str| {
+        let word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$';
+        for w in code.split(|c| !word(c)).filter(|w| !w.is_empty()) {
+            if !words.contains(w) {
+                words.insert(w.to_string());
+            }
+        }
+    };
+    body.iter().for_each(|l| take(&l.text()));
+    exports.iter().for_each(|e| take(e.code()));
+    words
 }
 
 #[cfg(test)]

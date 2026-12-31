@@ -1,6 +1,6 @@
 use super::esm_clashes as clashes;
 use super::esm_imports::{consolidate_imports, fold_duplicate_defaults, fold_named_aliases};
-use super::esm_lines::{module_mentions, rename_everywhere, Export, Import, Line};
+use super::esm_lines::{module_mentions, module_words, rename_everywhere, Export, Import, Line};
 use super::esm_scan::{calls_require, top_level_bound_names, undeclared_assignments};
 use super::text_edits;
 use super::{Codegen, DescriptorInfo, EsmClassification};
@@ -563,12 +563,17 @@ impl Codegen {
             let mut top = top_level_bound_names(export_code.iter().chain(&extra_consts));
             top.extend(body.iter().flat_map(Line::names).map(String::as_str));
             top.extend(imports.iter().flat_map(Import::locals));
+            let words = module_words(&body, &exports);
             for name in &owned {
                 let name = crate::util::sanitize_identifier(name);
                 // Only a name the module still uses: a slot whose statements
                 // were folded away (a re-export's copy of the module) binds
                 // nothing.
-                let used = module_mentions(&body, &exports, &name);
+                let used = if name.is_ascii() {
+                    words.contains(name.as_str())
+                } else {
+                    module_mentions(&body, &exports, &name)
+                };
                 if used
                     && !top.contains(name.as_str())
                     && crate::util::is_valid_identifier(&name)

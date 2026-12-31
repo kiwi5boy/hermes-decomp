@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/separate-speed` (`f756c96`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows, 9:36 in all. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/print-speed` (`acbcb11`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows, 9:56 in all. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -116,7 +116,7 @@ May resume, though queueing for the large-bundle lock costs more than any remain
 |---|---|
 | The largest, Discord, quick build, `d0b0562` (75 s in all) | IR generation 9.4 s, codegen 9.2 s: both use every core. W17 5.2 s, W16b 4.0 s, W1 3.5 s, W10 3.0 s, W16g 2.9 s |
 | Still on one core for most of their time | W1's ordered analysis, W10 and W11 naming, W16b, W16g's plan, SC2c, W16h; none is over 2 s by itself |
-| Status, 99 s: one module holds most of the app | codegen 25 s, IR generation 21 s, W1 13 s; one function each may be the limit |
+| Status, 80 s: function 273, the body of module 15, runs on one core | IR generation 21 s (5 s of it "to statements"), W1 13 s |
 | Per-function work: F18, structure recovery, SSA inside IR generation | – |
 | The import map is built once per module; W17's `with_shared_imports` could cover it | CPU time only |
 
@@ -167,6 +167,8 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **Printing a very large module** (`wip/print-speed`), output byte-identical in the nine apps: Status's module 15, 18 MB of text, searched each
+  line for every name still undeclared, and the whole text for every name it owns. Status's codegen 25 s to 5.6 s, 99 s to 80 s in all.
 - **Nested loops no longer double the work** (`wip/separate-speed`), output byte-identical in the nine apps: `merged_locals.rs`, new in
   `wip/names-apart-early`, walked each loop's body twice, 2^d for loops d deep. BlueWallet 195 s to 15 s; alone, Expensify takes 54 s, Discord
   80 s and Status 99 s. Compare the decompile times in `<label>.times.tsv` before a merge: this one was missed.
