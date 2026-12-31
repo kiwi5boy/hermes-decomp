@@ -3058,8 +3058,6 @@
 3461	39375	===	4	useBarAnimator app 0, ours 4
 3463	39387	===	2	app 2, ours 4
 3464	39408	<	1	setIntervalWithTimeout app 1, ours 0
-3464	39420	===	1	app 2, ours 1
-3464	39420	read .checkVisibility	1	app 1, ours 0
 3465	39433	===	2	VideoView app 2, ours 4
 3466	39454	===	18	useParticipant app 2, ours 20
 3467	39466	===	4	useRoom app 0, ours 4
