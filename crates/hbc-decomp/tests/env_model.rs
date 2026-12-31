@@ -325,6 +325,24 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// A module's variable that holds `this` is not left with the name `self`: a module declares
+// nothing under a global's name, and reading it threw.
+#[test]
+fn a_module_variable_holding_this_is_declared() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [98, 99] {
+        let hbc = bundles.join(format!("module_keeps_this.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "let self2, self_2;",
+            "          self_2 = self;",
+            "    for (let iter = self_2; iter; iter = iter.next) {",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+    }
+}
+
 // A module a factory loads only where a branch goes is loaded there: an import always loads.
 #[test]
 fn a_module_behind_a_branch_is_loaded_there() {

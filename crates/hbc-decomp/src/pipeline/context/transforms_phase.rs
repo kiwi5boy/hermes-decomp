@@ -34,6 +34,24 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W12", all_ir, closure_ctx.as_ref());
 
+        // A slot copied from a register its body reuses is a variable apart,
+        // before W13 and the render merge `slot = local` of one spelling.
+        // The context names the slot so too: the render declares a body's own
+        // slots by the names the context gives them. This goes before the locals
+        // move: d3's timer list is copied from `self = this`, and left with that
+        // name it was a global's, which a module declares no variable under.
+        let t = timing::start("slots apart from reused registers");
+        let split = transforms::separate_slots_from_reused_locals(
+            all_ir,
+            &global_analysis.param_names,
+            closure_ctx.as_mut(),
+        );
+        t.end();
+        log::debug!(
+            "[pipeline] slots apart from reused registers: {}",
+            split.len()
+        );
+
         // A variable a body reaches only through a closure's environment, off
         // its chain (an inlined call's copy), takes its owner's name, which a
         // local of the body can hold too: `sum1 = sum1`, the store into the
@@ -47,22 +65,6 @@ impl PipelineContext {
             Self::separate_locals_from_captures(all_ir, ctx, Separate::BeforeInlining);
         }
         t.end();
-
-        // A slot copied from a register its body reuses is a variable apart,
-        // before W13 and the render merge `slot = local` of one spelling.
-        // The context names the slot so too: the render declares a body's own
-        // slots by the names the context gives them.
-        let t = timing::start("slots apart from reused registers");
-        let split = transforms::separate_slots_from_reused_locals(
-            all_ir,
-            &global_analysis.param_names,
-            closure_ctx.as_mut(),
-        );
-        t.end();
-        log::debug!(
-            "[pipeline] slots apart from reused registers: {}",
-            split.len()
-        );
 
         // STAGE W13: Inline single-use temporaries (tmp*, closure_*, rN), parallel.
         // A name a nested function reads stays bound here whatever this body
