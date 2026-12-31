@@ -54,7 +54,7 @@
 10570	54570	=== (?().DismissibleContent.TIERED_TENURE_BADGE_COACHMARK===?()[0]) ?().c()[13]	1	TieredTenureBadgeCoachmark: ours === (?===?.DismissibleContent.TIERED_TENURE_BADGE_COACHMARK) ?.c()[13]
 10576	54588	call ?() - ?[3] ?.paths	1	openBadgeDirectoryScreen: ours call ? - 10577 ?.paths
 10583	54623	call ?() - ?[1] ?.paths	1	openBadgeDetailsSheet: ours call ? - 10584 ?.paths
-10649	105793	call ?().computeActivityFlags - ?()[1] ?().hasFlag() (?()[1].platform===?.EMBEDDED) ?().isContextlessEmbeddedActivity() ?()[2]	1	recalculateActivityPartyPrivacyFlags: ours call ?.computeActivityFlags - ? {?.hasFlag() / ?.hasFlag.call()} (?.EMBEDDED===?.platform) ?().isContextlessEmbeddedActivity() ?()[2]
+10649	105793	call ?().computeActivityFlags - ?()[1] ?().hasFlag() (?()[1].platform===?.EMBEDDED) ?().isContextlessEmbeddedActivity() ?()[2]	1	recalculateActivityPartyPrivacyFlags: ours call ?.computeActivityFlags - ? ?.hasFlag() (?.EMBEDDED===?.platform) ?().isContextlessEmbeddedActivity() ?()[2]
 10688	55010	call ?() - ?[1] ?.paths	1	openMediaModalOverlayAltTextSheet: ours call ? - 10689 ?.paths
 10694	105973	call ?() - ?[38] ?.paths	1	handleTapImage: ours call ? - 10696 ?.paths
 10694	105974	call ?() - ?[41] ?.paths	1	handleTapChannel: ours call ? - 10697 ?.paths
@@ -94,18 +94,22 @@
 10741	55185	call ?() - ?[1] ?.paths	1	openPlaintextFilePreview: ours call ? - 10742 ?.paths
 10743	55191	call ?() - ?[1] ?.paths	1	show: ours call ? - 10744 ?.paths
 10754	55217	call ?() - ?[1] ?.paths	1	openGroupDMNitroCapLimitSheet: ours call ? - 10755 ?.paths
-1076	84706	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} jsx()
-1076	84706	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} jsx()
+1076	84706	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
+1076	84706	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
 10761	55226	call ?() - ?[1] ?.paths	1	showChatGDMUpsellActionSheet: ours call ? - 10762 ?.paths
 10767	55231	call ?() - ?[3] ?.paths	1	openAddMembersActionSheet: ours call ? - 8615 ?.paths
 10767	55232	call ?() - ?[5] ?.paths	1	openChannelMembersActionSheet: ours call ? - 10768 ?.paths
 10777	106412	call ?() - ?[13] ?.paths	1	: ours call ? - 9646 ?.paths
 10777	55249	call ?() - ?[8] ?.paths	1	openSummaryDividerActionSheet: ours call ? - 10777 ?.paths
 10789	55295	call ?() - ?[4] ?.paths	1	play: ours call ? - 10786 ?.paths
-1080	84714	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} jsx()
-1080	84714	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} jsx()
-1081	84721	call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?().no	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker / {?.createElement() / ?.createElement.c
-1081	84721	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker / {?.createElement() / ?.createElement.c
+1080	84714	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
+1080	84714	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
+1081	84721	call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?().no	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
+1081	84721	call ?.createElement - ? ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
+1081	84721	call ?.createElement - ? ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
+1081	84721	call ?.createElement - ? ? this.props.formTitle	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
+1081	84721	call ?.createElement - ? ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
+1081	84721	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
 10823	106464	call fn.next -	1	: ours call fn - ?
 1084	22439	call ?.allStores.push - new ?	1	MobileCacheSnapshotStore: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getClass -
 1084	22439	call new ?.getClass -	1	MobileCacheSnapshotStore: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getClass -
@@ -245,7 +249,6 @@
 11990	110692	call ?.set - 0	1	: ours call setTimeout - fn 500
 11990	110695	call ?() - ?[26] ?.paths	1	: ours call ? - 12092 ?.paths
 11997	110716	call ?() - ?[11] ?.paths	1	: ours call ? - 11998 ?.paths
-12	152482	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 12	152523	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 12	152523	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 12	152523	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
@@ -254,7 +257,6 @@
 12	152523	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 12	152523	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 12	152523	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	18926	call define - fn	1	: ours call define global fn
 12000	59031	call ?() - ?[1] ?.paths	1	open: ours call ? - 12001 ?.paths
 12008	59062	call ?() - ?[1] ?.paths	1	open: ours call ? - 12009 ?.paths
 12014	59098	call ?() - ?[1] ?.paths	1	open: ours call ? - 12015 ?.paths
@@ -327,7 +329,6 @@
 12709	61328	call ?() - ?[1] ?.paths	1	openShopGiftModal: ours call ? - 12710 ?.paths
 12715	145200	call ?() - ?[23] ?.paths	1	importer: ours call ? - 12717 ?.paths
 12717	113406	call ?() - ?[8] ?.paths	1	: ours call ? - 12729 ?.paths
-1273	85418	=== ?.isServerRendering true	1	track: ours === isServerRendering true
 12777	145262	call ?() - ?[2] ?.paths	1	?anon_0_: ours call ? - 12778 ?.paths
 12816	61571	call ?() - ?[2] ?.paths	1	open: ours call ? - 12817 ?.paths
 12854	113720	call ?() - ?[33] ?.paths	1	: ours call ? - 12874 ?.paths
@@ -385,13 +386,9 @@
 13458	116103	call ?() - ?[24] ?.paths	1	: ours call ? - 13459 ?.paths
 13458	145855	call ?() - ?[27] ?.paths	1	onCheckoutSuccess: ours call ? - 13464 ?.paths; call ? - 13463 ?.paths
 13458	145855	call ?() - ?[29] ?.paths	1	onCheckoutSuccess: ours call ? - 13464 ?.paths; call ? - 13463 ?.paths
-1347	24448	call clearTimeout - this._responseTimeoutTimer	1	: ours call clearTimeout global this._timer; call clearTimeout global this._responseTimeoutTimer; call clearTimeout global this._uploadTimeoutTimer
-1347	24448	call clearTimeout - this._timer	1	: ours call clearTimeout global this._timer; call clearTimeout global this._responseTimeoutTimer; call clearTimeout global this._uploadTimeoutTimer
-1347	24448	call clearTimeout - this._uploadTimeoutTimer	1	: ours call clearTimeout global this._timer; call clearTimeout global this._responseTimeoutTimer; call clearTimeout global this._uploadTimeoutTimer
 13590	116333	call ?() - ?[13] ?.paths	1	handleNavigationStateChanged: ours call ? - 13591 ?.paths
-1364	24514	call define - fn	1	: ours call define global fn
 13671	64912	call ?() - ?[1] ?.paths	1	openPremiumPlanWhatYouLoseActionSheet: ours call ? - 13672 ?.paths
-13684	116513	call fn.next -	1	: ours call fn -
+13684	116511	call fn.next -	1	: ours call fn -
 13724	116617	call ?() - ?[12] ?.paths	1	: ours call ? - 10538 ?.paths
 13728	116621	call ?() - ?[26] ?.paths	1	: ours call ? - 13735 ?.paths
 13771	116724	call ? - ? ? arg1	1	: ours call ? - ? ? arg0
@@ -400,6 +397,7 @@
 13837	155708	call ?() - ?[51] ?.paths	1	importer: ours call ? - 13851 ?.paths
 13837	158604	call ?() - ?[60] ?.paths	1	importer: ours call ? - 10067 ?.paths
 13855	146001	call ?() - ?[19] ?.paths	1	importer: ours call ? - 13857 ?.paths
+13857	65297	== ?()[0] null	1	OutboundPromotionClaimAlert: ours twice == arg0.code null
 13905	157840	call ?() - ?[33] ?.paths	1	importer: ours call ? - 13921 ?.paths
 14032	66390	call ?() - ?[5] ?.paths	1	showVoiceChannelBlockedUserWarning: ours call ? - 14034 ?.paths
 14077	146092	call ?() - ?[40] ?.paths	1	: ours call ? - 14090 ?.paths
@@ -429,12 +427,10 @@
 14143	117560	call ?() - ?[74] ?.paths	1	onPress: ours call ? - 11386 ?.paths
 14202	66847	call ?() - ?[2] ?.paths	1	openReportRaidModal: ours call ? - 14203 ?.paths
 14231	66923	=== !!(arg0.accessibilityLabel==null) ?().c()[12]	1	AILoader: ours === (arg0.accessibilityLabel==null) ?.c()[12]
-14380	67180	call ?.navigator.appVersion.indexOf - "Mac OS X"	1	toString: ours call navigator.appVersion.indexOf - "Mac OS X"
-14464	118150	call isFinite - ?()	1	: ours call isFinite global ?()
 14634	67667	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
-14661	67965	call gc -	1	: ours call gc global
 14715	68127	=== ?().Storage.get() ?.Mentions	1	run: ours === "Recent Mentions" ?.Storage.get()
 14754	68380	call ?() - ?[2] ?.paths	1	openActivityShareLinkModal: ours call ? - 14755 ?.paths
+14763	118547	call fn.next -	1	: ours call ? - fn
 14806	146510	== ?.activity null	1	?anon_0_: ours == ?.instanceId null; == ?.getSessionId() null
 14825	146525	call ?() - ?[16] ?.paths	1	?anon_0_: ours call ? - 12829 ?.paths
 14835	68667	call ?() - ?[6] ?.paths	1	onKeyCommand: ours call ? - 14836 ?.paths
@@ -575,13 +571,6 @@
 16100	72519	call ?() - ?[9] ?.paths	1	show: ours call ? - 16101 ?.paths
 16120	72584	call ?() - ?[2] ?.paths	1	handleBugReporterSettingPress: ours call ? - 12632 ?.paths
 16139	123345	call ?() - ?[24] ?.paths	1	: ours call ? - 16142 ?.paths
-162	81916	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
-162	81917	call ?.queueMicrotask - fn	1	entries: ours call queueMicrotask global ?
-162	81918	call ?.queueMicrotask - fn	1	forEach: ours call queueMicrotask global ?
-162	81919	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
-162	81920	call ?.queueMicrotask - fn	1	has: ours call queueMicrotask global ?
-162	81921	call ?.queueMicrotask - fn	1	keys: ours call queueMicrotask global ?
-162	81922	call ?.queueMicrotask - fn	1	values: ours call queueMicrotask global ?
 16218	123734	call ?() - ?[7] ?.paths	1	: ours call ? - 13449 ?.paths
 16235	72939	=== (?().DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK===?()[0]) ?().c()[11]	1	WishlistButtonCoachmark: ours === (?===?.DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK) ?.c()[2]; === (?===?.DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK) ?.c()[11]
 16235	72939	=== (?().DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK===?()[0]) ?().c()[2]	1	WishlistButtonCoachmark: ours === (?===?.DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK) ?.c()[2]; === (?===?.DismissibleContent.WISHLIST_MOBILE_NUX_PRODUCT_CARD_COACHMARK) ?.c()[11]
@@ -613,7 +602,7 @@
 16481	73794	call ?.createElement - ? null ?.createElement() ?.createElement()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 16481	73794	call ?.createElement - ? null ?.toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 16481	73794	call ?.createElement - ? null String()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73822	call ?.createElement - ? ? ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {?.createElement() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.createElement() / arg0.canR	1	ListComponent2: ours call ?.createElement - ? ? jsx() {arg0.ListHeaderComponent / {?.createElement() / ?.createElement.call()}} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {jsx() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.cre
+16481	73822	call ?.createElement - ? ? ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {?.createElement() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.createElement() / arg0.canR	1	ListComponent2: ours call ?.createElement - ? ? jsx() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {jsx() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.createElement() / arg0.canRend
 16482	124717	call ?() - ?[9] ?.paths	1	: ours call ? - 8299 ?.paths
 16511	124821	call ?() - ?[8] ?.paths	1	: ours call ? - 11340 ?.paths
 16514	124839	call ?() - ?[16] ?.paths	1	: ours call ? - 8299 ?.paths; call ? - 11340 ?.paths
@@ -633,13 +622,11 @@
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[24]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[39]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16606	74201	=== (?().DismissibleContent.GUILD_THEME_NUX===?()[0]) ?().c()[10]	1	useGuildThemeNuxTrigger: ours === (?===?.DismissibleContent.GUILD_THEME_NUX) ?.c()[10]
-1663	137840	call ?._maybeFlushUIUpdatesQueue -	1	: ours call _maybeFlushUIUpdatesQueue global
 16640	148389	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 2128 ?.paths
 16643	74335	=== (?().DismissibleContent.FAVORITES_GUILD_SUGGESTIONS===?()[0]) ?().c()[9]	1	useFavoritesGuildSuggestionsVisibility: ours === (?===?.DismissibleContent.FAVORITES_GUILD_SUGGESTIONS) ?.c()[9]
 16646	125479	call ?() - ?[9] ?.paths	1	: ours call ? - 16647 ?.paths
 16649	125486	call ?() - ?[16] ?.paths	1	: ours call ? - 10699 ?.paths
 16654	125512	call ?() - ?[8] ?.paths	1	handlePress: ours call ? - 12404 ?.paths
-1667	25590	call ?.ErrorUtils.reportFatalError - new Error	1	reportFatalErrorOnJS: ours call ErrorUtils.reportFatalError - new Error
 16677	148409	call ?() - ?[13] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 16677	148409	call ?() - ?[15] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 16685	74451	call ?() - ?[4] ?.paths	1	GuildRoleSubscriptionsUpsellActionSheetImporter: ours call ? - 16686 ?.paths
@@ -654,9 +641,6 @@
 16749	156260	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 16750 ?.paths
 16750	74609	call ?() - ?[1] ?.paths	1	showGuildsBarFolderModal: ours call ? - 16751 ?.paths
 16751	125877	call ?() - ?[10] ?.paths	1	: ours call ? - 16753 ?.paths
-1677	86133	call ?.evalWithSourceMap - (("("+?.__initData.code)+"\n)") arg0.__initData.location arg0.__initData.sourceMap	1	valueUnpacker: ours call _toString global arg0; call evalWithSourceUrl global ? ?; call evalWithSourceMap global ? arg0.__initData.location arg0.__initData.sourceMap
-1677	86133	call ?.evalWithSourceUrl - (("("+?.__initData.code)+"\n)") ?	1	valueUnpacker: ours call _toString global arg0; call evalWithSourceUrl global ? ?; call evalWithSourceMap global ? arg0.__initData.location arg0.__initData.sourceMap
-1677	86133	call _toString - arg0	1	valueUnpacker: ours call _toString global arg0; call evalWithSourceUrl global ? ?; call evalWithSourceMap global ? arg0.__initData.location arg0.__initData.sourceMap
 16815	148601	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ? - 12438 ?.paths; call ? - 9739 ?.paths
 16815	148601	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 12438 ?.paths; call ? - 9739 ?.paths
 16815	148601	call ?().handleShowUpsellAlert - ?	1	?anon_0_: ours call ? - 12438 ?.paths; call ? - 9739 ?.paths
@@ -665,28 +649,18 @@
 16836	126263	call ?() - ?[50] ?.paths	1	onValueChange: ours call ? - 16844 ?.paths
 16839	74841	call ?() - ?[3] ?.paths	1	openManageAccountsModal: ours call ? - 16840 ?.paths
 16852	148675	call ?() - ?[25] ?.paths	1	?anon_0_: ours call ? - 7094 ?.paths
-1686	137855	call ?._makeShareableClone - ? arg0	1	cloneRecursive: ours call _makeShareableClone global ? arg0; call _makeShareableClone global arg0.map() undefined; call _makeShareableClone global arg0 undefined
-1686	137855	call ?._makeShareableClone - arg0 undefined	1	cloneRecursive: ours call _makeShareableClone global ? arg0; call _makeShareableClone global arg0.map() undefined; call _makeShareableClone global arg0 undefined
-1686	137855	call ?._makeShareableClone - arg0.map() undefined	1	cloneRecursive: ours call _makeShareableClone global ? arg0; call _makeShareableClone global arg0.map() undefined; call _makeShareableClone global arg0 undefined
 16870	126477	call ?() - ?[5] ?.paths	1	onPress: ours call ? - 16871 ?.paths
 16882	148717	call ?() - ?[41] ?.paths	1	onPress: ours call ? - 9667 ?.paths
 16882	75026	=== (?().ChannelListLayoutTypes.COMPACT===?.ChannelListLayoutSetting.useSetting()) ?().c()[7]	1	ForYouItemsWrapped: ours === (?.ChannelListLayoutSetting.useSetting()===?.ChannelListLayoutTypes.COMPACT) ?.c()[7]
 16901	126631	call ?() - ?[13] ?.paths	1	: ours call ? - 8299 ?.paths
 16916	126671	call ?() - ?[18] ?.paths	1	onPress: ours call ? - 16920 ?.paths
 16916	126678	call ?() - ?[45] ?.paths	1	: ours call ? - 16943 ?.paths
-1692	137872	call ?._notifyAboutProgress - ? ?.value ?	1	: ours call _notifyAboutProgress global ? ?.value ?
-1692	137873	call ?.ProgressTransitionRegister.onTransitionStart - arg0 arg2	1	startActually: ours call ProgressTransitionRegister.onTransitionStart - arg0 arg2; call _notifyAboutEnd global arg0 false
-1692	137873	call ?._notifyAboutEnd - arg0 false	1	startActually: ours call ProgressTransitionRegister.onTransitionStart - arg0 arg2; call _notifyAboutEnd global arg0 false
-1692	137875	call ?._notifyAboutEnd - arg0 false	1	stop: ours call _notifyAboutEnd global arg0 false
-1692	153049	call ?._notifyAboutEnd - ? (?===?().LayoutAnimationType.EXITING)	1	: ours call _notifyAboutEnd global ? (?===?.LayoutAnimationType.EXITING)
-1692	86189	call ?._notifyAboutEnd - arg0 {arg2 / false}	1	stopObservingProgress: ours call _notifyAboutEnd global arg0 {arg2 / false}
 16920	126698	call ?() - ?[25] ?.paths	1	onPress: ours call ? - 16923 ?.paths
 16921	148745	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ? - 1085 ?.paths; call ? - 6800 ?.paths
 16921	148745	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 1085 ?.paths; call ? - 6800 ?.paths
 16925	126733	call ?() - ?[16] ?.paths	1	: ours call ? - 16926 ?.paths
 16933	75125	call ?() - ?[1] ?.paths	1	pushICYMIInfoModal: ours call ? - 16934 ?.paths
 16936	148767	call ?() - ?[28] ?.paths	1	onPress: ours call ? - 16943 ?.paths
-1694	86210	call ?._getAnimationTimestamp -	1	valueSetter: ours call _getAnimationTimestamp global
 16944	148774	call ?() - ?[29] ?.paths	1	?anon_0_: ours call ? - 16949 ?.paths
 16958	75365	call ?() - ?[2] ?.paths	1	openDetailsActionSheet: ours call ? - 16926 ?.paths
 16967	127033	call ?() - ?[17] ?.paths	1	: ours call ? - 16968 ?.paths
@@ -697,8 +671,6 @@
 16971	156313	call ?().itemInteracted - ?.id ? "press_emoji_send"	1	?anon_0_: ours call ?.itemInteracted - ?.id ? "press_reply_send"
 16988	127156	call ?() - ?[23] ?.paths	1	: ours call ? - 16988 ?.paths
 16990	127168	call ?() - ?[18] ?.paths	1	: ours call ? - 16990 ?.paths
-1700	137915	call ?.__flushAnimationFrame - ?._getAnimationTimestamp()	1	handleAndFlushAnimationFrame: ours call _getAnimationTimestamp global; call ? - _getAnimationTimestamp()
-1700	137915	call ?._getAnimationTimestamp -	1	handleAndFlushAnimationFrame: ours call _getAnimationTimestamp global; call ? - _getAnimationTimestamp()
 17016	127305	call ?() - ?[12] ?.paths	1	handleShowAllPerks: ours call ? - 17017 ?.paths
 17016	127308	call ?() - ?[12] ?.paths	1	handleShowAllPerks: ours call ? - 17017 ?.paths
 17018	127312	call ?() - ?[20] ?.paths	1	handleSwitchTiers: ours call ? - 17019 ?.paths
@@ -709,7 +681,6 @@
 17044	127480	call ?() - ?[3] ?.paths	1	action: ours call ? - 17045 ?.paths
 17044	127481	call ?() - ?[6] ?.paths	1	action: ours call ? - 17046 ?.paths
 17050	75693	call ?() - ?[1] ?.paths	1	openJoinRequestActionSheet: ours call ? - 17051 ?.paths
-1706	137922	call ?._scheduleOnRuntime - ? ?().makeShareableCloneOnUIRecursive()	1	: ours call _scheduleOnRuntime global ? {?.makeShareableCloneOnUIRecursive() / ?.makeShareableCloneOnUIRecursive.call()}
 17113	127925	call fn.next -	1	: ours call setTimeout - arg0 250
 17133	157995	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 10725 ?.paths
 17152	128153	call ? - ? ?	1	: ours call clearTimeout - ?
@@ -723,7 +694,6 @@
 17378	156463	call ?() - ?[16] ?.paths	1	: ours call ? - 8557 ?.paths
 17395	149574	call ?() - ?[30] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths
 17395	156469	call ?() - ?[36] ?.paths	1	?anon_0_: ours call ? - 6145 ?.paths
-1742	25684	call getComputedStyle - arg0.parentElement	1	setElementPosition: ours call getComputedStyle global arg0.parentElement
 17431	129542	call arg0.content.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
 17431	129542	call arg0.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
 17431	129545	call arg0.content.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
@@ -753,12 +723,6 @@
 17550	77413	=== (?().DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK===?()[0]) ?().c()[11]	1	useReferralProgramCoachmark: ours === (?===?.DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK) ?.c()[11]; === (?===?.DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK) ?.c()[15]
 17550	77413	=== (?().DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK===?()[0]) ?().c()[15]	1	useReferralProgramCoachmark: ours === (?===?.DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK) ?.c()[11]; === (?===?.DismissibleContent.REFERRAL_TRIAL_MOBILE_SENDER_COACHMARK) ?.c()[15]
 17556	77434	=== (?().DismissibleContent.BADGE_DIRECTORY_NUX_POPOVER===?()[0]) ?().c()[22]	1	YouScreenPrimaryInfoSection: ours === (?===?.DismissibleContent.BADGE_DIRECTORY_NUX_POPOVER) ?.c()[22]
-1757	137983	- ?.__frameTimestamp ?.lastUpdateFrameTimeByTag[arg0]	1	checkUpdate: ours - ? lastUpdateFrameTimeByTag[arg0]
-1757	137983	call ?().runOnJS() - arg0 ?.lastUpdateByTag[arg0]	1	checkUpdate: ours call ?().runOnJS() - arg0 lastUpdateByTag[arg0]
-1757	25717	call ?.UpdatePropsManager.update - arg0 arg1	1	s: ours call ? - "clampRGBA"; call UpdatePropsManager.update - arg0 arg1
-1757	86415	== ?.lastUpdateByTag[arg0.tag] null	1	: ours == lastUpdateByTag[arg0.tag] null
-1757	86417	call ?._updatePropsFabric - ?	1	flush: ours call _updatePropsFabric global ?
-1757	86419	call ?._updatePropsPaper - ?	1	flush: ours call _updatePropsPaper global ?
 17579	130513	call ?() - ?[12] ?.paths	1	handlePress: ours call ? - 17583 ?.paths
 17590	130607	call ?() - ?[10] ?.paths	1	onPress: ours call ? - 17591 ?.paths
 17590	130613	call ?() - ?[10] ?.paths	1	onPress: ours call ? - 17591 ?.paths
@@ -804,8 +768,12 @@
 17779	131577	call ?() - ?[14] ?.paths	1	: ours call ? - 17781 ?.paths
 17797	131665	+ (Math.max()+?) (1*2)	1	Xe: ours + (Math.max()+?) 2
 17797	131665	- (Math.min()-?) (1*2)	1	Xe: ours - (Math.min()-?) 2
+17797	131665	ONLY OURS call Math.max - ((?.min()-?)-2) 0	1	Xe: app call Math.max - (Math.floor()-1) 0; call Math.max - ((?.min()-?)-(1*2)) 0
+17797	131665	ONLY OURS call Math.min - ((?.max()+?)+2) Math.ceil()	1	Xe: app call Math.min - ((?.max()+?)+(1*2)) Math.ceil()
 17797	131683	+ (Math.max()+?) (1*2)	1	ie: ours + (Math.max()+?) 2
 17797	131683	- (Math.min()-?) (1*2)	1	ie: ours - (Math.min()-?) 2
+17797	131683	ONLY OURS call Math.max - ((?.min()-?)-2) 0	1	ie: app call Math.max - (Math.floor()-1) 0; call Math.max - ((?.min()-?)-(1*2)) 0
+17797	131683	ONLY OURS call Math.min - ((?.max()+?)+2) Math.ceil()	1	ie: app call Math.min - ((?.max()+?)+(1*2)) Math.ceil()
 17797	151043	call ?().runOnJS - ?	1	VoicePanelUITsx10: ours call this.__closure.runOnJS - this.__closure.hideControls; call this.__closure.runOnJS() - ?; call this.__closure.runOnJS - this.__closure.showControls
 17797	151043	call ?().runOnJS() - ?	1	VoicePanelUITsx10: ours call this.__closure.runOnJS - this.__closure.hideControls; call this.__closure.runOnJS() - ?; call this.__closure.runOnJS - this.__closure.showControls
 17797	151045	call ?() - ? ?	1	VoicePanelUITsx16: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.controlsLock.lock; call this.__closure.runOnJS() -
@@ -880,14 +848,6 @@
 17900	151235	call ?().runOnJS() -	1	VoicePanelPIPTsx13: ours call this.__closure.runOnJS - this.__closure.hideControls; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.showControls
 17900	151235	call ?().runOnJS() - ?.PANEL	1	VoicePanelPIPTsx13: ours call this.__closure.runOnJS - this.__closure.hideControls; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.showControls
 17902	132460	call setTimeout - fn 500	1	: ours call ? - false
-1792	138079	call ?.ProgressTransitionRegister.addProgressAnimation - ? ?	1	o: ours call ProgressTransitionRegister.addProgressAnimation - ? ?
-1792	138080	call ?.ProgressTransitionRegister.removeProgressAnimation - ? ?	1	o: ours call ProgressTransitionRegister.removeProgressAnimation - ? ?
-1792	138081	call ?.ProgressTransitionRegister.frame - arg0.progress	1	o: ours call ProgressTransitionRegister.frame - arg0.progress
-1792	138082	call ?.ProgressTransitionRegister.onTransitionEnd -	1	s: ours call ProgressTransitionRegister.onTransitionEnd -
-1792	138083	call ?.ProgressTransitionRegister.onAndroidFinishTransitioning -	1	n: ours call ProgressTransitionRegister.onAndroidFinishTransitioning -
-1792	138089	call ?._notifyAboutEnd - ? {arg0 / false}	1	onTransitionEnd: ours call _notifyAboutEnd global ? {arg0 / false}
-1793	138090	call ?._notifyAboutProgress - arg0 ?() true	1	i: ours call _notifyAboutProgress global arg0 ?() true
-1793	138092	call ?._notifyAboutProgress - arg0 ? true	1	t: ours call _notifyAboutProgress global arg0 ? true
 17948	132714	call ?() - ?[15] ?.paths	1	importer: ours call ? - 17950 ?.paths
 17952	132767	call ?() - ?[10] ?.paths	1	importer: ours call ? - 17950 ?.paths
 17952	132769	call ?() - ?[14] ?.paths	1	onPress: ours call ? - 17955 ?.paths
@@ -919,8 +879,6 @@
 18042	151508	call ?() - ?[9] ?.paths	1	?anon_0_: ours call ? - 18043 ?.paths
 18046	133417	call ?() - ?[5] ?.paths	1	openDatePicker: ours call ? - 8557 ?.paths
 18053	79205	call ?() - ?[4] ?.paths	1	openRemovedContentModal: ours call ? - 18054 ?.paths
-1806	138104	call ?._getAnimationTimestamp -	1	: ours call _getAnimationTimestamp global
-1806	86734	call ?._getAnimationTimestamp -	1	styleUpdater: ours call _getAnimationTimestamp global
 18061	133442	call fn.next -	1	: ours call fn - ?
 18061	133447	call fn - ?	1	: ours call setTimeout - arg0 0
 18068	79254	call ?() - ?[3] ?.paths	1	openChangelog: ours call ? - 15849 ?.paths
@@ -932,16 +890,12 @@
 18094	151584	call ?() - ?[14] ?.paths	1	: ours call ? - 18108 ?.paths
 18099	133538	call ?() - ?	1	trackReport: ours call ? - 18102 ?.paths
 18099	133538	call ?() - ?[15] ?.paths	1	trackReport: ours call ? - 18102 ?.paths
-181	19703	call ?.queueMicrotask - fn	1	setImmediate: ours call [].slice - 1; call queueMicrotask global fn
 18100	133542	call ?() - ?[12] ?.paths	1	: ours call ? - 9669 ?.paths
 18106	133559	call ?() - ?[12] ?.paths	1	trackReport: ours call ? - 18102 ?.paths
 18116	133605	call ?() - ?[14] ?.paths	1	handleGuildMemberUpdate: ours call ? - 18117 ?.paths
 18133	151611	call ?() - ?[5] ?.paths	1	?anon_0_: ours call ? - 18134 ?.paths
 18133	151611	call fn - ?	1	?anon_0_: ours call ? - 18134 ?.paths
 18145	151649	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 18147 ?.paths
-1816	138132	call ?._frameCallbackRegistry.registerFrameCallback - ? ?	1	c: ours call _frameCallbackRegistry.registerFrameCallback - ? ?
-1816	138133	call ?._frameCallbackRegistry.unregisterFrameCallback - ?	1	c: ours call _frameCallbackRegistry.unregisterFrameCallback - ?
-1816	138134	call ?._frameCallbackRegistry.manageStateFrameCallback - ? ?	1	t: ours call _frameCallbackRegistry.manageStateFrameCallback - ? ?
 18178	133789	call ?() - ?[5] ?.paths	1	push: ours call ? - 18179 ?.paths
 18186	79575	call ?() - ?[9] ?.paths	1	openAddAvatarModal: ours call ? - 18188 ?.paths
 18199	151700	call ?() - ?[12] ?.paths	1	: ours call ? - 18205 ?.paths
@@ -951,40 +905,17 @@
 18222	133918	call ?() - ?[22] ?.paths	1	: ours call ? - 18223 ?.paths
 18251	79742	call ?() - ?[1] ?.paths	1	showGdmBlockedUserModal: ours call ? - 18252 ?.paths
 18254	79754	call ?() - ?[10] ?.paths	1	handleVoiceStateUpdates: ours call ? - 5955 ?.paths
-1829	25822	=== ?.expect undefined	1	: ours === expect undefined
-183	19705	call ?.performance.now -	1	_callTimer: ours call performance.now -
-183	81988	call ?.performance.now -	1	timeRemaining: ours call performance.now -
-183	81993	call ? - ? ?.performance.now() true	1	: ours call performance.now -; call ? - ? performance.now() true
-183	81993	call ?.performance.now -	1	: ours call performance.now -; call ? - ? performance.now() true
-1831	86808	call ?._dispatchCommandFabric - arg0() arg1 {[] / arg2}	1	dispatchCommandFabric: ours call _dispatchCommandFabric global arg0() arg1 {[] / arg2}
-1831	86809	call ?._dispatchCommandPaper - arg0() arg1 {[] / arg2}	1	dispatchCommandPaper: ours call _dispatchCommandPaper global arg0() arg1 {[] / arg2}
 18327	134333	call ?() - ?[6] ?.paths	1	handlePress: ours call ? - 18328 ?.paths
 18329	134343	call ?() - ?[9] ?.paths	1	handlePress: ours call ? - 18332 ?.paths
-1833	86811	=== -1234567 ?._measureFabric().x	1	measureFabric: ours === _measureFabric() null; === -1234567 _measureFabric().x
-1833	86811	=== ?._measureFabric() null	1	measureFabric: ours === _measureFabric() null; === -1234567 _measureFabric().x
-1833	86811	call ?._measureFabric - arg0()	1	measureFabric: ours call _measureFabric global arg0(); call isNaN - _measureFabric().x
-1833	86811	call isNaN - ?._measureFabric().x	1	measureFabric: ours call _measureFabric global arg0(); call isNaN - _measureFabric().x
-1833	86812	=== -1234567 ?._measurePaper().x	1	measurePaper: ours === _measurePaper() null; === -1234567 _measurePaper().x
-1833	86812	=== ?._measurePaper() null	1	measurePaper: ours === _measurePaper() null; === -1234567 _measurePaper().x
-1833	86812	call ?._measurePaper - arg0()	1	measurePaper: ours call _measurePaper global arg0(); call isNaN - _measurePaper().x
-1833	86812	call isNaN - ?._measurePaper().x	1	measurePaper: ours call _measurePaper global arg0(); call isNaN - _measurePaper().x
 18337	134383	call ?() - ?[14] ?.paths	1	handlePressRoles: ours call ? - 18338 ?.paths
 18337	134384	call ?() - ?[17] ?.paths	1	handlePressChannels: ours call ? - 18340 ?.paths
-1834	86814	call ?._scrollToPaper - arg0() arg1 arg2 arg3	1	scrollToPaper: ours call _scrollToPaper global arg0() arg1 arg2 arg3
-1835	86815	call ?._setGestureState - arg0 arg1	1	setGestureStateNative: ours call _setGestureState global arg0 arg1
-1836	86816	call ?._updatePropsFabric - []	1	setNativePropsFabric: ours call _updatePropsFabric global []
-1836	86817	call ?._updatePropsPaper - []	1	setNativePropsPaper: ours call _updatePropsPaper global []
 18366	80161	call ?() - ?[1] ?.paths	1	showEmojiOverflowActionSheet: ours call ? - 18367 ?.paths
 18378	80178	call ?() - ?[2] ?.paths	1	showGuildSettingsStickerCreateModal: ours call ? - 18379 ?.paths
 18384	80186	call ?() - ?[1] ?.paths	1	showGuildSettingsModalStickerInfoActionSheet: ours call ? - 18385 ?.paths
 18388	134601	call ?() - ?[16] ?.paths	1	: ours call ? - 18389 ?.paths
 18407	80265	call ?() - ?[1] ?.paths	1	open: ours call ? - 18408 ?.paths
 18408	134751	call ?() - ?[31] ?.paths	1	: ours call ? - 16753 ?.paths
-1842	138143	call _getAnimationTimestamp -	1	computeFrame: ours call _getAnimationTimestamp global
-1842	138144	call _getAnimationTimestamp -	1	_computeFrame: ours call _getAnimationTimestamp global
 1842	86827	* ((_getAnimationTimestamp()-arg0)/1000) arg2	1	computeEasingProgress: ours * ((?._getAnimationTimestamp()-arg0)/1000) arg2
-1842	86827	call _getAnimationTimestamp -	1	computeEasingProgress: ours call _getAnimationTimestamp global
-1842	86831	call _getAnimationTimestamp -	1	getSwipeSimulator: ours call _getAnimationTimestamp global
 18425	134882	call ?() - ?[18] ?.paths	1	: ours call ? - 18427 ?.paths
 18425	134883	call ?() - ?[20] ?.paths	1	: ours call ? - 18429 ?.paths; call ? - 16753 ?.paths
 18425	134883	call ?() - ?[22] ?.paths	1	: ours call ? - 18429 ?.paths; call ? - 16753 ?.paths
@@ -1032,19 +963,10 @@
 18728	135854	call ?() - ?[10] ?.paths	1	dispatch: ours call ? - 1112 ?.paths; call ? - 5103 ?.paths; call ? - 11340 ?.paths
 18728	135854	call ?() - ?[12] ?.paths	1	dispatch: ours call ? - 1112 ?.paths; call ? - 5103 ?.paths; call ? - 11340 ?.paths
 18728	135854	call ?() - ?[8] ?.paths	1	dispatch: ours call ? - 1112 ?.paths; call ? - 5103 ?.paths; call ? - 11340 ?.paths
-189	19726	== ?.RN$hasHandledFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
-189	19726	== ?.RN$notifyOfFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
-189	19726	call ?.RN$hasHandledFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
-189	19726	call ?.RN$notifyOfFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
-189	19727	== ?.RN$inExceptionHandler null	1	reactConsoleErrorHandler: ours == RN$inExceptionHandler null
-189	19727	call ?.RN$inExceptionHandler -	1	reactConsoleErrorHandler: ours call RN$inExceptionHandler global; call RN$handleException global {[][0] / new ?} false false
 1907	26000	call ?().hop arg1 arg0[?].id	1	: ours call ?.hop - arg0[?].id
 1907	26001	call ?().hop arg0 ?	1	: ours call ?.hop - ?
 1908	26004	call ?().hop arg0 arg1	1	: ours call ?.hop - arg1
 1908	26005	call ?().hop arg1 ?	1	: ours call ?.hop - ?
-1996	87096	+ 21 pako.deflate().length	1	_main: ours + 21 ?.pako.deflate().length
-200	136407	+ arg0 ?.unescape().length	1	: ours + arg0 unescape().length
-200	136407	call ?.unescape - encodeURI()	1	: ours call unescape global encodeURI()
 2020	87273	== arg1.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
 2020	87273	== arg1.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
 2020	87273	== arg1.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
@@ -1163,36 +1085,8 @@
 2141	138333	call ?() - ?[80] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
 2141	138333	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
 2141	138333	call ?() - ?[9] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
-236	82263	call ?.RN$registerCallableModule - arg0 arg1	1	: ours call RN$registerCallableModule global arg0 arg1; call RN$registerCallableModule global arg0 fn
-236	82263	call ?.RN$registerCallableModule - arg0 fn	1	: ours call RN$registerCallableModule global arg0 arg1; call RN$registerCallableModule global arg0 fn
-237	19831	=== ?.nativeLoggingHook undefined	1	logIfNoNativeHook: ours === nativeLoggingHook undefined
-31	81562	call ? - ?.nativeRequireModuleConfig() ?	1	get: ours call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name; call ? - nativeRequireModuleConfig() ?
-31	81562	call ?() - ?.nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"	1	get: ours call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name; call ? - nativeRequireModuleConfig() ?
-31	81562	call ?.nativeRequireModuleConfig - ?.name	1	get: ours call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name; call ? - nativeRequireModuleConfig() ?
-318	82500	call ?.performance.now -	1	activate: ours call performance.now -
-318	82500	put._samplesStartTime this ?.performance.now()	1	activate: ours put._samplesStartTime this performance.now()
-318	82501	- ?.performance.now() this._samplesStartTime	1	deactivateAndFlush: ours - performance.now() this._samplesStartTime
-318	82501	call ?.performance.now -	1	deactivateAndFlush: ours call performance.now -
-318	82502	- ?.performance.now() this._anyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
-318	82502	- ?.performance.now() this._mostlyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
-318	82502	call ?.performance.now -	1	computeBlankness: ours call performance.now -
-318	82502	put._anyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._anyBlankStartTime this performance.now()
-318	82502	put._mostlyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._mostlyBlankStartTime this performance.now()
-342	20079	== ?.nativeFabricUIManager null	1	configureNext: ours == global null; == nativeFabricUIManager null
-349	136599	call ?.performance.now -	1	: ours call performance.now -
-349	136599	put._lastMomentumScrollBeginTime ? ?.performance.now()	1	: ours put._lastMomentumScrollBeginTime ? performance.now()
-349	136600	call ?.performance.now -	1	: ours call performance.now -
-349	136600	put._lastMomentumScrollEndTime ? ?.performance.now()	1	: ours put._lastMomentumScrollEndTime ? performance.now()
-349	136603	- ?.performance.now() ?._lastMomentumScrollEndTime	1	: ours - performance.now() ?._lastMomentumScrollEndTime
-349	136603	call ?.performance.now -	1	: ours call performance.now -
 354	82616	call ? - ? ? arg0	1	start: ours call ?.forEach - fn
 354	82619	call ? - ? ?	1	_startNativeLoop: ours call ?.forEach - fn
-376	82831	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
-385	82910	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
-386	82918	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
-40	81572	call ?.nativeCallSyncHook - arg0 arg1 arg2	1	callNativeSyncHook: ours call nativeCallSyncHook global arg0 arg1 arg2
-40	81574	call ?.nativeFlushQueueImmediate - this._queue	1	enqueueNativeCall: ours call nativeFlushQueueImmediate global this._queue
-40	81580	=== ?.RN$Bridgeless true	1	__callFunction: ours === RN$Bridgeless true
 4194	89742	call ?() - ?[1] ?.paths	1	?anon_0_: ours call ? - 4195 ?.paths
 4194	89743	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 4207 ?.paths
 4194	89744	call ?() - ?[4] ?.paths	1	?anon_0_: ours call ? - 4213 ?.paths
@@ -1226,17 +1120,6 @@
 4194	89772	call ?() - ?[31] ?.paths	1	?anon_0_: ours call ? - 4663 ?.paths
 4431	89791	call ?.default[arg0[0]] - arg0 ?.formatLong	1	: ours call ?.default[arg0[0]] ?.default arg0 ?.formatLong
 4501	89805	call ?.default[arg0[0]] - arg0 ?.formatLong	1	: ours call ?.default[arg0[0]] ?.default arg0 ?.formatLong
-46	19120	call ?.nativeTraceIsTracing - ?	1	isEnabled: ours call nativeTraceIsTracing global 8192
-46	19122	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg1	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
-46	19122	call ?.nativeTraceIsTracing - ?	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
-46	19123	call ?.nativeTraceEndSection - ? arg0	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
-46	19123	call ?.nativeTraceIsTracing - ?	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
-46	19124	call ?.nativeTraceBeginAsyncSection - ? {arg0 / arg0()} ? arg1	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
-46	19124	call ?.nativeTraceIsTracing - ?	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
-46	19125	call ?.nativeTraceEndAsyncSection - ? {arg0 / arg0()} arg1 arg2	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
-46	19125	call ?.nativeTraceIsTracing - ?	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
-46	19126	call ?.nativeTraceCounter - ? {arg0 / arg0()} arg1	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
-46	19126	call ?.nativeTraceIsTracing - ?	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
 4669	31107	call ?() - ?[0] ?.paths	1	bg: ours call ? - 4670 ?.paths
 4669	31108	call ?() - ?[2] ?.paths	1	cs: ours call ? - 4671 ?.paths
 4669	31109	call ?() - ?[3] ?.paths	1	da: ours call ? - 4672 ?.paths
@@ -1313,7 +1196,6 @@
 502	83078	call ?() - ?[19] ?.paths	1	fireApex: ours call ? - 10676 ?.paths
 5080	91324	call ?() - ?	1	: ours call ? - 10746 ?.paths
 5080	91324	call ?() - ?[37] ?.paths	1	: ours call ? - 10746 ?.paths
-5219	34271	call define - fn	1	: ours call define global fn
 5257	34444	call new ?.getFieldErrors - ?.ASSET	1	VideoFilterImageError: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getFieldErrors - ?.ASSET
 5300	91888	call ?() - ?[8] ?.paths	1	importer: ours call ? - 5398 ?.paths
 5407	35019	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
@@ -1321,9 +1203,7 @@
 5743	35657	in new ?.paymentSourceType ?	1	StripePaymentConfirmationHandler: ours in Reflect.construct().paymentSourceType ?
 580	20709	=== arg0._events undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
 580	20709	=== arg0._events[arg1] undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
-581	20712	== ?.performance.timing.navigationStart null	1	: ours == null performance.timing.navigationStart
-581	20712	call ?.performance.now -	1	: ours call performance.now -
-581	20713	== ?.performance.timeOrigin null	1	: ours == null performance.timeOrigin
+580	20709	typeof arg0._events[arg1] function	1	: ours typeof this._events[arg1] function
 5890	36025	call ?() - ?[15] ?.paths	1	selectVoiceChannelAdditional: ours call ?() - 5955 ?.paths
 5897	36124	call ?() - ?[16] ?.paths	1	handleStreamDelete: ours call ? - 5903 ?.paths
 5903	92471	call ?() - ?[5] ?.paths	1	importer: ours call ? - 5904 ?.paths
@@ -1366,18 +1246,11 @@
 6103	93028	call ?() - ?[10] ?.paths	1	importer: ours call ? - 6120 ?.paths
 6103	93029	call ?() - ?[11] ?.paths	1	importer: ours call ? - 6779 ?.paths
 6103	93030	call ?() - ?[12] ?.paths	1	importer: ours call ? - 6781 ?.paths
-6140	139672	call createImageBitmap - new Blob	1	?anon_0_: ours call createImageBitmap global new Blob
 6146	38441	call ?() - ?[5] ?.paths	1	openMemberVerificationModal: ours call ? - 6148 ?.paths
 6195	93254	call ?() - ?[14] ?.paths	1	: ours call ? - 6731 ?.paths
 6198	38570	call ?() - ?[3] ?.paths	1	open: ours call ? - 6199 ?.paths
-6340	38876	call Object.prototype.hasOwnProperty - "process"	1	isTestEnv: ours call Object.prototype.hasOwnProperty global "process"
 6579	139955	call arg0 -	1	: ours call fn.next -
 6579	94134	call ? - fn	1	: ours call arg0 -
-6582	153901	call ?.clearTimeout - arg0	1	: ours call clearTimeout global arg0
-6582	94141	call ?.add - ?.setTimeout()	1	: ours call setTimeout global fn arg1; call ?.add - setTimeout()
-6582	94141	call ?.setTimeout - fn arg1	1	: ours call setTimeout global fn arg1; call ?.add - setTimeout()
-6582	94144	call ?.add - ?.requestAnimationFrame()	1	: ours call requestAnimationFrame global fn; call ?.add - requestAnimationFrame()
-6582	94144	call ?.requestAnimationFrame - fn	1	: ours call requestAnimationFrame global fn; call ?.add - requestAnimationFrame()
 6631	94237	call fn.next -	1	: ours call ? - false
 6672	140069	call ? - arg1 ?	1	?anon_0_: ours call ? - ? arg1 ?
 6673	140070	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
@@ -1396,8 +1269,6 @@
 7015	153983	call ?() arg0.id ? true {arg0.getRecipientId() / null}	1	joinCallIfRequested: ours call ? - ? true {arg0.getRecipientId() / null}
 7035	41013	call ?() - ?[1] ?.paths	1	showSimpleLoadingModal: ours call ? - 7036 ?.paths
 7097	95543	call ?() - ?[12] ?.paths	1	: ours call ? - 7104 ?.paths
-71	19205	== ?.nativeFabricUIManager null	1	getFabricUIManager: ours == nativeFabricUIManager null
-71	19205	call fn - ?.nativeFabricUIManager ?	1	getFabricUIManager: ours call fn - nativeFabricUIManager ?
 7129	41360	call ?() - ?[3] ?.paths	1	launchPremiumPlanSelect: ours call ? - 7130 ?.paths
 7139	140493	call ?().fetchSubscriptions -	1	?anon_0_: ours call ?.captureBillingException - ? ?
 7139	140493	call ?().getPaymentFlowCompletedAnalyticsFields - ? ?	1	?anon_0_: ours call ?.captureBillingException - ? ?
@@ -1505,7 +1376,9 @@
 7596	96888	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 7596	96890	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 7596	96890	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-7761	44794	call define - "humanize" fn	1	: ours call define global "humanize" fn
+7895	157432	call ? - ? ? ?	1	: ours call ? - ? ? ? ?
+7895	97545	call fn.next -	1	: ours call ? - arg0 fn ?
+7921	97625	call fn.next -	1	: ours call fn -
 7960	45698	call ?() - ?[19] ?.paths	1	openBurstReactionFirstSendActionSheet: ours call ? - 7960 ?.paths
 7982	97647	call ?() - ?[15] ?.paths	1	: ours call ? - 7987 ?.paths
 8002	97675	call arg0.content.forEach - fn	1	: ours call arg0.content.forEach - ?(); call arg0.forEach - ?()
@@ -1519,6 +1392,7 @@
 8299	46905	call ?() - ?[11] ?.paths	1	showUserProfileActionSheet: ours call ? - 8302 ?.paths; call ? - 8321 ?.paths
 8299	46905	call ?() - ?[9] ?.paths	1	showUserProfileActionSheet: ours call ? - 8302 ?.paths; call ? - 8321 ?.paths
 8302	98185	call ?() - ?	1	onPress: ours call ? -
+838	136920	call fn.next -	1	: ours call ? - fn
 8382	141276	call ?() - ?[5] ?.paths	1	?anon_0_: ours call ? - 8383 ?.paths; call ? - 8384 ?.paths; call ? - 8385 ?.paths
 8382	141276	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 8383 ?.paths; call ? - 8384 ?.paths; call ? - 8385 ?.paths
 8382	141276	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 8383 ?.paths; call ? - 8384 ?.paths; call ? - 8385 ?.paths
@@ -1558,7 +1432,6 @@
 8673	99355	call ?() - ?[9] ?.paths	1	handleSelectChannel: ours call ? - 8549 ?.paths
 8686	48482	call ?() - ?[1] ?.paths	1	openInstantInviteActionSheet: ours call ? - 8687 ?.paths
 8720	48650	call ?() - ?[14] ?.paths	1	onPress: ours call ? - 8728 ?.paths
-874	136946	== ?.fetch null	1	?anon_0_: ours == fetch null
 8788	48817	call ?() - ?[4] ?.paths	1	showAudioOutputSelector: ours call ? - 8790 ?.paths
 8821	99749	call ? -	1	HashMD: ours call ?.createView - new ?.buffer
 8821	99749	call ? - this	1	HashMD: ours call ?.createView - new ?.buffer
@@ -1576,8 +1449,6 @@
 8943	100015	< 0 (?+1)	1	: ours < 0 (?-1)
 8943	141797	< 0 (?-1)	1	: ours < 0 (?+1)
 8969	100093	call ?() - ?[11] ?.paths	1	: ours call ? - 8970 ?.paths
-902	136995	call getComputedStyle - ?.getElementById()	1	: ours call getComputedStyle global ?.getElementById()
-902	152756	call matchMedia - ?	1	: ours call matchMedia global ?
 906	83847	call ? - this	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
 906	83847	call ? - this ?	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
 906	83847	call ? - this {?().apply() / Reflect.construct()}	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
@@ -1587,7 +1458,6 @@
 9115	100490	call ?() - ?[30] ?.paths	1	: ours call ? - 13001 ?.paths
 9120	49961	call arg0.bool -	1	internalBinaryRead: ours call arg0.uint32 -; call ?.ShopTabTooltip.internalBinaryRead - arg0 arg0.uint32() arg2 ?.properties.shopTabTooltip
 9121	49984	call arg0.string -	1	internalBinaryRead: ours call arg0.uint32 -; call ?.LocalizedString.internalBinaryRead - arg0 arg0.uint32() arg2 ?.modalTopPillLocalized
-914	21821	call addEventListener - "prerenderingchange" fn true	1	: ours call addEventListener global "prerenderingchange" fn true
 9163	50150	call ?() - ?[9] ?.paths	1	openRewardClaimBottomSheet: ours call ? - 12982 ?.paths
 9163	50151	call ?() - ?[9] ?.paths	1	viewReward: ours call ? - 12982 ?.paths
 9163	50154	call ?() - ?[7] ?.paths	1	openRewardDetailsBottomSheet: ours call ? - 9165 ?.paths
@@ -1600,7 +1470,6 @@
 9288	101170	call ?() - ?[14] ?.paths	1	onPress: ours call ? - 12668 ?.paths
 9288	50898	call ?() - ?[6] ?.paths	1	showScheduledMessagesModal: ours call ? - 9291 ?.paths
 9288	50899	call ?() - ?[8] ?.paths	1	openScheduledMessageEditContentModal: ours call ? - 12885 ?.paths
-930	21837	call addEventListener - "load" fn true	1	: ours call addEventListener global "load" fn true
 9329	142166	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 9329	142166	call ?() - ?[6] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 933	83884	call ? - this ?	1	InteractionManager: ours call ?.prototype.__init -; call ?.prototype.__init2 -
@@ -1624,26 +1493,23 @@
 964	137096	call ?.forEach - fn	1	: ours call ? - arg0
 964	137137	call arg0 -	1	: ours call ? - arg0
 964	137178	call arg0 -	1	: ours call ? - arg0
-964	22046	call ? - fn []	1	: ours call ? - fn
-964	22049	call ? - fn []	1	: ours call ?.forEach - fn
+964	22041	call ? - fn []	1	: ours call ? - fn
+964	22046	call ? - fn []	1	: ours call ?.forEach - fn
 964	22064	call ? - fn	1	: ours call ? - ? ?()
+964	22066	call ? - fn	1	: ours call ? -
+964	22066	call ? - fn []	1	: ours call ? -
 964	22068	call ? - fn	1	: ours call ? -
 964	22068	call ? - fn arg0	1	: ours call ? -
-964	22069	call ? - fn	1	: ours call ? -
-964	22069	call ? - fn arg0	1	: ours call ? -
 964	84053	call fn - ? arg0 arg1	1	: ours call ? -
 964	84084	call [].forEach - fn	1	init: ours call arg0 -
+964	84126	call ? - this ?	1	CanvasManagerNoop: ours call arg0 -
 9641	51999	call ?() - ?[1] ?.paths	1	showExecutedApplicationCommandPopout: ours call ? - 9642 ?.paths
 9644	52008	call ?() - ?[3] ?.paths	1	openGuildHighlightNotificationForPush: ours call ? - 9646 ?.paths
-965	137242	call createImageBitmap - arg0	1	: ours call createImageBitmap global arg0
 965	152876	call ?.forEach - fn	1	: ours call arg0 -
 965	22085	call ? - fn []	1	: ours call ? - arg0 ? ?
 965	22097	call ? - fn []	1	: ours call ?.forEach - fn
 9668	102239	call ?() - ?[13] ?.paths	1	: ours call ? - 9669 ?.paths
 9674	52078	call ?() - ?[1] ?.paths	1	showLongPressMessageActionSheet: ours call ? - 9675 ?.paths
-968	84335	call addEventListener - "click" fn ?	1	setup: ours call addEventListener global "click" fn ?; call addEventListener global "keydown" fn ?
-968	84335	call addEventListener - "keydown" fn ?	1	setup: ours call addEventListener global "click" fn ?; call addEventListener global "keydown" fn ?
-968	84336	call addEventListener - "click" fn ?	1	afterAllSetup: ours call addEventListener global "click" fn ?
 9685	52161	call ?() - ?[43] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths
 9685	52161	call ?() - ?[51] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths
 9685	52161	call ?() - ?[60] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths

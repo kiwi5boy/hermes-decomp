@@ -4,6 +4,8 @@ work_check.py counts how often a function does a thing. A sum of the wrong two v
 right count. This one follows each register back to what filled it, so a comparison, a sum, a call
 or a store becomes a fact with its inputs: `=== arg0.kind "ok"`, `call arg1.push - arg0`. It pairs the
 functions as work_check.py does, and a row is an operation both functions do, on other inputs.
+Where the app does two operations that differ in one input and ours does one of them twice, the row
+says `ours twice`; the other way round it starts with `ONLY OURS`.
 
 What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
 literal, a register filled differently on two ways. So a row means two known values differ. Most
@@ -60,6 +62,8 @@ OTHER_FORM = {
     "jsx", "jsxs", "assign", "concat", "defineProperty", "iterator", "create", "call", "apply", "bind",
 }
 A_MODULE = re.compile(r'\?\[.*\]$|\d+$|"module_.*"$|\?$')
+# The bits of `TypeOfIs`; `typeof` calls null an object.
+TYPES = ("undefined", "object", "string", "symbol", "boolean", "number", "bigint", "function", "null")
 SMALL = {UNKNOWN, "undefined", "null", "0", "1"}
 SAYS_LITTLE = {"undefined", "null", "true", "false", "0", "1", "{}", "[]", "fn"}
 
@@ -165,6 +169,17 @@ class Values:
         few = depth == DEPTH and len(values) <= 4 and UNKNOWN not in values
         return Either(values) if few else UNKNOWN
 
+    def typed(self, k, r):
+        """What `r` is the `typeof` of, or None."""
+        fills = self.at.get(k, {}).get(r, ())
+        if len(fills) != 1 or -1 in fills:
+            return None
+        (x,) = fills
+        op, a = self.code[x]
+        if op in ("Mov", "MovLong"):
+            return self.typed(x, a[1])
+        return self.register(x, a[1]) if op == "TypeOf" else None
+
     def value(self, k, depth):
         if depth < 0:
             return UNKNOWN
@@ -218,7 +233,7 @@ class Values:
         if op == "TypeOf":
             return "typeof"
         if re.match(r"Call\d|Call$|CallL", op):
-            f = of(1)
+            f = plain(of(1))
             if f == "fn" or (f.endswith(".concat") and "Hermes" in f):
                 return UNKNOWN
             return UNKNOWN if f == "Object.create" else f + "()"
@@ -231,26 +246,41 @@ class Values:
         return "re" if op == "CreateRegExp" else UNKNOWN
 
 
+def plain(f):
+    """`f.call(…)` does what `f(…)` does."""
+    while f.endswith(".call"):
+        f = f[:-5]
+    return f
+
+
+def types(mask):
+    """The types a `TypeOfIs` asks for, the same for a test and for its opposite."""
+    mask = min(mask, 511 ^ mask, key=lambda m: (m.bit_count(), m))
+    return "|".join(t for i, t in enumerate(TYPES) if mask >> i & 1).replace("object|null", "object")
+
+
 def called(f, this, args):
     """The fact of a call, or None for one that says nothing or prints another way."""
     while f.endswith(".call") and args and this == f[:-5]:
         f, this, args = f[:-5], args[0], args[1:]
     receiver = re.sub(r"(\.[\w$]+|\[[^\[\]]*\])$", "", f)
-    if this in ("undefined", "0", "null", UNKNOWN) or same(receiver, this):
+    if this in ("undefined", "0", "null", "global", UNKNOWN) or same(receiver, this):
         this = "-"
     if f in (UNKNOWN, "require") and len(args) == 1 and A_MODULE.match(args[0]):
         return None
+    if f.endswith(".apply") and len(args) == 2:
+        return ("apply", f, this, *args)
     if f.rsplit(".", 1)[-1] in OTHER_FORM:
         return None
     return ("call", f, this, *args)
 
 
 def operations(lines):
-    """What one function does, each with its inputs, in the order it is written."""
+    """What one function does, each with its inputs, in the order it is written, and how often."""
     values = Values(lines)
     code = values.code
     highest = max((int(x[1:]) for _, a in code for x in a if REGISTER.match(x)), default=0)
-    facts = {}
+    facts = Counter()
     for k, (op, a) in enumerate(code):
         if k not in values.at:
             continue
@@ -258,16 +288,18 @@ def operations(lines):
         jump = short if short in JUMPS else short.removesuffix("N")
         if re.match(r"Call\d$", op):
             f, this, *args = (values.register(k, r) for r in a[1:])
-            facts[called(f, this, args)] = 1
+            facts[called(f, this, args)] += 1
         elif op in ("Call", "CallLong") or op.startswith("Construct"):
             # The arguments are the highest registers, the receiver on top.
             args = [values.register(k, f"r{highest - i}") for i in range(int(a[2]))]
             f = values.register(k, a[1])
-            facts[called(f, args[0], args[1:]) if op.startswith("Call") else ("new", f, *args[1:])] = 1
+            facts[called(f, args[0], args[1:]) if op.startswith("Call") else ("new", f, *args[1:])] += 1
+        elif short in ("TypeOfIs", "JmpTypeOfIs"):
+            facts[asked(values.register(k, a[1]), types(int(a[2])))] += 1
         elif op.startswith(("PutById", "TryPutById")):
             of = values.register(k, a[0])
             if of not in ("global", "[]") and not of.startswith("new"):
-                facts["put." + a[-1].strip('"'), of, values.register(k, a[1])] = 1
+                facts["put." + a[-1].strip('"'), of, values.register(k, a[1])] += 1
         else:
             if jump in JUMPS:
                 what, x, y = JUMPS[jump], values.register(k, a[1]), values.register(k, a[2])
@@ -277,15 +309,85 @@ def operations(lines):
                 what, x, y = "+" if op == "Inc" else "-", values.register(k, a[1]), "1"
             else:
                 continue
-            if "typeof" in (x, y) or {x, y} <= SMALL:
+            if "typeof" in (x, y):
+                # `typeof x === "string"` before v98, and after it where one `typeof` has many tests.
+                r, name = (a[1], y) if x == "typeof" else (a[2], x)
+                if name.strip('"') in TYPES and (on := values.typed(k, r)) is not None:
+                    facts[asked(on, name.strip('"'))] += 1
+                continue
+            if {x, y} <= SMALL:
                 continue
             if what in (">", ">="):
                 what, x, y = "<" + what[1:], y, x
             if what in EITHER_WAY:
                 x, y = sorted((x, y))
-            facts[what, x, y] = 1
+            facts[what, x, y] += 1
     facts.pop(None, None)
-    return tuple(facts)
+    return dict(facts)
+
+
+def asked(x, kinds):
+    """The fact of a `typeof` test."""
+    if x == UNKNOWN:
+        return None
+    return ("typeof", x, kinds)
+
+
+def totals(facts):
+    """How often a function does each sort of thing, a call by the name called."""
+    out = Counter()
+    for f, times in facts.items():
+        out[sort(f)] += times
+    return out
+
+
+def sort(f):
+    return (f[0], len(f), f[1].rsplit(".", 1)[-1] if f[0] in ("call", "new") else "")
+
+
+def near(x, facts):
+    """Those of `facts` that are `x` with one input changed."""
+    out = []
+    for y in facts:
+        if y[0] == x[0] and len(x) == len(y):
+            both = list(zip(x[1:], y[1:], strict=True))
+            other = [z for z in both if not same(*z)]
+            if len(other) != 1:
+                continue
+            # hermesc passes `undefined` for an argument the function called does not read, and our
+            # text has a plain `async` function where the app wraps a generator.
+            odd = {"undefined", "fn"} & set(other[0])
+            # What stays the same must say something: `?` is the same as anything.
+            told = x[0] == "typeof" or any(
+                p == q and p not in ("-", UNKNOWN) and not isinstance(p, Either) for p, q in both
+            )
+            if told and not odd:
+                out.append(y)
+    return out
+
+
+def doubled(a, ours, new, gone):
+    """Where one side does an operation twice and the other changes an input of one, both doing as
+    many of the sort: `(the app's or None, ours or None, those it is near to)`."""
+    counts = None
+
+    def as_many(x):
+        nonlocal counts
+        counts = counts or [totals(o) for o in (a, *ours)]
+        return len({c[sort(x)] for c in counts}) == 1
+
+    for y in new:
+        if "undefined()" in y or any(x[0] == y[0] and len(x) == len(y) for x in gone):
+            continue
+        like = near(y, a)
+        if like and as_many(y):
+            yield None, y, like
+    for x in gone:
+        if any(y[0] == x[0] for y in new):
+            continue
+        like = [y for y in near(x, ours[0]) if all(o.get(y, 0) > a.get(y, 0) for o in ours)]
+        if like and as_many(x):
+            yield x, None, like
 
 
 def functions(lines, module_of):
@@ -345,7 +447,8 @@ def same(p, q):
         return all(any(same(x, y) for y in q.ways) for x in telling(p.ways)) or all(
             any(same(x, y) for y in p.ways) for x in telling(q.ways)
         )
-    if p == q or UNKNOWN in (p, q):
+    # A global read through a variable that holds the global object is `?.X`.
+    if p == q or UNKNOWN in (p, q) or p == "?." + q or q == "?." + p:
         return True
 
     if UNKNOWN in p and UNKNOWN in q and p.split(UNKNOWN)[-1][-8:] == q.split(UNKNOWN)[-1][-8:]:
@@ -430,9 +533,13 @@ def compare(modules):
             # What hermesc inlines is in one of our two compiles and not in the other.
             lost = [set(without(a, o)) for o in ours]
             gone = [x for x in a if all(x in o for o in lost)]
-            if not gone:
-                continue
             new = [x for x in without(ours[0], a) if len(ours) == 1 or any(match(x, y) for y in ours[1])]
+            for x, y, like in doubled(a, ours, new, gone):
+                note = "; ".join(" ".join(z) for z in like[:3])
+                if x:
+                    rows.append((m, f, " ".join(x), 1, f"{name}: ours twice {note}"))
+                else:
+                    rows.append((m, f, "ONLY OURS " + " ".join(y), 1, f"{name}: app {note}"))
             for x in gone:
                 instead = [y for y in new if y[0] == x[0]]
                 if instead:

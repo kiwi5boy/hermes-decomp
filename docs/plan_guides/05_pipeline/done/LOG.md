@@ -11,6 +11,12 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **The input comparison sees more, with less noise** (`wip/input-check-more`): it compares what a `typeof` tests and the
+  `this` an `.apply` hands on, and says when ours does one operation twice in place of two. `f.call(x)` counts as `f(x)`,
+  which was most of the v96 lists. Of 160 mistakes planted in Rocket.Chat and in Mattermost it finds 106 and 104; it found
+  37 and 36. Most of what it still misses are two local variables swapped (7 and 6 of 40 found). The lists go from 15,705
+  rows to 10,143. Of the 339 new ones 156 were read, none of them wrong code; the other 183, unnamed functions paired with a
+  neighbour, were sampled.
 - **Printing a very large module** (`wip/print-speed`), output byte-identical in the nine apps: Status's module 15, 18 MB of text, searched each
   line for every name still undeclared, and the whole text for every name it owns. Status's codegen 25 s to 5.6 s, 99 s to 80 s in all.
 - **Nested loops no longer double the work** (`wip/separate-speed`), output byte-identical in the nine apps: `merged_locals.rs`, new in
