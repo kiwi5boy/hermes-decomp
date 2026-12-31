@@ -479,12 +479,15 @@ def compile_batch(args):
 
     The error's line says which module that is; halving is for an error without one.
     """
-    decomp, hermesc, work, index, counts = args
+    decomp, hermesc, work, index, counts, inputs = args
     with open(f"{work}/w{index}.json", encoding="utf-8") as f:
         modules = json.load(f)
     found, refused, does = {}, [], {}
+    on = {}
     if counts:
         import work_check
+    if inputs:
+        import input_check
 
     def go(tag, part):
         js, hbc, dis = (f"{work}/{tag}.{x}" for x in ("js", "hbc", "dis"))
@@ -497,7 +500,10 @@ def compile_batch(args):
                 lines = f.readlines()
             found.update(facts(lines, wrapped_root))
             if counts:
-                does.update(work_check.functions(lines, wrapped_root))
+                did = work_check.functions(lines, wrapped_root)
+                does.update(did)
+            if inputs:
+                on.update(input_check.functions(lines, input_check.modules_of(did)))
             for x in (js, hbc, dis):
                 os.remove(x)
             return
@@ -514,8 +520,15 @@ def compile_batch(args):
             go(tag + "b", part[half:])
 
     go(f"b{index}", modules)
-    apart = work_check.compiled(args, "c", ["-fno-inline"]) if counts else {}
-    return found, refused, does, apart
+    return found, refused, does, on
+
+
+def compile_apart(args):
+    """The same batch without hermesc's inlining, for the counts: what each function does, and on what."""
+    import work_check
+
+    on = {}
+    return work_check.compiled(args, "c", ["-fno-inline"], on if args[5] else None), on
 
 
 def known(kind, x, side):
@@ -561,6 +574,7 @@ def main():
     ap.add_argument("--base")
     ap.add_argument("--order", help="write the stretches of code in another order here")
     ap.add_argument("--counts", help="write the rows of work_counts.sh here (work_check.py)")
+    ap.add_argument("--inputs", help="with --counts, write the rows of inputs.sh here (input_check.py)")
     ap.add_argument("--losses", help="write the gone and refused rows here, for recompile_losses.sh")
     a = ap.parse_args()
 
@@ -576,8 +590,11 @@ def main():
     lower = ["--lower"] if version < 98 else []
     wrap = [os.path.join(HERE, "recompile_wrap.mjs"), a.js, a.work, str(BATCH), *lower]
     ours, does, apart = {}, {}, {}
+    on, apart_on = {}, {}
+    if a.inputs and not a.counts:
+        ap.error("--inputs needs --counts")
     app_dis = f"{a.work}/app.dis"
-    counted = None
+    counted = worked_on = None
     with cf.ProcessPoolExecutor(a.jobs) as pool:
         opened = pool.submit(open_app, a.decomp, a.bundle, app_dis)
         r = run(["node", "--max-old-space-size=8192", *wrap])
@@ -591,16 +608,38 @@ def main():
         if a.counts:
             import work_check
             app_does = pool.submit(work_check.app_functions, app_dis, factory)
-        work = [(a.decomp, hermesc, a.work, i, bool(a.counts)) for i in range(wrapped["batches"])]
-        for found, bad, did, other in pool.map(compile_batch, work):
+        work = [(a.decomp, hermesc, a.work, i, bool(a.counts), bool(a.inputs)) for i in range(wrapped["batches"])]
+        batches = pool.map(compile_batch, work)
+        plain = pool.map(compile_apart, work) if a.counts else []
+        if a.inputs:
+            import input_check
+
+            app_does = app_does.result()
+            modules = input_check.modules_of(app_does)
+            pieces = [pool.submit(input_check.app_functions, x, modules) for x in input_check.app_pieces(app_dis, 4 * a.jobs)]
+        elif a.counts:
+            app_does = app_does.result()
+        for found, bad, did, worked in batches:
             ours.update(found)
             refused += bad
             does.update(did)
-            apart.update(other)
+            on.update(worked)
+        for did, worked in plain:
+            apart.update(did)
+            apart_on.update(worked)
         app = original.result()
         if a.counts:
-            parts = work_check.compared(app_does.result(), does, apart)
+            parts = work_check.compared(app_does, does, apart)
             counted = work_check.write_counts(a.counts, *work_check.gather(pool.map(work_check.compare, parts)))
+        if a.inputs:
+            app_on = {}
+            for piece in pieces:
+                for m, fs in piece.result().items():
+                    app_on.setdefault(m, {}).update(fs)
+            parts = input_check.parts(app_does, does, apart, (app_on, on, apart_on))
+            rows, n = work_check.gather(pool.map(input_check.compare, parts))
+            work_check.write(a.inputs, sorted(rows))
+            worked_on = input_check.summed(rows, n)
 
     with open(a.js, encoding="utf-8", errors="replace") as f:
         parts = re.split(r"(?m)^(?=// === Module -?\d+)", f.read())[1:]
@@ -678,6 +717,8 @@ def main():
           f"{kinds['read']} by reads only; {comparable} of {stretches} could be compared")
     if counted:
         print(counted)
+    if worked_on:
+        print(worked_on)
     if a.base:
         with open(a.base, encoding="utf-8") as f:
             old = set(f.read().splitlines())

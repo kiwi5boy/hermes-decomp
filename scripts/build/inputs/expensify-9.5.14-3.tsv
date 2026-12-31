@@ -1,0 +1,694 @@
+1015	68279	call addEventListener - "click" fn ?	1	setup: ours call addEventListener global "click" fn ?; call addEventListener global "keydown" fn ?
+1015	68279	call addEventListener - "keydown" fn ?	1	setup: ours call addEventListener global "click" fn ?; call addEventListener global "keydown" fn ?
+1015	68280	call addEventListener - "click" fn ?	1	afterAllSetup: ours call addEventListener global "click" fn ?
+10220	58586	call [].push - ?.jsx()	1	ReportActionsSkeletonView: ours call [].push - jsx()
+1032	98307	call matchMedia - ?	1	: ours call matchMedia global ?
+1032	98310	call getComputedStyle - ?.getElementById()	1	: ours call getComputedStyle global ?.getElementById()
+10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO===?.default()[0]) ?().c()[8]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
+10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN===?.default()[0]) ?().c()[13]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
+10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN===?.default()[0]) ?().c()[17]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
+1039	18313	call ?.default - fn []	1	: ours call ?.default - fn
+1039	18319	call ?.default - fn []	1	: ours call ? -
+1039	18322	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18323	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18329	call ?.default - fn	1	: ours call ? - ? ?()
+1039	18331	call ?.default - fn	1	: ours call ? -
+1039	18331	call ?.default - fn []	1	: ours call ? -
+1039	18332	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18333	call ?.default - fn	1	: ours call ? -
+1039	18333	call ?.default - fn []	1	: ours call ? -
+1039	18335	call ?.default - fn	1	: ours call ? - fn 0
+1039	18335	call ?.default - fn arg0	1	: ours call ? - fn 0
+1039	18336	call ?.default - fn	1	: ours call ?.set - ?
+1039	18336	call ?.default - fn arg0	1	: ours call ?.set - ?
+1039	18337	call ?.default - fn	1	: ours call ? - new Error
+1039	18337	call ?.default - fn arg0	1	: ours call ? - new Error
+1039	18340	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	68367	call ? -	1	: ours call ?.get - arg0
+1039	68482	call fn.next -	1	: ours call arg0 -
+1039	68488	call ? - ? arg0 arg1	1	: ours call arg0 -
+1039	68495	call fn.next -	1	: ours call arg0 -
+1039	68496	call fn.next -	1	: ours call arg0 -
+1039	68497	call fn.next -	1	: ours call arg0 -
+1039	98359	call arg0 -	1	: ours call ? - arg0
+1039	98361	call arg0 -	1	: ours call clearTimeout - ?
+1039	98364	call arg0 -	1	: ours call ? - arg0
+1045	18379	call ?.default - fn []	1	: ours call ? - arg0 ? ?
+1045	18392	call ?.default - fn []	1	: ours call ?.forEach - fn
+1045	68735	call ?.forEach - fn	1	: ours call arg0 -
+1045	98518	call createImageBitmap - arg0	1	: ours call createImageBitmap global arg0
+1074	68852	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? {?.createElement() / ?.createElement.call()} jsx()
+1074	68852	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? {?.createElement() / ?.createElement.call()} jsx()
+10783	104898	call ?().getExportTemplates - ? ? ? ? {undefined / {?[?] / undefined}} ? !!!?() ? ?	1	getExportOptions: ours call ?.getExportTemplates - ? ? ? ? {undefined / {?[?] / undefined}} ? !?.getValidGroupBy() ? ?
+10812	60140	=== !(?().name===?.RIGHT_MODAL.SEARCH_REPORT) ?().c()[74]	1	MoneyRequestHeader: ours === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[74]; === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[75]
+10812	60140	=== !(?().name===?.RIGHT_MODAL.SEARCH_REPORT) ?().c()[75]	1	MoneyRequestHeader: ours === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[74]; === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[75]
+10829	60200	+ arg0.bi_valid (2-?)	1	send_tree: ours + arg0.bi_valid -9; + arg0.bi_valid -13; + arg0.bi_valid -14
+10829	60200	+ arg0.bi_valid (3-?)	1	send_tree: ours + arg0.bi_valid -9; + arg0.bi_valid -13; + arg0.bi_valid -14
+10829	60200	+ arg0.bi_valid (7-?)	1	send_tree: ours + arg0.bi_valid -9; + arg0.bi_valid -13; + arg0.bi_valid -14
+10829	60200	< (?-2) arg0.bi_valid	1	send_tree: ours < 9 arg0.bi_valid; < 13 arg0.bi_valid; < 14 arg0.bi_valid
+10829	60200	< (?-3) arg0.bi_valid	1	send_tree: ours < 9 arg0.bi_valid; < 13 arg0.bi_valid; < 14 arg0.bi_valid
+10829	60200	< (?-7) arg0.bi_valid	1	send_tree: ours < 9 arg0.bi_valid; < 13 arg0.bi_valid; < 14 arg0.bi_valid
+10829	60200	put.bi_valid arg0 (arg0.bi_valid+(2-?))	1	send_tree: ours put.bi_valid arg0 (arg0.bi_valid+-9); put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-14)
+10829	60200	put.bi_valid arg0 (arg0.bi_valid+(3-?))	1	send_tree: ours put.bi_valid arg0 (arg0.bi_valid+-9); put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-14)
+10829	60200	put.bi_valid arg0 (arg0.bi_valid+(7-?))	1	send_tree: ours put.bi_valid arg0 (arg0.bi_valid+-9); put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-14)
+10829	60205	+ arg0.bi_valid (3-?)	1	_tr_stored_block$1: ours + arg0.bi_valid -13
+10829	60205	< (?-3) arg0.bi_valid	1	_tr_stored_block$1: ours < 13 arg0.bi_valid
+10829	60205	put.bi_valid arg0 (arg0.bi_valid+(3-?))	1	_tr_stored_block$1: ours put.bi_valid arg0 (arg0.bi_valid+-13)
+10829	60218	+ arg0.bi_valid (3-?)	1	flush_block_only: ours + arg0.bi_valid -13; + arg0.bi_valid -11; + arg0.bi_valid -12
+10829	60218	+ arg0.bi_valid (4-?)	1	flush_block_only: ours + arg0.bi_valid -13; + arg0.bi_valid -11; + arg0.bi_valid -12
+10829	60218	+ arg0.bi_valid (5-?)	1	flush_block_only: ours + arg0.bi_valid -13; + arg0.bi_valid -11; + arg0.bi_valid -12
+10829	60218	< (?-3) arg0.bi_valid	1	flush_block_only: ours < 13 arg0.bi_valid; < 11 arg0.bi_valid; < 12 arg0.bi_valid
+10829	60218	< (?-4) arg0.bi_valid	1	flush_block_only: ours < 13 arg0.bi_valid; < 11 arg0.bi_valid; < 12 arg0.bi_valid
+10829	60218	< (?-5) arg0.bi_valid	1	flush_block_only: ours < 13 arg0.bi_valid; < 11 arg0.bi_valid; < 12 arg0.bi_valid
+10829	60218	< 32 ?	1	flush_block_only: ours < 13 arg0.bi_valid; < 11 arg0.bi_valid; < 12 arg0.bi_valid
+10829	60218	put.bi_valid arg0 (arg0.bi_valid+(3-?))	1	flush_block_only: ours put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-11); put.bi_valid arg0 (arg0.bi_valid+-12)
+10829	60218	put.bi_valid arg0 (arg0.bi_valid+(4-?))	1	flush_block_only: ours put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-11); put.bi_valid arg0 (arg0.bi_valid+-12)
+10829	60218	put.bi_valid arg0 (arg0.bi_valid+(5-?))	1	flush_block_only: ours put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-11); put.bi_valid arg0 (arg0.bi_valid+-12)
+10829	60236	< (?-3) arg0.state.bi_valid	1	deflate$2: ours < 13 arg0.state.bi_valid
+10829	60236	put.bi_valid arg0.state (arg0.state.bi_valid+(3-?))	1	deflate$2: ours put.bi_valid arg0.state (arg0.state.bi_valid+-13)
+1102	68902	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? this.props.formTitle	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? this.props.messageLabel ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.Text ? {this.props.addScreenshotButtonLabel / this.props.removeScreenshotButtonLabel}	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.TextInput ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.TouchableOpacity ? ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1102	68902	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? {?.createElement() / ?.createElement.call()} {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {this._hasScreenshot() / this.props.enableScreens
+1103	68912	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? {?.createElement() / ?.createElement.call()} jsx()
+1103	68912	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? {?.createElement() / ?.createElement.call()} jsx()
+11175974594842	96723	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+11175974594842	96723	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+11175974594842	96723	+ (?()*arg0[0]) (-?()*arg0[1])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+11175974594842	96723	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
+11175974594842	96723	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
+11737	62504	=== (?().getTravelSettlementFrequency()===?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY) ?().c()[3]	1	WorkspaceTravelBillingSection: ours === (?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY===?.getTravelSettlementFrequency()) ?.c()[3]
+11828	106017	>> (arg1+(4*?)) 2	1	A: ours >> (arg1+0) 2
+11828	106078	call ? -	1	e: ours call arg0.forEach - fn
+11828	108599	call WebAssembly.instantiateStreaming().then - ? fn	1	: ours call ?.WebAssembly.instantiateStreaming().then WebAssembly.instantiateStreaming() ? fn
+11828	95688	call cancelAnimationFrame - arg0	1	: ours call arg0 -
+11829	62759	call ?() - ?[18] ?.paths	1	_default: ours call ? - 11974 ?.paths
+122	106484	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "This synthetic event is reused for performance reasons. If you're seeing this, you're %s `%s` on a released/nullified synthetic event. %s. If you must keep the original synthetic event around, use event.persist(). See https://react.dev/link/event-pooling for more informa
+122	64789	call ? - ?.type.render	1	getCurrentFiberStackInDev: ours call ? - "Activity"
+122	64991	=== ?._currentRenderer2 null	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
+122	64991	=== ?._currentRenderer2 undefined	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
+122	64991	put.current ? ?._currentRenderer2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+122	64991	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+122	64996	call ? - ? arg1	1	unwindInterruptedWork: ours call ? - arg1
+122	65034	call ? - 0 arg1	1	commitPassiveMountOnFiber: ours call ? - arg1 arg1.actualStartTime arg4 ?.hydrationErrors
+122	65065	call ? - ? {?.return / arg0}	1	unwindUnitOfWork: ours call ? - {?.return / arg0}; call Error - "Threw in newly mounted dehydrated component. This is likely a bug in React. Please file an issue."
+1250	69321	call ? -	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default - ?	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default - this	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default - this ?	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default - this {?.default().apply() / Reflect.construct()}	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default().on - "afterCaptureLog" fn	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default().on - "beforeSendSession" ?().addAutoIpAddressToSession	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call ?.default().on - "flush" fn	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1250	69321	call Reflect.construct - ?.default() [] ?.default().constructor	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
+1258	98845	call ?().debug.error - "[Sentry] Failed to restart replay after returning to the foreground" arg0	1	: ours call ?.debug.error - "[Sentry] Failed to stop replay before backgrounding" arg0
+1266	98886	call fn.next -	1	: ours call ? - global undefined undefined ?
+1266	98889	call ? - global undefined undefined fn	1	: ours call arg0 - ?
+1331	69620	call fn.next -	1	: ours call arg0 - ?
+1331	69621	call fn.next -	1	: ours call arg0 - ?
+1348	107221	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
+1348	107260	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	107260	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+1348	19506	call define - fn	1	: ours call define global fn
+1373	19564	call isNaN - parseFloat()	1	isFinite$1: ours call isNaN global parseFloat()
+1468	70038	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
+14733115353065	96972	call ?._frameCallbackRegistry.manageStateFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs3: ours call _frameCallbackRegistry.manageStateFrameCallback - ? ?
+151	65467	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
+15250727695399	64313	call ?._getAnimationTimestamp -	1	valueSetter: ours call _getAnimationTimestamp global
+1538	70049	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
+15381751792905	106342	call ?._getAnimationTimestamp -	1	start: ours call _getAnimationTimestamp global
+15381751792905	108782	call ?._maybeFlushUIUpdatesQueue -	1	: ours call _maybeFlushUIUpdatesQueue global
+16687580614074	97109	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+16687580614074	97109	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+16687580614074	97109	+ (?()*arg0[0]) (-?()*arg0[1])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
+16687580614074	97109	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
+16687580614074	97109	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
+169	65572	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
+169	65572	call ? -	1	DOMException: ours call ?.default - new ? ?
+169	65572	call ?.default - ?	1	DOMException: ours call ?.default - new ? ?
+169	65572	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
+169	65572	call ?.default - this	1	DOMException: ours call ?.default - new ? ?
+169	65572	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
+169	65572	call ?.default - this {?.default().apply() / Reflect.construct()}	1	DOMException: ours call ?.default - new ? ?
+169	65572	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call ?.default - new ? ?
+1701	70363	call ? -	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1701	70363	call ? - this	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1701	70363	call ? - this ?	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1701	70363	call ? - this {?().apply() / Reflect.construct()}	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1701	70363	call Object.setPrototypeOf - ?() ?.prototype	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1701	70363	call Reflect.construct - ?() [] ?().constructor	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+17054462008070	97129	call ?._dispatchCommand - arg0.value arg1 {[] / arg2}	1	dispatchCommandNative: ours call _dispatchCommand global arg0.value arg1 {[] / arg2}
+178	65592	call ? -	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call ?.default - ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call ?.default - ?.default() ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call ?.default - this	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call ?.default - this ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call ?.default - this {?.default().apply() / Reflect.construct()}	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65592	call Reflect.construct - ?.default() [] ?.default().constructor	1	PerformanceEventTiming: ours call ?.default - new ? ?
+178	65598	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
+178	65599	call ?.queueMicrotask - fn	1	entries: ours call queueMicrotask global ?
+178	65600	call ?.queueMicrotask - fn	1	forEach: ours call queueMicrotask global ?
+178	65601	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
+178	65602	call ?.queueMicrotask - fn	1	has: ours call queueMicrotask global ?
+178	65603	call ?.queueMicrotask - fn	1	keys: ours call queueMicrotask global ?
+178	65604	call ?.queueMicrotask - fn	1	values: ours call queueMicrotask global ?
+184	65627	call ? -	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call ?.default - ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call ?.default - ?.default() ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call ?.default - this	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call ?.default - this {?.default().apply() / Reflect.construct()}	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+184	65627	call Reflect.construct - ?.default() [] ?.default().constructor	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+188	14104	== ?.RN$hasHandledFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
+188	14104	== ?.RN$notifyOfFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
+188	14104	call ?.RN$hasHandledFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
+188	14104	call ?.RN$notifyOfFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
+188	14106	== ?.RN$inExceptionHandler null	1	reactConsoleErrorHandler: ours == RN$inExceptionHandler null
+188	14106	call ?.RN$inExceptionHandler -	1	reactConsoleErrorHandler: ours call RN$inExceptionHandler global; call RN$handleException global {[][0] / new ?} false false
+1880	71060	=== ?().jsVersion ?._REANIMATED_VERSION_JS	1	NativeReanimatedModule: ours === _REANIMATED_VERSION_JS undefined; === ?.jsVersion _REANIMATED_VERSION_JS
+1880	71060	=== ?._REANIMATED_VERSION_JS undefined	1	NativeReanimatedModule: ours === _REANIMATED_VERSION_JS undefined; === ?.jsVersion _REANIMATED_VERSION_JS
+1880	71060	=== ?.__reanimatedModuleProxy undefined	1	NativeReanimatedModule: ours === _REANIMATED_VERSION_JS undefined; === ?.jsVersion _REANIMATED_VERSION_JS
+1883	21123	=== ?().jsVersion ?._REANIMATED_VERSION_CPP	1	checkCppVersion: ours === _REANIMATED_VERSION_CPP undefined; === ?.jsVersion _REANIMATED_VERSION_CPP
+1883	21123	=== ?._REANIMATED_VERSION_CPP undefined	1	checkCppVersion: ours === _REANIMATED_VERSION_CPP undefined; === ?.jsVersion _REANIMATED_VERSION_CPP
+1883	21123	call ?._REANIMATED_VERSION_CPP.match - re	1	checkCppVersion: ours call _REANIMATED_VERSION_CPP.match - re; call _REANIMATED_VERSION_CPP.split - "."; call ?.default - _REANIMATED_VERSION_CPP.split() 2
+1883	21123	call ?._REANIMATED_VERSION_CPP.split - "."	1	checkCppVersion: ours call _REANIMATED_VERSION_CPP.match - re; call _REANIMATED_VERSION_CPP.split - "."; call ?.default - _REANIMATED_VERSION_CPP.split() 2
+1893	71128	put.children this._PropsFilter.filterNonAnimatedProps() ?.jsx()	1	render: ours put.children this._PropsFilter.filterNonAnimatedProps() jsx()
+192	14114	== ?.RN$registerExceptionListener null	1	install: ours == RN$registerExceptionListener null
+192	14114	call ?.RN$registerExceptionListener - fn	1	install: ours call RN$registerExceptionListener global fn
+192	65656	== ?.RN$isRuntimeReady null	1	: ours == RN$isRuntimeReady null
+192	65656	call ?.RN$isRuntimeReady -	1	: ours call RN$isRuntimeReady global
+198	14167	call ?.hasOwnProperty - ?.default()[?]	1	_hasNativeSupport2: ours call hasOwnProperty global ?.default()[?]
+204	97340	== ?.fetch null	1	?anon_0_: ours == fetch null
+2119541441444	96173	=== ?._measure() null	1	measureNative: ours === _measure() null
+2119541441444	96173	call ?._measure - arg0.value	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
+2119541441444	96173	call isNaN - ?._measure().x	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
+2138	107416	call openDatabase - ?.name String() ?.description ?.size	1	: ours call openDatabase global ?.name String() ?.description ?.size
+2138	107427	call openDatabase - ?.name "" "" 0	1	: ours call openDatabase global ?.name "" "" 0
+2138	107429	call localStorage.key().indexOf - ?._dbInfo.keyPrefix	1	: ours call ?.localStorage.key().indexOf localStorage.key() ?._dbInfo.keyPrefix
+2138	107431	call localStorage.key().indexOf - ?._dbInfo.keyPrefix	1	: ours call ?.localStorage.key().indexOf localStorage.key() ?._dbInfo.keyPrefix; call ?.localStorage.key().substring localStorage.key() ?._dbInfo.keyPrefix.length
+2138	107431	call localStorage.key().substring - ?._dbInfo.keyPrefix.length	1	: ours call ?.localStorage.key().indexOf localStorage.key() ?._dbInfo.keyPrefix; call ?.localStorage.key().substring localStorage.key() ?._dbInfo.keyPrefix.length
+2138	107433	call localStorage.key().indexOf - ?._dbInfo.keyPrefix	1	: ours call ?.localStorage.key().indexOf localStorage.key() ?._dbInfo.keyPrefix; call ?.localStorage.key().substring localStorage.key() ?._dbInfo.keyPrefix.length
+2138	107433	call localStorage.key().substring - ?._dbInfo.keyPrefix.length	1	: ours call ?.localStorage.key().indexOf localStorage.key() ?._dbInfo.keyPrefix; call ?.localStorage.key().substring localStorage.key() ?._dbInfo.keyPrefix.length
+2138	107438	call localStorage.key().indexOf - arg0	1	: ours call ?.localStorage.key().indexOf localStorage.key() arg0
+2138	109944	call ? - arg1	1	: ours call ? - null arg0
+2138	109955	call ? - arg1	1	: ours call ? - null arg0
+2138	109961	call fn -	1	: ours call ? - null arg0
+2141	71495	call ? - this ?	1	ExpensiMark: ours call ? - "resolveAttributeCache"; call ? - "containsNonPairTag"
+2143	21713	call define - "jquery" [] fn	1	: ours call define global "jquery" [] fn
+2143	71546	call ?.prefilters[?] ?.always().promise() arg0 ?().promise().props ?().promise().opts	1	Animation: ours call ?.prefilters[?] - arg0 ?.props ?.opts
+2144	21718	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
+2211	21836	call ?().getUrlWithParams - "verify-account" ?	1	getRoute: ours call String - arg2; call ?.getUrlWithParams - "expense-tag" ?
+2211	21838	call ?().getUrlWithParams - "add-bank-account/verify-account" ?	1	getRoute: ours call String - arg0; call ?.getUrlWithParams - "expense-waypoint" ?
+2211	21842	call ?().getUrlWithParams - "verify-bank-account" ?	1	getRoute: ours call ?.getUrlWithParams - "verify-account" ?
+2211	21849	call ?().getUrlWithParams - "expense-report" ?	1	getRoute: ours call ?.getUrlWithParams - "add-bank-account/verify-account" ?
+2211	21851	call ?().getUrlWithParams - "hold-reason" ?	1	getRoute: ours call ?.getUrlWithParams - "verify-bank-account" ?
+2211	21852	call ?().getUrlWithParams - "receipt-view" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-report" ?
+2211	21855	call ?().getUrlWithParams - "expense-tag" ?	1	getRoute: ours call ?.getUrlWithParams - "add-category" arg0
+2211	21855	call String - arg2	1	getRoute: ours call ?.getUrlWithParams - "add-category" arg0
+2211	21857	call ?().getUrlWithParams - "expense-merchant" ?	1	getRoute: ours call ?.getUrlWithParams - "hold-reason" ?
+2211	21858	call ?().getUrlWithParams - "expense-description" ?	1	getRoute: ours call ?.getUrlWithParams - "receipt-view" ?
+2211	21859	call ?().getUrlWithParams - "expense-date" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-merchant" ?
+2211	21862	call ?().getUrlWithParams - "expense-waypoint" ?	1	getRoute: ours call ?.getUrlWithParams - "attendees" ?
+2211	21862	call String - arg0	1	getRoute: ours call ?.getUrlWithParams - "attendees" ?
+2211	21870	call ?().getUrlWithParams - "default-vendor" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-description" ?
+2211	21875	call ?().getUrlWithParams - "merchant-rule/new" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-date" ?
+2211	21878	call ?().getUrlWithParams - "downgrade" ?	1	getRoute: ours call ?.getUrlWithParams - "default-vendor" ?
+2211	21897	call ?().getUrlWithParams - "constant-picker" ?	1	getRoute: ours call ?.getUrlWithParams - "merchant-rule/new" ?
+2211	21898	call ?().getUrlWithParams - "datetime-picker" ?	1	getRoute: ours call ?.getUrlWithParams - "downgrade" ?
+2211	21899	call ?().getUrlWithParams - "details" ?	1	getRoute: ours call ?.getUrlWithParams - "constant-picker" ?
+2211	21901	call ?().getUrlWithParams - "share-code" ?	1	getRoute: ours call ?.getUrlWithParams - "datetime-picker" ?
+2211	21904	call ?().getUrlWithParams - "public-domain-error" ?	1	getRoute: ours call ?.getUrlWithParams - "details" ?
+2211	21905	call ?().getUrlWithParams - "domain-permission-info" ?	1	getRoute: ours call ?.getUrlWithParams - "share-code" ?
+2211	21908	call ?().getUrlWithParams - "travel-verify-account" ?	1	getRoute: ours call ?.getUrlWithParams - "public-domain-error" ?
+2211	21911	call ?().getUrlWithParams - "notes" ?	1	getRoute: ours call ?.getUrlWithParams - "domain-permission-info" ?
+2211	21927	call ?().getUrlWithParams - "taxRate" ?	1	getRoute: ours call ?.getUrlWithParams - "travel-verify-account" ?
+2211	21928	call ?().getUrlWithParams - "taxAmount" ?	1	getRoute: ours call ?.getUrlWithParams - "notes" ?
+2211	21929	call ?().getUrlWithParams - "accountant" ?	1	getRoute: ours call ?.getUrlWithParams - "taxRate" ?
+2211	21931	call ?().getUrlWithParams - "add-category" arg0	1	getRoute: ours call ?.getUrlWithParams - "taxAmount" ?
+2211	21932	call ?().getUrlWithParams - "attendees" ?	1	getRoute: ours call ?.getUrlWithParams - "accountant" ?
+2287705422476	96179	call ?._frameCallbackRegistry.unregisterFrameCallback - ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs2: ours call _frameCallbackRegistry.unregisterFrameCallback - ?
+240	14309	call ?.queueMicrotask - fn	1	setImmediate: ours call [].slice - 1; call queueMicrotask global fn
+242	14312	call ?.performance.now -	1	_callTimer: ours call performance.now -
+242	65806	call ?.performance.now -	1	timeRemaining: ours call performance.now -
+242	65811	call ? - ? ?.performance.now() true	1	: ours call performance.now -; call ? - ? performance.now() true
+242	65811	call ?.performance.now -	1	: ours call performance.now -; call ? - ? performance.now() true
+2428	72355	call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?
+2428	72358	call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?
+2444	23337	call reject - new TypeError	1	slice: ours call reject global new TypeError
+2477	23479	call createImageBitmap - arg0	1	canvasFallback: ours call createImageBitmap global arg0
+2479	23565	call ?() - ?[13] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
+2479	23565	call ?() - ?[15] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
+2479	23565	call ?() - ?[17] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
+2479	23565	call ?() - ?[18] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
+2479	23565	call ?() - ?[19] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
+2479	23566	call ?() - ?[20] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
+2479	23566	call ?() - ?[21] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
+2479	23566	call ?() - ?[22] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
+2479	23566	call ?() - ?[23] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
+2479	23566	call ?() - ?[24] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
+2479	23567	call ?() - ?[25] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
+2479	23567	call ?() - ?[26] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
+2479	23567	call ?() - ?[27] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
+2479	23567	call ?() - ?[28] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
+2479	23567	call ?() - ?[29] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
+2479	23568	call ?() - ?[30] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
+2479	23568	call ?() - ?[31] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
+2479	23568	call ?() - ?[32] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
+2479	23568	call ?() - ?[33] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
+2479	23568	call ?() - ?[34] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
+2479	23569	call ?() - ?[35] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
+2479	23569	call ?() - ?[36] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
+2479	23569	call ?() - ?[37] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
+2479	23569	call ?() - ?[38] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
+2479	23569	call ?() - ?[39] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
+2479	23570	call ?() - ?[40] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
+2479	23570	call ?() - ?[41] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
+2479	23570	call ?() - ?[42] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
+2479	23570	call ?() - ?[43] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
+2479	23570	call ?() - ?[44] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
+2479	23571	call ?() - ?[45] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
+2479	23571	call ?() - ?[46] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
+2479	23571	call ?() - ?[47] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
+2479	23571	call ?() - ?[48] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
+2479	23571	call ?() - ?[49] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
+2479	23572	call ?() - ?[50] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
+2479	23572	call ?() - ?[51] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
+2479	23572	call ?() - ?[52] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
+2479	23572	call ?() - ?[53] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
+2479	23572	call ?() - ?[54] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
+2479	23573	call ?() - ?[55] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
+2479	23573	call ?() - ?[56] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
+2479	23573	call ?() - ?[57] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
+2479	23573	call ?() - ?[58] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
+2479	23573	call ?() - ?[59] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
+2479	23574	call ?() - ?[60] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
+2479	23574	call ?() - ?[61] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
+2479	23574	call ?() - ?[62] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
+2479	23574	call ?() - ?[63] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
+2479	23574	call ?() - ?[64] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
+2479	23575	call ?() - ?[65] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+2479	23575	call ?() - ?[66] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+2479	23575	call ?() - ?[67] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+2479	23575	call ?() - ?[68] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+2479	23575	call ?() - ?[69] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+248	109253	call devtoolsJestTestScheduler - this._flush	1	send: ours call devtoolsJestTestScheduler global this._flush
+248	109255	=== this undefined	1	Agent: ours === arg1 undefined
+261	97400	+ arg0 ?.unescape().length	1	: ours + arg0 unescape().length
+261	97400	call ?.unescape - encodeURI()	1	: ours call unescape global encodeURI()
+2691	73240	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
+2691	73240	call ? -	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call ?.default - ?	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call ?.default - this	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call ?.default - this {?.default().apply() / Reflect.construct()}	1	DOMException: ours call ?.default - new ? ?
+2691	73240	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call ?.default - new ? ?
+2783633883905	106177	call ? - ? arg0	1	set: ours call ?.set - arg0 arg1
+2783633883905	106183	call ?.set - arg0 arg1	1	value: ours call arg0 - ?
+2857131848679	106186	call ?._maybeFlushUIUpdatesQueue -	1	flush: ours call _updateProps global ?; call _maybeFlushUIUpdatesQueue global
+2857131848679	106186	call ?._updateProps - ?	1	flush: ours call _updateProps global ?; call _maybeFlushUIUpdatesQueue global
+2864	37263	=== !!!?.accessibilityLabel ?().c()[20]	1	Icon: ours === !arg0.accessibilityLabel ?.c()[20]
+2944	73794	call ?.default.hasVisibleViolationsForUser - arg0 ? ? ? {?[?] / undefined} ?.filter() ?.excludedViolations	1	: ours call ?.default.hasVisibleViolationsForUser - arg0 ? ? ? {?[?] / undefined} ?.filter() []
+298	66094	call ?.RN$registerCallableModule - arg0 arg1	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
+298	66094	call ?.RN$registerCallableModule - arg0 fn	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
+309	14501	call ?.globalEvalWithSourceUrl - ? arg0.sourceURL	1	inject: ours call globalEvalWithSourceUrl global ? arg0.sourceURL
+309	66116	call ? -	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	call ? - this	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	call ? - this ?	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	call ? - this {?().apply() / Reflect.construct()}	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	call ?().on - "update" fn	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	call Reflect.construct - ?() [] ?().constructor	1	HMRClient: ours call new ?.on - "update" fn
+309	66116	new ?.WebSocket arg0	1	HMRClient: ours new WebSocket arg0
+3150	74283	call ?.default - this ?	1	DomHandler: ours call ? - "CDATA"
+324	66155	call ?.globalEvalWithSourceUrl - arg0.body ?	1	: ours call globalEvalWithSourceUrl global arg0.body ?
+3274	39720	call ((?()-(?/?))/100).toFixed - arg3()	1	getDistanceRateTaxUpdates: ours call ((?()-(?/?))/100).toFixed ((?-(?()/(?+?)))/100) arg3()
+3283	39762	/ (((?.lng-?[0])*(?[0]-?[0]))+((?.lat-?[1])*(?[1]-?[1]))) (((?[0]-?[0])*(?[0]-?[0]))+((?[1]-?[1])*(?[1]-?[1])))	1	findClosestCoordinateOnLineFromCenter: ours / (((?-?)*(?.lng-?))+((?-?)*(?.lat-?))) (((?-?)*(?-?))+((?-?)*(?-?)))
+33	64580	call ? - ?.nativeRequireModuleConfig() ?	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+33	64580	call ?() - ?.nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+33	64580	call ?.nativeRequireModuleConfig - ?.name	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+3330	40092	call ?.jsi_setMarkdownRuntime - ?	1	initializeLiveMarkdownIfNeeded: ours call jsi_setMarkdownRuntime global ?
+3333	101036	call ?.jsi_unregisterMarkdownWorklet - ?.parserId	1	: ours call jsi_unregisterMarkdownWorklet global ?.parserId
+3333	74807	call ?.jsi_registerMarkdownWorklet - ?.parserId ?().createSerializable()	1	: ours call jsi_registerMarkdownWorklet global ?.parserId ?().createSerializable()
+335	14577	=== ?.RN$Bridgeless true	1	codegenNativeComponent: ours === RN$Bridgeless true
+3382	40585	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
+3382	40585	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
+3453	75294	call fn.next -	1	: ours call ?.default - ? ?
+3561	75620	put.a ? ?.a	1	multiply: ours put.a ? ((arg0.a*this.a)+(arg0.b*this.c))
+3561	75620	put.b ? ?.b	1	multiply: ours put.b ? ((arg0.a*this.b)+(arg0.b*this.d))
+3561	75620	put.c ? ?.c	1	multiply: ours put.c ? ((arg0.c*this.a)+(arg0.d*this.c))
+3561	75620	put.d ? ?.d	1	multiply: ours put.d ? ((arg0.c*this.b)+(arg0.d*this.d))
+3561	75620	put.e ? ?.e	1	multiply: ours put.e ? (((?.a*?.e)+(?.c*?.f))+this.e)
+3561	75620	put.f ? ?.f	1	multiply: ours put.f ? (((?.b*?.e)+(?.d*?.f))+this.f)
+3561	75621	put.a ? ?.a	1	inverse: ours put.a ? (this.d/((?.a*?.d)-(?.b*?.c)))
+3561	75621	put.b ? ?.b	1	inverse: ours put.b ? (-this.b/((?.a*?.d)-(?.b*?.c)))
+3561	75621	put.c ? ?.c	1	inverse: ours put.c ? (-this.c/((?.a*?.d)-(?.b*?.c)))
+3561	75621	put.d ? ?.d	1	inverse: ours put.d ? (this.a/((?.a*?.d)-(?.b*?.c)))
+3561	75621	put.e ? ?.e	1	inverse: ours put.e ? (((?.c*?.f)-(?.d*?.e))/((?.a*?.d)-(?.b*?.c)))
+3561	75621	put.f ? ?.f	1	inverse: ours put.f ? (-((?*?)-(?*?))/((?.a*?.d)-(?.b*?.c)))
+3561	75622	put.a ? ?.a	1	translate: ours put.a ? ((1*this.a)+(0*this.c))
+3561	75622	put.b ? ?.b	1	translate: ours put.b ? ((1*this.b)+(0*this.d))
+3561	75622	put.c ? ?.c	1	translate: ours put.c ? ((0*this.a)+(1*this.c))
+3561	75622	put.d ? ?.d	1	translate: ours put.d ? ((0*this.b)+(1*this.d))
+3561	75622	put.e ? ?.e	1	translate: ours put.e ? (((?.a*arg0)+(?.c*arg1))+this.e)
+3561	75622	put.f ? ?.f	1	translate: ours put.f ? (((?.b*arg0)+(?.d*arg1))+this.f)
+3561	75623	put.a ? ?.a	1	scale: ours put.a ? ((arg0*this.a)+(0*this.c))
+3561	75623	put.b ? ?.b	1	scale: ours put.b ? ((arg0*this.b)+(0*this.d))
+3561	75623	put.c ? ?.c	1	scale: ours put.c ? ((0*this.a)+(arg0*this.c))
+3561	75623	put.d ? ?.d	1	scale: ours put.d ? ((0*this.b)+(arg0*this.d))
+3561	75623	put.e ? ?.e	1	scale: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75623	put.f ? ?.f	1	scale: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75624	put.a ? ?.a	1	scaleNonUniform: ours put.a ? ((arg0*this.a)+(0*this.c))
+3561	75624	put.b ? ?.b	1	scaleNonUniform: ours put.b ? ((arg0*this.b)+(0*this.d))
+3561	75624	put.c ? ?.c	1	scaleNonUniform: ours put.c ? ((0*this.a)+(arg1*this.c))
+3561	75624	put.d ? ?.d	1	scaleNonUniform: ours put.d ? ((0*this.b)+(arg1*this.d))
+3561	75624	put.e ? ?.e	1	scaleNonUniform: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75624	put.f ? ?.f	1	scaleNonUniform: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75625	put.a ? ?.a	1	rotate: ours put.a ? ((?.cos()*this.a)+(?.sin()*this.c))
+3561	75625	put.b ? ?.b	1	rotate: ours put.b ? ((?.cos()*this.b)+(?.sin()*this.d))
+3561	75625	put.c ? ?.c	1	rotate: ours put.c ? ((-?()*this.a)+(?.cos()*this.c))
+3561	75625	put.d ? ?.d	1	rotate: ours put.d ? ((-?()*this.b)+(?.cos()*this.d))
+3561	75625	put.e ? ?.e	1	rotate: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75625	put.f ? ?.f	1	rotate: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75626	put.a ? ?.a	1	rotateFromVector: ours put.a ? ((?.cos()*this.a)+(?.sin()*this.c))
+3561	75626	put.b ? ?.b	1	rotateFromVector: ours put.b ? ((?.cos()*this.b)+(?.sin()*this.d))
+3561	75626	put.c ? ?.c	1	rotateFromVector: ours put.c ? ((-?()*this.a)+(?.cos()*this.c))
+3561	75626	put.d ? ?.d	1	rotateFromVector: ours put.d ? ((-?()*this.b)+(?.cos()*this.d))
+3561	75626	put.e ? ?.e	1	rotateFromVector: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75626	put.f ? ?.f	1	rotateFromVector: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75627	put.a ? ?.a	1	flipX: ours put.a ? ((-1*this.a)+(0*this.c))
+3561	75627	put.b ? ?.b	1	flipX: ours put.b ? ((-1*this.b)+(0*this.d))
+3561	75627	put.c ? ?.c	1	flipX: ours put.c ? ((0*this.a)+(1*this.c))
+3561	75627	put.d ? ?.d	1	flipX: ours put.d ? ((0*this.b)+(1*this.d))
+3561	75627	put.e ? ?.e	1	flipX: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75627	put.f ? ?.f	1	flipX: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75628	put.a ? ?.a	1	flipY: ours put.a ? ((1*this.a)+(0*this.c))
+3561	75628	put.b ? ?.b	1	flipY: ours put.b ? ((1*this.b)+(0*this.d))
+3561	75628	put.c ? ?.c	1	flipY: ours put.c ? ((0*this.a)+(-1*this.c))
+3561	75628	put.d ? ?.d	1	flipY: ours put.d ? ((0*this.b)+(-1*this.d))
+3561	75628	put.e ? ?.e	1	flipY: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75628	put.f ? ?.f	1	flipY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75629	put.a ? ?.a	1	skewX: ours put.a ? ((1*this.a)+(0*this.c))
+3561	75629	put.b ? ?.b	1	skewX: ours put.b ? ((1*this.b)+(0*this.d))
+3561	75629	put.c ? ?.c	1	skewX: ours put.c ? ((?.tan()*this.a)+(1*this.c))
+3561	75629	put.d ? ?.d	1	skewX: ours put.d ? ((?.tan()*this.b)+(1*this.d))
+3561	75629	put.e ? ?.e	1	skewX: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75629	put.f ? ?.f	1	skewX: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75630	put.a ? ?.a	1	skewY: ours put.a ? ((1*this.a)+(?.tan()*this.c))
+3561	75630	put.b ? ?.b	1	skewY: ours put.b ? ((1*this.b)+(?.tan()*this.d))
+3561	75630	put.c ? ?.c	1	skewY: ours put.c ? ((0*this.a)+(1*this.c))
+3561	75630	put.d ? ?.d	1	skewY: ours put.d ? ((0*this.b)+(1*this.d))
+3561	75630	put.e ? ?.e	1	skewY: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+3561	75630	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+3561	75632	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
+3561	75632	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
+3574	75639	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75639	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75639	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75639	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75639	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75639	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+3574	75640	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
+3574	75640	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
+3632	41897	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustrationsChunk: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
+3632	41898	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustration: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
+3863	41901	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIconsChunk: ours call ? - 3864 ?.paths "./chunks/expensify-icons.chunk"
+3863	41902	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIcon: ours call ? - 3864 ?.paths "./chunks/expensify-icons.chunk"
+388	14731	call [].push - ?.jsx()	1	LogBoxMessage: ours call [].push - jsx()
+388	66291	call ?.push - ?.jsx()	1	_loop: ours call ?.push - jsx()
+388	66293	call ?.push - ?.jsx()	1	: ours call ?.push - jsx()
+406	97560	call ?.performance.now -	1	: ours call performance.now -
+406	97560	put._lastMomentumScrollBeginTime ? ?.performance.now()	1	: ours put._lastMomentumScrollBeginTime ? performance.now()
+406	97561	call ?.performance.now -	1	: ours call performance.now -
+406	97561	put._lastMomentumScrollEndTime ? ?.performance.now()	1	: ours put._lastMomentumScrollEndTime ? performance.now()
+406	97564	- ?.performance.now() ?._lastMomentumScrollEndTime	1	: ours - performance.now() ?._lastMomentumScrollEndTime
+406	97564	call ?.performance.now -	1	: ours call performance.now -
+408	66389	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+41	64589	call ?() - ?.nativeCallSyncHook "Calling synchronous methods on native modules is not supported in Chrome.\n\n Consider providing alternative methods to expose this method in debug mode, e.g. by exposing constants ahead-of-time."	1	callNativeSyncHook: ours call ? - nativeCallSyncHook "Calling synchronous methods on native modules is not supported in Chrome.\n\n Consider providing alternative methods to expose this method in debug mode, e.g. by exposing constants ahead-of-time."; call nativeCallSyncHook global arg0 arg1 arg2
+41	64589	call ?.nativeCallSyncHook - arg0 arg1 arg2	1	callNativeSyncHook: ours call ? - nativeCallSyncHook "Calling synchronous methods on native modules is not supported in Chrome.\n\n Consider providing alternative methods to expose this method in debug mode, e.g. by exposing constants ahead-of-time."; call nativeCallSyncHook global arg0 arg1 arg2
+41	64590	call ?.nativeTraceBeginAsyncFlow - ? "native" this._callID	1	processCallbacks: ours call nativeTraceBeginAsyncFlow global ? "native" this._callID
+41	64591	call ?.nativeFlushQueueImmediate - this._queue	1	enqueueNativeCall: ours call nativeFlushQueueImmediate global this._queue
+41	64597	=== ?.RN$Bridgeless true	1	__callFunction: ours === RN$Bridgeless true
+413	14828	=== ?.RN$Bridgeless true	1	shouldUseTurboAnimatedModule: ours === RN$Bridgeless true
+4191	75957	call ?() - ?[7] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
+4191	75957	call ?() - ?[9] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
+430	66583	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
+430	66588	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+4330	101320	call ? - ? ? arg0	1	: ours call ? - ? arg0 arg1
+434	66614	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+4392	42453	call ?.default.createElement - ?.default ?.default()	1	IMGElement: ours call undefined - ?.default ?
+44	13701	+ "You attempted to set the key `" arg0	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
+44	13701	+ ((("You attempted to set the key `"+arg0)+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
+4491572234126	106196	call ?._notifyAboutProgress - ? ?.value	1	: ours call _notifyAboutProgress global ? ?.value
+45	13703	call ?.nativeTraceIsTracing - ?	1	isEnabled: ours call nativeTraceIsTracing global 8192
+45	13705	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg1	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
+45	13705	call ?.nativeTraceIsTracing - ?	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
+45	13706	call ?.nativeTraceEndSection - ? arg0	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
+45	13706	call ?.nativeTraceIsTracing - ?	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
+45	13707	call ?.nativeTraceBeginAsyncSection - ? {arg0 / arg0()} ? arg1	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
+45	13707	call ?.nativeTraceIsTracing - ?	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
+45	13708	call ?.nativeTraceEndAsyncSection - ? {arg0 / arg0()} arg1 arg2	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
+45	13708	call ?.nativeTraceIsTracing - ?	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
+45	13709	call ?.nativeTraceCounter - ? {arg0 / arg0()} arg1	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
+45	13709	call ?.nativeTraceIsTracing - ?	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
+453	14929	== ?.nativeFabricUIManager null	1	configureNext: ours == global null; == nativeFabricUIManager null
+464	66728	call ? -	1	FlatList: ours call new ?._checkProps - new ?.props
+464	66728	call ?.default - this	1	FlatList: ours call new ?._checkProps - new ?.props
+464	66728	call ?.default - this ?	1	FlatList: ours call new ?._checkProps - new ?.props
+464	66728	call ?.default - this {?.default().apply() / Reflect.construct()}	1	FlatList: ours call new ?._checkProps - new ?.props
+464	66728	call ?.default()._checkProps - ?.default().props	1	FlatList: ours call new ?._checkProps - new ?.props
+464	66728	call Reflect.construct - ?.default() [] ?.default().constructor	1	FlatList: ours call new ?._checkProps - new ?.props
+4667	42737	new TypeError ((("`"+arg0)+"` expected a Promise, received ")+?()())	1	_assertPromise: ours new TypeError ((?.concat()+"` expected a Promise, received ")+?())
+467	66748	call ? -	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call ?._getItemKey - ?.default().props {0 / ?().props.maintainVisibleContentPosition.minIndexForVisible / undefined}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call ?.default - ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call ?.default - this	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call ?.default - this ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call ?.default - this {?.default().apply() / Reflect.construct()}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+467	66748	call Reflect.construct - ?.default() [] ?.default().constructor	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+4670191072677	96331	call ?._setGestureState - arg0 arg1	1	setGestureStateNative: ours call _setGestureState global arg0 arg1
+471	66808	call ?.performance.now -	1	activate: ours call performance.now -
+471	66808	put._samplesStartTime this ?.performance.now()	1	activate: ours put._samplesStartTime this performance.now()
+471	66809	- ?.performance.now() this._samplesStartTime	1	deactivateAndFlush: ours - performance.now() this._samplesStartTime
+471	66809	call ?.performance.now -	1	deactivateAndFlush: ours call performance.now -
+471	66810	- ?.performance.now() this._anyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
+471	66810	- ?.performance.now() this._mostlyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
+471	66810	call ?.performance.now -	1	computeBlankness: ours call performance.now -
+471	66810	put._anyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._anyBlankStartTime this performance.now()
+471	66810	put._mostlyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._mostlyBlankStartTime this performance.now()
+4822	76768	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
+4866	76935	=== ?._isViewFlatteningDisabled() false	1	: ours === _isViewFlatteningDisabled() false
+4866	76935	call ?._isViewFlatteningDisabled - ?().getShadowNodeFromRef()	1	: ours call _isViewFlatteningDisabled global ?.getShadowNodeFromRef()
+5050	101476	* (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
+5050	101476	* ?.state.contentContainerSize.height ?.state.pageAspectRate	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
+5050	101476	* ?.state.contentContainerSize.width ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
+5050	101477	* ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
+5050	101477	* (1/?.state.pageAspectRate) ?.state.contentContainerSize.width	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
+5050	101477	* ?.state.contentContainerSize.height ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
+5342	44034	call ?() - ?[1] ?.paths	1	importEmojiLocale: ours call ? - 5351 ?.paths; call ? - 5350 ?.paths
+5342	44034	call ?() - ?[3] ?.paths	1	importEmojiLocale: ours call ? - 5351 ?.paths; call ? - 5350 ?.paths
+5408	77856	call ? -	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call ?.default - ?.default() "message" arg1 ?.default() 1	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call ?.default - ?.default() "name" arg0 ?.default() 1	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call ?.default - this	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call ?.default - this ?	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call ?.default - this {?.default().apply() / Reflect.construct()}	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+5408	77856	call Reflect.construct - ?.default() [] ?.default().constructor	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
+548	15287	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+548	15339	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+5637	78169	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
+5637	78279	put.current ? ?._currentValue	1	beginWork: ours put.current ? arg1; put.current ? ?()
+5637	78279	put.current ? ?._currentValue2	1	beginWork: ours put.current ? arg1; put.current ? ?()
+5637	78305	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
+5637	78305	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
+5637	78350	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+5641	107812	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted \u2014 the behavior is unsupported and could change in a future version."
+5641	78471	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
+5641	78644	call ? - ? arg1	1	unwindInterruptedWork: ours call ? - arg1
+5641	78667	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
+5641	78667	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
+5641	78680	=== arg2.memoizedState null	1	reappearLayoutEffects: ours === arg1 null
+5641	78718	call ? - ? {?.return / arg0}	1	unwindUnitOfWork: ours call ? - {?.return / arg0}
+5947	45058	+ (0+1) Math.random()	1	: ours + 1 Math.random()
+5963	45084	=== ?().c()[70] ?.jsx()	1	AvatarWithDisplayName: ours === ?.c()[70] jsx()
+6031	79649	+ (?().cos()*?.apply()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))	1	arc: ours + (?.apply()*?.cos()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?()))); + (?.apply()*?.sin()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))
+6031	79649	+ (?().sin()*?.apply()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))	1	arc: ours + (?.apply()*?.cos()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?()))); + (?.apply()*?.sin()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))
+6031	79649	- (?().cos()*?.apply()) (?().cos()*?.apply())	1	arc: ours - (?.apply()*?.cos()) (?.apply()*?.cos()); - (?.apply()*?.sin()) (?.apply()*?.sin()); - (?.apply()*?.cos()) ?[0]
+6031	79649	- (?().cos()*?.apply()) ?[0]	1	arc: ours - (?.apply()*?.cos()) (?.apply()*?.cos()); - (?.apply()*?.sin()) (?.apply()*?.sin()); - (?.apply()*?.cos()) ?[0]
+6031	79649	- (?().sin()*?.apply()) (?().sin()*?.apply())	1	arc: ours - (?.apply()*?.cos()) (?.apply()*?.cos()); - (?.apply()*?.sin()) (?.apply()*?.sin()); - (?.apply()*?.cos()) ?[0]
+6031	79649	- (?().sin()*?.apply()) ?[1]	1	arc: ours - (?.apply()*?.cos()) (?.apply()*?.cos()); - (?.apply()*?.sin()) (?.apply()*?.sin()); - (?.apply()*?.cos()) ?[0]
+6031	79649	call ?.lineTo - (?().cos()*?.apply()) (?().sin()*?.apply())	1	arc: ours call ?.moveTo - (?.apply()*?.cos()) (?.apply()*?.sin()); call ?.lineTo - (?.apply()*?.cos()) (?.apply()*?.sin())
+6031	79649	call ?.moveTo - (?().cos()*?.apply()) (?().sin()*?.apply())	1	arc: ours call ?.moveTo - (?.apply()*?.cos()) (?.apply()*?.sin()); call ?.lineTo - (?.apply()*?.cos()) (?.apply()*?.sin())
+6272	80019	call ?().set - ?.default()[0] ?.default()[1]	1	InternMap: ours call Object.defineProperties - new ? ?; call new ?.set - ?.default()[0] ?.default()[1]
+6272	80019	call Object.defineProperties - ?() ?	1	InternMap: ours call Object.defineProperties - new ? ?; call new ?.set - ?.default()[0] ?.default()[1]
+6272	80024	call ? - this ?	1	InternSet: ours call Object.defineProperties - new ? ?; call new ?.add - ?
+6272	80024	call ?().add - ?	1	InternSet: ours call Object.defineProperties - new ? ?; call new ?.add - ?
+6272	80024	call ?.default - this ?	1	InternSet: ours call Object.defineProperties - new ? ?; call new ?.add - ?
+6272	80024	call Object.defineProperties - ?() ?	1	InternSet: ours call Object.defineProperties - new ? ?; call new ?.add - ?
+6290	80058	call ?().slice arg0	1	: ours call ?.slice -
+6382	80207	call ?.default - arg0 2	1	: ours call arg0 - ?
+6386	46523	call Math.abs - (?().getOffsetFromAngle()*?.getMaxAxisLabelLayout().width)	1	transformHorizontalInputData: ours call Math.abs - (?.getMaxAxisLabelLayout().width*?.getOffsetFromAngle())
+6392	46535	call Math.abs - (?().getOffsetFromAngle()*?.getMaxAxisLabelLayout().width)	1	transformInputData: ours call Math.abs - (?.getMaxAxisLabelLayout().width*?.getOffsetFromAngle())
+6468	46653	- ((?.round()-?.round())*-(?()-?.x)) ((?.resolvedLabel.y-?.round())*(?.round()-?.center.y))	1	VictoryChartPieLabelIndicator: ours - ((?.round()-?)*-(?()-?.x)) ((?-?.center.y)*(?.resolvedLabel.y-?))
+6556	46836	call ?() - ?[12] ?.paths	1	: ours call ? - 6650 ?.paths
+6556	46837	call ?() - ?[14] ?.paths	1	: ours call ? - 6801 ?.paths
+659	15698	=== ?().jsVersion ?._WORKLETS_VERSION_CPP	1	checkCppVersion: ours === _WORKLETS_VERSION_CPP undefined; === ?.jsVersion _WORKLETS_VERSION_CPP
+659	15698	=== ?._WORKLETS_VERSION_CPP undefined	1	checkCppVersion: ours === _WORKLETS_VERSION_CPP undefined; === ?.jsVersion _WORKLETS_VERSION_CPP
+659	15698	call ?._WORKLETS_VERSION_CPP.match - re	1	checkCppVersion: ours call _WORKLETS_VERSION_CPP.match - re; call _WORKLETS_VERSION_CPP.split - "."; call ?.default - _WORKLETS_VERSION_CPP.split() 2
+659	15698	call ?._WORKLETS_VERSION_CPP.split - "."	1	checkCppVersion: ours call _WORKLETS_VERSION_CPP.match - re; call _WORKLETS_VERSION_CPP.split - "."; call ?.default - _WORKLETS_VERSION_CPP.split() 2
+6613	102189	call arg0 -	1	: ours call fn.next -
+6613	80795	call ?.default - fn	1	: ours call arg0 -
+6615	107879	call ?.clearTimeout - arg0	1	: ours call clearTimeout global arg0
+6615	80801	call ?.add - ?.setTimeout()	1	: ours call setTimeout global fn arg1; call ?.add - setTimeout()
+6615	80801	call ?.setTimeout - fn arg1	1	: ours call setTimeout global fn arg1; call ?.add - setTimeout()
+6615	80804	call ?.add - ?.requestAnimationFrame()	1	: ours call requestAnimationFrame global fn; call ?.add - requestAnimationFrame()
+6615	80804	call ?.requestAnimationFrame - fn	1	: ours call requestAnimationFrame global fn; call ?.add - requestAnimationFrame()
+6665	80981	call fn.next -	1	: ours call setTimeout - arg0 0
+6702	47532	in "navigator" ?.window	1	installWebGeolocationPolyfill: ours in "navigator" window
+6702	47532	put.navigator ?.window ?	1	installWebGeolocationPolyfill: ours put.navigator window ?
+680	67458	call ? -	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call ?.default - ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call ?.default - this	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call ?.default - this {?.default().apply() / Reflect.construct()}	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+680	67458	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+6801	48089	call ?() - ?[5] ?.paths	1	: ours call ? - 6803 ?.paths
+6801	48090	call ?() - ?[7] ?.paths	1	: ours call ? - 6811 ?.paths
+7041056266612	96473	call ?._frameCallbackRegistry.registerFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs1: ours call _frameCallbackRegistry.registerFrameCallback - ? ?
+708	106902	call ? - ? ?	1	: ours call arg0 - undefined
+708	109286	call ? - ? ?	1	: ours call arg0 - undefined
+708	109287	call ? - ? ?	1	: ours call arg0 - ?
+708	97913	call ? - ? ? []	1	: ours call arg0 - ?
+708	97914	call ? - ? ? []	1	: ours call arg0 - ?
+708	97969	call fn - ? "options"	1	read: ours call fn - ? 0
+721	67635	call ?.default - ?	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+721	67635	call ?.default - this	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+721	67635	call ?.default - this ?	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+721	67635	call ?.default - this {?.default().apply() / Reflect.construct()}	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+721	67635	call ?.default().on - "beforeSendSession" ?().addAutoIpAddressToSession	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+721	67635	call Reflect.construct - ?.default() [] ?.default().constructor	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
+7345106894646	96495	call Array.prototype.slice - 0 -2	1	collectMatches: ours call Array.prototype.slice [] 0 -2
+7425	82994	== arg0[?] null	1	_setHandledMapChangedEvents: ours == arg0.onRegionWillChange null; == arg0.onRegionIsChanging null; == arg0.onRegionDidChange null
+7502	83187	call ?.default - this ?	1	SnapshotManager: ours call fn.next -
+7633	51283	call ?().shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?().getRequestType()===?.IOU.REQUEST_TYPE.PER_DIEM)	1	IOURequestStepConfirmationContent: ours call ?.shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?.IOU.REQUEST_TYPE.PER_DIEM===?.getRequestType()); call undefined - ?.default ?
+7672559661616	96517	call ? - arg0 ?.LayoutAnimationRepository.configs[arg0]	1	reactNativeDraggableFlatlist_CellRendererComponentTsx2: ours call ? - arg0 LayoutAnimationRepository.configs[arg0]; call LayoutAnimationRepository.registerConfig - arg0 ?()
+7672559661616	96517	call ?.LayoutAnimationRepository.registerConfig - arg0 ?()	1	reactNativeDraggableFlatlist_CellRendererComponentTsx2: ours call ? - arg0 LayoutAnimationRepository.configs[arg0]; call LayoutAnimationRepository.registerConfig - arg0 ?()
+7837	83894	call ?().endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY ?	1	afterTransition: ours call ?.endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY
+793	67828	call ?[(?+?)]().then - fn	1	: ours call ? - ? ? ((?+1)+1); call ?[(?+?)]().then - ?(); call ? - ? ? (?+1)
+7964	51958	=== (?().tableListMetadata.stickyTableHeaderIndex===?.default()[0]) ?().c()[154]	1	TableBodyList: ours === (?===?().tableListMetadata.stickyTableHeaderIndex) ?.c()[154]
+8001	84356	call ?().assignCellColumnIndexes - ?.jsxs()	1	t45: ours call undefined - ?.Fragment ?; call ?.assignCellColumnIndexes - undefined()
+8183	52675	call arg0.replace - re ""	1	: ours call ? - arg0; call ?().replace - ? ?
+8183	52675	call atob - arg0.replace()	1	: ours call ? - arg0; call ?().replace - ? ?
+8426	53340	- Math.floor() (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
+8426	53340	- {(?+1) / 0} (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
+8426	53340	<= (?.getScale()*arg2.margin) {(?+1) / 0}	1	qrToImageData: ours <= (arg2.margin*exports.getScale()) {(?+1) / 0}
+8465	53589	call arg1 - arg0.value arg0	1	generate: ours call arg1 - "," arg0
+8508603270711	96567	call ?._getAnimationTimestamp -	1	styleUpdater: ours call _getAnimationTimestamp global
+8640145510897	96576	call ?._updateProps - []	1	setNativePropsNative: ours call _updateProps global []
+8690	54292	call ?().getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?().getRequireFieldsPendingActionForCategory()===?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE)	1	getCategoryContextualRules: ours call ?.getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE===?.getRequireFieldsPendingActionForCategory())
+8692	86080	call ?() - ?[27] ?.paths "xlsx"	1	readFile: ours call ? - 8694 ?.paths "xlsx"
+8694	103600	call arg0.forEach - fn	1	: ours call ? - arg0
+8694	103610	call ? - [].filter()	1	: ours call ? - arg0.data
+8694	103610	call [].filter - fn	1	: ours call ? - arg0.data
+8694	103610	call [].push - ?()	1	: ours call ? - arg0.data
+8694	103612	== ?.messages[0].meta[5] null	1	: ours == ?[arg0] null
+8694	103612	put.data arg0 ?()	1	: ours put.data ?[arg0][0] ?()
+8694	103635	call ? - arg0	1	: ours call [].forEach - fn
+8694	54325	call IE_SaveFile - {?() / arg1} arg0	1	write_dl: ours call saveAs global new Blob arg0; call IE_SaveFile global {?() / arg1} arg0
+8694	54325	call saveAs - new Blob arg0	1	write_dl: ours call saveAs global new Blob arg0; call IE_SaveFile global {?() / arg1} arg0
+8694	54522	+ "ECMA-376 Encrypted file unrecognized Version: " ?.Minor	1	parse_EncryptionInfo: ours + "ECMA-376 Encrypted file unrecognized Version: " arg0.read_shift()
+8694	54522	=== 2 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
+8694	54522	=== 3 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
+8694	54522	=== 4 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
+8694	54522	new Error ("ECMA-376 Encrypted file unrecognized Version: "+?.Minor)	1	parse_EncryptionInfo: ours new Error ("ECMA-376 Encrypted file unrecognized Version: "+arg0.read_shift())
+8694	54542	+ ?.c 1	1	parse_BrtCalcChainItem$: ours + arg0.read_shift() 1
+8694	54542	+ ?.r 1	1	parse_BrtCalcChainItem$: ours + arg0.read_shift() 1
+8694	54542	put.r ? (?+(?.r+1))	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
+8694	54542	put.r ? arg0.read_shift()	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
+8694	54728	call decrypt_agile - ?()[1] ?.find().content {"" / ?.password} ?	1	parse_xlsxcfb: ours call decrypt_agile global ?()[1] ?.find().content {"" / ?.password} ?; call decrypt_std76 global ?()[1] ?.find().content {"" / ?.password} ?
+8694	54728	call decrypt_std76 - ?()[1] ?.find().content {"" / ?.password} ?	1	parse_xlsxcfb: ours call decrypt_agile global ?()[1] ?.find().content {"" / ?.password} ?; call decrypt_std76 global ?()[1] ?.find().content {"" / ?.password} ?
+8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceMap")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/DataSpaceMap")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/TransformInfo/StrongEncryptionTransform/!Primary")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/Version")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/EncryptedPackage")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/EncryptionInfo")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
+8694	86328	<< (!!(?==?)&7) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
+8694	86328	<< (!!(?==?)+2) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
+8694	86328	<< ((!!?+2)&7) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
+8694	86328	>> (!!(?==?)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
+8694	86328	>> ((!!?+2)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
+8694	86352	call Object.prototype.hasOwnProperty ?()[1] Object.keys()[?]	1	sylk_to_workbook: ours call Object.prototype.hasOwnProperty - Object.keys()[?]
+8694	86381	+ "WK1 bad formula parse 0x" ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ "WK1 bad formula parse |" [].join()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ "WK1 invalid opcode " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ "WK1 unrecognized opcode " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ "WK1 unsupported function opcode " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ "WK1 unsupported op " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ("WK1 bad formula parse 0x"+?.toString()) ":|"	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ("WK1 bad formula parse |"+[].join()) "|"	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ (("WK1 bad formula parse 0x"+?.toString())+":|") [].join()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ((("WK1 bad formula parse 0x"+?())+":|")+[].join()) "|"	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ((((?+?)+?())+",")+[].pop()) ")"	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ (((?[?]+"(")+?.pop())+",") [].pop()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ((?[?][0]+"(")+?().join()) ")"	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ (([][(?-?)]+"(")+[].pop()) ","	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ (?[?][0]+"(") ?.slice().join()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ([][(?-20)]+"(") [].pop()	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ ?[?][0] "("	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	+ [][(?-20)] "("	1	parse_FORMULA: ours + "+" [].pop()
+8763	86609	call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0	1	: ours call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0
+8763	86611	call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0	1	: ours call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0
+8763	86612	call ?().logger.info - "Simple prompt completed" "simplePrompt" ?	1	: ours call ?().logger.info - "Key alias configured successfully" "configureKeyAlias" ?
+8763	86614	call ?().logger.info - "Simple prompt completed" "simplePrompt" ?	1	: ours call ?().logger.info - "Library configuration completed" "configure" ?
+8763	86615	call ?().logger.error - "Simple prompt failed" "simplePrompt" arg0 ?	1	: ours call ?().logger.error - "Key alias configuration failed" "configureKeyAlias" arg0 ?
+8763	86618	call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0	1	: ours call ?().logger.error - "Library configuration failed" "configure" arg0 ?
+8763	86620	call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0	1	: ours call ?().logger.error - "Key alias configuration failed" "configureKeyAlias" arg0 ?
+8763	86626	call ?().logger.error - "Key integrity validation failed" "validateKeyIntegrity" arg0 ?	1	: ours call ?().logger.error - "Failed to get all keys" "getAllKeys" arg0
+8763	86627	call ?().logger.info - "Key signature verification completed" "verifyKeySignature" ?	1	: ours call ?().logger.info - "Sign with options completed" "signWithOptions" ?
+8763	86628	call ?().logger.error - "Key signature verification failed" "verifyKeySignature" arg0 ?	1	: ours call ?().logger.error - "Failed to get default key alias" "getDefaultKeyAlias" arg0
+8763	86631	call ?().logger.error - "Sign with options failed" "signWithOptions" arg0 ?	1	: ours call ?().logger.error - "Failed to get device integrity status" "getDeviceIntegrityStatus" arg0
+8763	86632	call ?().logger.info - "Sign with options completed" "signWithOptions" ?	1	: ours call ?().logger.info - "Key signature verification completed" "verifyKeySignature" ?
+8763	86633	call ?().logger.error - "Sign with options failed" "signWithOptions" arg0 ?	1	: ours call ?().logger.error - "Failed to get diagnostic information" "getDiagnosticInfo" arg0
+8763	86635	call ?().logger.error - "Signature validation failed" "validateSignature" arg0 ?	1	: ours call ?().logger.error - "Key attributes retrieval failed" "getKeyAttributes" arg0 ?
+8763	86636	call ?().logger.info - "SHA256 completed" "sha256"	1	: ours call ?().logger.info - "Key alias configured successfully" "configureKeyAlias" ?
+8763	86637	call ?().logger.error - "SHA256 failed" "sha256" arg0	1	: ours call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0
+8763	86639	call ?().logger.error - "Key attributes retrieval failed" "getKeyAttributes" arg0 ?	1	: ours call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0
+8763	86640	call ?().logger.info - "Key alias configured successfully" "configureKeyAlias" ?	1	: ours call ?().logger.info - "Default key alias retrieved" "getDefaultKeyAlias" ?
+8763	86641	call ?().logger.error - "Key alias configuration failed" "configureKeyAlias" arg0 ?	1	: ours call ?().logger.error - "Biometric test failed" "runBiometricTest" arg0
+8763	86642	call ?().logger.info - "Default key alias retrieved" "getDefaultKeyAlias" ?	1	: ours call ?().logger.info - "Debug mode updated" "setDebugMode" ?
+8763	86643	call ?().logger.error - "Failed to get default key alias" "getDefaultKeyAlias" arg0	1	: ours call ?().logger.error - "Failed to set debug mode" "setDebugMode" arg0 ?
+8763	86645	call ?().logger.error - "Failed to get all keys" "getAllKeys" arg0	1	: ours call ?().logger.error - "SHA256 failed" "sha256" arg0
+8763	86647	call ?().logger.error - "Failed to get diagnostic information" "getDiagnosticInfo" arg0	1	: ours call ?().logger.error - "Sign with options failed" "signWithOptions" arg0 ?
+8763	86649	call ?().logger.error - "Biometric test failed" "runBiometricTest" arg0	1	: ours call ?().logger.error - "Sign with options failed" "signWithOptions" arg0 ?
+8763	86650	call ?().logger.info - "Debug mode updated" "setDebugMode" ?	1	: ours call ?().logger.info - "SHA256 completed" "sha256"
+8763	86651	call ?().logger.error - "Failed to set debug mode" "setDebugMode" arg0 ?	1	: ours call ?().logger.error - "Simple prompt failed" "simplePrompt" arg0 ?
+8763	86653	call ?().logger.error - "Failed to get device integrity status" "getDeviceIntegrityStatus" arg0	1	: ours call ?().logger.error - "Key integrity validation failed" "validateKeyIntegrity" arg0 ?
+8763	86654	call ?().logger.info - "Library configuration completed" "configure" ?	1	: ours call ?().logger.info - "Simple prompt completed" "simplePrompt" ?
+8763	86655	call ?().logger.error - "Library configuration failed" "configure" arg0 ?	1	: ours call ?().logger.error - "Signature validation failed" "validateSignature" arg0 ?
+88	64674	call ? - "timers"	1	enqueueTask: ours call {module / module[?().slice()]} module "timers"
+88	97206	call new MessageChannel.port2.postMessage - undefined	1	enqueueTaskImpl: ours call new ?.MessageChannel.port2.postMessage new MessageChannel.port2 undefined
+8870	108236	call getComputedStyle - ?.at()	1	: ours call getComputedStyle global ?.at()
+901	98182	call ?.apply().then - fn fn	1	: ours call ?.apply().then - fn
+901	98183	call ?.apply().then - fn	1	: ours call ?.apply().then - fn fn
+9161	104002	== ?.data null	1	?anon_0_: ours == ?.clearAfter null; == ?.currentDelegate null; == ?.currentClearAfter null
+9175	56066	=== ?().c()[36] ?.jsxs()	1	SubscriptionSettings: ours === ?.c()[36] jsx()
+9175	56066	call ?().convertToShortDisplayString - (?().getSubscriptionPrice()*?.default.SUBSCRIPTION_PRICE_FACTOR) ?.default()	1	SubscriptionSettings: ours call ?.convertToShortDisplayString - (?.default.SUBSCRIPTION_PRICE_FACTOR*?.getSubscriptionPrice()) ?.default()
+95	13879	== ?.nativeFabricUIManager null	1	getFabricUIManager: ours == nativeFabricUIManager null
+95	13879	call ? - ?.nativeFabricUIManager ?	1	getFabricUIManager: ours call ? - nativeFabricUIManager ?
+974	17887	call addEventListener - "prerenderingchange" fn true	1	whenActivated: ours call addEventListener global "prerenderingchange" fn true
+989	17906	call addEventListener - "load" fn true	1	onTTFB: ours call addEventListener global "load" fn true

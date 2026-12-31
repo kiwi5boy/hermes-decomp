@@ -1,0 +1,540 @@
+1000	5969	call ?() this	1	Writable: ours call ? -
+1001	5993	== ?.localStorage[arg0] null	1	config: ours == localStorage[arg0] null
+1001	5993	call String - ?.localStorage[arg0]	1	config: ours call String - localStorage[arg0]
+1013	6045	call ?().Transform this	1	HashBase: ours call ?.Transform -
+1015	6053	call ?() this	1	Readable: ours call ? -
+1021	6113	call ?() this	1	Writable: ours call ? -
+104	3483	== ?.nativeFabricUIManager null	1	getFabricUIManager: ours == nativeFabricUIManager null
+104	3483	call ? - ?.nativeFabricUIManager ?	1	getFabricUIManager: ours call ? - nativeFabricUIManager ?
+1082	6224	call ?() this 64 56	1	Sha: ours call ? - 64 56
+1084	6232	call ?() this 64 56	1	Sha1: ours call ? - 64 56
+1085	6236	call ?() this 64 56	1	Sha224: ours call ? - 64 56
+1086	6239	call ?() this 64 56	1	Sha256: ours call ? - 64 56
+1087	6243	call ?() this 128 112	1	Sha384: ours call ? - 128 112
+1088	6246	call ?() this 128 112	1	Sha512: ours call ? - 128 112
+1115	6283	call ?() this	1	Cipher: ours call ? -
+1116	6293	^ (arg2[0][((?^?)>>>24)]^arg2[1][((?>>>?)&255)]) arg2[2][(((?^?)>>>8)&255)]	1	cryptBlock: ours ^ (?[((?>>>?)&255)]^?[((?^?)>>>24)]) ?[(((?^?)>>>8)&255)]
+1117	6300	call ?() this	1	StreamCipher: ours call ? -
+1118	6303	call ?() this	1	StreamCipher: ours call ? -
+1120	6314	call ?() this	1	Decipher: ours call ? -
+1126	6353	call ?() this arg0	1	DES: ours call ? - arg0
+1128	6366	call ?() this arg0	1	EDE: ours call ? - arg0
+1136	6400	call ?().Writable this	1	Sign: ours call ?.Writable -
+1136	6401	call ?().Writable this	1	Verify: ours call ?.Writable -
+1138	6412	call ?() this	1	Readable: ours call ? -
+1143	6458	call ?() this	1	Writable: ours call ? -
+1160	6559	call ?().Reporter this arg1	1	DecoderBuffer: ours call ?.Reporter - arg1
+1166	6611	call ?() this arg0	1	PEMDecoder: ours call ? - arg0
+1169	6625	call ?() this arg0	1	PEMEncoder: ours call ? - arg0
+1179	6658	call ?() this "short" arg0	1	ShortCurve: ours call ? - "short" arg0
+1179	6659	call ?().BasePoint this arg0 "affine"	1	Point: ours call ?.BasePoint - arg0 "affine"
+1179	6660	call ?().BasePoint this arg0 "jacobian"	1	JPoint: ours call ?.BasePoint - arg0 "jacobian"
+1180	6701	call ?() this "mont" arg0	1	MontCurve: ours call ? - "mont" arg0
+1180	6702	call ?().BasePoint this arg0 "projective"	1	Point: ours call ?.BasePoint - arg0 "projective"
+1181	6721	call ?() this "edwards" arg0	1	EdwardsCurve: ours call ? - "edwards" arg0
+1181	6722	call ?().BasePoint this arg0 "projective"	1	Point: ours call ?.BasePoint - arg0 "projective"
+1199	6839	& 128 ?().toArray()[?.place]	1	_importDER: ours & 128 ?.toArray()[?.create().place]; & 15 ?.toArray()[?.create().place]
+1199	6839	& 15 ?().toArray()[?.place]	1	_importDER: ours & 128 ?.toArray()[?.create().place]; & 15 ?.toArray()[?.create().place]
+1199	6839	=== 0 ?().toArray()[?.place]	1	_importDER: ours === 48 ?.toArray()[?.create().place]; === 0 ?.toArray()[?.create().place]; === 2 ?.toArray()[?.create().place]
+1199	6839	=== 2 ?().toArray()[?.place]	1	_importDER: ours === 48 ?.toArray()[?.create().place]; === 0 ?.toArray()[?.create().place]; === 2 ?.toArray()[?.create().place]
+1199	6839	=== 48 ?().toArray()[?.place]	1	_importDER: ours === 48 ?.toArray()[?.create().place]; === 0 ?.toArray()[?.create().place]; === 2 ?.toArray()[?.create().place]
+1212	6892	instanceof arg0 ?.Uint8Array	1	randomFill: ours instanceof arg0 Uint8Array
+1212	6893	instanceof arg0 ?.Uint8Array	1	randomFillSync: ours instanceof arg0 Uint8Array
+1243	19469	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+1243	19469	call ? - this	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+1243	19489	< arg0 0	1	: ours < arg0 1
+1243	19489	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
+1243	19494	< arg0 1	1	: ours < arg0 0
+1243	19494	call ? - this arg0 arg1 2	1	: ours call ? - this; call ? - ?() (?().e+1) arg0; call ? - ?() (?().e+1) ?
+132	3530	call ? - "ViewTransition"	1	describeFiber: ours call ? - "Activity"
+132	3682	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+132	3718	& 512 arg0.flags	1	commitMutationEffectsOnFiber: ours & 4 arg0.flags
+132	3718	=== arg0.alternate null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
+132	3718	=== arg0.alternate.stateNode null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
+132	3718	call ? - arg0.alternate arg0.alternate.return	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
+132	3752	| 33554432 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+1400	19755	call ? -	1	: ours call ? - arg0
+1400	7468	call ?.default - this ?	1	Hash: ours call ? -
+1402	19762	call ?().createView - ?.default().buffer	1	HashMD: ours call ?.createView - new ?.buffer
+1402	19762	call ?.default - this ?	1	HashMD: ours call ?.createView - new ?.buffer
+1408	19935	call ?.~run - arg0 ?	1	~run: ours call arg0.~run arg0 ? ?
+1408	35653	call arg1.~run arg1 ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	35660	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	35661	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	35664	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	35671	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	37655	call fn.next -	1	: ours call ?.default - fn
+1408	37660	call arg0.~run arg0 ? ?	1	: ours call ? -; call ?.~run - ? ?()
+145	15944	call ?().setInstanceHandle - ?.default() arg0	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
+145	15944	call ?().setOwnerDocument - ?.default() arg1	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
+145	15944	call ?.default - this ?	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
+1478	8062	instanceof arg0 arg1	1	: ours instanceof arg0.prototype arg1
+1478	8074	instanceof arg0.prototype arg1	1	: ours instanceof arg0 arg1
+1483	29878	new TypeError ("The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type "+babelHelpers.typeof())	1	from: ours new TypeError ("The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type "+?.babelHelpers.typeof())
+1483	29882	new TypeError ("The \"string\" argument must be one of type string, Buffer, or ArrayBuffer. Received type "+babelHelpers.typeof())	1	byteLength: ours new TypeError ("The \"string\" argument must be one of type string, Buffer, or ArrayBuffer. Received type "+?.babelHelpers.typeof())
+1483	29904	new TypeError ("The \"target\" argument must be one of type Buffer or Uint8Array. Received type "+babelHelpers.typeof())	1	compare: ours new TypeError ("The \"target\" argument must be one of type Buffer or Uint8Array. Received type "+?.babelHelpers.typeof())
+1483	29957	call ?.crypto.getRandomValues - ?.alloc()	1	: ours call crypto.getRandomValues - ?.alloc()
+154	15988	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
+1573	20825	call ?.default - this ?	1	Server: ours call new ?.on - "connection" arg1; call new ?.on - "connection" arg0; call new ?.on - "close" new ?._setDisconnected new ?
+1573	20825	call ?.default().on - "close" ?.default()._setDisconnected ?.default()	1	Server: ours call new ?.on - "connection" arg1; call new ?.on - "connection" arg0; call new ?.on - "close" new ?._setDisconnected new ?
+1573	20825	call ?.default().on - "connection" arg0	1	Server: ours call new ?.on - "connection" arg1; call new ?.on - "connection" arg0; call new ?.on - "close" new ?._setDisconnected new ?
+1573	20825	call ?.default().on - "connection" arg1	1	Server: ours call new ?.on - "connection" arg1; call new ?.on - "connection" arg0; call new ?.on - "close" new ?._setDisconnected new ?
+1578	20867	call ?.default - this ?	1	TLSServer: ours call new ?.on - "secureConnection" arg0
+1578	20867	call ?.default().on - "secureConnection" arg0	1	TLSServer: ours call new ?.on - "secureConnection" arg0
+1579	20871	call ?.default - this ?	1	TLSSocket: ours call new ?._setId - new ?._socket._id
+1579	20871	call ?.default()._setId - ?.default()._socket._id	1	TLSSocket: ours call new ?._setId - new ?._socket._id
+1624	30380	call ? - ? arg0 ?	1	: ours call ? - arg0 ?[arg1] ?
+1624	30383	call ? - arg0 ?[arg1] ?	1	: ours call ? - ? arg0 ?
+1647	21156	call ? - this ?	1	HashMD: ours call ?.createView - new ?.buffer
+1647	21156	call ?().createView - ?().buffer	1	HashMD: ours call ?.createView - new ?.buffer
+1648	21164	call ? -	1	: ours call ? - arg0
+1648	8712	call ? - this ?	1	Hash: ours call ? -
+1659	21186	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+1659	8760	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTapleaf: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+1659	8761	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTaptree: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+169	16076	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
+169	16076	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
+169	16076	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
+169	16076	call ?.default - this ? []	1	DOMException: ours call ?.default - new ? ?
+1746	21574	=== 1 ?.process.stderr.getColorDepth()	1	AssertionError: ours === 1 process.stderr.getColorDepth()
+1757	21605	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
+1757	21607	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+1761	9188	& (((?<<5)|arg0[?])>>(?-8)) ((1<<8)-1)	1	convert: ours & (((?<<5)|arg0[?])>>(?-8)) 255; & (?<<(8-?)) 255
+1761	9188	& ((1<<8)-1) (?<<(8-?))	1	convert: ours & (((?<<5)|arg0[?])>>(?-8)) 255; & (?<<(8-?)) 255
+1761	9188	call [].push - ((((?<<?)|?[?])>>(?-8))&((1<<8)-1))	1	convert: ours call [].push - ((((?<<?)|?[?])>>(?-8))&255); call [].push - ((?<<(8-?))&255)
+1761	9188	call [].push - (((1<<8)-1)&(?<<(8-?)))	1	convert: ours call [].push - ((((?<<?)|?[?])>>(?-8))&255); call [].push - ((?<<(8-?))&255)
+1769	21665	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+1769	9245	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTapleaf: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+1769	9246	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTaptree: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+177	16090	call ?.default - ?.default() ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
+177	16090	call ?.default - this ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
+177	16090	call ?.default - this ? []	1	PerformanceEventTiming: ours call ?.default - new ? ?
+177	16096	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
+177	16097	call ?.queueMicrotask - fn	1	entries: ours call queueMicrotask global ?
+177	16098	call ?.queueMicrotask - fn	1	forEach: ours call queueMicrotask global ?
+177	16099	call ?.queueMicrotask - fn	1	get: ours call queueMicrotask global ?
+177	16100	call ?.queueMicrotask - fn	1	has: ours call queueMicrotask global ?
+177	16101	call ?.queueMicrotask - fn	1	keys: ours call queueMicrotask global ?
+177	16102	call ?.queueMicrotask - fn	1	values: ours call queueMicrotask global ?
+182	16117	call ?.default - ?.default() ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+182	16117	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+182	16117	call ?.default - this ? []	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+191	4024	call ?.queueMicrotask - fn	1	setImmediate: ours call [].slice - 1; call queueMicrotask global fn
+193	16157	call ?.performance.now -	1	: ours call performance.now -
+193	28495	call ?.performance.now -	1	timeRemaining: ours call performance.now -
+1930	22155	call arg0.value.push - arg0.value[?]	1	_run: ours call ? - this "type" arg0 arg1 ?
+1930	22187	call ? - this "type" arg0 arg1 ?	1	_run: ours call arg0.value.push - arg0.value[?]
+1941	22241	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
+1941	22243	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+1970	9954	+ arg6[0] arg6[12]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[0] arg6[3]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[1] arg6[0]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[1] arg6[13]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[2] arg6[1]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[4] arg6[0]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	+ arg6[5] arg6[1]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
+1970	9954	<< (arg6[0]+arg6[12]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[0]+arg6[3]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[1]+arg6[0]) 9	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[1]+arg6[13]) 18	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[2]+arg6[1]) 13	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[4]+arg6[0]) 9	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	<< (arg6[5]+arg6[1]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
+1970	9954	>>> (arg6[0]+arg6[12]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[0]+arg6[3]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[1]+arg6[0]) 23	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[1]+arg6[13]) 14	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[2]+arg6[1]) 19	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[4]+arg6[0]) 23	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	>>> (arg6[5]+arg6[1]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
+1970	9954	^ (((?[0]+?[3])<<7)|((?[0]+?[3])>>>25)) arg6[1]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
+1970	9954	^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) arg6[0]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
+1970	9954	^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) arg6[1]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
+1970	9954	^ (((?[3]+?[2])<<18)|((?[3]+?[2])>>>14)) arg6[0]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
+1970	9954	| ((arg6[0]+arg6[12])<<7) ((arg6[0]+arg6[12])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[0]+arg6[3])<<7) ((arg6[0]+arg6[3])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[1]+arg6[0])<<9) ((arg6[1]+arg6[0])>>>23)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[1]+arg6[13])<<18) ((arg6[1]+arg6[13])>>>14)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[2]+arg6[1])<<13) ((arg6[2]+arg6[1])>>>19)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[4]+arg6[0])<<9) ((arg6[4]+arg6[0])>>>23)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1970	9954	| ((arg6[5]+arg6[1])<<7) ((arg6[5]+arg6[1])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
+1989	22523	call ?().setM - this.getM()	1	cloneCosigners: ours call new ?.setM - this.getM()
+1989	22577	call (((?+?)+?[0])+?[1]).toUpperCase -	1	ckccXfp2fingerprint: ours call (((?+?)+?[0])+?()[1]).toUpperCase ((((?+?)+?[3])+?()[0])+?[1])
+199	4048	== ?.RN$hasHandledFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
+199	4048	== ?.RN$notifyOfFatalException null	1	reportException: ours == RN$hasHandledFatalException null; == RN$notifyOfFatalException null
+199	4048	call ?.RN$hasHandledFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
+199	4048	call ?.RN$notifyOfFatalException -	1	reportException: ours call RN$hasHandledFatalException global; call RN$notifyOfFatalException global
+199	4050	== ?.RN$inExceptionHandler null	1	reactConsoleErrorHandler: ours == RN$inExceptionHandler null
+199	4050	call ?.RN$inExceptionHandler -	1	reactConsoleErrorHandler: ours call RN$inExceptionHandler global; call RN$handleException global {[][0] / new ?} false false
+2045	30943	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+2045	30943	call ? - this	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+2045	30963	< arg0 0	1	: ours < arg0 1
+2045	30963	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
+2045	30968	< arg0 1	1	: ours < arg0 0
+2045	30968	call ? - this arg0 arg1 2	1	: ours call ? - this; call ? - ?() (?().e+1) arg0; call ? - ?() (?().e+1) ?
+209	16217	call ?.default - this ?	1	XMLHttpRequest: ours call new ?._reset -
+209	16217	call ?.default()._reset -	1	XMLHttpRequest: ours call new ?._reset -
+2094	22883	put.groupCount ? ?.groupCount	1	fromArray: ours put.groupCount ? ?.length
+2094	22883	put.identifier ? ?.identifier	1	fromArray: ours put.identifier ? ?.generateIdentifier()
+2095	22886	call Array.prototype.slice ?.pbkdf2Sync() 0	1	: ours call Array.prototype.slice - 0
+2099	10717	+ (?+"expected integer >= 0, got ") 32	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
+2099	10717	+ (?+"expected number, got ") "number"	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
+2099	10717	+ ? "expected integer >= 0, got "	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
+2099	10717	+ ? "expected number, got "	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
+2099	23145	call ? - this ?	1	_MnemonicIdentity: ours call ?.set - new ? ?
+2099	23145	call ? - this ? []	1	_MnemonicIdentity: ours call ?.set - new ? ?
+2099	23145	call ?.set - ?() ?	1	_MnemonicIdentity: ours call ?.set - new ? ?
+2099	23213	+ this.value arg0.value	1	add: ours + arg0 BigInt()
+2099	23213	call ? - ? ?	1	add: ours call BigInt - arg1.value
+2099	23407	call ? - this ?	1	ServiceWorkerAssetManager: ours call ? - fn; call ?() -
+2099	23407	call ? - this ? ?	1	ServiceWorkerAssetManager: ours call ? - fn; call ?() -
+2099	31241	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	31242	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
+2099	36064	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	36066	call ? - new Error	1	: ours call fn -; call ?.next -
+2099	36349	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	36518	call ? - ? ? ?	1	?anon_0_: ours call ? - ? ? ? ?
+2099	36576	call ? - arg1 "identity key"	1	?anon_0_: ours call ? - ? arg1 "identity key"
+2099	37794	call fn.next -	1	: ours call ? - fn
+2099	37958	call ?.get - arg0	1	: ours call ? - fn; call ?() -
+2099	38039	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	38758	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	38804	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	39267	call fn.next -	1	: ours call ? - fn
+2109	11404	+ (?+"expected safe integer, got ") arg1	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11404	+ ? "expected number, got type="	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11404	+ ? "expected safe integer, got "	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11404	new RangeError ((?.concat()+"expected safe integer, got ")+arg1)	1	bitGet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"pos\" expected number, got type="+typeof)
+2109	11404	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitGet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"pos\" expected number, got type="+typeof)
+2109	11405	+ (?+"expected safe integer, got ") arg1	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11405	+ ? "expected boolean, got type="	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11405	+ ? "expected number, got type="	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11405	+ ? "expected safe integer, got "	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2109	11405	new RangeError ((?.concat()+"expected safe integer, got ")+arg1)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2109	11405	new TypeError ((?.concat()+"expected boolean, got type=")+typeof)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2109	11405	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2109	11413	+ (?+"expected safe integer, got ") arg0	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2109	11413	+ ? "expected number, got type="	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2109	11413	+ ? "expected safe integer, got "	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2109	11413	new RangeError ((?.concat()+"expected safe integer, got ")+arg0)	1	bitMask: ours new RangeError ("\"n\" expected safe integer, got "+arg0); new TypeError ("\"n\" expected number, got type="+typeof)
+2109	11413	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitMask: ours new RangeError ("\"n\" expected safe integer, got "+arg0); new TypeError ("\"n\" expected number, got type="+typeof)
+211	28516	+ arg0 ?.unescape().length	1	: ours + arg0 unescape().length
+211	28516	call ?.unescape - encodeURI()	1	: ours call unescape global encodeURI()
+2111	32429	call ?.fromBytes - ?().hexToBytes()	1	fromHex: ours call this.fromBytes - ?.hexToBytes() arg1
+2111	32438	call ? - ?.DER.toSig().r ?.DER.toSig().s	1	fromBytes: ours call [].includes - {arg0[0] / undefined}; call Object.freeze - ?
+2111	32438	call ? - ?.fromBytes() ?.fromBytes() {arg0[0] / undefined}	1	fromBytes: ours call [].includes - {arg0[0] / undefined}; call Object.freeze - ?
+2111	32439	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2113	23717	+ arg1 (?().bytesToNumberBE()*?.Point.Fn.ORDER)	1	mulCTBlinded: ours + arg1 (?.Point.Fn.ORDER*?.bytesToNumberBE())
+2123	23943	call fn.next -	1	: ours call ?.default - fn
+2123	32462	call ? - ?()	1	?anon_0_: ours call ? - arg1
+2123	32463	call ? - arg1	1	?anon_0_: ours call [].slice - 1; call ?.sha256Async - ?()
+2132	32574	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2159	12219	call [].map - fn	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call [].map().filter - fn	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call [].map().find - fn	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call fn - arg0.tapTreeInfo.left.left 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call fn - arg0.tapTreeInfo.left.right 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call fn - arg0.tapTreeInfo.right.left 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	call fn - arg0.tapTreeInfo.right.right 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2171	24466	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
+2171	24468	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+2181	32717	call ?.fromBytes - ?().hexToBytes()	1	fromHex: ours call this.fromBytes - ?.hexToBytes() arg1
+2181	32727	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2189	24672	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
+2189	24674	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+2197	12827	+ (?+"expected safe integer, got ") arg1	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12827	+ ? "expected number, got type="	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12827	+ ? "expected safe integer, got "	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12827	new RangeError ((?.concat()+"expected safe integer, got ")+arg1)	1	bitGet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"pos\" expected number, got type="+typeof)
+2197	12827	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitGet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"pos\" expected number, got type="+typeof)
+2197	12828	+ (?+"expected safe integer, got ") arg1	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12828	+ ? "expected boolean, got type="	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12828	+ ? "expected number, got type="	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12828	+ ? "expected safe integer, got "	1	bitSet: ours + "\"pos\" expected safe integer, got " arg1
+2197	12828	new RangeError ((?.concat()+"expected safe integer, got ")+arg1)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2197	12828	new TypeError ((?.concat()+"expected boolean, got type=")+typeof)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2197	12828	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitSet: ours new RangeError ("\"pos\" expected safe integer, got "+arg1); new TypeError ("\"value\" expected boolean, got type="+typeof); new TypeError ("\"pos\" expected number, got type="+typeof)
+2197	12836	+ (?+"expected safe integer, got ") arg0	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2197	12836	+ ? "expected number, got type="	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2197	12836	+ ? "expected safe integer, got "	1	bitMask: ours + "\"n\" expected safe integer, got " arg0
+2197	12836	new RangeError ((?.concat()+"expected safe integer, got ")+arg0)	1	bitMask: ours new RangeError ("\"n\" expected safe integer, got "+arg0); new TypeError ("\"n\" expected number, got type="+typeof)
+2197	12836	new TypeError ((?.concat()+"expected number, got type=")+typeof)	1	bitMask: ours new RangeError ("\"n\" expected safe integer, got "+arg0); new TypeError ("\"n\" expected number, got type="+typeof)
+2199	32804	call ?.fromBytes - ?().hexToBytes()	1	fromHex: ours call this.fromBytes - ?.hexToBytes() arg1
+2199	32814	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2201	24866	+ arg1 (?().bytesToNumberBE()*?.Point.Fn.ORDER)	1	mulCTBlinded: ours + arg1 (?.Point.Fn.ORDER*?.bytesToNumberBE())
+2241	25501	call ?.default - ?.default()	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
+2241	25501	call ?.default - ?.default() ?	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
+2241	25501	call ?.default - this ?	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
+2241	25501	call ?.default - this ? []	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
+2242	13280	call ?.default - fn []	1	: ours call ? - arg0 arg1 arg2 arg3
+2242	13281	call ?.default - fn []	1	: ours call ? - arg1 arg0 arg2 arg3
+2242	13290	call ?.default - fn []	1	: ours call ? - arg1 arg0 arg2 arg3
+2243	13295	call ?.default - this ?	1	OptionalNamespace: ours call arg0.value -
+2246	13327	call ?.default - fn []	1	: ours call ? - ? arg1 arg0 arg2
+2262	36838	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2262	36914	call ?.default - fn	1	: ours call arg0 - ? ?
+2262	36916	call ?.default - fn	1	: ours call arg0 - ? ?
+2262	36949	call ? - ? ? ?	1	?anon_0_: ours call ? - ? ? ? ?
+2262	39250	call fn.next -	1	: ours call ? - arg0
+2262	39278	call ? - arg0	1	: ours call ?.default - fn
+2265	25961	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
+2265	25963	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+2285	13794	call define - fn	1	: ours call define global fn
+2285	37034	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
+2285	37073	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+2285	37073	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
+233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
+233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
+2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths
+2435	14121	call ?() - ?[19] ?.paths	1	: ours call ? - 3013 ?.paths
+2435	14122	call ?() - ?[20] ?.paths	1	: ours call ? - 3065 ?.paths
+2435	14123	call ?() - ?[21] ?.paths	1	: ours call ? - 3092 ?.paths
+2435	14124	call ?() - ?[22] ?.paths	1	: ours call ? - 3094 ?.paths
+2435	14125	call ?() - ?[23] ?.paths	1	: ours call ? - 3096 ?.paths
+2435	14126	call ?() - ?[24] ?.paths	1	: ours call ? - 3098 ?.paths
+2435	14127	call ?() - ?[25] ?.paths	1	: ours call ? - 3100 ?.paths
+2435	14128	call ?() - ?[26] ?.paths	1	: ours call ? - 3059 ?.paths
+2435	14129	call ?() - ?[27] ?.paths	1	: ours call ? - 3102 ?.paths
+246	16417	call ?.RN$registerCallableModule - arg0 arg1	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
+246	16417	call ?.RN$registerCallableModule - arg0 fn	1	: ours call RN$registerCallableModule global arg0 fn; call RN$registerCallableModule global arg0 arg1
+2551	26668	put.a ? ?.a	1	multiply: ours put.a ? ((arg0.a*this.a)+(arg0.b*this.c))
+2551	26668	put.b ? ?.b	1	multiply: ours put.b ? ((arg0.a*this.b)+(arg0.b*this.d))
+2551	26668	put.c ? ?.c	1	multiply: ours put.c ? ((arg0.c*this.a)+(arg0.d*this.c))
+2551	26668	put.d ? ?.d	1	multiply: ours put.d ? ((arg0.c*this.b)+(arg0.d*this.d))
+2551	26668	put.e ? ?.e	1	multiply: ours put.e ? (((?.a*?.e)+(?.c*?.f))+this.e)
+2551	26668	put.f ? ?.f	1	multiply: ours put.f ? (((?.b*?.e)+(?.d*?.f))+this.f)
+2551	26669	put.a ? ?.a	1	inverse: ours put.a ? (this.d/((?.a*?.d)-(?.b*?.c)))
+2551	26669	put.b ? ?.b	1	inverse: ours put.b ? (-this.b/((?.a*?.d)-(?.b*?.c)))
+2551	26669	put.c ? ?.c	1	inverse: ours put.c ? (-this.c/((?.a*?.d)-(?.b*?.c)))
+2551	26669	put.d ? ?.d	1	inverse: ours put.d ? (this.a/((?.a*?.d)-(?.b*?.c)))
+2551	26669	put.e ? ?.e	1	inverse: ours put.e ? (((?.c*?.f)-(?.d*?.e))/((?.a*?.d)-(?.b*?.c)))
+2551	26669	put.f ? ?.f	1	inverse: ours put.f ? (-((?*?)-(?*?))/((?.a*?.d)-(?.b*?.c)))
+2551	26670	put.a ? ?.a	1	translate: ours put.a ? ((1*this.a)+(0*this.c))
+2551	26670	put.b ? ?.b	1	translate: ours put.b ? ((1*this.b)+(0*this.d))
+2551	26670	put.c ? ?.c	1	translate: ours put.c ? ((0*this.a)+(1*this.c))
+2551	26670	put.d ? ?.d	1	translate: ours put.d ? ((0*this.b)+(1*this.d))
+2551	26670	put.e ? ?.e	1	translate: ours put.e ? (((?.a*arg0)+(?.c*arg1))+this.e)
+2551	26670	put.f ? ?.f	1	translate: ours put.f ? (((?.b*arg0)+(?.d*arg1))+this.f)
+2551	26671	put.a ? ?.a	1	scale: ours put.a ? ((arg0*this.a)+(0*this.c))
+2551	26671	put.b ? ?.b	1	scale: ours put.b ? ((arg0*this.b)+(0*this.d))
+2551	26671	put.c ? ?.c	1	scale: ours put.c ? ((0*this.a)+(arg0*this.c))
+2551	26671	put.d ? ?.d	1	scale: ours put.d ? ((0*this.b)+(arg0*this.d))
+2551	26671	put.e ? ?.e	1	scale: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26671	put.f ? ?.f	1	scale: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26672	put.a ? ?.a	1	scaleNonUniform: ours put.a ? ((arg0*this.a)+(0*this.c))
+2551	26672	put.b ? ?.b	1	scaleNonUniform: ours put.b ? ((arg0*this.b)+(0*this.d))
+2551	26672	put.c ? ?.c	1	scaleNonUniform: ours put.c ? ((0*this.a)+(arg1*this.c))
+2551	26672	put.d ? ?.d	1	scaleNonUniform: ours put.d ? ((0*this.b)+(arg1*this.d))
+2551	26672	put.e ? ?.e	1	scaleNonUniform: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26672	put.f ? ?.f	1	scaleNonUniform: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26673	put.a ? ?.a	1	rotate: ours put.a ? ((?.cos()*this.a)+(?.sin()*this.c))
+2551	26673	put.b ? ?.b	1	rotate: ours put.b ? ((?.cos()*this.b)+(?.sin()*this.d))
+2551	26673	put.c ? ?.c	1	rotate: ours put.c ? ((-?()*this.a)+(?.cos()*this.c))
+2551	26673	put.d ? ?.d	1	rotate: ours put.d ? ((-?()*this.b)+(?.cos()*this.d))
+2551	26673	put.e ? ?.e	1	rotate: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26673	put.f ? ?.f	1	rotate: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26674	put.a ? ?.a	1	rotateFromVector: ours put.a ? ((?.cos()*this.a)+(?.sin()*this.c))
+2551	26674	put.b ? ?.b	1	rotateFromVector: ours put.b ? ((?.cos()*this.b)+(?.sin()*this.d))
+2551	26674	put.c ? ?.c	1	rotateFromVector: ours put.c ? ((-?()*this.a)+(?.cos()*this.c))
+2551	26674	put.d ? ?.d	1	rotateFromVector: ours put.d ? ((-?()*this.b)+(?.cos()*this.d))
+2551	26674	put.e ? ?.e	1	rotateFromVector: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26674	put.f ? ?.f	1	rotateFromVector: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26675	put.a ? ?.a	1	flipX: ours put.a ? ((-1*this.a)+(0*this.c))
+2551	26675	put.b ? ?.b	1	flipX: ours put.b ? ((-1*this.b)+(0*this.d))
+2551	26675	put.c ? ?.c	1	flipX: ours put.c ? ((0*this.a)+(1*this.c))
+2551	26675	put.d ? ?.d	1	flipX: ours put.d ? ((0*this.b)+(1*this.d))
+2551	26675	put.e ? ?.e	1	flipX: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26675	put.f ? ?.f	1	flipX: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26676	put.a ? ?.a	1	flipY: ours put.a ? ((1*this.a)+(0*this.c))
+2551	26676	put.b ? ?.b	1	flipY: ours put.b ? ((1*this.b)+(0*this.d))
+2551	26676	put.c ? ?.c	1	flipY: ours put.c ? ((0*this.a)+(-1*this.c))
+2551	26676	put.d ? ?.d	1	flipY: ours put.d ? ((0*this.b)+(-1*this.d))
+2551	26676	put.e ? ?.e	1	flipY: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26676	put.f ? ?.f	1	flipY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26677	put.a ? ?.a	1	skewX: ours put.a ? ((1*this.a)+(0*this.c))
+2551	26677	put.b ? ?.b	1	skewX: ours put.b ? ((1*this.b)+(0*this.d))
+2551	26677	put.c ? ?.c	1	skewX: ours put.c ? ((?.tan()*this.a)+(1*this.c))
+2551	26677	put.d ? ?.d	1	skewX: ours put.d ? ((?.tan()*this.b)+(1*this.d))
+2551	26677	put.e ? ?.e	1	skewX: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26677	put.f ? ?.f	1	skewX: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26678	put.a ? ?.a	1	skewY: ours put.a ? ((1*this.a)+(?.tan()*this.c))
+2551	26678	put.b ? ?.b	1	skewY: ours put.b ? ((1*this.b)+(?.tan()*this.d))
+2551	26678	put.c ? ?.c	1	skewY: ours put.c ? ((0*this.a)+(1*this.c))
+2551	26678	put.d ? ?.d	1	skewY: ours put.d ? ((0*this.b)+(1*this.d))
+2551	26678	put.e ? ?.e	1	skewY: ours put.e ? (((0*?.a)+(0*?.c))+this.e)
+2551	26678	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
+2551	26680	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
+2551	26680	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
+2551	26681	call ?.default - ?.default()	1	Shape: ours call ?.default - new ?
+2551	26681	call ?.default - this ?	1	Shape: ours call ?.default - new ?
+2551	26681	call ?.default - this ? []	1	Shape: ours call ?.default - new ?
+2566	26690	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26690	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26690	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26690	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26690	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26690	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
+2566	26691	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
+2566	26691	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
+2665	27026	call ?.default - fn	1	: ours call fn.next -
+2687	27089	call ?.default - this ?	1	DeeplinkSchemaMatch: ours call ? - []
+2698	27168	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
+2700	27171	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
+2701	27174	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
+2842	15041	call ?() - ?[55] ?.paths	1	: ours call ? - 3003 ?.paths
+2871	37264	call ? - ? ? ? ? (arg1+1)	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
+2871	37264	call ?.push - ?	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
+2875	34678	call ?.push - ?.jsxs()	1	_loop: ours call ?.push - ?.jsx()
+2883	27517	call [].push - ?.jsx()	1	: ours call [].push - jsx()
+29	3244	call ?().parse this arg0	1	parse: ours call ?.parse - arg0
+2903	34748	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2973	37370	call ? - arg0 ?.LayoutAnimationRepository.configs[arg0]	1	reactNativeDraggableFlatlist_CellRendererComponentTsx2: ours call ? - arg0 LayoutAnimationRepository.configs[arg0]; call LayoutAnimationRepository.registerConfig - arg0 ?()
+2973	37370	call ?.LayoutAnimationRepository.registerConfig - arg0 ?()	1	reactNativeDraggableFlatlist_CellRendererComponentTsx2: ours call ? - arg0 LayoutAnimationRepository.configs[arg0]; call LayoutAnimationRepository.registerConfig - arg0 ?()
+3013	15462	call ?() - ?[8] ?.paths	1	: ours call ? - 3024 ?.paths
+3013	15463	call ?() - ?[10] ?.paths	1	: ours call ? - 3029 ?.paths
+3013	15464	call ?() - ?[11] ?.paths	1	: ours call ? - 3031 ?.paths
+3013	15465	call ?() - ?[12] ?.paths	1	: ours call ? - 3032 ?.paths
+3013	15466	call ?() - ?[13] ?.paths	1	: ours call ? - 3033 ?.paths
+3013	15467	call ?() - ?[14] ?.paths	1	: ours call ? - 3037 ?.paths
+3013	15468	call ?() - ?[15] ?.paths	1	: ours call ? - 3038 ?.paths
+3013	15469	call ?() - ?[16] ?.paths	1	: ours call ? - 3039 ?.paths
+3013	15470	call ?() - ?[17] ?.paths	1	: ours call ? - 3043 ?.paths
+3013	15471	call ?() - ?[18] ?.paths	1	: ours call ? - 3046 ?.paths
+3013	15472	call ?() - ?[19] ?.paths	1	: ours call ? - 3047 ?.paths
+3013	15473	call ?() - ?[20] ?.paths	1	: ours call ? - 3050 ?.paths
+3013	15474	call ?() - ?[21] ?.paths	1	: ours call ? - 3056 ?.paths
+3013	15475	call ?() - ?[22] ?.paths	1	: ours call ? - 3057 ?.paths
+3013	15476	call ?() - ?[23] ?.paths	1	: ours call ? - 3058 ?.paths
+3013	15477	call ?() - ?[24] ?.paths	1	: ours call ? - 3059 ?.paths
+3065	15564	call ?() - ?[12] ?.paths	1	: ours call ? - 3072 ?.paths
+3065	15565	call ?() - ?[14] ?.paths	1	: ours call ? - 3075 ?.paths
+3065	15566	call ?() - ?[15] ?.paths	1	: ours call ? - 3082 ?.paths
+3065	15567	call ?() - ?[16] ?.paths	1	: ours call ? - 3084 ?.paths
+3065	15568	call ?() - ?[17] ?.paths	1	: ours call ? - 3085 ?.paths
+3065	15569	call ?() - ?[18] ?.paths	1	: ours call ? - 3087 ?.paths
+3065	15570	call ?() - ?[19] ?.paths	1	: ours call ? - 2845 ?.paths
+3065	15571	call ?() - ?[20] ?.paths	1	: ours call ? - 2921 ?.paths
+3065	15572	call ?() - ?[21] ?.paths	1	: ours call ? - 3090 ?.paths
+3065	15573	call ?() - ?[22] ?.paths	1	: ours call ? - 3003 ?.paths
+3065	15574	call ?() - ?[23] ?.paths	1	: ours call ? - 3059 ?.paths
+3092	15625	call ?() - ?[7] ?.paths	1	: ours call ? - 3093 ?.paths
+3092	15626	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
+3092	15627	call ?() - ?[10] ?.paths	1	: ours call ? - 2844 ?.paths
+3092	15628	call ?() - ?[11] ?.paths	1	: ours call ? - 2843 ?.paths
+3092	15629	call ?() - ?[12] ?.paths	1	: ours call ? - 3059 ?.paths
+3094	15632	call ?() - ?[7] ?.paths	1	: ours call ? - 3095 ?.paths
+3094	15633	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
+3094	15634	call ?() - ?[10] ?.paths	1	: ours call ? - 2845 ?.paths
+3094	15635	call ?() - ?[11] ?.paths	1	: ours call ? - 2856 ?.paths
+3094	15636	call ?() - ?[12] ?.paths	1	: ours call ? - 2862 ?.paths
+3094	15637	call ?() - ?[13] ?.paths	1	: ours call ? - 3059 ?.paths
+3096	15640	call ?() - ?[7] ?.paths	1	: ours call ? - 3097 ?.paths
+3096	15641	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
+3098	15644	call ?() - ?[7] ?.paths	1	: ours call ? - 3099 ?.paths
+3100	15648	call ?() - ?[7] ?.paths	1	: ours call ? - 3101 ?.paths
+331	16597	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+347	16740	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
+347	16745	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+351	16764	call ?.cancelAnimationFrame - this._animationFrame	1	stop: ours call cancelAnimationFrame global this._animationFrame
+367	16825	call ?.default - this ?	1	FlatList: ours call new ?._checkProps - new ?.props
+367	16825	call ?.default - this ? []	1	FlatList: ours call new ?._checkProps - new ?.props
+367	16825	call ?.default()._checkProps - ?.default().props	1	FlatList: ours call new ?._checkProps - new ?.props
+370	16841	call ?._getItemKey - ?.default().props {0 / ?().props.maintainVisibleContentPosition.minIndexForVisible / undefined}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+370	16841	call ?.default - this ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+370	16841	call ?.default - this ? []	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
+374	16902	call ?.performance.now -	1	activate: ours call performance.now -
+374	16902	put._samplesStartTime this ?.performance.now()	1	activate: ours put._samplesStartTime this performance.now()
+374	16903	- ?.performance.now() this._samplesStartTime	1	deactivateAndFlush: ours - performance.now() this._samplesStartTime
+374	16903	call ?.performance.now -	1	deactivateAndFlush: ours call performance.now -
+374	16904	- ?.performance.now() this._anyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
+374	16904	- ?.performance.now() this._mostlyBlankStartTime	1	computeBlankness: ours - performance.now() this._anyBlankStartTime; - performance.now() this._mostlyBlankStartTime
+374	16904	call ?.performance.now -	1	computeBlankness: ours call performance.now -
+374	16904	put._anyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._anyBlankStartTime this performance.now()
+374	16904	put._mostlyBlankStartTime this ?.performance.now()	1	computeBlankness: ours put._mostlyBlankStartTime this performance.now()
+394	28744	call ?.performance.now -	1	: ours call performance.now -
+394	28744	put._lastMomentumScrollBeginTime ? ?.performance.now()	1	: ours put._lastMomentumScrollBeginTime ? performance.now()
+394	28745	call ?.performance.now -	1	: ours call performance.now -
+394	28745	put._lastMomentumScrollEndTime ? ?.performance.now()	1	: ours put._lastMomentumScrollEndTime ? performance.now()
+394	28748	- ?.performance.now() ?._lastMomentumScrollEndTime	1	: ours - performance.now() ?._lastMomentumScrollEndTime
+394	28748	call ?.performance.now -	1	: ours call performance.now -
+401	4505	== ?.nativeFabricUIManager null	1	configureNext: ours == global null; == nativeFabricUIManager null
+48	15743	call ? - ?.nativeRequireModuleConfig() ?	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+48	15743	call ?() - ?.nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+48	15743	call ?.nativeRequireModuleConfig - ?.name	1	get: ours call ? - "invariant"; call ?() - nativeRequireModuleConfig "Can't lazily create module without nativeRequireModuleConfig"; call nativeRequireModuleConfig global ?.name
+50	15752	call ?.nativeCallSyncHook - arg0 arg1 arg2	1	callNativeSyncHook: ours call nativeCallSyncHook global arg0 arg1 arg2
+50	15754	call ?.nativeFlushQueueImmediate - this._queue	1	enqueueNativeCall: ours call nativeFlushQueueImmediate global this._queue
+50	28466	=== ?.RN$Bridgeless true	1	: ours === RN$Bridgeless true
+51	3363	call ?.nativeTraceIsTracing - ?	1	isEnabled: ours call nativeTraceIsTracing global 8192
+51	3365	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg1	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
+51	3365	call ?.nativeTraceIsTracing - ?	1	beginEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg1
+51	3366	call ?.nativeTraceEndSection - ? arg0	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
+51	3366	call ?.nativeTraceIsTracing - ?	1	endEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndSection global 8192 arg0
+51	3367	call ?.nativeTraceBeginSection - ? {arg0 / arg0()} arg2	1	trace: ours call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg2; call nativeTraceEndSection global 8192; call nativeTraceEndSection global ?
+51	3367	call ?.nativeTraceEndSection - ?	1	trace: ours call nativeTraceBeginSection global 8192 {arg0 / arg0()} arg2; call nativeTraceEndSection global 8192; call nativeTraceEndSection global ?
+51	3368	call ?.nativeTraceBeginAsyncSection - ? {arg0 / arg0()} ? arg1	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
+51	3368	call ?.nativeTraceIsTracing - ?	1	beginAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceBeginAsyncSection global 8192 {arg0 / arg0()} ? arg1
+51	3369	call ?.nativeTraceEndAsyncSection - ? {arg0 / arg0()} arg1 arg2	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
+51	3369	call ?.nativeTraceIsTracing - ?	1	endAsyncEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceEndAsyncSection global 8192 {arg0 / arg0()} arg1 arg2
+51	3370	call ?.nativeTraceCounter - ? {arg0 / arg0()} arg1	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
+51	3370	call ?.nativeTraceIsTracing - ?	1	counterEvent: ours call nativeTraceIsTracing global 8192; call nativeTraceCounter global 8192 {arg0 / arg0()} arg1
+537	4717	== ?.HermesInternal null	1	load: ours == global null; == HermesInternal null; == HermesInternal.hasPromise null
+537	4717	== ?.HermesInternal.hasPromise null	1	load: ours == global null; == HermesInternal null; == HermesInternal.hasPromise null
+537	4717	call ?.HermesInternal.enablePromiseRejectionTracker - ?	1	load: ours call HermesInternal.hasPromise -; call HermesInternal.enablePromiseRejectionTracker - ?
+537	4717	call ?.HermesInternal.hasPromise -	1	load: ours call HermesInternal.hasPromise -; call HermesInternal.enablePromiseRejectionTracker - ?
+553	4740	=== arg0 undefined	1	validate: ours === arg0 null
+553	4742	=== arg0 undefined	1	validate: ours === arg0 null
+553	4761	=== arg0 null	1	validate: ours === ?().length arg0.length
+553	4761	call ?() - arg0 fn true	1	validate: ours call ? - arg0 fn
+553	4765	=== arg0 null	1	validate: ours === ?().length arg0.length
+553	4765	call ?() - ?()() fn true	1	validate: ours call ? - arg0 fn
+553	4769	call ?() - [] fn true	1	validate: ours call ? - 0 100; call ?() - arg0
+553	4773	=== ?()().length arg0.length	1	validate: ours === arg0 undefined
+553	4775	=== ?()().length arg0.length	1	validate: ours === arg0 undefined
+563	4785	call ("000000000"+arg0).substr - (("000000000"+arg0).length-arg1)	1	pad: ours call ?.substr - (?.concat().length-arg1)
+585	4857	call Object.prototype.hasOwnProperty - "process"	1	isTestEnv: ours call Object.prototype.hasOwnProperty global "process"
+592	17286	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
+655	17561	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+655	17561	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+655	17561	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+711	17761	call ?._getAnimationTimestamp -	1	valueSetter: ours call _getAnimationTimestamp global
+75	15789	call ?.default - this ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
+75	15789	call ?.default - this ? ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
+784	18211	put.children this._PropsFilter.filterNonAnimatedProps() ?.jsx()	1	render: ours put.children this._PropsFilter.filterNonAnimatedProps() jsx()
+841	29204	call ?._maybeFlushUIUpdatesQueue -	1	flush: ours call _updateProps global ?; call _maybeFlushUIUpdatesQueue global
+841	29204	call ?._updateProps - ?	1	flush: ours call _updateProps global ?; call _maybeFlushUIUpdatesQueue global
+846	29207	call ?._notifyAboutProgress - ? ?.value	1	: ours call _notifyAboutProgress global ? ?.value
+846	29210	call ?._getAnimationTimestamp -	1	start: ours call _getAnimationTimestamp global
+846	35537	call ?._maybeFlushUIUpdatesQueue -	1	: ours call _maybeFlushUIUpdatesQueue global
+853	18378	call ?._getAnimationTimestamp -	1	styleUpdater: ours call _getAnimationTimestamp global
+870	35547	call ?._frameCallbackRegistry.registerFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs1: ours call _frameCallbackRegistry.registerFrameCallback - ? ?
+870	35548	call ?._frameCallbackRegistry.unregisterFrameCallback - ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs2: ours call _frameCallbackRegistry.unregisterFrameCallback - ?
+870	35549	call ?._frameCallbackRegistry.manageStateFrameCallback - ? ?	1	reactNativeReanimated_FrameCallbackRegistryJSTs3: ours call _frameCallbackRegistry.manageStateFrameCallback - ? ?
+891	18451	call ?._dispatchCommand - arg0.value arg1 {[] / arg2}	1	dispatchCommandNative: ours call _dispatchCommand global arg0.value arg1 {[] / arg2}
+893	18453	=== ?._measure() null	1	measureNative: ours === _measure() null
+893	18453	call ?._measure - arg0.value	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
+893	18453	call isNaN - ?._measure().x	1	measureNative: ours call _measure global arg0.value; call isNaN - _measure().x
+895	18455	call ?._setGestureState - arg0 arg1	1	setGestureStateNative: ours call _setGestureState global arg0 arg1
+896	18456	call ?._updateProps - []	1	setNativePropsNative: ours call _updateProps global []
+970	18534	call ?.default - this ?	1	Swipeable: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+970	18534	call ?.default - this ? []	1	Swipeable: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+970	18534	call ?.default().updateAnimatedEvent - arg0 ?.default().state	1	Swipeable: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+978	18562	call ?.default - this ?	1	DrawerLayout: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+978	18562	call ?.default - this ? []	1	DrawerLayout: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+978	18562	call ?.default().updateAnimatedEvent - arg0 ?.default().state	1	DrawerLayout: ours call new ?.updateAnimatedEvent - arg0 new ?.state
+979	5769	call ?.expo.modules.ExpoCrypto.getRandomValues - arg0	1	getRandomValues: ours call ?.expo.modules.ExpoCrypto.getRandomValues expo.modules.ExpoCrypto arg0
+985	5783	- ((7+1)*8) 1	1	checkIntBI: ours - arg3.length 8
+985	5783	- arg3.length (7+1)	1	checkIntBI: ours - arg3.length 8
+985	5783	< (arg3.length-(7+1)) 0	1	checkIntBI: ours < (arg3.length-8) 0
+985	5783	< 3 7	1	checkIntBI: ours < (arg3.length-8) 0
+990	5869	call ?() this "digest"	1	Hash: ours call ? - "digest"
+991	5873	call ?().Transform this	1	CipherBase: ours call ?.Transform -
+992	5883	call ?().EventEmitter this	1	Stream: ours call ?.EventEmitter -
+994	5911	=== arg0._events undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
+994	5911	=== arg0._events[arg1] undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
+995	5914	call ?() this	1	Readable: ours call ? -

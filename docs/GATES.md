@@ -78,6 +78,20 @@ was once lost. The other counts of stores, and those of calls, indexed reads and
 `work_check.py --rows` only. The `const require = globalThis.__r;` line we print over a module that keeps
 a `require(…)` stands for the loader Metro passes in, and is compiled as that, not as a read of `__r`.
 
+### Inputs
+
+A sum of the wrong two variables has the right count. `scripts/measure/input_check.py` follows each
+register back to what filled it, on both sides, and `output_ratchets.sh` fails when a function does a
+comparison, a sum, a call or a named store on another value than the app's function does and
+`scripts/build/inputs/<label>.tsv` (`module, function, the app's operation, 1, ours`) does not list it.
+`inputs.sh` has `lower` and `accept` like the other lists.
+
+A value it cannot follow is `?` and fits any: one from a closure variable, a module, an object literal, a
+register filled two ways. So it says nothing about which closure variable is read. An operation only one
+side does is no row (the work counts have those), nor are a module's own body, a function of over
+15,000 instructions, and what differs only with hermesc's inlining on or off. Most listed rows are hermesc's
+doing: a value read again where the app kept it, a branch folded, two functions of one shape paired wrongly.
+
 A row whose size is `paused` keeps its limits and lists but is skipped, also with `--bundles`.
 `output_ratchets.sh --only <label>` still runs it: do that before setting it back to `large`.
 
