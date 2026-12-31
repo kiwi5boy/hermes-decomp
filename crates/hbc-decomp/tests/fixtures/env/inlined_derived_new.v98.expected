@@ -1,0 +1,14 @@
+made Stamp 2
+Stamp:{"name":"Stamp","fields":[{"no":1,"name":"seconds"},{"no":2,"name":"nanos"}]}2
+made wide 0
+wide:{"name":"wide","fields":[],"label":"wide","size":7,"more":true}7
+made Counted 0
+counted 3
+Counted:{"name":"Counted","fields":[],"n":3}3 3
+made Field 0
+Field:{"name":"Field","fields":[],"size":4,"last":4}4
+made other 0
+made Own 0
+other:{"name":"other","fields":[],"a":1} Own:{"name":"Own","fields":[],"a":2}
+made plain 1
+plain:{"name":"plain","fields":[1]}

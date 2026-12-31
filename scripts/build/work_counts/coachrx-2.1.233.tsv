@@ -241,8 +241,6 @@
 1137	11328	read .slice	1	error app 0, ours 1
 1137	11329	read .slice	1	info app 0, ours 1
 1138	11330	+	1	useRenderDebugInfo app 4, ours 3
-114	5838	read .construct	1	createReactNativeDocument app 0, ours 1
-114	5838	read .getPrototypeOf	1	createReactNativeDocument app 0, ours 1
 1141	11333	read .android	1	TabsScreen app 1, ours 2
 1141	11333	read .disabled	1	TabsScreen app 1, ours 2
 1141	11333	read .focused	1	TabsScreen app 1, ours 2
@@ -2499,8 +2497,6 @@
 1805	42179	read .fetchOptions	1	?anon_2_fetch app 2, ours 3
 1805	42179	read .meta	1	?anon_2_fetch app 2, ours 3
 1805	42179	read .promise	1	?anon_2_fetch app 2, ours 3
-1806	33465	read .construct	1	cancel app 0, ours 1
-1806	33465	read .getPrototypeOf	1	cancel app 0, ours 1
 1809	47957	===	2	?anon_0_fetchFn app 12, ours 14
 1809	48445	===	2	?anon_0_fetchPage app 7, ours 9
 1812	17705	==	1	setOptions app 2, ours 3
@@ -2728,10 +2724,6 @@
 1999	42525	===	2	?anon_0_resolveField app 20, ours 22
 1999	42526	===	2	?anon_0_cacheSplashAssets app 13, ours 15
 1999	42527	===	2	?anon_0_readCachedSplashAssets app 7, ours 9
-2001	18725	read .construct	1	createDownloadResumable app 0, ours 1
-2001	18725	read .getPrototypeOf	1	createDownloadResumable app 0, ours 1
-2001	18726	read .construct	1	createUploadTask app 0, ours 1
-2001	18726	read .getPrototypeOf	1	createUploadTask app 0, ours 1
 2005	42552	===	3	?anon_0_ app 13, ours 10
 2005	42553	===	3	?anon_0_ app 10, ours 7
 2005	42554	===	3	?anon_0_ app 10, ours 7
@@ -3684,8 +3676,6 @@
 2897	2904	read .manipulateAsync	1	<module> app 0, ours 1
 2897	2904	read .useImageManipulator	1	<module> app 0, ours 1
 2898	43981	read .format	1	?anon_0_manipulateAsync app 1, ours 2
-290	7277	read .construct	1	interpolate app 0, ours 1
-290	7277	read .getPrototypeOf	1	interpolate app 0, ours 1
 2902	2909	read .PermissionStatus	1	<module> app 0, ours 1
 2906	43990	===	2	?anon_0_compressVideo app 15, ours 17
 2907	2914	read .UploadType	1	<module> app 1, ours 2
@@ -3779,8 +3769,6 @@
 301	7379	+	1	AnimatedProps app 1, ours 2
 301	7379	<	1	AnimatedProps app 2, ours 3
 3026	22678	===	1	Toolbar app 7, ours 8
-303	7398	read .construct	1	from app 0, ours 1
-303	7398	read .getPrototypeOf	1	from app 0, ours 1
 3033	44086	===	2	?anon_0_fetchBlob app 4, ours 6
 3033	44087	===	2	?anon_0_handleUpload app 9, ours 11
 3035	22704	+	2	unknown app 6, ours 4
@@ -3958,16 +3946,12 @@
 3038	23094	read .getPrototypeOf	1	DecodeBase64StringError app 0, ours 1
 3038	23098	read .self	1	getDefaultsFromGlobal app 1, ours 2
 3038	23099	read .process	2	getDefaultsFromEnvVariable app 3, ours 1
-3038	23110	read .construct	1	create app 0, ours 1
-3038	23110	read .getPrototypeOf	1	create app 0, ours 1
 3038	23110	read .slice	1	create app 0, ours 1
 3038	36137	+	3	setupDom app 3, ours 0
 3038	36138	read .self	2	app 0, ours 2
 3038	44121	read .self	2	app 0, ours 2
 304	7408	+	1	from app 1, ours 2
 304	7408	<	1	from app 2, ours 3
-304	7408	read .construct	1	from app 0, ours 1
-304	7408	read .getPrototypeOf	1	from app 0, ours 1
 3040	23137	read .slice	1	defaultLogHandler app 0, ours 1
 3040	44128	read .slice	1	app 0, ours 1
 3041	23151	read .indexedDB	1	openDB app 0, ours 1
@@ -3997,8 +3981,6 @@
 3047	23197	==	1	PortalView app 10, ours 9
 3048	3055	read .ClipboardPasteButton	1	<module> app 0, ours 1
 3048	44146	read .ios	1	?anon_0_setStringAsync app 1, ours 2
-305	7420	read .construct	1	from app 0, ours 1
-305	7420	read .getPrototypeOf	1	from app 0, ours 1
 3050	23214	read .android	1	flattenPlatformOptions app 1, ours 2
 3050	23214	read .ios	1	flattenPlatformOptions app 1, ours 2
 3050	23214	read .web	1	flattenPlatformOptions app 1, ours 2
@@ -5024,8 +5006,6 @@
 4350	26905	read .SVGImageElement	1	isNativeBufferWeb app 0, ours 1
 4350	26905	read .VideoFrame	3	isNativeBufferWeb app 1, ours 4
 4357	26925	===	1	encodeToBytes app 2, ours 3
-4357	26928	read .construct	1	makeNonTextureImage app 0, ours 1
-4357	26928	read .getPrototypeOf	1	makeNonTextureImage app 0, ours 1
 4358	26936	read .jest	1	throwNotImplementedOnRNWeb app 1, ours 2
 4369	27007	read .end	1	Path app 1, ours 2
 4369	27007	read .start	1	Path app 1, ours 2
@@ -5237,8 +5217,6 @@
 4472	4479	read .MessageChannel	2	<module> app 1, ours 3
 4472	4479	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 4473	27285	read .push	1	cloneInstance app 0, ours 1
-4476	27319	read .construct	1	createContainer app 0, ours 1
-4476	27319	read .getPrototypeOf	1	createContainer app 0, ours 1
 4477	4484	read .__r	1	<module> app 0, ours 1
 4481	27383	read .SkiaViewApi	1	redraw app 0, ours 1
 4482	27388	==	1	processProps app 0, ours 1
@@ -5317,8 +5295,6 @@
 4548	4555	read .shuffler	1	<module> app 0, ours 1
 4548	4555	read .tickIncrement	1	<module> app 0, ours 1
 4548	4555	read .tickStep	1	<module> app 0, ours 1
-456	463	read .construct	1	<module> app 0, ours 1
-456	463	read .getPrototypeOf	1	<module> app 0, ours 1
 4561	27841	read .create	1	fcumsum app 0, ours 1
 4562	27846	read .slice	1	group app 0, ours 1
 4562	27847	read .slice	1	groups app 0, ours 1

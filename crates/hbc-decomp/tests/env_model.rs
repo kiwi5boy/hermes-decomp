@@ -325,6 +325,27 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// A subclass's constructor hermesc inlined is `new C(...)` again, whatever it does around
+// `super`, and a `Reflect.construct` that is not all of the constructor stays.
+#[test]
+fn an_inlined_subclass_constructor_is_a_new() {
+    for v in [98, 99] {
+        let hbc = fixture_dir().join(format!("inlined_derived_new.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "= new Stamp();",
+            "= new Label(\"wide\", 7);",
+            "= new Counted(3);",
+            "= new Field();",
+            "= new Own(2);",
+            "= Reflect.construct(Object.getPrototypeOf(Own), [\"other\"], Own);",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+        assert_eq!(js.matches("Reflect.construct(").count(), 1, "v{v}");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]

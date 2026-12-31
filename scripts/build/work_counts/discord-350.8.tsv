@@ -2167,8 +2167,6 @@
 12089	59503	read .mode	1	BaseChannelItem app 1, ours 2
 12089	59503	read .name	1	BaseChannelItem app 1, ours 2
 12089	59503	read .unread	1	BaseChannelItem app 1, ours 2
-1209	1210	read .construct	50	<module> app 0, ours 50
-1209	1210	read .getPrototypeOf	50	<module> app 0, ours 50
 1209	23481	===	2	internalBinaryRead app 3, ours 5
 1209	23481	read .Error	1	internalBinaryRead app 1, ours 0
 1209	23485	===	2	internalBinaryRead app 5, ours 7
@@ -2638,8 +2636,6 @@
 1237	23811	===	2	listEnumValues app 1, ours 3
 12372	60340	===	2	UserProfileConfirmVideoUnstableConnection app 5, ours 7
 12373	60342	===	2	UserProfileAlertUserReported app 2, ours 4
-1238	1239	read .construct	1	<module> app 0, ours 1
-1238	1239	read .getPrototypeOf	1	<module> app 0, ours 1
 1238	23816	===	2	internalBinaryRead app 6, ours 8
 1238	23816	read .Error	1	internalBinaryRead app 1, ours 0
 12380	60362	===	2	useGetJoinRequestAndGuildForInterviewChannel app 10, ours 12
@@ -2648,8 +2644,6 @@
 12386	12387	read .__r	1	<module> app 0, ours 1
 12386	12387	read .importDefault	1	<module> app 0, ours 1
 12387	60377	===	2	useChatPlaceholderAnimatedStyles app 1, ours 3
-1239	1240	read .construct	1	<module> app 0, ours 1
-1239	1240	read .getPrototypeOf	1	<module> app 0, ours 1
 1239	23823	+	1	internalJsonRead app 17, ours 18
 1239	23823	read .Error	1	internalJsonRead app 1, ours 0
 1239	23823	read .repeat	1	internalJsonRead app 1, ours 2
@@ -2671,8 +2665,6 @@
 12398	60415	===	2	ChannelSpoiler app 1, ours 3
 12399	60426	==	1	GuildDirectory app 5, ours 6
 12399	60426	read .id	2	GuildDirectory app 16, ours 18
-1240	1241	read .construct	9	<module> app 0, ours 9
-1240	1241	read .getPrototypeOf	9	<module> app 0, ours 9
 1240	23831	===	2	internalBinaryRead app 4, ours 6
 1240	23831	read .Error	1	internalBinaryRead app 1, ours 0
 1240	23837	===	2	internalBinaryRead app 4, ours 6
@@ -2705,8 +2697,6 @@
 12433	60565	===	2	VerifyPasswordScreen app 0, ours 2
 12440	60597	===	2	GuildTemplates app 44, ours 46
 12440	60598	===	2	GuildTemplates app 0, ours 2
-1245	1246	read .construct	13	<module> app 0, ours 13
-1245	1246	read .getPrototypeOf	13	<module> app 0, ours 13
 1245	23908	===	2	internalBinaryRead app 3, ours 5
 1245	23908	read .Error	1	internalBinaryRead app 1, ours 0
 1245	23912	===	2	internalBinaryRead app 5, ours 7
@@ -3886,8 +3876,6 @@
 13771	65098	===	2	Row app 7, ours 9
 13780	65107	===	4	PremiumGroupFeaturesTableCard app 13, ours 17
 13785	145966	read .push	1	?anon_0_ app 0, ours 1
-13786	65160	read .construct	1	createFromServer app 0, ours 1
-13786	65160	read .getPrototypeOf	1	createFromServer app 0, ours 1
 13791	65170	===	2	PremiumMarketingFloatingSubscribeButton app 21, ours 23
 13792	13793	read .__r	1	<module> app 0, ours 1
 13792	13793	read .importDefault	1	<module> app 0, ours 1
@@ -4062,8 +4050,6 @@
 13977	65983	read .merged_members	1	hydrateReadyPayloadPrioritized app 1, ours 2
 13977	65983	read .private_channels	1	hydrateReadyPayloadPrioritized app 1, ours 2
 13977	65983	read .users	1	hydrateReadyPayloadPrioritized app 1, ours 2
-1398	1399	read .construct	38	<module> app 0, ours 38
-1398	1399	read .getPrototypeOf	38	<module> app 0, ours 38
 1398	24749	===	2	internalBinaryRead app 7, ours 9
 1398	24749	read .Error	1	internalBinaryRead app 1, ours 0
 1398	24753	+	5	internalBinaryRead app 6, ours 11
@@ -4160,8 +4146,6 @@
 1398	24903	read .Error	1	internalBinaryRead app 1, ours 0
 1398	24907	===	2	internalBinaryRead app 5, ours 7
 1398	24907	read .Error	1	internalBinaryRead app 1, ours 0
-13980	13981	read .construct	7	<module> app 0, ours 7
-13980	13981	read .getPrototypeOf	7	<module> app 0, ours 7
 13980	66004	===	2	internalBinaryRead app 9, ours 11
 13980	66004	read .Error	1	internalBinaryRead app 1, ours 0
 13980	66005	===	2	binaryReadMap4 app 2, ours 4
@@ -4184,8 +4168,6 @@
 13980	66028	read .Error	1	internalBinaryRead app 1, ours 0
 13980	66032	===	2	internalBinaryRead app 7, ours 9
 13980	66032	read .Error	1	internalBinaryRead app 1, ours 0
-13981	13982	read .construct	1	<module> app 0, ours 1
-13981	13982	read .getPrototypeOf	1	<module> app 0, ours 1
 13981	66036	===	2	internalBinaryRead app 5, ours 7
 13981	66036	read .Error	1	internalBinaryRead app 1, ours 0
 13984	66051	===	2	handleChannelSelect app 3, ours 5
@@ -4195,8 +4177,6 @@
 13988	66070	===	1	ExperimentTriggerPointStore app 0, ours 1
 13988	66070	read .construct	1	ExperimentTriggerPointStore app 0, ours 1
 13988	66070	read .getPrototypeOf	1	ExperimentTriggerPointStore app 0, ours 1
-1399	1400	read .construct	6	<module> app 0, ours 6
-1399	1400	read .getPrototypeOf	6	<module> app 0, ours 6
 1399	24915	===	2	internalBinaryRead app 4, ours 6
 1399	24915	read .Error	1	internalBinaryRead app 1, ours 0
 1399	24919	===	2	internalBinaryRead app 4, ours 6
@@ -4309,8 +4289,6 @@
 14127	66673	===	2	useFilteredGuilds app 13, ours 15
 1413	25019	read .construct	1	fromServer app 0, ours 1
 1413	25019	read .getPrototypeOf	1	fromServer app 0, ours 1
-1413	25020	read .construct	1	fromCache app 0, ours 1
-1413	25020	read .getPrototypeOf	1	fromCache app 0, ours 1
 1413	25025	read .construct	1	fromServer app 0, ours 1
 1413	25025	read .getPrototypeOf	1	fromServer app 0, ours 1
 1413	25026	read .construct	1	fromCache app 0, ours 1
@@ -4606,8 +4584,6 @@
 14438	67335	===	2	Badge app 34, ours 36
 14442	67356	read .darkSource	1	ThemedEmptyState app 1, ours 2
 14442	67356	read .lightSource	1	ThemedEmptyState app 1, ours 2
-14454	14455	read .construct	4	<module> app 0, ours 4
-14454	14455	read .getPrototypeOf	4	<module> app 0, ours 4
 14454	67368	===	2	internalBinaryRead app 5, ours 7
 14454	67368	read .Error	1	internalBinaryRead app 1, ours 0
 14454	67372	===	2	internalBinaryRead app 4, ours 6
@@ -4920,8 +4896,6 @@
 14806	155857	===	3	?anon_0_ app 12, ours 9
 14806	155858	===	3	?anon_0_ app 27, ours 24
 14810	118663	read .setState	1	app 2, ours 3
-14810	14811	read .construct	1	<module> app 0, ours 1
-14810	14811	read .getPrototypeOf	1	<module> app 0, ours 1
 14812	155859	===	3	?anon_0_ app 14, ours 11
 14816	118687	===	1	handleAppStateChanged app 4, ours 3
 14825	146526	+	1	?anon_0_ app 5, ours 6
@@ -5494,10 +5468,8 @@
 15424	70573	===	2	monitor app 3, ours 5
 15429	70648	===	4	app 3, ours 7
 15429	70649	===	4	app 0, ours 4
-15430	155982	read .construct	6	parseCue app 0, ours 6
-15430	155982	read .getPrototypeOf	6	parseCue app 0, ours 6
-15430	70651	read .construct	3	parseVtt app 0, ours 3
-15430	70651	read .getPrototypeOf	3	parseVtt app 0, ours 3
+15430	70651	read .construct	2	parseVtt app 0, ours 2
+15430	70651	read .getPrototypeOf	2	parseVtt app 0, ours 2
 15434	70657	===	2	QuestGameLogotype app 17, ours 19
 15435	121242	read .push	1	app 0, ours 1
 15435	70660	==	1	QuestContextMenu app 3, ours 4
@@ -5942,8 +5914,6 @@
 15918	72002	read .style	1	PawPrintIcon app 1, ours 2
 15920	72004	read .color	1	RecordPlayerIcon app 1, ours 2
 15920	72004	read .style	1	RecordPlayerIcon app 1, ours 2
-15923	72010	read .construct	1	fromServer app 0, ours 1
-15923	72010	read .getPrototypeOf	1	fromServer app 0, ours 1
 15924	72014	===	2	DatabaseCurrentRow app 3, ours 5
 15924	72020	===	2	DevToolsDataStorageScreen app 14, ours 16
 15926	72031	===	2	DismissableContentsEmpty app 2, ours 4
@@ -7137,8 +7107,6 @@
 17129	76008	===	2	PreviewFrame app 3, ours 5
 17129	76009	===	2	PreviewWidget app 7, ours 9
 17129	76011	===	2	PreviewBot app 27, ours 29
-17136	17137	read .construct	1	<module> app 0, ours 1
-17136	17137	read .getPrototypeOf	1	<module> app 0, ours 1
 17137	76048	===	2	reconcileCondemned app 2, ours 4
 17139	17140	read .__r	1	<module> app 0, ours 1
 17139	17140	read .importDefault	1	<module> app 0, ours 1
@@ -8979,8 +8947,6 @@
 18158	151660	==	1	?anon_0_ app 2, ours 3
 18158	151660	===	3	?anon_0_ app 9, ours 12
 18158	151660	read .getSession	1	?anon_0_ app 1, ours 2
-18161	18162	read .construct	1	<module> app 0, ours 1
-18161	18162	read .getPrototypeOf	1	<module> app 0, ours 1
 18163	133735	read .construct	1	PQueue app 1, ours 0
 18163	133735	read .constructor	1	PQueue app 1, ours 0
 18164	133767	read .construct	1	TimeoutError app 1, ours 0
@@ -9332,8 +9298,6 @@
 18620	135540	read .t	2	app 2, ours 4
 18620	80987	===	4	AdvancedInstantInviteScreen app 25, ours 29
 18620	80988	===	2	AdvancedInstantInviteScreen app 1, ours 3
-18628	18629	read .construct	1	<module> app 0, ours 1
-18628	18629	read .getPrototypeOf	1	<module> app 0, ours 1
 18636	152314	===	3	?anon_0_ app 16, ours 13
 18636	81048	+	3	scheduleNextFetch app 5, ours 8
 18636	81048	<	3	scheduleNextFetch app 4, ours 7
@@ -9346,8 +9310,6 @@
 18636	81048	read .isEligibleForContentInventoryV1	1	scheduleNextFetch app 1, ours 2
 18636	81048	read .now	3	scheduleNextFetch app 4, ours 7
 18640	135627	read .quest	1	ensureImpression app 1, ours 2
-18649	18650	read .construct	1	<module> app 0, ours 1
-18649	18650	read .getPrototypeOf	1	<module> app 0, ours 1
 1865	25886	read .enabled	1	app 1, ours 2
 1865	25886	read .offset	1	app 1, ours 2
 1865	25886	read .style	1	app 1, ours 2
@@ -9375,8 +9337,6 @@
 18652	156887	read .stringify	1	?anon_0_ app 1, ours 2
 18652	156887	read .total	1	?anon_0_ app 1, ours 2
 18653	152329	===	3	?anon_0_ app 12, ours 9
-18655	18656	read .construct	1	<module> app 0, ours 1
-18655	18656	read .getPrototypeOf	1	<module> app 0, ours 1
 1866	25887	read .ScrollViewComponent	1	app 1, ours 2
 1866	25887	read .bottomOffset	1	app 1, ours 2
 1866	25887	read .disableScrollOnKeyboardHide	1	app 1, ours 2
@@ -9604,10 +9564,6 @@
 198	199	read .__r	1	<module> app 0, ours 1
 199	200	read .__r	1	<module> app 0, ours 1
 1990	26118	read .ImageData	1	parseFirstFrame app 0, ours 1
-1991	26121	read .construct	1	fromServer app 0, ours 1
-1991	26121	read .getPrototypeOf	1	fromServer app 0, ours 1
-1992	26124	read .construct	1	fromServer app 0, ours 1
-1992	26124	read .getPrototypeOf	1	fromServer app 0, ours 1
 1992	26124	read .sku_id	1	fromServer app 1, ours 2
 1996	138220	==	2	v app 14, ours 12
 1996	138220	===	2	v app 11, ours 13
@@ -9682,8 +9638,6 @@
 2021	26622	read .top_critic_rating	2	GameRecord app 1, ours 3
 2021	26622	read .top_critic_rating_count	2	GameRecord app 1, ours 3
 2022	26634	read ._connectionEntrypointUrl	1	connectionEntrypointUrl app 1, ours 2
-2023	26651	read .construct	1	createFromServer app 0, ours 1
-2023	26651	read .getPrototypeOf	1	createFromServer app 0, ours 1
 2039	87323	==	1	app 2, ours 1
 2041	26879	read .FRIENDS_AND_ALL_GUILDS	1	app 1, ours 2
 2041	26879	read .ProfileVisibility	1	app 2, ours 3
@@ -10267,12 +10221,6 @@
 4778	31858	read .getPrototypeOf	1	createFromServer app 0, ours 1
 4778	31859	read .construct	1	createInvoiceFromOrder app 0, ours 1
 4778	31859	read .getPrototypeOf	1	createInvoiceFromOrder app 0, ours 1
-4778	31863	read .construct	1	createInvoiceFromServer app 0, ours 1
-4778	31863	read .getPrototypeOf	1	createInvoiceFromServer app 0, ours 1
-4778	31864	read .construct	1	createFromOrder app 0, ours 1
-4778	31864	read .getPrototypeOf	1	createFromOrder app 0, ours 1
-4778	31865	read .construct	1	createFromOTPPreview app 0, ours 1
-4778	31865	read .getPrototypeOf	1	createFromOTPPreview app 0, ours 1
 4788	31909	===	2	LazyLibrary app 0, ours 2
 4789	138426	===	3	?anon_0_ app 20, ours 17
 479	136707	read .create	1	app 0, ours 1
@@ -10770,8 +10718,6 @@
 5425	5426	+	4	<module> app 7, ours 3
 5432	35211	===	2	handleCacheLoaded app 1, ours 3
 5434	35254	read .push	2	createMessageRecord app 0, ours 2
-5435	35260	read .construct	1	createFromServer app 0, ours 1
-5435	35260	read .getPrototypeOf	1	createFromServer app 0, ours 1
 5436	35267	read .VCsUJu	1	getLayoutComponentErrorText app 1, ours 2
 5436	35267	read .intl	1	getLayoutComponentErrorText app 2, ours 3
 5436	35267	read .t	1	getLayoutComponentErrorText app 2, ours 3
@@ -10784,8 +10730,8 @@
 557	20560	read .is	1	areStatesEqual app 1, ours 2
 557	20566	===	2	useMemoArray app 1, ours 3
 557	20567	===	2	useMemoArray app 1, ours 3
-559	560	read .construct	11	<module> app 0, ours 11
-559	560	read .getPrototypeOf	11	<module> app 0, ours 11
+559	560	read .construct	7	<module> app 0, ours 7
+559	560	read .getPrototypeOf	7	<module> app 0, ours 7
 56	136343	+	2	splitGradients app 4, ours 6
 56	19146	+	1	processColorStops app 1, ours 2
 56	19146	<	1	processColorStops app 3, ours 4
@@ -10956,8 +10902,8 @@
 5970	36948	===	4	queryMemberList app 11, ours 15
 5970	5971	read .__r	1	<module> app 0, ours 1
 5970	5971	read .importDefault	1	<module> app 0, ours 1
-5971	36988	read .construct	8	fromType app 0, ours 8
-5971	36988	read .getPrototypeOf	8	fromType app 0, ours 8
+5971	36988	read .construct	1	fromType app 0, ours 1
+5971	36988	read .getPrototypeOf	1	fromType app 0, ours 1
 5972	5973	+	1	<module> app 2, ours 3
 5986	37000	read .split	1	shouldUseNative app 1, ours 2
 5987	37073	read .Unloaded	1	handleConnectionOpen app 1, ours 2
@@ -11007,10 +10953,6 @@
 6038	92855	read .push	5	app 8, ours 13
 6038	92855	read .streamId	1	app 1, ours 2
 6038	92855	read .type	1	app 5, ours 6
-6055	6056	read .construct	1	<module> app 0, ours 1
-6055	6056	read .getPrototypeOf	1	<module> app 0, ours 1
-6056	6057	read .construct	1	<module> app 0, ours 1
-6056	6057	read .getPrototypeOf	1	<module> app 0, ours 1
 6057	37657	read .push	1	handleRelationshipAddOrUpdate app 0, ours 1
 6057	37678	read .push	2	handleLoadSuccess app 0, ours 2
 6057	37679	===	1	RESET_NOTIFICATION_CENTER app 1, ours 0
@@ -11114,12 +11056,6 @@
 6157	38471	read .usesSmallCache	1	FastImage app 1, ours 2
 6159	38473	==	5	GuildIconInner app 12, ours 17
 6159	38473	===	3	GuildIconInner app 10, ours 13
-6160	38483	read .construct	1	createFromGuildRecord app 0, ours 1
-6160	38483	read .getPrototypeOf	1	createFromGuildRecord app 0, ours 1
-6160	38484	read .construct	1	createFromDiscoverableGuild app 0, ours 1
-6160	38484	read .getPrototypeOf	1	createFromDiscoverableGuild app 0, ours 1
-6160	38485	read .construct	1	createFromServer app 0, ours 1
-6160	38485	read .getPrototypeOf	1	createFromServer app 0, ours 1
 6160	38488	read .construct	1	createFromServer app 0, ours 1
 6160	38488	read .getPrototypeOf	1	createFromServer app 0, ours 1
 6163	38492	read .guild	1	GuildBadge app 1, ours 2
@@ -11985,8 +11921,6 @@
 711	21159	read .split	1	baggageHeaderToDynamicSamplingContext app 1, ours 2
 7111	41240	read .construct	1	createFromServer app 0, ours 1
 7111	41240	read .getPrototypeOf	1	createFromServer app 0, ours 1
-7114	41270	read .construct	1	createFromServer app 0, ours 1
-7114	41270	read .getPrototypeOf	1	createFromServer app 0, ours 1
 7114	41271	read .construct	1	createForTestMode app 0, ours 1
 7114	41271	read .getPrototypeOf	1	createForTestMode app 0, ours 1
 7116	140468	===	3	?anon_0_ app 17, ours 14
@@ -12107,8 +12041,6 @@
 7195	41839	===	1	saveLimit app 1, ours 2
 7195	41839	read .getChannelId	1	saveLimit app 1, ours 2
 7195	41839	read .has	1	saveLimit app 1, ours 2
-7195	7196	read .construct	1	<module> app 0, ours 1
-7195	7196	read .getPrototypeOf	1	<module> app 0, ours 1
 7196	41849	===	1	FileSystemStore app 0, ours 1
 7196	41849	read .construct	1	FileSystemStore app 0, ours 1
 7196	41849	read .getPrototypeOf	1	FileSystemStore app 0, ours 1
@@ -12155,8 +12087,6 @@
 7254	42355	<	2	handleCurrentUserUpdate app 2, ours 4
 7254	42355	===	1	handleCurrentUserUpdate app 2, ours 3
 7254	42355	read .reduce	2	handleCurrentUserUpdate app 1, ours 3
-7254	7255	read .construct	1	<module> app 0, ours 1
-7254	7255	read .getPrototypeOf	1	<module> app 0, ours 1
 7258	140621	===	3	?anon_0_ app 16, ours 13
 7258	140623	===	3	?anon_0_ app 16, ours 13
 7258	42472	read .initialCollectionId	1	openCollectiblesShop app 1, ours 2
@@ -12181,43 +12111,23 @@
 7261	42539	read .badge_override	1	fromServer app 1, ours 2
 7261	42539	read .bundled_products	1	fromServer app 1, ours 2
 7261	42539	read .category_sku_id	1	fromServer app 1, ours 2
-7261	42539	read .construct	1	fromServer app 0, ours 1
-7261	42539	read .getPrototypeOf	1	fromServer app 0, ours 1
 7261	42539	read .hide_badge	1	fromServer app 1, ours 2
 7261	42539	read .is_first_party	1	fromServer app 1, ours 2
 7261	42539	read .premium_type	1	fromServer app 1, ours 2
 7261	42539	read .preview_assets	1	fromServer app 1, ours 2
-7261	42539	read .prices	1	fromServer app 2, ours 3
-7261	42539	read .type	1	fromServer app 2, ours 3
-7261	42539	read .variants	1	fromServer app 2, ours 3
 7261	42540	read .construct	1	fromStorefrontProductRecord app 0, ours 1
 7261	42540	read .getPrototypeOf	1	fromStorefrontProductRecord app 0, ours 1
 7261	42542	read .base_variant_name	1	fromServer app 1, ours 2
 7261	42542	read .base_variant_sku_id	1	fromServer app 1, ours 2
-7261	42542	read .construct	1	fromServer app 0, ours 1
-7261	42542	read .getPrototypeOf	1	fromServer app 0, ours 1
 7261	42542	read .variant_label	1	fromServer app 1, ours 2
 7261	42542	read .variant_value	1	fromServer app 1, ours 2
-7261	96146	read .construct	1	app 0, ours 1
-7261	96146	read .getPrototypeOf	1	app 0, ours 1
 7262	42544	read .create	1	fromServer app 0, ours 1
-7264	42549	read .construct	1	fromServer app 0, ours 1
-7264	42549	read .getPrototypeOf	1	fromServer app 0, ours 1
-7265	42552	read .construct	1	fromServer app 0, ours 1
-7265	42552	read .getPrototypeOf	1	fromServer app 0, ours 1
-7266	42555	read .construct	1	fromServer app 0, ours 1
-7266	42555	read .getPrototypeOf	1	fromServer app 0, ours 1
 7266	42555	read .inner_width	1	fromServer app 1, ours 2
 7266	42555	read .overflow_bottom	1	fromServer app 1, ours 2
 7266	42555	read .overflow_horizontal	1	fromServer app 1, ours 2
 7266	42555	read .overflow_top	1	fromServer app 1, ours 2
-7267	42558	read .construct	1	fromServer app 0, ours 1
-7267	42558	read .getPrototypeOf	1	fromServer app 0, ours 1
-7268	42561	read .construct	1	fromServer app 0, ours 1
-7268	42561	read .getPrototypeOf	1	fromServer app 0, ours 1
 7268	42561	read .sku_id	1	fromServer app 1, ours 2
 7268	42561	read .store_listing_id	1	fromServer app 1, ours 2
-7268	42561	read .styles	1	fromServer app 2, ours 3
 7269	7270	read .define	3	<module> app 1, ours 4
 7269	96156	read .join	3	rgbToHex app 1, ours 4
 7269	96187	read .join	4	toHex8 app 1, ours 5
@@ -12948,8 +12858,6 @@
 8140	46239	read .Error	1	internalBinaryRead app 1, ours 0
 8140	46243	===	2	internalBinaryRead app 5, ours 7
 8140	46243	read .Error	1	internalBinaryRead app 1, ours 0
-8140	8141	read .construct	11	<module> app 0, ours 11
-8140	8141	read .getPrototypeOf	11	<module> app 0, ours 11
 8141	46247	===	2	internalBinaryRead app 10, ours 12
 8141	46247	read .Error	1	internalBinaryRead app 1, ours 0
 8141	46251	===	2	internalBinaryRead app 4, ours 6
@@ -13044,14 +12952,10 @@
 8141	46415	read .Error	1	internalBinaryRead app 1, ours 0
 8141	46419	===	2	internalBinaryRead app 5, ours 7
 8141	46419	read .Error	1	internalBinaryRead app 1, ours 0
-8141	8142	read .construct	43	<module> app 0, ours 43
-8141	8142	read .getPrototypeOf	43	<module> app 0, ours 43
 8142	46422	read .repeat	1	internalJsonWrite app 1, ours 2
 8142	46423	read .repeat	1	internalJsonRead app 1, ours 2
 8142	46425	===	2	internalBinaryRead app 5, ours 7
 8142	46425	read .Error	1	internalBinaryRead app 1, ours 0
-8142	8143	read .construct	1	<module> app 0, ours 1
-8142	8143	read .getPrototypeOf	1	<module> app 0, ours 1
 8147	46438	===	1	transformNativeBlocks app 8, ours 9
 8147	46438	read .iterator	1	transformNativeBlocks app 0, ours 1
 8154	46473	==	6	getChannelIcon app 27, ours 33
@@ -13806,13 +13710,9 @@
 8697	99454	==	1	app 2, ours 3
 8697	99459	==	1	app 1, ours 2
 8697	99463	==	1	app 1, ours 2
-8698	48583	read .construct	1	fromPath app 0, ours 1
-8698	48583	read .getPrototypeOf	1	fromPath app 0, ours 1
 8698	48584	read .construct	1	fromInviteCode app 0, ours 1
 8698	48584	read .getPrototypeOf	1	fromInviteCode app 0, ours 1
 8699	48603	read .create	1	getUserSearchContext app 0, ours 1
-8700	8701	read .construct	1	<module> app 0, ours 1
-8700	8701	read .getPrototypeOf	1	<module> app 0, ours 1
 8702	48617	===	2	useDebouncedQueryValue app 1, ours 3
 8702	48618	===	2	useDebouncedQueryValue app 0, ours 2
 8702	48619	===	2	useDebouncedGameAutocomplete app 20, ours 22
@@ -14000,26 +13900,8 @@
 8973	49362	read .style	1	HeartIcon app 1, ours 2
 8975	49366	===	1	useFetchWishlist app 22, ours 23
 8975	49372	===	2	useCurrentUserWishlist app 1, ours 3
-8977	49402	read .construct	1	fromServer app 0, ours 1
-8977	49402	read .getPrototypeOf	1	fromServer app 0, ours 1
 8977	49402	read .user_id	1	fromServer app 1, ours 2
 8977	49402	read .wishlist_items	1	fromServer app 1, ours 2
-8978	49407	read .construct	1	fromServer app 0, ours 1
-8978	49407	read .getPrototypeOf	1	fromServer app 0, ours 1
-8978	49407	read .gifter_user_id	1	fromServer app 2, ours 3
-8978	49407	read .is_owned	1	fromServer app 2, ours 3
-8978	49407	read .sku	1	fromServer app 2, ours 3
-8978	49407	read .sku_id	1	fromServer app 2, ours 3
-8978	49407	read .sku_name	1	fromServer app 2, ours 3
-8978	49407	read .sku_product_line	1	fromServer app 2, ours 3
-8980	49414	read .construct	1	fromServer app 0, ours 1
-8980	49414	read .getPrototypeOf	1	fromServer app 0, ours 1
-8980	49415	read .construct	1	fromSKU app 0, ours 1
-8980	49415	read .getPrototypeOf	1	fromSKU app 0, ours 1
-8981	49418	read .construct	1	fromServer app 0, ours 1
-8981	49418	read .getPrototypeOf	1	fromServer app 0, ours 1
-8981	49419	read .construct	1	fromSKU app 0, ours 1
-8981	49419	read .getPrototypeOf	1	fromSKU app 0, ours 1
 8985	141827	===	3	?anon_0_ app 12, ours 9
 8985	141828	===	3	?anon_0_ app 12, ours 9
 8985	141829	===	5	?anon_0_ app 11, ours 6
@@ -14192,8 +14074,6 @@
 9121	49984	read .readUnknownField	2	internalBinaryRead app 1, ours 3
 9121	49984	read .skip	2	internalBinaryRead app 1, ours 3
 9121	49984	read .typeName	4	internalBinaryRead app 2, ours 6
-9121	9122	read .construct	4	<module> app 0, ours 4
-9121	9122	read .getPrototypeOf	4	<module> app 0, ours 4
 9122	49988	===	2	internalBinaryRead app 5, ours 7
 9122	49988	read .Error	1	internalBinaryRead app 1, ours 0
 9122	49989	===	2	binaryReadMap2 app 2, ours 4
@@ -14202,115 +14082,61 @@
 9122	49993	read .Error	1	internalBinaryRead app 1, ours 0
 9122	49994	===	2	binaryReadMap2 app 2, ours 4
 9122	49994	read .Error	1	binaryReadMap2 app 1, ours 0
-9122	9123	read .construct	2	<module> app 0, ours 2
-9122	9123	read .getPrototypeOf	2	<module> app 0, ours 2
 9123	49998	===	2	internalBinaryRead app 6, ours 8
 9123	49998	read .Error	1	internalBinaryRead app 1, ours 0
-9123	9124	read .construct	1	<module> app 0, ours 1
-9123	9124	read .getPrototypeOf	1	<module> app 0, ours 1
 9124	50002	===	2	internalBinaryRead app 8, ours 10
 9124	50002	read .Error	1	internalBinaryRead app 1, ours 0
-9124	9125	read .construct	1	<module> app 0, ours 1
-9124	9125	read .getPrototypeOf	1	<module> app 0, ours 1
 9125	50006	===	2	internalBinaryRead app 9, ours 11
 9125	50006	read .Error	1	internalBinaryRead app 1, ours 0
-9125	9126	read .construct	1	<module> app 0, ours 1
-9125	9126	read .getPrototypeOf	1	<module> app 0, ours 1
 9126	50010	===	2	internalBinaryRead app 12, ours 14
 9126	50010	read .Error	1	internalBinaryRead app 1, ours 0
-9126	9127	read .construct	1	<module> app 0, ours 1
-9126	9127	read .getPrototypeOf	1	<module> app 0, ours 1
 9127	50014	===	2	internalBinaryRead app 8, ours 10
 9127	50014	read .Error	1	internalBinaryRead app 1, ours 0
-9127	9128	read .construct	1	<module> app 0, ours 1
-9127	9128	read .getPrototypeOf	1	<module> app 0, ours 1
 9128	50018	===	2	internalBinaryRead app 12, ours 14
 9128	50018	read .Error	1	internalBinaryRead app 1, ours 0
-9128	9129	read .construct	1	<module> app 0, ours 1
-9128	9129	read .getPrototypeOf	1	<module> app 0, ours 1
 9129	50022	===	2	internalBinaryRead app 7, ours 9
 9129	50022	read .Error	1	internalBinaryRead app 1, ours 0
-9129	9130	read .construct	1	<module> app 0, ours 1
-9129	9130	read .getPrototypeOf	1	<module> app 0, ours 1
 9130	50026	===	2	internalBinaryRead app 5, ours 7
 9130	50026	read .Error	1	internalBinaryRead app 1, ours 0
-9130	9131	read .construct	1	<module> app 0, ours 1
-9130	9131	read .getPrototypeOf	1	<module> app 0, ours 1
 9131	50030	===	2	internalBinaryRead app 9, ours 11
 9131	50030	read .Error	1	internalBinaryRead app 1, ours 0
-9131	9132	read .construct	1	<module> app 0, ours 1
-9131	9132	read .getPrototypeOf	1	<module> app 0, ours 1
 9132	50034	===	2	internalBinaryRead app 7, ours 9
 9132	50034	read .Error	1	internalBinaryRead app 1, ours 0
-9132	9133	read .construct	1	<module> app 0, ours 1
-9132	9133	read .getPrototypeOf	1	<module> app 0, ours 1
 9133	50038	===	2	internalBinaryRead app 3, ours 5
 9133	50038	read .Error	1	internalBinaryRead app 1, ours 0
 9134	50042	===	2	internalBinaryRead app 3, ours 5
 9134	50042	read .Error	1	internalBinaryRead app 1, ours 0
-9134	9135	read .construct	1	<module> app 0, ours 1
-9134	9135	read .getPrototypeOf	1	<module> app 0, ours 1
 9135	50046	===	2	internalBinaryRead app 3, ours 5
 9135	50046	read .Error	1	internalBinaryRead app 1, ours 0
-9135	9136	read .construct	1	<module> app 0, ours 1
-9135	9136	read .getPrototypeOf	1	<module> app 0, ours 1
 9136	50050	===	2	internalBinaryRead app 5, ours 7
 9136	50050	read .Error	1	internalBinaryRead app 1, ours 0
-9136	9137	read .construct	1	<module> app 0, ours 1
-9136	9137	read .getPrototypeOf	1	<module> app 0, ours 1
 9137	50054	===	2	internalBinaryRead app 9, ours 11
 9137	50054	read .Error	1	internalBinaryRead app 1, ours 0
-9137	9138	read .construct	1	<module> app 0, ours 1
-9137	9138	read .getPrototypeOf	1	<module> app 0, ours 1
 9138	50058	===	2	internalBinaryRead app 8, ours 10
 9138	50058	read .Error	1	internalBinaryRead app 1, ours 0
-9138	9139	read .construct	1	<module> app 0, ours 1
-9138	9139	read .getPrototypeOf	1	<module> app 0, ours 1
 9139	50062	===	2	internalBinaryRead app 11, ours 13
 9139	50062	read .Error	1	internalBinaryRead app 1, ours 0
-9139	9140	read .construct	1	<module> app 0, ours 1
-9139	9140	read .getPrototypeOf	1	<module> app 0, ours 1
 914	21821	read .addEventListener	1	app 0, ours 1
 9140	50066	===	2	internalBinaryRead app 11, ours 13
 9140	50066	read .Error	1	internalBinaryRead app 1, ours 0
-9140	9141	read .construct	1	<module> app 0, ours 1
-9140	9141	read .getPrototypeOf	1	<module> app 0, ours 1
 9141	50070	===	2	internalBinaryRead app 7, ours 9
 9141	50070	read .Error	1	internalBinaryRead app 1, ours 0
-9141	9142	read .construct	1	<module> app 0, ours 1
-9141	9142	read .getPrototypeOf	1	<module> app 0, ours 1
 9142	50074	===	2	internalBinaryRead app 10, ours 12
 9142	50074	read .Error	1	internalBinaryRead app 1, ours 0
-9142	9143	read .construct	1	<module> app 0, ours 1
-9142	9143	read .getPrototypeOf	1	<module> app 0, ours 1
 9143	50078	===	2	internalBinaryRead app 11, ours 13
 9143	50078	read .Error	1	internalBinaryRead app 1, ours 0
-9143	9144	read .construct	1	<module> app 0, ours 1
-9143	9144	read .getPrototypeOf	1	<module> app 0, ours 1
 9144	50082	===	2	internalBinaryRead app 3, ours 5
 9144	50082	read .Error	1	internalBinaryRead app 1, ours 0
-9144	9145	read .construct	1	<module> app 0, ours 1
-9144	9145	read .getPrototypeOf	1	<module> app 0, ours 1
 9145	50086	===	2	internalBinaryRead app 10, ours 12
 9145	50086	read .Error	1	internalBinaryRead app 1, ours 0
-9145	9146	read .construct	1	<module> app 0, ours 1
-9145	9146	read .getPrototypeOf	1	<module> app 0, ours 1
 9146	50090	===	2	internalBinaryRead app 9, ours 11
 9146	50090	read .Error	1	internalBinaryRead app 1, ours 0
-9146	9147	read .construct	1	<module> app 0, ours 1
-9146	9147	read .getPrototypeOf	1	<module> app 0, ours 1
 9147	50094	===	2	internalBinaryRead app 9, ours 11
 9147	50094	read .Error	1	internalBinaryRead app 1, ours 0
-9147	9148	read .construct	1	<module> app 0, ours 1
-9147	9148	read .getPrototypeOf	1	<module> app 0, ours 1
 9148	50098	===	2	internalBinaryRead app 9, ours 11
 9148	50098	read .Error	1	internalBinaryRead app 1, ours 0
-9148	9149	read .construct	1	<module> app 0, ours 1
-9148	9149	read .getPrototypeOf	1	<module> app 0, ours 1
 9149	50102	===	2	internalBinaryRead app 3, ours 5
 9149	50102	read .Error	1	internalBinaryRead app 1, ours 0
-9149	9150	read .construct	1	<module> app 0, ours 1
-9149	9150	read .getPrototypeOf	1	<module> app 0, ours 1
 9152	141945	===	3	?anon_0_ app 12, ours 9
 9158	50140	===	2	useQuestOrbMultiplierEligibility app 1, ours 3
 9159	50143	read .NITRO	1	getQuestOrbMultiplierSource app 1, ours 2
@@ -14377,8 +14203,6 @@
 9225	50506	read .Error	1	internalBinaryRead app 1, ours 0
 9225	50510	===	2	internalBinaryRead app 4, ours 6
 9225	50510	read .Error	1	internalBinaryRead app 1, ours 0
-9225	9226	read .construct	3	<module> app 0, ours 3
-9225	9226	read .getPrototypeOf	3	<module> app 0, ours 3
 9229	142076	===	3	?anon_0_ app 12, ours 9
 9229	142077	===	3	?anon_0_ app 12, ours 9
 9237	50599	read .color	1	MoreHorizontalIcon app 1, ours 2
