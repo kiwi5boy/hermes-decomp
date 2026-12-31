@@ -520,8 +520,6 @@
 10565	54552	===	2	useTieredTenureBadgesFromSubscriptionData app 3, ours 5
 10565	54554	===	2	useTieredTenureEarnedOnDate app 3, ours 5
 10565	54556	===	2	useTieredTenureBadgeData app 6, ours 8
-10566	143005	==	1	app 1, ours 0
-10566	143006	==	1	app 1, ours 0
 10568	54567	read .badgeRef	1	OrbsBadgeCoachmark app 2, ours 3
 10570	54570	===	2	TieredTenureBadgeCoachmark app 12, ours 14
 10571	54572	===	2	BadgeCatalogRasterIcon app 14, ours 16

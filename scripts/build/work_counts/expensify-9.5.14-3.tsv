@@ -3796,7 +3796,6 @@
 2485	24308	+	2	summaryMerchants app 8, ours 6
 2485	24308	<	1	summaryMerchants app 2, ours 1
 2485	24643	+	1	prohibitedExpense app 2, ours 1
-2485	72728	+	1	other app 5, ours 4
 2501	24779	read .__METRO_GLOBAL_PREFIX__	1	maybeLoadBundle app 1, ours 2
 2501	24783	read .__METRO_GLOBAL_PREFIX__	1	app 1, ours 2
 2501	24785	read .Worker	3	unstable_createWorker app 0, ours 3
@@ -3819,19 +3818,14 @@
 2515	72781	===	1	__classPrivateFieldGet app 3, ours 4
 2515	72782	===	1	__classPrivateFieldSet app 3, ours 4
 2528	25875	+	1	prohibitedExpense app 2, ours 1
-2528	72812	+	1	other app 5, ours 4
 253	65842	read .slice	1	emit app 0, ours 1
 2538	27072	+	1	prohibitedExpense app 2, ours 1
-2538	72842	+	1	other app 5, ours 4
 2542	28246	+	1	prohibitedExpense app 2, ours 1
-2542	72871	+	1	other app 5, ours 4
 2551	28372	===	2	fn app 0, ours 2
 2552	28613	+	2	pleaseSelectError app 3, ours 1
 2552	29432	+	1	prohibitedExpense app 2, ours 1
-2552	72899	+	1	other app 5, ours 4
 2561	29561	===	2	fn app 0, ours 2
 2562	30621	+	1	prohibitedExpense app 2, ours 1
-2562	72930	+	1	other app 5, ours 4
 257	65850	read .construct	1	WebSocket app 1, ours 0
 257	65850	read .constructor	1	WebSocket app 1, ours 0
 257	65852	===	2	set app 5, ours 3
@@ -3845,22 +3839,18 @@
 2572	31479	read .shownCount	1	summaryCurrencies app 1, ours 0
 2572	31588	+	1	changedSubmitsToApprover app 10, ours 11
 2572	31811	+	1	prohibitedExpense app 2, ours 1
-2572	72960	+	1	other app 5, ours 4
 258	65869	read .construct	1	MessageEvent app 1, ours 0
 258	65869	read .constructor	1	MessageEvent app 1, ours 0
 2582	32180	+	2	pleaseSelectError app 3, ours 1
 2582	32961	+	3	addEmployee app 6, ours 3
 2582	32999	+	1	prohibitedExpense app 2, ours 1
-2582	72989	+	1	other app 5, ours 4
 259	65875	read .construct	1	CloseEvent app 1, ours 0
 259	65875	read .constructor	1	CloseEvent app 1, ours 0
 2592	34187	+	1	prohibitedExpense app 2, ours 1
-2592	73018	+	1	other app 5, ours 4
 2601	34316	===	2	fn app 0, ours 2
 2602	34557	+	2	pleaseSelectError app 3, ours 1
 2602	35338	+	2	addEmployee app 6, ours 4
 2602	35376	+	1	prohibitedExpense app 2, ours 1
-2602	73047	+	1	other app 5, ours 4
 2611	35505	===	2	fn app 0, ours 2
 2612	35604	+	4	importCategoriesAddedAndUpdated app 8, ours 4
 2612	35746	+	1	pleaseSelectError app 2, ours 1
@@ -3870,7 +3860,6 @@
 2612	36233	<	1	summaryCurrencies app 2, ours 1
 2612	36233	read .shownCount	1	summaryCurrencies app 1, ours 0
 2612	36565	+	1	prohibitedExpense app 2, ours 1
-2612	73076	+	1	other app 5, ours 4
 2626	73095	+	1	get app 2, ours 3
 2626	73095	<	1	get app 2, ours 3
 2626	73096	+	1	set app 2, ours 3
@@ -7390,6 +7379,7 @@
 6378	80186	<	1	parseLocaleDateTime app 4, ours 5
 6378	80187	<	1	parseLocaleDate app 4, ours 5
 6378	80188	<	1	parseLocaleTime app 4, ours 5
+6384	80223	===	3	app 2, ours 5
 6395	46537	===	1	getYScaleDomain app 3, ours 4
 64	13763	===	3	processTransformOrigin app 15, ours 18
 64	13763	read .exec	2	processTransformOrigin app 3, ours 5

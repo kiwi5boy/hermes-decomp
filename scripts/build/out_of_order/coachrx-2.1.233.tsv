@@ -13,7 +13,6 @@
 2015	F46837	store ?; call ?#2; store ?; store ?	1	store ?; store ?; call ?#2; store ?
 2492	BaseCalendar	call jsx#3; call jsx#3; call getMonth/0; call jsx#3; call jsx#3	1	call jsx#3; call getMonth/0; call jsx#3; call jsx#3; call jsx#3
 2525	F43677	call rejectSubscribe/1; store ?	1	store ?; call rejectSubscribe/1
-2943	F44016	call new Uint8Array/3; call set#2; call respond/1; store ?	1	store ?; call new Uint8Array/3; call set#2; call respond/1
 3303	TabBarIcon	call renderIcon/1; call jsx#3; call renderIcon/1; call jsx#3	1	call renderIcon/1; call renderIcon/1; call jsx#3; call jsx#3
 3325	AvatarProgress	call concat#4; call jsx#3; call jsx#3; call jsxs#3	1	call jsx#3; call jsx#3; call concat#4; call jsxs#3
 3483	AnchoredMenu	store .close; call createStyles/0; call map/1; call concat#3; call jsx#3; call jsx#3; call jsx#3; call jsx#3	1	store .close; call createStyles/0; call map/1; call jsx#3; call concat#3; call jsx#3; call jsx#3; call jsx#3

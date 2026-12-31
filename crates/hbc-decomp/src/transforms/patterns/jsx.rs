@@ -154,7 +154,8 @@ fn build_jsx_element(callee: &Expression, arguments: &[Expression]) -> Option<Ex
     let is_fragment = tag_name == "Fragment"
         || tag_name == "_Fragment"
         || tag_name.ends_with(".Fragment")
-        || tag_name == "React.Fragment";
+        || tag_name == "React.Fragment"
+        || is_numbered_fragment(&arguments[0]);
 
     let is_modern = is_modern_factory(callee);
     if let (true, Some(Expression::Object { properties })) = (is_modern, arguments.get(1)) {
@@ -222,6 +223,16 @@ fn build_jsx_element(callee: &Expression, arguments: &[Expression]) -> Option<Ex
         attributes: jsx_attributes,
         children: jsx_children,
     })
+}
+
+// A local `Fragment` set apart from a captured variable of that name.
+fn is_numbered_fragment(tag: &Expression) -> bool {
+    let Expression::Value(Value::Binding(Binding::Variable(v))) = tag else {
+        return false;
+    };
+    v.slot.is_none()
+        && (v.name.strip_prefix("Fragment"))
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn push_props(

@@ -12,6 +12,7 @@ mod generator_wrapper;
 mod hidden_globals;
 mod hidden_names;
 mod ir_build;
+mod merged_locals;
 mod naming;
 mod param_defaults;
 mod rendering;

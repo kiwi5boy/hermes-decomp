@@ -34,21 +34,12 @@ impl PipelineContext {
 
         crate::analysis::closure::stamps::report("after W12", all_ir, closure_ctx.as_ref());
 
-        // A variable a body reaches only through a closure's environment, off
-        // its chain (an inlined call's copy), takes its owner's name, which a
-        // local of the body can hold too: `sum1 = sum1`, the store into the
-        // callee's `id`, is then dropped as a self-assignment by W13. Such a
-        // local takes a fresh name before W13.
-        let t = timing::start("separate locals from captures (before W13)");
-        if let Some(ctx) = closure_ctx.as_ref() {
-            Self::separate_locals_from_captures(all_ir, ctx, true);
-        }
-        t.end();
-
         // A slot copied from a register its body reuses is a variable apart,
         // before W13 and the render merge `slot = local` of one spelling.
         // The context names the slot so too: the render declares a body's own
-        // slots by the names the context gives them.
+        // slots by the names the context gives them. This goes before the locals
+        // move: d3's timer list is copied from `self = this`, and left with that
+        // name it was a global's, which a module declares no variable under.
         let t = timing::start("slots apart from reused registers");
         let split = transforms::separate_slots_from_reused_locals(
             all_ir,
@@ -60,6 +51,20 @@ impl PipelineContext {
             "[pipeline] slots apart from reused registers: {}",
             split.len()
         );
+
+        // A variable a body reaches only through a closure's environment, off
+        // its chain (an inlined call's copy), takes its owner's name, which a
+        // local of the body can hold too: `sum1 = sum1`, the store into the
+        // callee's `id`, is then dropped as a self-assignment by W13. A local
+        // named like a variable of an enclosing function is taken for it as
+        // well: d3's `num = num2`, the store of a scale's factor into the outer
+        // `num`, went with the body's own `num = 2`. Such a local takes a fresh
+        // name before W13.
+        let t = timing::start("separate locals from captures (before W13)");
+        if let Some(ctx) = closure_ctx.as_ref() {
+            Self::separate_locals_from_captures(all_ir, ctx, Separate::BeforeInlining);
+        }
+        t.end();
 
         // STAGE W13: Inline single-use temporaries (tmp*, closure_*, rN), parallel.
         // A name a nested function reads stays bound here whatever this body
@@ -337,7 +342,7 @@ impl PipelineContext {
 
         let t = timing::start("separate locals from captures (after W16g)");
         if let Some(ctx) = closure_ctx.as_ref() {
-            Self::separate_locals_from_captures(all_ir, ctx, false);
+            Self::separate_locals_from_captures(all_ir, ctx, Separate::AfterHoisting);
         }
         t.end();
 
@@ -779,18 +784,20 @@ impl PipelineContext {
     // (`items = [..]; <slot items> = items`), but for one the slot is read
     // beside: `rest = [f, rest]` is `items[1] = <slot items>` before that
     // store, and merged the list held itself. That is settled in the first
-    // call, before W13 drops the store.
+    // call, before W13 drops the store, and so is a local that one name with
+    // the outer variable would print wrong (`merged_locals`).
     fn separate_locals_from_captures(
         all_ir: &mut BTreeMap<u32, Vec<Statement>>,
         ctx: &ClosureContext,
-        off_chain_only: bool,
+        when: Separate,
     ) {
         use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Var, Visitor};
         use std::collections::{HashMap, HashSet};
         #[derive(Default)]
         struct Use {
             captured: bool,
-            plain: bool,
+            // Captured off the chain.
+            off_chain: bool,
             plain_write: bool,
         }
         struct Scan<'c> {
@@ -807,27 +814,25 @@ impl PipelineContext {
             own: HashSet<u32>,
             // Scopes the body reads through a closure, off its chain.
             off_chain: HashSet<u32>,
-            off_chain_only: bool,
             uses: HashMap<String, Use>,
         }
         impl Scan<'_> {
             fn note(&mut self, v: &Var, write: bool) {
                 let u = self.uses.entry(v.name.clone()).or_default();
                 match v.slot {
-                    Some(s) if self.off_chain.contains(&s.owner) => u.captured = true,
+                    Some(s) if self.off_chain.contains(&s.owner) => {
+                        u.captured = true;
+                        u.off_chain = true;
+                    }
                     Some(s)
-                        if !self.off_chain_only
-                            && !self.own.contains(&s.owner)
+                        if !self.own.contains(&s.owner)
                             && (self.ancestors.contains(&s.owner)
                                 || self.ancestors.contains(&self.ctx.scope_function(s.owner))) =>
                     {
                         u.captured = true
                     }
                     Some(_) => {}
-                    None => {
-                        u.plain = true;
-                        u.plain_write |= write;
-                    }
+                    None => u.plain_write |= write,
                 }
             }
         }
@@ -932,20 +937,18 @@ impl PipelineContext {
                 .filter_map(|&r| ctx.known_scope_id(r))
                 .collect();
             let mut beside = Beside::default();
-            if off_chain_only {
+            let mut merging = HashSet::new();
+            if when == Separate::BeforeInlining {
                 for s in body.iter() {
                     beside.visit_statement(s);
                 }
-                if off_chain.is_empty() && beside.found.is_empty() {
-                    return;
-                }
+                merging = super::merged_locals::merging_locals(body, &ctx.may_change(fid, body));
             }
             let mut scan = Scan {
                 ctx,
                 ancestors: ctx.ancestors_of(fid).into_iter().collect(),
                 own: crate::analysis::closure::stamps::own_scopes(ctx, fid),
                 off_chain,
-                off_chain_only,
                 uses: HashMap::new(),
             };
             for s in body.iter() {
@@ -958,7 +961,8 @@ impl PipelineContext {
                 .uses
                 .iter()
                 .filter(|(n, u)| {
-                    u.captured && u.plain && u.plain_write || beside.found.contains(*n)
+                    let merges = !u.off_chain && merging.contains(*n);
+                    u.captured && u.plain_write && !merges || beside.found.contains(*n)
                 })
                 .map(|(n, _)| n.clone())
                 .collect();
@@ -1530,6 +1534,15 @@ impl PipelineContext {
     }
 }
 
+// The two times a body's locals are set apart from the variables it captures.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Separate {
+    // Before W13, which compares variables by name.
+    BeforeInlining,
+    // After W16g: the clashes that the passes between have made.
+    AfterHoisting,
+}
+
 // Those functions print without a `*`.
 struct Plain<'a>(&'a BTreeMap<u32, u32>);
 impl crate::ir::MutVisitor for Plain<'_> {
@@ -1914,7 +1927,7 @@ mod generator_wrapper_tests {
 
 #[cfg(test)]
 mod separate_locals_tests {
-    use super::PipelineContext;
+    use super::{PipelineContext, Separate};
     use crate::analysis::ClosureContext;
     use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Var};
     use std::collections::BTreeMap;
@@ -1961,7 +1974,11 @@ mod separate_locals_tests {
                 body.push(read(var(&format!("a{k}"), None)));
             }
             let mut all_ir = BTreeMap::from([(1, vec![]), (2, body)]);
-            PipelineContext::separate_locals_from_captures(&mut all_ir, &ctx, false);
+            PipelineContext::separate_locals_from_captures(
+                &mut all_ir,
+                &ctx,
+                Separate::AfterHoisting,
+            );
             let written: Vec<&str> = all_ir[&2]
                 .iter()
                 .filter_map(|s| match s {
@@ -1974,5 +1991,75 @@ mod separate_locals_tests {
                 .collect();
             assert_eq!(written, ["a12", "a13"]);
         }
+    }
+
+    const OUTER: SlotRef = SlotRef { owner: 1, slot: 0 };
+
+    // The names of what a body of function 2, inside function 1, writes after
+    // the first call: a slot's in brackets.
+    fn written_before_inlining(ctx: &ClosureContext, body: Vec<Statement>) -> Vec<String> {
+        let mut all_ir = BTreeMap::from([(1, vec![]), (2, body)]);
+        PipelineContext::separate_locals_from_captures(&mut all_ir, ctx, Separate::BeforeInlining);
+        all_ir[&2]
+            .iter()
+            .filter_map(|s| match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } if v.slot.is_some() => Some(format!("[{}]", v.name)),
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Variable(v)),
+                    ..
+                } => Some(v.name.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn nested() -> ClosureContext {
+        let mut ctx = ClosureContext::new();
+        ctx.add_child(1, 2);
+        ctx
+    }
+
+    fn store(from: Var, to: Var) -> Statement {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(to)),
+            value: Expression::Value(Value::Binding(Binding::Variable(from))),
+        }
+    }
+
+    #[test]
+    fn a_local_named_like_an_outer_variable_is_apart_before_inlining() {
+        let body = vec![
+            write(var("num", None)),
+            store(var("num2", None), var("num", Some(OUTER))),
+        ];
+        assert_eq!(written_before_inlining(&nested(), body), ["num3", "[num]"]);
+    }
+
+    #[test]
+    fn a_local_only_stored_into_the_outer_variable_merges_with_it() {
+        let body = vec![
+            write(var("items", None)),
+            store(var("items", None), var("items", Some(OUTER))),
+        ];
+        assert_eq!(
+            written_before_inlining(&nested(), body),
+            ["items", "[items]"]
+        );
+    }
+
+    #[test]
+    fn a_local_with_a_write_that_is_not_stored_is_apart() {
+        let body = vec![
+            write(var("flag", None)),
+            store(var("flag", None), var("flag", Some(OUTER))),
+            write(var("flag", None)),
+        ];
+        assert_eq!(
+            written_before_inlining(&nested(), body),
+            ["flag2", "[flag]", "flag2"]
+        );
     }
 }

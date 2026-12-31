@@ -20,13 +20,12 @@
 2095	combineMnemonics	call values/0; call next#1; call values/0; call next#1; call values/0; call next#1; call values/0; call next#1; call values/0; call next#1; store .value; store .value; store .value; store .value; store .value	1	call values/0; call next#1; call values/0; call next#1; store .value; call values/0; call next#1; store .value; call values/0; call next#1; store .value; call values/0; store .value; call next#1; store .value
 2099	F31292, F39145	store ?; call get#2; store the result of get#2	1	call get#2; store ?; store the result of get#2
 2099	F31333	call ?#2; store ?; store ?; store ?; store ?; store ?; store the result of ?#2	1	store ?; store ?; call ?#2; store ?; store ?; store ?; store the result of ?#2
+2099	F36097, F36098, F36102, F36103, F36120, F36121, F36536, F36556, F36557, F36558, F36559, F36560	store ?; call concat#2; call new Error/1	1	call concat#2; call new Error/1; store ?
+2099	F36105, F36123	store ?; call concat#4; call new Error/1	1	call concat#4; call new Error/1; store ?
 2099	F36157	call ?#6; call ?#2; store ?	1	call ?#2; call ?#6; store ?
-2099	F36243	store ?; store ?; store ?; store ?; store ?; call new Map/0; store ?	1	store ?; call new Map/0; store ?; store ?; store ?; store ?; store ?
 2099	F36251	store ?; call now/0	1	call now/0; store ?
 2099	F36279, F36286	call map/1; store ?; store ?	1	store ?; store ?; call map/1
 2099	F36289	call sort/1; store ?; store ?	1	store ?; call sort/1; store ?
-2099	F36337	store ?; store ?; store ?; store ?; store ?; call new Map/0; store ?; store ?	1	store ?; store ?; call new Map/0; store ?; store ?; store ?; store ?; store ?
-2099	F36367, F36496, F36513	call new ?#1; store ?	1	store ?; call new ?#1
 2099	F36396	store ?; store ?; store ?; store ?; call entries/0; store ?; store ?; store the result of entries/0	1	store ?; store ?; store ?; call entries/0; store ?; store ?; store ?; store the result of entries/0
 2099	F36450	call tagged/1; store ?; store ?	1	store ?; call tagged/1; store ?
 2123	F32457	store ?; call ?#1; call digest/2; store ?; store ?	1	call ?#1; store ?; call digest/2; store ?; store ?
@@ -66,6 +65,7 @@
 3047	F37413	call default#2; store ?; store ?	1	store ?; call default#2; store ?
 3072	F37427	call push/1; store ?	1	store ?; call push/1
 3072	F37427	store ?; store ?; call ?#2	1	call ?#2; store ?; store ?
+3079	F37444	store ?; call new Error/1	1	call new Error/1; store ?
 3095	F37465	store ?; call new Date/0	1	call new Date/0; store ?
 3097	F37466	call goBack/0; call default#2; store ?	1	call goBack/0; store ?; call default#2
 5	F6	call ?#2; call ?#2; call default#2; call ?#2; call default#2; store the result of default#2; call ?#2; call default#2; store "donottrack"; store "group.io.bluewallet.bluewallet"; store the result of default#2; call default#2; call ?#1	1	call ?#2; call ?#2; call ?#2; call ?#2; call default#2; call default#2; store the result of default#2; call default#2; store "donottrack"; store "group.io.bluewallet.bluewallet"; store the result of default#2; call default#2; call ?#1
