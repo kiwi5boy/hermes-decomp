@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/input-check` (`b99936d`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/jsx-props-left` (`bc81e28`), with `--bundles`, 2026-12-31: none of the nine apps skipped, every step passed, no new rows. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -166,6 +166,10 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-31**
 
+- **A call in JSX props ran twice** (`wip/jsx-props-left`): `({ children: useMemo(f) }); return <View>{useMemo(f)}</View>`. The props object goes once
+  nothing else reads it, and reads were counted by name, so a captured `obj` nearby kept a local `obj`. 6 calls in Mattermost, Expensify and
+  Discord, about 32 objects left behind in all. The gate now allows none that repeats a call (docs/GATES.md, "Props left behind"). Found by looking for
+  calls made more often on one path than in the app; the most suspicious of those rows were read, not all.
 - **The full check compares what each operation works on** (`wip/input-check`): `scripts/measure/input_check.py`, from the compile the recompile
   check does anyway; lists in `scripts/build/inputs/` (`inputs.sh`), tests in `input_test.py`. Of 60 wrong variables planted in CoachRX 233's output it
   finds 51, the work counts none. The lists start at 15,705 rows, sorted by kind before, few read one by one. The recompile step got faster with it:

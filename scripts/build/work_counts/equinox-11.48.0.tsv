@@ -2056,16 +2056,6 @@
 2984	32384	read .create	1	<module> app 0, ours 1
 2991	32399	read .create	1	<module> app 0, ours 1
 3000	32447	read .create	1	_interopRequireWildcard app 0, ours 1
-3000	32448	read .Constants	1	ReferAFriend app 1, ours 2
-3000	32448	read .current	1	ReferAFriend app 1, ours 2
-3000	32448	read .headerComponentContainer	1	ReferAFriend app 1, ours 2
-3000	32448	read .headerContent	1	ReferAFriend app 1, ours 2
-3000	32448	read .headerContentStyle	1	ReferAFriend app 1, ours 2
-3000	32448	read .headerTitle	1	ReferAFriend app 1, ours 2
-3000	32448	read .height	1	ReferAFriend app 1, ours 2
-3000	32448	read .heroContainerStyle	1	ReferAFriend app 1, ours 2
-3000	32448	read .sectionItemWrapperContainerStyle	1	ReferAFriend app 1, ours 2
-3000	32448	read .y	1	ReferAFriend app 1, ours 2
 3001	32456	read .ShareAsset	1	<module> app 0, ours 1
 3001	32456	read .Social	1	<module> app 18, ours 19
 3004	32477	read .create	1	<module> app 1, ours 2
@@ -3240,7 +3230,6 @@
 4685	43520	read .create	1	_interopRequireWildcard app 0, ours 1
 4689	43541	<	1	getBaseProperties app 1, ours 0
 4690	43547	read .create	1	<module> app 0, ours 1
-4690	43553	read .filterPillsContainer	1	Favorites app 1, ours 2
 4690	43557	===	2	app 0, ours 2
 4692	43580	read .create	1	<module> app 0, ours 1
 4693	43591	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -4281,7 +4270,6 @@
 5708	50342	<	1	giftCardDetailsAttributes app 1, ours 0
 5709	50349	read .create	1	_interopRequireWildcard app 0, ours 1
 5710	50362	read .create	1	<module> app 0, ours 1
-5710	50365	read .floatingLabel	1	app 1, ours 2
 5713	50376	read .create	1	<module> app 0, ours 1
 5717	50391	read .create	1	_interopRequireWildcard app 0, ours 1
 5717	50392	===	2	ReviewAndPay app 2, ours 4
@@ -6336,8 +6324,6 @@
 710	8286	read .setGestureState	1	<module> app 0, ours 1
 710	8286	read .setNativeProps	1	<module> app 0, ours 1
 7101	59232	read .create	1	_interopRequireWildcard app 0, ours 1
-7101	59240	*	2	ProgressBarNotch app 3, ours 5
-7101	59240	read .notchRadius	1	ProgressBarNotch app 1, ours 2
 7104	59249	read .define	3	<module> app 1, ours 4
 7104	59249	read .self	1	<module> app 0, ours 1
 7104	59258	+	2	t2length app 8, ours 6
@@ -6598,9 +6584,6 @@
 7411	61337	read .create	1	<module> app 0, ours 1
 7411	61340	===	2	ActivityTitle app 0, ours 2
 7415	61356	===	8	ActivityStartTimeAndDuration app 3, ours 11
-7415	61356	read .startTime	1	ActivityStartTimeAndDuration app 2, ours 3
-7415	61356	read .startTimeButton	1	ActivityStartTimeAndDuration app 1, ours 2
-7415	61356	read .startTimeButtonIndex	1	ActivityStartTimeAndDuration app 3, ours 4
 7415	61361	===	3	app 0, ours 3
 7418	61368	read .Themes	1	<module> app 0, ours 1
 7418	61371	read .create	1	_interopRequireWildcard app 0, ours 1

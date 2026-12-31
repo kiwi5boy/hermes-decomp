@@ -547,8 +547,8 @@ fn a_tag_is_a_read_of_its_variable() {
     JSXReconstructor::new().visit_expression(&mut e);
     assert!(matches!(e, Expression::JSXElement { .. }));
     let mut uses = std::collections::BTreeMap::new();
-    props::count_variable_uses(&[Statement::Expr(e)], &mut uses);
-    assert_eq!(uses.get("x"), Some(&1));
+    props::collect_variable_uses(&[Statement::Expr(e)], &mut uses);
+    assert_eq!(uses.get("x"), Some(&vec![None]));
 }
 
 // `n = {}`, a call that can see `n` (a closure capturing it is created, or it is
@@ -780,4 +780,41 @@ fn props_named_like_a_value_inside_them_are_not_left_behind() {
         Statement::Return(Some(var("obj"))),
     ];
     assert_eq!(super::props::resolve_prop_object_vars(twice).len(), 3);
+}
+
+// tmp = obj[k]; obj = { size: "xs", label: f(k) }; return jsx(tmp, obj): the `obj`
+// indexed first is a captured one. Counted as a read of the props, it left them
+// behind, and `f` ran twice.
+#[test]
+fn props_named_like_a_captured_variable_are_not_left_behind() {
+    let var = |n: &str| Expression::Value(Value::Binding(Binding::Variable(n.into())));
+    let mut slot = crate::ir::Var::free("obj".to_string());
+    slot.slot = Some(crate::ir::SlotRef { owner: 1, slot: 5 });
+    let captured = Expression::Value(Value::Binding(Binding::Variable(slot)));
+    let assign = |name: &str, value: Expression| Statement::Assign {
+        target: AssignTarget::Binding(Binding::Variable(name.into())),
+        value,
+    };
+    let definition = assign(
+        "obj",
+        Expression::Object {
+            properties: vec![ObjectProperty {
+                key: PropertyKey::Ident("label".to_string()),
+                value: Expression::call(var("f"), vec![var("k")]),
+            }],
+        },
+    );
+    let element = |props: Expression| {
+        Statement::Return(Some(Expression::call(var("jsx"), vec![var("tmp"), props])))
+    };
+    let table = assign("tmp", Expression::member(captured.clone(), "k"));
+    let out = super::props::resolve_prop_object_vars(vec![
+        table,
+        definition.clone(),
+        element(var("obj")),
+    ]);
+    assert_eq!(out.len(), 2, "{out:?}");
+    // The captured one handed over as props is not the object defined here.
+    let given = vec![definition, element(captured)];
+    assert_eq!(super::props::resolve_prop_object_vars(given.clone()), given);
 }

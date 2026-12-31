@@ -8,6 +8,9 @@
 // Also counts a comparison compared again without parentheses: `a === b === c` is
 // `(a === b) === c`, and our printer writes them on either side, so a chain is one it lost.
 //
+// And an object nothing reads whose call the element after it makes again: `({ onPress: f() });
+// return <View onPress={f()} />`. The props were copied into the element and left behind too.
+//
 // usage: node const_assign.mjs <decompiled.js> [--list <rows.tsv>]
 import fs from 'node:fs';
 import * as acorn from 'acorn';
@@ -58,9 +61,70 @@ let sameFunction = 0;
 let nested = 0;
 let unparsed = 0;
 let chained = 0;
+let repeated = 0;
 const EQUALITY = new Set(['==', '!=', '===', '!==']);
 const isEquality = (n) => n?.type === 'BinaryExpression' && EQUALITY.has(n.operator);
 const rows = [];
+
+// Every node below `node`, itself included.
+function* within(node) {
+  const todo = [node];
+  while (todo.length) {
+    const n = todo.pop();
+    yield n;
+    for (const key in n) {
+      const v = n[key];
+      if (key === 'loc' || !v || typeof v !== 'object') continue;
+      for (const x of Array.isArray(v) ? v : [v]) if (x?.type) todo.push(x);
+    }
+  }
+}
+// The calls an object makes when it is built: none inside a function it holds.
+function* callsOf(node) {
+  if (/Function/.test(node.type)) return;
+  if (node.type === 'CallExpression' || node.type === 'NewExpression') yield node;
+  for (const key in node) {
+    const v = node[key];
+    if (key === 'loc' || !v || typeof v !== 'object') continue;
+    for (const x of Array.isArray(v) ? v : [v]) if (x?.type) yield* callsOf(x);
+  }
+}
+// The object a statement builds and nothing reads.
+function unreadObject(s, unread) {
+  if (s.type === 'ExpressionStatement') return s.expression.type === 'ObjectExpression' ? s.expression : undefined;
+  if (s.type !== 'VariableDeclaration' || s.declarations.length !== 1) return undefined;
+  const [d] = s.declarations;
+  return d.init?.type === 'ObjectExpression' && unread.has(d.id) ? d.init : undefined;
+}
+const keyOf = (k) => String(k.name ?? k.value);
+// What an element or an object is given, by name: the text of each value.
+function given(node, text) {
+  const say = (v) => text.slice(v.start, v.end).replace(/\s+/g, ' ');
+  const out = new Map();
+  if (node.type === 'JSXElement') {
+    for (const a of node.openingElement.attributes) {
+      if (a.type !== 'JSXAttribute') continue;
+      const v = a.value?.type === 'JSXExpressionContainer' ? a.value.expression : a.value;
+      out.set(keyOf(a.name), v ? say(v) : 'true');
+    }
+  } else {
+    for (const p of node.properties) if (p.type === 'Property' && !p.computed) out.set(keyOf(p.key), say(p.value));
+  }
+  return out;
+}
+// Whether `later` has an element, or an object, given all `object` holds, its calls included.
+function madeAgain(object, later, text) {
+  const calls = [...callsOf(object)].map((c) => text.slice(c.start, c.end));
+  if (!calls.length || !calls.some((c) => text.slice(later.start, later.end).includes(c))) return false;
+  const held = [...given(object, text)].filter(([key]) => key !== 'children');
+  for (const n of within(later)) {
+    if (n.type !== 'JSXElement' && n.type !== 'ObjectExpression') continue;
+    const whole = text.slice(n.start, n.end);
+    const has = given(n, text);
+    if (calls.every((c) => whole.includes(c)) && held.every(([key, value]) => has.get(key) === value)) return true;
+  }
+  return false;
+}
 chunks.forEach((text, i) => {
   let ast;
   try {
@@ -76,6 +140,12 @@ chunks.forEach((text, i) => {
     ecmaVersion: 2022, sourceType: 'module', fallback: 'iteration',
   });
   const header = text.slice(0, text.indexOf('\n'));
+  const unread = new Set();
+  for (const scope of manager.scopes) {
+    for (const v of scope.variables) {
+      if (!v.references.some((r) => r.isRead())) for (const id of v.identifiers) unread.add(id);
+    }
+  }
   const todo = [ast];
   while (todo.length) {
     const node = todo.pop();
@@ -89,6 +159,18 @@ chunks.forEach((text, i) => {
         header,
       ].join('\t'));
     }
+    const list = node.type === 'SwitchCase' ? node.consequent : Array.isArray(node.body) ? node.body : [];
+    list.forEach((s, at) => {
+      const object = unreadObject(s, unread);
+      if (!object || !list.slice(at + 1, at + 6).some((later) => madeAgain(object, later, text))) return;
+      repeated++;
+      rows.push([
+        starts[i] + s.loc.start.line - 1,
+        'repeated',
+        text.slice(s.start, s.end).split('\n')[0].slice(0, 120),
+        header,
+      ].join('\t'));
+    });
     for (const key in node) {
       const v = node[key];
       if (key === 'loc' || !v || typeof v !== 'object') continue;
@@ -120,4 +202,4 @@ chunks.forEach((text, i) => {
   }
 });
 if (listOut) fs.writeFileSync(listOut, rows.join('\n') + '\n');
-console.log(JSON.stringify({ constsWritten: consts, writesSameFunction: sameFunction, writesNested: nested, chainedComparisons: chained, unparsedChunks: unparsed }));
+console.log(JSON.stringify({ constsWritten: consts, writesSameFunction: sameFunction, writesNested: nested, chainedComparisons: chained, repeatedProps: repeated, unparsedChunks: unparsed }));
