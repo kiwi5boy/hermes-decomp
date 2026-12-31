@@ -4,7 +4,9 @@ a finding.
 usage: python -I scripts/measure/order_test.py        (gates.sh runs it with the tests)
 """
 
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -97,6 +99,26 @@ class Stores(unittest.TestCase):
     def test_a_literal_and_the_exports_are_not(self):
         rows = [("f", "put []", 1, 0), ("f", "put .x", 1, 2), ("<module>", "put .x", 2, 1), ("f", "call", 4, 3)]
         self.assertEqual(self.listed(*rows), [])
+
+
+class Wrapped(unittest.TestCase):
+    def wrapped(self, *lines):
+        with tempfile.TemporaryDirectory() as hold:
+            js = os.path.join(hold, "out.js")
+            with open(js, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(["// === Module 7: a ===", *lines, ""]))
+            subprocess.run(["node", os.path.join(rc.HERE, "recompile_wrap.mjs"), js, hold, "10"], check=True)
+            with open(os.path.join(hold, "w0.json"), encoding="utf-8") as f:
+                return json.load(f)[0][1]
+
+    def test_the_require_we_bind_is_the_loader(self):
+        text = self.wrapped("const require = globalThis.__r;", 'const a = require("a");')
+        self.assertIn("var require = __load;", text)
+        self.assertNotIn("__r;", text)
+
+    def test_a_read_of_the_loader_in_the_app_stays(self):
+        text = self.wrapped("const load = globalThis.__r;", "function f() { const require = globalThis.__r; }")
+        self.assertEqual(text.count("globalThis.__r;"), 2)
 
 
 if __name__ == "__main__":
