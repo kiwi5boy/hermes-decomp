@@ -304,6 +304,27 @@ fn tspattern_matchers_call_one_chainable() {
     }
 }
 
+// A module loaded in a `try` of the factory's is loaded there, where its `catch` answers
+// a load that fails. One a function tries, or also loaded outside the `try`, is an import.
+#[test]
+fn an_optional_module_is_loaded_in_its_try() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [98, 99] {
+        let hbc = bundles.join(format!("optional_modules.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "  message = require(\"module_1\");",
+            "  exports.found = require(\"name\").name;",
+            "  exports.found = require(\"module_3\").name;",
+            "import _mod3 from \"module_3\" /* 3 */;",
+            "    return name.name;",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+        assert_eq!(js.matches("\nimport ").count(), 2, "v{v}");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]

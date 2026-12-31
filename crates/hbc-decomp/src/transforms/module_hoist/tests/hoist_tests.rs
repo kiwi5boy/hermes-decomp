@@ -488,3 +488,64 @@ fn a_local_of_the_same_name_does_not_hide_the_module() {
         .iter()
         .any(|s| matches!(s, Statement::Let { name, .. } if name.name == other)));
 }
+
+fn in_try(body: Vec<Statement>, catch_body: Vec<Statement>) -> Statement {
+    Statement::TryCatch {
+        try_body: body,
+        catch_param: Some("err".into()),
+        catch_body,
+        finally_body: vec![],
+    }
+}
+
+fn set(name: &str, value: Expression) -> Statement {
+    Statement::Assign {
+        target: AssignTarget::Binding(crate::ir::Binding::Variable(name.into())),
+        value,
+    }
+}
+
+#[test]
+fn a_load_the_factory_tries_stays_in_its_try() {
+    let optional = in_try(
+        vec![set("a", call("require", int(530)))],
+        vec![set("a", call("require", int(531)))],
+    );
+    let mut all_ir = BTreeMap::from([
+        (1, vec![optional.clone()]),
+        (
+            2,
+            vec![Statement::Return(Some(member(
+                call("require", int(530)),
+                "x",
+            )))],
+        ),
+    ]);
+    let before = all_ir.clone();
+    let reg = empty_registry_with_factory(1, 10, vec![530, 531], &[(530, "M")]);
+    hoist(&mut all_ir, &reg, &BTreeMap::from([(1, vec![2])]));
+    assert_eq!(all_ir, before);
+}
+
+#[test]
+fn a_load_a_function_tries_is_an_import() {
+    let tried = in_try(vec![Statement::Expr(call("require", int(530)))], vec![]);
+    let mut all_ir = BTreeMap::from([(1, vec![]), (2, vec![tried])]);
+    let reg = empty_registry_with_factory(1, 10, vec![530], &[(530, "M")]);
+    hoist(&mut all_ir, &reg, &BTreeMap::from([(1, vec![2])]));
+    assert!(factory_has_injected_loader(&all_ir[&1]));
+}
+
+#[test]
+fn a_load_also_made_outside_the_try_is_an_import() {
+    let tried = in_try(vec![set("a", call("require", int(530)))], vec![]);
+    let plain = Statement::If {
+        condition: call("require", int(530)),
+        then_body: vec![],
+        else_body: vec![],
+    };
+    let mut all_ir = BTreeMap::from([(1, vec![tried, plain])]);
+    let reg = empty_registry_with_factory(1, 10, vec![530], &[(530, "M")]);
+    hoist(&mut all_ir, &reg, &BTreeMap::new());
+    assert!(factory_has_injected_loader(&all_ir[&1]));
+}
