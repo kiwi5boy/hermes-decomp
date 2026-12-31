@@ -221,6 +221,7 @@ impl<'a> IRBuilder<'a> {
             self.format,
             self.file,
             &offset_to_block,
+            func_bytecode_offset,
             frame_size,
         );
         this_placeholders.extend(&news.made);
