@@ -3110,6 +3110,7 @@
 3149	36583	<	1	app 1, ours 0
 3149	36583	===	3	app 4, ours 7
 3149	36585	===	3	app 2, ours 5
+3153	36629	read .__r	1	<module> app 0, ours 1
 3155	36645	===	8	Home app 1, ours 9
 3158	36698	===	1	?anon_0_ app 5, ours 4
 3158	36698	put .current	1	?anon_0_ app 5, ours 4
@@ -5185,6 +5186,7 @@
 4301	46943	read .onSize	1	shopify_ContainerNativeTs3 app 0, ours 1
 4301	46943	read .sharedRecorder	1	shopify_ContainerNativeTs3 app 0, ours 1
 4301	46943	read .sharedValues	1	shopify_ContainerNativeTs3 app 0, ours 1
+4304	46956	read .__r	1	<module> app 0, ours 1
 4307	47017	read .__closure	1	shopify_utilsTs2 app 0, ours 1
 4307	47017	read .isSharedValue	1	shopify_utilsTs2 app 0, ours 1
 4307	47017	read .mapKeys	1	shopify_utilsTs2 app 0, ours 1
@@ -5874,6 +5876,7 @@
 490	6250	read .handlerTag	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 490	6250	read .setGestureState	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 490	6250	read .warningMessage	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
+491	6251	read .__r	1	<module> app 0, ours 1
 491	6254	read .__closure	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 491	6254	read .tagMessage	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 492	6255	read .BaseAnimationBuilder	1	<module> app 0, ours 1

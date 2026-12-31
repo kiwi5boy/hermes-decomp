@@ -30,6 +30,7 @@
 122	19725	read .AggregateError	2	getAggregateError app 1, ours 3
 1221	29524	+	1	app 2, ours 3
 1228	29549	<	1	nested app 2, ours 1
+123	19747	read .__r	1	<module> app 0, ours 1
 125	19800	+	1	abrupt app 2, ours 3
 125	19800	<	1	abrupt app 6, ours 7
 1259	29641	+	1	swift app 20, ours 21
@@ -721,6 +722,7 @@
 161	20277	read .text	1	app 2, ours 3
 1622	31481	read .processObject	1	app 1, ours 2
 1627	31514	==	4	<module> app 5, ours 9
+1639	31535	read .__r	1	<module> app 0, ours 1
 1648	31554	read .push	1	baseKeysIn app 1, ours 2
 165	20287	read .__r	1	<module> app 0, ours 1
 1674	31603	==	3	baseIsEqualDeep app 5, ours 8
@@ -959,6 +961,7 @@
 1869	33585	read .iadd	2	egcd app 2, ours 4
 1869	33585	read .isub	2	egcd app 8, ours 10
 1869	33586	<	2	_invmp app 14, ours 12
+1870	33657	read .__r	1	<module> app 0, ours 1
 1870	33657	read .self	6	<module> app 1, ours 7
 1870	33662	read .self	1	_rand app 0, ours 1
 1870	33663	read .self	1	_rand app 0, ours 1
@@ -967,6 +970,7 @@
 1873	33694	read .cmpn	2	_getEndoBasis app 2, ours 4
 1873	33695	===	2	_endoSplit app 0, ours 2
 1873	33724	+	1	dblp app 3, ours 2
+1877	33789	read .__r	1	<module> app 0, ours 1
 1891	33890	+	1	app 1, ours 2
 1891	33890	<	1	app 1, ours 2
 1898	33967	+	1	_isFrozen app 2, ours 3
@@ -1027,6 +1031,7 @@
 1963	34612	read .cmpn	2	_getEndoBasis app 2, ours 4
 1963	34613	===	2	_endoSplit app 0, ours 2
 1963	34642	+	1	dblp app 3, ours 2
+1966	34703	read .__r	1	<module> app 0, ours 1
 1968	34714	read .byteLength	1	_truncateToN app 1, ours 2
 1968	34718	+	1	app 1, ours 2
 1968	34718	<	1	app 1, ours 2
@@ -1142,6 +1147,7 @@
 2033	36734	read .getDefaultLoggerOptions	1	z app 1, ours 2
 2033	36734	read .logger	3	z app 9, ours 12
 2033	36734	read .pino	1	z app 1, ours 2
+2034	36794	read .__r	1	<module> app 0, ours 1
 2034	36795	read .Buffer	1	app 0, ours 1
 2035	36801	<	2	F app 8, ours 10
 2036	36818	read .RN$Bridgeless	1	isRemoteDebuggingInChrome app 0, ours 1
@@ -2451,6 +2457,7 @@
 617	26011	read .__closure	1	anonymous app 0, ours 1
 617	26011	read .tag	1	anonymous app 0, ours 1
 617	26011	read .viewName	1	anonymous app 0, ours 1
+618	26013	read .__r	1	<module> app 0, ours 1
 619	26018	read .__closure	1	anonymous app 0, ours 1
 619	26018	read .context	1	anonymous app 0, ours 1
 619	26018	read .scrollHandlers	1	anonymous app 0, ours 1
@@ -2587,6 +2594,7 @@
 780	26803	read .getHandler	1	runWorklet app 0, ours 1
 780	26805	===	2	GestureDetector app 1, ours 3
 780	26807	read .viewRef	1	onHandlersUpdate app 2, ours 3
+785	26824	read .__r	1	<module> app 0, ours 1
 785	26826	read .__closure	1	anonymous app 0, ours 1
 786	26829	read .REANIMATED_AVAILABLE	1	create app 0, ours 1
 786	26829	read .State	1	create app 0, ours 1

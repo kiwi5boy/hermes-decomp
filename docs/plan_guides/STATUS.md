@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/direct-eval` (`03f9b01`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/try-require` (`85e3ca3`), with `--bundles`, 2026-12-30: none of the nine apps skipped, no limit raised, 59 new work-count rows, accepted: all are the `const require = globalThis.__r;` line of a module that keeps a `require(…)`. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.

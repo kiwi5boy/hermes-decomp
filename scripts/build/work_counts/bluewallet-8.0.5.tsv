@@ -64,6 +64,7 @@
 1131	1132	read .__r	1	<module> app 0, ours 1
 1131	6374	===	6	get app 4, ours 10
 1132	6383	read .create	1	create app 0, ours 1
+1133	1134	read .__r	1	<module> app 0, ours 1
 1133	1134	read .self	6	<module> app 1, ours 7
 1133	6389	read .create	1	rand app 0, ours 1
 1133	6392	read .self	1	_rand app 0, ours 1
@@ -156,6 +157,7 @@
 1179	6663	read .cmpn	2	_getEndoBasis app 2, ours 4
 1179	6664	===	2	_endoSplit app 0, ours 2
 118	15822	+	1	getAssetUsingResolver app 5, ours 6
+1182	1183	read .__r	1	<module> app 0, ours 1
 1196	6818	+	1	app 1, ours 2
 1196	6818	<	1	app 1, ours 2
 1197	6820	read .create	1	fromPublic app 0, ours 1
@@ -775,6 +777,7 @@
 1474	1475	read .process	1	<module> app 2, ours 1
 1476	20374	+	2	RealmInExpoGoError app 2, ours 0
 1476	8059	read .expo	2	isExpoGo app 1, ours 3
+1477	1478	read .__r	1	<module> app 0, ours 1
 1480	1481	read .NativeBigInt	1	<module> app 0, ours 1
 1480	1481	read .PolyfilledBigInt	1	<module> app 0, ours 1
 1480	1481	read .__r	1	<module> app 0, ours 1
@@ -966,6 +969,7 @@
 163	3963	read .bubbled	1	getEventTypePropName app 3, ours 4
 163	3963	read .captured	1	getEventTypePropName app 3, ours 4
 1631	1632	read .__r	1	<module> app 0, ours 1
+1634	1635	read .__r	1	<module> app 0, ours 1
 1646	1647	===	2	<module> app 0, ours 2
 1648	8682	read .slice	1	abytes app 0, ours 1
 1649	8714	===	2	split app 2, ours 4
@@ -1535,6 +1539,7 @@
 2049	22708	===	4	receivePart app 5, ours 9
 2049	22708	read .fountainDecoder	1	receivePart app 4, ours 3
 2049	22721	===	2	decode app 1, ours 3
+205	206	read .__r	1	<module> app 0, ours 1
 2050	22728	read .create	1	fromEncoderPart app 0, ours 1
 2052	31083	put []	1	app 3, ours 2
 2056	31102	read .cryptoKey	1	app 4, ours 5
@@ -1641,6 +1646,7 @@
 2094	22883	read .identifier	1	fromArray app 2, ours 1
 2094	22883	read .iterationExponent	1	fromArray app 2, ours 1
 2095	10385	===	5	decodeMnemonic app 0, ours 5
+2095	2096	read .__r	1	<module> app 0, ours 1
 2097	2098	read .ARKADE_MAGIC	1	<module> app 0, ours 1
 2097	2098	read .ARKADE_SALTED_PREIMAGE_TAG	1	<module> app 0, ours 1
 2097	2098	read .ARKADE_SWAP_PREIMAGE_TAG	1	<module> app 0, ours 1
@@ -3538,6 +3544,7 @@
 2784	14904	read .navigation	1	DrawerView app 1, ours 2
 2785	14907	read .visible	1	MaybeScreen app 1, ours 2
 2785	14908	read .enabled	1	MaybeScreenContainer app 1, ours 2
+2785	2786	read .__r	1	<module> app 0, ours 1
 2786	2787	read .InnerScreen	1	<module> app 0, ours 1
 2786	2787	read .ScreenContext	1	<module> app 0, ours 1
 2786	2787	read .ScreenStackHeaderBackButtonImage	1	<module> app 0, ours 1
@@ -4096,6 +4103,7 @@
 604	17339	===	2	activeOffsetX app 0, ours 2
 604	17340	===	2	failOffsetY app 0, ours 2
 604	17341	===	2	failOffsetX app 0, ours 2
+619	620	read .__r	1	<module> app 0, ours 1
 620	621	read .BaseAnimationBuilder	1	<module> app 0, ours 1
 620	621	read .BounceIn	1	<module> app 0, ours 1
 620	621	read .BounceInDown	1	<module> app 0, ours 1

@@ -846,8 +846,10 @@
 1686	17626	===	1	app 2, ours 3
 169	1632	read .__r	1	<module> app 0, ours 1
 169	1632	read .polyfillGlobal	2	<module> app 1, ours 3
+1702	17649	read .__r	1	<module> app 0, ours 1
 171	1640	read .AggregateError	2	getAggregateError app 1, ours 3
 1722	17671	read .Array	1	<module> app 1, ours 2
+1722	17671	read .__r	1	<module> app 0, ours 1
 1723	17674	read .WeakMap	1	<module> app 1, ours 2
 1723	17674	read .__r	1	<module> app 0, ours 1
 1723	17674	read .has	2	<module> app 1, ours 3
@@ -864,6 +866,7 @@
 183	1754	read .message	1	reactConsoleErrorHandler app 1, ours 2
 183	1754	read .startsWith	1	reactConsoleErrorHandler app 1, ours 2
 1868	17989	+	1	<module> app 6, ours 7
+189	1783	read .__r	1	<module> app 0, ours 1
 1900	18042	read .Bun	1	<module> app 1, ours 2
 1900	18042	read .Deno	1	<module> app 1, ours 2
 191	1836	+	1	abrupt app 2, ours 3
@@ -1427,6 +1430,7 @@
 2566	23397	read .requireOptionalNativeModule	1	<module> app 0, ours 1
 2566	23397	read .useEvent	1	<module> app 0, ours 1
 2566	23397	read .useEventListener	1	<module> app 0, ours 1
+2568	23422	read .__r	1	<module> app 0, ours 1
 2569	23426	<	1	useEvent app 1, ours 0
 2569	23426	===	2	useEvent app 1, ours 3
 2570	23432	read .EXDevLauncher	1	<module> app 1, ours 0
@@ -2138,6 +2142,7 @@
 3146	29454	===	2	BottomTabItem app 18, ours 16
 3149	29460	===	2	BottomTabView app 8, ours 10
 3150	29474	read .__r	1	<module> app 0, ours 1
+3154	29483	read .__r	1	<module> app 0, ours 1
 3155	29486	read .InnerScreen	1	<module> app 0, ours 1
 3155	29486	read .ScreenContext	1	<module> app 0, ours 1
 3155	29486	read .ScreenStackHeaderBackButtonImage	1	<module> app 0, ours 1
@@ -5714,6 +5719,7 @@
 4577	51083	read .__r	1	<module> app 0, ours 1
 4577	51083	read .customDirectEventTypes	1	<module> app 0, ours 1
 4583	51110	<	1	filterConfig app 1, ours 0
+4612	51323	read .__r	1	<module> app 0, ours 1
 4612	51325	read .__closure	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 4612	51325	read .tagMessage	1	reactNativeGestureHandler_reanimatedWrapperTs1 app 0, ours 1
 4613	51329	==	3	onGestureHandlerEvent app 17, ours 20
@@ -6191,6 +6197,7 @@
 4763	52625	read .SCROLLABLE_STATUS	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
 4763	52625	read .__closure	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
 4763	52625	read .animatedScrollableState	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
+4766	52630	read .__r	1	<module> app 0, ours 1
 4768	52636	read .Cancellable	1	<module> app 0, ours 1
 4768	52636	read .FlashList	1	<module> app 0, ours 1
 4768	52636	read .JSFPSMonitor	1	<module> app 0, ours 1
@@ -6433,6 +6440,7 @@
 4895	53630	<	1	getDerivedStateFromProps app 3, ours 4
 4895	53632	read .options	1	app 6, ours 7
 4898	53644	===	1	forModalPresentationIOS app 1, ours 2
+4902	53658	read .__r	1	<module> app 0, ours 1
 4903	53662	==	1	CardContainerInner app 2, ours 3
 4905	53685	===	2	app 2, ours 4
 4906	53699	==	2	app 3, ours 5
@@ -7350,6 +7358,7 @@
 6041	60702	===	5	createWrap app 4, ours 9
 6043	60706	neg	1	toFinite app 0, ours 1
 6044	60708	read .slice	1	toNumber app 1, ours 2
+6094	60803	read .__r	1	<module> app 0, ours 1
 6119	60857	==	6	arrayLikeKeys app 6, ours 12
 6119	60857	read .push	3	arrayLikeKeys app 1, ours 4
 6136	60892	==	4	<module> app 5, ours 9
