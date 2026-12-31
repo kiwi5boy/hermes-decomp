@@ -548,7 +548,7 @@ def find_hermesc(version):
 
 def open_app(decomp, bundle, dis):
     """The app's disassembly, written to `dis`, and which module each factory makes."""
-    r = run([decomp, "modules", "--json", bundle])
+    r = run([decomp, "modules", "--ids", "--json", bundle])
     if r.returncode:
         sys.exit(f"recompile_check: modules failed: {r.stderr[-400:]}")
     modules = json.loads(r.stdout[r.stdout.index("{"):])["modules"]

@@ -113,3 +113,29 @@ fn a_cache_folder_holds_an_entry_per_input() {
     }
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+// `--ids` lists the same modules as the full listing, and leaves no cache.
+#[test]
+fn ids_alone_are_the_full_listings() {
+    let root = scratch("ids");
+    let bundle = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../hbc-decomp/tests/fixtures/bundles/shared_module_names.v98.hbc");
+    let input = root.join("app.hbc");
+    std::fs::copy(bundle, &input).unwrap();
+
+    let modules = |ids: &[&str]| {
+        let out = command(&input).arg("--json").args(ids).output().unwrap();
+        assert!(out.status.success());
+        let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let modules = doc["modules"].as_array().unwrap().clone();
+        modules
+            .iter()
+            .map(|m| ["module_id", "function_id", "dependencies"].map(|k| m[k].clone()))
+            .collect::<Vec<_>>()
+    };
+    let ids = modules(&["--ids"]);
+    assert_eq!(names(&root), ["app.hbc"]);
+    assert_eq!(ids.len(), 9);
+    assert_eq!(ids, modules(&[]));
+    std::fs::remove_dir_all(&root).unwrap();
+}

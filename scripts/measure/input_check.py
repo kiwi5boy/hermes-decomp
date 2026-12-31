@@ -428,7 +428,8 @@ def compare(modules):
                 continue
             n["compared"] += 1
             # What hermesc inlines is in one of our two compiles and not in the other.
-            gone = [x for x in a if all(x in without(a, o) for o in ours)]
+            lost = [set(without(a, o)) for o in ours]
+            gone = [x for x in a if all(x in o for o in lost)]
             if not gone:
                 continue
             new = [x for x in without(ours[0], a) if len(ours) == 1 or any(match(x, y) for y in ours[1])]

@@ -100,8 +100,14 @@ pub fn print_modules(
     // Use the full analysis pipeline so module names and exports are resolved
     // (the lightweight detection registry only knows IDs and dependencies).
     let ctx = build_cached_pipeline(file, format, bytes, cache_path)?;
-    let registry = &ctx.registry;
+    print_registry(&ctx.registry, limit, json)
+}
 
+pub fn print_registry(
+    registry: &MetroRegistry,
+    limit: Option<usize>,
+    json: bool,
+) -> Result<(), Box<dyn Error>> {
     if json {
         println!(
             "{}",
