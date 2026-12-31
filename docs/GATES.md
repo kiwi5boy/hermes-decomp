@@ -75,7 +75,8 @@ about whether it is a fault: a block hermesc copied, a folded constant and two f
 wrongly are in there with sums we print twice. A store (`put .name`, `put []`) is a row only when our
 function makes it fewer times than the app's and at least once: of `d[31] &= 127; d[31] |= 64` the first
 was once lost. The other counts of stores, and those of calls, indexed reads and throws, are in
-`work_check.py --rows` only.
+`work_check.py --rows` only. The `const require = globalThis.__r;` line we print over a module that keeps
+a `require(…)` stands for the loader Metro passes in, and is compiled as that, not as a read of `__r`.
 
 A row whose size is `paused` keeps its limits and lists but is skipped, also with `--bundles`.
 `output_ratchets.sh --only <label>` still runs it: do that before setting it back to `large`.

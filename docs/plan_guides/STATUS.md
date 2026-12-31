@@ -165,6 +165,11 @@ Finished plans, and the finished stages of open ones, are in
 
 One line each. Details are in the merge on `feat/s3` and in the plans under `done/`.
 
+**2026-12-31**
+
+- **The work counts take our `const require = globalThis.__r;` line as the module's loader** (`wip/own-require-line`), not as a read of `__r`
+  that the app lacks: `scripts/measure/recompile_wrap.mjs`, a test in `order_test.py`.
+
 **2026-12-30**
 
 - **An inlined subclass constructor is `new X()` again** (`wip/inlined-new`, HBC 98 and later): 278 calls in Discord and 13 in CoachRX 233 printed as

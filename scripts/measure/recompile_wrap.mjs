@@ -1,8 +1,8 @@
 // Turn decompiled output into scripts hermesc compiles, for recompile_check.py.
 //
 // Each `// === Module N` section becomes one function named __m_N: an import is a call of the
-// loader, an export a store on the exports parameter, JSX a jsx() call. With --lower (Hermes
-// before v98, which has neither), a class becomes a function with prototype stores and an async
+// loader, as is the `require` codegen binds, an export a store on the exports parameter, JSX a
+// jsx() call. With --lower (Hermes before v98, which has neither), a class becomes a function with prototype stores and an async
 // function a generator whose `await` is `yield`. The result is only compiled, never run: it has
 // to hold the same names, strings and calls, not to behave the same.
 //
@@ -166,7 +166,9 @@ function wrap(p) {
     }
     return plain(n);
   }
-  return ast.body.map(g).join('\n');
+  // The line codegen binds a kept `require(...)` with. The app calls its loader parameter there.
+  const own = (n) => p.slice(n.start, n.end) === 'const require = globalThis.__r;';
+  return ast.body.map((n) => (own(n) ? 'var require = __load;' : g(n))).join('\n');
 }
 
 const failed = [];
