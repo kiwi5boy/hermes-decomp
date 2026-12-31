@@ -4943,6 +4943,7 @@
 14827	118726	read .params	1	app 1, ours 2
 14827	118726	read .showCreateThread	1	app 1, ours 2
 14827	118726	read .transitionTo	2	app 1, ours 3
+14827	14828	read .__r	1	<module> app 0, ours 1
 14827	68650	===	2	AppContainer app 12, ours 14
 1483	25279	===	2	useNetInfo app 0, ours 2
 1483	25280	===	2	useNetInfoInstance app 1, ours 3
@@ -9594,6 +9595,7 @@
 1949	26095	read .Symbol	1	t app 1, ours 2
 1949	86986	+	1	htmlTag app 12, ours 13
 1949	86986	==	1	htmlTag app 0, ours 1
+195	196	read .__r	1	<module> app 0, ours 1
 197	156948	read .then	1	app 2, ours 3
 197	82008	read .create	1	wrap app 1, ours 2
 197	82028	read .create	2	app 1, ours 3
@@ -11245,6 +11247,7 @@
 6239	38731	===	5	HeaderBackButton app 7, ours 12
 6240	38732	read .source	1	HeaderIcon app 1, ours 2
 6240	38732	read .style	1	HeaderIcon app 1, ours 2
+6242	6243	read .__r	1	<module> app 0, ours 1
 6246	38736	read .style	1	HeaderTitle app 1, ours 2
 6246	38736	read .tintColor	1	HeaderTitle app 1, ours 2
 6247	38737	read .style	1	HeaderBackground app 1, ours 2
@@ -11340,6 +11343,7 @@
 6342	6343	read .__r	1	<module> app 0, ours 1
 6352	38886	read .GestureDetector	1	GestureDetector app 1, ours 2
 6356	6357	read .__r	1	<module> app 0, ours 1
+6378	6379	read .__r	1	<module> app 0, ours 1
 6379	6380	read .__r	1	<module> app 0, ours 1
 6380	93592	read .attachHandlers	1	app 1, ours 2
 6380	93592	read .dropHandlers	1	app 1, ours 2
@@ -11353,6 +11357,7 @@
 6404	38941	==	1	prepareConfigForNativeSide app 2, ours 3
 6404	38941	read .Reanimated	1	prepareConfigForNativeSide app 1, ours 2
 6404	38941	read .isSharedValue	1	prepareConfigForNativeSide app 1, ours 2
+6408	6409	read .__r	1	<module> app 0, ours 1
 6412	139844	===	2	setMode app 4, ours 6
 6412	139844	read .ANIMATED	1	setMode app 2, ours 3
 6412	139844	read .InterceptingDetectorMode	2	setMode app 4, ours 6
@@ -11395,6 +11400,7 @@
 6522	39078	read .refreshing	1	ScrollableContainer app 1, ours 2
 6525	39080	read .onRefresh	1	BottomSheetRefreshControlComponent app 1, ours 2
 6525	39080	read .scrollableGesture	1	BottomSheetRefreshControlComponent app 1, ours 2
+6531	6532	read .__r	1	<module> app 0, ours 1
 6536	39083	===	4	RecyclerViewComponent app 0, ours 4
 6539	39086	read .Symbol	1	_iterableToArrayLimit app 1, ours 2
 6555	39099	===	2	useLayoutState app 0, ours 2
@@ -11499,6 +11505,7 @@
 6709	39366	read .enabled	1	app 1, ours 2
 6709	39367	read .active	1	app 1, ours 2
 6709	39367	read .enabled	1	app 1, ours 2
+6709	6710	read .__r	1	<module> app 0, ours 1
 6710	39368	==	1	CardContainerInner app 2, ours 3
 6712	39370	===	2	app 2, ours 4
 6713	94380	==	2	app 3, ours 5

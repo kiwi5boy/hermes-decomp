@@ -4151,6 +4151,7 @@
 3304	24050	read .visible	1	Badge app 1, ours 2
 3305	24052	read .visible	1	MaybeScreen app 1, ours 2
 3305	24054	read .enabled	1	MaybeScreenContainer app 1, ours 2
+3305	3312	read .__r	1	<module> app 0, ours 1
 331	7642	read .first	1	addCells app 10, ours 9
 331	7645	+	1	_findRegion app 5, ours 6
 3310	47234	===	1	?anon_0_ app 14, ours 13
@@ -5238,6 +5239,7 @@
 4473	27285	read .push	1	cloneInstance app 0, ours 1
 4476	27319	read .construct	1	createContainer app 0, ours 1
 4476	27319	read .getPrototypeOf	1	createContainer app 0, ours 1
+4477	4484	read .__r	1	<module> app 0, ours 1
 4481	27383	read .SkiaViewApi	1	redraw app 0, ours 1
 4482	27388	==	1	processProps app 0, ours 1
 4483	45909	read .Blend	1	app 2, ours 3
@@ -5714,6 +5716,7 @@
 520	8348	read .unstable_pressDelay	1	LegacyPressable app 1, ours 2
 523	530	read .navigator	1	<module> app 1, ours 2
 523	530	read .window	1	<module> app 1, ours 2
+535	542	read .__r	1	<module> app 0, ours 1
 538	545	read .RuntimeKind	1	<module> app 0, ours 1
 538	545	read .UIRuntimeId	1	<module> app 0, ours 1
 538	545	read .WorkletsModule	1	<module> app 0, ours 1
@@ -6335,6 +6338,7 @@
 949	10640	read .onGestureHandlerReanimatedEvent	1	LeanReanimatedNativeDetector app 1, ours 2
 949	10640	read .onGestureHandlerReanimatedStateChange	1	LeanReanimatedNativeDetector app 1, ours 2
 949	10640	read .onGestureHandlerReanimatedTouchEvent	1	LeanReanimatedNativeDetector app 1, ours 2
+949	956	read .__r	1	<module> app 0, ours 1
 959	966	read .useFlingGesture	1	<module> app 0, ours 1
 959	966	read .useHoverGesture	1	<module> app 0, ours 1
 959	966	read .useLongPressGesture	1	<module> app 0, ours 1
@@ -6446,6 +6450,7 @@
 993	1000	read .EXDevLauncher	1	<module> app 1, ours 0
 993	1000	read .NativeModules	1	<module> app 1, ours 0
 995	1002	read .__r	1	<module> app 0, ours 1
+996	1003	read .__r	1	<module> app 0, ours 1
 999	10759	===	1	ensureMinArgCount app 1, ours 0
 999	31552	+	4	append app 8, ours 4
 999	31553	+	4	set app 10, ours 6

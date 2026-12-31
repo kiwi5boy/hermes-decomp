@@ -15,6 +15,7 @@ use super::names::{
     allocate_binding_name, binding_name_value, collect_existing_binding_names, is_reserved_binding,
     is_reused_binding,
 };
+use super::optional::loaded_in_try;
 
 type ParamNames = BTreeMap<u32, Vec<String>>;
 type Children = BTreeMap<u32, Vec<u32>>;
@@ -159,6 +160,9 @@ fn hoist_one_module(
     let factory_params = (factory_id, param_names.get(&factory_id).map(Vec::as_slice));
     let mut lazy_ids: HashSet<u32> = HashSet::new();
     let mut eager: HashMap<HoistKey, Expression> = HashMap::new();
+    if let Some(factory) = all_ir.get(&factory_id) {
+        lazy_ids.extend(loaded_in_try(factory, &loader_aliases(factory), deps));
+    }
     let mut existing_names: HashSet<String> = HashSet::new();
     for n in RESERVED_BINDINGS {
         existing_names.insert((*n).to_string());

@@ -22,7 +22,7 @@ Nothing is lined up: pick from the open rows below.
 
 ## Gate state
 
-- **Last full gate:** `wip/direct-eval` (`03f9b01`), with `--bundles`, 2026-12-30: all passed, none of the nine apps skipped, nothing new and no limit raised. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
+- **Last full gate:** `wip/try-require` (`85e3ca3`), with `--bundles`, 2026-12-30: none of the nine apps skipped, no limit raised, 59 new work-count rows, accepted: all are the `const require = globalThis.__r;` line of a module that keeps a `require(…)`. `round-trip` can fail on a busy machine: its node runs stop after 5 s.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output.
 - **Run time:** Discord about 62 s, CoachRX 233 about 12 s, Status about 100 s, a full gate about 12 min with nine apps. Per pass: `--log timing=debug` (docs/USAGE.md).
 - **The per-app check alone** (`output_ratchets.sh`) skips the large apps, Discord among them, without `--bundles`.
@@ -59,6 +59,7 @@ This code parses and does something else, or may. Small ones that need no other 
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in Equinox, CoachRX 233, BlueWallet and Rocket.Chat, all 40 or so sites count places |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | functions whose header says a default follows and that print none: under 40 (47 before `wip/rest-generators`: Discord 21, BlueWallet 13, Expensify 9, CoachRX 233 4). Such a function's `length` is one too high. The other tests of a parameter against `undefined` are the apps' own. Babel's `arguments[N] === undefined` left: Equinox 48, Rocket.Chat 27, Expensify 1 |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
+| A module the app loads only behind an `if` is a top-level import, so it always loads (Status 383 loads 271 on iOS only) | [04_transforms/MOVES.md](04_transforms/MOVES.md) | open, by design so far; count the cases first | – |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 233 208, Expensify 112, Discord 905 |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Names that print as another variable, or that nothing declares. Some rows were accepted by the user | the lists; docs/GATES.md | open; of the rows read, none prints wrong code | table above |
@@ -77,6 +78,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. At `0f68365`: Expensify 2,615, 495 and 14; Discord 2,924, 3,980 and 9 |
 | Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
+| `new X()` with X's constructor inlined by hermesc prints as `Reflect.construct(Object.getPrototypeOf(X), […], X)` | `transforms/class_patterns/ctor_this.rs` | open, readability | Discord 392 lines, CoachRX 233 19, at `deaa8ad` |
 | Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: CoachRX 233 29, Expensify 39, at `fb40c22` |
 | Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs measuring again |
@@ -165,17 +167,22 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 
 **2026-12-30**
 
+- **An optional module's load left its `try`** (`wip/try-require`): `try { x = require(N) } catch {}` became a top-level import, outside the `catch`.
+  A module that a factory's own body loads only inside a `try` is now loaded there (`module_hoist/optional.rs`). In functions it is still an import:
+  Metro's inline requires put ordinary imports there. Fixture `bundles/optional_modules`. Found by comparing the module bodies, below.
+- **The rest of the input comparison was read**, all nine apps, no other fault: 2,531 generators by script, the unexplained ones by eye; about 640
+  functions where only one side has a comparison or a sum, some 40 closely and the rest skimmed; about 63,000 module bodies and very long functions,
+  leftovers by example. Not compared: Status functions 273 and 635 (602,000 and 794,000 instructions), and functions the script could not pair.
 - **`eval(code)` printed as `eval()`** (`wip/direct-eval`): the code sat where `this` goes. 19 places in eight apps, among them Reanimated's
   worklet loader and Expensify's bundle loader. From HBC 97 the test whether `eval` is still the builtin is gone too: `builder/direct_eval.rs`.
   `CallRequire` had the same mistake; none of the nine apps has one, so that half is untested. Fixture `direct_eval`. Found by reading the calls,
-  `new`s and property stores that only one side has, in all nine apps: the only fault there (repeated shapes read by example). Not read:
-  comparisons and arithmetic (sampled in BlueWallet only). Not compared: module bodies and functions over 15,000 instructions.
+  `new`s and property stores that only one side has, in all nine apps: the only fault there (repeated shapes read by example).
 - **A `new` hermesc knows only by its result was lost** (`wip/new-without-pick`, HBC 98 and later): `CreateThisForNew` + `Construct` or `Call` with no
   `SelectObject` printed an empty object with the real one thrown away, or a call without its `new`. In rrule, chroma and mux (Discord), RxJS
   `SafeSubscriber`, web streams, `UAParser`, jQuery `Deferred` and Redux Toolkit. Fixture `new_without_pick`. Found by searching for objects made
   and thrown away. The input comparison now runs over whole apps too: 454,936 functions, 9,381 with the same operation on other inputs, 466 of them
-  still so when compiled alone; no fault among those, read mostly as one line each. 317 generators were set aside. Not read: 49,502 functions where
-  only one side does an operation, where this fault sat. Not compared: classes, module bodies, functions over 15,000 instructions. Not in the gate.
+  still so when compiled alone; no fault among those, read mostly as one line each. What this
+  round left out was read later (above). Not in the gate.
 - **A new object first used past a branch was lost** (`wip/late-new`, HBC 98 and later): `n = new C(a); if (b) ...; use(n)` used the register's older value,
   such as `C.prototype`. 8 functions, all in BlueWallet's two copies of bignumber.js (power, `integerValue`, fractions, random). Fixture
   `known_new_after_branch`. No count showed it. Found by comparing what each operation works on with the app's, over 2,067 functions printed and

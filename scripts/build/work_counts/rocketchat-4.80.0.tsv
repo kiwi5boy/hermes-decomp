@@ -574,6 +574,7 @@
 1277	9491	===	5	HeaderBackButton app 7, ours 12
 1281	1283	read .MaskedView	1	<module> app 0, ours 1
 1281	1283	read .__r	1	<module> app 0, ours 1
+1282	1284	read .__r	1	<module> app 0, ours 1
 1286	9496	<	1	getDefaultHeaderHeight app 1, ours 0
 1286	9496	read .height	1	getDefaultHeaderHeight app 1, ours 0
 1286	9496	read .width	1	getDefaultHeaderHeight app 1, ours 0
@@ -855,6 +856,7 @@
 1542	1544	read .NativeModules	1	<module> app 1, ours 0
 1544	1546	read .__r	1	<module> app 0, ours 1
 15441329555883	5728	read .__r	1	<module> app 0, ours 1
+1545	1547	read .__r	1	<module> app 0, ours 1
 1550	1552	read .URL	1	<module> app 2, ours 3
 1550	1552	read .URLSearchParams	1	<module> app 0, ours 1
 1550	1552	read .__r	1	<module> app 0, ours 1
@@ -1328,6 +1330,7 @@
 1896	32851	read .push	1	app 1, ours 2
 1896	32851	read .read	2	app 1, ours 3
 1896	32851	read .trys	1	app 1, ours 2
+190	192	read .__r	1	<module> app 0, ours 1
 1918	11086	read .Symbol	1	app 1, ours 2
 1919	11089	read .Symbol	1	app 1, ours 2
 192	19554	read .create	1	wrap app 1, ours 2
@@ -1520,8 +1523,10 @@
 2121	11479	==	1	app 1, ours 0
 2121	11485	===	1	app 2, ours 3
 2121	33036	read .backref	2	addMatch app 7, ours 9
+2137	2139	read .__r	1	<module> app 0, ours 1
 2150293664801	5075	read .__r	1	<module> app 0, ours 1
 2157	2159	read .Array	1	<module> app 1, ours 2
+2157	2159	read .__r	1	<module> app 0, ours 1
 2158	2160	read .WeakMap	1	<module> app 1, ours 2
 2158	2160	read .__r	1	<module> app 0, ours 1
 2158	2160	read .has	2	<module> app 1, ours 3
@@ -1681,6 +1686,7 @@
 2569	12019	read .create	2	app 0, ours 2
 2569	12020	read .create	2	app 0, ours 2
 2569	12035	read .create	4	app 0, ours 4
+2569	2571	read .__r	1	<module> app 0, ours 1
 257	19819	+	2	app 2, ours 0
 257	19822	+	2	app 2, ours 0
 257	19825	+	2	IntersectionObserver app 2, ours 0
@@ -3328,6 +3334,7 @@
 4818	4820	read .State	1	<module> app 0, ours 1
 4818	4820	read .__r	1	<module> app 0, ours 1
 4821	4823	read .__r	1	<module> app 0, ours 1
+4829	4831	read .__r	1	<module> app 0, ours 1
 4836	17742	===	2	SelectServerView app 14, ours 16
 4841	17750	===	2	SetUsernameView app 45, ours 47
 4842	4844	read .__r	1	<module> app 0, ours 1
@@ -4328,6 +4335,7 @@
 972	8654	read .maybeUnpackValue	1	prepareConfigForNativeSide app 2, ours 3
 972	8654	read .normalizeHitSlop	1	prepareConfigForNativeSide app 1, ours 2
 972	8655	<	2	useClonedAndRemappedConfig app 2, ours 0
+976	978	read .__r	1	<module> app 0, ours 1
 977	8664	<	1	traverseAndConfigureRelations app 1, ours 0
 9790594056704	30824	<	4	reactNativeDrawerLayout_DrawerNativeJs8 app 5, ours 9
 9790594056704	30824	===	3	reactNativeDrawerLayout_DrawerNativeJs8 app 3, ours 6
