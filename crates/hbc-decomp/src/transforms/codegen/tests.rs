@@ -88,6 +88,33 @@ fn test_for_of_uses_generate_expr() {
     );
 }
 
+// Two modules of one name, one for each platform, are told apart by their ids.
+#[test]
+fn a_require_of_a_shared_name_has_the_module_id() {
+    let name = |id: u32, n: &str| (id, n.to_string());
+    let imports = BTreeMap::from([
+        name(5, "react-native"),
+        name(6, "react-native"),
+        name(7, "react"),
+    ]);
+    let codegen = Codegen::new(CodegenOptions::new())
+        .with_imports(imports)
+        .with_esm_mode(BTreeMap::new());
+    let load = |id| {
+        let require = crate::ir::Binding::Variable("require".into());
+        codegen.generate_expr(&Expression::call(
+            Expression::Value(crate::ir::Value::Binding(require)),
+            vec![
+                Expression::constant(Constant::Undefined),
+                Expression::constant(Constant::Integer(id)),
+            ],
+        ))
+    };
+    assert_eq!(load(5), "require(\"react-native\" /* 5 */)");
+    assert_eq!(load(6), "require(\"react-native\" /* 6 */)");
+    assert_eq!(load(7), "require(\"react\")");
+}
+
 #[test]
 fn test_switch_uses_generate_expr() {
     let stmts = vec![Statement::Switch {

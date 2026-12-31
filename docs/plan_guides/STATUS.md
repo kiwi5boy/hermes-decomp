@@ -169,6 +169,7 @@ One line each. Details are in the merge on `feat/s3` and in the plans under `don
 - **A module the app loads only behind a branch is loaded there** (`wip/conditional-require`), not by an import, which always loads: React's
   production and development files, polyfills, the file of the other platform. Some of these were plain imports that Metro moved to their use; the
   bytecode does not say which. `module_hoist/optional.rs`, fixture `conditional_modules`.
+  A kept `require("react-native" /* 5054 */)` has the module's id where another module has the name too.
 - **The work counts take our `const require = globalThis.__r;` line as the module's loader** (`wip/own-require-line`), not as a read of `__r`
   that the app lacks: `scripts/measure/recompile_wrap.mjs`, a test in `order_test.py`.
 
