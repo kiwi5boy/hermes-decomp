@@ -10,6 +10,13 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Array patterns only of lists** (`wip/index-patterns`): `a = x[0]; b = x[1]` printed as `[a, b] = x` whatever `x` was, which throws for an object with
+  numbered keys. It is one now only where every value the register is given is a list (`destructuring/lists.rs`): a literal, `arguments`, a list method's
+  or a React hook's result, or `f(x, n)`, taken for Babel's `_slicedToArray`. About 1,900 of the nine apps' patterns went, 1,060 of them reads of the React
+  compiler's cache in Discord. Fixture `env/index_reads`.
+- **A function's own seventh parameter read as the module's dependency list** (same branch): `arg6[0]` in any function under a module printed as a module
+  id. BlueWallet 1970 `blockmix_salsa8` added 4 and 987 for two words of its block, and Equinox's GraphQL overlap check would have shown it once its pattern
+  went. The list is a parameter only in the module's own function (`depmap_rewrite.rs`). The input comparison had listed BlueWallet's rows, in a list read by sample.
 - **Leftover lines of a v96 `new` and a `for…in`** (`wip/unread-rows`): hermesc reads `X.prototype` only for the object of a `new`, and the read printed as
   a line of its own; it goes with that object now. An `if (x != null)` before a `for…in` went in only to hold copies, most of a value already there:
   those copies go, and the test with the last of them. About 9,900 `prototype` lines went in the four v96 apps and 576 of 813 tests in the nine, 17,400 lines

@@ -11,7 +11,6 @@
 1070	29065	+	3	app 78, ours 81
 1070	29066	<	1	nested app 2, ours 1
 11	239	read .charCodeAt	1	<module> app 3, ours 4
-11	243	===	2	toByteArray app 2, ours 4
 1116	29205	<	1	afterTokenizeGraphql app 8, ours 9
 1118	29216	read .replace	1	app 1, ours 2
 1127	29239	==	1	app 0, ours 1
@@ -866,7 +865,6 @@
 1811	32770	read .parseBooleans	2	parseValue app 1, ours 3
 1811	32770	read .toLowerCase	9	parseValue app 3, ours 12
 1811	32771	===	2	parse app 10, ours 12
-1816	32804	===	3	mul app 0, ours 3
 1816	32811	<	1	sharedKey app 3, ours 2
 1817	32813	<	1	randomBytes app 1, ours 0
 1817	32814	<	1	randomUint32 app 1, ours 0
@@ -877,8 +875,6 @@
 1826	32886	read .indexOf	2	getIcons app 6, ours 8
 1826	32886	read .protocol	2	getIcons app 2, ours 4
 1826	32886	read .push	4	getIcons app 3, ours 7
-1827	32898	===	2	parseUserAgent app 1, ours 3
-1827	32899	===	2	detectOS app 0, ours 2
 1827	32900	read .process	2	getNodeVersion app 3, ours 1
 1829	32915	read .define	2	app 1, ours 3
 1829	32915	read .self	1	app 1, ours 2
@@ -935,7 +931,6 @@
 1873	33694	+	1	_getEndoBasis app 1, ours 2
 1873	33694	===	3	_getEndoBasis app 3, ours 6
 1873	33694	read .cmpn	2	_getEndoBasis app 2, ours 4
-1873	33695	===	2	_endoSplit app 0, ours 2
 1873	33724	+	1	dblp app 3, ours 2
 1891	33890	+	1	app 1, ours 2
 1891	33890	<	1	app 1, ours 2
@@ -979,7 +974,6 @@
 1928	34241	<	1	read app 3, ours 4
 193	20499	==	1	merge app 0, ours 1
 1947	34320	<	1	toString app 1, ours 0
-1953	34349	===	8	hashBlocks app 0, ours 8
 1960	34394	read .imul	1	app 1, ours 0
 1960	34419	+	2	_initArray app 18, ours 16
 1960	34497	+	1	isubn app 5, ours 4
@@ -992,17 +986,14 @@
 1963	34612	+	1	_getEndoBasis app 1, ours 2
 1963	34612	===	3	_getEndoBasis app 3, ours 6
 1963	34612	read .cmpn	2	_getEndoBasis app 2, ours 4
-1963	34613	===	2	_endoSplit app 0, ours 2
 1963	34642	+	1	dblp app 3, ours 2
 1968	34714	read .byteLength	1	_truncateToN app 1, ours 2
 1968	34718	+	1	app 1, ours 2
 1968	34718	<	1	app 1, ours 2
 1975	34788	<	1	generateKeyPair app 1, ours 0
 1975	34791	<	1	?anon_0_ app 1, ours 0
-1976	34807	===	3	mul app 0, ours 3
 1976	34819	+	1	modL app 18, ours 17
 1977	34827	+	1	hashBlocks app 119, ours 118
-1977	34827	===	16	hashBlocks app 1, ours 17
 1979	34845	===	3	decodeIss app 5, ours 8
 1981	34860	<	1	toString app 1, ours 0
 1983	34868	<	1	alloc app 1, ours 0
@@ -1110,7 +1101,6 @@
 2036	36818	read .RN$Bridgeless	1	isRemoteDebuggingInChrome app 0, ours 1
 2045	36843	<	1	convert app 1, ours 0
 2045	36847	<	2	setup app 2, ours 0
-2047	36888	===	2	URLImpl app 4, ours 6
 2048	36932	<	2	parseIPv4Number app 2, ours 4
 2048	36932	===	2	parseIPv4Number app 6, ours 8
 2048	36932	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -1157,7 +1147,6 @@
 2053	37116	===	2	next app 3, ours 5
 2053	37119	<	1	convert app 1, ours 0
 2053	37124	<	2	setup app 2, ours 0
-2054	37146	===	2	URLSearchParamsImpl app 8, ours 10
 2054	37146	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 2055	37158	read .ArrayBuffer	1	<module> app 0, ours 1
 2055	37158	read .DataView	1	<module> app 0, ours 1
@@ -1173,7 +1162,6 @@
 2057	37234	+	5	utf8ToBytes app 13, ours 18
 2057	37234	<	5	utf8ToBytes app 18, ours 23
 2059	37302	read .charCodeAt	1	<module> app 3, ours 4
-2059	37306	===	2	toByteArray app 2, ours 4
 217	20602	+	1	getAndroidResourceFolderName app 6, ours 7
 223	20627	==	1	accumulateDifferences app 2, ours 3
 223	20627	===	1	accumulateDifferences app 1, ours 2
@@ -1224,10 +1212,7 @@
 2607	38028	read .status	1	?anon_0_ app 2, ours 3
 2607	38029	===	2	SvgUri app 1, ours 3
 2607	38033	===	2	getStyle app 1, ours 3
-2619	38161	===	8	props2transform app 0, ours 8
 2619	38161	read .warn	1	props2transform app 1, ours 2
-2621	38201	===	6	multiply_matrices app 0, ours 6
-2621	38207	===	2	peg$c17 app 1, ours 3
 2636	38316	===	2	extractViewBox app 1, ours 3
 2639	38342	read .Children	1	extractText app 2, ours 3
 2639	38342	read .map	1	extractText app 1, ours 2
@@ -1464,7 +1449,7 @@
 2815	39533	<	1	removeSubsets app 4, ours 5
 2818	39558	read .some	2	absolutize app 1, ours 3
 2818	39558	read .unshift	5	absolutize app 2, ours 7
-2818	39562	===	4	app 5, ours 9
+2818	39562	===	2	app 5, ours 7
 2818	39562	read .Adjacent	1	app 1, ours 2
 2818	39562	read .SelectorType	1	app 4, ours 5
 2818	39562	read .Sibling	1	app 1, ours 2
@@ -1632,13 +1617,11 @@
 3554	41496	read .scale	2	app 4, ours 6
 3554	41496	read .state	8	app 14, ours 22
 3554	41496	read .width	2	app 3, ours 5
-3554	41514	===	4	app 1, ours 5
 356	22380	<	1	dispose app 1, ours 0
 3566	41575	put []	1	app 2, ours 1
 3567	41579	+	1	checkType app 29, ours 30
 3567	41579	read .message	1	checkType app 1, ours 2
 3581	41644	read .define	3	<module> app 1, ours 4
-3581	41648	===	5	_doProcessBlock app 0, ours 5
 3582	41651	read .define	3	<module> app 1, ours 4
 3582	41653	read .self	3	app 1, ours 4
 3583	41689	read .CameraType	1	<module> app 0, ours 1
@@ -1646,10 +1629,8 @@
 3587	41722	===	2	app 2, ours 4
 3591	41753	===	4	useWebViewLogic app 0, ours 4
 3596	41778	read .define	2	<module> app 1, ours 3
-3596	41779	===	2	app 1, ours 3
 3596	41809	==	1	millerRabinTest app 1, ours 0
 3596	41809	===	1	millerRabinTest app 1, ours 2
-3596	41819	===	2	parseBaseFromArray app 0, ours 2
 3596	41824	+	8	parseStringValue app 16, ours 24
 3596	41858	neg	1	app 0, ours 1
 3596	41859	neg	1	app 0, ours 1
@@ -2412,7 +2393,6 @@
 657	26179	read .s	1	BigNumber app 3, ours 4
 657	26183	+	8	intValidatorWithErrors app 1, ours 9
 657	26183	<	4	intValidatorWithErrors app 4, ours 8
-657	26195	===	2	app 4, ours 6
 657	26229	+	4	app 20, ours 24
 657	26229	read .e	2	app 6, ours 8
 657	26229	read .eq	1	app 2, ours 3
@@ -2535,7 +2515,6 @@
 809	27041	<	2	flattenCodeTree app 4, ours 2
 809	27044	<	1	createWrappedLine app 1, ours 0
 809	27046	<	1	createLine app 2, ours 1
-810	27061	===	9	powerSetPermutations app 4, ours 13
 810	27063	<	2	createStyleObject app 2, ours 0
 816	27095	read .setPrototypeOf	1	<module> app 0, ours 1
 816	27115	<	1	join app 1, ours 0

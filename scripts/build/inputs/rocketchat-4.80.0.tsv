@@ -34,7 +34,7 @@
 1552	22832	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
 1552	22832	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
 1552	22832	call ?.default - this ? []	1	DOMException: ours call ?.default - new ? ?
-1560	22844	call new Array[0] new Array[1] ?[1] ?[0] this	1	forEach: ours call ? - ? ? this
+1560	22844	call new Array[0] new Array[1] ?[1] ?[0] this	1	forEach: ours call ? - ?[1] ?[0] this
 1566	22865	call ?.default - ?.default()	1	FetchResponse: ours call ?.default - new ?
 1566	22865	call ?.default - this ?	1	FetchResponse: ours call ?.default - new ?
 1566	37788	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
@@ -189,14 +189,6 @@
 4945	36857	call undefined ?().notifyUser ? ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36857	call undefined ?().videoConferenceCancel ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36860	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
-4966	39323	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-4966	39323	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 533	20569	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 591	20785	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 591	20785	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype

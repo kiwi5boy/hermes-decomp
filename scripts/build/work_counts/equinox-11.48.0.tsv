@@ -5,7 +5,6 @@
 1012	14830	read .DOMError	1	supportsDOMError app 0, ours 1
 1012	14831	read .DOMException	1	supportsDOMException app 0, ours 1
 1014	14840	<	1	instrumentFetchRequest app 1, ours 0
-1014	14843	===	2	app 2, ours 4
 1015	14854	<	1	getTraceData app 1, ours 0
 1016	14857	<	5	applyAggregateErrorsToEvent app 6, ours 1
 1017	14865	<	2	applySdkMetadata app 2, ours 0
@@ -226,7 +225,6 @@
 1219	16573	===	2	_flush app 2, ours 4
 1223	16619	<	3	add app 4, ours 1
 1224	16623	<	1	instrumentFetchRequest app 1, ours 0
-1224	16626	===	2	app 2, ours 4
 1225	16638	<	1	trpcMiddleware app 1, ours 0
 1226	16649	<	2	captureFeedback app 2, ours 0
 1230	16670	<	1	instrumentFetch app 1, ours 0
@@ -574,7 +572,6 @@
 1419	19878	===	3	formatToParts app 22, ours 25
 1419	19881	===	2	getPatternForSign app 2, ours 4
 142	1586	===	2	measure app 10, ours 12
-1424	19892	===	2	PartitionNumberPattern app 5, ours 7
 1430	19908	read .LookupSupportedLocales	1	<module> app 0, ours 1
 1430	19908	read .ResolveLocale	1	<module> app 0, ours 1
 1433	19925	===	3	isMatched app 9, ours 12
@@ -617,7 +614,6 @@
 152	1662	&	2	_superPropGet app 2, ours 0
 1520	20425	<	1	convert app 1, ours 0
 1520	20429	<	2	setup app 2, ours 0
-1522	20470	===	2	URLImpl app 4, ours 6
 1523	20514	<	2	parseIPv4Number app 2, ours 4
 1523	20514	===	2	parseIPv4Number app 6, ours 8
 1523	20514	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -663,7 +659,6 @@
 1527	20590	===	2	next app 3, ours 5
 1527	20593	<	1	convert app 1, ours 0
 1527	20598	<	2	setup app 2, ours 0
-1528	20620	===	2	URLSearchParamsImpl app 8, ours 10
 1528	20620	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 1529	20632	read .ArrayBuffer	1	<module> app 0, ours 1
 1529	20632	read .DataView	1	<module> app 0, ours 1
@@ -982,9 +977,6 @@
 1868	23352	read .FeFuncG	1	<module> app 0, ours 1
 1868	23352	read .FeFuncR	1	<module> app 0, ours 1
 1873	23434	read .create	1	<module> app 0, ours 1
-1885	23529	===	8	props2transform app 0, ours 8
-1887	23570	===	6	multiply_matrices app 0, ours 6
-1887	23576	===	2	peg$c17 app 1, ours 3
 1888	23638	+	1	app 25, ours 26
 189	2082	read .create	1	<module> app 0, ours 1
 1890	23656	read .create	1	<module> app 0, ours 1
@@ -1030,7 +1022,6 @@
 1959	24312	<	3	sortObjectArrayByProp app 3, ours 0
 1969	24339	neg	1	baseToString app 0, ours 1
 197	2141	read .charCodeAt	1	<module> app 3, ours 4
-197	2145	===	2	toByteArray app 2, ours 4
 1971	24343	neg	1	toKey app 0, ours 1
 1973	24361	read .useAsyncStorage	1	<module> app 0, ours 1
 1978	24413	===	2	checkValidInput app 1, ours 3
@@ -1268,7 +1259,6 @@
 1992	25072	read .visitInParallel	1	<module> app 0, ours 1
 1992	25072	read .visitWithTypeInfo	1	<module> app 0, ours 1
 201	2176	===	2	app 3, ours 5
-2012	25462	===	2	app 1, ours 3
 2016	25534	===	2	didYouMean app 4, ours 6
 2018	25544	+	7	measure app 19, ours 12
 2019	25546	+	3	naturalCompare app 9, ours 12
@@ -1297,13 +1287,7 @@
 2067	26003	read .create	1	enter app 2, ours 3
 2067	26003	read .name	1	enter app 2, ours 3
 2073	26067	+	1	findConflictsWithinSelectionSet app 3, ours 2
-2073	26067	===	2	findConflictsWithinSelectionSet app 1, ours 3
-2073	26068	===	2	collectConflictsBetweenFieldsAndFragment app 1, ours 3
-2073	26069	===	2	collectConflictsBetweenFragments app 1, ours 3
-2073	26070	===	4	findConflictsBetweenSubSelectionSets app 2, ours 6
 2073	26071	+	1	collectConflictsWithin app 4, ours 3
-2073	26071	===	2	collectConflictsWithin app 0, ours 2
-2073	26073	===	6	findConflict app 10, ours 16
 2073	26081	read .getFields	1	_collectFieldsAndFragmentNames app 1, ours 2
 2078	26107	read .GraphQLError	1	checkValueUniqueness app 2, ours 3
 2078	26107	read .name	2	checkValueUniqueness app 5, ours 7
@@ -1536,18 +1520,14 @@
 2114	26664	<	1	printArgs app 1, ours 0
 2114	26671	<	2	printDescription app 3, ours 1
 2117	26684	+	1	stripIgnoredCharacters app 3, ours 4
-2118	26699	===	2	findDirectiveChanges app 1, ours 3
 2118	26700	+	6	findTypeChanges app 3, ours 9
 2118	26700	<	3	findTypeChanges app 4, ours 7
-2118	26700	===	5	findTypeChanges app 1, ours 6
+2118	26700	===	3	findTypeChanges app 1, ours 4
 2118	26700	read .TYPE_CHANGED_KIND	3	findTypeChanges app 1, ours 4
 2118	26700	read .constructor	6	findTypeChanges app 2, ours 8
 2118	26700	read .isInterfaceType	2	findTypeChanges app 2, ours 4
 2118	26700	read .name	3	findTypeChanges app 3, ours 6
 2118	26700	read .push	4	findTypeChanges app 7, ours 11
-2118	26701	===	2	findInputObjectTypeChanges app 0, ours 2
-2118	26705	===	2	findFieldChanges app 0, ours 2
-2118	26706	===	2	findArgChanges app 3, ours 5
 2120	26718	read .FinalizationRegistry	1	<module> app 1, ours 2
 2121	26757	read .strong	1	app 1, ours 2
 2122	26758	read .Slot	1	<module> app 1, ours 2
@@ -1570,7 +1550,6 @@
 2128	27223	read .callback	1	app 1, ours 2
 2129	27247	+	1	maskSelectionSet app 2, ours 3
 2129	27247	<	1	maskSelectionSet app 4, ours 5
-2129	27247	===	2	maskSelectionSet app 16, ours 18
 2129	27247	read .selectionSet	1	maskSelectionSet app 3, ours 4
 213	2406	read .create	1	<module> app 0, ours 1
 2134	27371	read .define	3	<module> app 1, ours 4
@@ -1591,8 +1570,6 @@
 2140	27552	===	2	useMutation app 2, ours 4
 2140	27560	===	3	useSubscription app 9, ours 12
 2140	27597	===	2	useSuspenseQuery_ app 3, ours 5
-2140	27613	===	2	useBackgroundQuery_ app 3, ours 5
-2140	27622	===	2	useSuspenseFragment_ app 3, ours 5
 2140	27627	===	2	useLoadableQuery app 4, ours 6
 2140	27635	===	4	useQueryRefHandlers_ app 1, ours 5
 2144	27662	read .create	1	<module> app 0, ours 1
@@ -2244,12 +2221,8 @@
 3249	34066	<	1	toggle app 1, ours 0
 3251	34082	read .create	1	_interopRequireWildcard app 0, ours 1
 3255	34090	read .create	1	<module> app 0, ours 1
-3258	34113	===	3	app 0, ours 3
-3258	34128	===	3	app 0, ours 3
-3258	34129	===	2	app 0, ours 2
 3258	34130	<	1	app 1, ours 0
 3258	34130	===	3	app 4, ours 7
-3258	34132	===	3	app 2, ours 5
 326	3910	&	2	_superPropGet app 2, ours 0
 326	3914	neg	2	interpolate app 2, ours 4
 3268	34184	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -2549,7 +2522,6 @@
 3759	37413	read .EventSource	1	bindCloseHandler app 0, ours 1
 3759	37419	read .EventSource	1	app 0, ours 1
 376	4651	read .create	1	<module> app 0, ours 1
-3760	37427	===	2	getSocketData app 0, ours 2
 3765	37444	read .create	1	<module> app 0, ours 1
 3766	37463	read .create	1	<module> app 0, ours 1
 3767	37470	read .create	1	<module> app 0, ours 1
@@ -4398,7 +4370,6 @@
 584	6549	read .__closure	1	reactNativeReanimated_initializersTs2 app 0, ours 1
 5841	51415	read .create	1	<module> app 0, ours 1
 5845	51528	===	2	useHomescreenGattCandidates app 0, ours 2
-5846	51553	===	2	rankFrontDeskCandidates app 2, ours 4
 5848	51560	===	2	?anon_0_ app 0, ours 2
 585	6566	<	2	startMapper app 2, ours 0
 585	6568	read .__closure	1	reactNativeReanimated_mappersTs2 app 0, ours 1
@@ -5279,7 +5250,6 @@
 6184	53861	read .create	1	<module> app 0, ours 1
 6186	53869	read .create	1	_interopRequireWildcard app 0, ours 1
 6187	53880	read .create	1	<module> app 0, ours 1
-6189	53888	===	2	CollapsiblePanel app 0, ours 2
 619	7352	===	2	app 0, ours 2
 619	7354	read .__closure	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
 619	7354	read .animation	1	reactNativeReanimated_ZoomTs1 app 0, ours 1
@@ -5595,7 +5565,6 @@
 635	7665	read .extrapolateRight	2	validateType app 2, ours 4
 635	7667	*	1	internalInterpolate app 5, ours 4
 635	7669	+	1	interpolate app 8, ours 7
-635	7669	===	2	interpolate app 0, ours 2
 6350	54785	read .create	1	_interopRequireWildcard app 0, ours 1
 6350	54786	===	2	Landing app 0, ours 2
 6352	54816	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -6016,7 +5985,6 @@
 6888	58012	read .scale	2	app 4, ours 6
 6888	58012	read .state	8	app 14, ours 22
 6888	58012	read .width	2	app 3, ours 5
-6888	58030	===	4	app 1, ours 5
 689	8093	read .__closure	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
 689	8093	read .prepare	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
 689	8093	read .previous	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
@@ -6158,7 +6126,6 @@
 691	8107	read .scrollHandlers	1	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 0, ours 1
 6910	58124	read .create	1	<module> app 1, ours 2
 6912	58152	read .define	3	<module> app 1, ours 4
-6912	58156	===	5	_doProcessBlock app 0, ours 5
 6913	58159	read .define	3	<module> app 1, ours 4
 6913	58161	read .self	3	app 1, ours 4
 6915	58201	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -6169,7 +6136,6 @@
 692	8115	read .adjustVectorToInterfaceOrientation	1	reactNativeReanimated_useAnimatedSensorTs4 app 0, ours 1
 692	8115	read .sensorData	1	reactNativeReanimated_useAnimatedSensorTs4 app 0, ours 1
 692	8115	read .sensorType	1	reactNativeReanimated_useAnimatedSensorTs4 app 0, ours 1
-692	8122	===	2	adjustRotationToInterfaceOrientation app 3, ours 5
 6920	58227	read .create	1	_interopRequireWildcard app 0, ours 1
 6923	58241	read .create	1	_interopRequireWildcard app 0, ours 1
 6926	58249	read .create	1	<module> app 0, ours 1
@@ -6539,11 +6505,6 @@
 7383	61061	read .create	1	<module> app 1, ours 2
 7384	61066	===	4	BottomTabBar app 2, ours 6
 7386	61126	*	1	mix app 11, ours 10
-7388	61142	===	3	app 0, ours 3
-7388	61157	===	3	app 0, ours 3
-7388	61158	===	2	app 0, ours 2
-7388	61159	===	3	app 2, ours 5
-7388	61161	===	3	app 2, ours 5
 7391	61196	+	2	app 10, ours 8
 7395	61213	read .create	1	<module> app 1, ours 2
 7396	61220	read .create	1	<module> app 0, ours 1
@@ -6846,7 +6807,6 @@
 7776	63087	===	1	has app 1, ours 2
 778	9294	<	1	toByteArray app 1, ours 0
 778	9295	<	1	fromByteArray app 3, ours 2
-7783	63117	===	2	callFn app 0, ours 2
 7796	63181	<	1	setPaneKnobs app 1, ours 0
 7797	63214	read .getKnobValue	1	knob app 2, ours 3
 7797	63214	read .update	1	knob app 1, ours 2

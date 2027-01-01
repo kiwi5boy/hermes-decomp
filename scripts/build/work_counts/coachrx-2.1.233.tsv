@@ -2584,7 +2584,6 @@
 1974	42385	===	2	?anon_0_fetchWithTimeout app 15, ours 17
 1977	18416	+	2	H app 5, ours 7
 1977	18416	<	2	H app 7, ours 9
-1977	18416	===	2	H app 6, ours 8
 1977	18421	===	3	ee app 1, ours 4
 1977	18434	read .create	1	e app 0, ours 1
 1977	18435	read .create	1	app 1, ours 2
@@ -2979,13 +2978,9 @@
 2126	2133	read .FeFuncG	1	<module> app 0, ours 1
 2126	2133	read .FeFuncR	1	<module> app 0, ours 1
 2133	19904	read .warn	1	props2transform app 1, ours 2
-2133	19906	===	6	extractTransform app 0, ours 6
 2135	19917	read .create	1	peg$parse app 0, ours 1
 2135	2142	read .create	1	<module> app 0, ours 1
-2135	34828	===	6	peg$parsetransforms app 6, ours 12
-2135	34829	===	2	peg$parsetransform app 169, ours 171
 2135	34830	===	1	peg$parsenumber app 33, ours 32
-2135	34832	===	3	peg$parseexponent app 7, ours 10
 2136	19920	read .create	1	peg$parse app 0, ours 1
 2136	19921	+	2	app 31, ours 33
 2136	19921	read .repeat	3	app 3, ours 6
@@ -3078,12 +3073,7 @@
 2245	2252	read .registerCustomIconType	1	<module> app 0, ours 1
 2247	20436	+	1	app 9, ours 10
 225	6928	+	2	runApplication app 7, ours 5
-2252	20444	===	3	app 0, ours 3
 2252	20446	==	1	app 0, ours 1
-2252	20459	===	3	app 0, ours 3
-2252	20460	===	2	app 0, ours 2
-2252	20461	===	3	app 2, ours 5
-2252	20463	===	3	app 2, ours 5
 2259	2266	read .DEFAULT_ICON_COLOR	1	<module> app 0, ours 1
 2259	2266	read .DEFAULT_ICON_SIZE	1	<module> app 0, ours 1
 2259	48002	===	2	?anon_0_getImageSource app 10, ours 12
@@ -3110,7 +3100,6 @@
 2366	20635	read .define	3	app 1, ours 4
 2366	20635	read .parseInt	1	app 0, ours 1
 2366	20635	read .self	5	app 1, ours 6
-2366	35011	===	3	apply app 4, ours 7
 2366	35031	read .create	2	runInContext app 1, ours 3
 2366	43166	read .create	2	lodash app 0, ours 2
 2366	43170	read .create	1	lazyClone app 0, ours 1
@@ -3135,7 +3124,6 @@
 2366	43217	<	2	baseIntersection app 10, ours 12
 2366	43217	read .create	2	baseIntersection app 0, ours 2
 2366	43217	read .push	3	baseIntersection app 2, ours 5
-2366	43218	===	3	baseInvoke app 7, ours 10
 2366	43222	&	1	baseIsEqual app 3, ours 4
 2366	43222	==	3	baseIsEqual app 23, ours 26
 2366	43222	===	2	baseIsEqual app 21, ours 23
@@ -3165,7 +3153,6 @@
 2366	43303	===	1	sortedUniq app 4, ours 5
 2366	43304	+	2	sortedUniqBy app 2, ours 4
 2366	43304	===	1	sortedUniqBy app 4, ours 5
-2366	43314	===	3	unzipWith app 4, ours 7
 2366	43315	==	1	zipObject app 1, ours 2
 2366	43321	read .create	1	wrapperCommit app 0, ours 1
 2366	43324	read .create	1	wrapperPlant app 0, ours 1
@@ -3178,11 +3165,9 @@
 2366	43424	read .create	1	transform app 0, ours 1
 2366	43444	read .split	1	split app 2, ours 3
 2366	43446	+	3	template app 24, ours 27
-2366	43510	===	3	app 4, ours 7
 2366	43511	read .create	1	app 0, ours 1
 2366	43518	<	1	app 6, ours 7
 2366	43532	==	1	app 2, ours 3
-2366	43537	===	3	app 4, ours 7
 2366	43561	read .create	1	app 0, ours 1
 2366	43563	read .create	1	app 0, ours 1
 2366	46965	==	6	app 11, ours 17
@@ -3192,20 +3177,13 @@
 2366	46967	+	1	app 2, ours 3
 2366	46967	read .index	2	app 2, ours 4
 2366	46978	read .create	1	app 0, ours 1
-2366	46979	===	3	wrapper app 9, ours 12
 2366	46981	==	1	app 11, ours 12
 2366	46981	read .create	1	app 0, ours 1
 2366	46981	read .thru	3	app 2, ours 5
 2366	46984	===	1	app 11, ours 12
-2366	46986	===	3	wrapper app 5, ours 8
-2366	46993	===	3	app 4, ours 7
-2366	47002	===	3	app 4, ours 7
-2366	47010	===	1	app 8, ours 7
-2366	47019	===	3	app 4, ours 7
 2366	47024	read .create	1	app 0, ours 1
 2366	47028	read .create	1	app 0, ours 1
 2366	47030	read .create	2	app 0, ours 2
-2366	48348	===	3	app 4, ours 7
 2372	2379	read .Icon	1	<module> app 0, ours 1
 2378	2385	read .Badge	1	<module> app 1, ours 2
 2378	2385	read .withBadge	1	<module> app 0, ours 1
@@ -4092,10 +4070,6 @@
 3298	36690	read .style	1	button app 1, ours 2
 3298	36690	read .to	1	button app 1, ours 2
 3299	23978	read .max	1	alpha app 1, ours 2
-3301	24006	===	3	app 0, ours 3
-3301	24021	===	3	app 0, ours 3
-3301	24022	===	2	app 0, ours 2
-3301	24025	===	3	app 2, ours 5
 3304	24050	read .backgroundColor	1	Badge app 1, ours 2
 3304	24050	read .size	1	Badge app 1, ours 2
 3304	24050	read .style	1	Badge app 1, ours 2
@@ -4167,10 +4141,6 @@
 3416	44544	read .w	4	HWB app 5, ours 1
 3416	44545	read .s	1	HSV app 5, ours 4
 3416	44545	read .v	1	HSV app 5, ours 4
-3416	44590	===	8	randomHslColor app 5, ours 13
-3416	44591	===	8	randomHsvColor app 5, ours 13
-3416	44592	===	8	randomRgbColor app 5, ours 13
-3416	44593	===	8	randomHwbColor app 5, ours 13
 3419	24336	read .brightnessValue	1	Panel1 app 1, ours 2
 3419	24336	read .gestures	1	Panel1 app 1, ours 2
 3419	24336	read .hueValue	1	Panel1 app 1, ours 2
@@ -4626,15 +4596,12 @@
 4074	38339	read .create	1	app 1, ours 2
 4075	38343	read .create	1	extendStatics app 0, ours 1
 4075	38344	read .create	1	app 1, ours 2
-4077	25977	===	4	linear app 0, ours 4
-4079	38361	===	6	point app 0, ours 6
 4079	38374	<	2	app 2, ours 0
 4079	38375	<	2	app 2, ours 0
 4079	38375	===	1	app 6, ours 7
 4079	38376	<	2	app 2, ours 0
 4079	38377	<	1	app 1, ours 0
 4079	38378	<	1	app 1, ours 0
-4079	38383	===	2	connect app 3, ours 5
 408	7947	read .accessibilityState	1	Pressable app 1, ours 2
 408	7947	read .accessible	1	Pressable app 1, ours 2
 408	7947	read .android_disableSound	1	Pressable app 1, ours 2
@@ -4668,8 +4635,6 @@
 408	7947	read .style	1	Pressable app 1, ours 2
 408	7947	read .testOnly_pressed	1	Pressable app 1, ours 2
 408	7947	read .unstable_pressDelay	1	Pressable app 1, ours 2
-4080	25982	===	2	distPointToPoint app 0, ours 2
-4080	25983	===	2	distPointToParabol app 0, ours 2
 4080	25986	<	1	doHalflinesCross app 9, ours 8
 4080	25988	*	2	transformEllipse app 29, ours 31
 4080	25988	+	3	transformEllipse app 25, ours 28
@@ -4678,9 +4643,6 @@
 4080	25988	read .PI	2	transformEllipse app 2, ours 4
 4080	25988	read .abs	2	transformEllipse app 4, ours 6
 4080	25988	read .atan	1	transformEllipse app 1, ours 2
-4081	25995	===	2	plus app 0, ours 2
-4081	25996	===	2	minus app 0, ours 2
-4081	25998	===	2	length app 0, ours 2
 4082	38396	read .create	1	extendStatics app 0, ours 1
 4082	38397	read .create	1	app 1, ours 2
 4082	45528	+	1	app 6, ours 7
@@ -4689,8 +4651,6 @@
 4083	38402	read .create	1	app 1, ours 2
 4085	38406	read .create	1	extendStatics app 0, ours 1
 4085	38407	read .create	1	app 1, ours 2
-4085	38434	===	2	app 1, ours 3
-4085	45547	===	2	app 0, ours 2
 4090	38441	read .create	1	extendStatics app 0, ours 1
 4090	38442	read .create	1	app 1, ours 2
 4090	47566	+	1	app 16, ours 17
@@ -4957,8 +4917,6 @@
 4273	4280	read .JsiSkImage	1	<module> app 0, ours 1
 429	30546	===	3	VirtualView app 4, ours 7
 43	5474	read .exec	2	processTransformOrigin app 3, ours 5
-4332	38983	===	3	shopify_Matrix4Ts6 app 0, ours 3
-4332	39002	===	16	shopify_Matrix4Ts25 app 0, ours 16
 435	30549	read .itemToKey	1	VirtualCollectionView app 1, ours 2
 435	30549	read .items	1	VirtualCollectionView app 1, ours 2
 435	30549	read .removeClippedSubviews	1	VirtualCollectionView app 1, ours 2
@@ -5268,7 +5226,6 @@
 4562	27852	read .slice	1	index app 0, ours 1
 4562	27853	read .slice	1	indexes app 0, ours 1
 4566	27872	read .slice	1	sort app 0, ours 1
-4568	39708	===	2	histogram app 4, ours 6
 4604	27959	read .slice	1	difference app 0, ours 1
 4606	27963	read .slice	1	intersection app 0, ours 1
 4613	39735	+	1	app 2, ours 3
@@ -5323,8 +5280,6 @@
 4657	28172	+	1	app 10, ours 11
 4658	28173	+	2	_ref app 3, ours 5
 4658	28173	<	2	_ref app 4, ours 6
-4660	28186	===	2	_ref app 1, ours 3
-4661	28189	===	2	_ref app 0, ours 2
 4666	39788	+	2	app 8, ours 10
 4666	39788	<	2	app 18, ours 20
 4675	4682	read .millisecond	2	<module> app 0, ours 2
@@ -5402,7 +5357,6 @@
 4704	28548	===	1	YAxis app 12, ours 11
 4704	4711	read .YAxisDefaults	1	<module> app 0, ours 1
 4707	4714	read .FrameDefaults	1	<module> app 0, ours 1
-4712	39954	===	16	victoryNative_transformTs5 app 0, ours 16
 4715	4722	read .applyChartLayoutChange	1	<module> app 0, ours 1
 4715	4722	read .getInitialChartCanvasSizeState	1	<module> app 0, ours 1
 4715	4722	read .isChartHeadless	1	<module> app 0, ours 1
@@ -5935,7 +5889,7 @@
 610	617	read .processTransformOrigin	1	<module> app 0, ours 1
 611	30798	===	1	reactNativeReanimated_backgroundImageTs18 app 3, ours 4
 611	30798	read .shift	1	reactNativeReanimated_backgroundImageTs18 app 1, ours 2
-611	30800	===	3	reactNativeReanimated_backgroundImageTs20 app 23, ours 26
+611	30800	===	1	reactNativeReanimated_backgroundImageTs20 app 23, ours 24
 611	30801	===	3	reactNativeReanimated_backgroundImageTs21 app 9, ours 12
 615	30819	+	1	splitByComma app 3, ours 4
 625	40858	read .blurRadius	1	app 1, ours 2
@@ -5943,7 +5897,6 @@
 625	40858	read .offsetX	1	app 1, ours 2
 625	40858	read .offsetY	1	app 1, ours 2
 625	40858	read .spreadDistance	1	app 1, ours 2
-626	30891	===	2	parseMatrix app 2, ours 4
 627	30898	===	2	maybeSwapComponents app 3, ours 5
 628	30902	+	1	app 2, ours 1
 628	30902	<	1	app 1, ours 2
@@ -6009,7 +5962,6 @@
 699	706	read .StepsEasing	1	<module> app 0, ours 1
 700	9383	read .create	1	CubicBezierEasing app 0, ours 1
 701	9394	read .create	1	LinearEasing app 0, ours 1
-701	9396	===	2	normalize app 2, ours 4
 702	9401	read .create	1	StepsEasing app 0, ours 1
 702	9403	===	1	normalize app 7, ours 8
 702	9403	read .jumpNone	1	normalize app 1, ours 2
@@ -6026,7 +5978,6 @@
 716	723	read .processSVGGradientStops	1	<module> app 0, ours 1
 716	723	read .processSVGPath	1	<module> app 0, ours 1
 716	723	read .processStrokeDashArray	1	<module> app 0, ours 1
-719	30988	===	2	app 7, ours 9
 719	9496	===	6	normalizePath app 11, ours 17
 736	743	read .AnimatedImage	1	<module> app 0, ours 1
 736	743	read .AnimatedScrollView	1	<module> app 0, ours 1
@@ -6092,7 +6043,6 @@
 762	769	read .initialUpdaterRun	1	<module> app 0, ours 1
 762	769	read .isValidLayoutAnimationProp	1	<module> app 0, ours 1
 762	769	read .recognizePrefixSuffix	1	<module> app 0, ours 1
-766	31038	===	4	unflatten app 0, ours 4
 767	774	read .withDecay	1	<module> app 0, ours 1
 770	777	read .SLOPE_FACTOR	1	<module> app 0, ours 1
 770	777	read .isValidRubberBandConfig	1	<module> app 0, ours 1
@@ -6131,7 +6081,6 @@
 812	31158	==	1	app 3, ours 2
 813	40979	read .endsWith	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
 813	40979	read .eventName	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
-817	31168	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 836	843	read .createAnimatedComponent	1	<module> app 0, ours 1
 836	843	read .cubicBezier	1	<module> app 0, ours 1
 836	843	read .linear	1	<module> app 0, ours 1
@@ -6161,10 +6110,6 @@
 90	5690	instanceof	1	handleException app 1, ours 2
 90	5691	read .message	1	reactConsoleErrorHandler app 1, ours 2
 90	5691	read .startsWith	1	reactConsoleErrorHandler app 1, ours 2
-901	10407	===	2	activeOffsetY app 0, ours 2
-901	10408	===	2	activeOffsetX app 0, ours 2
-901	10409	===	2	failOffsetY app 0, ours 2
-901	10410	===	2	failOffsetX app 0, ours 2
 905	47884	===	2	?anon_0_checkStatus app 9, ours 11
 910	10461	read .onLongPress	1	LegacyText app 1, ours 2
 910	10461	read .onPress	1	LegacyText app 1, ours 2
@@ -6377,4 +6322,3 @@
 999	31552	+	4	append app 8, ours 4
 999	31553	+	4	set app 10, ours 6
 999	31554	+	4	app 10, ours 6
-999	31557	===	2	forEach app 3, ours 5

@@ -148,16 +148,6 @@
 1874	23472	call ?.default - this ?	1	Shape: ours call ? - arg0
 188	2071	call ?.default - fn null []	1	: ours call fn -
 1887	23542	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
-1887	23570	+ ((arg0[0]*arg1[2])+(arg0[1]*arg1[5])) arg0[2]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ ((arg0[3]*arg1[2])+(arg0[4]*arg1[5])) arg0[5]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[0]*arg1[0]) (arg0[1]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[0]*arg1[1]) (arg0[1]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[0]*arg1[2]) (arg0[1]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[3]*arg1[0]) (arg0[4]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[3]*arg1[1]) (arg0[4]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23570	+ (arg0[3]*arg1[2]) (arg0[4]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1887	23576	+ ((-?[?]*?.cos())+(-?()*-?[?])) arg1[0]	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
-1887	23576	+ (-arg1[0]*Math.cos()) (-?.sin()*-arg1[1])	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
 1888	23607	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 191	2098	call ?.default - fn []	1	: ours call fn -
 1949	24163	call ?.default - fn	1	: ours call ? -
@@ -172,8 +162,6 @@
 1990	25054	call ? - arg0 2	1	stringify: ours call ? - arg0 undefined
 201	2169	call ?.default - fn []	1	: ours call fn -
 205	2231	call ? - ? "addEventListener" this 3	1	addEventListener: ours call ? - ? undefined this undefined
-2073	26067	ONLY OURS call ? - arg0 [] arg1 arg2 false ?[?] ?[(?+1)]	1	findConflictsWithinSelectionSet: app call ? - arg0 [] arg1 arg2 false ?()[0] ?()[1][?]; call ? - arg0 [] arg1 arg2 false ?()[1][?] ?()[1][?]
-2073	26071	call ? - arg0 arg2 arg3 false ?.default()[?][0] ?()[?][1][?] ?()[?][1][?]	1	collectConflictsWithin: ours call ? - arg0 arg2 arg3 false ? ?[?] ?[(?+1)]
 211	2392	call ? - this ? []	1	MessageEvent: ours call ? - arg0 arg1
 211	2392	call ?.default - this ?	1	MessageEvent: ours call ? - arg0 arg1
 212	2402	call ? - this ? []	1	CloseEvent: ours call ? - arg0 arg1

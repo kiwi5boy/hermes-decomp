@@ -167,7 +167,7 @@
 1057	21870	read .push	4	getStateForAction app 3, ours 7
 1057	9051	<	1	pop app 1, ours 0
 10699661546505	18638	<	1	reactNativeReanimated_ColorsTs14 app 1, ours 0
-10731829724420	30872	===	5	reactNativeReanimated_backgroundImageTs23 app 19, ours 24
+10731829724420	30872	===	3	reactNativeReanimated_backgroundImageTs23 app 19, ours 22
 10769240624032	30873	<	4	ActionsTsx2 app 8, ours 12
 10769240624032	30873	neg	2	ActionsTsx2 app 5, ours 7
 10769240624032	30873	read .scheduleOnRN	2	ActionsTsx2 app 4, ours 6
@@ -531,12 +531,8 @@
 1254	1256	read .useFrameSize	1	<module> app 0, ours 1
 1254	1256	read .useHeaderHeight	1	<module> app 0, ours 1
 1257	9396	read .max	1	alpha app 1, ours 2
-1259	9424	===	3	app 0, ours 3
-1259	9439	===	3	app 0, ours 3
-1259	9440	===	2	app 0, ours 2
 1259	9441	<	1	app 1, ours 0
 1259	9441	===	3	app 4, ours 7
-1259	9443	===	3	app 2, ours 5
 1262	9474	+	1	app 9, ours 10
 1268	9485	===	4	Header app 16, ours 20
 1277	9491	===	5	HeaderBackButton app 7, ours 12
@@ -823,7 +819,7 @@
 1560	22840	+	4	set app 11, ours 7
 1560	22840	===	3	set app 1, ours 4
 1560	22841	+	4	app 11, ours 7
-1560	22844	===	4	forEach app 1, ours 5
+1560	22844	===	2	forEach app 1, ours 3
 1563	10260	===	2	overrideHeaders app 2, ours 4
 1565	10268	read .charAt	1	createBoundary app 1, ours 2
 1565	22857	read .charAt	1	app 1, ours 2
@@ -870,7 +866,6 @@
 1628	1630	read .useMMKVString	1	<module> app 0, ours 1
 1630	10417	read .process	1	isTest app 3, ours 2
 1631	10418	<	1	createMockMMKV app 1, ours 0
-16349793356954	31101	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 1642	22988	===	1	ModuleNotFoundError app 3, ours 4
 16482089241985	31108	<	1	setTimeoutPolyfill app 4, ours 3
 1650	10441	read .FinalizationRegistry	1	addMemoryWarningListener app 1, ours 2
@@ -901,7 +896,6 @@
 16942498516883	31131	===	2	interpolateColor app 5, ours 7
 1695	10505	===	2	useInteractionManager app 0, ours 2
 1696	10508	read .Iterator	1	app 1, ours 2
-1697	10509	===	2	app 5, ours 7
 1699	23041	<	1	validateDetents app 3, ours 2
 1709	1711	read .ROW_HEIGHT	1	<module> app 0, ours 1
 171	19528	read .AggregateError	2	app 1, ours 3
@@ -1434,7 +1428,7 @@
 2356	23727	read .valueOf	1	Ln app 1, ours 2
 2356	23766	===	1	ii app 1, ours 0
 2356	23772	read .replace	1	app 1, ours 2
-2356	23774	===	3	Gi app 9, ours 12
+2356	23774	===	1	Gi app 9, ours 10
 2356	23779	read .ActiveXObject	1	Ai app 0, ours 1
 2356	23780	read .create	1	app 0, ours 1
 2356	23783	+	1	app 4, ours 5
@@ -1473,7 +1467,6 @@
 2420	24075	<	3	DownloadResumable app 3, ours 0
 2428	11765	<	1	showErrorAlert app 1, ours 0
 2432	11772	read .self	2	lolcation app 1, ours 3
-2432	11774	===	2	Url app 33, ours 35
 2432	11775	+	1	set app 11, ours 12
 2432	11775	===	2	set app 9, ours 11
 2432	11775	read .charAt	1	set app 1, ours 2
@@ -1560,7 +1553,6 @@
 2586	40054	read .push	3	?anon_0_ app 0, ours 3
 2598	12079	<	1	convert app 1, ours 0
 2598	12083	<	2	setup app 2, ours 0
-2600	24401	===	2	URLImpl app 4, ours 6
 2601	12094	<	2	parseIPv4Number app 2, ours 4
 2601	12094	===	2	parseIPv4Number app 6, ours 8
 2601	12094	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -1606,7 +1598,6 @@
 2607	12228	<	1	convert app 1, ours 0
 2607	12233	<	2	setup app 2, ours 0
 2607	33584	===	2	forEach app 0, ours 2
-2608	24429	===	2	URLSearchParamsImpl app 6, ours 8
 2608	24429	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 2609	12235	+	2	_ app 3, ours 1
 2609	12237	+	2	convertCallbackFunction app 3, ours 1
@@ -1704,7 +1695,7 @@
 2717	12680	===	2	useAudioRecorderState app 1, ours 3
 2718	12681	<	1	useAudioStream app 1, ours 0
 2718	12681	===	2	useAudioStream app 4, ours 6
-2726	12689	===	4	useIsScreenReaderEnabled app 1, ours 5
+2726	12689	===	2	useIsScreenReaderEnabled app 1, ours 3
 2732	2734	read .startIOSPIP	1	<module> app 0, ours 1
 2732	2734	read .stopIOSPIP	1	<module> app 0, ours 1
 2734	12714	read .document	1	useColors app 1, ours 2
@@ -1878,12 +1869,9 @@
 2877141793249	30565	<	1	setIntervalPolyfill app 4, ours 3
 2885	13074	<	2	selectServerRequest app 2, ours 0
 2885	13079	<	2	serverRequest app 2, ours 0
-2894	13132	===	2	call app 0, ours 2
 2894	13132	put []	1	call app 2, ours 1
 2894	13133	===	2	apply app 1, ours 3
-2894	13134	===	2	cps app 0, ours 2
 2894	13134	put []	1	cps app 2, ours 1
-2894	13135	===	2	fork app 0, ours 2
 2894	13135	put []	1	fork app 2, ours 1
 2894	13136	put []	1	spawn app 2, ours 1
 2894	13139	put []	1	select app 2, ours 1
@@ -2360,7 +2348,6 @@
 3514	14547	===	2	useHeaderRemoteImage app 2, ours 4
 3530	14589	===	2	StartACallActionSheet app 43, ours 45
 3534	14593	===	2	useUserData app 0, ours 2
-3536	14597	===	2	DotsLoader app 3, ours 5
 3539	14613	<	1	ensureRecordingOptions app 1, ours 0
 354	7275	===	4	computeWindowedRenderLimits app 4, ours 8
 3542	3544	read .PermissionStatus	1	<module> app 0, ours 1
@@ -2425,7 +2412,6 @@
 3625	14902	<	4	transitionToValue app 4, ours 0
 3625	34782	===	1	AnimatableComponent app 4, ours 3
 3625	34792	===	3	startAnimation app 11, ours 8
-3648	14942	===	2	useJumpToMessage app 45, ours 47
 3658	14957	read .push	1	raiseOrRelease app 0, ours 1
 366	20330	===	4	addCells app 1, ours 5
 366	20330	read .first	1	addCells app 10, ours 9
@@ -2575,7 +2561,6 @@
 3763	15352	read .push	3	getWindowClauses app 0, ours 3
 3763	15353	===	2	useMessages app 1, ours 3
 3765	15358	===	2	useScroll app 24, ours 26
-3767141550881	18302	===	4	unflatten app 0, ours 4
 3776	15373	===	2	RepliedThread app 15, ours 17
 3778	15491	==	1	useTranslateLanguage app 2, ours 3
 3778	15491	read .username	1	useTranslateLanguage app 2, ours 3
@@ -2687,9 +2672,7 @@
 3952	15851	read .container	1	Reply app 1, ours 2
 3952	15851	read .id	2	Reply app 2, ours 4
 3952	15851	read .token	4	Reply app 2, ours 6
-3956	15860	===	4	BlocksLayout app 3, ours 7
 3967	28200	<	1	app 1, ours 0
-3968	15878	===	2	VideoConferenceSkeletonLoading app 4, ours 6
 3969	15886	===	2	SkeletonPlaceholder app 13, ours 15
 3978	15903	===	5	useEndpointData app 12, ours 17
 3980	3982	read .BlockContext	1	<module> app 0, ours 1
@@ -2818,12 +2801,11 @@
 4180	16325	read .find	1	ThreadDetails app 1, ours 2
 4180	16325	read .id	2	ThreadDetails app 4, ours 6
 4180	16325	read .replies	3	ThreadDetails app 4, ours 7
-4182	16330	===	3	JitsiLayout app 3, ours 6
 4205	28834	read .callJitsi	1	t3 app 1, ours 2
 4206	16365	read .push	1	ReactionsList app 0, ours 1
 4230	16445	===	4	EmojiKeyboardProvider app 58, ours 62
 4236	39790	===	2	app 0, ours 2
-4244	16478	===	10	RecordAudio app 51, ours 61
+4244	16478	===	4	RecordAudio app 51, ours 55
 4249	16484	===	2	Duration app 7, ours 9
 4262	16501	===	2	app 82, ours 84
 4262	39802	read .actions	1	?anon_0_ app 1, ours 2
@@ -2845,7 +2827,6 @@
 4307	28986	===	3	getOptions app 14, ours 17
 4307	28986	read .push	4	getOptions app 17, ours 21
 4307	38786	read .popToTop	1	?anon_0_ app 6, ours 5
-4321	16584	===	2	MissingRoomE2EEKey app 3, ours 5
 4331	16605	===	7	app 22, ours 29
 4337	16614	===	2	Touchable app 45, ours 47
 4355	16648	<	1	startCategoryDraft app 1, ours 0
@@ -2944,7 +2925,6 @@
 4546	17187	<	1	baseUniq app 3, ours 4
 4546	17187	read .push	3	baseUniq app 4, ours 7
 455092114523	18163	<	1	elastic app 1, ours 0
-4555	29414	===	2	rgxMapper app 3, ours 5
 4555	4557	read .define	3	<module> app 1, ours 4
 4556	17199	===	5	RoomInfoButtons app 48, ours 53
 4570	17223	===	2	Livechat app 50, ours 52
@@ -3149,15 +3129,12 @@
 4915	36772	===	7	?anon_0_ app 14, ours 21
 4917	36778	read .abort	1	?anon_0_ app 13, ours 12
 4918	36779	read .t	1	?anon_0_ app 3, ours 4
-4927	36788	===	2	?anon_0_ app 58, ours 60
 4933	30301	read .showErrorAlert	1	app 1, ours 2
 4933	30301	read .t	1	app 5, ours 6
 4934	36802	===	3	?anon_0_ app 17, ours 20
 4934	36802	read .findLoggedInServer	1	?anon_0_ app 1, ours 2
 4937	18023	<	1	shouldAutoConfirmDeepLinkLogin app 1, ours 0
 4937	18037	<	1	authenticateAndSelectServer app 1, ours 0
-4937	36828	===	2	?anon_0_ app 48, ours 50
-4937	36830	===	2	?anon_0_ app 69, ours 71
 4940	36836	===	1	?anon_0_ app 17, ours 18
 4941	18059	<	1	normalizeDeepLinkingServerHost app 1, ours 0
 4945	36859	<	1	?anon_0_ app 3, ours 4
@@ -3173,7 +3150,6 @@
 4966	18111	read .define	3	app 1, ours 4
 4966	18111	read .parseInt	1	app 0, ours 1
 4966	18111	read .self	5	app 1, ours 6
-4966	30412	===	3	apply app 4, ours 7
 4966	30432	read .create	2	runInContext app 1, ours 3
 4966	36886	read .create	2	lodash app 0, ours 2
 4966	36890	read .create	1	lazyClone app 0, ours 1
@@ -3198,7 +3174,6 @@
 4966	36937	<	2	baseIntersection app 10, ours 12
 4966	36937	read .create	2	baseIntersection app 0, ours 2
 4966	36937	read .push	3	baseIntersection app 2, ours 5
-4966	36938	===	3	baseInvoke app 7, ours 10
 4966	36942	&	1	baseIsEqual app 3, ours 4
 4966	36942	==	3	baseIsEqual app 23, ours 26
 4966	36942	===	2	baseIsEqual app 21, ours 23
@@ -3228,7 +3203,6 @@
 4966	37023	===	1	sortedUniq app 4, ours 5
 4966	37024	+	2	sortedUniqBy app 2, ours 4
 4966	37024	===	1	sortedUniqBy app 4, ours 5
-4966	37034	===	3	unzipWith app 4, ours 7
 4966	37035	==	1	zipObject app 1, ours 2
 4966	37041	read .create	1	wrapperCommit app 0, ours 1
 4966	37044	read .create	1	wrapperPlant app 0, ours 1
@@ -3241,11 +3215,9 @@
 4966	37144	read .create	1	transform app 0, ours 1
 4966	37164	read .split	1	split app 2, ours 3
 4966	37166	+	3	template app 24, ours 27
-4966	37230	===	3	app 4, ours 7
 4966	37231	read .create	1	app 0, ours 1
 4966	37238	<	1	app 6, ours 7
 4966	37252	==	1	app 2, ours 3
-4966	37257	===	3	app 4, ours 7
 4966	37281	read .create	1	app 0, ours 1
 4966	37283	read .create	1	app 0, ours 1
 4966	39278	==	6	app 11, ours 17
@@ -3255,20 +3227,13 @@
 4966	39280	+	1	app 2, ours 3
 4966	39280	read .index	2	app 2, ours 4
 4966	39291	read .create	1	app 0, ours 1
-4966	39292	===	3	wrapper app 9, ours 12
 4966	39294	==	1	app 11, ours 12
 4966	39294	read .create	1	app 0, ours 1
 4966	39294	read .thru	3	app 2, ours 5
 4966	39297	===	1	app 11, ours 12
-4966	39299	===	3	wrapper app 5, ours 8
-4966	39306	===	3	app 4, ours 7
-4966	39315	===	3	app 4, ours 7
-4966	39323	===	1	app 8, ours 7
-4966	39332	===	3	app 4, ours 7
 4966	39337	read .create	1	app 0, ours 1
 4966	39341	read .create	1	app 0, ours 1
 4966	39343	read .create	2	app 0, ours 2
-4966	40241	===	3	app 4, ours 7
 4972	18115	===	2	app 0, ours 2
 4972	18116	===	2	app 9, ours 11
 4975	18118	===	6	PasscodeChoose app 12, ours 18
@@ -3280,10 +3245,6 @@
 516	7522	read .touchableHandleActivePressOut	1	_endHighlight app 2, ours 3
 524	526	read .customDirectEventTypes	1	<module> app 0, ours 1
 527	7538	<	1	filterConfig app 1, ours 0
-541	20619	===	2	activeOffsetY app 0, ours 2
-541	20620	===	2	activeOffsetX app 0, ours 2
-541	20621	===	2	failOffsetY app 0, ours 2
-541	20622	===	2	failOffsetX app 0, ours 2
 552	31695	===	6	app 12, ours 18
 552	31695	read .ACTIVE	1	app 3, ours 4
 552	31695	read .CANCELLED	1	app 2, ours 3
@@ -3569,7 +3530,6 @@
 671	673	read .processTransform	1	<module> app 0, ours 1
 671	673	read .processTransformOrigin	1	<module> app 0, ours 1
 671	673	read .processVerticalAlign	1	<module> app 0, ours 1
-6713762141101	30696	===	2	parseMatrix app 2, ours 4
 6776201266977	30699	===	2	animateTransformToValues app 0, ours 2
 6796797622666	30702	read .max	1	useEmojiKeyboardTsx1 app 2, ours 3
 684	8091	<	1	registerComponentPropsBuilder app 1, ours 0
@@ -3717,7 +3677,6 @@
 794	796	read .LinearEasing	1	<module> app 0, ours 1
 794	796	read .StepsEasing	1	<module> app 0, ours 1
 794	8288	<	1	steps app 1, ours 0
-796	21400	===	2	normalize app 2, ours 4
 797	21402	<	1	StepsEasing app 2, ours 1
 797	21404	===	1	normalize app 7, ours 8
 797	21404	read .jumpNone	1	normalize app 1, ours 2
@@ -3807,7 +3766,6 @@
 894	896	read .processSVGPath	1	<module> app 0, ours 1
 894	896	read .processStrokeDashArray	1	<module> app 0, ours 1
 898	21564	read .slice	2	app 3, ours 5
-898	21565	===	2	app 7, ours 9
 898	8487	===	10	normalizePath app 7, ours 17
 898	8492	===	2	M app 0, ours 2
 898	8493	===	2	L app 0, ours 2

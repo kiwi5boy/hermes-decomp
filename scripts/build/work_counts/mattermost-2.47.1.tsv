@@ -1051,7 +1051,6 @@
 206	2053	<	2	stopTimespan app 2, ours 0
 2067	19338	read .identity	1	generate app 2, ours 3
 207	2054	read .charCodeAt	1	<module> app 3, ours 4
-207	2058	===	2	toByteArray app 2, ours 4
 211	2089	===	2	app 3, ours 5
 2112	19552	read .SequenceError	1	app 1, ours 2
 2112	19552	read .error	1	app 1, ours 2
@@ -1334,7 +1333,6 @@
 2537	23224	read .config	1	<module> app 0, ours 1
 2545	23282	read .self	2	lolcation app 1, ours 3
 2545	23286	<	1	Url app 3, ours 4
-2545	23286	===	2	Url app 15, ours 17
 2545	23286	read .protocol	2	Url app 11, ours 13
 2545	23286	read .slashes	1	Url app 5, ours 6
 2545	23286	read .slashesCount	1	Url app 2, ours 3
@@ -1719,13 +1717,11 @@
 282	3052	read .process	2	app 3, ours 1
 282	3090	read .nativeFabricUIManager	1	app 0, ours 1
 282	3095	read .nativeFabricUIManager	1	app 0, ours 1
-2820	26773	===	2	zipSync app 0, ours 2
 2820	26774	==	4	unzip app 5, ours 1
 2820	26774	===	4	unzip app 1, ours 5
-2820	26779	===	4	_loop_3 app 0, ours 4
 2820	26781	+	3	unzipSync app 12, ours 15
 2820	26781	==	3	unzipSync app 6, ours 3
-2820	26781	===	9	unzipSync app 0, ours 9
+2820	26781	===	4	unzipSync app 0, ours 4
 2820	26781	read .subarray	1	unzipSync app 1, ours 2
 2820	26782	read .Worker	1	wk app 0, ours 1
 2820	26784	+	2	freb app 8, ours 6
@@ -1744,7 +1740,7 @@
 2820	26831	read .postMessage	1	app 0, ours 1
 2820	26911	+	1	dutf8 app 16, ours 15
 2820	26920	==	1	zh app 1, ours 0
-2820	26920	===	4	zh app 0, ours 4
+2820	26920	===	1	zh app 0, ours 1
 2820	26965	==	1	app 3, ours 2
 2820	26965	===	1	app 1, ours 2
 2820	26966	==	4	_loop_2 app 5, ours 1
@@ -2019,12 +2015,8 @@
 3100	29169	read .useFrameSize	1	<module> app 0, ours 1
 3100	29169	read .useHeaderHeight	1	<module> app 0, ours 1
 3103	29247	*	1	mix app 11, ours 10
-3105	29263	===	3	app 0, ours 3
-3105	29278	===	3	app 0, ours 3
-3105	29279	===	2	app 0, ours 2
 3105	29280	<	1	app 1, ours 0
 3105	29280	===	3	app 4, ours 7
-3105	29282	===	3	app 2, ours 5
 3108	29317	+	2	app 10, ours 8
 3114	29347	===	4	Header app 16, ours 20
 3116	29356	read .getAssetByID	1	<module> app 0, ours 1
@@ -2355,7 +2347,6 @@
 3382	33190	read .getUserMedia	1	shimGetUserMedia$1 app 1, ours 2
 3382	33190	read .mediaDevices	3	shimGetUserMedia$1 app 5, ours 8
 3382	33197	read .DOMException	1	getDisplayMedia app 0, ours 1
-3382	33204	===	2	getStats app 1, ours 3
 3382	33223	read .catch	1	addTransceiver app 1, ours 2
 3382	33223	read .push	1	addTransceiver app 1, ours 2
 3382	33223	read .setParameters	1	addTransceiver app 1, ours 2
@@ -2946,7 +2937,6 @@
 3468	39481	<	1	getDefaultAppleAudioConfigurationForMode app 1, ours 0
 3475	39500	<	1	convert app 1, ours 0
 3475	39504	<	2	setup app 2, ours 0
-3477	39545	===	2	URLImpl app 4, ours 6
 3478	39589	<	2	parseIPv4Number app 2, ours 4
 3478	39589	===	2	parseIPv4Number app 6, ours 8
 3478	39589	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -2993,7 +2983,6 @@
 3482	39665	===	2	next app 3, ours 5
 3482	39668	<	1	convert app 1, ours 0
 3482	39673	<	2	setup app 2, ours 0
-3483	39695	===	2	URLSearchParamsImpl app 8, ours 10
 3483	39695	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 3484	39707	read .ArrayBuffer	1	<module> app 0, ours 1
 3484	39707	read .DataView	1	<module> app 0, ours 1
@@ -3557,7 +3546,7 @@
 3778	43872	read .__closure	1	reactNativeReanimated_transformTs15 app 0, ours 1
 3778	43872	read .parseTransformProperty	1	reactNativeReanimated_transformTs15 app 0, ours 1
 3778	43873	read .ReanimatedError	1	app 1, ours 0
-3779	43882	===	4	maybeSwapComponents app 1, ours 5
+3779	43882	===	2	maybeSwapComponents app 1, ours 3
 3779	43888	==	3	reactNativeReanimated_transformOriginTs7 app 3, ours 0
 3779	43888	===	6	reactNativeReanimated_transformOriginTs7 app 1, ours 7
 3779	43888	read .ERROR_MESSAGES	1	reactNativeReanimated_transformOriginTs7 app 0, ours 1
@@ -4701,8 +4690,7 @@
 4013	46271	read .processSVGGradientStops	1	<module> app 0, ours 1
 4013	46271	read .processSVGPath	1	<module> app 0, ours 1
 4013	46271	read .processStrokeDashArray	1	<module> app 0, ours 1
-4017	46296	===	10	normalizePath app 7, ours 17
-4017	46298	===	2	app 7, ours 9
+4017	46296	===	4	normalizePath app 7, ours 11
 4017	46303	===	2	M app 0, ours 2
 4017	46304	===	2	L app 0, ours 2
 4017	46305	===	4	Q app 0, ours 4
@@ -4769,11 +4757,6 @@
 4075	46778	===	2	TapRating app 8, ours 10
 4081	46795	read .Icon	1	<module> app 0, ours 1
 4083	46845	*	1	mix app 11, ours 10
-4085	46861	===	3	app 0, ours 3
-4085	46876	===	3	app 0, ours 3
-4085	46877	===	2	app 0, ours 2
-4085	46878	===	3	app 2, ours 5
-4085	46880	===	3	app 2, ours 5
 4090	46936	read .darkColors	1	<module> app 0, ours 1
 4090	46936	read .lightColors	1	<module> app 1, ours 2
 4090	46936	read .makeStyles	1	<module> app 0, ours 1
@@ -5383,11 +5366,8 @@
 4466	50321	read .FeFuncB	1	<module> app 0, ours 1
 4466	50321	read .FeFuncG	1	<module> app 0, ours 1
 4466	50321	read .FeFuncR	1	<module> app 0, ours 1
-4482	50476	===	8	props2transform app 0, ours 8
 4482	50476	read .warn	1	props2transform app 1, ours 2
 4482	50481	===	2	app 9, ours 11
-4484	50520	===	6	multiply_matrices app 0, ours 6
-4484	50526	===	2	peg$c17 app 1, ours 3
 4485	50588	+	1	app 25, ours 26
 4492	50637	read .Children	1	extractText app 2, ours 3
 4492	50637	read .map	1	extractText app 1, ours 2
@@ -5658,7 +5638,7 @@
 4686	52090	<	1	removeSubsets app 4, ours 5
 4689	52115	read .some	2	absolutize app 1, ours 3
 4689	52115	read .unshift	5	absolutize app 2, ours 7
-4689	52119	===	4	app 5, ours 9
+4689	52119	===	2	app 5, ours 7
 4689	52119	read .Adjacent	1	app 1, ours 2
 4689	52119	read .SelectorType	1	app 4, ours 5
 4689	52119	read .Sibling	1	app 1, ours 2
@@ -6228,7 +6208,6 @@
 5066	54842	<	2	flattenCodeTree app 4, ours 2
 5066	54845	<	1	createWrappedLine app 1, ours 0
 5066	54847	<	1	createLine app 2, ours 1
-5067	54862	===	9	powerSetPermutations app 4, ours 13
 5067	54864	<	2	createStyleObject app 2, ours 0
 5072	54893	read .setPrototypeOf	1	<module> app 0, ours 1
 5072	54909	<	1	join app 1, ours 0
@@ -6461,7 +6440,6 @@
 562	5416	read .toString	2	Locale app 1, ours 3
 5620	57745	read .refractor	243	<module> app 297, ours 54
 5625	57757	read .createStyleObject	1	<module> app 0, ours 1
-5626	57766	===	9	powerSetPermutations app 4, ours 13
 5626	57768	<	2	createStyleObject app 2, ours 0
 564	5474	read .indexOf	2	getSupportedCurrencies app 2, ours 4
 566	5507	===	1	GetOption app 7, ours 6
@@ -6989,7 +6967,6 @@
 5965	60107	read .postInputTranslateY	1	post_listTsx7 app 0, ours 1
 5967	60120	read .includes	1	getUsernames app 2, ours 3
 5967	60120	read .unshift	1	getUsernames app 2, ours 3
-5967	60124	===	2	renderMessage app 5, ours 7
 597	6382	<	1	sortBy app 1, ours 0
 597	6387	<	1	unsafeSqlQuery app 1, ours 0
 5970	60135	===	2	LastUsers app 0, ours 2
@@ -7055,7 +7032,6 @@
 6259	61178	read .maxHeight	1	show_moreTs1 app 0, ours 1
 6259	61178	read .open	1	show_moreTs1 app 0, ours 1
 6259	61178	read .withTiming	1	show_moreTs1 app 0, ours 1
-6263	61193	===	2	ButtonBindingText app 0, ours 2
 6263	61193	read .Text	1	ButtonBindingText app 1, ours 2
 6263	61193	read .match	1	ButtonBindingText app 3, ours 4
 6263	61193	read .push	1	ButtonBindingText app 3, ours 4
@@ -7091,7 +7067,6 @@
 6296	61413	read .name	1	app 3, ours 4
 6296	61413	read .push	1	app 2, ours 3
 6296	61413	read .style	1	app 1, ours 2
-6298	61420	===	2	ActionButtonText app 0, ours 2
 6298	61420	read .Text	1	ActionButtonText app 1, ours 2
 6298	61420	read .match	1	ActionButtonText app 3, ours 4
 6298	61420	read .push	1	ActionButtonText app 3, ours 4

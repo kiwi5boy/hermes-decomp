@@ -1266,16 +1266,6 @@
 4471	50421	call ?.default - this ?	1	Shape: ours call ? - arg0
 4471	50421	call ?.default - this ? []	1	Shape: ours call ? - arg0
 4484	50492	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
-4484	50520	+ ((arg0[0]*arg1[2])+(arg0[1]*arg1[5])) arg0[2]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ ((arg0[3]*arg1[2])+(arg0[4]*arg1[5])) arg0[5]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[0]*arg1[0]) (arg0[1]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[0]*arg1[1]) (arg0[1]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[0]*arg1[2]) (arg0[1]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[3]*arg1[0]) (arg0[4]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[3]*arg1[1]) (arg0[4]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50520	+ (arg0[3]*arg1[2]) (arg0[4]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-4484	50526	+ ((-?[?]*?.cos())+(-?()*-?[?])) arg1[0]	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
-4484	50526	+ (-arg1[0]*Math.cos()) (-?.sin()*-arg1[1])	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
 4485	50557	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 4569	51029	call ?.default - this ?	1	InnerBaseButton: ours call ? - arg0
 4569	51029	call ?.default - this ? []	1	InnerBaseButton: ours call ? - arg0
