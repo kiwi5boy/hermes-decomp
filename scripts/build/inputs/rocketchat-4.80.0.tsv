@@ -25,6 +25,7 @@
 1409	9745	call ("000000000"+arg0).substr - (("000000000"+arg0).length-arg1)	1	pad: ours call ?.substr - (?.concat().length-arg1)
 1432	9843	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 1432	9843	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
+1457	9966	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 1504	10081	=== ?().c()[46] ?.jsxs()	1	: ours === ?.c()[46] jsx()
 154	19461	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 154	19461	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
@@ -130,6 +131,7 @@
 3620	27222	call ?.createElement - ?.View Object.assign() {?.createElement() / this.props.children}	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3620	27222	call ?.createElement - ?.View null	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3620	34779	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	: ours twice call ?.createElement - ?.View ? {!!?.props.customBackdrop / ?.props.customBackdrop}
+3668847505355	30600	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs14: 1 in the app, 0 in ours
 3724	15058	=== ("x."+arg0).indexOf() -1	1	lookup: ours === -1 ?.concat().indexOf()
 3761	15311	call ?.createElement - ? null "At end:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
 3761	15311	call ?.createElement - ? null "ComputedScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
@@ -183,12 +185,14 @@
 4702	29815	call ?.default - this ?	1	ScreenLockConfigView: ours call new ?.init -
 4702	29815	call ?.default - this ? []	1	ScreenLockConfigView: ours call new ?.init -
 4702	29815	call ?.default().init -	1	ScreenLockConfigView: ours call new ?.init -
+49	6200	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 4905	36746	apply ?.apply - undefined ?	1	: ours apply ?.apply - this ?
 4945	30364	call undefined - ?	1	onDirectCallRejected: ours call ? -
 4945	30364	call undefined ?().hideActionSheetRef	1	onDirectCallRejected: ours call ? -
 4945	36857	call undefined ?().notifyUser ? ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36857	call undefined ?().videoConferenceCancel ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36860	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
+4966	37085	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 533	20569	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 591	20785	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 591	20785	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype

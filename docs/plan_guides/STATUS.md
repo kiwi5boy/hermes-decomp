@@ -12,7 +12,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| `wip/loop-headers` | Reads at the top of a loop with several ways out stay inside it; the input check lists what the app does in a loop and ours does outside. Full check run, waits for approval of its new rows |
+| none | |
 
 ## Order of work
 
@@ -33,22 +33,24 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/index-patterns` (`dcfb0bd`), 2027-01-01, with `--bundles`: every step passed but two work counts, one higher in BlueWallet
-and two in Expensify, which were read, found right and accepted; 1,631 rows went from the nine apps' lists. No raised limit, no app skipped.
+**Last full gate:** `wip/loop-headers` (`24047ca`), 2027-01-01, with `--bundles`: every step passed but the lists, for 75 new rows, all looked at: 63 of the
+input check's new kind, 5 inputs and 7 work counts. 74 are accepted and 69 gone ones dropped. **Not accepted yet:** Rocket.Chat 661 `f20946` `===`, app 1, ours 3,
+right and the same function as Mattermost's accepted `f43649`; until it is, the work counts fail for Rocket.Chat. The input check finds its loops another
+way since; its rows for the nine apps are the same. No raised limit, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,909 | 1,483 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,452 | 836 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,613 | 2,835 | 25 | 4 | 1 | 80 |
-| Expensify 9.5.14-3 | 98 | 12,443 | 518 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,741 | 1,510 | 160 | 15 | 6 | 81 |
-| CoachRX 2.1.233 | 99 | 6,324 | 223 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,487 | 423 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,904 | 203 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,903 | 1,498 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,444 | 839 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,300 | 1,818 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,609 | 2,849 | 25 | 4 | 1 | 80 |
+| Expensify 9.5.14-3 | 98 | 12,427 | 528 | 93 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,737 | 1,516 | 160 | 15 | 6 | 81 |
+| CoachRX 2.1.233 | 99 | 6,313 | 226 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,478 | 434 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,901 | 207 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -72,7 +74,7 @@ This code parses and does something else, or may.
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| A method read into a variable and called from it (`const f = o.m; f(x)`) prints `o.m(x)`: `this` is then `o`, where the app passes none | `inline/strip_this.rs` drops the call's receiver, then the read is inlined (stage F7) | open, seen in a sample on v96, v98 and v99; in the apps lodash's `conformsTo`, whose functions are not known to use `this` | 11 places the input comparison can see, the real number is not known |
+| A method read into a variable and called from it (`const f = o.m; f(x)`) prints `o.m(x)`: `this` is then `o`, where the app passes none | `inline/strip_this.rs` drops the call's receiver, then the read is inlined (stage F7) | open, seen in a sample on v96, v98 and v99; in the apps lodash's `conformsTo` and two date formatters in Discord, not known to use `this` | 11 places the input comparison can see, the real number is not known |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class on v99. The function's `length` is then one too high | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | under 40 functions, Expensify 911 among them. Babel's `arguments[N] === undefined` left: Mattermost 190, CoachRX 2.1.230 59, Equinox 46, Rocket.Chat 27, Status 10, Expensify 1; how many are defaults was not read for the first two and Status |
 | Imports placed after a module's early `return` always load | `module_hoist/` | open, minor | – |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in four apps, all 40 or so sites count places |
@@ -184,7 +186,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

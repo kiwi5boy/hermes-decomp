@@ -118,6 +118,7 @@
 1317	16997	call ?.default - this ?	1	ErrorBoundary: ours call ? - arg0
 1317	16997	call ?.default - this ? []	1	ErrorBoundary: ours call ? - arg0
 1320	17027	call ?()[?].path.startsWith - "/"	1	getRouteStringFromRoutes: ours call ?()[(?-?)].path.startsWith ?.filter()[?].path "/"
+1329	17214	IN A LOOP read []	1	?anon_0_: 3 in the app, 1 in ours
 135	1645	call ?.default - this ?	1	ReactNativeDocument: ours call ? - arg1 null
 135	1645	call ?.default - this ? []	1	ReactNativeDocument: ours call ? - arg1 null
 1394	17929	call ?.default - fn []	1	: ours call fn -
@@ -615,6 +616,7 @@
 3884	42831	+ ?.value (?*arg0.velocityX)	1	reactNativeGestureHandler_ReanimatedSwipeableTsx16: ours + this.__closure.userDrag.value (arg0.velocityX*this.__closure.DRAG_TOSS)
 3893	42906	call ?.default - fn	1	Billing: ours call ?.useCallback - fn []; call undefined - ?.EvilIcons ?; call undefined - ?.LoadingContent ?
 3893	42906	call ?.useCallback - ?.default() []	1	Billing: ours call ?.useCallback - fn []; call undefined - ?.EvilIcons ?; call undefined - ?.LoadingContent ?
+39	966	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 3902	42998	call ?.default - fn	1	DocumentsScreen: ours call ?.useCallback - fn []
 3902	42998	call ?.useCallback - ?.default() []	1	DocumentsScreen: ours call ?.useCallback - fn []
 3902	43000	call ?.default - fn	1	: ours call ? -
@@ -818,6 +820,7 @@
 914	10774	call ?.default - this ? []	1	UnavailabilityError: ours call ? - "ERR_UNAVAILABLE" ?
 915	10778	call ?.default - fn []	1	: ours call fn -
 920	10853	call ?.default - fn []	1	: ours call fn -
+920	10862	IN A LOOP read []	1	get: 2 in the app, 1 in ours
 930	10974	call ?.default - fn []	1	: ours call fn -
 930	10984	call ?.default - fn []	1	: ours call fn -
 930	10987	call ?.default - fn []	1	: ours call fn -

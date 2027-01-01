@@ -26,6 +26,7 @@
 118	1472	call ?.default - this ?	1	Dimensions: ours call ?.set - arg0
 1185	16315	call setTimeout - ?() arg0	1	flushIn: ours call setTimeout - fn arg0
 1219	16567	call ? - fn []	1	: ours call fn -
+1220	16585	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
 1221	16590	call ? - fn []	1	: ours call fn -
 1221	16595	call ? - fn []	1	: ours call fn -
 1221	16600	call ? - fn []	1	: ours call fn -
@@ -106,6 +107,7 @@
 1340	18989	call ?.default - fn []	1	: ours call fn -
 1378	19408	call ? - this ? []	1	FeedbackWidgetProvider: ours call ? - arg0
 1378	19408	call ?.default - this ?	1	FeedbackWidgetProvider: ours call ? - arg0
+1397	19674	IN A LOOP -	1	naturalExponential: 3 in the app, 2 in ours
 142	1580	call ?.default - fn []	1	: ours call fn -
 144	1595	call ?.default - fn []	1	: ours call fn -
 145	1601	call ?.default - fn []	1	: ours call fn -
@@ -647,6 +649,7 @@
 5102	46561	call ?.default - fn arg0	1	: ours call fn - arg0
 5104	46641	call ?.default - fn arg0	1	: ours call fn - arg0
 5104	46645	call ?.default - fn	1	: ours call fn - arg0
+5124	46854	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 514	5580	call ?.default - fn null []	1	: ours call fn -
 514	5581	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 5243	47492	call ?.default - fn []	1	: ours call fn -
@@ -901,6 +904,7 @@
 621	7468	call ?().withTiming - arg0.targetWidth ?	1	reactNativeReanimated_CurvedTransitionTs1: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 6214	53975	call ?.default - fn	1	NotesSheet: ours call undefined - ? ?; call undefined - ?.default ?; call {?.jsx / undefined} - ?.default ?
 6214	53975	call ?.useCallback - ?.default() []	1	NotesSheet: ours call undefined - ? ?; call undefined - ?.default ?; call {?.jsx / undefined} - ?.default ?
+622	7488	IN A LOOP read .withSequence	1	reactNativeReanimated_EntryExitTransitionTs1: 2 in the app, 0 in ours
 622	7488	call ?().withSequence - ?().withTiming() ?().animations[?]	1	reactNativeReanimated_EntryExitTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+thi
 622	7488	call ?().withTiming - ?().initialValues[?] ?	1	reactNativeReanimated_EntryExitTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+thi
 622	7488	call ?().withTiming - arg0.targetHeight ?	1	reactNativeReanimated_EntryExitTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+thi
@@ -939,6 +943,7 @@
 6268	54289	call ?.default - fn	1	: ours call ?().then - fn
 628	7549	call ?.default - fn []	1	: ours call fn -
 629	7582	call ?.default - fn [] []	1	: ours call fn -
+629	7598	IN A LOOP read .withTiming	1	reactNativeReanimated_SharedTransitionTs2: 2 in the app, 0 in ours
 629	7598	call ?().withTiming - arg0.targetTransformMatrix ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
 629	7598	call ?().withTiming - arg0[?] ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
 629	7598	put.transformMatrix ? ?().withTiming()	1	reactNativeReanimated_SharedTransitionTs2: ours put.transformMatrix ? this.__closure.withTiming()
@@ -963,6 +968,11 @@
 631	7625	call ?().interpolate - arg0 arg1 arg2.b ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().interpolate - arg0 arg1 arg2.l ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().rgbaColor - ?.convert.toRgb().r ?.convert.toRgb().g ?.convert.toRgb().b ?.convert.toRgb().alpha	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
+631	7627	IN A LOOP read .blue	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
+631	7627	IN A LOOP read .green	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
+631	7627	IN A LOOP read .opacity	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
+631	7627	IN A LOOP read .processColor	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
+631	7627	IN A LOOP read .red	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
 631	7627	call ?().blue - ?().processColor()	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
 631	7627	call ?().green - ?().processColor()	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
 631	7627	call ?().opacity - ?().processColor()	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
@@ -1070,6 +1080,10 @@
 735	8406	=== ?().State.FAILED arg0.state	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().State.UNDETERMINED arg0.oldState	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().TouchEventType.UNDETERMINED arg0.eventType	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
+735	8406	IN A LOOP read .CALLBACK_TYPE	1	reactNativeGestureHandler_useAnimatedGestureTs6: 8 in the app, 0 in ours
+735	8406	IN A LOOP read .GestureStateManager	1	reactNativeGestureHandler_useAnimatedGestureTs6: 1 in the app, 0 in ours
+735	8406	IN A LOOP read .State	1	reactNativeGestureHandler_useAnimatedGestureTs6: 10 in the app, 0 in ours
+735	8406	IN A LOOP read .TouchEventType	1	reactNativeGestureHandler_useAnimatedGestureTs6: 1 in the app, 0 in ours
 735	8406	call ? - ?().CALLBACK_TYPE.BEGAN ?.value[?] arg0	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].change
 735	8406	call ? - ?().CALLBACK_TYPE.CHANGE ?.value[?] {?.value[?].changeEventCalculator() / undefined}	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].change
 735	8406	call ? - ?().CALLBACK_TYPE.END ?.value[?] arg0 false	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].change
@@ -1467,6 +1481,7 @@
 971	14460	call ? - this ? []	1	SentryError: ours call ? - arg0
 971	14460	call ?.default - this ?	1	SentryError: ours call ? - arg0
 974	14466	call ?.default - fn []	1	: ours call fn -
+976	14482	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
 977	14487	call ?.default - fn []	1	: ours call fn -
 977	14492	call ?.default - fn []	1	: ours call fn -
 977	14497	call ?.default - fn []	1	: ours call fn -

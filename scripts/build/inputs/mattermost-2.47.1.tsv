@@ -1579,6 +1579,7 @@
 6292	61390	call ?.useCallback - ?.default() []	1	ButtonElement: ours call ?.useCallback - fn []
 6297	61416	call ?.default - fn	1	ActionButton: ours call ?.useCallback - fn []
 6297	61416	call ?.useCallback - ?.default() []	1	ActionButton: ours call ?.useCallback - fn []
+63	422	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 6333	61630	call ?.default - fn	1	Header: ours call ?.useCallback - fn []
 6333	61630	call ?.useCallback - ?.default() []	1	Header: ours call ?.useCallback - fn []
 6339	61653	call ?.default - fn	1	HeaderReply: ours call ?.useCallback - fn []

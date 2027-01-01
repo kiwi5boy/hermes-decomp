@@ -582,7 +582,6 @@
 15	4830	read .j	1	Bxb app 1, ours 2
 15	4918	read .g	1	app 9, ours 10
 15	4918	read .v	1	app 2, ours 3
-15	492	==	1	vc app 5, ours 6
 15	509	===	1	Qc app 1, ours 2
 15	5162	read .g	2	nCb app 15, ours 17
 15	5235	read .g	1	jDb app 3, ours 4
@@ -1354,10 +1353,9 @@
 272	21235	read .stateNode	2	commitDeletionEffectsOnFiber app 5, ours 7
 272	21235	read .tag	3	commitDeletionEffectsOnFiber app 2, ours 5
 272	21235	read .updateQueue	3	commitDeletionEffectsOnFiber app 1, ours 4
-272	21238	===	1	recursivelyTraverseMutationEffects app 10, ours 11
 272	21239	&	3	commitMutationEffectsOnFiber app 9, ours 12
-272	21254	===	3	handleError app 35, ours 38
-272	21265	===	2	flushPassiveEffects app 42, ours 44
+272	21254	===	2	handleError app 35, ours 37
+272	21265	===	1	flushPassiveEffects app 42, ours 43
 272	21267	===	4	captureCommitPhaseError app 9, ours 13
 272	21268	|	1	pingSuspendedRoot app 2, ours 3
 272	21283	<	1	createPortal app 1, ours 0
@@ -1657,10 +1655,8 @@
 458	23248	<	1	share app 1, ours 0
 466	23276	<	2	vibrate app 2, ours 0
 47	18808	<	1	start app 1, ours 0
-470	23305	===	1	fixDoubleBlack app 16, ours 17
+470	23313	+	3	app 14, ours 17
 470	23313	<	3	app 10, ours 13
-470	23313	===	1	app 13, ours 14
-470	23313	read ._color	1	app 8, ours 9
 470	23317	+	1	app 2, ours 3
 470	23317	<	1	app 3, ours 4
 470	23317	read ._count	1	app 3, ours 4
@@ -2587,8 +2583,8 @@
 92	19382	read .tag	3	commitDeletionEffectsOnFiber app 2, ours 5
 92	19382	read .updateQueue	3	commitDeletionEffectsOnFiber app 1, ours 4
 92	19386	&	3	commitMutationEffectsOnFiber app 7, ours 10
-92	19401	===	3	handleError app 35, ours 38
-92	19412	===	2	flushPassiveEffects app 42, ours 44
+92	19401	===	2	handleError app 35, ours 37
+92	19412	===	1	flushPassiveEffects app 42, ours 43
 92	19414	===	4	captureCommitPhaseError app 9, ours 13
 92	19415	|	1	pingSuspendedRoot app 2, ours 3
 92	19430	<	1	createPortal app 1, ours 0

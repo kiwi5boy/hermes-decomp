@@ -132,6 +132,7 @@
 2116	19753	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 2116	19755	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 2116	19755	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
+2366	43365	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 2382	20669	call ?.default.createElement - ?.Modal Object.assign() ?.default.createElement() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.Pressable ?	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.SafeAreaView Object.assign() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
@@ -151,6 +152,7 @@
 2476	20933	call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
 2476	35158	call ?.default.createElement - ?.View ? ?.default.createElement()	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
 2476	35158	call ?.default.createElement - ?.default ?	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
+26	5408	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 2936	22314	call new ?.validatePath -	1	Directory: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().validatePath -
 2938	22328	call new ?.validatePath -	1	File: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().validatePath -
 2938	44007	call ? - arg1	1	?anon_0_json: ours call ? - ? arg1
@@ -219,5 +221,6 @@
 4470	39357	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
 4949	29465	<= (?+1) (2*5)	1	calculateStarPath: ours <= (?+1) 10
 4949	29465	<= 0 (2*5)	1	calculateStarPath: ours <= (?+1) 10
+611	30791	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
 706	9438	put.animationCallbacks ? new ?	1	CSSCallbacksManager: ours put.animationCallbacks ? Reflect.construct()
 706	9438	put.transitionCallbacks ? new ?	1	CSSCallbacksManager: ours put.transitionCallbacks ? Reflect.construct()
