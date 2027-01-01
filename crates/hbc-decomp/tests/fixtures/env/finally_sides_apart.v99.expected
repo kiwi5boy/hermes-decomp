@@ -1,0 +1,24 @@
+caught2 stop -1: got 5, a, q 5, b, done undefined
+caught2 stop 0: done stopped
+caught2 stop 1: got 5, a, b, done stopped
+caught2 throw 1: got 5, q thrown, a, b, done undefined
+caught2 stop 2: got 5, a, q 5, b, done undefined
+caught2 throw 2: got 5, a, q 5, b, done undefined
+caught2 stop 3: got 5, a, q 5, b, done undefined
+caught2 throw 3: got 5, a, q 5, b, done undefined
+own0 stop -1: got 2, a, b, done undefined
+own0 stop 0: done stopped
+own0 stop 1: got 2, a, b, done stopped
+own0 throw 1: got 2, a, b, threw thrown
+own0 stop 2: got 2, a, b, done undefined
+own0 throw 2: got 2, a, b, done undefined
+own0 stop 3: got 2, a, b, done undefined
+own0 throw 3: got 2, a, b, done undefined
+own1 stop -1: a, b, done 1
+own1 stop 0: done stopped
+own1 stop 1: a, b, done 1
+own1 throw 1: a, b, done 1
+own1 stop 2: a, b, done 1
+own1 throw 2: a, b, done 1
+own1 stop 3: a, b, done 1
+own1 throw 3: a, b, done 1

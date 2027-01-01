@@ -1,4 +1,4 @@
-use super::{BlockId, Statement, Terminator};
+use super::{BlockId, Expression, Statement, Terminator};
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
@@ -60,7 +60,14 @@ pub struct CFG {
     pub finally_copies: Vec<Vec<Statement>>,
     // The same, with a variable that holds a constant on that side read as the
     // variable: tried where those do not match.
-    pub finally_copies_open: Vec<Vec<Statement>>,
+    pub finally_copies_open: Vec<OpenCopy>,
+}
+
+// What a `.return` side runs, and the constants its registers are known to hold there.
+#[derive(Debug, Clone)]
+pub struct OpenCopy {
+    pub code: Vec<Statement>,
+    pub known: BTreeMap<u32, Expression>,
 }
 
 impl CFG {

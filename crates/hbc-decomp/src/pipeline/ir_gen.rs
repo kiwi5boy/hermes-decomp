@@ -320,7 +320,7 @@ fn suspends(cfg: &CFG) -> bool {
 enum Finally<'a> {
     // Against what the `.return` sides run, read one way or, failing that, the
     // other (`CFG::finally_copies_open`).
-    Copies(&'a [Vec<Statement>], &'a [Vec<Statement>]),
+    Copies(&'a [Vec<Statement>], &'a [crate::ir::OpenCopy]),
     // An awaited machine's, or a plain function's: there is no `.return` side to
     // hold it to (`machine_cfg::fold_awaited`).
     Awaited,
@@ -393,12 +393,12 @@ fn tree_with_finallys(
 fn tree_with_copies(
     cfg: &crate::ir::CFG,
     copies: &[Vec<Statement>],
-    open: &[Vec<Statement>],
+    open: &[crate::ir::OpenCopy],
     print: transforms::generator::machine_cfg::BodyPrint,
 ) -> Vec<Statement> {
     use crate::analysis::structure::probe_losses;
     use std::collections::BTreeSet;
-    use transforms::generator::machine_cfg::fold_finally;
+    use transforms::generator::machine_cfg::{fold_finally, fold_finally_open};
     let read = |whole: &BTreeSet<crate::ir::BlockId>| {
         let analysis = StructureAnalysis::analyze_whole(cfg, whole);
         crate::pipeline::timing::stage_mark("F5/ to statements");
@@ -406,7 +406,7 @@ fn tree_with_copies(
         let tree = fold_finally(tree.clone(), copies, print)
             .or_else(|why| match open {
                 [] => Err(why),
-                open => fold_finally(tree.clone(), open, print),
+                open => fold_finally_open(tree.clone(), open, print),
             })
             .unwrap_or(tree);
         (tree, analysis.split)
