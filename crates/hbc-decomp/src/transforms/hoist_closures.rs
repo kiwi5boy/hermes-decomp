@@ -12,7 +12,9 @@
 // name everywhere else. Anonymous one-off closures, callbacks passed once,
 // stay as they are.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use crate::ir::{Binding, Expression, FunctionId, MutVisitor, Statement, Value, VarKind, Visitor};
 
@@ -91,8 +93,9 @@ pub fn hoist_repeated_closures_checked(
             children.entry(parent).or_default().push(child);
         }
     }
-    let entered = match ctx {
-        Some(ctx) => declared_for_entries(&sites, &embedded, all_ir, parent_of, &children, ctx),
+    let reads = ctx.map(|ctx| Reads::new(ctx, all_ir, &children));
+    let entered = match &reads {
+        Some(reads) => declared_for_entries(&sites, &embedded, parent_of, reads),
         None => BTreeMap::new(),
     };
     if !entered.is_empty() {
@@ -253,11 +256,11 @@ pub fn hoist_repeated_closures_checked(
                 .collect();
             let wide = common_scope(&entries, parent_of, all_ir);
             let seen_from_all = || {
-                let (Some(scope), Some(ctx)) = (wide, ctx) else {
+                let (Some(scope), Some(reads)) = (wide, &reads) else {
                     return false;
                 };
                 wide != common_scope(&holders, parent_of, all_ir)
-                    && slots_lost_by_hoist(ctx, fid, &children, all_ir, &[scope]).is_empty()
+                    && reads.slots_lost(fid, &[scope]).is_empty()
             };
             if holders.is_empty() || seen_from_all() {
                 holders = entries;
@@ -363,7 +366,8 @@ pub fn hoist_repeated_closures_checked(
             }
             // The same by identity: no slot the closure or a function nested
             // in it names may be one the declaring scope cannot see.
-            if let Some(ctx) = ctx {
+            if let Some(reads) = &reads {
+                let ctx = reads.ctx;
                 // Out of a shared function it would be declared by one of
                 // that function's creators and read by all of them.
                 // By where functions are made, not by the scope each closes
@@ -385,11 +389,11 @@ pub fn hoist_repeated_closures_checked(
                     log::trace!(target: "hoist", "W16g keeps F{fid} at its sites: {scopes:?} is outside a shared function");
                     continue;
                 }
-                let mut lost = slots_lost_by_hoist(ctx, fid, &children, all_ir, &scopes);
+                let mut lost = reads.slots_lost(fid, &scopes);
                 if !lost.is_empty() {
                     // One its only holder cannot see either is not lost by the move.
                     if let [site] = holders.iter().copied().collect::<Vec<_>>()[..] {
-                        let before = slots_lost_by_hoist(ctx, fid, &children, all_ir, &[site]);
+                        let before = reads.slots_lost(fid, &[site]);
                         lost.retain(|l| !before.contains(l));
                     }
                 }
@@ -570,43 +574,72 @@ pub fn hoist_repeated_closures_checked(
     plan.len()
 }
 
-// The stamped slots `fid` and the functions nested in it name that a
-// declaration in one of `scopes` could not see.
-fn slots_lost_by_hoist(
-    ctx: &crate::analysis::closure::ClosureContext,
-    fid: u32,
-    children: &BTreeMap<u32, Vec<u32>>,
-    all_ir: &BTreeMap<u32, Vec<Statement>>,
-    scopes: &[u32],
-) -> Vec<(String, crate::ir::SlotRef)> {
-    use crate::analysis::closure::stamps;
-    let mut subtree = vec![fid];
-    let mut i = 0;
-    while i < subtree.len() && subtree.len() < 4096 {
-        if let Some(kids) = children.get(&subtree[i]) {
-            for &k in kids {
-                if !subtree.contains(&k) {
-                    subtree.push(k);
-                }
+// What `slots_lost` asks of the context and of each body, kept from one question to
+// the next: the functions in a module are nested in many of those asked about.
+struct Reads<'a> {
+    ctx: &'a crate::analysis::closure::ClosureContext,
+    all_ir: &'a BTreeMap<u32, Vec<Statement>>,
+    children: &'a BTreeMap<u32, Vec<u32>>,
+    scopes: crate::analysis::closure::stamps::ScopeIndex,
+    // Each body's stamped references.
+    refs: RefCell<HashMap<u32, Rc<[NamedSlot<'a>]>>>,
+}
+
+type NamedSlot<'a> = (&'a str, Option<crate::ir::SlotRef>);
+
+impl<'a> Reads<'a> {
+    fn new(
+        ctx: &'a crate::analysis::closure::ClosureContext,
+        all_ir: &'a BTreeMap<u32, Vec<Statement>>,
+        children: &'a BTreeMap<u32, Vec<u32>>,
+    ) -> Self {
+        Reads {
+            ctx,
+            all_ir,
+            children,
+            scopes: crate::analysis::closure::stamps::ScopeIndex::new(ctx),
+            refs: RefCell::default(),
+        }
+    }
+
+    fn of(&self, f: u32) -> Option<Rc<[NamedSlot<'a>]>> {
+        let stmts = self.all_ir.get(&f)?;
+        let mut kept = self.refs.borrow_mut();
+        let refs = kept.entry(f).or_insert_with(|| {
+            let refs = crate::analysis::closure::stamps::var_refs(stmts);
+            refs.into_iter()
+                .filter(|(_, slot)| slot.is_some())
+                .collect()
+        });
+        Some(refs.clone())
+    }
+
+    // The stamped slots `fid` and the functions nested in it name that a
+    // declaration in one of `scopes` could not see.
+    fn slots_lost(&self, fid: u32, scopes: &[u32]) -> Vec<(String, crate::ir::SlotRef)> {
+        use crate::analysis::closure::stamps;
+        let mut subtree = vec![fid];
+        let mut seen = HashSet::from([fid]);
+        let mut i = 0;
+        while i < subtree.len() && subtree.len() < 4096 {
+            let kids = self.children.get(&subtree[i]).into_iter().flatten();
+            subtree.extend(kids.copied().filter(|k| seen.insert(*k)));
+            i += 1;
+        }
+        let inside: HashSet<u32> = (subtree.iter())
+            .flat_map(|f| self.scopes.own_scopes(*f))
+            .collect();
+        let reach: Vec<HashSet<u32>> = (scopes.iter())
+            .map(|&to| stamps::reach_of(self.ctx, self.scopes.own_scopes(to), to))
+            .collect();
+        let mut lost = Vec::new();
+        for refs in subtree.iter().filter_map(|f| self.of(*f)) {
+            for reach in &reach {
+                lost.extend(stamps::lost_outside(self.ctx, &refs, &inside, reach));
             }
         }
-        i += 1;
+        lost
     }
-    let mut inside = std::collections::HashSet::new();
-    for &f in &subtree {
-        inside.extend(stamps::own_scopes(ctx, f));
-    }
-    let mut lost = Vec::new();
-    for &f in &subtree {
-        let Some(stmts) = all_ir.get(&f) else {
-            continue;
-        };
-        let refs = stamps::var_refs(stmts);
-        for &scope in scopes {
-            lost.extend(stamps::lost_on_move(ctx, &refs, &inside, scope));
-        }
-    }
-    lost
 }
 
 struct Components {
@@ -651,11 +684,10 @@ fn called_by_name(sites: &BTreeMap<u32, Vec<Site>>) -> BTreeSet<u32> {
 fn declared_for_entries(
     sites: &BTreeMap<u32, Vec<Site>>,
     embedded: &Components,
-    all_ir: &BTreeMap<u32, Vec<Statement>>,
     parent_of: &BTreeMap<u32, u32>,
-    children: &BTreeMap<u32, Vec<u32>>,
-    ctx: &crate::analysis::closure::ClosureContext,
+    reads: &Reads<'_>,
 ) -> BTreeMap<u32, BTreeSet<u32>> {
+    let all_ir = reads.all_ir;
     let mut out = BTreeMap::new();
     for &c in &embedded.cyclic {
         let group: BTreeSet<u32> = embedded.members(c).collect();
@@ -682,7 +714,7 @@ fn declared_for_entries(
         let chosen = group.iter().copied().find(|&m| {
             !group.contains(&scope)
                 && breaks_cycle(&group, m, sites)
-                && slots_lost_by_hoist(ctx, m, children, all_ir, &[scope]).is_empty()
+                && reads.slots_lost(m, &[scope]).is_empty()
         });
         log::trace!(target: "slots", "W16g cycle {group:?} entered from {all:?}: {chosen:?} declared in F{scope}");
         if let Some(m) = chosen {
