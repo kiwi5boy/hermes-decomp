@@ -1,10 +1,12 @@
 use super::arrays::try_array_destructuring;
+use super::lists::Lists;
 use super::paths::Reads;
 use super::utils::{exprs_equal, extract_property_access, get_index};
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement};
 
-// Main in-place destructuring transform. `reads` counts those of the whole function.
-pub fn transform_destructuring(stmts: &mut Vec<Statement>, reads: &Reads) {
+// Main in-place destructuring transform. `reads` counts those of the whole function, and
+// `lists` are its registers that hold one.
+pub fn transform_destructuring(stmts: &mut Vec<Statement>, reads: &Reads, lists: &Lists) {
     let mut i = 0;
     while i < stmts.len() {
         // Look for start of a sequence
@@ -105,7 +107,10 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>, reads: &Reads) {
                     .iter()
                     .all(|(k, _, _)| matches!(k, PropertyKey::String(_) | PropertyKey::Ident(_)));
 
-                if all_indices && try_array_destructuring(&properties) {
+                if all_indices
+                    && try_array_destructuring(&properties)
+                    && lists.holds(&obj_expr, properties.len())
+                {
                     // Array Destructuring
                     let mut indexed_props: Vec<(i64, AssignTarget, Option<Expression>)> =
                         properties

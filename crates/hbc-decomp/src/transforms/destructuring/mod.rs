@@ -1,6 +1,7 @@
 mod arrays;
 mod babel;
 mod iterator;
+mod lists;
 mod paths;
 mod transformer;
 mod utils;
@@ -16,22 +17,27 @@ pub use v98::reconstruct_v98_array_destructuring;
 
 pub fn detect_destructuring(stmts: Vec<Statement>) -> Vec<Statement> {
     let reads = paths::Reads::of(&stmts);
-    detect_with(stmts, &reads)
+    let lists = lists::Lists::of(&stmts);
+    detect_with(stmts, &reads, &lists)
 }
 
-fn detect_with(stmts: Vec<Statement>, reads: &paths::Reads) -> Vec<Statement> {
+fn detect_with(
+    stmts: Vec<Statement>,
+    reads: &paths::Reads,
+    lists: &lists::Lists,
+) -> Vec<Statement> {
     let mut stmts = stmts;
-    transform_destructuring(&mut stmts, reads);
+    transform_destructuring(&mut stmts, reads, lists);
     transform_rest_destructuring(&mut stmts);
     stmts
         .into_iter()
-        .map(|s| transform_nested(s, reads))
+        .map(|s| transform_nested(s, reads, lists))
         .collect()
 }
 
-fn transform_nested(stmt: Statement, reads: &paths::Reads) -> Statement {
-    let detect_destructuring = |list| detect_with(list, reads);
-    let transform_nested = |s| transform_nested(s, reads);
+fn transform_nested(stmt: Statement, reads: &paths::Reads, lists: &lists::Lists) -> Statement {
+    let detect_destructuring = |list| detect_with(list, reads, lists);
+    let transform_nested = |s| transform_nested(s, reads, lists);
     match stmt {
         Statement::If {
             condition,
@@ -188,7 +194,7 @@ mod tests {
     #[test]
     fn test_array_destructuring_detection() {
         // r1 = arr[0]; r2 = arr[1]; r3 = arr[2];
-        let arr = Expression::Value(Value::Binding(crate::ir::Binding::Register(0)));
+        let arr = Expression::Value(Value::Arguments);
         let stmts = vec![
             Statement::Assign {
                 target: AssignTarget::Binding(crate::ir::Binding::Register(1)),
@@ -234,7 +240,7 @@ mod tests {
     #[test]
     fn test_computed_index_destructuring() {
         // r1 = arr[0]; r2 = arr[1]; using Computed property keys
-        let arr = Expression::Value(Value::Binding(crate::ir::Binding::Register(0)));
+        let arr = Expression::Value(Value::Arguments);
         let stmts = vec![
             Statement::Assign {
                 target: AssignTarget::Binding(crate::ir::Binding::Register(1)),
@@ -275,7 +281,7 @@ mod tests {
     #[test]
     fn test_non_consecutive_indices_not_destructured() {
         // r1 = arr[0]; r2 = arr[2]; (skip index 1)
-        let arr = Expression::Value(Value::Binding(crate::ir::Binding::Register(0)));
+        let arr = Expression::Value(Value::Arguments);
         let stmts = vec![
             Statement::Assign {
                 target: AssignTarget::Binding(crate::ir::Binding::Register(1)),
@@ -527,6 +533,7 @@ mod tests {
         let mut stmts_mut = stmts.clone();
         crate::transforms::destructuring::transformer::transform_destructuring(
             &mut stmts_mut,
+            &Default::default(),
             &Default::default(),
         );
 
