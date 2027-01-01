@@ -10,6 +10,12 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **Nested `finally`s of v98 and v99 generators** (`wip/finally-matcher`): three of BlueWallet's event streams (36613, 36614, 36670) were not closed
+  when stopped early. The states leave some `try`s open to two readings, in a `catch` or around it and its `try`, and one was taken for all of them
+  (`Shape::in_catch`, now a bit for each); the fold then took any `finally` for a `.return` side's. `ir/builder/finally_match.rs` tells from the blocks
+  whether each side runs the `finally`s around its `yield`, and a reading where one does not is left for where no other is right. Async functions'
+  are not asked: nothing stops them. Printed differently: those three and Discord 155902, which does the same as before. Fixture
+  `env/finally_stream`; `env/finally_sides_apart` is off `KNOWN`. `RUST_LOG=finally_match=info` prints what it matched.
 - **Nested `finally`s of v96 generators** (`wip/finally-sides`): msgpack's `decodeMultiAsync` in Mattermost skipped its cleanup when stopped early.
   None of a generator's `finally`s fold if one `.return` side differs from them, and three differences were not real: a variable whose value the
   side knows (`finally_copies_open`, now read either way per register), `globalThis` loaded once for two cleanups, and a `return` out of several,
