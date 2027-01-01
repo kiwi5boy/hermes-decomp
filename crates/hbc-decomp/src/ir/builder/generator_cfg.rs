@@ -170,6 +170,7 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     // Those that go on with the function and never return: read here, so no copy.
     let jumping = mark_jumping_finallys(cfg, &live, &sides);
     sides.retain(|s| !jumping.contains(s));
+    super::finally_match::report(&live, &sides, "v96");
     let held = finally_copies(&live, &sides, true);
     cfg.finally_copies = held.into_iter().map(|c| c.code).collect();
     cfg.finally_copies_open = finally_copies(&live, &sides, false);

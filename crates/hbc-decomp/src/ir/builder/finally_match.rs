@@ -1,0 +1,700 @@
+// A report only: which `catch`es are lowered `finally`s, told from the blocks.
+//
+// hermesc lowers `try { … } finally { F }` to a `catch` that runs F and throws on, and for each
+// way out of the `try` walks up the `try`s it leaves and writes F of each in turn
+// (ESTreeIRGen-except.cpp, genFinallyBeforeControlChange). So at each way out the handler table
+// says which F's must follow, and in what order. Each is held to its own catch here, one effect
+// after the other, a register read as what it holds at that way out.
+//
+// `RUST_LOG=finally_match=info` prints a line for each such catch. Nothing reads it yet: the
+// `finally`s printed are `machine_cfg::fold_finally`'s, which compares whole statements later.
+
+use crate::ir::{
+    AssignTarget, Binding, BlockId, Constant, Expression, MutVisitor, PropertyKey, Statement,
+    Terminator, UnaryOp, Value, CFG,
+};
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet};
+
+// Registers for the results of effects, the same on both sides, and for values known only by
+// where they are made.
+const RESULT: u32 = 1 << 24;
+const MADE: u32 = 1 << 26;
+// Registers of a machine put beside the body lifted from it (`machine_cfg::with_sides`).
+pub(crate) const BESIDE: u32 = 1 << 30;
+
+type Env = BTreeMap<Binding, Expression>;
+
+thread_local! {
+    // The closures of the functions being read, each as a hash of its bytecode: every copy of
+    // a `finally` that creates one has its own.
+    static BODIES: std::cell::RefCell<BTreeMap<u32, u32>> = const { std::cell::RefCell::new(BTreeMap::new()) };
+}
+
+pub(crate) fn note_bodies(cfg: &CFG, file: &crate::BytecodeFile) {
+    if !log::log_enabled!(target: "finally_match", log::Level::Info) {
+        return;
+    }
+    struct Made(Vec<u32>);
+    impl<'a> crate::ir::Visitor<'a> for Made {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::Function { id, .. } = e {
+                self.0.push(id.0);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut made = Made(Vec::new());
+    for s in cfg.blocks().flat_map(|b| &b.statements) {
+        crate::ir::Visitor::visit_statement(&mut made, s);
+    }
+    BODIES.with(|b| {
+        for id in made.0 {
+            if let Some(h) = crate::pipeline::ir_gen::body_print(file, id) {
+                b.borrow_mut().insert(id, h as u32);
+            }
+        }
+    });
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Pos {
+    block: BlockId,
+    at: usize,
+}
+
+enum Event {
+    Do(Statement, Option<Binding>),
+    If(Expression, BlockId, BlockId),
+    Throw(Expression),
+    Return(Option<Expression>),
+    Unread,
+}
+
+fn start(block: BlockId) -> Pos {
+    Pos { block, at: 0 }
+}
+
+fn is_exception(e: &Expression) -> bool {
+    matches!(e, Expression::Value(Value::Binding(Binding::Variable(v))) if v.name() == "__exception")
+}
+
+// Whether making it does nothing anyone sees.
+fn quiet(e: &Expression) -> bool {
+    match e {
+        Expression::Value(_) | Expression::Function { .. } | Expression::RegExp { .. } => true,
+        Expression::Unary { op, operand } => {
+            matches!(op, UnaryOp::Not | UnaryOp::TypeOf) && quiet(operand)
+        }
+        Expression::Binary { op, left, right } => {
+            use crate::ir::BinaryOp::{Eq, Neq, StrictEq, StrictNeq};
+            matches!(op, Eq | Neq | StrictEq | StrictNeq) && quiet(left) && quiet(right)
+        }
+        _ => false,
+    }
+}
+
+struct Put<'p>(&'p dyn Fn(&Binding) -> Option<Expression>);
+
+impl MutVisitor for Put<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        if let Expression::Value(Value::Binding(b)) = e {
+            if let Some(v) = (self.0)(b) {
+                *e = v;
+            }
+            return;
+        }
+        if let Expression::Function { id, env, .. } = e {
+            *env = None;
+            if let Some(h) = BODIES.with(|b| b.borrow().get(&id.0).copied()) {
+                id.0 = h;
+            }
+        }
+        self.walk_expression(e);
+    }
+}
+
+// Past the `!`s in front, a `!=` as a `==`, and whether that turns it round.
+fn upright(mut e: Expression) -> (Expression, bool) {
+    use crate::ir::BinaryOp::{Eq, Neq, StrictEq, StrictNeq};
+    let mut turned = false;
+    while let Expression::Unary {
+        op: UnaryOp::Not,
+        operand,
+    } = e
+    {
+        e = *operand;
+        turned = !turned;
+    }
+    if let Expression::Binary { op, .. } = &mut e {
+        let other = match op {
+            Neq => Some(Eq),
+            StrictNeq => Some(StrictEq),
+            _ => None,
+        };
+        if let Some(other) = other {
+            *op = other;
+            turned = !turned;
+        }
+    }
+    (e, turned)
+}
+
+fn truth(e: &Expression) -> Option<bool> {
+    match e {
+        Expression::Value(Value::Constant(c)) => match c {
+            Constant::Undefined | Constant::Null => Some(false),
+            Constant::Bool(b) => Some(*b),
+            Constant::Integer(n) => Some(*n != 0),
+            _ => None,
+        },
+        Expression::Binary {
+            op: crate::ir::BinaryOp::StrictEq,
+            left,
+            right,
+        } => match (left.as_ref(), right.as_ref()) {
+            (Expression::Value(Value::Constant(a)), Expression::Value(Value::Constant(b))) => {
+                let plain = |c: &Constant| {
+                    use Constant::{Bool, Integer, Null, Undefined};
+                    matches!(c, Bool(_) | Integer(_) | Null | Undefined)
+                };
+                (plain(a) && plain(b)).then(|| a == b)
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+// The `IteratorClose` of a loop left on the way: the loop prints with it.
+fn closes(s: &Statement) -> bool {
+    matches!(s, Statement::Expr(Expression::Call { callee, arguments }) if arguments.is_empty()
+        && matches!(callee.as_ref(), Expression::Member { property: PropertyKey::Ident(p), .. } if p.as_str() == "return"))
+}
+
+struct Matcher<'c> {
+    cfg: &'c CFG,
+    // `.return` sides of v96 generators, each with the `yield` it is of.
+    sides: &'c [(BlockId, BlockId)],
+    tries: Vec<(BlockId, BTreeSet<BlockId>)>,
+    // Slots stored once here, from a slot nothing here stores or with something made here:
+    // the one is the other.
+    slots: BTreeMap<Binding, Expression>,
+    left: Cell<u32>,
+}
+
+impl Matcher<'_> {
+    // The next thing done from `pos`, its registers read as what `env` has for them.
+    fn next(&self, pos: &mut Pos, env: &mut Env) -> Event {
+        for _ in 0..4096 {
+            if self.left.get() == 0 {
+                return Event::Unread;
+            }
+            self.left.set(self.left.get() - 1);
+            let Some(b) = self.cfg.get(pos.block) else {
+                return Event::Unread;
+            };
+            let read = |env: &Env, e: &Expression| {
+                let mut e = e.clone();
+                Put(&|b| env.get(b).cloned()).visit_expression(&mut e);
+                e
+            };
+            if let Some(s) = b.statements.get(pos.at) {
+                pos.at += 1;
+                match s {
+                    Statement::Comment(_) => continue,
+                    Statement::Assign {
+                        target: AssignTarget::Binding(to),
+                        value,
+                    } => {
+                        let value = read(env, value);
+                        // A slot is seen from outside, but for the one a machine keeps an error in.
+                        let own = matches!(to, Binding::Register(_)) || is_exception(&value);
+                        if own && quiet(&value) {
+                            env.insert(to.clone(), value);
+                            continue;
+                        }
+                        if own {
+                            return Event::Do(Statement::Expr(value), Some(to.clone()));
+                        }
+                        env.remove(to);
+                        let target = AssignTarget::Binding(to.clone());
+                        return Event::Do(Statement::Assign { target, value }, None);
+                    }
+                    other => {
+                        let mut s = other.clone();
+                        Put(&|b| env.get(b).cloned()).visit_statement(&mut s);
+                        let result = match &mut s {
+                            Statement::Delete { result, .. } => {
+                                result.take().map(Binding::Register)
+                            }
+                            _ => None,
+                        };
+                        return Event::Do(s, result);
+                    }
+                }
+            }
+            match &b.terminator {
+                Terminator::Jump(to) => *pos = start(*to),
+                Terminator::Branch {
+                    condition,
+                    true_target,
+                    false_target,
+                } => return Event::If(read(env, condition), *true_target, *false_target),
+                Terminator::Throw(e) => return Event::Throw(read(env, e)),
+                Terminator::Return(e) => return Event::Return(e.as_ref().map(|e| read(env, e))),
+                _ => return Event::Unread,
+            }
+        }
+        Event::Unread
+    }
+
+    // The same past the branches on what is known there.
+    fn next_open(
+        &self,
+        pos: &mut Pos,
+        env: &mut Env,
+        known: &dyn Fn(&Binding) -> Option<Expression>,
+    ) -> Event {
+        loop {
+            match self.next(pos, env) {
+                Event::If(mut e, t, f) => {
+                    Put(known).visit_expression(&mut e);
+                    let (e, turned) = upright(e);
+                    let (t, f) = if turned { (f, t) } else { (t, f) };
+                    match truth(&e) {
+                        Some(is) => *pos = start(if is { t } else { f }),
+                        None => return Event::If(e, t, f),
+                    }
+                }
+                other => return other,
+            }
+        }
+    }
+
+    // What a register holds on the way into `block`, or past its statement `upto`: a constant or
+    // the like, or the place it is made. Err where the ways in differ; Ok(None) round a loop.
+    fn held(
+        &self,
+        mut r: u32,
+        block: BlockId,
+        upto: usize,
+        seen: &mut BTreeSet<(u32, BlockId)>,
+    ) -> Result<Option<Expression>, ()> {
+        if upto > 0 && !seen.insert((r, block)) {
+            return Ok(None);
+        }
+        let b = self.cfg.get(block).ok_or(())?;
+        for (i, s) in b.statements.iter().enumerate().take(upto).rev() {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(t)),
+                    value,
+                } if *t == r => match value {
+                    Expression::Value(Value::Binding(Binding::Register(from))) => r = *from,
+                    Expression::Value(_) if !is_exception(value) => return Ok(Some(value.clone())),
+                    _ => return Ok(Some(Expression::register(MADE + block.0 * 4096 + i as u32))),
+                },
+                Statement::Delete {
+                    result: Some(t), ..
+                } if *t == r => return Err(()),
+                _ => {}
+            }
+        }
+        let mut from = self.cfg.predecessors(block);
+        from.extend(
+            self.sides
+                .iter()
+                .filter(|(s, _)| *s == block)
+                .map(|&(_, y)| y),
+        );
+        if from.is_empty() {
+            from = self.cfg.exception_edge_sources(block);
+        }
+        let mut found = None;
+        for p in from {
+            let all = self.cfg.get(p).map_or(0, |b| b.statements.len().max(1));
+            if let Some(v) = self.held(r, p, all, seen)? {
+                if found.as_ref().is_some_and(|f| *f != v) {
+                    return Err(());
+                }
+                found = Some(v);
+            }
+        }
+        Ok(found)
+    }
+
+    // The registers from before the end of `at`, read as what they hold there.
+    fn known_at<'s>(
+        &'s self,
+        at: BlockId,
+        side: BlockId,
+        memo: &'s std::cell::RefCell<BTreeMap<u32, Option<Expression>>>,
+    ) -> impl Fn(&Binding) -> Option<Expression> + 's {
+        let slot = |e: Expression| match &e {
+            Expression::Value(Value::Binding(b)) => self.slots.get(b).cloned().unwrap_or(e),
+            _ => e,
+        };
+        move |b| match b {
+            Binding::Register(r) if *r < RESULT || *r >= BESIDE => memo
+                .borrow_mut()
+                .entry(*r)
+                .or_insert_with(|| {
+                    // Beside the body, from the side on.
+                    let (at, upto) = if *r >= BESIDE {
+                        (side, 0)
+                    } else {
+                        (at, usize::MAX)
+                    };
+                    (self.held(*r, at, upto, &mut BTreeSet::new()).ok().flatten()).map(slot)
+                })
+                .clone(),
+            Binding::ClosureVar { .. } => self.slots.get(b).cloned(),
+            _ => None,
+        }
+    }
+
+    // Whether from `c` the code does what the catch does from `h`. The places it has come to
+    // where the catch throws on, or the first difference.
+    #[allow(clippy::too_many_arguments)]
+    fn follows(
+        &self,
+        mut h: Pos,
+        mut he: Env,
+        mut c: Pos,
+        mut ce: Env,
+        mut results: u32,
+        way: &mut Vec<(BlockId, BlockId)>,
+        known: &dyn Fn(&Binding) -> Option<Expression>,
+    ) -> Result<Vec<(Pos, Env)>, String> {
+        let settle = |mut e: Expression| {
+            Put(known).visit_expression(&mut e);
+            e
+        };
+        loop {
+            let (c0, ce0) = (c, ce.clone());
+            match self.next_open(&mut h, &mut he, known) {
+                Event::Throw(e) if is_exception(&e) => return Ok(vec![(c0, ce0)]),
+                Event::Throw(e) => match self.next_open(&mut c, &mut ce, known) {
+                    Event::Throw(f) if settle(e.clone()) == settle(f.clone()) => {
+                        return Ok(Vec::new())
+                    }
+                    _ => return Err("the catch throws, this does not".into()),
+                },
+                Event::Return(e) => match self.next_open(&mut c, &mut ce, known) {
+                    Event::Return(f) if e.clone().map(settle) == f.clone().map(settle) => {
+                        return Ok(Vec::new())
+                    }
+                    _ => return Err("the catch returns, this does not".into()),
+                },
+                Event::Unread => return Err("catch not read".into()),
+                Event::If(e, t, f) => {
+                    let Event::If(d, u, g) = self.next_open(&mut c, &mut ce, known) else {
+                        return Err(format!("no branch here: {e:?}"));
+                    };
+                    if e != d {
+                        return Err(format!("branch on {d:?}, the catch on {e:?}"));
+                    }
+                    let mut ends = Vec::new();
+                    for (a, b) in [(t, u), (f, g)] {
+                        if way.contains(&(a, b)) {
+                            continue;
+                        }
+                        way.push((a, b));
+                        let (a, b) = (start(a), start(b));
+                        ends.extend(self.follows(
+                            a,
+                            he.clone(),
+                            b,
+                            ce.clone(),
+                            results,
+                            way,
+                            known,
+                        )?);
+                        way.pop();
+                    }
+                    return Ok(ends);
+                }
+                Event::Do(mut s, to) => {
+                    Put(known).visit_statement(&mut s);
+                    let (mut d, from) = loop {
+                        match self.next_open(&mut c, &mut ce, known) {
+                            Event::Do(mut d, from) => {
+                                Put(known).visit_statement(&mut d);
+                                if d != s && closes(&d) {
+                                    continue;
+                                }
+                                break (d, from);
+                            }
+                            Event::If(..) => return Err(format!("a branch, not {s:?}")),
+                            Event::Throw(_) => return Err(format!("a throw, not {s:?}")),
+                            Event::Return(_) => return Err(format!("a return, not {s:?}")),
+                            Event::Unread => return Err("not read".into()),
+                        }
+                    };
+                    if s != d {
+                        return Err(format!(
+                            "{:?}, the catch {s:?}",
+                            std::mem::replace(&mut d, Statement::Debugger)
+                        ));
+                    }
+                    let result = Expression::register(RESULT + results);
+                    results += 1;
+                    for (to, env) in [(to, &mut he), (from, &mut ce)] {
+                        if let Some(to) = to {
+                            env.insert(to, result.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Whether the catch does something and throws on, and comes to nothing else.
+    fn is_lowered(&self, catch: BlockId) -> bool {
+        let mut work = vec![(start(catch), Env::new(), false)];
+        let mut seen = BTreeSet::new();
+        let (mut on, mut does) = (false, false);
+        while let Some((mut pos, mut env, mut did)) = work.pop() {
+            loop {
+                match self.next(&mut pos, &mut env) {
+                    Event::Do(_, to) => {
+                        did = true;
+                        if let Some(to) = to {
+                            env.remove(&to);
+                        }
+                    }
+                    Event::If(_, t, f) => {
+                        // `finally { if (failed) throw error }` does no more.
+                        did = true;
+                        for to in [t, f] {
+                            if seen.insert(to) {
+                                work.push((start(to), env.clone(), did));
+                            }
+                        }
+                        break;
+                    }
+                    Event::Throw(e) => {
+                        on |= is_exception(&e);
+                        does |= did;
+                        break;
+                    }
+                    other => {
+                        log::debug!(target: "finally_match", "F{:?} B{} no finally: {} at B{}", crate::ir::current_function(), catch.0,
+                            match other { Event::Return(_) => "returns", _ => "unread" }, pos.block.0);
+                        return false;
+                    }
+                }
+            }
+        }
+        on && does
+    }
+
+    // Runs the `finally`s of `chain`, the innermost first, from `at`, come to from `left`.
+    fn run(
+        &self,
+        (left, at): (BlockId, BlockId),
+        chain: &[usize],
+        lowered: &[bool],
+        found: &mut [Found],
+        side: bool,
+    ) {
+        let memo = Default::default();
+        let known = self.known_at(left, at, &memo);
+        let mut from = vec![(start(at), Env::new())];
+        let mut last = None;
+        for &t in chain.iter().filter(|&&t| lowered[t]) {
+            self.left.set(60_000);
+            let mut ends = Vec::new();
+            let mut why = None;
+            for (pos, env) in &from {
+                let catch = start(self.tries[t].0);
+                match self.follows(
+                    catch,
+                    Env::new(),
+                    *pos,
+                    env.clone(),
+                    0,
+                    &mut Vec::new(),
+                    &known,
+                ) {
+                    Ok(e) => ends.extend(e),
+                    Err(e) => why = why.or(Some(e)),
+                }
+            }
+            let count = if side {
+                &mut found[t].sides
+            } else {
+                &mut found[t].ways
+            };
+            count.1 += 1;
+            match why {
+                None => {
+                    count.0 += 1;
+                    from = ends;
+                    last = Some(t);
+                }
+                Some(why) => {
+                    found[t].why.get_or_insert(format!("B{}: {why}", at.0));
+                }
+            }
+        }
+        if let Some(t) = last.filter(|_| side) {
+            for (mut pos, mut env) in from {
+                if let Some(why) = more(self, &mut pos, &mut env) {
+                    found[t].why.get_or_insert(format!("B{}: {why}", at.0));
+                }
+            }
+        }
+    }
+}
+
+// The next thing done from `pos` that a `.return` side past its `finally`s has no reason to do.
+fn more(m: &Matcher<'_>, pos: &mut Pos, env: &mut Env) -> Option<String> {
+    for _ in 0..32 {
+        m.left.set(4_096);
+        match m.next(pos, env) {
+            // The result's object.
+            Event::Do(Statement::Expr(Expression::Object { .. } | Expression::Array { .. }), _) => {
+            }
+            Event::Do(
+                Statement::Assign {
+                    target: AssignTarget::Index { .. },
+                    ..
+                },
+                _,
+            ) => {}
+            Event::Do(s, _) => return Some(format!("then {s:?}")),
+            Event::If(..) => return Some("then a branch".into()),
+            _ => return None,
+        }
+    }
+    None
+}
+
+// How many of the ways out, and of the `.return` sides, run it.
+#[derive(Default, Clone)]
+struct Found {
+    ways: (usize, usize),
+    sides: (usize, usize),
+    why: Option<String>,
+}
+
+pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
+    if cfg.exception_handlers.is_empty()
+        || !log::log_enabled!(target: "finally_match", log::Level::Info)
+    {
+        return;
+    }
+    let Some(function) = crate::ir::current_function() else {
+        return;
+    };
+    let mut tries: BTreeMap<BlockId, BTreeSet<BlockId>> = BTreeMap::new();
+    for h in &cfg.exception_handlers {
+        let own = tries.entry(h.catch_block).or_default();
+        own.extend(h.try_blocks.iter().copied());
+    }
+    let mut m = Matcher {
+        cfg,
+        // Beside the body, what comes before a side is there too.
+        sides: if kind == "v96" { sides } else { &[] },
+        tries: tries.into_iter().collect(),
+        slots: BTreeMap::new(),
+        left: Cell::new(0),
+    };
+    let reached: BTreeSet<BlockId> = cfg.reverse_postorder().into_iter().collect();
+    let mut stores: BTreeMap<Binding, Vec<(BlockId, usize, Expression)>> = BTreeMap::new();
+    for (id, b) in cfg.blocks_with_ids().filter(|(id, _)| reached.contains(id)) {
+        for (i, s) in b.statements.iter().enumerate() {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(to @ Binding::ClosureVar { .. }),
+                value,
+            } = s
+            {
+                let all = stores.entry(to.clone()).or_default();
+                all.push((id, i, value.clone()));
+            }
+        }
+    }
+    for (to, all) in &stores {
+        let [(id, i, value)] = all.as_slice() else {
+            continue;
+        };
+        let from = match value {
+            Expression::Value(Value::Binding(Binding::Register(r))) => {
+                m.held(*r, *id, *i, &mut BTreeSet::new()).ok().flatten()
+            }
+            other => Some(other.clone()),
+        };
+        match from {
+            Some(Expression::Value(Value::Binding(b @ Binding::ClosureVar { .. })))
+                if !stores.contains_key(&b) =>
+            {
+                m.slots
+                    .insert(to.clone(), Expression::Value(Value::Binding(b)));
+            }
+            Some(e @ Expression::Value(Value::Binding(Binding::Register(r)))) if r >= MADE => {
+                m.slots.insert(to.clone(), e);
+            }
+            _ => {}
+        }
+    }
+    m.tries.sort_by_key(|(_, t)| t.len());
+    let lowered: Vec<bool> = (m.tries.iter())
+        .map(|(catch, _)| {
+            m.left.set(60_000);
+            m.is_lowered(*catch)
+        })
+        .collect();
+    if !lowered.contains(&true) {
+        return;
+    }
+    let mut found = vec![Found::default(); m.tries.len()];
+    // Past blocks that only jump: a `try` is several ranges where nothing in between can throw.
+    let back_in = |mut b: BlockId, of: &BTreeSet<BlockId>| {
+        for _ in 0..8 {
+            if of.contains(&b) {
+                return true;
+            }
+            match cfg.get(b).map(|b| (&b.terminator, &b.statements)) {
+                Some((Terminator::Jump(to), s))
+                    if s.iter().all(|s| {
+                        matches!(s, Statement::Comment(_))
+                            || matches!(s, Statement::Assign { target: AssignTarget::Binding(Binding::Register(_)), value } if quiet(value))
+                    }) =>
+                {
+                    b = *to;
+                }
+                _ => return false,
+            }
+        }
+        false
+    };
+    log::debug!(target: "finally_match", "F{function} {kind} sides {:?} tries {:?}",
+        sides.iter().map(|(a, b)| (a.0, b.0)).collect::<Vec<_>>(),
+        m.tries.iter().map(|(c, t)| (c.0, t.iter().map(|b| b.0).collect::<Vec<_>>())).collect::<Vec<_>>());
+    let mut done = BTreeSet::new();
+    for (id, b) in cfg.blocks_with_ids().filter(|(id, _)| reached.contains(id)) {
+        for to in b.successors() {
+            let left: Vec<usize> = (0..m.tries.len())
+                .filter(|&t| m.tries[t].1.contains(&id) && !back_in(to, &m.tries[t].1))
+                .collect();
+            if !left.is_empty() && done.insert((id, to)) {
+                m.run((id, to), &left, &lowered, &mut found, false);
+            }
+        }
+    }
+    for &(side, of) in sides {
+        let around: Vec<usize> = (0..m.tries.len())
+            .filter(|&t| m.tries[t].1.contains(&of))
+            .collect();
+        if !around.is_empty() {
+            m.run((of, side), &around, &lowered, &mut found, true);
+        }
+    }
+    for (t, f) in found.iter().enumerate().filter(|(t, _)| lowered[*t]) {
+        let why: String = f.why.as_deref().unwrap_or("").chars().take(900).collect();
+        log::info!(target: "finally_match", "F{function} {kind} B{} ways {}/{} sides {}/{} {why}",
+            m.tries[t].0 .0, f.ways.0, f.ways.1, f.sides.0, f.sides.1);
+    }
+}

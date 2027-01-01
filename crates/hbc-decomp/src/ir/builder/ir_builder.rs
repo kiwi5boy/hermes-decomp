@@ -119,7 +119,9 @@ impl<'a> IRBuilder<'a> {
             frame_size,
         )?;
 
+        super::finally_match::note_bodies(&cfg, self.file);
         super::generator_cfg::transform_generator_cfg(&mut cfg);
+        super::finally_match::report(&cfg, &[], "raw");
         super::delete_results::keep_read_results(&mut cfg);
 
         Ok(cfg)

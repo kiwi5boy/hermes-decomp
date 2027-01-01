@@ -164,6 +164,12 @@ pub fn generate_ir(
             let mut copies = machine.finally_copies.clone();
             let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
             copies.extend(rewritten.copies);
+            if log::log_enabled!(target: "finally_match", log::Level::Info) {
+                let marks = machine_cfg::take_marks(&mut lifted);
+                let (both, sides) = machine_cfg::with_sides(&lifted, cfg, machine, &marks);
+                let kind = format!("{}-{awaited}", shape.name());
+                crate::ir::finally_match::report(&both, &sides, &kind);
+            }
             let structure = |side: &CFG| {
                 let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
                     StructureAnalysis::analyze(side).root
@@ -234,6 +240,9 @@ pub fn generate_ir(
                 if let (Ok(_), Err(why)) = (reading, &tried) {
                     log::trace!(target: "genlift", "F{function_id}: awaited {awaited} {shape:?}: {why}");
                 }
+                if tried.is_ok() {
+                    log::info!(target: "finally_match", "F{function_id} took {}-{awaited}", shape.name());
+                }
                 // The first reason is the one to report.
                 if tried.is_ok() || lifted.as_ref().is_err_and(|why| why.is_empty()) {
                     lifted = tried;
@@ -242,6 +251,7 @@ pub fn generate_ir(
         }
         if let (Err(_), Some((lost, plain))) = (&lifted, lossy) {
             log::trace!(target: "genlift", "F{function_id}: lifted with {lost} losses");
+            log::info!(target: "finally_match", "F{function_id} took plain-{}", plain.2);
             lifted = Ok(plain);
         }
         match lifted {
@@ -277,7 +287,7 @@ pub fn generate_ir(
 
 // A function's bytecode, hashed: two copies of a `finally` match only where the
 // closures they create have the same body (`machine_cfg::BodyPrint`).
-fn body_print(file: &BytecodeFile, function: u32) -> Option<u64> {
+pub(crate) fn body_print(file: &BytecodeFile, function: u32) -> Option<u64> {
     use std::hash::{Hash, Hasher};
     let h = file.function_headers.get(function as usize)?;
     let start = h.offset().checked_sub(file.instruction_offset)? as usize;
@@ -499,6 +509,7 @@ fn statements_from_cfg(
         closure_ctx,
         perform_resolve,
     } = *inputs;
+    crate::ir::finally_match::report(cfg, &[], "late");
     crate::ir::identity_guard::stage("F5");
     // STAGE F5: Structure Recovery (CFG -> if/while/for/switch/try)
     let statements = if options.recover_structures {
@@ -509,6 +520,7 @@ fn statements_from_cfg(
             Finally::Awaited => tree_with_finallys(cfg, &print),
             Finally::Copies(copies, open) => tree_with_copies(cfg, copies, open, &print),
         };
+        log::info!(target: "finally_match", "F{function_id} printed {}", finallys(&tree));
         crate::pipeline::timing::stage_mark("F5/ folds");
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are
