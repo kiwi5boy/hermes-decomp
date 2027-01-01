@@ -8,6 +8,16 @@ written then: "above", "below" and the numbers are of its own date.
 - **Calls and stores in another order than the app's:** read on 2026-12-29 (Done, statement order). What is left is by design, or two
   like functions compared. The limits are in the table above.
 
+## 2027-01-01
+
+- **The block matcher beside the fold** (`wip/finally-blocks`): compared catch by catch in the v98 and v99 generators, both see a `finally` in 430;
+  the fold stays and the matcher checks it. A `finally` no `.return()` reaches has no copy for one, so the fold never looked for it: such a machine,
+  and an async function's, is now folded as plain code too where that gives a `finally` more (and, unless async, no `yield` is in its `try`). Four of BlueWallet's
+  print as one (34176, 34178, 36333, 38490), and Discord's forum loader loses two empty branches; the other seven apps print the same bytes. The
+  matcher now takes a slot for what it was last given, a test decided where the copy was made, and a `catch` of the app's that does what the `finally`
+  around it does. Confirmed but printed as copies, right: BlueWallet 34183, 36886, 37386; Rocket.Chat 38334; Expensify 98044; Discord 152443. The six
+  functions of `unfit_machines/` stay, each for a reason of its own. Fixture `env/finally_unstopped`.
+
 ## 2026-12-31
 
 - **Copies of a `finally` searched for quickly** (`wip/finally-speed`): a body is searched for the copy from each statement, and every candidate was

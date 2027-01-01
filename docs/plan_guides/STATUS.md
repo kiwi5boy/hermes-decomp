@@ -5,21 +5,21 @@ hold the design; finished ones are in the `done/` folders. When an item changes,
 Open work comes first. A finished item leaves its table and becomes one short line under Done, at the bottom;
 its details go to `LOG.md` in the `done/` folder of its stage.
 
-Last updated 2026-12-31. The open items that could be counted in the nine apps or tried in a snippet were checked that
-day; the others keep the number, and the commit or date, they had.
+Last updated 2027-01-01. The open items that could be counted in the nine apps or tried in a snippet were checked on
+2026-12-31; the others keep the number, and the commit or date, they had.
 
 ## In flight
 
 | Branch | What |
 |---|---|
-| `wip/finally-blocks` | A `finally` no `.return()` reaches, and what the matcher could not read (item 1) |
+| none | |
 
 ## Order of work
 
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Cleanups matched on the blocks:** decided: the fold stays and the matcher checks it (`RUST_LOG=finally_match=info`, the `caught` of each `printed` line). In the v98 and v99 generators they agree but for six `finally`s the matcher confirms and the fold prints as copies, right but longer (BlueWallet 34183, 36886, 37386; Rocket.Chat 38334; Expensify 98044; Discord 152443), and the six functions of the `unfit_machines` lists, read and right. Left: the v96 generators, which the matcher is not asked about.
+1. **Cleanups matched on the blocks, v96:** the matcher that checks each rebuilt `finally` is not asked about the v96 generators. In v98 and v99 six it confirms still print as copies, right but longer ([LOG](04_transforms/done/LOG.md)).
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
@@ -33,8 +33,8 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/finally-speed` (`4a7f579`), 2027-01-01, with `--bundles`: every step passed, with no new row and no raised limit in the
-lists that were there. The list of unmatched cleanups (`unfit_machines/`) is new, with six functions. None of the nine apps was skipped.
+**Last full gate:** `wip/finally-blocks` (`008118a`), 2027-01-01, with `--bundles`: every step passed, with no new row and no raised limit.
+None of the nine apps was skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
@@ -183,7 +183,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`) | Unmatched cleanups join the gate; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet | Unmatched cleanups join the gate; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
