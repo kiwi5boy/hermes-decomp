@@ -25,7 +25,6 @@ impl PipelineContext {
         file: &BytecodeFile,
         bodies: &Bodies,
         built: &BTreeSet<u32>,
-        imports: &Arc<BTreeMap<u32, String>>,
     ) -> BTreeMap<u32, FunctionText> {
         let mut order = Order::of(bodies);
         let mut printed = Arc::new(BTreeMap::new());
@@ -39,7 +38,7 @@ impl PipelineContext {
                     let body = &bodies[&id];
                     let print = |within| {
                         let body = (body.0.as_slice(), body.1.as_slice());
-                        self.render_one_body(file, id, body, bodies, within, Some(imports))
+                        self.render_one_body(file, id, body, bodies, within)
                     };
                     let text = print(within);
                     if text.as_str().len() > MAX_BODY {

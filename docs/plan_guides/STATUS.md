@@ -19,7 +19,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+1. **Status's largest function, the rest of it:** IR generation 16 s and W1 8 s, on one core; then Discord's passes on one core.
 2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
 3. **Parameter defaults still in the body,** under 40 functions.
 4. **Object literals that stay open:** read what is left before changing anything.
@@ -43,9 +43,9 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Equinox 11.48.0 | 96 | 7,904 | 1,496 | 65 | 33 | 1 | 17 |
 | CoachRX 2.1.230 | 96 | 7,444 | 838 | 25 | 42 | 3 | 10 |
 | Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 80 |
+| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 71 |
 | Expensify 9.5.14-3 | 98 | 12,435 | 525 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 81 |
+| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 73 |
 | CoachRX 2.1.233 | 99 | 6,313 | 225 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,478 | 433 | 71 | 6 | 1 | 15 |
 | Rocket.Chat 4.80.0 | 99 | 3,902 | 206 | 36 | 5 | 2 | 15 |
@@ -128,15 +128,14 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 
 ### Speed
 
-Only Status has a step worth the work; elsewhere no single pass is left that is.
+Only Status has one function that decides its time; in Discord no single pass is left that does.
 
 | Item | Latest numbers (`--log timing=debug`) |
 |---|---|
-| The largest, Discord, quick build, `d0b0562` (75 s in all) | IR generation 9.4 s, codegen 9.2 s: both use every core. W17 5.2 s, W16b 4.0 s, W1 3.5 s, W10 3.0 s, W16g 2.9 s |
-| Still on one core for most of their time | W1's ordered analysis, W10 and W11 naming, W16b, W16g's plan, SC2c, W16h; none is over 2 s by itself |
-| **Next:** Status, 80 s: function 273, the body of module 15, runs on one core | IR generation 21 s (5 s of it "to statements"), W1 13 s |
+| Discord, quick build, `wip/speed-two` (73 s in all) | IR generation 7.2 s, W17 6.0 s, W16b 4.5 s, codegen 3.4 s, W1 3.3 s, W16g 3.1 s, W10 2.9 s |
+| On one core for most of their time | SC2c 3.5 s, W16j 2.3 s, `allocate_slot_names` 2.2 s over its calls, W16g's plan 1.7 s, B2 1.7 s, W11 1.7 s, W5, W6's reanalysis, `separate_copy_names`, W1's levels under 1 s each: about 15 s |
+| **Next:** Status, 71 s: function 273, the body of module 15 (600,000 instructions), on one core | IR generation 16 s, W1 8 s (it is built in both). In it: structure analysis 3 s each time, declarations in codegen 3.4 s, `for…of` and `for…in` detection (F5a) 2.3 s, W1's `env_values` about 2 s, F19 1.5 s, SSA's second pass 1.2 s. Not traced yet |
 | Per-function work: F18, structure recovery, SSA inside IR generation | – |
-| The import map is built once per module; W17's `with_shared_imports` could cover it | CPU time only |
 
 ### Read and write path
 
@@ -183,7 +182,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 71 s, Discord 81 s to 73 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

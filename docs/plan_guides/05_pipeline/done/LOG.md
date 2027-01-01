@@ -5,6 +5,9 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Three steps that repeated themselves** (`wip/speed-two`), output byte-identical in the nine apps: Status 88 s to 71 s, Discord 81 s to 73 s. The table of
+  every module's import name was built again for each module printed (129 s of processor time in Discord). The start of a block was searched for backwards
+  from every `CreateThis` in it (18,500 in Status's function 273, 7.8 s). Nested sequences copied their statements at each level on the way to statements (11 s).
 - **Methods called without their object** (`wip/detached-calls`): the input comparison took the object itself and no `this` for the same receiver, so it was blind
   to `o.m(x)` for `m(x)`. It lists one now (`WITHOUT ITS OBJECT call .m`) where the app makes more calls of that name without `this` and ours more on the object.
   Imports are left out. On the output before the fix it names 782 functions, after it 17 in Discord, calls of what `await import(…)` gave: the app's

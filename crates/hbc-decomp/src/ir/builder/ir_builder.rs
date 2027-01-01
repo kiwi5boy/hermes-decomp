@@ -510,7 +510,9 @@ fn constructed_this_offsets(
     // Where the block last gave the register `insts[i]` is given, if by reading `.prototype`.
     let prototype_read = |i: usize| {
         let given = reg(&insts[i], 1)?;
-        let start = (0..=i).rfind(|&k| block_starts.contains_key(&insts[k].offset))?;
+        // Looked up, not walked to: a block can hold 18,000 of these (Status's F273).
+        let mut starts = block_starts.range(..=insts[i].offset).rev();
+        let start = starts.find_map(|(at, _)| insts.binary_search_by_key(at, |x| x.offset).ok())?;
         let read = insts[start..i]
             .iter()
             .rfind(|e| super::env_values::written(name(e), e).contains(&given))?;

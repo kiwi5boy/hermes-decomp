@@ -10,10 +10,24 @@ impl Structure {
     // - Falling back to `while` loops if init/update are too complex.
     // - Generating labeled blocks for named breaks/continues.
     pub fn to_statements(&self, _cfg: &CFG) -> Vec<Statement> {
-        match self {
-            Structure::Block(_, stmts) => stmts.clone(),
+        let mut out = Vec::new();
+        self.append_to(_cfg, &mut out);
+        out
+    }
+
+    // One list for the whole run of nested sequences: a list per level copied
+    // the statements again at each (5 s for a module of 600,000 instructions).
+    fn append_to(&self, _cfg: &CFG, out: &mut Vec<Statement>) {
+        let made = match self {
+            Structure::Block(_, stmts) => {
+                out.extend_from_slice(stmts);
+                return;
+            }
             Structure::Sequence(parts) => {
-                parts.iter().flat_map(|p| p.to_statements(_cfg)).collect()
+                for p in parts {
+                    p.append_to(_cfg, out);
+                }
+                return;
             }
             Structure::If {
                 condition,
@@ -144,11 +158,12 @@ impl Structure {
                 vec![Statement::Continue(label.clone())]
             }
             Structure::Label(label, body) => {
-                let mut stmts = vec![Statement::Comment(format!("{label}:"))];
-                stmts.extend(body.to_statements(_cfg));
-                stmts
+                out.push(Statement::Comment(format!("{label}:")));
+                body.append_to(_cfg, out);
+                return;
             }
-        }
+        };
+        out.extend(made);
     }
 
     // Check if structure is empty.
