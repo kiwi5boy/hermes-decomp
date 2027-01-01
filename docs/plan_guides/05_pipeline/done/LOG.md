@@ -5,6 +5,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **The input comparison sees more of what a function does** (`wip/input-check-deeper`): what it tests, returns, throws and puts at a key, which parameter it uses,
+  and what JSX gets. Of 280 planted mistakes in each app it finds 120 in Rocket.Chat and 121 in Mattermost, 101 before in each. It is still weak on local variables
+  (10 and 8 of 40). Rows 9,884 to 7,699: 1,016 new, 3,201 gone. No wrong code found in the new ones: the 558 `param` rows were checked by script, most others read
+  as listed, and 79 `call` and `new` rows of Status, minified, only skimmed. The order lists lose 6 rows and gain one, a false alarm: Expensify 7299 `F82590` is paired with
+  another function's stretch (`TabBarItemInternal`).
 - **A decompile that never ended** (`wip/inlined-new-hang`), in `feat/s3` since `4c819a5`. The table of captured variables that matching an inlined `new` needs was
   filled by a parallel loop when a body first asked for it, itself inside a parallel loop: a core waiting for its part took up another body, asked again and
   waited for itself. It is filled before the bodies are matched now. CoachRX 2.1.233, five at a time: 3 of 20 runs hung before, none of 20 after, same output.

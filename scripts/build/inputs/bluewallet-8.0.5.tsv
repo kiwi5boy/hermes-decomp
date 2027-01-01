@@ -41,6 +41,7 @@
 1243	19489	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
 1243	19494	< arg0 1	1	: ours < arg0 0
 1243	19494	call ? - this arg0 arg1 2	1	: ours call ? - this; call ? - ?() (?().e+1) arg0; call ? - ?() (?().e+1) ?
+1243	19494	param arg1	1	: ours does not read it
 132	3530	call ? - "ViewTransition"	1	describeFiber: ours call ? - "Activity"
 132	3682	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
 132	3718	& 512 arg0.flags	1	commitMutationEffectsOnFiber: ours & 4 arg0.flags
@@ -48,21 +49,20 @@
 132	3718	=== arg0.alternate.stateNode null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
 132	3718	call ? - arg0.alternate arg0.alternate.return	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
 132	3752	| 33554432 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
-1400	19755	call ? -	1	: ours call ? - arg0
 1400	7468	call ?.default - this ?	1	Hash: ours call ? -
 1402	19762	call ?().createView - ?.default().buffer	1	HashMD: ours call ?.createView - new ?.buffer
 1402	19762	call ?.default - this ?	1	HashMD: ours call ?.createView - new ?.buffer
 1408	19935	call ?.~run - arg0 ?	1	~run: ours call arg0.~run arg0 ? ?
-1408	29536	call fn.next -	1	: ours call ?.default - fn
-1408	29548	call fn.next -	1	: ours call ?.default - fn
+1408	19935	param arg1	1	~run: ours does not read it
+1408	20019	param arg1	1	~run: ours does not read it
 1408	35653	call arg1.~run arg1 ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35654	IN A LOOP read []	1	?anon_0_: 5 in the app, 4 in ours
 1408	35660	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35661	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35664	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35671	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
-1408	37657	call fn.next -	1	: ours call ?.default - fn
-1408	37660	call arg0.~run arg0 ? ?	1	: ours call ? -; call ?.~run - ? ?()
+1420	35680	call ? -	1	: ours call arg0.forEach - fn
+1420	37683	call arg0.forEach - fn	1	: ours call arg1.forEach - fn
 145	15944	call ?().setInstanceHandle - ?.default() arg0	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 145	15944	call ?().setOwnerDocument - ?.default() arg1	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 145	15944	call ?.default - this ?	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
@@ -84,17 +84,20 @@
 1624	30383	call ? - arg0 ?[arg1] ?	1	: ours call ? - ? arg0 ?
 1647	21156	call ? - this ?	1	HashMD: ours call ?.createView - new ?.buffer
 1647	21156	call ?().createView - ?().buffer	1	HashMD: ours call ?.createView - new ?.buffer
-1648	21164	call ? -	1	: ours call ? - arg0
 1648	8712	call ? - this ?	1	Hash: ours call ? -
 1659	21186	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
 1659	8760	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTapleaf: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
 1659	8761	=== (?.TAPLEAF_VERSION_MASK&arg0.version) arg0.version	1	isTaptree: ours === (arg0.version&exports.TAPLEAF_VERSION_MASK) arg0.version
+1686	35742	call ? -	1	: ours call arg0.forEach - fn
+1686	37716	call arg0.forEach - fn	1	: ours call arg1.forEach - fn
 169	16076	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 169	16076	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
 169	16076	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
 169	16076	call ?.default - this ? []	1	DOMException: ours call ?.default - new ? ?
 1757	21605	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 1757	21607	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+1761	21653	return this[?]	1	get: ours return this.__tagsObject_cache
+1761	21653	test this[?]	1	get: ours test this.__tagsObject_cache
 1761	9188	& (((?<<5)|arg0[?])>>(?-8)) ((1<<8)-1)	1	convert: ours & (((?<<5)|arg0[?])>>(?-8)) 255; & (?<<(8-?)) 255
 1761	9188	& ((1<<8)-1) (?<<(8-?))	1	convert: ours & (((?<<5)|arg0[?])>>(?-8)) 255; & (?<<(8-?)) 255
 1761	9188	call [].push - ((((?<<?)|?[?])>>(?-8))&((1<<8)-1))	1	convert: ours call [].push - ((((?<<?)|?[?])>>(?-8))&255); call [].push - ((?<<(8-?))&255)
@@ -105,17 +108,21 @@
 177	16090	call ?.default - ?.default() ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
 177	16090	call ?.default - this ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
 177	16090	call ?.default - this ? []	1	PerformanceEventTiming: ours call ?.default - new ? ?
+1794	35760	call ? -	1	: ours call arg0.forEach - fn
+1794	37724	call arg0.forEach - fn	1	: ours call arg1.forEach - fn
 182	16117	call ?.default - ?.default() ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 182	16117	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 182	16117	call ?.default - this ? []	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+193	16152	own.didTimeout !!?	1	doCallTimer: ours own.didTimeout false
+1930	22124	param arg1	1	_run: ours does not read it
 1930	22155	IN A LOOP read []	1	_run: 3 in the app, 2 in ours
 1930	22155	call arg0.value.push - arg0.value[?]	1	_run: ours call ? - this "type" arg0 arg1 ?
 1930	22187	call ? - this "type" arg0 arg1 ?	1	_run: ours call arg0.value.push - arg0.value[?]
 1930	35784	IN A LOOP read []	1	?anon_0_: 4 in the app, 3 in ours
-1930	37730	call fn.next -	1	: ours call ?.default - fn
 1941	22241	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 1941	22243	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
 1989	22523	call ?().setM - this.getM()	1	cloneCosigners: ours call new ?.setM - this.getM()
+1989	22539	test ?[(("x"+?)+"/")]	1	setSecret: ours test ?[(?.concat()+"/")]
 1989	22577	call (((?+?)+?[0])+?[1]).toUpperCase -	1	ckccXfp2fingerprint: ours call (((?+?)+?[0])+?()[1]).toUpperCase ((((?+?)+?[3])+?()[0])+?[1])
 2045	30943	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
 2045	30943	call ? - this	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
@@ -124,6 +131,8 @@
 2045	30963	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
 2045	30968	< arg0 1	1	: ours < arg0 0
 2045	30968	call ? - this arg0 arg1 2	1	: ours call ? - this; call ? - ?() (?().e+1) arg0; call ? - ?() (?().e+1) ?
+2045	30968	param arg1	1	: ours does not read it
+2064	35903	throw arg0	1	: ours throw new TypeError
 209	16217	call ?.default - this ?	1	XMLHttpRequest: ours call new ?._reset -
 209	16217	call ?.default()._reset -	1	XMLHttpRequest: ours call new ?._reset -
 2094	22883	put.groupCount ? ?.groupCount	1	fromArray: ours put.groupCount ? ?.length
@@ -132,32 +141,32 @@
 2099	10717	+ (?+"expected number, got ") "number"	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
 2099	10717	+ ? "expected integer >= 0, got "	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
 2099	10717	+ ? "expected number, got "	1	randomBytes: ours + "\"bytesLength\" expected integer >= 0, got " 32
+2099	22972	param arg0	1	: ours does not read it
 2099	23145	call ? - this ?	1	_MnemonicIdentity: ours call ?.set - new ? ?
 2099	23145	call ? - this ? []	1	_MnemonicIdentity: ours call ?.set - new ? ?
 2099	23145	call ?.set - ?() ?	1	_MnemonicIdentity: ours call ?.set - new ? ?
+2099	23211	param arg0	1	_FeeAmount: ours does not read it
 2099	23213	+ this.value arg0.value	1	add: ours + arg0 BigInt()
 2099	23213	call ? - ? ?	1	add: ours call BigInt - arg1.value
+2099	23405	param arg0	1	: ours does not read it
 2099	23407	call ? - this ?	1	ServiceWorkerAssetManager: ours call ? - fn; call ?() -
 2099	23407	call ? - this ? ?	1	ServiceWorkerAssetManager: ours call ? - fn; call ?() -
 2099	31241	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
 2099	31242	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
 2099	31348	call clearTimeout - ?	1	: ours call fn.next -
 2099	36064	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
-2099	36066	call ? - new Error	1	: ours call fn -; call ?.next -
 2099	36349	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
 2099	36518	call ? - ? ? ?	1	?anon_0_: ours call ? - ? ? ? ?
 2099	36576	call ? - arg1 "identity key"	1	?anon_0_: ours call ? - ? arg1 "identity key"
-2099	37794	call fn.next -	1	: ours call ? - fn
-2099	37854	call ? - arg0	1	: ours call ? - fn
-2099	37885	call ? - arg0 ?	1	: ours call ? - fn
-2099	37896	call ? - arg0 ?	1	: ours call ? - fn
-2099	37937	call setTimeout - fn ?	1	: ours call ? - fn
+2099	37819	call arg0 -	1	: ours call ? - arg0 ?
 2099	37958	call ?.get - arg0	1	: ours call ? - fn; call ?() -
+2099	37958	return new Promise	1	: ours return ?()()
 2099	38039	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+2099	38092	call arg0 -	1	: ours call ? - arg0 ?
+2099	38242	=== arg0 null	1	: ours === arg0 undefined
 2099	38758	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
 2099	38804	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
-2099	38880	call fn.next -	1	: ours call setTimeout - arg0 30000
-2099	39267	call fn.next -	1	: ours call ? - fn
+2099	39267	call fn.next -	1	: ours call setTimeout - arg0 30000
 2109	11404	+ (?+"expected safe integer, got ") arg1	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
 2109	11404	+ ? "expected number, got type="	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
 2109	11404	+ ? "expected safe integer, got "	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
@@ -181,14 +190,12 @@
 2111	32438	call ? - ?.DER.toSig().r ?.DER.toSig().s	1	fromBytes: ours call [].includes - {arg0[0] / undefined}; call Object.freeze - ?
 2111	32438	call ? - ?.fromBytes() ?.fromBytes() {arg0[0] / undefined}	1	fromBytes: ours call [].includes - {arg0[0] / undefined}; call Object.freeze - ?
 2111	32439	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2111	32439	param arg1	1	fromHex: ours does not read it
 2113	23717	+ arg1 (?().bytesToNumberBE()*?.Point.Fn.ORDER)	1	mulCTBlinded: ours + arg1 (?.Point.Fn.ORDER*?.bytesToNumberBE())
-2123	23943	call fn.next -	1	: ours call ?.default - fn
 2123	32462	call ? - ?()	1	?anon_0_: ours call ? - arg1
 2123	32463	call ? - arg1	1	?anon_0_: ours call [].slice - 1; call ?.sha256Async - ?()
+2124	23956	return new EventSource	1	: ours return setTimeout()
 2132	11896	IN A LOOP read []	1	toASM: 2 in the app, 0 in ours
-2132	11926	call ? - fn []	1	: ours call ? - arg1 arg2
-2132	11969	call ? - arg1 arg2	1	assertSpendableNow: ours call ? - arg0
-2132	11983	call ? - arg0	1	deserializeParams: ours call ? - arg0 arg2 ?
 2132	32574	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
 2159	12219	call [].map - fn	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
 2159	12219	call [].map().filter - fn	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
@@ -197,10 +204,12 @@
 2159	12219	call fn - arg0.tapTreeInfo.left.right 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
 2159	12219	call fn - arg0.tapTreeInfo.right.left 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
 2159	12219	call fn - arg0.tapTreeInfo.right.right 2	1	selectTapLeafCandidates: ours call ?().map - fn; call ?().map().filter - fn; call ?().map().find - fn
+2159	12219	return [].map()	1	selectTapLeafCandidates: ours return ?().map()
 2171	24466	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2171	24468	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
 2181	32717	call ?.fromBytes - ?().hexToBytes()	1	fromHex: ours call this.fromBytes - ?.hexToBytes() arg1
 2181	32727	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2181	32727	param arg1	1	fromHex: ours does not read it
 2189	24672	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2189	24674	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
 2197	12827	+ (?+"expected safe integer, got ") arg1	1	bitGet: ours + "\"pos\" expected safe integer, got " arg1
@@ -224,32 +233,35 @@
 2198	12873	ONLY OURS new TypeError ("\"optFields\" expected object, got type="+typeof)	1	validateObject: app new TypeError ((?.concat()+"expected object, got type=")+typeof); new TypeError ((?+"expected object, got type=")+typeof)
 2199	32804	call ?.fromBytes - ?().hexToBytes()	1	fromHex: ours call this.fromBytes - ?.hexToBytes() arg1
 2199	32814	call this.fromBytes - ?().hexToBytes() arg1	1	fromHex: ours call ?.fromBytes - ?.hexToBytes()
+2199	32814	param arg1	1	fromHex: ours does not read it
 2201	24866	+ arg1 (?().bytesToNumberBE()*?.Point.Fn.ORDER)	1	mulCTBlinded: ours + arg1 (?.Point.Fn.ORDER*?.bytesToNumberBE())
 2219	13060	ONLY OURS new TypeError ("\"fields\" expected object, got type="+typeof)	1	validateObject: app new TypeError ((?.concat()+"expected object, got type=")+typeof); new TypeError ((?+"expected object, got type=")+typeof)
 2219	13060	ONLY OURS new TypeError ("\"optFields\" expected object, got type="+typeof)	1	validateObject: app new TypeError ((?.concat()+"expected object, got type=")+typeof); new TypeError ((?+"expected object, got type=")+typeof)
 2228	13132	ONLY OURS new TypeError ("\"fields\" expected object, got type="+typeof)	1	validateObject: app new TypeError ((?.concat()+"expected object, got type=")+typeof); new TypeError ((?+"expected object, got type=")+typeof)
 2228	13132	ONLY OURS new TypeError ("\"optFields\" expected object, got type="+typeof)	1	validateObject: app new TypeError ((?.concat()+"expected object, got type=")+typeof); new TypeError ((?+"expected object, got type=")+typeof)
+2239	25447	return ?.arrayFrom().join()	1	: ours return btoa()
+2239	25449	return btoa()	1	: ours return ?.arrayFrom().join()
 2241	25501	call ?.default - ?.default()	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
 2241	25501	call ?.default - ?.default() ?	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
 2241	25501	call ?.default - this ?	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
 2241	25501	call ?.default - this ? []	1	CelError: ours call ?.default - new ? ?; call ?.default - new ?
-2242	13280	call ?.default - fn []	1	: ours call ? - arg0 arg1 arg2 arg3
-2242	13281	call ?.default - fn []	1	: ours call ? - arg1 arg0 arg2 arg3
+2242	13280	call ?.default - fn []	1	: ours call ? - arg1 arg0 arg2 arg3
+2242	13281	call ?.default - fn []	1	: ours call ? - arg0 arg1 arg2 arg3
 2242	13290	call ?.default - fn []	1	: ours call ? - arg1 arg0 arg2 arg3
 2243	13295	call ?.default - this ?	1	OptionalNamespace: ours call arg0.value -
-2246	13327	call ?.default - fn []	1	: ours call ? - ? arg1 arg0 arg2
+2246	13327	call ?.default - fn []	1	: ours call ? - arg0 ? ? ?
+2249	25703	param arg2	1	_parseAsBigInt: ours does not read it
+2259	13424	param arg0	1	: ours does not read it
+2262	33264	param arg0	1	: ours does not read it
+2262	33270	param arg0	1	: ours does not read it
 2262	36838	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
-2262	36914	call ?.default - fn	1	: ours call arg0 - ? ?
-2262	36916	call ?.default - fn	1	: ours call arg0 - ? ?
 2262	36949	call ? - ? ? ?	1	?anon_0_: ours call ? - ? ? ? ?
-2262	38388	call arg0 - ? "signServerClaim"	1	: ours call ?.default - fn
-2262	38392	call arg0 - ? ?	1	: ours call setTimeout - arg0 ?
-2262	38394	call arg0 - ? ?	1	: ours call ?.default - fn
-2262	38451	call setTimeout - arg0 2000	1	: ours call arg0 -
-2262	39250	call fn.next -	1	: ours call ? - arg0
-2262	39278	call ? - arg0	1	: ours call ?.default - fn
+2262	38388	call arg0 - ? "signServerClaim"	1	: ours call arg0 -
+2262	38392	call arg0 - ? ?	1	: ours call arg0 -
+2262	38394	param arg0	1	: ours does not read it
 2265	25961	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2265	25963	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+2285	37034	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
 2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths
@@ -262,6 +274,8 @@
 2435	14127	call ?() - ?[25] ?.paths	1	: ours call ? - 3100 ?.paths
 2435	14128	call ?() - ?[26] ?.paths	1	: ours call ? - 3059 ?.paths
 2435	14129	call ?() - ?[27] ?.paths	1	: ours call ? - 3102 ?.paths
+2461	26583	param arg0	1	: ours does not read it
+2461	26583	param arg1	1	: ours does not read it
 2551	26668	put.a ? ?.a	1	multiply: ours put.a ? ((arg0.a*this.a)+(arg0.b*this.c))
 2551	26668	put.b ? ?.b	1	multiply: ours put.b ? ((arg0.a*this.b)+(arg0.b*this.d))
 2551	26668	put.c ? ?.c	1	multiply: ours put.c ? ((arg0.c*this.a)+(arg0.d*this.c))
@@ -335,15 +349,14 @@
 2551	26681	call ?.default - this ? []	1	Shape: ours call ?.default - new ?
 2634	26939	IN A LOOP -	1	fillRectConst: 3 in the app, 0 in ours
 2634	26939	IN A LOOP <<	1	fillRectConst: 6 in the app, 0 in ours
-2665	27026	call ?.default - fn	1	: ours call fn.next -
 2687	27089	call ?.default - this ?	1	DeeplinkSchemaMatch: ours call ? - []
 2698	27168	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
 2700	27171	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
 2701	27174	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
+2752	14875	param arg0	1	getDefaultHeaderHeight: ours does not read it
 2842	15041	call ?() - ?[55] ?.paths	1	: ours call ? - 3003 ?.paths
 2871	37264	call ? - ? ? ? ? (arg1+1)	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
 2871	37264	call ?.push - ?	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
-2875	34678	call ?.push - ?.jsxs()	1	_loop: ours call ?.push - ?.jsx()
 29	3244	call ?().parse this arg0	1	parse: ours call ?.parse - arg0
 2903	34748	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
 3013	15462	call ?() - ?[8] ?.paths	1	: ours call ? - 3024 ?.paths
@@ -396,6 +409,7 @@
 370	16841	call ?.default - this ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 370	16841	call ?.default - this ? []	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 553	4740	=== arg0 undefined	1	validate: ours === arg0 null
+553	4740	return {(arg0===undefined) / ?()()}	1	validate: ours return {(arg0===null) / ?()}
 553	4742	=== arg0 undefined	1	validate: ours === arg0 null
 553	4761	=== arg0 null	1	validate: ours === ?().length arg0.length
 553	4761	call ?() - arg0 fn true	1	validate: ours call ? - arg0 fn
@@ -410,6 +424,7 @@
 655	17561	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 655	17561	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 655	17561	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+678	5235	return !!?._REANIMATED_IS_REDUCED_MOTION	1	isReducedMotionEnabledInSystem: ours return !!_REANIMATED_IS_REDUCED_MOTION
 703	17709	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
 75	15789	call ?.default - this ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 75	15789	call ?.default - this ? ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
@@ -424,6 +439,7 @@
 985	5783	- arg3.length (7+1)	1	checkIntBI: ours - arg3.length 8
 985	5783	< (arg3.length-(7+1)) 0	1	checkIntBI: ours < (arg3.length-8) 0
 985	5783	< 3 7	1	checkIntBI: ours < (arg3.length-8) 0
+99	15804	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
 990	5869	call ?() this "digest"	1	Hash: ours call ? - "digest"
 991	5873	call ?().Transform this	1	CipherBase: ours call ?.Transform -
 992	5883	call ?().EventEmitter this	1	Stream: ours call ?.EventEmitter -

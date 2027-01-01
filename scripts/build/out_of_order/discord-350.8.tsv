@@ -24,7 +24,6 @@
 12122	insertOrJumpCommandOption	call keys#1; call new Set/1; call add/1; store ?	1	call keys#1; call new Set/1; store ?; call add/1
 12247	useBoostToUnlockFeaturedPowerup	call ?#2; call useStateFromStores/2; call for/1	1	call useStateFromStores/2; call ?#2; call for/1
 12253	useGuildPowerupRollbackModalConfig	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
-12389	ChatPlaceholderRow	call ?#3; call concat#3; call ?#3; call ?#3; call ?#3	1	call concat#3; call ?#3; call ?#3; call ?#3; call ?#3
 12666	onPress	call ?#2; call hideActionSheet/0; call ?#1	1	call ?#1; call ?#2; call hideActionSheet/0
 12733	GiftingBadgeLevelUpProgress	call ?#2; call getGiftingBadgeTierIconUrl/2	1	call getGiftingBadgeTierIconUrl/2; call ?#2
 12872	GuildChannelHeader, useChannelName	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
@@ -38,7 +37,6 @@
 13785	F145971	call dispatch/1; store ?	1	store ?; call dispatch/1
 13792	F116782, X	call ?#2; call fetchSubscriptions/0	1	call fetchSubscriptions/0; call ?#2
 13837	F155709	store ?; call ?#2	1	call ?#2; store ?
-13869	F116991, F116996, F117000, GiftingBadgeIntro, UserSettingsGiftingBadgeProgress, w	call ?#2; call ?#3	1	call ?#3; call ?#2
 13935	_connect	call toString/0; call bind/1; store .compressionHandler; store ?; store the result of bind/1; call dataReady/1; store ?; call enableNativeLogger/1; put ._ws; store ?	1	call toString/0; store .compressionHandler; call bind/1; store ?; store the result of bind/1; call dataReady/1; store ?; call enableNativeLogger/1; put ._ws; store ?
 13953	F13954	put .assign; put .setTyped; put .shrinkBuf; store ?; store ?; call setTyped/1	1	put .setTyped; store ?; store ?; call setTyped/1; put .assign; put .shrinkBuf
 14077	F155740, F155741	call ?#2; call transitionToGuild/1	1	call transitionToGuild/1; call ?#2
@@ -89,7 +87,6 @@
 18012	F18013	call ?#2; call ?#2; call setUpdateRules/1; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call ?#2; call setUpdateRules/1; call fileFinishedImporting/1
 18037	F18038	call ?#2; call new ?#2; call log/1; call ?#2; call fileFinishedImporting/1	1	call ?#2; call ?#2; call new ?#2; call log/1; call fileFinishedImporting/1
 18170	F151680	store ?; call ?#2; call dispatch/1; store ?; store ?	1	call dispatch/1; store ?; call ?#2; store ?; store ?
-18374	F134551	call ?#3; call from/1; call map/1; call ?#4	1	call from/1; call ?#3; call map/1; call ?#4
 18557	usePriceTiers	call ?#2; call ?#3; call ?#3; store ?; store ?; store ?	1	call ?#3; call ?#3; store ?; store ?; store ?; call ?#2
 18722	F152405	call ?#2; call ?#2; store ?	1	call ?#2; store ?; call ?#2
 18749	DispatcherBridge	store ?; call ?#1; store ?	1	store ?; store ?; call ?#1
@@ -119,7 +116,6 @@
 6871	ProviderConnectionCard	call ?#2; call useStartProviderConnection/1; store .startConnection	1	call useStartProviderConnection/1; store .startConnection; call ?#2
 6958	F140346	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
 7139	F140483, F140486	call ?#5; store ?	1	store ?; call ?#5
-7143	Header, PlanOption, PlanOptionBadgeComponent, PremiumPlanSelectionActionSheetCTA	call ?#2; call ?#3	1	call ?#3; call ?#2
 7144	F157364	store ?; call createFromServer/1; call ?#2; store ?	1	store ?; call createFromServer/1; store ?; call ?#2
 7171	F140543	call dispatch/1; store ?; store ?	1	store ?; store ?; call dispatch/1
 7192	F140567	store ?; call ?#1; store ?	1	store ?; store ?; call ?#1
@@ -136,7 +132,6 @@
 8518	Bt	call apply#3; put .dtstart; call apply#3; put ._exdate; put ._exrule; put ._rdate; put ._rrule; put .tzid; store ?; call dtstart/1	1	store ?; call apply#3; put .dtstart; call apply#3; put ._exdate; put ._exrule; put ._rdate; put ._rrule; put .tzid; call dtstart/1
 8518	F154406	call tzid/0; store ._exrule; store .accept; store ?; store the result of tzid/0; call forEach#2; put .accept	1	store ._exrule; call tzid/0; store .accept; store ?; store the result of tzid/0; call forEach#2; put .accept
 8758	InstantInviteRow	call ?#2; call useStateFromStores/2	1	call useStateFromStores/2; call ?#2
-8949	F100029, L	call ?#3; call ?#4	1	call ?#4; call ?#3
 902	renderContent	call ?#11; put .__d; store ?	1	store ?; call ?#11; put .__d
 915	F916	call defineProperty#4; call ?#2; put .WINDOW	1	call ?#2; call defineProperty#4; put .WINDOW
 9166	F50210, useFilteredQuests, useGetOrFetchApplicationForConsoleQuests, useIsQuestProgressingOnConsole, useLaunchInGameActivityQuest, useQuestCollectibles, useQuestCompletionDetails, useQuestFormattedDate, useQuestPreviewActions, useQuests, useShouldShowQuestsActivityPanelItem, useThirdPartyTaskDetails	call ?#2; call c/1	1	call c/1; call ?#2

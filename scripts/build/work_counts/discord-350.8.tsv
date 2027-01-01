@@ -486,7 +486,6 @@
 10534	54533	read .style	1	ChevronSmallDownIcon app 1, ours 2
 10538	54539	==	2	TieredTenureBadgeActionSheet app 7, ours 9
 10538	54540	read .intl	1	TieredTenureBadgeActionSheet app 4, ours 3
-10538	54540	read .t	1	TieredTenureBadgeActionSheet app 5, ours 4
 1056	84614	read .startsWith	1	beforeBreadcrumb app 2, ours 3
 10568	54567	read .badgeRef	1	OrbsBadgeCoachmark app 2, ours 3
 10570	54570	===	2	TieredTenureBadgeCoachmark app 12, ours 14

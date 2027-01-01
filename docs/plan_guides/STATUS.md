@@ -38,15 +38,15 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,904 | 1,496 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,444 | 838 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 60 |
-| Expensify 9.5.14-3 | 98 | 12,435 | 525 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,683 | 1,495 | 160 | 15 | 6 | 68 |
-| CoachRX 2.1.233 | 99 | 6,307 | 225 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,478 | 433 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,902 | 206 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,904 | 1,351 | 64 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,444 | 602 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,301 | 1,155 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,611 | 1,615 | 25 | 4 | 1 | 60 |
+| Expensify 9.5.14-3 | 98 | 12,435 | 570 | 94 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,682 | 1,580 | 155 | 15 | 6 | 68 |
+| CoachRX 2.1.233 | 99 | 6,307 | 169 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,478 | 449 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,902 | 208 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -81,7 +81,7 @@ This code parses and does something else, or may.
 | `finally`s printed as two copies of their cleanup: right, only longer | `ir/builder/finally_match.rs` | open: needs the fold to work from the blocks | 2,436 handlers matched, 1,446 `finally`s printed (one can print more than once); about a dozen printed today are missed, half of them `catch {} finally {}` |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled, and the 16,609 of CoachRX 2.1.230, Mattermost and Status grouped and sampled: no wrong code found | table above |
-| Known gaps in the checks: some undeclared variables inside functions are missed; the `CallRequire` half of the `eval` fix has no test; the input comparison misses most swaps of two local variables | `scripts/measure/` | open | swaps planted: about 6 of 40 found |
+| Known gaps in the checks: some undeclared variables inside functions are missed; the `CallRequire` half of the `eval` fix has no test; the input comparison misses most mix-ups of two local variables, and the order check can pair a function with another one (Expensify 7299) | `scripts/measure/` | open | 280 mistakes planted in each of two apps: 120 and 121 found; local variables 10 and 8 of 40 |
 
 ### Closure model and naming (one branch at a time)
 
@@ -180,7 +180,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | One flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s; dead code and second copies removed, one hook for a variable in every walk, `plan_env_levels` split into stages; a decompile no longer hangs now and then while matching inlined `new`s |
+| 01-01 | – | One flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s; dead code and second copies removed, one hook for a variable in every walk, `plan_env_levels` split into stages; a decompile no longer hangs now and then while matching inlined `new`s; the input check sees what a function tests, returns, throws and puts at a key |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

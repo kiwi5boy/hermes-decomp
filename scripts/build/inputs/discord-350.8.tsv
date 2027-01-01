@@ -1,6 +1,8 @@
-0	135904	call ? - ? ? arg0	1	: ours call ? - "App"
+0	135904	call ? - ? ? arg0	1	: ours call ?.default - "Main" fn
+0	135904	param arg0	1	: ours does not read it
 0	18799	call ?().default - "Main" fn	1	: ours call String - arg1
 0	18801	call ?().default - "Share" fn	1	: ours call Object.keys - arg1; call Object.keys().forEach - fn
+0	18801	return ?().default()	1	: ours return arg0
 10017	53174	call ?() - ?[1] ?.paths	1	showUploadPreviewActionSheet: ours call ? - 10018 ?.paths
 10020	53193	call ?() - ?[1] ?.paths	1	showMediaKeyboardActionSheet: ours call ? - 10021 ?.paths
 10047	53249	call ?() - ?[1] ?.paths	1	openGiftModal: ours call ? - 10048 ?.paths
@@ -99,22 +101,12 @@
 10741	55185	call ?() - ?[1] ?.paths	1	openPlaintextFilePreview: ours call ? - 10742 ?.paths
 10743	55191	call ?() - ?[1] ?.paths	1	show: ours call ? - 10744 ?.paths
 10754	55217	call ?() - ?[1] ?.paths	1	openGroupDMNitroCapLimitSheet: ours call ? - 10755 ?.paths
-1076	84706	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
-1076	84706	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
 10761	55226	call ?() - ?[1] ?.paths	1	showChatGDMUpsellActionSheet: ours call ? - 10762 ?.paths
 10767	55231	call ?() - ?[3] ?.paths	1	openAddMembersActionSheet: ours call ? - 8615 ?.paths
 10767	55232	call ?() - ?[5] ?.paths	1	openChannelMembersActionSheet: ours call ? - 10768 ?.paths
 10777	106412	call ?() - ?[13] ?.paths	1	: ours call ? - 9646 ?.paths
 10777	55249	call ?() - ?[8] ?.paths	1	openSummaryDividerActionSheet: ours call ? - 10777 ?.paths
 10789	55295	call ?() - ?[4] ?.paths	1	play: ours call ? - 10786 ?.paths
-1080	84714	call ?.createElement - ? ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
-1080	84714	call ?.createElement - ? ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ? ? ?.createElement() jsx()
-1081	84721	call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?().no	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
-1081	84721	call ?.createElement - ? ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
-1081	84721	call ?.createElement - ? ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
-1081	84721	call ?.createElement - ? ? this.props.formTitle	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
-1081	84721	call ?.createElement - ? ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
-1081	84721	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ? ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?.notWeb() / jsx(
 10823	106464	call fn.next -	1	: ours call fn - ?
 1084	22439	call ?.allStores.push - new ?	1	MobileCacheSnapshotStore: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getClass -
 1084	22439	call new ?.getClass -	1	MobileCacheSnapshotStore: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getClass -
@@ -146,14 +138,17 @@
 10939	106833	call arg2 - 3	1	: ours call ? - "Logger"; call ? - "LogAggregator"
 10939	106833	call arg2 - 7	1	: ours call ? - "Logger"; call ? - "LogAggregator"
 10939	106840	call arg2 - 7	1	: ours call ? - "LogAggregator"
+10939	106840	param arg2	1	: ours does not read it
 10939	106841	call arg2 - 7	1	: ours call ? - "LogAggregator"
 10939	106844	call arg2 - 3	1	: ours call ? - "Logger"
+10939	106844	param arg2	1	: ours does not read it
 10939	106845	call arg2 - 15	1	: ours call ? - "fast_connect"; call ? - "checkEnv"; call ? - "ActivityIndicator"
 10939	106845	call arg2 - 16	1	: ours call ? - "fast_connect"; call ? - "checkEnv"; call ? - "ActivityIndicator"
 10939	106845	call arg2 - 18	1	: ours call ? - "fast_connect"; call ? - "checkEnv"; call ? - "ActivityIndicator"
 10939	106845	call arg2 - 2	1	: ours call ? - "fast_connect"; call ? - "checkEnv"; call ? - "ActivityIndicator"
 10939	106847	call arg2 - 17	1	: ours call ? - "react-native"
 10939	106847	call arg2 - 2	1	: ours call ? - "react-native"
+10939	106847	param arg2	1	: ours does not read it
 10939	106849	call arg2 - 3	1	: ours call ? - "Logger"
 10939	106850	call arg2 - 15	1	: ours call ? - "fast_connect"; call ? - "react"; call ? - "Fragment"
 10939	106850	call arg2 - 2	1	: ours call ? - "fast_connect"; call ? - "react"; call ? - "Fragment"
@@ -167,17 +162,26 @@
 10939	106859	call arg2 - 15	1	: ours call ? - "react"; call ? - "fast_connect"
 10939	106859	call arg2 - 19	1	: ours call ? - "react"; call ? - "fast_connect"
 10939	106859	call arg2 - 2	1	: ours call ? - "react"; call ? - "fast_connect"
+10939	106859	param arg2	1	: ours does not read it
 10939	106860	call arg2 - 14	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
 10939	106860	call arg2 - 15	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
 10939	106860	call arg2 - 16	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
 10939	106860	call arg2 - 19	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
 10939	106860	call arg2 - 2	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
 10939	106860	call arg2 - 30	1	: ours call ? - "checkEnv"; call ? - "react"; call ? - "fast_connect"
+10939	106860	param arg2	1	: ours does not read it
+10939	106861	param arg2	1	: ours does not read it
 10939	106864	call arg2 - 14	1	: ours call ? - "react"
 10939	106864	call arg2 - 19	1	: ours call ? - "react"
 10939	106864	call arg2 - 2	1	: ours call ? - "react"
+10939	106864	param arg2	1	: ours does not read it
 10939	106865	call arg2 - 3	1	: ours call ? - "Logger"
 10946	143445	call ?() - ?	1	?anon_0_: ours call ? - ? arg1
+10966	106937	call ? - ? ? arg1	1	: ours call ? - arg0
+10966	106937	param arg1	1	: ours does not read it
+10966	106948	call ? - ? ? arg1	1	: ours call ? - true
+10966	106948	param arg0	1	: ours does not read it
+10966	106948	param arg1	1	: ours does not read it
 10966	143476	call ?().runOnJS - ?	1	PopoutMenuTsx4: ours call this.__closure.runOnJS - this.__closure._setClose; call this.__closure.runOnJS() - true
 10966	143476	call ?().runOnJS() - true	1	PopoutMenuTsx4: ours call this.__closure.runOnJS - this.__closure._setClose; call this.__closure.runOnJS() - true
 10970	157684	call ?() - ?[20] ?.paths	1	?anon_0_: ours call ? - 10725 ?.paths
@@ -193,6 +197,7 @@
 11234	107862	call ?.prototype.__init2 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
 11234	107862	call ?.prototype.__init3 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
 11234	107862	call ?.prototype.__init4 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
+11261	143637	param arg0	1	: ours does not read it
 11311	143701	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
 11339	143713	call ?().runOnJS - ?	1	useModalPanGestureTsx2: ours call this.__closure.withSpring - 0 ?; call this.__closure.translateY.set - this.__closure.withSpring(); call this.__closure.withSpring - this.__closure.height ? "respect-motion-settings" fn
 11339	143713	call ?().runOnJS() -	1	useModalPanGestureTsx2: ours call this.__closure.withSpring - 0 ?; call this.__closure.translateY.set - this.__closure.withSpring(); call this.__closure.withSpring - this.__closure.height ? "respect-motion-settings" fn
@@ -204,7 +209,6 @@
 11349	108166	call ? - ? ?	1	render: ours call ? - arg0
 11362	56893	call ?() - ?[1] ?.paths	1	handleCodedLinkExperimentEmbedTap: ours call ? - 11363 ?.paths
 11372	108237	call fn.next -	1	: ours call ? - fn
-11372	108242	call ? - fn	1	: ours call ? - ? ?
 11391	56989	call ?() - ?[1] ?.paths	1	showModerateUserActionSheet: ours call ? - 11392 ?.paths
 11392	108367	call ?() - ?[17] ?.paths	1	onPress: ours call ? - 11395 ?.paths
 11395	108388	call ? - ? ?	1	render: ours call ? - arg0
@@ -236,10 +240,18 @@
 11675	58043	call ?() - ?[26] ?.paths	1	chatInputHandleSendText: ours call ? - 11676 ?.paths
 11676	109414	call fn.next -	1	: ours call ? - true
 117	19398	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+117	19411	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 117	19417	call ? - arg0 arg0.updateQueue.retryQueue	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
 117	19448	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+1172	152941	throw arg0	1	: ours throw new TypeError
 11723	58193	=== (?().DismissibleContent.APP_LAUNCHER_GLOBAL_SEARCH_ONBOARDING===?()[0]) ?().c()[2]	1	useWillShowGlobalSearchOnboarding: ours === (?()[0]===?.DismissibleContent.APP_LAUNCHER_GLOBAL_SEARCH_ONBOARDING) ?.c()[2]
 11750	109703	call fn.next -	1	: ours call ? - undefined ?
+1180	23352	call ? - "strong" ? arg0	1	$b: ours call ? - "strong" ? arg1
+1180	23353	call ? - "em" ? arg0	1	$i: ours call ? - "em" ? arg1
+1180	23354	call ? - "del" ? arg0	1	$del: ours call ? - "del" ? arg1
+1180	23355	call ? - "code" ? arg0	1	$code: ours call ? - "code" ? arg1
+1180	23356	call ? - "a" ? arg0	1	$link: ours call ? - "a" ? arg1
+1180	23357	call ? - "p" ? arg0	1	$p: ours call ? - "p" ? arg1
 11839	110059	call ?() - ?[10] ?.paths	1	handlePress: ours call ? - 11840 ?.paths
 11853	110189	call ?() - ?[7] ?.paths	1	: ours call ? - 11854 ?.paths
 11860	110209	call ?() - ?[8] ?.paths	1	onPress: ours call ? - 11861 ?.paths
@@ -255,6 +267,7 @@
 11990	110692	call ?.set - 0	1	: ours call setTimeout - fn 500
 11990	110695	call ?() - ?[26] ?.paths	1	: ours call ? - 12092 ?.paths
 11997	110716	call ?() - ?[11] ?.paths	1	: ours call ? - 11998 ?.paths
+12	152482	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 12000	59031	call ?() - ?[1] ?.paths	1	open: ours call ? - 12001 ?.paths
 12008	59062	call ?() - ?[1] ?.paths	1	open: ours call ? - 12009 ?.paths
 12014	59098	call ?() - ?[1] ?.paths	1	open: ours call ? - 12015 ?.paths
@@ -384,12 +397,14 @@
 13458	116103	call ?() - ?[24] ?.paths	1	: ours call ? - 13459 ?.paths
 13458	145855	call ?() - ?[27] ?.paths	1	onCheckoutSuccess: ours call ? - 13464 ?.paths; call ? - 13463 ?.paths
 13458	145855	call ?() - ?[29] ?.paths	1	onCheckoutSuccess: ours call ? - 13464 ?.paths; call ? - 13463 ?.paths
+1355	85525	test ?()()	1	objEquiv: ours test exports()
 13590	116333	call ?() - ?[13] ?.paths	1	handleNavigationStateChanged: ours call ? - 13591 ?.paths
 13671	64912	call ?() - ?[1] ?.paths	1	openPremiumPlanWhatYouLoseActionSheet: ours call ? - 13672 ?.paths
 13684	116511	call fn.next -	1	: ours call fn -
 13724	116617	call ?() - ?[12] ?.paths	1	: ours call ? - 10538 ?.paths
 13728	116621	call ?() - ?[26] ?.paths	1	: ours call ? - 13735 ?.paths
 13771	116724	call ? - ? ? arg1	1	: ours call ? - ? ? arg0
+13771	116724	param arg1	1	: ours does not read it
 13810	65212	call ?() - ?[6] ?.paths	1	handlePress: ours call ? - 13811 ?.paths
 13812	65217	call ?() - ?[5] ?.paths	1	handlePress: ours call ? - 13813 ?.paths
 13837	155708	call ?() - ?[51] ?.paths	1	importer: ours call ? - 13851 ?.paths
@@ -397,6 +412,10 @@
 13855	146001	call ?() - ?[19] ?.paths	1	importer: ours call ? - 13857 ?.paths
 13857	65297	== ?()[0] null	1	OutboundPromotionClaimAlert: ours twice == arg0.code null
 13905	157840	call ?() - ?[33] ?.paths	1	importer: ours call ? - 13921 ?.paths
+13976	65805	param arg0	1	: ours does not read it
+13976	65805	param arg1	1	: ours does not read it
+13976	65875	param arg0	1	: ours does not read it
+13976	65877	param arg1	1	: ours does not read it
 14032	66390	call ?() - ?[5] ?.paths	1	showVoiceChannelBlockedUserWarning: ours call ? - 14034 ?.paths
 14077	146092	call ?() - ?[40] ?.paths	1	: ours call ? - 14090 ?.paths
 14077	155737	call ?() - ?[35] ?.paths	1	openOAuth2Modal: ours call ? - 10725 ?.paths
@@ -408,6 +427,7 @@
 14079	66587	call ?() - ?[2] ?.paths	1	openAddFriendModal: ours call ? - 14080 ?.paths
 14100	117400	call ?() - ?[16] ?.paths	1	onQRCodeFound: ours call ? - 14090 ?.paths
 14100	66623	call ? - ? ?	1	DCDQRScanner: ours call ? - false
+14100	66623	param arg0	1	DCDQRScanner: ours does not read it
 14105	66628	call ?() - ?[1] ?.paths	1	showModal: ours call ? - 14106 ?.paths
 14113	66643	=== !(?()[0].length===?.USER_CODE_LENGTH) ?().c()[17]	1	UserCodeInput: ours === !(?.USER_CODE_LENGTH===?.length) ?.c()[17]
 14120	66652	call ?() - ?[1] ?.paths	1	openGuildSettingsPickerModal: ours call ? - 14121 ?.paths
@@ -423,7 +443,7 @@
 14143	117556	call ?() - ?[62] ?.paths	1	onPress: ours call ? - 14195 ?.paths
 14143	117560	call ?() - ?[74] ?.paths	1	onPress: ours call ? - 11386 ?.paths
 14202	66847	call ?() - ?[2] ?.paths	1	openReportRaidModal: ours call ? - 14203 ?.paths
-14231	66923	=== !!(arg0.accessibilityLabel==null) ?().c()[12]	1	AILoader: ours === (arg0.accessibilityLabel==null) ?.c()[12]
+14373	67161	test ?()()	1	simpleSubset: ours test ?().next().done
 14634	67667	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 14715	68127	=== ?().Storage.get() ?.Mentions	1	run: ours === "Recent Mentions" ?.Storage.get()
 14754	68380	call ?() - ?[2] ?.paths	1	openActivityShareLinkModal: ours call ? - 14755 ?.paths
@@ -497,7 +517,6 @@
 15283	120165	call ?() - ?[21] ?.paths	1	: ours call ? - 15284 ?.paths
 15283	146906	call ?() - ?[15] ?.paths	1	: ours call ? - 12794 ?.paths
 15288	70077	call ?() - ?[1] ?.paths	1	showModal: ours call ? - 15289 ?.paths
-15291	70090	=== !!(?()[0]==null) ?().c()[150]	1	BountiesModalContentScrollInner: ours === (?==null) ?.c()[150]
 15296	70107	=== (?().DismissibleContent.BOUNTIES_RECURRING_SWIPE_UP_NUX===?()[0]) ?().c()[2]	1	useBountyRecurringSwipeUpNux: ours === (?===?.DismissibleContent.BOUNTIES_RECURRING_SWIPE_UP_NUX) ?.c()[2]
 15342	70213	call Math.round - ((?().EXPECTED_ORB_LOTTIE_ANIMATION_DURATION_MS-100)*(?()[?]/?.reduce()))	1	doRewardEarnedHapticFeedback: ours call Math.round - ((?()[?]/?.reduce())*(?.EXPECTED_ORB_LOTTIE_ANIMATION_DURATION_MS-100))
 15347	70233	call ?() - ?[1] ?.paths	1	openBountiesNuxPromoSheet: ours call ? - 15348 ?.paths
@@ -511,6 +530,8 @@
 15403	70395	=== (?().TaskPlatformScreen.SELECT===?()[0]) ?().c()[17]	1	useSteps: ours === (?===?.TaskPlatformScreen.SELECT) ?.c()[17]
 15408	70446	call ?() - ?[4] ?.paths	1	openVideoQuestModal: ours call ? - 15409 ?.paths
 15414	120944	call ?() - ?[50] ?.paths	1	: ours call ? - 15438 ?.paths
+15424	70511	call ? - ?.exports ?	1	: ours call [].forEach - fn
+15424	70511	param arg1	1	: ours does not read it
 15445	121295	call ?() - ?[13] ?.paths	1	openQuestBottomSheet: ours call ? - 15403 ?.paths
 15448	70696	call ?() - ?[1] ?.paths	1	openQuestOrbMultiplierPerkInfoActionSheet: ours call ? - 15449 ?.paths
 15470	147226	=== ?().State.BEGAN arg0.state	1	QuestDockGestureDetectorTsx3: ours === arg0.state this.__closure.State.BEGAN
@@ -519,6 +540,9 @@
 15470	147227	call ?().getQuestDockExpandedWidth - ?.get().width ?.get().left ?.get().right	1	QuestDockGestureDetectorTsx2: ours call this.__closure.runOnJS - this.__closure.triggerHapticFeedback; call this.__closure.runOnJS() - this.__closure.HapticFeedbackTypes.IMPACT_MEDIUM; call this.__closure.getQuestDockCollapsedWidth - ?.windowDimensions.get().width {?.safeArea.get().left / this.__clo
 15470	147227	call ?().runOnJS - ?().triggerHapticFeedback	1	QuestDockGestureDetectorTsx2: ours call this.__closure.runOnJS - this.__closure.triggerHapticFeedback; call this.__closure.runOnJS() - this.__closure.HapticFeedbackTypes.IMPACT_MEDIUM; call this.__closure.getQuestDockCollapsedWidth - ?.windowDimensions.get().width {?.safeArea.get().left / this.__clo
 15470	147227	call ?().runOnJS() - ?().HapticFeedbackTypes.IMPACT_MEDIUM	1	QuestDockGestureDetectorTsx2: ours call this.__closure.runOnJS - this.__closure.triggerHapticFeedback; call this.__closure.runOnJS() - this.__closure.HapticFeedbackTypes.IMPACT_MEDIUM; call this.__closure.getQuestDockCollapsedWidth - ?.windowDimensions.get().width {?.safeArea.get().left / this.__clo
+15470	147227	own.width ?().getQuestDockClosedWidth()	1	QuestDockGestureDetectorTsx2: ours own.width this.__closure.getQuestDockCollapsedWidth(); own.width this.__closure.getQuestDockClosedWidth(); own.width this.__closure.getQuestDockExpandedWidth()
+15470	147227	own.width ?().getQuestDockCollapsedWidth()	1	QuestDockGestureDetectorTsx2: ours own.width this.__closure.getQuestDockCollapsedWidth(); own.width this.__closure.getQuestDockClosedWidth(); own.width this.__closure.getQuestDockExpandedWidth()
+15470	147227	own.width ?().getQuestDockExpandedWidth()	1	QuestDockGestureDetectorTsx2: ours own.width this.__closure.getQuestDockCollapsedWidth(); own.width this.__closure.getQuestDockClosedWidth(); own.width this.__closure.getQuestDockExpandedWidth()
 15470	147228	call ?().runOnJS - ?	1	QuestDockGestureDetectorTsx1: ours call this.__closure.runOnJS - this.__closure.onExpand; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.setRestingQuestDockMode
 15470	147228	call ?().runOnJS() -	1	QuestDockGestureDetectorTsx1: ours call this.__closure.runOnJS - this.__closure.onExpand; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.setRestingQuestDockMode
 15470	147228	call ?().runOnJS() - {?.COLLAPSED / ?.RESET_TO_PREVIOUS / ?.SOFT_DISMISSED / {?.EXPANDED / ?.RESET_TO_PREVIOUS}}	1	QuestDockGestureDetectorTsx1: ours call this.__closure.runOnJS - this.__closure.onExpand; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.setRestingQuestDockMode
@@ -526,6 +550,7 @@
 15514	158460	call ?() - ?[19] ?.paths	1	importer: ours call ? - 15516 ?.paths
 15525	70969	call ? - arg0 "roleIcon" ?.useMemo()	1	useRoleIcon: ours call ? - arg0 fn; call ? - arg0 "priceTier" undefined; call ? - ?() 1
 15525	70969	call ?() - arg1 arg0	1	useRoleIcon: ours call ? - arg0 fn; call ? - arg0 "priceTier" undefined; call ? - ?() 1
+15525	70969	param arg1	1	useRoleIcon: ours does not read it
 15525	70991	call ? - ?() 1	1	useSubscriptionPlan: ours call ? - arg1 arg0; call ? - arg0 "roleIcon" ?.useMemo()
 15525	70991	call ? - arg0 "priceTier" undefined	1	useSubscriptionPlan: ours call ? - arg1 arg0; call ? - arg0 "roleIcon" ?.useMemo()
 15525	70991	call ? - arg0 fn	1	useSubscriptionPlan: ours call ? - arg1 arg0; call ? - arg0 "roleIcon" ?.useMemo()
@@ -590,17 +615,6 @@
 16462	148103	call ?().runOnJS - ?	1	useHomeDrawerGestureTsx16: ours call this.__closure.runOnJS - this.__closure.noteInteraction
 16462	148103	call ?().runOnJS() -	1	useHomeDrawerGestureTsx16: ours call this.__closure.runOnJS - this.__closure.noteInteraction
 16464	73651	=== (?().DismissibleContent.HOME_DRAWER_SWIPE_PEEK_NUX===?()[0]) ?().c()[5]	1	useHomeDrawerPeekHint: ours === (?===?.DismissibleContent.HOME_DRAWER_SWIPE_PEEK_NUX) ?.c()[5]
-16481	73794	call ?.createElement - ? null "At end:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null "ComputedScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null "ContentSize:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null "RawScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null "ScrollAdjust:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null "TotalSize:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null ?().toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null ?.createElement() ?.createElement()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null ?.toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73794	call ?.createElement - ? null String()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-16481	73822	call ?.createElement - ? ? ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {?.createElement() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.createElement() / arg0.canR	1	ListComponent2: ours call ?.createElement - ? ? jsx() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / {jsx() / null}}} {?().state.props.alignItemsAtEndPaddingEnabled / ?.createElement()} {!arg0.ListEmptyComponent / ?.createElement() / arg0.canRend
 16482	124717	call ?() - ?[9] ?.paths	1	: ours call ? - 8299 ?.paths
 16511	124821	call ?() - ?[8] ?.paths	1	: ours call ? - 11340 ?.paths
 16514	124839	call ?() - ?[16] ?.paths	1	: ours call ? - 8299 ?.paths; call ? - 11340 ?.paths
@@ -614,12 +628,14 @@
 16557	125068	call ?() - ?[29] ?.paths	1	onPress: ours call ? - 10464 ?.paths
 16578	74108	call ?() - ?[1] ?.paths	1	openFavoritesGuildActionSheet: ours call ? - 16579 ?.paths
 16583	74117	call ?() - ?[1] ?.paths	1	openFavoritesGuildChannelSortModal: ours call ? - 16584 ?.paths
+1659	25572	return !!?._IS_FABRIC	1	isFabric: ours return !!_IS_FABRIC
 16600	125279	call ?() - ?[4] ?.paths	1	: ours call ? - 16601 ?.paths
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[14]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[20]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[24]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16601	74188	=== (?().GuildThemeSourcePreference.PERSONAL===?()[0]) ?().c()[39]	1	GuildThemeNuxActionSheet: ours === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[14]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[20]; === (?===?.GuildThemeSourcePreference.PERSONAL) ?.c()[24]
 16606	74201	=== (?().DismissibleContent.GUILD_THEME_NUX===?()[0]) ?().c()[10]	1	useGuildThemeNuxTrigger: ours === (?===?.DismissibleContent.GUILD_THEME_NUX) ?.c()[10]
+16635	74310	param arg0	1	AccountLinkBanner: ours does not read it
 16640	148389	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 2128 ?.paths
 16643	74335	=== (?().DismissibleContent.FAVORITES_GUILD_SUGGESTIONS===?()[0]) ?().c()[9]	1	useFavoritesGuildSuggestionsVisibility: ours === (?===?.DismissibleContent.FAVORITES_GUILD_SUGGESTIONS) ?.c()[9]
 16646	125479	call ?() - ?[9] ?.paths	1	: ours call ? - 16647 ?.paths
@@ -685,12 +701,13 @@
 17044	127480	call ?() - ?[3] ?.paths	1	action: ours call ? - 17045 ?.paths
 17044	127481	call ?() - ?[6] ?.paths	1	action: ours call ? - 17046 ?.paths
 17050	75693	call ?() - ?[1] ?.paths	1	openJoinRequestActionSheet: ours call ? - 17051 ?.paths
-17113	127925	call fn.next -	1	: ours call setTimeout - arg0 250
+17066	127636	param arg0	1	onChange: ours does not read it
+17113	127925	call fn.next -	1	: ours call ? - arg0 ?
 17133	157995	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 10725 ?.paths
 17152	128153	call ? - ? ?	1	: ours call clearTimeout - ?
+17152	128153	param arg0	1	: ours does not read it
 17162	128233	call ?() - ?[27] ?.paths	1	: ours call ? - 8557 ?.paths
 17162	128234	call ?() - ?[39] ?.paths	1	: ours call ? - 17166 ?.paths
-17162	156386	call setTimeout - fn 0	1	: ours call ? - ? arg0
 17162	157997	call ?() - ?[27] ?.paths	1	: ours call ? - 8557 ?.paths
 17329	128961	call ?() - ?[9] ?.paths	1	f: ours call ? - 17330 ?.paths
 17329	128963	call ?() - ?[9] ?.paths	1	onPress: ours call ? - 17330 ?.paths
@@ -706,6 +723,8 @@
 17431	129545	call arg0.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
 17450	149940	call this.in_grouping_b$esjava$3 - ?.g_V1 97 246	1	r_case_ending$esjava$0: ours call this.eq_s_b$esjava$1 - "e"
 17450	149940	call this.out_grouping_b$esjava$3 - ?.g_V1 97 246	1	r_case_ending$esjava$0: ours call this.eq_s_b$esjava$1 - "e"
+17450	149940	test this.in_grouping_b$esjava$3()	1	r_case_ending$esjava$0: ours test this.eq_s_b$esjava$1()
+17450	149940	test this.out_grouping_b$esjava$3()	1	r_case_ending$esjava$0: ours test this.eq_s_b$esjava$1()
 17450	149987	call this.eq_s_b$esjava$1 - "Y"	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
 17450	149987	call this.eq_s_b$esjava$1 - "\u00E7"	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
 17450	149987	call this.r_i_verb_suffix$esjava$0 -	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
@@ -713,6 +732,7 @@
 17450	149987	call this.r_un_double$esjava$0 -	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
 17450	149987	call this.slice_from$esjava$1 - "c"	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
 17450	149987	call this.slice_from$esjava$1 - "i"	1	stem$esjava$0: ours call this.eq_s_b$esjava$1 - "i"; call this.eq_s_b$esjava$1 - "c"; call this.r_RV$esjava$0 -
+17450	149987	test this.r_i_verb_suffix$esjava$0()	1	stem$esjava$0: ours test this.r_RV$esjava$0()
 17450	150041	call this.slice_from$esjava$1 - "a"	1	r_owned$esjava$0: ours call this.slice_del$esjava$0 -
 17450	150043	call this.slice_from$esjava$1 - "e"	1	r_plur_owner$esjava$0: ours call this.slice_del$esjava$0 -
 17450	150063	call this.slice_from$esjava$1 - "m"	1	r_initial_morph$esjava$0: ours call this.slice_from$esjava$1 - "t"
@@ -721,6 +741,7 @@
 17450	150168	call this.r_RV$esjava$0 -	1	stem$esjava$0: ours call this.r_i_verb_suffix$esjava$0 -; call this.eq_s_b$esjava$1 - "Y"; call this.eq_s_b$esjava$1 - "\u00E7"
 17450	150168	call this.r_residual_form$esjava$0 -	1	stem$esjava$0: ours call this.r_i_verb_suffix$esjava$0 -; call this.eq_s_b$esjava$1 - "Y"; call this.eq_s_b$esjava$1 - "\u00E7"
 17450	150168	call this.slice_del$esjava$0 -	1	stem$esjava$0: ours call this.r_i_verb_suffix$esjava$0 -; call this.eq_s_b$esjava$1 - "Y"; call this.eq_s_b$esjava$1 - "\u00E7"
+17450	150168	test this.r_RV$esjava$0()	1	stem$esjava$0: ours test this.r_i_verb_suffix$esjava$0()
 17506	129974	call ?() - ?[8] ?.paths	1	: ours call ? - 10318 ?.paths
 17514	150507	call ? - ? ?	1	headerRight: ours call ? - "FriendsScreen"
 17514	150510	call ? - ? ?	1	headerRight: ours call ? - "NewMessageScreen"
@@ -733,7 +754,6 @@
 17590	130607	call ?() - ?[10] ?.paths	1	onPress: ours call ? - 17591 ?.paths
 17590	130613	call ?() - ?[10] ?.paths	1	onPress: ours call ? - 17591 ?.paths
 17590	77580	call ?() - ?[10] ?.paths	1	openAddModeratorsActionSheet: ours call ? - 17591 ?.paths
-17636	77750	=== !!(""===?()[0]) ?().c()[14]	1	ContextMenuCommandRootScreen: ours === (""===?) ?.c()[14]
 17664	131028	call ?() - ?[12] ?.paths	1	: ours call ? - 12351 ?.paths
 17665	131034	call ?() - ?[15] ?.paths	1	: ours call ? - 10417 ?.paths
 17676	77836	=== !(?().useStateFromStores()===?.VERIFIED) ?().c()[4]	1	SuspendedUserSafetyHubPage: ours === !(?.VERIFIED===?.useStateFromStores()) ?.c()[4]
@@ -842,6 +862,7 @@
 17900	151231	call ?().runOnJS - ?()	1	VoicePanelPIPTsx9: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.triggerIOSHaptic; call this.__closure.runOnJS() -
 17900	151231	call ?().runOnJS() -	1	VoicePanelPIPTsx9: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.triggerIOSHaptic; call this.__closure.runOnJS() -
 17900	151231	call ?.scale.set - ?().clampPIPScale()	1	VoicePanelPIPTsx9: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.triggerIOSHaptic; call this.__closure.runOnJS() -
+17900	151231	own.height ?().getScaledPIPContainerHeight()	1	VoicePanelPIPTsx9: ours own.height this.__closure.getScaledPIPContainerHeight()
 17900	151232	call ?() - ? ?	1	VoicePanelPIPTsx8: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.updateSourceTrackingView; call this.__closure.runOnJS() -
 17900	151232	call ?().runOnJS - ?().setVoicePanelPIPScaleCached	1	VoicePanelPIPTsx8: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.updateSourceTrackingView; call this.__closure.runOnJS() -
 17900	151232	call ?().runOnJS - ?().updateSourceTrackingView	1	VoicePanelPIPTsx8: ours call this.__closure.updateSharedValueIfChanged - this.__closure.wrapperOffset ?; call this.__closure.runOnJS - this.__closure.updateSourceTrackingView; call this.__closure.runOnJS() -
@@ -871,7 +892,7 @@
 18011	151480	call ?().fetchMessages - ?	1	?anon_0_: ours call ? - 7177 ?.paths; call ? - 14703 ?.paths; call ? - 14717 ?.paths
 18011	151481	call ?() - ?[52] ?.paths	1	?anon_0_: ours call ? - 7193 ?.paths; call ? - 18752 ?.paths
 18011	151481	call ?() - ?[65] ?.paths	1	?anon_0_: ours call ? - 7193 ?.paths; call ? - 18752 ?.paths
-18011	156624	call arg0.default -	1	: ours call ? - "handleIncomingURL"
+18011	156622	call ? -	1	: ours call ? - "handleIncomingURL"
 18011	156630	call ?() - ?[52] ?.paths	1	: ours call ? - 7193 ?.paths
 18014	78990	call ?() - ?[21] ?.paths	1	interceptResponse: ours call ? - 18032 ?.paths; call ? - 5903 ?.paths; call ? - 6100 ?.paths
 18014	78990	call ?() - ?[23] ?.paths	1	interceptResponse: ours call ? - 18032 ?.paths; call ? - 5903 ?.paths; call ? - 6100 ?.paths
@@ -888,7 +909,6 @@
 18046	133417	call ?() - ?[5] ?.paths	1	openDatePicker: ours call ? - 8557 ?.paths
 18053	79205	call ?() - ?[4] ?.paths	1	openRemovedContentModal: ours call ? - 18054 ?.paths
 18061	133442	call fn.next -	1	: ours call fn - ?
-18061	133447	call fn - ?	1	: ours call setTimeout - arg0 0
 18068	79254	call ?() - ?[3] ?.paths	1	openChangelog: ours call ? - 15849 ?.paths
 18072	79270	call ?() - ?[3] ?.paths	1	showTakeoverModal: ours call ? - 16101 ?.paths
 18083	79296	call ?() - ?[3] ?.paths	1	openDmSettingsUpsellModal: ours call ? - 18085 ?.paths
@@ -914,6 +934,19 @@
 18222	133918	call ?() - ?[22] ?.paths	1	: ours call ? - 18223 ?.paths
 18251	79742	call ?() - ?[1] ?.paths	1	showGdmBlockedUserModal: ours call ? - 18252 ?.paths
 18254	79754	call ?() - ?[10] ?.paths	1	handleVoiceStateUpdates: ours call ? - 5955 ?.paths
+18284	134086	param arg0	1	render: ours does not read it
+18284	134088	param arg0	1	render: ours does not read it
+18284	134095	param arg0	1	render: ours does not read it
+18284	134097	param arg0	1	render: ours does not read it
+18284	134098	param arg0	1	render: ours does not read it
+18284	134100	param arg0	1	render: ours does not read it
+18284	134104	param arg0	1	render: ours does not read it
+18304	79928	param arg0	1	: ours does not read it
+18304	79928	param arg1	1	: ours does not read it
+18306	79935	param arg0	1	: ours does not read it
+18306	79935	param arg1	1	: ours does not read it
+18322	134312	param arg0	1	handleChangeRule: ours does not read it
+18322	134319	param arg0	1	onChange: ours does not read it
 18327	134333	call ?() - ?[6] ?.paths	1	handlePress: ours call ? - 18328 ?.paths
 18329	134343	call ?() - ?[9] ?.paths	1	handlePress: ours call ? - 18332 ?.paths
 18337	134383	call ?() - ?[14] ?.paths	1	handlePressRoles: ours call ? - 18338 ?.paths
@@ -921,6 +954,7 @@
 18366	80161	call ?() - ?[1] ?.paths	1	showEmojiOverflowActionSheet: ours call ? - 18367 ?.paths
 18378	80178	call ?() - ?[2] ?.paths	1	showGuildSettingsStickerCreateModal: ours call ? - 18379 ?.paths
 18384	80186	call ?() - ?[1] ?.paths	1	showGuildSettingsModalStickerInfoActionSheet: ours call ? - 18385 ?.paths
+18388	134600	param arg1	1	: ours does not read it
 18388	134601	call ?() - ?[16] ?.paths	1	: ours call ? - 18389 ?.paths
 18407	80265	call ?() - ?[1] ?.paths	1	open: ours call ? - 18408 ?.paths
 18408	134751	call ?() - ?[31] ?.paths	1	: ours call ? - 16753 ?.paths
@@ -976,8 +1010,16 @@
 1907	26001	call ?().hop arg0 ?	1	: ours call ?.hop - ?
 1908	26004	call ?().hop arg0 arg1	1	: ours call ?.hop - arg1
 1908	26005	call ?().hop arg1 ?	1	: ours call ?.hop - ?
+2012	138238	param arg0	1	: ours does not read it
+2012	87153	param arg0	1	: ours does not read it
+2012	87153	param arg1	1	: ours does not read it
+2012	87166	param arg0	1	: ours does not read it
+2012	87166	param arg1	1	: ours does not read it
+2012	87173	param arg1	1	: ours does not read it
+2012	87173	param arg2	1	: ours does not read it
 2046	138277	call ?() - ?[19] ?.paths	1	?anon_0_: ours call ? - 2050 ?.paths
 2099	138311	call ?.raw.execute - arg0 ?	1	: ours call ?.raw.execute - null ? ?
+2099	138311	param arg0	1	: ours does not read it
 2099	87521	call ?.raw.execute - null ? ?	1	: ours call ?.raw.execute - arg0 ?
 2108	27809	call fn - 50 fn	1	carefullyOpenDatabase: ours call fn - 0 fn
 2141	138333	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
@@ -1059,8 +1101,14 @@
 2141	138333	call ?() - ?[80] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
 2141	138333	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
 2141	138333	call ?() - ?[9] ?.paths	1	?anon_0_: ours call ? - 1126 ?.paths; call ? - 2142 ?.paths; call ? - 2174 ?.paths
+354	82613	call ? - ? ?	1	_startNativeLoop: ours call ?.forEach - fn
+354	82613	param arg0	1	_startNativeLoop: ours does not read it
 354	82616	call ? - ? ? arg0	1	start: ours call ?.forEach - fn
+354	82616	param arg0	1	start: ours does not read it
+354	82616	param arg1	1	start: ours does not read it
 354	82619	call ? - ? ?	1	_startNativeLoop: ours call ?.forEach - fn
+354	82619	param arg0	1	_startNativeLoop: ours does not read it
+354	82628	call ?.forEach - fn	1	reset: ours call ? - arg0 arg1 ?
 4194	89742	call ?() - ?[1] ?.paths	1	?anon_0_: ours call ? - 4195 ?.paths
 4194	89743	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 4207 ?.paths
 4194	89744	call ?() - ?[4] ?.paths	1	?anon_0_: ours call ? - 4213 ?.paths
@@ -1162,16 +1210,31 @@
 4769	31566	call ?().diffAsUnits - 0 (?().Millis.HOUR*?().reduce())	1	getUnactivatedFractionalPremiumDurationString: ours call ?.diffAsUnits - 0 (?().reduce()*?.Millis.HOUR)
 4785	90614	call ?() - ?[3] ?.paths	1	createPromise: ours call ? - 4790 ?.paths
 4789	90627	call fn.next -	1	: ours call setTimeout - arg0 ?
+4790	90671	test this	1	: ours test this.__assign
+4790	90686	test this	1	: ours test this.__createBinding; test this.__exportStar
+4790	90691	test this	1	: ours test this.__importDefault
+4790	90863	test this	1	: ours test this.__importDefault
+4790	90865	test this	1	: ours test this.__assign; test this.__importDefault
 4800	138984	WITHOUT ITS OBJECT call .default	1	?anon_0_: 1 in the app, 0 in ours
-4951	91106	call ?.createElement - ?.Provider ?	1	: ours call ?.createElement - ?.Provider ? jsx()
-4951	91106	call ?.createElement - ?.Provider ? ?.createElement()	1	: ours call ?.createElement - ?.Provider ? jsx()
+4990	139116	param arg0	1	: ours does not read it
+4990	139116	param arg1	1	: ours does not read it
 502	83078	call ?() - ?[19] ?.paths	1	fireApex: ours call ? - 10676 ?.paths
+5079	33063	return ?().omit()	1	: ours return ?.omit.apply()
 5080	91324	call ?() - ?	1	: ours call ? - 10746 ?.paths
 5080	91324	call ?() - ?[37] ?.paths	1	: ours call ? - 10746 ?.paths
+5110	91427	param arg2	1	: ours does not read it
+5110	91429	param arg1	1	: ours does not read it
+5110	91436	param arg0	1	: ours does not read it
+5110	91436	param arg1	1	: ours does not read it
+5110	91436	param arg2	1	: ours does not read it
 5257	34444	call new ?.getFieldErrors - ?.ASSET	1	VideoFilterImageError: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getFieldErrors - ?.ASSET
 5300	91888	call ?() - ?[8] ?.paths	1	importer: ours call ? - 5398 ?.paths
 5407	35019	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 56	19147	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
+5737	139439	call ? - ?.useState() 2	1	ClientElement: ours call ? - "div" ?
+5737	92239	call ? - ?.useState() 2	1	Elements: ours call ? - ?.Provider ?
+5737	92243	call ? - ?.useState() 2	1	CheckoutProvider: ours call ? - ?.Provider ?
+5737	92249	call ? - ?.useState() 2	1	EmbeddedCheckoutProvider: ours call ? - ?.Provider ?
 5743	35657	call ?.has - new ?.paymentSourceType	1	StripePaymentConfirmationHandler: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call ?.has - Reflect.construct().paymentSourceType
 5743	35657	in new ?.paymentSourceType ?	1	StripePaymentConfirmationHandler: ours in Reflect.construct().paymentSourceType ?
 580	20709	=== arg0._events undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
@@ -1222,11 +1285,12 @@
 6146	38441	call ?() - ?[5] ?.paths	1	openMemberVerificationModal: ours call ? - 6148 ?.paths
 6195	93254	call ?() - ?[14] ?.paths	1	: ours call ? - 6731 ?.paths
 6198	38570	call ?() - ?[3] ?.paths	1	open: ours call ? - 6199 ?.paths
-6579	139955	call arg0 -	1	: ours call fn.next -
-6579	94134	call ? - fn	1	: ours call arg0 -
+65	81598	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
+6579	94134	call ? - fn	1	: ours call fn.next -
 6631	94237	call fn.next -	1	: ours call ? - false
 6672	140069	call ? - arg1 ?	1	?anon_0_: ours call ? - ? arg1 ?
 6673	140070	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
+6731	94400	param arg1	1	render: ours does not read it
 6733	140156	call ?() - ?[25] ?.paths	1	importer: ours call ? - 6766 ?.paths
 6733	94409	call ?() - ?[21] ?.paths	1	onPressCountrySelector: ours call ? - 6736 ?.paths
 6784	94530	call ?() - ?[18] ?.paths	1	: ours call ? - 6811 ?.paths
@@ -1235,6 +1299,7 @@
 6813	94728	call ?() - ?[34] ?.paths	1	: ours call ? - 6825 ?.paths
 683	83294	call this[?.split()[0]] this	1	: ours call this[?] -
 683	83303	call this[?.split()[0]] this	1	: ours call this[?] -
+6840	39894	param arg0	1	Background: ours does not read it
 6892	40061	call ?() - ?[1] ?.paths	1	showSimpleActionSheet: ours call ? - 6893 ?.paths
 6914	40119	call ?() - ?[1] ?.paths	1	showNSFWGuildJoinGate: ours call ? - 6915 ?.paths
 6945	95131	call fn.next -	1	: ours call setTimeout - arg0 ?
@@ -1341,14 +1406,16 @@
 7596	96888	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 7596	96890	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 7596	96890	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-7895	157432	call ? - ? ? ?	1	: ours call ? - ? ? ? ?
-7895	97545	call fn.next -	1	: ours call ? - arg0 fn ?
+7895	97542	call fn.next -	1	: ours call ? - fn
+7895	97545	call fn.next -	1	: ours call ? - ? ? ?
 7921	97625	call fn.next -	1	: ours call fn -
 7960	45698	call ?() - ?[19] ?.paths	1	openBurstReactionFirstSendActionSheet: ours call ? - 7960 ?.paths
 7982	97647	call ?() - ?[15] ?.paths	1	: ours call ? - 7987 ?.paths
 8002	97675	call arg0.content.forEach - fn	1	: ours call arg0.content.forEach - ?(); call arg0.forEach - ?()
 8002	97675	call arg0.forEach - fn	1	: ours call arg0.content.forEach - ?(); call arg0.forEach - ?()
 8141	46255	call arg0.bool -	1	internalBinaryRead: ours call arg0.uint32 -; call ?.internalBinaryRead - arg0 arg0.uint32() arg2 ?.filter.userStoreCountry
+8154	46473	test ?()()	1	getChannelIcon: ours test arg1.ignoreTraits
+8154	46474	test ?()()	1	getChannelIconComponent: ours test arg1.ignoreTraits
 8249	98013	call fn.next -	1	: ours call ? - ? arg0 ? ? ?
 8264	141199	call ?() - ?	1	: ours call ? - arg0 3
 8277	46754	call ?() - ?[3] ?.paths	1	openAvatarDecorationActionSheet: ours call ? - 8278 ?.paths
@@ -1388,6 +1455,7 @@
 8536	141500	call ?() - ?[29] ?.paths	1	: ours call ? - 8557 ?.paths
 8536	98890	call ?() - ?[15] ?.paths	1	handleSelectOption: ours call ? - 8549 ?.paths
 8571	98992	call ?() - ?[19] ?.paths	1	handleCreateChannel: ours call ? - 8574 ?.paths
+8574	98996	param arg0	1	render: ours does not read it
 8574	98997	call ? - ? ?	1	render: ours call ? - arg0
 8601	48042	call ?() - ?[4] ?.paths	1	open: ours call ? - 8574 ?.paths
 8603	99079	call ?() - ?[8] ?.paths	1	handlePress: ours call ? - 8608 ?.paths
@@ -1427,6 +1495,7 @@
 9163	50151	call ?() - ?[9] ?.paths	1	viewReward: ours call ? - 12982 ?.paths
 9163	50154	call ?() - ?[7] ?.paths	1	openRewardDetailsBottomSheet: ours call ? - 9165 ?.paths
 9201	50447	call ?() - ?[1] ?.paths	1	showModal: ours call ? - 9202 ?.paths
+9243	101065	test ?()()	1	scoreCommands: ours test ?().next().done
 926	83871	call ? - this ?	1	LayoutShiftManager: ours call ?.prototype.__init -; call ?.prototype.__init2 -
 926	83871	call ?.prototype.__init this	1	LayoutShiftManager: ours call ?.prototype.__init -; call ?.prototype.__init2 -
 926	83871	call ?.prototype.__init2 this	1	LayoutShiftManager: ours call ?.prototype.__init -; call ?.prototype.__init2 -
@@ -1447,36 +1516,52 @@
 9380	51390	call ?() - ?[19] ?.paths	1	handleViewReactions: ours call ? - 9580 ?.paths
 9380	51391	call ?() - ?[20] ?.paths	1	handleViewPreviewReactions: ours call ? - 9592 ?.paths
 9389	51395	call ?() - ?[1] ?.paths	1	openPremiumModal: ours call ? - 7130 ?.paths
+9395	101593	call fn.next -	1	: ours call ?.set - arg0 ?
 9422	51472	call ?() - ?[3] ?.paths	1	openEmojiPickerActionSheet: ours call ? - 9424 ?.paths
 9424	142241	call ?() - ?[27] ?.paths	1	onPress: ours call ? - 9381 ?.paths
 9458	101769	call ?() - ?[3] ?.paths	1	importer: ours call ? - 9459 ?.paths
+949	21892	own.filename ?.exec()[2]	1	: ours own.filename ?.exec()[5]
+949	21893	own.filename ?.exec()[5]	1	: ours own.filename ?.exec()[2]
 9536	51708	call ?() - ?[4] ?.paths	1	openEmojiActionSheet: ours call ? - 9537 ?.paths
 9545	101896	call ?() - ?[30] ?.paths	1	handleOpenEmojiOptionsMenu: ours call ? - 9551 ?.paths
 9581	101967	call ?() - ?[46] ?.paths	1	: ours call ? - 9586 ?.paths
 9627	51974	call ?() - ?[2] ?.paths	1	showChatGDMCustomizeActionSheet: ours call ? - 9628 ?.paths
-964	137079	call ? -	1	: ours call ? - new Error
-964	137081	call ? -	1	: ours call ?.get - arg0
-964	137084	call ?.set - ?	1	: ours call ?.get - arg0
-964	137096	call ?.forEach - fn	1	: ours call ? - arg0
 964	137137	call arg0 -	1	: ours call ? - arg0
-964	137178	call arg0 -	1	: ours call ? - arg0
-964	22041	call ? - fn []	1	: ours call ? - fn
-964	22046	call ? - fn []	1	: ours call ?.forEach - fn
-964	22064	call ? - fn	1	: ours call ? - ? ?()
+964	137178	call arg0 -	1	: ours call ? - fn
+964	137178	param arg0	1	: ours does not read it
+964	137179	call ? - arg0	1	: ours call ? - fn
+964	137179	param arg0	1	: ours does not read it
+964	137179	param arg1	1	: ours does not read it
+964	152823	test ?()[0]	1	_getRequestInfo: ours test ?().warnings.length
+964	152823	test ?()[1]	1	_getRequestInfo: ours test ?().warnings.length
+964	152829	test ?()[0]	1	_prepareXhrData: ours test ?().warnings.length
+964	152829	test ?()[1]	1	_prepareXhrData: ours test ?().warnings.length
+964	22035	call ? - fn []	1	: ours call ?.forEach - fn
+964	22041	call ? - fn []	1	: ours call ?.forEach - fn
+964	22049	call ? - fn []	1	: ours call fn.next -
+964	22050	call ? - fn []	1	: ours call fn.next -
+964	22051	call ? - fn []	1	: ours call ? -
+964	22052	call ? - fn []	1	: ours call ? -
+964	22063	param arg0	1	: ours does not read it
+964	22064	call ? - fn	1	: ours call ? -
+964	22064	call ? - fn []	1	: ours call ? -
 964	22066	call ? - fn	1	: ours call ? -
 964	22066	call ? - fn []	1	: ours call ? -
-964	22068	call ? - fn	1	: ours call ? -
-964	22068	call ? - fn arg0	1	: ours call ? -
-964	84053	call fn - ? arg0 arg1	1	: ours call ? -
+964	22068	call ? - fn	1	: ours call ? - fn 0
+964	22068	call ? - fn arg0	1	: ours call ? - fn 0
+964	22069	call ? - fn	1	: ours call ? - new Error
+964	22069	call ? - fn arg0	1	: ours call ? - new Error
+964	22069	param arg0	1	: ours does not read it
 964	84084	call [].forEach - fn	1	init: ours call arg0 -
-964	84126	call ? - this ?	1	CanvasManagerNoop: ours call arg0 -
 9641	51999	call ?() - ?[1] ?.paths	1	showExecutedApplicationCommandPopout: ours call ? - 9642 ?.paths
 9644	52008	call ?() - ?[3] ?.paths	1	openGuildHighlightNotificationForPush: ours call ? - 9646 ?.paths
-965	152876	call ?.forEach - fn	1	: ours call arg0 -
-965	22085	call ? - fn []	1	: ours call ? - arg0 ? ?
-965	22097	call ? - fn []	1	: ours call ?.forEach - fn
+965	152880	call fn -	1	: ours call arg0 -
+965	22085	call ? - fn []	1	: ours call ?.forEach - fn
+965	22097	call ? - fn []	1	: ours call cancelAnimationFrame - ?
 9668	102239	call ?() - ?[13] ?.paths	1	: ours call ? - 9669 ?.paths
 9674	52078	call ?() - ?[1] ?.paths	1	showLongPressMessageActionSheet: ours call ? - 9675 ?.paths
+9675	52079	test ?()()	1	LongPressMessageActionSheet: ours test ?.canReportMessage(); test ?.canReportUser()
+968	137259	test ?.url	1	: ours test arg0.to
 9685	52161	call ?() - ?[43] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths
 9685	52161	call ?() - ?[51] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths
 9685	52161	call ?() - ?[60] ?.paths	1	longPressMessageOptionHandler: ours call ?() - 12831 ?.paths; call ?() - 11467 ?.paths; call ?() - 12666 ?.paths
