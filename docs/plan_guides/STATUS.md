@@ -34,8 +34,7 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 ## Gate state
 
 **Last full gate:** `wip/loop-headers` (`24047ca`), 2027-01-01, with `--bundles`: every step passed but the lists, for 75 new rows, all looked at: 63 of the
-input check's new kind, 5 inputs and 7 work counts. 74 are accepted and 69 gone ones dropped. **Not accepted yet:** Rocket.Chat 661 `f20946` `===`, app 1, ours 3,
-right and the same function as Mattermost's accepted `f43649`; until it is, the work counts fail for Rocket.Chat. The input check finds its loops another
+input check's new kind, 5 inputs and 7 work counts. All are accepted and 69 gone ones dropped. The input check finds its loops another
 way since; its rows for the nine apps are the same. No raised limit, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
@@ -50,7 +49,7 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Discord 350.8 | 98 | 13,737 | 1,516 | 160 | 15 | 6 | 81 |
 | CoachRX 2.1.233 | 99 | 6,313 | 226 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,478 | 434 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,901 | 207 | 36 | 5 | 2 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,902 | 207 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
