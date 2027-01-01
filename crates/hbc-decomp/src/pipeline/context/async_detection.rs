@@ -215,110 +215,46 @@ fn collect_async_generators_from_stmt(stmt: &Statement, results: &mut Vec<u32>) 
 fn collect_async_generators_from_expr(expr: &crate::ir::Expression, results: &mut Vec<u32>) {
     use crate::ir::Expression;
 
-    match expr {
-        // Pattern 1: asyncGeneratorStep.default(function*() { ... })
-        // Pattern 2: _asyncToGenerator(function*() { ... })
-        Expression::Call { callee, arguments } => {
-            // Check for any call with a generator function as first argument
-            // In Babel async, this is the _asyncToGenerator(function*() {...}) pattern
-            // A native async generator's body yields, and stays a generator.
-            let native = is_native_iterator_helper(callee, "_wrapAsyncGenerator");
-            let helper = is_async_helper_callee(callee) && !native;
-            // A method of another name (`Array.from(function* () {...}())`,
-            // `sizes.of(function* () {...})`) takes the generator as one. A plain
-            // name or a module's `default` may be a helper whose name is lost.
-            let method = matches!(callee.as_ref(), Expression::Member {
+    // Pattern 1: asyncGeneratorStep.default(function*() { ... })
+    // Pattern 2: _asyncToGenerator(function*() { ... })
+    if let Expression::Call { callee, arguments } = expr {
+        // Check for any call with a generator function as first argument
+        // In Babel async, this is the _asyncToGenerator(function*() {...}) pattern
+        // A native async generator's body yields, and stays a generator.
+        let native = is_native_iterator_helper(callee, "_wrapAsyncGenerator");
+        let helper = is_async_helper_callee(callee) && !native;
+        // A method of another name (`Array.from(function* () {...}())`,
+        // `sizes.of(function* () {...})`) takes the generator as one. A plain
+        // name or a module's `default` may be a helper whose name is lost.
+        let method = matches!(callee.as_ref(), Expression::Member {
                 property: crate::ir::PropertyKey::Ident(p) | crate::ir::PropertyKey::String(p),
                 ..
             } if p != "default");
-            // No helper is given text or a number beside it: `run("name", function* () {…})`.
-            let beside = arguments.iter().any(|a| {
-                use crate::ir::Constant;
-                matches!(a, Expression::Value(Value::Constant(c))
+        // No helper is given text or a number beside it: `run("name", function* () {…})`.
+        let beside = arguments.iter().any(|a| {
+            use crate::ir::Constant;
+            matches!(a, Expression::Value(Value::Constant(c))
                     if !matches!(c, Constant::Undefined | Constant::Null))
-            });
-            // The helper is given the generator alone, past the call's `this`. TypeScript's
-            // `__awaiter(this, void 0, void 0, function* () {…})` steps one itself, and an
-            // `async` function in its place would crash.
-            let own = match arguments.as_slice() {
-                [Expression::Value(Value::Constant(crate::ir::Constant::Undefined)), rest @ ..] => {
-                    rest
-                }
-                all => all,
-            };
-            if let Some(arg) = own.first() {
-                if let Expression::Function {
-                    id, is_generator, ..
-                } = arg
-                {
-                    if helper || *is_generator && !method && !native && !beside {
-                        results.push(id.0);
-                    }
+        });
+        // The helper is given the generator alone, past the call's `this`. TypeScript's
+        // `__awaiter(this, void 0, void 0, function* () {…})` steps one itself, and an
+        // `async` function in its place would crash.
+        let own = match arguments.as_slice() {
+            [Expression::Value(Value::Constant(crate::ir::Constant::Undefined)), rest @ ..] => rest,
+            all => all,
+        };
+        if let Some(arg) = own.first() {
+            if let Expression::Function {
+                id, is_generator, ..
+            } = arg
+            {
+                if helper || *is_generator && !method && !native && !beside {
+                    results.push(id.0);
                 }
             }
-            // Recurse into callee and arguments
-            collect_async_generators_from_expr(callee, results);
-            for arg in arguments {
-                collect_async_generators_from_expr(arg, results);
-            }
         }
-        Expression::Binary { left, right, .. } => {
-            collect_async_generators_from_expr(left, results);
-            collect_async_generators_from_expr(right, results);
-        }
-        Expression::Unary { operand, .. } => {
-            collect_async_generators_from_expr(operand, results);
-        }
-        Expression::Conditional {
-            condition,
-            then_expr,
-            else_expr,
-        } => {
-            collect_async_generators_from_expr(condition, results);
-            collect_async_generators_from_expr(then_expr, results);
-            collect_async_generators_from_expr(else_expr, results);
-        }
-        Expression::Member {
-            object, property, ..
-        } => {
-            collect_async_generators_from_expr(object, results);
-            if let Some(k) = property.computed() {
-                collect_async_generators_from_expr(k, results);
-            }
-        }
-        Expression::Assignment { target, value } => {
-            crate::ir::for_each_target_expression(target, &mut |e| {
-                collect_async_generators_from_expr(e, results)
-            });
-            collect_async_generators_from_expr(value, results);
-        }
-        Expression::Array { elements } => {
-            for e in elements.iter().flatten() {
-                collect_async_generators_from_expr(e, results);
-            }
-        }
-        Expression::Object { properties } => {
-            for p in properties {
-                if let Some(k) = p.key.computed() {
-                    collect_async_generators_from_expr(k, results);
-                }
-                collect_async_generators_from_expr(&p.value, results);
-            }
-        }
-        Expression::Spread(inner) | Expression::Await(inner) => {
-            collect_async_generators_from_expr(inner, results);
-        }
-        Expression::Yield { value, .. } => {
-            collect_async_generators_from_expr(value, results);
-        }
-        Expression::New { callee, arguments } => {
-            collect_async_generators_from_expr(callee, results);
-            for arg in arguments {
-                collect_async_generators_from_expr(arg, results);
-            }
-        }
-        _ => {}
     }
+    expr.for_each_child(&mut |e| collect_async_generators_from_expr(e, results));
 }
 
 // A helper of the engine's own (`04-AsyncIterator.js`), which hermesc writes an

@@ -34,6 +34,8 @@ pub fn detect_string_concat(stmts: Vec<Statement>) -> Vec<Statement> {
         .collect()
 }
 
+// Not into the arguments of a `new`, or a list: what is added there with `+` was written so as
+// often as not, and both read the same.
 fn transform_string_concat(expr: Expression) -> Expression {
     // Only check top-level Add operations for template literal conversion
     if let Expression::Binary {

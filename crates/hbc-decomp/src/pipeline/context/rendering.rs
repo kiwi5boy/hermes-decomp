@@ -2355,33 +2355,12 @@ fn expr_uses_this(expr: &crate::ir::Expression) -> bool {
     match expr {
         // `new.target` has no meaning in an arrow either.
         Expression::Value(Value::This) | Expression::Value(Value::NewTarget) => true,
-        Expression::Binary { left, right, .. } => expr_uses_this(left) || expr_uses_this(right),
-        Expression::Unary { operand, .. } => expr_uses_this(operand),
-        Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
-            expr_uses_this(callee) || arguments.iter().any(expr_uses_this)
-        }
-        Expression::Member {
-            object, property, ..
-        } => expr_uses_this(object) || property.computed().is_some_and(expr_uses_this),
-        Expression::Conditional {
-            condition,
-            then_expr,
-            else_expr,
-        } => expr_uses_this(condition) || expr_uses_this(then_expr) || expr_uses_this(else_expr),
-        Expression::Array { elements } => elements.iter().flatten().any(expr_uses_this),
-        Expression::Object { properties } => properties
-            .iter()
-            .any(|p| p.key.computed().is_some_and(expr_uses_this) || expr_uses_this(&p.value)),
-        Expression::Assignment { target, value } => {
+        // A nested function has a `this` of its own, and is no child.
+        _ => {
             let mut hit = false;
-            crate::ir::for_each_target_expression(target, &mut |e| hit |= expr_uses_this(e));
-            hit || expr_uses_this(value)
+            expr.for_each_child(&mut |e| hit = hit || expr_uses_this(e));
+            hit
         }
-        Expression::Spread(inner) | Expression::Await(inner) => expr_uses_this(inner),
-        Expression::Yield { value, .. } => expr_uses_this(value),
-        Expression::TemplateLiteral { expressions, .. } => expressions.iter().any(expr_uses_this),
-        Expression::Function { .. } => false, // Don't recurse into nested functions
-        _ => false,
     }
 }
 

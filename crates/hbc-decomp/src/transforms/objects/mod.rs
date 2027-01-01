@@ -441,34 +441,11 @@ fn value_uses_any_reg(expr: &Expression, regs: &HashSet<u32>) -> bool {
     }
     match expr {
         Expression::Value(Value::Binding(Binding::Register(r))) => regs.contains(r),
-        Expression::Binary { left, right, .. } => {
-            value_uses_any_reg(left, regs) || value_uses_any_reg(right, regs)
+        _ => {
+            let mut hit = false;
+            expr.for_each_child(&mut |e| hit = hit || value_uses_any_reg(e, regs));
+            hit
         }
-        Expression::Unary { operand, .. } => value_uses_any_reg(operand, regs),
-        Expression::Member {
-            object, property, ..
-        } => {
-            value_uses_any_reg(object, regs)
-                || match property {
-                    PropertyKey::Computed(k) => value_uses_any_reg(k, regs),
-                    _ => false,
-                }
-        }
-        Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
-            value_uses_any_reg(callee, regs)
-                || arguments.iter().any(|a| value_uses_any_reg(a, regs))
-        }
-        Expression::Object { properties } => properties.iter().any(|p| {
-            p.key
-                .computed()
-                .is_some_and(|k| value_uses_any_reg(k, regs))
-                || value_uses_any_reg(&p.value, regs)
-        }),
-        Expression::Array { elements } => elements
-            .iter()
-            .flatten()
-            .any(|e| value_uses_any_reg(e, regs)),
-        _ => false,
     }
 }
 

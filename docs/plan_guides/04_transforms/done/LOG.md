@@ -10,6 +10,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A module that only calls `require` inside a literal or a template** (`wip/whole-walks`) kept no names for its factory's parameters: the walk that tells them apart
+  didn't look there. It printed `const require = globalThis.__r` and no `import`. In eight Discord modules (354, 399, 1826, 1827, 6379, 7843, 7845, 7847) it was wrong too:
+  they call `importDefault`, and we printed `require`, so they got all of a module's exports for its default. 239 modules change in the nine apps, 220 lose the
+  `globalThis.__r` line, none loses an import. Of 24 hand-written walks counted, seven skipped something they look for. Five now end in
+  `Expression::for_each_child`, which names every kind; the other four of those change no app. `substitute_expr` and the `+` to template step stay as they were, with the reason beside them.
 - **A helper put back in place of inlined copies had one scope for two** (`wip/helper-scopes`): a function that calls itself is inlined into itself, and that into
   each caller, which then has two scopes for one callback. The helper B3 built from two such callers has one scope, and both callbacks set the outer flag.
   Discord 2020 (`handleLoadMessages` and four more) did, where `||` hid it; the fixture `env/helper_two_scopes` printed `false` for `true`. Such copies now

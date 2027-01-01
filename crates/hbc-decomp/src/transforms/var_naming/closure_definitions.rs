@@ -1460,27 +1460,7 @@ fn collect_names_in_expr(expr: &Expression, names: &mut std::collections::HashSe
                 names.insert(v.name.clone());
             }
         }
-        Expression::Call { callee, arguments } => {
-            collect_names_in_expr(callee, names);
-            for a in arguments {
-                collect_names_in_expr(a, names);
-            }
-        }
-        Expression::Member { object, .. } => {
-            collect_names_in_expr(object, names);
-        }
-        Expression::Binary { left, right, .. } => {
-            collect_names_in_expr(left, names);
-            collect_names_in_expr(right, names);
-        }
-        Expression::Unary { operand, .. } => {
-            collect_names_in_expr(operand, names);
-        }
-        Expression::Assignment { target, value } => {
-            crate::ir::for_each_target_expression(target, &mut |e| collect_names_in_expr(e, names));
-            collect_names_in_expr(value, names);
-        }
-        _ => {}
+        _ => expr.for_each_child(&mut |e| collect_names_in_expr(e, names)),
     }
 }
 
