@@ -251,23 +251,39 @@ class Values:
 
 
 def in_loops(after):
-    """The instructions a loop runs again: those on a way from a jump back's target to the jump."""
-    back = [(t, k) for k, to in enumerate(after) for t in to if t <= k]
-    if not back:
+    """The instructions that can run again: those on a cycle of the function's graph (Tarjan's)."""
+    if all(t > k for k, to in enumerate(after) for t in to):
         return set()
-    before = defaultdict(list)
-    for k, to in enumerate(after):
-        for t in to:
-            before[t].append(k)
-    out = set()
-    for head, k in back:
-        seen, todo = {head, k}, [k] if k != head else []
+    order, low, path, on, out = {}, {}, [], set(), set()
+    for root in range(len(after)):
+        if root in order:
+            continue
+        todo = [(root, 0)]
         while todo:
-            for p in before[todo.pop()]:
-                if p not in seen and p > head:
-                    seen.add(p)
-                    todo.append(p)
-        out |= seen
+            k, i = todo.pop()
+            if i == 0:
+                order[k] = low[k] = len(order)
+                path.append(k)
+                on.add(k)
+            else:
+                low[k] = min(low[k], low[after[k][i - 1]])
+            while i < len(after[k]):
+                t = after[k][i]
+                i += 1
+                if t not in order:
+                    todo += [(k, i), (t, 0)]
+                    break
+                if t in on:
+                    low[k] = min(low[k], order[t])
+            else:
+                if low[k] == order[k]:
+                    again = path[-1] != k or k in after[k]
+                    last = None
+                    while last != k:
+                        last = path.pop()
+                        on.discard(last)
+                        if again:
+                            out.add(last)
     return out
 
 
