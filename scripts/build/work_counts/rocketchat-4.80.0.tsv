@@ -2471,8 +2471,6 @@
 3713	15021	===	4	useRoomInit app 15, ours 19
 3716	38612	===	4	?anon_0_ app 22, ours 26
 3720	27423	<	1	setRate app 1, ours 0
-3723	38624	===	6	?anon_0_ app 28, ours 22
-3723	38624	delete	6	?anon_0_ app 9, ours 3
 372377343110	30487	<	1	warn app 1, ours 0
 3732	15068	===	2	useRoomTopInset app 3, ours 5
 3734	15073	===	2	app 22, ours 24

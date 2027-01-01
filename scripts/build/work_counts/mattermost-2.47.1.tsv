@@ -2545,7 +2545,6 @@
 3382	35869	read .log	1	?anon_0_ app 6, ours 7
 3382	35885	read .clearTimeout	2	?anon_0_ app 0, ours 2
 3382	35885	read .setTimeout	2	?anon_0_ app 0, ours 2
-3382	35913	put .republishPromise	1	?anon_0_ app 3, ours 2
 3382	35917	read .debug	1	?anon_0_ app 1, ours 2
 3382	35917	read .isUserProvided	1	?anon_0_ app 1, ours 2
 3382	35917	read .log	1	?anon_0_ app 1, ours 2
