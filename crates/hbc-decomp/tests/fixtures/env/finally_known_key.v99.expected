@@ -1,0 +1,39 @@
+open stop -1: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain stop -1: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open stop 0: done stopped; left 
+plain stop 0: done stopped; left 
+open stop 1: got job p, done stopped; left 
+plain stop 1: got job p, done stopped; left 
+open stop 2: got job p, got open job p, done stopped; left 
+plain stop 2: got job p, got save job p, done stopped; left 
+open stop 3: got job p, got open job p, got save job p, done stopped; left 
+plain stop 3: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open stop 4: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain stop 4: got job p, got save job p, emit job p, resolve job p, done yes; left 
+none stop -1: reject, done no; left 
+open throw -1: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain throw -1: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open throw 0: threw bad; left 
+plain throw 0: threw bad; left 
+open throw 1: got job p, emit , reject, done no; left 
+plain throw 1: got job p, emit , reject, done no; left 
+open throw 2: got job p, got open job p, emit , reject, done no; left 
+plain throw 2: got job p, got save job p, emit , reject, done no; left 
+open throw 3: got job p, got open job p, got save job p, emit , reject, done no; left 
+plain throw 3: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open throw 4: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain throw 4: got job p, got save job p, emit job p, resolve job p, done yes; left 
+none throw -1: reject, done no; left 
+open nothing -1: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain nothing -1: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open nothing 0: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain nothing 0: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open nothing 1: got job p, emit , reject, done no; left 
+plain nothing 1: got job p, emit , reject, done no; left 
+open nothing 2: got job p, got open job p, emit , reject, done no; left 
+plain nothing 2: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open nothing 3: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain nothing 3: got job p, got save job p, emit job p, resolve job p, done yes; left 
+open nothing 4: got job p, got open job p, got save job p, emit job p, resolve job p, done yes; left 
+plain nothing 4: got job p, got save job p, emit job p, resolve job p, done yes; left 
+none nothing -1: reject, done no; left 

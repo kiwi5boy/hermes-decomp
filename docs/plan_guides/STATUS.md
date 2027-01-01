@@ -19,7 +19,7 @@ day; the others keep the number, and the commit or date, they had.
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Calls in a `try` on one side only:** 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
+1. **Cleanups matched on the blocks, for generators first:** the matcher confirms all but six v98 and v99 generators, and the v96 ones are not asked. To decide: let it fold them, in place of comparing statements.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.

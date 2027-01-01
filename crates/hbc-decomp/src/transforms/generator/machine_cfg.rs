@@ -1827,6 +1827,38 @@ fn take_marks(lifted: &mut CFG) -> BTreeMap<BlockId, BlockId> {
     at
 }
 
+// The blocks of each copy taken from before a `return` put beside the body: where each
+// begins, and its `return`.
+pub fn with_taken(both: &mut CFG, taken: &[(CFG, BlockId)]) -> Vec<(BlockId, BlockId)> {
+    let mut at = Vec::new();
+    for (copy, ret) in taken {
+        let to: BTreeMap<BlockId, BlockId> = (copy.block_ids())
+            .map(|id| (id, both.create_block()))
+            .collect();
+        for (id, b) in copy.blocks_with_ids() {
+            let mut b = b.clone();
+            match &mut b.terminator {
+                Terminator::Jump(t) => *t = to[t],
+                Terminator::Branch {
+                    true_target,
+                    false_target,
+                    ..
+                } => {
+                    *true_target = to[true_target];
+                    *false_target = to[false_target];
+                }
+                _ => {}
+            }
+            if let Some(own) = both.get_mut(to[&id]) {
+                own.statements = b.statements;
+                own.terminator = b.terminator;
+            }
+        }
+        at.push((to[&copy.entry], *ret));
+    }
+    at
+}
+
 // The lifted body with the machine beside it, its blocks and registers numbered past the
 // body's and its own stores gone, and each `.return` side there with the `yield` it is of:
 // what `finally_match` reads.
@@ -2316,6 +2348,8 @@ pub struct Rewritten {
     pub in_catch: u32,
     // Where each suspend's `yield` is, by the block that stores its label.
     pub yields: BTreeMap<BlockId, BlockId>,
+    // The blocks of each of `copies`, and the `return` left in its place.
+    pub taken: Vec<(CFG, BlockId)>,
 }
 
 // Turn a machine read by `read` into an ordinary function's CFG: each suspend a
@@ -3245,7 +3279,7 @@ fn recover_tries(
         // `fold_finally` to match against the finally. The one kept is the one
         // that does something else, the code after the `try`, or else the last.
         if exits.len() > 1 {
-            let through: BTreeMap<BlockId, (Vec<Statement>, Option<Expression>)> = exits
+            let through: BTreeMap<BlockId, (Vec<Statement>, Option<Expression>, CFG)> = exits
                 .iter()
                 .filter(|_| !shape.joined)
                 .filter_map(|&t| exit_through_finally(cfg, t, &state).map(|x| (t, x)))
@@ -3270,7 +3304,7 @@ fn recover_tries(
                     )
                 }
             };
-            for (t, (copy, value)) in through {
+            for (t, (copy, value, region)) in through {
                 if t == keep {
                     continue;
                 }
@@ -3308,6 +3342,7 @@ fn recover_tries(
                 }
                 try_blocks.push(ret);
                 if !essential(&copy).is_empty() {
+                    out.taken.push((region, ret));
                     out.copies.push(copy);
                 }
             }
@@ -3420,12 +3455,12 @@ fn join_exits(
 // The way out of a `try` at `t` when it is a `return` run through a copy of
 // the finally: blocks all in `t`'s try state, with no `yield`, ending in one
 // `return` of a value computed before them. The copy, structured as the rest
-// is, and the value.
+// is, the value, and the copy's blocks.
 fn exit_through_finally(
     cfg: &CFG,
     t: BlockId,
     state: &BTreeMap<BlockId, i32>,
-) -> Option<(Vec<Statement>, Option<Expression>)> {
+) -> Option<(Vec<Statement>, Option<Expression>, CFG)> {
     let st = *state.get(&t)?;
     let mut region = cfg.clone();
     region.entry = t;
@@ -3477,7 +3512,7 @@ fn exit_through_finally(
     if !matches!(out.pop(), Some(Statement::Return(None))) || leaves(&out) {
         return None;
     }
-    Some((out, value))
+    Some((out, value, region))
 }
 
 // `if (c) { ...; throw e } else { B }` as `if (c) { ...; throw e } B`, at any
@@ -4406,6 +4441,131 @@ fn rethrown(param: &str, catch: &[Statement]) -> Option<Vec<Statement>> {
     Some(body)
 }
 
+// What holds a constant past `list`, where that runs on past its end. hermesc reads such a
+// constant straight into the copy of a `finally` there, which the other copies read the
+// variable for.
+fn constants_past(list: &[Statement]) -> Option<BTreeMap<Binding, Constant>> {
+    struct Stored<'k>(&'k mut BTreeMap<Binding, Constant>);
+    impl<'a> Visitor<'a> for Stored<'_> {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Delete {
+                result: Some(r), ..
+            } = s
+            {
+                self.0.remove(&Binding::Register(*r));
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(b) = t {
+                self.0.remove(b);
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    fn forget(known: &mut BTreeMap<Binding, Constant>, list: &[Statement]) {
+        let mut stored = Stored(known);
+        list.iter().for_each(|s| stored.visit_statement(s));
+    }
+    // Both ways on, or the one there is.
+    fn either(
+        a: Option<BTreeMap<Binding, Constant>>,
+        b: Option<BTreeMap<Binding, Constant>>,
+    ) -> Option<BTreeMap<Binding, Constant>> {
+        match (a, b) {
+            (Some(mut a), Some(b)) => {
+                a.retain(|k, v| b.get(k) == Some(v));
+                Some(a)
+            }
+            (a, b) => a.or(b),
+        }
+    }
+    fn past(
+        mut known: BTreeMap<Binding, Constant>,
+        list: &[Statement],
+    ) -> Option<BTreeMap<Binding, Constant>> {
+        for s in list {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(to),
+                    value: Expression::Value(v),
+                } => {
+                    let held = match v {
+                        Value::Constant(c) => Some(c.clone()),
+                        Value::Binding(from) => known.get(from).cloned(),
+                        _ => None,
+                    };
+                    match held {
+                        Some(c) => known.insert(to.clone(), c),
+                        None => known.remove(to),
+                    };
+                }
+                Statement::If {
+                    then_body,
+                    else_body,
+                    ..
+                } => known = either(past(known.clone(), then_body), past(known, else_body))?,
+                Statement::TryCatch {
+                    try_body,
+                    catch_body,
+                    finally_body,
+                    ..
+                } => {
+                    let mut thrown = known.clone();
+                    forget(&mut thrown, try_body);
+                    known = either(past(known, try_body), past(thrown, catch_body))?;
+                    forget(&mut known, finally_body);
+                }
+                Statement::Return(_)
+                | Statement::Throw(_)
+                | Statement::Break(_)
+                | Statement::Continue(_) => return None,
+                other => forget(&mut known, std::slice::from_ref(other)),
+            }
+        }
+        Some(known)
+    }
+    past(BTreeMap::new(), list)
+}
+
+// `stmts` with what is `known` in place of the variables that hold it, and `a['b']` as `a.b`.
+fn with_constants(
+    mut stmts: Vec<Statement>,
+    known: &BTreeMap<Binding, Constant>,
+) -> Vec<Statement> {
+    use crate::ir::PropertyKey;
+    struct Put<'k>(&'k BTreeMap<Binding, Constant>);
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(b)) = e {
+                if let Some(c) = self.0.get(b) {
+                    *e = Expression::constant(c.clone());
+                }
+                return;
+            }
+            self.walk_expression(e);
+            if let Expression::Member { property, .. } = e {
+                let name = match property {
+                    PropertyKey::String(s) => Some(s.clone()),
+                    PropertyKey::Computed(k) => match k.as_ref() {
+                        Expression::Value(Value::Constant(Constant::String(s))) => {
+                            Some(s.to_string())
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some(name) = name {
+                    *property = PropertyKey::Ident(name);
+                }
+            }
+        }
+    }
+    let mut put = Put(known);
+    stmts.iter_mut().for_each(|s| put.visit_statement(s));
+    stmts
+}
+
 // Registers stored into a slot before a `try` that leaves the slot alone: the
 // copy of a finally after the `try` may read the register where the others,
 // in the catch and on the `.return` sides, load the slot.
@@ -4743,8 +4903,17 @@ fn fold_at(
         }
         let kept = kept_in_slots(&list[..i], &list[i]);
         // The copy on the way out of the `try`, right after it.
-        let matches =
-            |run: &[Statement]| canon(&read_from_slots(essential(run), &kept), body) == want;
+        // The same read with what the compiler knew there.
+        let settled = constants_past(&list[..=i])
+            .filter(|known| !known.is_empty())
+            .map(|known| canon(&with_constants(read_through(&code), &known), body));
+        let matches = |run: &[Statement]| {
+            let run = essential(run);
+            canon(&read_from_slots(run.clone(), &kept), body) == want
+                || settled.as_ref().is_some_and(|settled| {
+                    canon(&with_constants(read_through(&run), &BTreeMap::new()), body) == *settled
+                })
+        };
         let copy_after =
             |list: &[Statement]| (1..list.len() - i).find(|&n| matches(&list[i + 1..i + 1 + n]));
         let mut len = copy_after(list);

@@ -28,6 +28,9 @@
 # scripts/build/work_counts/<label>.tsv (work_counts.sh). Bundles only, not samples.
 # What each operation works on, against scripts/build/inputs/<label>.tsv (inputs.sh): the same.
 #
+# And the generators no rebuild was seen to fit, against scripts/build/unfit_machines/<label>.tsv
+# (unfit_machines.sh): none listed means none allowed.
+#
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
 # (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
 # planb log) and the result line (ratchet.txt). snapshot.sh and
@@ -112,7 +115,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   wrong="$ROOT/target/ratchets/$label.wrong.tsv"
   bad="$ROOT/target/ratchets/$label.bad.tsv"
   rm -f "$wrong" "$wrong.vars" "$bad" "$times"
-  HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug timed "$times" "$from" decompile "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
+  HD_BINDCHECK_DUMP="$wrong" RUST_LOG=structure=trace,planb=debug,bindcheck=debug,unfit_machine=debug timed "$times" "$from" decompile "$DECOMP" decompile --no-cache "$path" -o "$out" >/dev/null 2>"$trace"
   # `F?` is the first pass, which reads each function for its closure variables and
   # prints nothing: reported on its own line, with no ceiling.
   unprinted=$(grep -a 'lost block' "$trace" | grep -ac ': F?: ')
@@ -123,6 +126,9 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
     grep -a 'planb' "$trace" > "$keep/planb.log"
     census "$keep/planb.log" > "$keep/census.tsv"
   fi
+  # A function built twice says so twice: the last is the one printed.
+  grep -a 'unfit_machine\] F' "$trace" | tr -d '\r' | sed 's/.*unfit_machine\] F//' |
+    awk '{ f = $1; $1 = ""; last[f] = $0 } END { for (f in last) if (last[f] ~ /not/) print f "\t1" }' | sort -n > "$rows.unfit.tsv"
   rm -f "$trace"
   work="$ROOT/target/ratchets/$label.work.tsv"
   worked_on="$ROOT/target/ratchets/$label.inputs.tsv"
@@ -184,6 +190,14 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   names="$(bash "$ROOT/scripts/build/bad_variables.sh" check "$label" "$bad")" || status=FAIL
   names="$names
      $covered"
+  if [ -s "$rows.unfit.tsv" ] && [ ! -f "$ROOT/scripts/build/unfit_machines/$label.tsv" ]; then
+    status=FAIL
+    names="$names
+     unmatched cleanups: $(cut -f1 "$rows.unfit.tsv" | tr '\n' ' ')new, none listed"
+  elif [ -f "$ROOT/scripts/build/unfit_machines/$label.tsv" ]; then
+    names="$names
+$(bash "$ROOT/scripts/build/unfit_machines.sh" check "$label" "$rows.unfit.tsv")" || status=FAIL
+  fi
   # `a === b === c`: the parentheses that say which two are compared first were lost.
   if [ "$chained" -gt 0 ]; then
     status=FAIL

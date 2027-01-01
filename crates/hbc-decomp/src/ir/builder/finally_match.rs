@@ -589,14 +589,35 @@ struct Found {
 
 pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
     if reports() {
-        fits(cfg, sides, kind);
+        fits(cfg, sides, &[], kind);
     }
 }
 
-// Whether each `.return` side runs the `finally`s around its `yield`, and nothing else.
-pub(crate) fn fits(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) -> bool {
+// Whether what the lifter took out of a body comes back with the `finally`s printed there.
+#[derive(Clone, Copy)]
+pub(crate) struct Fit {
+    // Each `.return` side runs the `finally`s around its `yield`, and nothing else.
+    pub sides: bool,
+    // So does each copy taken from before a `return`, for those around the `return`.
+    pub returns: bool,
+    // One of those has no `finally` around its `return` at all: what it does would be lost.
+    pub lost: bool,
+}
+
+// `taken`: where each such copy began, and the `return` left in its place.
+pub(crate) fn fits(
+    cfg: &CFG,
+    sides: &[(BlockId, BlockId)],
+    taken: &[(BlockId, BlockId)],
+    kind: &str,
+) -> Fit {
+    let none = Fit {
+        sides: true,
+        returns: taken.is_empty(),
+        lost: !taken.is_empty(),
+    };
     if cfg.exception_handlers.is_empty() {
-        return true;
+        return none;
     }
     let function = crate::ir::current_function().unwrap_or(u32::MAX);
     let mut tries: BTreeMap<BlockId, BTreeSet<BlockId>> = BTreeMap::new();
@@ -657,7 +678,7 @@ pub(crate) fn fits(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) -> bool 
         })
         .collect();
     if !lowered.contains(&true) {
-        return true;
+        return none;
     }
     let mut found = vec![Found::default(); m.tries.len()];
     // Past blocks that only jump: a `try` is several ranges where nothing in between can throw.
@@ -701,11 +722,37 @@ pub(crate) fn fits(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) -> bool 
             .collect();
         stray |= m.run((of, side), &around, &lowered, &mut found, true);
     }
+    // One nothing runs is a `catch (e) { …; throw e }` of the source.
+    let run: Vec<bool> = (found.iter().zip(&lowered))
+        .map(|(f, lowered)| *lowered && f.ways.0 + f.sides.0 > 0)
+        .collect();
+    let (mut returns, mut lost) = (true, false);
+    for &(copy, ret) in taken {
+        let around: Vec<usize> = (0..m.tries.len())
+            .filter(|&t| m.tries[t].1.contains(&ret))
+            .collect();
+        let differs = |lowered: &[bool]| {
+            let mut own = vec![Found::default(); m.tries.len()];
+            let stray = m.run((ret, copy), &around, lowered, &mut own, true);
+            let why = || own.iter().find_map(|f| f.why.clone()).unwrap_or_default();
+            (stray || own.iter().any(|f| f.sides.0 != f.sides.1)).then(why)
+        };
+        if let Some(why) = differs(&lowered).and_then(|why| differs(&run).map(|_| why)) {
+            returns = false;
+            lost |= !around.iter().any(|&t| lowered[t]);
+            log::info!(target: "finally_match", "F{function} {kind} return B{} not covered: {}", copy.0,
+                why.chars().take(600).collect::<String>());
+        }
+    }
     for (t, f) in found.iter().enumerate().filter(|(t, _)| lowered[*t]) {
         let why: String = f.why.as_deref().unwrap_or("").chars().take(900).collect();
         log::info!(target: "finally_match", "F{function} {kind} B{} ways {}/{} sides {}/{} {why}",
             m.tries[t].0 .0, f.ways.0, f.ways.1, f.sides.0, f.sides.1);
     }
-    // One nothing runs is a `catch (e) { …; throw e }` of the source.
-    !stray && (found.iter()).all(|f| f.sides.0 == f.sides.1 || f.ways.0 == 0 && f.sides.0 == 0)
+    let all = (found.iter()).all(|f| f.sides.0 == f.sides.1 || f.ways.0 == 0 && f.sides.0 == 0);
+    Fit {
+        sides: !stray && all,
+        returns,
+        lost,
+    }
 }
