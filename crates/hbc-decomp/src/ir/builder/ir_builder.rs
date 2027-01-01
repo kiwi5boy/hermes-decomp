@@ -119,7 +119,8 @@ impl<'a> IRBuilder<'a> {
             frame_size,
         )?;
 
-        let named = super::finally_match::reports().then(|| crate::ir::in_function(function_id));
+        let named = (super::finally_match::reports() || super::finally_match::lists_unfit())
+            .then(|| crate::ir::in_function(function_id));
         if named.is_some() {
             super::finally_match::note_bodies(&cfg, self.file);
         }

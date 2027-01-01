@@ -612,11 +612,17 @@ fn statements_from_cfg(
             Finally::Either(copies, awaited) => tree_with_most(cfg, copies, awaited, &print),
         };
         let tree = fold(cfg);
-        if crate::ir::finally_match::reports() && !cfg.exception_handlers.is_empty() {
-            use crate::ir::finally_match::{still_caught, tagged};
+        use crate::ir::finally_match::{lists_unfit, reports, still_caught, tagged};
+        let held = cfg.finally_sides.as_ref().filter(|_| lists_unfit());
+        if (reports() || held.is_some()) && !cfg.exception_handlers.is_empty() {
             let again = crate::analysis::structure::probe(|| fold(&tagged(cfg)));
             log::info!(target: "finally_match", "F{function_id} printed {} tagged {} caught {:?}",
                 finallys(&tree), finallys(&again), still_caught(&again));
+            if let Some(sides) = held {
+                let fits = sides.fits && sides.run.is_disjoint(&still_caught(&again));
+                let as_printed = if fits { "fits" } else { "does not fit" };
+                log::debug!(target: "unfit_machine", "F{function_id} {as_printed}");
+            }
         }
         crate::pipeline::timing::stage_mark("F5/ folds");
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
