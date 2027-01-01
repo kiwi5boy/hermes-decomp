@@ -2,6 +2,7 @@ mod inlining;
 mod usage;
 
 use crate::ir::{map_nested_bodies, AssignTarget, Binding, Expression, Statement};
+use crate::transforms::inline::called_apart::methods_called_apart;
 use crate::transforms::inline::eval_order::{is_store, mark_written_out, Key, Place};
 use inlining::inline_chains_in_stmt;
 use std::collections::BTreeMap;
@@ -10,13 +11,21 @@ pub(crate) use usage::{count_register_defs, count_register_uses};
 use usage::{is_chain_candidate, read_after_their_body};
 
 pub fn optimize_chain_access(stmts: Vec<Statement>) -> Vec<Statement> {
-    let read_later = read_after_their_body(&stmts);
-    optimize_body(stmts, &read_later)
+    let mut stay = read_after_their_body(&stmts);
+    stay.extend(
+        methods_called_apart(&stmts, true)
+            .into_iter()
+            .filter_map(|b| match b {
+                Binding::Register(r) => Some(r),
+                _ => None,
+            }),
+    );
+    optimize_body(stmts, &stay)
 }
 
-// `read_later` comes from the whole function: a value set in a nested body and read
-// after it has a use the body does not show.
-fn optimize_body(stmts: Vec<Statement>, read_later: &HashSet<u32>) -> Vec<Statement> {
+// `stay` comes from the whole function: a value set in a nested body and read after it has
+// a use the body does not show, and a method called without its object keeps its variable.
+fn optimize_body(stmts: Vec<Statement>, stay: &HashSet<u32>) -> Vec<Statement> {
     let mut use_count: BTreeMap<u32, usize> = BTreeMap::new();
     let mut def_map: BTreeMap<u32, (usize, Expression)> = BTreeMap::new();
     // Count ALL register definitions, INCLUDING those nested inside branch/loop
@@ -46,7 +55,7 @@ fn optimize_body(stmts: Vec<Statement>, read_later: &HashSet<u32>) -> Vec<Statem
 
     for (reg, (idx, expr)) in &def_map {
         if use_count.get(reg).copied().unwrap_or(0) == 1
-            && !read_later.contains(reg)
+            && !stay.contains(reg)
             && def_count.get(reg).copied().unwrap_or(0) == 1
             && use_follows_without_interference(&stmts, *idx, *reg, expr)
         {
@@ -74,7 +83,7 @@ fn optimize_body(stmts: Vec<Statement>, read_later: &HashSet<u32>) -> Vec<Statem
 
     result
         .into_iter()
-        .map(|stmt| map_nested_bodies(stmt, |body| optimize_body(body, read_later)))
+        .map(|stmt| map_nested_bodies(stmt, |body| optimize_body(body, stay)))
         .collect()
 }
 

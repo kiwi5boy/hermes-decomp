@@ -187,6 +187,30 @@ class Inputs(unittest.TestCase):
         self.assertEqual(ic.compare([(5, sides, ({1: a}, {9: b}, {4: a}))])[0], [])
         self.assertEqual(len(ic.compare([(5, sides, ({1: a}, {9: b}, {4: b}))])[0]), 1)
 
+    def test_a_method_called_without_its_object(self):
+        call = """
+            LoadParam r0, 1
+            LoadConstUndefined r1
+            {}
+            GetById r2, r0, 1, "test"
+            Mov r3, r2
+            Call1 r4, r3, {}
+            Ret r4
+        """
+        app, ours = call.format("", "r1"), call.format("", "r0")
+        (one,) = row(app, ours)
+        self.assertEqual(one[2:], ("WITHOUT ITS OBJECT call .test", 1, "f: 1 in the app, 0 in ours"))
+        self.assertEqual(row(app, app), [])
+        self.assertEqual(row(ours, ours), [])
+        # `require(7).test`, an import, and one a module keeps in its environment.
+        load = "LoadConstUInt8 r5, 7\nCall2 r0, r0, r1, r5"
+        self.assertEqual(row(call.format(load, "r1"), call.format(load, "r0")), [])
+        kept = "GetParentEnvironment r5, 0\nLoadFromEnvironment r0, r5, 2"
+        self.assertEqual(row(call.format(kept, "r1"), call.format(kept, "r0")), [])
+        # What a method of a module gives back is no module.
+        made = 'GetById r5, r0, 1, "load"\nCall2 r0, r5, r0, r1'
+        self.assertEqual(len(row(call.format(made, "r1"), call.format(made, "r0"))), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

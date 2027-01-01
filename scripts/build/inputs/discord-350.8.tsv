@@ -16,8 +16,11 @@
 10284	53770	call ?() - ?[1] ?.paths	1	openChannelLongPressActionSheet: ours call ? - 10285 ?.paths
 10285	104547	call ?() - ?[35] ?.paths	1	onPress: ours call ? - 10289 ?.paths
 10285	104569	call ?() - ?[72] ?.paths	1	onPress: ours call ? - 10353 ?.paths
+10285	142828	WITHOUT ITS OBJECT call .connectAndOpen	1	?anon_0_: 1 in the app, 0 in ours
+10285	142828	WITHOUT ITS OBJECT call .openGuildVoiceModal	1	?anon_0_: 1 in the app, 0 in ours
 10285	142828	call ?() - ?[21] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 7488 ?.paths
 10285	142828	call ?() - ?[23] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 7488 ?.paths
+10285	154730	WITHOUT ITS OBJECT call .openEndStageModal	1	?anon_0_: 1 in the app, 0 in ours
 10285	154730	call ?() - ?[75] ?.paths	1	?anon_0_: ours call ? - 7479 ?.paths
 10317	53883	call ?() - ?[1] ?.paths	1	openFavoritesGuildLimitUpsell: ours call ? - 10318 ?.paths
 10328	53910	=== (?().DismissibleContent.FAVORITES_SERVER_ONBOARDING_MENU_ITEM===?()[0]) ?().c()[12]	1	FavoritesGuildIntroPopover: ours === (?()[0]===?.DismissibleContent.FAVORITES_SERVER_ONBOARDING_MENU_ITEM) ?.c()[12]; === (?()[0]===?.DismissibleContent.FAVORITES_SERVER_ONBOARDING_MENU_ITEM) ?.c()[16]
@@ -252,7 +255,6 @@
 11990	110692	call ?.set - 0	1	: ours call setTimeout - fn 500
 11990	110695	call ?() - ?[26] ?.paths	1	: ours call ? - 12092 ?.paths
 11997	110716	call ?() - ?[11] ?.paths	1	: ours call ? - 11998 ?.paths
-12	136225	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 12000	59031	call ?() - ?[1] ?.paths	1	open: ours call ? - 12001 ?.paths
 12008	59062	call ?() - ?[1] ?.paths	1	open: ours call ? - 12009 ?.paths
 12014	59098	call ?() - ?[1] ?.paths	1	open: ours call ? - 12015 ?.paths
@@ -623,6 +625,8 @@
 16646	125479	call ?() - ?[9] ?.paths	1	: ours call ? - 16647 ?.paths
 16649	125486	call ?() - ?[16] ?.paths	1	: ours call ? - 10699 ?.paths
 16654	125512	call ?() - ?[8] ?.paths	1	handlePress: ours call ? - 12404 ?.paths
+16677	148409	WITHOUT ITS OBJECT call .openGuildVoiceModal	1	?anon_0_: 1 in the app, 0 in ours
+16677	148409	WITHOUT ITS OBJECT call .openMemberVerificationModal	1	?anon_0_: 1 in the app, 0 in ours
 16677	148409	call ?() - ?[13] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 16677	148409	call ?() - ?[15] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 16685	74451	call ?() - ?[4] ?.paths	1	GuildRoleSubscriptionsUpsellActionSheetImporter: ours call ? - 16686 ?.paths
@@ -632,8 +636,11 @@
 16740	125827	call ?() - ?	1	: ours call ? - 10318 ?.paths
 16740	125827	call ?() - ?[9] ?.paths	1	: ours call ? - 10318 ?.paths
 16748	125873	call ?() - ?[15] ?.paths	1	action: ours call ? - 10464 ?.paths
+16748	156258	WITHOUT ITS OBJECT call .default	1	?anon_0_: 1 in the app, 0 in ours
 16748	156258	call ?() - ?[7] ?.paths	1	?anon_0_: ours call ? - 14193 ?.paths
+16749	156259	WITHOUT ITS OBJECT call .default	1	?anon_0_: 1 in the app, 0 in ours
 16749	156259	call ?() - ?[5] ?.paths	1	?anon_0_: ours call ? - 14193 ?.paths
+16749	156260	WITHOUT ITS OBJECT call .showGuildsBarFolderModal	1	?anon_0_: 1 in the app, 0 in ours
 16749	156260	call ?() - ?[8] ?.paths	1	?anon_0_: ours call ? - 16750 ?.paths
 16750	74609	call ?() - ?[1] ?.paths	1	showGuildsBarFolderModal: ours call ? - 16751 ?.paths
 16751	125877	call ?() - ?[10] ?.paths	1	: ours call ? - 16753 ?.paths
@@ -644,6 +651,7 @@
 16834	74821	call ?() - ?[2] ?.paths	1	showYouAccountActionSheet: ours call ? - 16836 ?.paths
 16836	126263	call ?() - ?[50] ?.paths	1	onValueChange: ours call ? - 16844 ?.paths
 16839	74841	call ?() - ?[3] ?.paths	1	openManageAccountsModal: ours call ? - 16840 ?.paths
+16852	148675	WITHOUT ITS OBJECT call .openUserSettings	1	?anon_0_: 1 in the app, 0 in ours
 16852	148675	call ?() - ?[25] ?.paths	1	?anon_0_: ours call ? - 7094 ?.paths
 16870	126477	call ?() - ?[5] ?.paths	1	onPress: ours call ? - 16871 ?.paths
 16882	148717	call ?() - ?[41] ?.paths	1	onPress: ours call ? - 9667 ?.paths
@@ -688,7 +696,9 @@
 17329	128963	call ?() - ?[9] ?.paths	1	onPress: ours call ? - 17330 ?.paths
 17329	76604	call ?() - ?[9] ?.paths	1	openPerfTrace: ours call ? - 17330 ?.paths
 17378	156463	call ?() - ?[16] ?.paths	1	: ours call ? - 8557 ?.paths
+17395	149574	WITHOUT ITS OBJECT call .openGuildVoiceModal	1	?anon_0_: 1 in the app, 0 in ours
 17395	149574	call ?() - ?[30] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths
+17395	156469	WITHOUT ITS OBJECT call .openMemberVerificationModal	1	?anon_0_: 1 in the app, 0 in ours
 17395	156469	call ?() - ?[36] ?.paths	1	?anon_0_: ours call ? - 6145 ?.paths
 17431	129542	call arg0.content.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
 17431	129542	call arg0.forEach - fn	1	: ours call ? - ? ?; call arg0.content.forEach - ?(); call ? - (?-1) ?
@@ -847,7 +857,9 @@
 17948	132714	call ?() - ?[15] ?.paths	1	importer: ours call ? - 17950 ?.paths
 17952	132767	call ?() - ?[10] ?.paths	1	importer: ours call ? - 17950 ?.paths
 17952	132769	call ?() - ?[14] ?.paths	1	onPress: ours call ? - 17955 ?.paths
+18003	151462	WITHOUT ITS OBJECT call .openGuildVoiceModal	1	?anon_0_: 1 in the app, 0 in ours
 18003	151462	call ?() - ?[13] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths
+18003	156619	WITHOUT ITS OBJECT call .openMemberVerificationModal	1	?anon_0_: 1 in the app, 0 in ours
 18003	156619	call ?() - ?[17] ?.paths	1	?anon_0_: ours call ? - 6145 ?.paths
 18011	151479	call ?() - ?[41] ?.paths	1	?anon_0_: ours call ? - 18729 ?.paths
 18011	151480	call ?() - ?[44] ?.paths	1	?anon_0_: ours call ? - 7177 ?.paths; call ? - 14703 ?.paths; call ? - 14717 ?.paths
@@ -889,6 +901,7 @@
 18100	133542	call ?() - ?[12] ?.paths	1	: ours call ? - 9669 ?.paths
 18106	133559	call ?() - ?[12] ?.paths	1	trackReport: ours call ? - 18102 ?.paths
 18116	133605	call ?() - ?[14] ?.paths	1	handleGuildMemberUpdate: ours call ? - 18117 ?.paths
+18133	151611	WITHOUT ITS OBJECT call .openInteractionModal	1	?anon_0_: 1 in the app, 0 in ours
 18133	151611	call ?() - ?[5] ?.paths	1	?anon_0_: ours call ? - 18134 ?.paths
 18133	151611	call fn - ?	1	?anon_0_: ours call ? - 18134 ?.paths
 18145	151649	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 18147 ?.paths
@@ -1114,8 +1127,6 @@
 4194	89770	call ?() - ?[29] ?.paths	1	?anon_0_: ours call ? - 4651 ?.paths
 4194	89771	call ?() - ?[30] ?.paths	1	?anon_0_: ours call ? - 4657 ?.paths
 4194	89772	call ?() - ?[31] ?.paths	1	?anon_0_: ours call ? - 4663 ?.paths
-4431	89791	call ?.default[arg0[0]] - arg0 ?.formatLong	1	: ours call ?.default[arg0[0]] ?.default arg0 ?.formatLong
-4501	89805	call ?.default[arg0[0]] - arg0 ?.formatLong	1	: ours call ?.default[arg0[0]] ?.default arg0 ?.formatLong
 4669	31107	call ?() - ?[0] ?.paths	1	bg: ours call ? - 4670 ?.paths
 4669	31108	call ?() - ?[2] ?.paths	1	cs: ours call ? - 4671 ?.paths
 4669	31109	call ?() - ?[3] ?.paths	1	da: ours call ? - 4672 ?.paths
@@ -1186,6 +1197,7 @@
 4769	31566	call ?().diffAsUnits - 0 (?().Millis.HOUR*?().reduce())	1	getUnactivatedFractionalPremiumDurationString: ours call ?.diffAsUnits - 0 (?().reduce()*?.Millis.HOUR)
 4785	90614	call ?() - ?[3] ?.paths	1	createPromise: ours call ? - 4790 ?.paths
 4789	90627	call fn.next -	1	: ours call setTimeout - arg0 ?
+4800	138984	WITHOUT ITS OBJECT call .default	1	?anon_0_: 1 in the app, 0 in ours
 4951	91106	call ?.createElement - ?.Provider ?	1	: ours call ?.createElement - ?.Provider ? jsx()
 4951	91106	call ?.createElement - ?.Provider ? ?.createElement()	1	: ours call ?.createElement - ?.Provider ? jsx()
 502	83078	call ?() - ?[19] ?.paths	1	fireApex: ours call ? - 10676 ?.paths
@@ -1458,6 +1470,8 @@
 9288	101170	call ?() - ?[14] ?.paths	1	onPress: ours call ? - 12668 ?.paths
 9288	50898	call ?() - ?[6] ?.paths	1	showScheduledMessagesModal: ours call ? - 9291 ?.paths
 9288	50899	call ?() - ?[8] ?.paths	1	openScheduledMessageEditContentModal: ours call ? - 12885 ?.paths
+9329	142166	WITHOUT ITS OBJECT call .openGuildVoiceModal	1	?anon_0_: 1 in the app, 0 in ours
+9329	142166	WITHOUT ITS OBJECT call .openMemberVerificationModal	1	?anon_0_: 1 in the app, 0 in ours
 9329	142166	call ?() - ?[3] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 9329	142166	call ?() - ?[6] ?.paths	1	?anon_0_: ours call ? - 7477 ?.paths; call ? - 6145 ?.paths
 933	83884	call ? - this ?	1	InteractionManager: ours call ?.prototype.__init -; call ?.prototype.__init2 -

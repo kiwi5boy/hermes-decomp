@@ -2500,6 +2500,7 @@
 3382	35494	<	1	openSubscriptionStream app 1, ours 0
 3382	35494	read .CountQueuingStrategy	1	openSubscriptionStream app 0, ours 1
 3382	35506	===	1	?anon_0_ app 3, ours 2
+3382	35521	===	2	closeStreamControllers app 1, ours 3
 3382	35524	===	2	?anon_0_ app 7, ours 9
 3382	35537	===	2	handleSidReassigned app 6, ours 8
 3382	35538	===	2	app 2, ours 4

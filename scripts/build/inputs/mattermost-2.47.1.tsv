@@ -470,7 +470,6 @@
 3359	31386	call ?.default - fn	1	: ours call fn.next -
 3359	31390	call ?.default - fn	1	: ours call fn.next -
 3361	31475	call ? - 0 {0 / ?.__wrapped__.value().length} this.__views__	1	lazyValue: ours call ? - undefined {0 / ?.__wrapped__.value().length} this.__views__
-3361	31523	call arg1[arg2[?]] - ?()[arg2[?]]	1	baseConformsTo: ours call arg1[arg2[?]] arg1 ?()[arg2[?]]
 3361	31906	call ? - ? arg0 arg1 arg2	1	: ours call ?.set - arg0 arg1
 3361	32063	call ? - ? fn	1	: ours call ? - ? arg0 arg1 arg2
 337	3727	call ?.default - this ?	1	AnimatedAddition: ours call ? - arg2

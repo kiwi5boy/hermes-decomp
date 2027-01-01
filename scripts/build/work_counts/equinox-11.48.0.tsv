@@ -1643,6 +1643,7 @@
 238	2611	read .create	1	<module> app 0, ours 1
 239	2630	+	3	runApplication app 10, ours 7
 239	2632	+	1	setSurfaceProps app 10, ours 9
+240	2656	===	4	collectExtraData app 2, ours 6
 241	2657	read .create	1	<module> app 0, ours 1
 242	2662	read .create	1	<module> app 0, ours 1
 243	2665	read .create	1	<module> app 0, ours 1

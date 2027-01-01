@@ -10,6 +10,10 @@ says `ours twice`; the other way round it starts with `ONLY OURS`.
 `IN A LOOP read .tag` is a thing the app does on each pass of a loop and our function does before or
 after one: what it works on is the same, and every pass but the first works on an old value.
 
+`WITHOUT ITS OBJECT call .test` is a method the app reads off an object and calls with no `this`
+(`const { test } = o; test(x)`), where our function calls it on the object. An import is called that
+way too and printed `mod.fn(x)`: those are left out.
+
 What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
 literal, a register filled differently on two ways. So a row means two known values differ. Most
 are hermesc's doing all the same (a value read again or kept, a branch folded), hence the lists.
@@ -290,12 +294,14 @@ def in_loops(after):
 class Done(dict):
     """What a function does, with its inputs and how often, and the same by name in and out of loops."""
 
-    def __init__(self, facts, inside, outside):
+    def __init__(self, facts, inside, outside, apart, on_it, loose):
         super().__init__(facts)
         self.inside, self.outside = inside, outside
+        # The methods called without their object, and on it; and the first with imports.
+        self.apart, self.on_it, self.loose = apart, on_it, loose
 
     def __reduce__(self):
-        return Done, (dict(self), self.inside, self.outside)
+        return Done, (dict(self), self.inside, self.outside, self.apart, self.on_it, self.loose)
 
 
 def by_name(op, a, values, k):
@@ -312,6 +318,70 @@ def by_name(op, a, values, k):
         name = plain(values.register(k, a[1])).rsplit(".", 1)[-1]
         return "call ." + name if re.fullmatch(r"[\w$]+", name) and name not in OTHER_FORM else None
     return None
+
+
+def filled(values, k, r):
+    """The instructions that fill `r` before `k`, past the moves; -1 for one that is not known."""
+    out, seen, todo = set(), set(), [(k, r)]
+    while todo:
+        k, r = todo.pop()
+        for x in values.at.get(k, {}).get(r) or (-1,):
+            if x in seen:
+                continue
+            seen.add(x)
+            if x >= 0 and values.code[x][0] in ("Mov", "MovLong"):
+                todo.append((x, values.code[x][1][1]))
+            else:
+                out.add(x)
+    return out
+
+
+def of_a_module(values, k, r, depth=6):
+    """Whether `r` may hold a module or something in one: what an environment holds mostly does."""
+
+    def loads(k, depth):
+        """`require(1204)`, `require(dependencyMap[3])`, or a helper's call around one."""
+        op, a = values.code[k]
+        if not re.match(r"Call\d$", op) or not depth:
+            return False
+        for x in (x for r in a[3:] for x in filled(values, k, r)):
+            op, a = values.code[x] if x >= 0 else ("", ())
+            if op == "GetByIndex" or op.startswith(("LoadConst", "GetByVal")) and (
+                values.value(x, 1).isdigit() or re.search(r"\[\d+\]$", values.value(x, 2))
+            ):
+                return True
+            if op.startswith("Call") and loads(x, depth - 1):
+                return True
+        return False
+
+    for x in filled(values, k, r):
+        op, a = values.code[x] if x >= 0 else ("", ())
+        if op.startswith(("LoadParam", "LoadThis", "CoerceThis", "NewArray", "NewObject", "Construct")):
+            continue
+        if op == "GetByIndex" or op.startswith("GetByVal"):
+            continue
+        if op.startswith("GetById") and depth and not of_a_module(values, x, a[1], depth - 1):
+            continue
+        if op.startswith("Call") and not loads(x, 3):
+            continue
+        return True
+    return False
+
+
+def taken_off(values, k, f, this):
+    """The name of a method read off an object and called at `k`, and whether the call passes no
+    `this`, and whether it is an import's; or None."""
+    names, apart, a_module = set(), set(), False
+    for x in filled(values, k, f):
+        op, a = values.code[x] if x >= 0 else ("", ())
+        by_key = op == "GetByIndex" or op.startswith("GetByVal")
+        if not by_key and not op.startswith("GetById"):
+            return None
+        a_module |= not by_key and of_a_module(values, x, a[1])
+        names.add("[]" if by_key else "." + a[-1].strip('"'))
+    for x in filled(values, k, this):
+        apart.add(x >= 0 and values.code[x][0] == "LoadConstUndefined")
+    return (names.pop(), apart.pop(), a_module) if len(names) == len(apart) == 1 else None
 
 
 def plain(f):
@@ -348,12 +418,19 @@ def operations(lines):
     values = Values(lines)
     code = values.code
     highest = max((int(x[1:]) for _, a in code for x in a if REGISTER.match(x)), default=0)
-    facts, inside, outside = Counter(), Counter(), Counter()
+    facts, inside, outside, apart, on_it, loose = (Counter() for _ in range(6))
     for k, (op, a) in enumerate(code):
         if k not in values.at:
             continue
         if name := by_name(op, a, values, k):
             (inside if k in values.looped else outside)[name] += 1
+        if re.match(r"Call\d$|Call$|CallLong$", op):
+            this = a[2] if op[4:].isdigit() else f"r{highest}"
+            if off := taken_off(values, k, a[1], this):
+                name, free, a_module = off
+                loose["call " + name] += free
+                if not a_module:
+                    (apart if free else on_it)["call " + name] += 1
         short = op.removesuffix("Long")
         jump = short if short in JUMPS else short.removesuffix("N")
         if re.match(r"Call\d$", op):
@@ -393,7 +470,7 @@ def operations(lines):
                 x, y = sorted((x, y))
             facts[what, x, y] += 1
     facts.pop(None, None)
-    return Done(facts, inside, outside)
+    return Done(facts, inside, outside, apart, on_it, loose)
 
 
 def asked(x, kinds):
@@ -604,6 +681,10 @@ def compare(modules):
                 if all(o.inside[x] < times and o.outside[x] > a.outside[x] for o in ours):
                     note = f"{name}: {times} in the app, {max(o.inside[x] for o in ours)} in ours"
                     rows.append((m, f, "IN A LOOP " + x, 1, note))
+            for x, times in a.apart.items():
+                if all(o.loose[x] < times and o.on_it[x] > a.on_it[x] for o in ours):
+                    note = f"{name}: {times} in the app, {max(o.loose[x] for o in ours)} in ours"
+                    rows.append((m, f, "WITHOUT ITS OBJECT " + x, 1, note))
             # What hermesc inlines is in one of our two compiles and not in the other.
             lost = [set(without(a, o)) for o in ours]
             gone = [x for x in a if all(x in o for o in lost)]
