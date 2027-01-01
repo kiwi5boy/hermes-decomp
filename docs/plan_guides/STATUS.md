@@ -31,7 +31,7 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/helper-scopes` (`88842e9`), 2027-01-01, with `--bundles`: all nine steps passed in 9:15. No new row, 35 input rows gone, no limit
+**Last full gate:** `wip/inlined-new-hang` (`fbf97d6`), 2027-01-01, with `--bundles`: all nine steps passed in 9:35. Output unchanged, no new row, no limit
 raised, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
