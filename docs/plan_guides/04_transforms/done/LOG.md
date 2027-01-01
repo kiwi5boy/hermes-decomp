@@ -10,6 +10,9 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **Copies of a `finally` searched for quickly** (`wip/finally-speed`): a body is searched for the copy from each statement, and every candidate was
+  put in canonical form first. `may_be_copy` counts statements before that. Shopify 2.271.0 (a one-off test, v96, 69,138 functions) had functions
+  of 750 to 1,300 instructions at 35 s and more and was stopped after several minutes; it now takes 77 s. The nine apps print the same bytes.
 - **A generator's `finally` lost on its ordinary `return`s** (`wip/unfit-machines`): Rocket.Chat's `downloadMediaFile` (38624) left a finished
   download in its queue on three of its ways out. hermesc knew the key and the job on the first way out and wrote them into that copy of the
   `finally`, so the right reading was refused (`constants_past` now reads them); and the lifter takes the copy off each `return` inside a `try`,

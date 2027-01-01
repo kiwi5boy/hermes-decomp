@@ -4182,17 +4182,6 @@ fn uncall(e: &mut Expression) {
 // `.return` side's copy kept it in registers. Never for code that prints: a
 // property can change between the load and the use.
 fn read_through(stmts: &[Statement]) -> Vec<Statement> {
-    fn pure(e: &Expression) -> bool {
-        match e {
-            Expression::Value(_) => true,
-            Expression::Member {
-                object,
-                property: crate::ir::PropertyKey::Ident(_),
-                ..
-            } => pure(object),
-            _ => false,
-        }
-    }
     struct Subst<'m>(&'m HashMap<u32, Expression>);
     impl MutVisitor for Subst<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
@@ -4223,7 +4212,7 @@ fn read_through(stmts: &[Statement]) -> Vec<Statement> {
                     reads.visit_expression(v);
                     *k != r && !reads.read.contains(&r)
                 });
-                if pure(value) {
+                if plain_read(value) {
                     held = Some((r, value.clone()));
                 }
             }
@@ -4382,7 +4371,53 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
     for s in &mut copy {
         number.visit_statement(s);
     }
-    format!("{copy:?}")
+    format!("{} {copy:?}", copy.len())
+}
+
+// Whether `run` is a copy of the finally whose canonical form is `want`. A body is searched
+// for one from each of its statements, so most are told apart without that form: `essential`
+// and `read_through` drop comments and plain loads only.
+fn is_copy(run: &[Statement], want: &str, body: BodyPrint) -> bool {
+    may_be_copy(run, want) && canon(&essential(run), body) == want
+}
+
+// Whether `run` can have as many statements in its canonical form as `want`. A load by a
+// computed key may stay or not: `with_constants` makes `a.b` of `a['b']`.
+fn may_be_copy(run: &[Statement], want: &str) -> bool {
+    let count: Option<usize> = want.split(' ').next().and_then(|n| n.parse().ok());
+    let Some(count) = count else { return true };
+    let (mut stay, mut unsure) = (0, 0);
+    for s in run {
+        match s {
+            Statement::Comment(_) => {}
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(_)),
+                value,
+            } if plain_read(value) => {}
+            Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(_)),
+                value: Expression::Member { .. },
+            } => unsure += 1,
+            _ => stay += 1,
+        }
+        if stay > count {
+            return false;
+        }
+    }
+    stay + unsure >= count
+}
+
+// A value, or a property read of one.
+fn plain_read(e: &Expression) -> bool {
+    match e {
+        Expression::Value(_) => true,
+        Expression::Member {
+            object,
+            property: crate::ir::PropertyKey::Ident(_),
+            ..
+        } => plain_read(object),
+        _ => false,
+    }
 }
 
 // A catch that keeps the exception, runs some code and throws it again: that code.
@@ -4756,7 +4791,7 @@ fn labelled_finally(
         return None;
     };
     let want = canon(&essential(&rethrown(p, catch_body)?), body);
-    let run = (1..=after.len()).find(|&n| canon(&essential(&after[..n]), body) == want)?;
+    let run = (1..=after.len()).find(|&n| is_copy(&after[..n], &want, body))?;
     if !finally_body.is_empty() {
         return None;
     }
@@ -4908,10 +4943,12 @@ fn fold_at(
             .filter(|known| !known.is_empty())
             .map(|known| canon(&with_constants(read_through(&code), &known), body));
         let matches = |run: &[Statement]| {
-            let run = essential(run);
-            canon(&read_from_slots(run.clone(), &kept), body) == want
+            may_be_copy(run, &want) && canon(&read_from_slots(essential(run), &kept), body) == want
                 || settled.as_ref().is_some_and(|settled| {
-                    canon(&with_constants(read_through(&run), &BTreeMap::new()), body) == *settled
+                    let none = BTreeMap::new();
+                    may_be_copy(run, settled)
+                        && canon(&with_constants(read_through(&essential(run)), &none), body)
+                            == *settled
                 })
         };
         let copy_after =
@@ -5003,10 +5040,7 @@ fn fold_at(
 fn cut_inner(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<Vec<Statement>> {
     let len = list.len();
     for k in (0..len).rev() {
-        let Some(n) = (1..=len - k).find(|&n| {
-            let e = essential(&list[k..k + n]);
-            canon(&e, body) == want
-        }) else {
+        let Some(n) = (1..=len - k).find(|&n| is_copy(&list[k..k + n], want, body)) else {
             continue;
         };
         let mut defined = Regs::default();
@@ -5140,7 +5174,7 @@ fn cut_branches(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Optio
         }
         let Some(k) = (0..list.len())
             .rev()
-            .find(|&k| canon(&essential(&list[k..]), body) == want)
+            .find(|&k| is_copy(&list[k..], want, body))
         else {
             return false;
         };
@@ -5833,10 +5867,7 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
             return true;
         }
     }
-    let matches = |run: &[Statement]| {
-        let e = essential(run);
-        canon(&e, body) == want
-    };
+    let matches = |run: &[Statement]| is_copy(run, want, body);
     let reads_after = |run: &[Statement], rest: &[Statement]| {
         let mut defined = Regs::default();
         for s in run {
@@ -5972,7 +6003,7 @@ fn cut_before(list: &mut Vec<Statement>, j: usize, want: &str, body: BodyPrint) 
     let (k, end) = (j - made..=j).rev().find_map(|end| {
         let k = (0..end)
             .rev()
-            .find(|&k| canon(&essential(&list[k..end]), body) == want)?;
+            .find(|&k| is_copy(&list[k..end], want, body))?;
         Some((k, end))
     })?;
     let mut defined = Regs::default();
@@ -6188,7 +6219,7 @@ fn fold_returning(
     sides: usize,
     body: BodyPrint,
 ) -> bool {
-    let is_copy = |run: &[Statement]| canon(&essential(run), body) == want;
+    let is_copy = |run: &[Statement]| is_copy(run, want, body);
     // Each `F; return x` in the list made a bare `return;`.
     fn bare(list: &mut Vec<Statement>, is_copy: &dyn Fn(&[Statement]) -> bool) {
         let mut j = list.len();
