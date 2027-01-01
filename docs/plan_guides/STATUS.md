@@ -19,8 +19,9 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Leftover lines the v96 apps print:** about 9,900 unused `const prototype = X.prototype;` before a `new X(…)` (Equinox 4,733, Mattermost 2,303,
-   Status 1,624, CoachRX 2.1.230 1,223), and in all nine apps 792 `if (x != null)` before a `for…in` that only copy a variable.
+1. **Index reads printed as an array pattern:** `x[0]`, `x[1]` and so on print as `[a, b] = x`, which throws where `x` is an object with numbered keys and
+   not a list (shown with a small program in v96, v98 and v99; no app case found). Of 10,598 in the nine apps, 8,780 are of a Babel helper's array, an array
+   literal, `arguments` or an array method's result; 1,818 are of something not shown to be a list, 1,194 of them in Discord.
 2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
 4. **Parameter defaults still in the body,** under 40 functions.
