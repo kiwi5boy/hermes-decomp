@@ -5,6 +5,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Dead code, one variable hook, and the environment plan in stages** (`wip/tidy-one`), output byte-identical in the nine apps, about 630 lines fewer.
+  `analysis/liveness.rs` and a closure-naming step that did nothing are gone, and seven helpers that had a second copy have one. The tree walks call
+  `visit_var` with where the variable stands (`VarAt`: read, store, `let`, class name), so 42 visitors override one method instead of three. They were kept as
+  they were: most see the name of a `let` but not of a class. `plan_env_levels` (1,097 lines in `ir_gen.rs`) is `pipeline/env_plan/`: the entry and the shared
+  functions, the walks up the scopes, the functions placed with their creator, and the accesses.
 - **Work repeated per block, per nesting level or per function** (`wip/speed-three`), output byte-identical in the nine apps: Status 68 s to 60 s, Discord 74 s
   to 68 s, each alone. In Status's function 273: dominators were a set of blocks per block, and predecessors a scan of every block (3.2 s, now 0.01 s); the
   environment state of 2,300 registers was copied into each of 2,939 blocks; the outer slot names were added again for each nested function (23 s of processor
