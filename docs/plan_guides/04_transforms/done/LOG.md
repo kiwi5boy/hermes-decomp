@@ -10,6 +10,18 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **Copies of a `finally` searched for quickly** (`wip/finally-speed`): a body is searched for the copy from each statement, and every candidate was
+  put in canonical form first. `may_be_copy` counts statements before that. Shopify 2.271.0 (a one-off test, v96, 69,138 functions) had functions
+  of 750 to 1,300 instructions at 35 s and more and was stopped after several minutes; it now takes 77 s. The nine apps print the same bytes.
+- **A generator's `finally` lost on its ordinary `return`s** (`wip/unfit-machines`): Rocket.Chat's `downloadMediaFile` (38624) left a finished
+  download in its queue on three of its ways out. hermesc knew the key and the job on the first way out and wrote them into that copy of the
+  `finally`, so the right reading was refused (`constants_past` now reads them); and the lifter takes the copy off each `return` inside a `try`,
+  trusting that a `finally` prints around it, which the reading left had not. Each such copy is now held to the `finally`s around its `return`
+  (`finally_match::Fit`), and a reading with none there is never printed. Expensify and Discord each print one more plain `finally` for it. The
+  full check lists the generators no reading was seen to fit (`unfit_machines.sh`): six, all read and right. Fixture `env/finally_known_key`.
+- **Calls in a `try` on one side only, read** (no change): 125 functions, 80 by a script (an empty `finally` the app has and we leave out) and
+  nearly all of the rest by hand: no call is in or out of a `try` wrongly. Functions with no counterpart are 34,817, not the 950 written here
+  before, nearly all getters and Babel's helpers; of the 942 with calls in a `try` about 880 are two helpers left out on purpose.
 - **Nested `finally`s of v98 and v99 generators** (`wip/finally-matcher`): three of BlueWallet's event streams (36613, 36614, 36670) were not closed
   when stopped early. The states leave some `try`s open to two readings, in a `catch` or around it and its `try`, and one was taken for all of them
   (`Shape::in_catch`, now a bit for each); the fold then took any `finally` for a `.return` side's. `ir/builder/finally_match.rs` tells from the blocks

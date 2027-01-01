@@ -19,7 +19,7 @@ day; the others keep the number, and the commit or date, they had.
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Calls in a `try` on one side only:** 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
+1. **Cleanups matched on the blocks, for generators first:** the matcher confirms all but six v98 and v99 generators, and the v96 ones are not asked. To decide: let it fold them, in place of comparing statements.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
@@ -33,22 +33,22 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/finally-matcher` (`dd90eb3`), 2026-12-31, with `--bundles`: every step passed but the work counts, where one row was new
-and three counts higher (the test of how a `try` ended, `num4 === 0`, all read and accepted). None of the nine apps was skipped.
+**Last full gate:** `wip/finally-speed` (`4a7f579`), 2027-01-01, with `--bundles`: every step passed, with no new row and no raised limit in the
+lists that were there. The list of unmatched cleanups (`unfit_machines/`) is new, with six functions. None of the nine apps was skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
 | Equinox 11.48.0 | 96 | 7,988 | 1,488 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,510 | 845 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,353 | 1,827 | 81 | 111 | 1 | 19 |
+| CoachRX 2.1.230 | 96 | 7,509 | 845 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,352 | 1,827 | 81 | 111 | 1 | 19 |
 | Status 2.34.4 | 96 | 2,653 | 2,977 | 25 | 4 | 1 | 80 |
 | Expensify 9.5.14-3 | 98 | 12,566 | 546 | 93 | 9 | 2 | 54 |
 | Discord 350.8 | 98 | 14,808 | 1,528 | 160 | 15 | 6 | 81 |
 | CoachRX 2.1.233 | 99 | 6,409 | 249 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,572 | 472 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,985 | 211 | 37 | 5 | 2 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,983 | 211 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -56,7 +56,7 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 - **Bad variables:** 19 rows accepted; of those read ([IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4), none prints wrong code.
 - **Small limits, each row read and harmless:** a `const` written (Equinox 1), variables never set (13 in five apps), hidden variables (18 in seven).
 - **Where the limits are:** `scripts/build/output_baseline.tsv` and the lists beside it, `work_counts/`, `inputs/`, `out_of_order/`,
-  `recompile_losses/` (lost text) and `bad_variables/`. What each means: [docs/GATES.md](../GATES.md).
+  `recompile_losses/` (lost text), `bad_variables/` and `unfit_machines/`. What each means: [docs/GATES.md](../GATES.md).
 - **Without `--bundles`,** `output_ratchets.sh` skips the large apps, Discord among them. Compare the times in `<label>.times.tsv` before a merge.
 - **`round-trip` can fail on a busy machine:** its node runs stop after 5 s. Run it again alone.
 - **Snapshot:** `feat-s3.latest` in `../hd-snapshots` names it; taken after each merge that changes output. Times per pass: `--log timing=debug` (docs/USAGE.md).
@@ -183,6 +183,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`) | Unmatched cleanups join the gate; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

@@ -207,6 +207,12 @@ Two more columns of `output_baseline.tsv`, and a list:
   is not checked: about 1,000 to 7,000 values an app are named and never read, and none can be told from a
   lost one by its text.
 
+- **Unmatched cleanups:** a v98 or v99 generator can be rebuilt in several ways, and the one is taken whose
+  cleanups run where the app's do. Where none was seen to, the best guess is printed, which may skip one. The
+  gate fails on such a function that `scripts/build/unfit_machines/<label>.tsv` does not list; no list means
+  none. Read it beside its bytecode before `unfit_machines.sh accept`: the six listed were, and are right. v96
+  generators are lifted another way and are not in it.
+
 The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
 and `<label>.hidden.tsv`.
 
