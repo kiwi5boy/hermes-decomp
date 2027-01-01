@@ -21,25 +21,29 @@
 // is whichever plain value stands in its place (the same one at each use), a
 // local of the constructor is a local of the caller one to one, anything else
 // is itself. A copy into an unused local (`const flag = true`) is skipped on
-// either side. The class is the one whose private names include `#K` and whose
+// either side. A function the constructor makes is another compiled copy at
+// each place, so the two bodies are compared the same way. The class is the one whose private names include `#K` and whose
 // constructor matches; with none or more than one, the site is left alone.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use serde_json::Value as Json;
+use serde_json::{json as object, Value as Json};
 
 use crate::ir::{
-    AssignTarget, Binding, Constant, Expression, MethodKind, PropertyKey, Statement, Value, Visitor,
+    AssignTarget, Binding, Constant, Expression, MethodKind, ObjectProperty, PropertyKey, SlotRef,
+    Statement, Value, Var, Visitor,
 };
+
+use super::inlined_around::{ends, Around, Shape};
 
 const DOUBLE_INIT: &str = "Cannot initialize private field twice.";
 pub(super) const NOT_A_FUNCTION: &str = "Trying to call a non-function";
 
 pub(super) struct Ctor {
-    function: u32,
+    pub(super) function: u32,
     pub(super) derived: bool,
     // Parameter names as the whole-program rendering prints them.
-    params: Vec<Option<String>>,
+    pub(super) params: Vec<Option<String>>,
     pub(super) body: Vec<Statement>,
     // Every private name the class's methods use, and its brand (`#Name`).
     pub(super) names: HashSet<String>,
@@ -53,6 +57,7 @@ pub(super) struct Ctor {
 pub fn restore_inlined_constructors(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     param_names: &BTreeMap<u32, Vec<Option<String>>>,
+    ctx: Option<&crate::analysis::closure::ClosureContext>,
 ) {
     let ctors = collect_ctors(all_ir, param_names);
     log::debug!(target: "inlined_new", "{} constructors", ctors.len());
@@ -60,10 +65,29 @@ pub fn restore_inlined_constructors(
         return;
     }
     use rayon::prelude::*;
-    all_ir.par_iter_mut().for_each(|(f, body)| {
-        rewrite_list(body, &ctors);
-        super::inlined_derived::restore(*f, body, &ctors);
-    });
+    let guarded = |_: u32, body: &[Statement], around: &Around| {
+        let mut any = false;
+        each_statement(body, &mut |s| {
+            any |= matches!(s, Statement::If { then_body, .. }
+                if throws_type_error(then_body, DOUBLE_INIT));
+        });
+        any.then(|| {
+            let mut body = body.to_vec();
+            rewrite_list(&mut body, &ctors, around);
+            body
+        })
+    };
+    let derived = |f: u32, body: &[Statement], around: &Around| {
+        super::inlined_derived::restore(f, body, &ctors, around)
+    };
+    type Rewrite<'r> = &'r (dyn Fn(u32, &[Statement], &Around) -> Option<Vec<Statement>> + Sync);
+    for rewrite in [&guarded as Rewrite, &derived] {
+        let around = Around::new(all_ir, param_names, ctx);
+        let done: Vec<_> = (all_ir.par_iter())
+            .filter_map(|(f, body)| Some((*f, rewrite(*f, body, &around)?)))
+            .collect();
+        all_ir.extend(done);
+    }
 }
 
 fn collect_ctors(
@@ -421,16 +445,16 @@ fn site_with_guard(create: &Statement, guard: &Statement) -> Option<Site> {
     })
 }
 
-fn rewrite_list(stmts: &mut Vec<Statement>, ctors: &[Ctor]) {
+fn rewrite_list(stmts: &mut Vec<Statement>, ctors: &[Ctor], around: &Around) {
     for s in stmts.iter_mut() {
         for list in nested_mut(s) {
-            rewrite_list(list, ctors);
+            rewrite_list(list, ctors, around);
         }
     }
     let mut i = 0;
     while i + 1 < stmts.len() {
         if let Some(site) = site(stmts, i) {
-            if let Some(next) = restore(stmts, i, &site, ctors) {
+            if let Some(next) = restore(stmts, i, &site, ctors, around) {
                 i = next;
                 continue;
             }
@@ -447,7 +471,13 @@ fn rewrite_list(stmts: &mut Vec<Statement>, ctors: &[Ctor]) {
 
 // Rewrites the site at `at` if one class's constructor matches; the index to
 // go on from.
-fn restore(stmts: &mut Vec<Statement>, at: usize, site: &Site, ctors: &[Ctor]) -> Option<usize> {
+fn restore(
+    stmts: &mut Vec<Statement>,
+    at: usize,
+    site: &Site,
+    ctors: &[Ctor],
+    around: &Around,
+) -> Option<usize> {
     let guard_at = at + 1 + site.between;
     let Statement::If { else_body, .. } = &stmts[guard_at] else {
         return None;
@@ -474,7 +504,7 @@ fn restore(stmts: &mut Vec<Statement>, at: usize, site: &Site, ctors: &[Ctor]) -
     for ctor in ctors.iter().filter(|c| {
         c.derived == site.super_args.is_some() && (!named || c.names.contains(&site.name))
     }) {
-        if let Some(m) = match_ctor(ctor, site, &inlined, &after) {
+        if let Some(m) = match_ctor(ctor, site, &inlined, &after, around) {
             // Two classes alike (a module bundled twice) give the same call:
             // the callee is the site's own. Different readings leave it.
             if found.as_ref().is_some_and(|f| *f != m) {
@@ -484,7 +514,7 @@ fn restore(stmts: &mut Vec<Statement>, at: usize, site: &Site, ctors: &[Ctor]) -
             found = Some(m);
         }
     }
-    let Some((arguments, consumed)) = found else {
+    let Some((arguments, consumed, returned)) = found else {
         log::debug!(target: "inlined_new", "{}: no constructor matches", site.name);
         return None;
     };
@@ -497,7 +527,10 @@ fn restore(stmts: &mut Vec<Statement>, at: usize, site: &Site, ctors: &[Ctor]) -
         arguments,
     };
     *definition_value_mut(&mut stmts[at])? = new;
-    let rest: Vec<Statement> = inlined[consumed..].to_vec();
+    let mut rest: Vec<Statement> = inlined[consumed..].to_vec();
+    if returned {
+        rest.insert(0, returns(&site.receiver));
+    }
     if in_else {
         stmts.splice(at + 1..guard_at + 1, rest);
     } else {
@@ -563,17 +596,23 @@ fn is_install(s: &Statement, receiver: &Binding) -> bool {
     }
 }
 
-// The arguments, and how many of the inlined statements the body took.
+pub(super) fn returns(receiver: &Binding) -> Statement {
+    Statement::Return(Some(Expression::Value(Value::Binding(receiver.clone()))))
+}
+
+// The arguments, how many of the inlined statements the body took, and whether
+// those returned the new object.
 fn match_ctor(
     ctor: &Ctor,
     site: &Site,
     inlined: &[Statement],
     after: &[Statement],
-) -> Option<(Vec<Expression>, usize)> {
+    around: &Around,
+) -> Option<(Vec<Expression>, usize, bool)> {
     if reads_arguments(&ctor.body) {
         return None;
     }
-    let mut u = Unifier::new(ctor, &site.receiver);
+    let mut u = Unifier::new(ctor, &site.receiver, around);
     let mut body: &[Statement] = &ctor.body;
     if let Some(super_args) = &site.super_args {
         // `super(args)`, after the receiver's aliases.
@@ -603,7 +642,14 @@ fn match_ctor(
     if u.caller_locals.iter().any(|l| later.contains(l)) {
         return None;
     }
-    Some((u.arguments(), consumed))
+    if !u.same_functions(&inlined[..consumed], around) {
+        return None;
+    }
+    let returned = u.returned_by(
+        &inlined[..consumed],
+        inlined.get(consumed).or(after.first()),
+    )?;
+    Some((u.arguments()?, consumed, returned))
 }
 
 fn leading_installs_this(stmts: &[Statement]) -> usize {
@@ -649,6 +695,42 @@ pub(super) fn reads_arguments(stmts: &[Statement]) -> bool {
     a.0
 }
 
+// The variables a function's own statements define.
+fn template_locals(function: u32, body: &[Statement], around: &Around) -> HashSet<String> {
+    let mut template_locals = HashSet::new();
+    each_statement(body, &mut |s| {
+        if let Some((b, _)) = definition(s) {
+            // One of a scope outside the constructor is the caller's too.
+            let outer = matches!(&b, Binding::Variable(v)
+                if v.slot.is_some_and(|slot| around.function_of(slot) != function));
+            if !outer {
+                template_locals.insert(key(&b));
+            }
+        }
+        match s {
+            Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } => {
+                template_locals.insert(format!("V{variable}"));
+            }
+            Statement::TryCatch {
+                catch_param: Some(p),
+                ..
+            } => {
+                template_locals.insert(format!("V{p}"));
+            }
+            _ => {}
+        }
+    });
+    template_locals
+}
+
+fn slots_in(stmts: &[Statement]) -> Vec<(String, SlotRef)> {
+    let refs = crate::analysis::closure::stamps::var_refs(stmts);
+    let slots: std::collections::BTreeSet<_> = (refs.into_iter())
+        .filter_map(|(name, slot)| Some((format!("V{name}"), slot?)))
+        .collect();
+    slots.into_iter().collect()
+}
+
 #[derive(Clone)]
 pub(super) struct Unifier {
     params: Vec<Option<String>>,
@@ -662,35 +744,35 @@ pub(super) struct Unifier {
     rev: HashMap<String, String>,
     bound: BTreeMap<usize, Json>,
     pub(super) caller_locals: HashSet<String>,
-    // One of them is captured: a closure reads it too.
-    pub(super) captured: bool,
+    // What the caller gives a property the constructor reads of a parameter it
+    // has no other use for: the object was taken apart at the `new`.
+    fields: Vec<(usize, String, Json)>,
+    // The constructor's locals that are a parameter, or its default.
+    defaults: HashMap<String, (usize, Json)>,
+    // Captured locals of the constructor's that only hold a parameter.
+    param_aliases: HashMap<String, usize>,
+    // The caller's locals that only stand for another variable.
+    aliases: HashMap<String, Var>,
+    // The functions made on either side, still to be compared, and whether they
+    // are arrow functions.
+    made: Vec<(u32, u32, bool)>,
+    // The slots the captured variables of each side are in.
+    template_slots: Vec<(String, SlotRef)>,
+    caller_slots: Vec<(String, SlotRef)>,
+    // In a function, the locals of those around it.
+    outer: HashSet<String>,
+    // The caller's variables those read, other than the copy's own.
+    late: HashSet<SlotRef>,
+    // `return this` was the caller's `return o`.
+    returned: bool,
+    // Inside one of those functions, and whether `this` is its own there.
+    inner: bool,
+    own_this: bool,
 }
 
 impl Unifier {
-    pub(super) fn new(ctor: &Ctor, receiver: &Binding) -> Self {
-        let mut template_locals = HashSet::new();
-        each_statement(&ctor.body, &mut |s| {
-            if let Some((b, _)) = definition(s) {
-                // One of a scope outside the constructor is the caller's too.
-                let outer = matches!(&b, Binding::Variable(v)
-                    if v.slot.is_some_and(|slot| slot.owner != ctor.function));
-                if !outer {
-                    template_locals.insert(key(&b));
-                }
-            }
-            match s {
-                Statement::ForOf { variable, .. } | Statement::ForIn { variable, .. } => {
-                    template_locals.insert(format!("V{variable}"));
-                }
-                Statement::TryCatch {
-                    catch_param: Some(p),
-                    ..
-                } => {
-                    template_locals.insert(format!("V{p}"));
-                }
-                _ => {}
-            }
-        });
+    pub(super) fn new(ctor: &Ctor, receiver: &Binding, around: &Around) -> Self {
+        let template_locals = template_locals(ctor.function, &ctor.body, around);
         Unifier {
             params: ctor.params.clone(),
             receiver: key(receiver),
@@ -701,26 +783,198 @@ impl Unifier {
             rev: HashMap::new(),
             bound: BTreeMap::new(),
             caller_locals: HashSet::new(),
-            captured: false,
+            fields: vec![],
+            defaults: HashMap::new(),
+            param_aliases: HashMap::new(),
+            aliases: HashMap::new(),
+            made: vec![],
+            template_slots: slots_in(&ctor.body),
+            caller_slots: match receiver {
+                Binding::Variable(v) => v.slot.map(|s| (key(receiver), s)).into_iter().collect(),
+                _ => vec![],
+            },
+            outer: HashSet::new(),
+            late: HashSet::new(),
+            returned: false,
+            inner: false,
+            own_this: false,
         }
+    }
+
+    pub(super) fn with(mut self, shape: &Shape, aliases: &HashMap<String, Var>) -> Self {
+        self.defaults = (shape.defaults.iter())
+            .filter_map(|(k, (i, d))| {
+                let d = json(&Expression::Value(Value::Constant(d.clone())))?;
+                Some((k.clone(), (*i, d)))
+            })
+            .collect();
+        self.aliases.clone_from(aliases);
+        self
+    }
+
+    // The functions the constructor makes are the ones the caller makes: the
+    // same code, on the same variables. A variable of the caller's they read,
+    // where the constructor's read its own copy, has to keep its one value.
+    pub(super) fn same_functions(&mut self, copy: &[Statement], around: &Around) -> bool {
+        self.caller_slots.extend(slots_in(copy));
+        while let Some((t, c, is_arrow)) = self.made.pop() {
+            if t == c {
+                // One compiled function made on two scopes: it reads the same
+                // slots of each.
+                if !self.same_slots() {
+                    return false;
+                }
+                continue;
+            }
+            let (Some(tb), Some(cb)) = (around.bodies.get(&t), around.bodies.get(&c)) else {
+                return false;
+            };
+            if !self.same_function((t, tb), (c, cb), is_arrow, around) {
+                return false;
+            }
+        }
+        self.late.iter().all(|slot| around.is_set_once(*slot))
+    }
+
+    fn same_slots(&mut self) -> bool {
+        for (k, slot) in &self.template_slots {
+            let is_this = self.this_aliases.contains(k);
+            if !is_this && !self.template_locals.contains(k) {
+                continue;
+            }
+            let found = self.caller_slots.iter().find(|(c, s)| {
+                s.slot == slot.slot
+                    && if is_this {
+                        *c == self.receiver || self.receiver_aliases.contains(c)
+                    } else {
+                        self.map.get(k) == Some(c)
+                    }
+            });
+            let Some((_, s)) = found else {
+                return false;
+            };
+            if is_this {
+                self.late.insert(*s);
+            }
+        }
+        true
+    }
+
+    fn same_function(
+        &mut self,
+        (t, t_body): (u32, &[Statement]),
+        (c, c_body): (u32, &[Statement]),
+        is_arrow: bool,
+        around: &Around,
+    ) -> bool {
+        let mut u = self.clone();
+        u.inner = true;
+        u.own_this |= !is_arrow;
+        u.made.clear();
+        u.params.clear();
+        u.defaults.clear();
+        u.aliases.clear();
+        let own = template_locals(t, t_body, around);
+        // Names of its own hide those outside it.
+        for k in &own {
+            u.hide_template(k);
+        }
+        for k in &template_locals(c, c_body, around) {
+            u.hide_caller(k);
+        }
+        u.outer = u.template_locals.difference(&own).cloned().collect();
+        u.template_locals.extend(own);
+        u.template_slots.extend(slots_in(t_body));
+        let names = |f: u32| around.params.get(&f).map_or(&[][..], Vec::as_slice);
+        let (tp, cp) = (names(t), names(c));
+        if tp.len() != cp.len() {
+            return false;
+        }
+        for (a, b) in tp.iter().zip(cp) {
+            match (a, b) {
+                (None, None) => {}
+                (Some(a), Some(b)) => {
+                    let (a, b) = (format!("V{a}"), format!("V{b}"));
+                    u.hide_template(&a);
+                    u.hide_caller(&b);
+                    u.template_locals.insert(a.clone());
+                    if !u.binding_keys(a, b) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        if !u.whole(t_body, c_body) || !u.same_functions(c_body, around) {
+            return false;
+        }
+        self.bound = u.bound;
+        self.late = u.late;
+        true
+    }
+
+    fn hide_template(&mut self, k: &str) {
+        self.this_aliases.remove(k);
+        self.param_aliases.remove(k);
+        if let Some(c) = self.map.remove(k) {
+            self.rev.remove(&c);
+        }
+    }
+
+    fn hide_caller(&mut self, k: &str) {
+        self.receiver_aliases.remove(k);
+        if self.receiver == k {
+            self.receiver.clear();
+        }
+        if let Some(t) = self.rev.remove(k) {
+            self.map.remove(&t);
+        }
+    }
+
+    // Whether the copy returned the new object where the constructor returned
+    // `this`, so that the caller has to: on every way out of it, or not at all.
+    pub(super) fn returned_by(&self, copy: &[Statement], next: Option<&Statement>) -> Option<bool> {
+        if !self.returned {
+            return Some(false);
+        }
+        if ends(copy) {
+            return Some(true);
+        }
+        let next_does = matches!(next, Some(Statement::Return(Some(e)))
+            if json(e).is_some_and(|e| self.is_receiver(&e)));
+        next_does.then_some(false)
     }
 
     // The arguments found, up to the last that is not `undefined`: the
     // constructor reads no `arguments`, so the ones after it are the same as
     // none.
-    pub(super) fn arguments(&self) -> Vec<Expression> {
-        let is_undefined =
-            |j: &Json| j.pointer("/Value/Constant").and_then(Json::as_str) == Some("Undefined");
-        let count = (self.bound.iter())
-            .filter(|(_, j)| !is_undefined(j))
-            .map(|(i, _)| i + 1)
+    pub(super) fn arguments(&self) -> Option<Vec<Expression>> {
+        let is_undefined = |j: &Json| *j == undefined();
+        let bound = (self.bound.iter()).filter(|(_, j)| !is_undefined(j));
+        let count = (bound.map(|(i, _)| i + 1))
+            .chain(self.fields.iter().map(|(i, ..)| i + 1))
             .max()
             .unwrap_or(0);
+        let value = |j: &Json| serde_json::from_value::<Expression>(j.clone()).ok();
         (0..count)
             .map(|i| {
-                (self.bound.get(&i))
-                    .and_then(|j| serde_json::from_value::<Expression>(j.clone()).ok())
-                    .unwrap_or(Expression::Value(Value::Constant(Constant::Undefined)))
+                if let Some(j) = self.bound.get(&i) {
+                    return value(j);
+                }
+                let mut fields = self.fields.iter().filter(|(p, ..)| *p == i).peekable();
+                if fields.peek().is_none() {
+                    return Some(Expression::Value(Value::Constant(Constant::Undefined)));
+                }
+                let properties = fields
+                    .filter(|(.., j)| !is_undefined(j))
+                    .map(|(_, name, j)| {
+                        Some(ObjectProperty {
+                            key: PropertyKey::Ident(name.clone()),
+                            value: value(j)?,
+                        })
+                    })
+                    .collect::<Option<_>>()?;
+                Some(Expression::Object { properties })
             })
             .collect()
     }
@@ -737,18 +991,46 @@ impl Unifier {
             return false;
         };
         let k = key(&b);
-        if matches!(value, Expression::Value(Value::This)) {
+        if self.is_this(value) {
             self.this_aliases.insert(k);
             return true;
         }
         let declaration_only = matches!(
             value,
             Expression::Value(Value::Constant(Constant::Undefined))
-        ) && matches!(s, Statement::Let { .. });
+        ) && (matches!(s, Statement::Let { .. })
+            || self.template_locals.contains(&k) && !self.map.contains_key(&k));
+        if declaration_only {
+            return true;
+        }
         let captured = matches!(&b, Binding::Variable(v) if v.slot.is_some());
-        !captured
-            && (declaration_only
-                || (matches!(value, Expression::Value(_)) && !reads(rest).contains(&k)))
+        if !captured {
+            return matches!(value, Expression::Value(_)) && !reads(rest).contains(&k);
+        }
+        // A parameter a closure reads, in the slot that holds it.
+        let param = match value {
+            Expression::Value(Value::Parameter(i)) => Some(*i as usize),
+            Expression::Value(Value::Binding(from)) => self.param_index(&key(from)),
+            _ => None,
+        };
+        let Some(i) = param.filter(|_| !self.inner && self.template_locals.contains(&k)) else {
+            return false;
+        };
+        self.param_aliases.insert(k, i);
+        true
+    }
+
+    fn is_this(&self, e: &Expression) -> bool {
+        match e {
+            Expression::Value(Value::This) => !self.own_this,
+            Expression::Value(Value::Binding(b)) => self.this_aliases.contains(&key(b)),
+            _ => false,
+        }
+    }
+
+    fn is_new(&self, e: &Expression) -> bool {
+        matches!(e, Expression::Value(Value::Binding(b))
+            if key(b) == self.receiver || self.receiver_aliases.contains(&key(b)))
     }
 
     // The same on the caller's side: an alias of the receiver, or a copy that
@@ -758,7 +1040,7 @@ impl Unifier {
             return false;
         };
         let k = key(&b);
-        if matches!(value, Expression::Value(Value::Binding(r)) if key(r) == self.receiver) {
+        if self.is_new(value) {
             self.receiver_aliases.insert(k);
             return true;
         }
@@ -812,6 +1094,16 @@ impl Unifier {
                     }
                     *self = saved;
                 }
+                // The same in the constructor, where the caller has `E` in place.
+                if let Some(next) = forwarded(&template[i..], &[]) {
+                    let saved = self.clone();
+                    if self.stmt(&next, &caller[j]) {
+                        i += 2;
+                        j += 1;
+                        continue;
+                    }
+                    *self = saved;
+                }
                 // `t = E; …t…` with the next statement the only reader: the
                 // constructor computed `E` in place.
                 if let Some(next) = forwarded(&caller[j..], after) {
@@ -839,6 +1131,14 @@ impl Unifier {
     }
 
     fn stmt(&mut self, t: &Statement, c: &Statement) -> bool {
+        // `self = this`, `self = o`.
+        if let (Some((a, tv)), Some((b, cv))) = (definition(t), definition(c)) {
+            if self.is_this(tv) && self.is_new(cv) {
+                self.this_aliases.insert(key(&a));
+                self.receiver_aliases.insert(key(&b));
+                return true;
+            }
+        }
         match (t, c) {
             (
                 Statement::Let {
@@ -984,6 +1284,12 @@ impl Unifier {
                     _ => false,
                 }
             }
+            (Statement::Return(t), Statement::Return(c)) if !self.inner => {
+                let is_this = t.as_ref().is_none_or(|t| self.is_this(t));
+                let is_new = c.as_ref().is_some_and(|c| self.is_new(c));
+                self.returned |= is_this && is_new;
+                is_this && is_new
+            }
             (Statement::Class { .. }, _) | (_, Statement::Class { .. }) => false,
             _ if nested(t).is_empty() && nested(c).is_empty() => {
                 let (Some(a), Some(b)) = (json(t), json(c)) else {
@@ -1019,21 +1325,46 @@ impl Unifier {
 
     fn json(&mut self, t: &Json, c: &Json) -> bool {
         if let Some(tv) = single(t, "Value") {
-            if tv == "This" {
-                return self.is_receiver(c);
+            if tv == "This" && !self.own_this {
+                return self.receives(c);
+            }
+            // An arrow function's are the constructor's.
+            if tv == "Arguments" && !self.own_this {
+                return false;
             }
             if let Some(i) = tv.get("Parameter").and_then(Json::as_u64) {
-                return self.bind(i as usize, c);
+                return if self.inner {
+                    t == c
+                } else {
+                    self.bind(i as usize, c.clone())
+                };
             }
             if let Some(tb) = tv.get("Binding") {
                 let Some(tk) = binding_key(tb) else {
                     return false;
                 };
                 if self.this_aliases.contains(&tk) {
-                    return self.is_receiver(c);
+                    return self.receives(c);
                 }
                 if let Some(i) = self.param_index(&tk) {
-                    return self.bind(i, c);
+                    return self.bind(i, c.clone());
+                }
+                if let Some(i) = self.param_aliases.get(&tk).copied() {
+                    return self.bind(i, c.clone());
+                }
+                if let Some((i, default)) = self.defaults.get(&tk).cloned() {
+                    // hermesc knew the argument: another is tested at the `new`.
+                    let known = single(c, "Value").is_some_and(|v| v.get("Constant").is_some());
+                    return known
+                        && *c != undefined()
+                        && self.bind(
+                            i,
+                            if *c == default {
+                                undefined()
+                            } else {
+                                c.clone()
+                            },
+                        );
                 }
                 let Some(cb) = single(c, "Value").and_then(|v| v.get("Binding")) else {
                     return false;
@@ -1046,9 +1377,18 @@ impl Unifier {
                     (!slot.is_null()).then(|| slot.clone())
                 };
                 let own = self.template_locals.contains(&tk);
-                self.captured |= own && slot(cb).is_some();
+                if !own && tk != ck {
+                    // `Kinds` under the local the caller holds it in.
+                    let held = ck.strip_prefix('V').and_then(|c| self.aliases.get(c));
+                    return held.is_some_and(|v| {
+                        format!("V{}", v.name) == tk
+                            && v.slot.is_some()
+                            && slot(tb) == json(&v.slot)
+                    });
+                }
                 // Two scopes' variables can have one name.
-                if !own && slot(tb).zip(slot(cb)).is_some_and(|(a, b)| a != b) {
+                let (a, b) = (slot(tb), slot(cb));
+                if !own && a != b && (self.inner || a.is_some() && b.is_some()) {
                     return false;
                 }
                 return self.binding_keys(tk, ck);
@@ -1062,13 +1402,29 @@ impl Unifier {
             }
         }
         if let (Some(tk), Some(ck)) = (binding_key(t), binding_key(c)) {
-            if self.this_aliases.contains(&tk) || self.param_index(&tk).is_some() {
+            if self.this_aliases.contains(&tk)
+                || self.param_index(&tk).is_some()
+                || self.param_aliases.contains_key(&tk)
+                || self.defaults.contains_key(&tk)
+            {
                 return false;
             }
-            let stored = single(c, "Variable").and_then(|v| v.get("slot"));
-            self.captured |=
-                self.template_locals.contains(&tk) && stored.is_some_and(|s| !s.is_null());
             return self.binding_keys(tk, ck);
+        }
+        if let Some(property) = self.property_read(t) {
+            let (i, name) = property;
+            if single(c, "Value").is_some() || is_fresh_literal(c) {
+                return self.bind_field(i, name, c);
+            }
+        }
+        // `from.test || false` with a `test` hermesc knew to be true.
+        if let Some(b) = single(t, "Binary") {
+            if matches!(b["op"].as_str(), Some("Or" | "LogicalOr")) && is_true(c) {
+                return self.json(&b["left"], c);
+            }
+        }
+        if let (Some(a), Some(b)) = (single(t, "Function"), single(c, "Function")) {
+            return self.function(a, b);
         }
         match (t, c) {
             (Json::Object(a), Json::Object(b)) => {
@@ -1090,6 +1446,76 @@ impl Unifier {
             }
             _ => t == c,
         }
+    }
+
+    // Two functions: the same kind now, the same code once all the variables
+    // around them are matched (`same_functions`).
+    fn function(&mut self, t: &Json, c: &Json) -> bool {
+        let (Json::Object(a), Json::Object(b)) = (t, c) else {
+            return false;
+        };
+        let is_kind = |k: &str| k != "id" && k != "env";
+        let same = a.iter().all(|(k, v)| !is_kind(k) || b.get(k) == Some(v));
+        let id = |f: &Json| f.get("id")?.as_u64()?.try_into().ok();
+        let (true, Some(t), Some(c)) = (same, id(t), id(c)) else {
+            return false;
+        };
+        let is_arrow = a.get("is_arrow") == Some(&Json::Bool(true));
+        self.made.push((t, c, is_arrow));
+        true
+    }
+
+    // `from.p`, `from` a parameter.
+    fn property_read(&self, t: &Json) -> Option<(usize, String)> {
+        let m = single(t, "Member").filter(|_| !self.inner)?;
+        if m.get("optional")? != false {
+            return None;
+        }
+        let of = single(m.get("object")?, "Value")?;
+        let i = match of.get("Parameter").and_then(Json::as_u64) {
+            Some(i) => i as usize,
+            None => self.param_index(&binding_key(of.get("Binding")?)?)?,
+        };
+        Some((i, single(m.get("property")?, "Ident")?.as_str()?.to_owned()))
+    }
+
+    fn bind_field(&mut self, i: usize, name: String, c: &Json) -> bool {
+        if self.is_receiver(c) || self.bound.contains_key(&i) {
+            return false;
+        }
+        match self.fields.iter().find(|(p, n, _)| (*p, n) == (i, &name)) {
+            // A literal made twice is two objects.
+            Some((.., j)) => j == c && single(c, "Value").is_some(),
+            None => {
+                self.fields.push((i, name, c.clone()));
+                true
+            }
+        }
+    }
+
+    // The new object, where the constructor has `this`.
+    fn receives(&mut self, c: &Json) -> bool {
+        self.is_receiver(c) && self.read_late(c)
+    }
+
+    // In a function, a variable from outside it: read when that runs.
+    fn read_late(&mut self, c: &Json) -> bool {
+        if !self.inner {
+            return true;
+        }
+        let Some(v) = single(c, "Value") else {
+            return false;
+        };
+        if v.get("Constant").is_some() {
+            return true;
+        }
+        let slot = (v.get("Binding"))
+            .and_then(|b| single(b, "Variable"))
+            .and_then(|v| serde_json::from_value(v.get("slot")?.clone()).ok());
+        slot.is_some_and(|slot| {
+            self.late.insert(slot);
+            true
+        })
     }
 
     // The number a template expression comes to with the parameters bound so
@@ -1122,14 +1548,18 @@ impl Unifier {
 
     // A parameter stands for one plain value of the caller's, the same at
     // each use.
-    fn bind(&mut self, i: usize, c: &Json) -> bool {
-        if single(c, "Value").is_none() || self.is_receiver(c) {
+    fn bind(&mut self, i: usize, c: Json) -> bool {
+        if single(&c, "Value").is_none()
+            || self.is_receiver(&c)
+            || self.fields.iter().any(|(p, ..)| *p == i)
+            || !self.read_late(&c)
+        {
             return false;
         }
         match self.bound.get(&i) {
-            Some(b) => b == c,
+            Some(b) => *b == c,
             None => {
-                self.bound.insert(i, c.clone());
+                self.bound.insert(i, c);
                 true
             }
         }
@@ -1145,6 +1575,9 @@ impl Unifier {
         if !self.template_locals.contains(&tk) && !private {
             // Not the constructor's own: the same binding on both sides.
             return tk == ck;
+        }
+        if self.outer.contains(&tk) && !self.map.contains_key(&tk) {
+            return false;
         }
         match (self.map.get(&tk), self.rev.get(&ck)) {
             (Some(m), _) if *m != ck => false,
@@ -1172,7 +1605,10 @@ fn forwarded(caller: &[Statement], after: &[Statement]) -> Option<Statement> {
         return None;
     }
     let k = key(&b);
-    if count_reads(std::slice::from_ref(next), &k) != 1
+    // Not in a branch or a loop of it, which `E` was computed ahead of.
+    let inside: usize = nested(next).iter().map(|l| count_reads(l, &k)).sum();
+    if inside != 0
+        || count_reads(std::slice::from_ref(next), &k) != 1
         || reads(rest).contains(&k)
         || reads(after).contains(&k)
     {
@@ -1210,6 +1646,30 @@ pub(super) fn count_reads(stmts: &[Statement], k: &str) -> usize {
     n.1
 }
 
+fn undefined() -> Json {
+    object!({"Value": {"Constant": "Undefined"}})
+}
+
+fn is_true(j: &Json) -> bool {
+    *j == object!({"Value": {"Constant": {"Bool": true}}})
+}
+
+// `[]`, `{ a: x }`: a new object of plain values, the same wherever it is made.
+fn is_fresh_literal(j: &Json) -> bool {
+    let plain = |j: &Json| single(j, "Value").is_some() || is_fresh_literal(j);
+    let list = |l: Option<&Json>, of: &dyn Fn(&Json) -> bool| {
+        l.and_then(Json::as_array).is_some_and(|l| l.iter().all(of))
+    };
+    if let Some(a) = single(j, "Array") {
+        return list(a.get("elements"), &plain);
+    }
+    single(j, "Object").is_some_and(|o| {
+        list(o.get("properties"), &|p| {
+            p["key"].get("Computed").is_none() && plain(&p["value"])
+        })
+    })
+}
+
 // A numeric constant: `{"Value":{"Constant":{"Integer":4}}}` or `{"Number":4.5}`.
 fn number(j: &Json) -> Option<f64> {
     let c = single(single(j, "Value")?, "Constant")?;
@@ -1245,9 +1705,8 @@ fn binding_key(j: &Json) -> Option<String> {
     }
 }
 
-// The serde form with what does not make two copies different taken out: a
-// closure is its shape (two inlined copies of one function are two compiled
-// functions), an environment slot has no scope tag. A variable stays whole, so
+// The serde form with what does not make two copies different taken out: an
+// environment slot has no scope tag. A variable stays whole, so
 // a bound value reads back as an `Expression`; bindings compare by `binding_key`.
 fn json<T: serde::Serialize>(x: &T) -> Option<Json> {
     serde_json::to_value(x).ok().map(normalize)
@@ -1257,10 +1716,6 @@ fn normalize(j: Json) -> Json {
     match j {
         Json::Object(mut m) => {
             m.remove("scope");
-            if let Some(Json::Object(f)) = m.get_mut("Function") {
-                f.remove("id");
-                f.remove("env");
-            }
             Json::Object(m.into_iter().map(|(k, v)| (k, normalize(v))).collect())
         }
         Json::Array(a) => Json::Array(a.into_iter().map(normalize).collect()),
@@ -1372,7 +1827,7 @@ mod tests {
                 ],
             ),
         ]);
-        restore_inlined_constructors(&mut all_ir, &params());
+        restore_inlined_constructors(&mut all_ir, &params(), None);
         let body = &all_ir[&2];
         assert_eq!(body.len(), 2, "{body:?}");
         let Statement::Let { value, .. } = &body[0] else {
@@ -1402,7 +1857,7 @@ mod tests {
             ),
         ];
         let mut all_ir = program(site.clone());
-        restore_inlined_constructors(&mut all_ir, &params());
+        restore_inlined_constructors(&mut all_ir, &params(), None);
         assert_eq!(all_ir[&2], site);
     }
 }

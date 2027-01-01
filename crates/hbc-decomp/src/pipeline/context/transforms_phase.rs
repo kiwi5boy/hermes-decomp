@@ -151,7 +151,11 @@ impl PipelineContext {
         let t = timing::start("W16b restore inlined constructors");
         // `new C(...)` hermesc inlined, whose body names C's private fields
         // outside C (W16b).
-        transforms::restore_inlined_constructors(all_ir, &global_analysis.param_names);
+        transforms::restore_inlined_constructors(
+            all_ir,
+            &global_analysis.param_names,
+            closure_ctx.as_ref(),
+        );
         t.end();
 
         // NOTE: do NOT run promote_const_bindings here. Env slots are shared
