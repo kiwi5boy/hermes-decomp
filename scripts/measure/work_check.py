@@ -345,7 +345,7 @@ def compiled(args, tag, flags, inputs=None):
             rc.disassemble(decomp, hbc, dis)
             with open(dis, encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
-            new = functions(lines, rc.wrapped_root)
+            new = functions([x.replace('"__jsx"', '"jsx"') for x in lines], rc.wrapped_root)
             found.update(new)
             if inputs is not None:
                 import input_check

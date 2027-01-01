@@ -498,9 +498,11 @@ def compile_batch(args):
             disassemble(decomp, hbc, dis)
             with open(dis, encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
-            found.update(facts(lines, wrapped_root))
+            # An element is made by `jsx` in the app; only input_check.py needs to tell ours apart.
+            plain = [x.replace('"__jsx"', '"jsx"') for x in lines]
+            found.update(facts(plain, wrapped_root))
             if counts:
-                did = work_check.functions(lines, wrapped_root)
+                did = work_check.functions(plain, wrapped_root)
                 does.update(did)
             if inputs:
                 on.update(input_check.functions(lines, input_check.modules_of(did)))
