@@ -727,7 +727,7 @@
 10829	60260	&	1	inflate$2 app 129, ours 130
 10829	60260	+	25	inflate$2 app 346, ours 371
 10829	60260	<	5	inflate$2 app 119, ours 124
-10829	60260	===	5	inflate$2 app 109, ours 114
+10829	60260	===	4	inflate$2 app 109, ours 113
 10829	60260	>>>	1	inflate$2 app 65, ours 66
 10829	60260	read .check	2	inflate$2 app 14, ours 12
 10829	60260	read .have	3	inflate$2 app 13, ours 16
@@ -1608,7 +1608,6 @@
 11828	106007	===	1	S app 3, ours 2
 11828	106010	===	1	Qa app 1, ours 0
 11828	106014	+	1	ca app 6, ours 5
-11828	106017	*	1	A app 1, ours 0
 11828	106017	+	1	A app 33, ours 34
 11828	106020	+	1	F app 5, ours 4
 11828	108598	read .WebAssembly	1	app 0, ours 1
@@ -1722,7 +1721,6 @@
 122	13933	read .nativeFabricUIManager	13	app 0, ours 13
 122	64771	read .create	1	createFiber app 0, ours 1
 122	64782	+	15	describeBuiltInComponentFrame app 3, ours 18
-122	64783	===	1	describeNativeComponentFrame app 9, ours 10
 122	64784	read .type	3	describeFiber app 4, ours 7
 122	64785	+	10	getStackByFiberInDevAndProd app 12, ours 22
 122	64788	read .displayName	6	getComponentNameFromFiber app 5, ours 11
@@ -1908,7 +1906,7 @@
 122	65045	read .actQueue	2	scheduleUpdateOnFiber app 2, ours 4
 122	65046	&	3	performWorkOnRoot app 46, ours 49
 122	65046	+	2	performWorkOnRoot app 5, ours 7
-122	65046	===	4	performWorkOnRoot app 44, ours 48
+122	65046	===	3	performWorkOnRoot app 44, ours 47
 122	65046	read .subtreeFlags	1	performWorkOnRoot app 1, ours 2
 122	65052	&	6	prepareFreshStack app 23, ours 17
 122	65052	===	1	prepareFreshStack app 23, ours 22
@@ -2228,8 +2226,6 @@
 1348	99237	read .create	1	wrapperCommit app 0, ours 1
 1348	99240	read .create	1	wrapperPlant app 0, ours 1
 1348	99241	read .create	2	wrapperReverse app 0, ours 2
-1348	99281	+	1	conformsTo app 2, ours 1
-1348	99281	in	1	conformsTo app 1, ours 2
 1348	99315	read .slice	1	toNumber app 2, ours 3
 1348	99319	read .create	1	create app 0, ours 1
 1348	99332	read .push	1	keysIn app 2, ours 3
@@ -2730,8 +2726,6 @@
 1766	1768	read .process	1	<module> app 1, ours 0
 1767	1769	+	2	<module> app 2, ours 0
 1768	1770	read .stylePropsBuilder	1	<module> app 0, ours 1
-1770	70692	+	1	app 2, ours 1
-1770	70692	<	1	app 1, ours 2
 178	65592	read .construct	1	PerformanceEventTiming app 1, ours 0
 178	65592	read .constructor	1	PerformanceEventTiming app 1, ours 0
 1780	1782	read .DynamicColorIOS	1	<module> app 0, ours 1
@@ -3394,7 +3388,6 @@
 2155	71849	read .j	3	T app 3, ours 6
 2155	71852	read .j	3	gb app 3, ours 6
 2155	71853	===	1	jb app 10, ours 11
-2155	71853	in	1	jb app 1, ours 2
 2155	71853	read .g	5	jb app 12, ours 17
 2155	71853	read .h	2	jb app 6, ours 8
 2155	71853	read .j	6	jb app 6, ours 12
@@ -3415,7 +3408,6 @@
 2155	71861	read .j	9	xb app 13, ours 22
 2155	71862	+	1	Ab app 6, ours 7
 2155	71862	read .h	1	Ab app 6, ours 7
-2155	71865	in	1	ub app 1, ours 2
 2155	71865	read .create	1	ub app 0, ours 1
 2155	71866	read .j	3	Cb app 3, ours 6
 2155	71871	read .create	1	Z app 0, ours 1
@@ -3468,7 +3460,7 @@
 2230	22623	*	1	parseHost app 3, ours 4
 2230	22623	+	4	parseHost app 25, ours 29
 2230	22623	<	1	parseHost app 15, ours 16
-2230	22623	===	4	parseHost app 29, ours 33
+2230	22623	===	3	parseHost app 29, ours 32
 2230	22623	read .isASCIIDigit	1	parseHost app 3, ours 4
 2230	22641	read .pop	1	parseFile app 1, ours 2
 2230	22643	===	4	parseFileHost app 11, ours 15
@@ -3659,9 +3651,8 @@
 2479	72679	read .currentLocale	1	get app 1, ours 2
 248	106507	read .slice	2	isReactWrapper app 10, ours 12
 248	106509	<	2	buildTree app 40, ours 42
-248	106509	===	5	buildTree app 55, ours 60
+248	106509	===	2	buildTree app 55, ours 57
 248	106509	read .slice	6	buildTree app 31, ours 37
-248	106509	read .source	6	buildTree app 14, ours 20
 248	106549	put .types	1	startTransition app 3, ours 2
 248	106613	read .create	1	app 0, ours 1
 248	106621	read .regeneratorRuntime	1	app 0, ours 1
@@ -3690,7 +3681,6 @@
 248	106703	read .sessionStorage	1	storage_sessionStorageRemoveItem app 0, ours 1
 248	106704	read .sessionStorage	1	storage_sessionStorageSetItem app 0, ours 1
 248	106715	+	15	describeBuiltInComponentFrame app 3, ours 18
-248	106717	===	1	describeNativeComponentFrame app 8, ours 9
 248	106723	+	5	getOwnerStackByFiberInDev app 12, ours 7
 248	106731	<	2	fiber_renderer_unsupportedIterableToArray app 6, ours 4
 248	106731	==	2	fiber_renderer_unsupportedIterableToArray app 2, ours 0
@@ -3895,7 +3885,7 @@
 2690	36862	*	1	parseHost app 4, ours 5
 2690	36862	+	6	parseHost app 50, ours 56
 2690	36862	<	2	parseHost app 44, ours 46
-2690	36862	===	3	parseHost app 24, ours 27
+2690	36862	===	2	parseHost app 24, ours 26
 2690	36864	+	13	parseURL app 52, ours 65
 2690	36864	<	4	parseURL app 47, ours 51
 2690	36864	===	14	parseURL app 282, ours 296
@@ -4211,7 +4201,6 @@
 3063	100826	read .j	3	T app 3, ours 6
 3063	100829	read .j	3	gb app 3, ours 6
 3063	100830	===	1	jb app 10, ours 11
-3063	100830	in	1	jb app 1, ours 2
 3063	100830	read .g	5	jb app 12, ours 17
 3063	100830	read .h	2	jb app 6, ours 8
 3063	100830	read .j	6	jb app 6, ours 12
@@ -4232,7 +4221,6 @@
 3063	100838	read .j	9	xb app 13, ours 22
 3063	100839	+	1	Ab app 6, ours 7
 3063	100839	read .h	1	Ab app 6, ours 7
-3063	100842	in	1	ub app 1, ours 2
 3063	100842	read .create	1	ub app 0, ours 1
 3063	100843	read .j	3	Cb app 3, ours 6
 3063	100848	read .create	1	Z app 0, ours 1
@@ -6086,7 +6074,6 @@
 547	67066	<	1	pop app 7, ours 8
 547	67067	===	2	advanceTimers app 6, ours 8
 548	15140	+	15	describeBuiltInComponentFrame app 3, ours 18
-548	15141	===	1	describeNativeComponentFrame app 8, ours 9
 548	15142	read .type	3	describeFiber app 4, ours 7
 548	15187	&	4	flushSyncWorkAcrossRoots_impl app 8, ours 4
 548	15187	+	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
@@ -6366,7 +6353,6 @@
 5637	101743	calls in a try	1	app 2, ours 1
 5637	78163	read .create	1	createFiber app 0, ours 1
 5637	78167	+	15	describeBuiltInComponentFrame app 3, ours 18
-5637	78168	===	1	describeNativeComponentFrame app 8, ours 9
 5637	78169	read .type	3	describeFiber app 4, ours 7
 5637	78171	===	5	findCurrentFiberUsingSlowPath app 24, ours 29
 5637	78171	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -6436,7 +6422,7 @@
 5637	78334	&	7	performWorkOnRoot app 13, ours 20
 5637	78334	+	2	performWorkOnRoot app 2, ours 4
 5637	78334	<	1	performWorkOnRoot app 1, ours 2
-5637	78334	===	8	performWorkOnRoot app 28, ours 36
+5637	78334	===	7	performWorkOnRoot app 28, ours 35
 5637	78334	read .bind	4	performWorkOnRoot app 2, ours 6
 5637	78334	read .subtreeFlags	3	performWorkOnRoot app 1, ours 4
 5637	78350	&	7	completeUnitOfWork app 28, ours 35
@@ -6444,7 +6430,7 @@
 5637	78350	<	5	completeUnitOfWork app 17, ours 22
 5637	78350	<<	1	completeUnitOfWork app 4, ours 5
 5637	78350	==	1	completeUnitOfWork app 3, ours 4
-5637	78350	===	22	completeUnitOfWork app 175, ours 197
+5637	78350	===	21	completeUnitOfWork app 175, ours 196
 5637	78350	read .cachePool	4	completeUnitOfWork app 8, ours 12
 5637	78350	read .current	7	completeUnitOfWork app 16, ours 23
 5637	78350	read .flags	8	completeUnitOfWork app 47, ours 55
@@ -6516,7 +6502,6 @@
 5641	78465	read .displayName	3	getComponentNameFromFiber app 5, ours 8
 5641	78465	read .name	3	getComponentNameFromFiber app 4, ours 7
 5641	78469	+	15	describeBuiltInComponentFrame app 3, ours 18
-5641	78470	===	1	describeNativeComponentFrame app 9, ours 10
 5641	78471	read .type	3	describeFiber app 4, ours 7
 5641	78475	===	5	findCurrentFiberUsingSlowPath app 24, ours 29
 5641	78475	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -6614,7 +6599,7 @@
 5641	78699	&	7	performWorkOnRoot app 13, ours 20
 5641	78699	+	2	performWorkOnRoot app 2, ours 4
 5641	78699	<	1	performWorkOnRoot app 1, ours 2
-5641	78699	===	10	performWorkOnRoot app 26, ours 36
+5641	78699	===	9	performWorkOnRoot app 26, ours 35
 5641	78699	read .actQueue	1	performWorkOnRoot app 1, ours 2
 5641	78699	read .bind	4	performWorkOnRoot app 2, ours 6
 5641	78699	read .subtreeFlags	3	performWorkOnRoot app 1, ours 4
@@ -7422,7 +7407,6 @@
 6591	80617	read .currentCount	1	addValue app 3, ours 2
 6595	47022	===	2	useLayoutState app 0, ours 2
 6601213697323	63559	+	2	getEndPosition app 10, ours 12
-6601213697323	63559	<	1	getEndPosition app 4, ours 5
 6601213697323	63559	read .charAt	1	getEndPosition app 1, ours 2
 6601213697323	63559	read .match	1	getEndPosition app 1, ours 2
 6603	80703	read .create	1	slice app 0, ours 1

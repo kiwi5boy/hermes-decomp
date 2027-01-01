@@ -34,7 +34,7 @@
 1003	10790	*	1	parseHost app 8, ours 9
 1003	10790	+	8	parseHost app 95, ours 103
 1003	10790	<	4	parseHost app 100, ours 104
-1003	10790	===	4	parseHost app 41, ours 45
+1003	10790	===	3	parseHost app 41, ours 44
 1003	10790	read .join	1	parseHost app 1, ours 2
 1003	10808	+	2	parseAuthority app 16, ours 18
 1003	10808	<	3	parseAuthority app 21, ours 24
@@ -116,7 +116,7 @@
 1088	11062	*	1	x app 3, ours 4
 1088	11062	+	7	x app 39, ours 46
 1088	11062	<	6	x app 35, ours 41
-1088	11062	===	5	x app 34, ours 39
+1088	11062	===	4	x app 34, ours 38
 1088	11062	read .charCodeAt	1	x app 7, ours 8
 1088	11062	read .lastIndexOf	1	x app 1, ours 2
 1088	11062	read .slice	1	x app 1, ours 2
@@ -1726,7 +1726,6 @@
 139	29917	read .type	2	reconcileChildFibersImpl app 5, ours 7
 139	29918	calls in a try	1	app 2, ours 1
 139	6065	+	15	describeBuiltInComponentFrame app 3, ours 18
-139	6066	===	1	describeNativeComponentFrame app 8, ours 9
 139	6067	read .type	3	describeFiber app 4, ours 7
 139	6102	===	6	traverseVisibleInstancesAndTextInstances app 9, ours 15
 139	6102	read .child	1	traverseVisibleInstancesAndTextInstances app 1, ours 2
@@ -2272,12 +2271,7 @@
 1631	33085	===	1	getInitialState app 8, ours 7
 1631	33087	===	1	getStateForRouteNamesChange app 7, ours 6
 1631	41910	===	1	app 9, ours 10
-1632	33097	===	2	getStateForAction app 29, ours 31
-1632	33097	read .key	1	getStateForAction app 13, ours 14
-1632	33097	read .name	2	getStateForAction app 28, ours 30
-1632	33097	read .payload	2	getStateForAction app 48, ours 50
 1632	33097	read .push	3	getStateForAction app 1, ours 4
-1632	33097	read .routes	1	getStateForAction app 17, ours 18
 1659	17032	===	11	parseValue app 5, ours 16
 1659	17032	read .parseBooleans	2	parseValue app 1, ours 3
 1659	17032	read .toLowerCase	9	parseValue app 3, ours 12
@@ -3157,8 +3151,6 @@
 2366	43321	read .create	1	wrapperCommit app 0, ours 1
 2366	43324	read .create	1	wrapperPlant app 0, ours 1
 2366	43325	read .create	2	wrapperReverse app 0, ours 2
-2366	43365	+	1	conformsTo app 2, ours 1
-2366	43365	in	1	conformsTo app 1, ours 2
 2366	43399	read .slice	1	toNumber app 2, ours 3
 2366	43403	read .create	1	create app 0, ours 1
 2366	43416	read .push	1	keysIn app 2, ours 3
@@ -4992,7 +4984,6 @@
 4468	27242	read .create	1	SkiaSGRoot app 0, ours 1
 4470	39170	read .create	1	createFiber app 0, ours 1
 4470	39174	+	15	describeBuiltInComponentFrame app 3, ours 18
-4470	39175	===	1	describeNativeComponentFrame app 8, ours 9
 4470	39176	read .type	3	describeFiber app 4, ours 7
 4470	39178	===	5	findCurrentFiberUsingSlowPath app 24, ours 29
 4470	39178	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -5062,7 +5053,7 @@
 4470	39341	&	7	performWorkOnRoot app 13, ours 20
 4470	39341	+	2	performWorkOnRoot app 2, ours 4
 4470	39341	<	1	performWorkOnRoot app 1, ours 2
-4470	39341	===	8	performWorkOnRoot app 28, ours 36
+4470	39341	===	7	performWorkOnRoot app 28, ours 35
 4470	39341	read .bind	4	performWorkOnRoot app 2, ours 6
 4470	39341	read .subtreeFlags	3	performWorkOnRoot app 1, ours 4
 4470	39357	&	7	completeUnitOfWork app 28, ours 35
@@ -5070,7 +5061,7 @@
 4470	39357	<	5	completeUnitOfWork app 17, ours 22
 4470	39357	<<	1	completeUnitOfWork app 4, ours 5
 4470	39357	==	1	completeUnitOfWork app 3, ours 4
-4470	39357	===	22	completeUnitOfWork app 175, ours 197
+4470	39357	===	21	completeUnitOfWork app 175, ours 196
 4470	39357	read .cachePool	4	completeUnitOfWork app 8, ours 12
 4470	39357	read .current	7	completeUnitOfWork app 16, ours 23
 4470	39357	read .flags	8	completeUnitOfWork app 47, ours 55
@@ -5898,8 +5889,6 @@
 625	40858	read .offsetY	1	app 1, ours 2
 625	40858	read .spreadDistance	1	app 1, ours 2
 627	30898	===	2	maybeSwapComponents app 3, ours 5
-628	30902	+	1	app 2, ours 1
-628	30902	<	1	app 1, ours 2
 63	5588	+	1	getAssetUsingResolver app 5, ours 6
 632	639	read .createJSReanimatedModule	1	<module> app 0, ours 1
 632	9078	+	2	_updatePropsJS app 1, ours 3

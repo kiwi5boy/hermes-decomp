@@ -36,6 +36,7 @@
 1199	6839	=== 48 ?().toArray()[?.place]	1	_importDER: ours === 48 ?.toArray()[?.create().place]; === 0 ?.toArray()[?.create().place]; === 2 ?.toArray()[?.create().place]
 1243	19469	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
 1243	19469	call ? - this	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+1243	19488	IN A LOOP +	1	: 16 in the app, 13 in ours
 1243	19489	< arg0 0	1	: ours < arg0 1
 1243	19489	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
 1243	19494	< arg0 1	1	: ours < arg0 0
@@ -55,6 +56,7 @@
 1408	29536	call fn.next -	1	: ours call ?.default - fn
 1408	29548	call fn.next -	1	: ours call ?.default - fn
 1408	35653	call arg1.~run arg1 ? ?	1	?anon_0_: ours call ?.~run - ? ?
+1408	35654	IN A LOOP read []	1	?anon_0_: 5 in the app, 4 in ours
 1408	35660	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35661	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
 1408	35664	call ?.wrapped.~run ?.wrapped ? ?	1	?anon_0_: ours call ?.~run - ? ?
@@ -106,8 +108,10 @@
 182	16117	call ?.default - ?.default() ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 182	16117	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 182	16117	call ?.default - this ? []	1	PerformanceResourceTiming: ours call ?.default - new ? ?
+1930	22155	IN A LOOP read []	1	_run: 3 in the app, 2 in ours
 1930	22155	call arg0.value.push - arg0.value[?]	1	_run: ours call ? - this "type" arg0 arg1 ?
 1930	22187	call ? - this "type" arg0 arg1 ?	1	_run: ours call arg0.value.push - arg0.value[?]
+1930	35784	IN A LOOP read []	1	?anon_0_: 4 in the app, 3 in ours
 1930	37730	call fn.next -	1	: ours call ?.default - fn
 1941	22241	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 1941	22243	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
@@ -115,6 +119,7 @@
 1989	22577	call (((?+?)+?[0])+?[1]).toUpperCase -	1	ckccXfp2fingerprint: ours call (((?+?)+?[0])+?()[1]).toUpperCase ((((?+?)+?[3])+?()[0])+?[1])
 2045	30943	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
 2045	30943	call ? - this	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
+2045	30962	IN A LOOP +	1	: 16 in the app, 13 in ours
 2045	30963	< arg0 0	1	: ours < arg0 1
 2045	30963	call ? - this {(arg0+1) / arg0} arg1 1	1	: ours call ? - this arg0 arg1 2
 2045	30968	< arg0 1	1	: ours < arg0 0
@@ -180,6 +185,7 @@
 2123	23943	call fn.next -	1	: ours call ?.default - fn
 2123	32462	call ? - ?()	1	?anon_0_: ours call ? - arg1
 2123	32463	call ? - arg1	1	?anon_0_: ours call [].slice - 1; call ?.sha256Async - ?()
+2132	11896	IN A LOOP read []	1	toASM: 2 in the app, 0 in ours
 2132	11926	call ? - fn []	1	: ours call ? - arg1 arg2
 2132	11969	call ? - arg1 arg2	1	assertSpendableNow: ours call ? - arg0
 2132	11983	call ? - arg0	1	deserializeParams: ours call ? - arg0 arg2 ?
@@ -244,6 +250,7 @@
 2262	39278	call ? - arg0	1	: ours call ?.default - fn
 2265	25961	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2265	25963	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
+2285	33741	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
 2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths
@@ -327,6 +334,8 @@
 2551	26681	call ?.default - ?.default()	1	Shape: ours call ?.default - new ?
 2551	26681	call ?.default - this ?	1	Shape: ours call ?.default - new ?
 2551	26681	call ?.default - this ? []	1	Shape: ours call ?.default - new ?
+2634	26939	IN A LOOP -	1	fillRectConst: 3 in the app, 0 in ours
+2634	26939	IN A LOOP <<	1	fillRectConst: 6 in the app, 0 in ours
 2665	27026	call ?.default - fn	1	: ours call fn.next -
 2687	27089	call ?.default - this ?	1	DeeplinkSchemaMatch: ours call ? - []
 2698	27168	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
@@ -396,11 +405,13 @@
 553	4769	call ?() - [] fn true	1	validate: ours call ? - 0 100; call ?() - arg0
 553	4773	=== ?()().length arg0.length	1	validate: ours === arg0 undefined
 553	4775	=== ?()().length arg0.length	1	validate: ours === arg0 undefined
+56	3377	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 563	4785	call ("000000000"+arg0).substr - (("000000000"+arg0).length-arg1)	1	pad: ours call ?.substr - (?.concat().length-arg1)
 592	17286	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 655	17561	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 655	17561	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 655	17561	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
+703	17709	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
 75	15789	call ?.default - this ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 75	15789	call ?.default - this ? ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 970	18534	call ?.default - this ?	1	Swipeable: ours call new ?.updateAnimatedEvent - arg0 new ?.state

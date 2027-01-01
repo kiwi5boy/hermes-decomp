@@ -620,6 +620,7 @@
 1523	20514	read .substring	2	parseIPv4Number app 2, ours 4
 1523	20517	+	2	parseIPv6 app 21, ours 19
 1523	20517	<	1	parseIPv6 app 9, ours 10
+1523	20517	===	1	parseIPv6 app 22, ours 21
 1523	20519	<	1	parseHost app 1, ours 0
 1523	20543	+	2	parseAuthority app 7, ours 9
 1523	20543	===	1	parseAuthority app 7, ours 8
@@ -751,11 +752,6 @@
 1678	21322	read .create	1	<module> app 0, ours 1
 1679	21359	===	1	app 9, ours 10
 1679	21363	===	1	getRouteHistory app 7, ours 6
-1680	21377	===	2	getStateForAction app 29, ours 31
-1680	21377	read .key	1	getStateForAction app 13, ours 14
-1680	21377	read .name	2	getStateForAction app 28, ours 30
-1680	21377	read .payload	2	getStateForAction app 48, ours 50
-1680	21377	read .routes	1	getStateForAction app 18, ours 19
 1680	21386	<	1	pop app 1, ours 0
 1682	21389	read .create	1	<module> app 0, ours 1
 1687	21414	read .create	1	<module> app 0, ours 1
@@ -1763,7 +1759,6 @@
 279	2855	==	1	<module> app 0, ours 1
 279	2855	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 279	2857	+	15	describeBuiltInComponentFrame app 3, ours 18
-279	2858	===	1	describeNativeComponentFrame app 8, ours 9
 279	2863	read .type	3	describeFiber app 4, ours 7
 279	2892	==	1	recomputePluginOrdering app 0, ours 1
 279	2907	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
@@ -1874,7 +1869,7 @@
 279	3196	&	1	performWorkOnRoot app 8, ours 9
 279	3196	+	2	performWorkOnRoot app 2, ours 4
 279	3196	<	1	performWorkOnRoot app 1, ours 2
-279	3196	===	3	performWorkOnRoot app 23, ours 26
+279	3196	===	2	performWorkOnRoot app 23, ours 25
 279	3196	read .bind	1	performWorkOnRoot app 1, ours 2
 279	3196	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 279	3207	===	1	renderRootSync app 10, ours 11
@@ -6004,7 +5999,6 @@
 69	612	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 69	612	read .nativeFabricUIManager	11	<module> app 0, ours 11
 69	614	+	15	describeBuiltInComponentFrame app 3, ours 18
-69	615	===	1	describeNativeComponentFrame app 8, ours 9
 69	620	read .type	3	describeFiber app 4, ours 7
 69	649	==	1	recomputePluginOrdering app 0, ours 1
 69	661	==	2	diffProperties app 0, ours 2
@@ -6104,7 +6098,7 @@
 69	946	&	1	performWorkOnRoot app 8, ours 9
 69	946	+	2	performWorkOnRoot app 2, ours 4
 69	946	<	1	performWorkOnRoot app 1, ours 2
-69	946	===	3	performWorkOnRoot app 23, ours 26
+69	946	===	2	performWorkOnRoot app 23, ours 25
 69	946	read .bind	1	performWorkOnRoot app 1, ours 2
 69	946	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 69	957	===	1	renderRootSync app 10, ours 11

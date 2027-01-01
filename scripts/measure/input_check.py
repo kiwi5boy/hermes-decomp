@@ -7,6 +7,9 @@ functions as work_check.py does, and a row is an operation both functions do, on
 Where the app does two operations that differ in one input and ours does one of them twice, the row
 says `ours twice`; the other way round it starts with `ONLY OURS`.
 
+`IN A LOOP read .tag` is a thing the app does on each pass of a loop and our function does before or
+after one: what it works on is the same, and every pass but the first works on an old value.
+
 What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
 literal, a register filled differently on two ways. So a row means two known values differ. Most
 are hermesc's doing all the same (a value read again or kept, a branch folded), hence the lists.
@@ -109,7 +112,7 @@ class Values:
             elif line:
                 op, _, rest = line.partition(" ")
                 self.code.append((op, operands(rest)))
-        self.memo, self.at = {}, {}
+        self.memo, self.at, self.looped = {}, {}, set()
         if self.code:
             self.walk(labels)
 
@@ -122,6 +125,7 @@ class Values:
             if op not in ENDS and k + 1 < n:
                 to.append(k + 1)
             after.append(to)
+        self.looped = in_loops(after)
         heads = {t for k in range(n) for t in after[k] if t != k + 1}
         heads |= {k + 1 for k in range(n) if after[k] != [k + 1]}
         coming, steps = {}, 0
@@ -246,6 +250,70 @@ class Values:
         return "re" if op == "CreateRegExp" else UNKNOWN
 
 
+def in_loops(after):
+    """The instructions that can run again: those on a cycle of the function's graph (Tarjan's)."""
+    if all(t > k for k, to in enumerate(after) for t in to):
+        return set()
+    order, low, path, on, out = {}, {}, [], set(), set()
+    for root in range(len(after)):
+        if root in order:
+            continue
+        todo = [(root, 0)]
+        while todo:
+            k, i = todo.pop()
+            if i == 0:
+                order[k] = low[k] = len(order)
+                path.append(k)
+                on.add(k)
+            else:
+                low[k] = min(low[k], low[after[k][i - 1]])
+            while i < len(after[k]):
+                t = after[k][i]
+                i += 1
+                if t not in order:
+                    todo += [(k, i), (t, 0)]
+                    break
+                if t in on:
+                    low[k] = min(low[k], order[t])
+            else:
+                if low[k] == order[k]:
+                    again = path[-1] != k or k in after[k]
+                    last = None
+                    while last != k:
+                        last = path.pop()
+                        on.discard(last)
+                        if again:
+                            out.add(last)
+    return out
+
+
+class Done(dict):
+    """What a function does, with its inputs and how often, and the same by name in and out of loops."""
+
+    def __init__(self, facts, inside, outside):
+        super().__init__(facts)
+        self.inside, self.outside = inside, outside
+
+    def __reduce__(self):
+        return Done, (dict(self), self.inside, self.outside)
+
+
+def by_name(op, a, values, k):
+    """What an instruction does, by name alone, or None."""
+    if op.startswith("GetById"):
+        return "read ." + a[-1].strip('"')
+    if op == "GetByIndex" or op.startswith("GetByVal"):
+        return "read []"
+    if op in OPS:
+        return OPS[op]
+    if op in ("Inc", "Dec"):
+        return "+" if op == "Inc" else "-"
+    if re.match(r"Call\d$|Call$|CallLong$", op):
+        name = plain(values.register(k, a[1])).rsplit(".", 1)[-1]
+        return "call ." + name if re.fullmatch(r"[\w$]+", name) and name not in OTHER_FORM else None
+    return None
+
+
 def plain(f):
     """`f.call(…)` does what `f(…)` does."""
     while f.endswith(".call"):
@@ -280,10 +348,12 @@ def operations(lines):
     values = Values(lines)
     code = values.code
     highest = max((int(x[1:]) for _, a in code for x in a if REGISTER.match(x)), default=0)
-    facts = Counter()
+    facts, inside, outside = Counter(), Counter(), Counter()
     for k, (op, a) in enumerate(code):
         if k not in values.at:
             continue
+        if name := by_name(op, a, values, k):
+            (inside if k in values.looped else outside)[name] += 1
         short = op.removesuffix("Long")
         jump = short if short in JUMPS else short.removesuffix("N")
         if re.match(r"Call\d$", op):
@@ -323,7 +393,7 @@ def operations(lines):
                 x, y = sorted((x, y))
             facts[what, x, y] += 1
     facts.pop(None, None)
-    return dict(facts)
+    return Done(facts, inside, outside)
 
 
 def asked(x, kinds):
@@ -530,6 +600,10 @@ def compare(modules):
                 n["not compared"] += name != "<module>"
                 continue
             n["compared"] += 1
+            for x, times in a.inside.items():
+                if all(o.inside[x] < times and o.outside[x] > a.outside[x] for o in ours):
+                    note = f"{name}: {times} in the app, {max(o.inside[x] for o in ours)} in ours"
+                    rows.append((m, f, "IN A LOOP " + x, 1, note))
             # What hermesc inlines is in one of our two compiles and not in the other.
             lost = [set(without(a, o)) for o in ours]
             gone = [x for x in a if all(x in o for o in lost)]

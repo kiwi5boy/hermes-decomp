@@ -261,7 +261,6 @@
 119	753	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 119	753	read .nativeFabricUIManager	13	<module> app 0, ours 13
 119	754	+	15	describeBuiltInComponentFrame app 3, ours 18
-119	755	===	1	describeNativeComponentFrame app 8, ours 9
 119	760	read .type	3	describeFiber app 4, ours 7
 119	790	==	1	recomputePluginOrdering app 0, ours 1
 119	818	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
@@ -1382,6 +1381,7 @@
 2577	23522	<	2	parseHost app 9, ours 11
 2577	23523	+	2	parseIPv6 app 21, ours 19
 2577	23523	<	1	parseIPv6 app 17, ours 18
+2577	23523	===	1	parseIPv6 app 19, ours 18
 2577	23527	read .path	1	shortenPath app 4, ours 5
 2577	23527	read .pop	1	shortenPath app 1, ours 2
 2577	23549	+	1	parseAuthority app 7, ours 8
@@ -1580,7 +1580,6 @@
 282	2618	==	1	<module> app 0, ours 1
 282	2618	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 282	2619	+	15	describeBuiltInComponentFrame app 3, ours 18
-282	2620	===	1	describeNativeComponentFrame app 8, ours 9
 282	2625	read .type	3	describeFiber app 4, ours 7
 282	2655	==	1	recomputePluginOrdering app 0, ours 1
 282	2670	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
@@ -2943,6 +2942,7 @@
 3478	39589	read .substring	2	parseIPv4Number app 2, ours 4
 3478	39592	+	2	parseIPv6 app 21, ours 19
 3478	39592	<	1	parseIPv6 app 9, ours 10
+3478	39592	===	1	parseIPv6 app 22, ours 21
 3478	39594	<	1	parseHost app 1, ours 0
 3478	39618	+	2	parseAuthority app 7, ours 9
 3478	39618	===	1	parseAuthority app 7, ours 8
@@ -3467,6 +3467,7 @@
 3759	43633	read .stylePropsBuilder	1	<module> app 0, ours 1
 3760	43646	read .__closure	1	reactNativeReanimated_propsBuilderTs1 app 0, ours 1
 3760	43646	read .configValue	1	reactNativeReanimated_propsBuilderTs1 app 0, ours 1
+3761	43649	===	2	app 2, ours 4
 3761	43651	==	1	build app 3, ours 4
 3770	43698	read .DynamicColorIOS	1	<module> app 0, ours 1
 3770	43698	read .PlatformColor	1	<module> app 0, ours 1
@@ -6412,10 +6413,8 @@
 5580	57631	+	1	stringify app 3, ours 4
 5580	57631	read .tag	1	stringify app 1, ours 2
 5581	57637	+	3	matchGrammar app 18, ours 21
-5581	57637	<	1	matchGrammar app 12, ours 13
 5581	57637	==	1	matchGrammar app 1, ours 2
 5581	57637	===	3	matchGrammar app 6, ours 9
-5581	57637	read .reach	1	matchGrammar app 5, ours 6
 5581	57637	read .tail	3	matchGrammar app 4, ours 7
 5581	57647	==	1	insertBefore app 1, ours 2
 5581	57649	===	1	DFS app 2, ours 3

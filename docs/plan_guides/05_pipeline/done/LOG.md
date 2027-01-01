@@ -3,6 +3,14 @@
 Finished work, most recent first, moved here from [STATUS.md](../../STATUS.md) on 2026-12-31. Each entry is as it was
 written then: "above", "below" and the numbers are of its own date.
 
+## 2027-01-01
+
+- **What the app does in a loop and ours does outside it** (`wip/loop-headers`): the input comparison was blind to a read moved before its loop, since what
+  it reads is the same. It now counts reads, sums, tests and calls by name in and out of each function's loops, and lists one the app does more often inside
+  where ours does more outside (`IN A LOOP read .tag`). On the output before the loop fix it names 9 more rows in Rocket.Chat and 6 in Equinox, all of them the
+  fault. 63 rows are left in the nine apps, each looked at and none wrong: sums hermesc moves out of our loop, a pair's second half read on the way out, a
+  worklet's object of copies.
+
 ## Settled: read, nothing to fix
 
 - **The `lost` lists:** read for all seven apps, the rows whose text is elsewhere in the module by group and sample. What is left is

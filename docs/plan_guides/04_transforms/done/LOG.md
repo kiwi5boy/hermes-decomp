@@ -10,6 +10,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Reads at the top of a loop ran once** (`wip/loop-headers`): a loop whose first block both reads and tests (`buf = list[i]; if (!isBuffer(buf)) break`)
+  printed the reads before the `while` when it had two or more ways out besides, so every pass worked on the first value: Buffer's `concat` gave
+  `12|12|12` for `12|3|45`. `recover_loop` (`structure/loops.rs`) kept them inside only with one other way out; the limit is gone. 149 loops in the nine
+  apps took that path, and print `while (true)` with the reads inside now: React's commit, unwind and error walks, lodash's `isMatch`, React
+  Navigation's links, inflate, a red-black tree. Not every one was wrong before. Found by one row of Expensify's input list. Fixture `env/loop_reads`.
 - **Array patterns only of lists** (`wip/index-patterns`): `a = x[0]; b = x[1]` printed as `[a, b] = x` whatever `x` was, which throws for an object with
   numbered keys. It is one now only where every value the register is given is a list (`destructuring/lists.rs`): a literal, `arguments`, a list method's
   or a React hook's result, or `f(x, n)`, taken for Babel's `_slicedToArray`. About 1,900 of the nine apps' patterns went, 1,060 of them reads of the React

@@ -1533,7 +1533,6 @@
 153	1894	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 153	1894	read .nativeFabricUIManager	11	<module> app 0, ours 11
 153	1895	+	15	describeBuiltInComponentFrame app 3, ours 18
-153	1896	===	1	describeNativeComponentFrame app 8, ours 9
 153	1901	read .type	3	describeFiber app 4, ours 7
 153	1931	==	1	recomputePluginOrdering app 0, ours 1
 153	1943	==	2	diffProperties app 0, ours 2
@@ -2078,12 +2077,7 @@
 2276	28601	read .push	1	addDrawerToHistory app 0, ours 1
 2277	28634	===	1	app 9, ours 10
 2277	28640	===	1	getRouteHistory app 7, ours 6
-2278	28654	===	2	getStateForAction app 29, ours 31
-2278	28654	read .key	1	getStateForAction app 13, ours 14
-2278	28654	read .name	2	getStateForAction app 28, ours 30
-2278	28654	read .payload	2	getStateForAction app 48, ours 50
 2278	28654	read .push	3	getStateForAction app 1, ours 4
-2278	28654	read .routes	1	getStateForAction app 17, ours 18
 2278	28665	<	1	pop app 1, ours 0
 2296	28806	===	2	useSyncState app 3, ours 5
 2305	28870	read .push	2	app 0, ours 2
@@ -2594,7 +2588,6 @@
 262	3448	==	1	<module> app 0, ours 1
 262	3448	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	<module> app 1, ours 4
 262	3449	+	15	describeBuiltInComponentFrame app 3, ours 18
-262	3450	===	1	describeNativeComponentFrame app 8, ours 9
 262	3455	read .type	3	describeFiber app 4, ours 7
 262	3485	==	1	recomputePluginOrdering app 0, ours 1
 262	3500	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
@@ -4984,7 +4977,6 @@
 4290	46389	read .SkiaViewApi	1	redraw app 0, ours 1
 4293	46404	<	2	SkiaSGRoot app 2, ours 0
 4295	46426	+	15	describeBuiltInComponentFrame app 3, ours 18
-4295	46427	===	1	describeNativeComponentFrame app 8, ours 9
 4295	46432	read .type	3	describeFiber app 4, ours 7
 4295	46436	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
 4295	46436	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -5064,7 +5056,7 @@
 4295	46738	&	1	performWorkOnRoot app 8, ours 9
 4295	46738	+	2	performWorkOnRoot app 2, ours 4
 4295	46738	<	1	performWorkOnRoot app 1, ours 2
-4295	46738	===	2	performWorkOnRoot app 21, ours 23
+4295	46738	===	1	performWorkOnRoot app 21, ours 22
 4295	46738	read .bind	1	performWorkOnRoot app 1, ours 2
 4295	46751	===	1	renderRootSync app 10, ours 11
 4295	46767	===	4	captureCommitPhaseError app 9, ours 13
@@ -7316,7 +7308,6 @@
 920	10813	read .substring	3	oe app 2, ours 5
 920	10817	+	2	ue app 21, ours 19
 920	10817	<	1	ue app 12, ours 13
-920	10817	===	1	ue app 18, ours 19
 920	10834	<	3	M app 3, ours 0
 920	10835	+	37	N app 46, ours 83
 920	10835	<	21	N app 11, ours 32
@@ -7375,6 +7366,7 @@
 939	11140	read .substring	2	parseIPv4Number app 2, ours 4
 939	11143	+	2	parseIPv6 app 21, ours 19
 939	11143	<	1	parseIPv6 app 9, ours 10
+939	11143	===	1	parseIPv6 app 22, ours 21
 939	11145	<	1	parseHost app 1, ours 0
 939	11169	+	2	parseAuthority app 7, ours 9
 939	11169	===	1	parseAuthority app 7, ours 8

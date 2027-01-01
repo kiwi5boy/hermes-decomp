@@ -297,7 +297,6 @@
 132	15849	read .type	2	reconcileChildFibersImpl app 5, ours 7
 132	15850	calls in a try	1	app 2, ours 1
 132	3528	+	15	describeBuiltInComponentFrame app 3, ours 18
-132	3529	===	1	describeNativeComponentFrame app 8, ours 9
 132	3530	read .type	3	describeFiber app 4, ours 7
 132	3565	===	6	traverseVisibleInstancesAndTextInstances app 9, ours 15
 132	3565	read .child	1	traverseVisibleInstancesAndTextInstances app 1, ours 2
@@ -805,8 +804,6 @@
 1483	30013	read .gte	2	app 2, ours 4
 1483	30013	read .isZero	1	app 3, ours 4
 1483	30013	read .sub	2	app 2, ours 4
-1483	30074	<	1	app 31, ours 32
-1483	30074	===	1	app 50, ours 51
 1483	30074	read .create	12	app 0, ours 12
 1483	8096	put .Map	1	app 3, ours 2
 1483	8096	read .Map	1	app 3, ours 2
@@ -822,7 +819,7 @@
 1493	8131	<	1	resolve app 5, ours 6
 1493	8131	read .process	1	resolve app 1, ours 0
 1493	8135	+	2	relative app 21, ours 23
-1493	8135	===	2	relative app 15, ours 17
+1493	8135	===	1	relative app 15, ours 16
 1493	8137	+	1	dirname app 3, ours 4
 1493	8137	<	1	dirname app 2, ours 3
 1493	8137	===	1	dirname app 5, ours 6
@@ -1532,7 +1529,6 @@
 2088	10350	+	21	inflate_fast app 103, ours 124
 2088	10350	<	7	inflate_fast app 22, ours 29
 2088	10350	<<	8	inflate_fast app 15, ours 23
-2088	10350	===	1	inflate_fast app 4, ours 5
 2088	10350	>>	1	inflate_fast app 1, ours 2
 209	16233	+	1	setRequestHeader app 2, ours 3
 2090	10353	+	2	radix2 app 5, ours 3
@@ -2588,7 +2584,6 @@
 2249	13358	read .receiverWithArgs	1	_computeIsAsync2 app 1, ours 2
 2249	13358	read .some	16	_computeIsAsync2 app 5, ours 21
 2249	25700	+	6	nextToken app 43, ours 49
-2249	25700	<	1	nextToken app 5, ours 6
 2249	25700	read .parseError	3	nextToken app 1, ours 4
 2249	25703	+	4	_parseAsBigInt app 3, ours 7
 2249	25703	read .input	4	_parseAsBigInt app 2, ours 6
@@ -2809,8 +2804,6 @@
 2285	33697	read .create	1	wrapperCommit app 0, ours 1
 2285	33700	read .create	1	wrapperPlant app 0, ours 1
 2285	33701	read .create	2	wrapperReverse app 0, ours 2
-2285	33741	+	1	conformsTo app 2, ours 1
-2285	33741	in	1	conformsTo app 1, ours 2
 2285	33775	read .slice	1	toNumber app 2, ours 3
 2285	33779	read .create	1	create app 0, ours 1
 2285	33792	read .push	1	keysIn app 2, ours 3
@@ -4200,8 +4193,6 @@
 672	673	read .makeShareableCloneOnUIRecursive	1	<module> app 0, ours 1
 686	687	+	2	<module> app 2, ours 0
 687	688	read .stylePropsBuilder	1	<module> app 0, ours 1
-689	17638	+	1	app 2, ours 1
-689	17638	<	1	app 1, ours 2
 696	17656	+	1	splitByComma app 3, ours 4
 699	700	read .DynamicColorIOS	1	<module> app 0, ours 1
 699	700	read .PlatformColor	1	<module> app 0, ours 1

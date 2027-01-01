@@ -1419,7 +1419,6 @@
 117	118	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	2	<module> app 1, ours 3
 117	118	read .nativeFabricUIManager	13	<module> app 0, ours 13
 117	19258	+	15	describeBuiltInComponentFrame app 3, ours 18
-117	19259	===	1	describeNativeComponentFrame app 8, ours 9
 117	19260	read .type	3	describeFiber app 4, ours 7
 117	19300	&	4	flushSyncWorkAcrossRoots_impl app 8, ours 4
 117	19300	+	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
@@ -1875,8 +1874,6 @@
 12	136197	===	1	sortedUniqBy app 2, ours 3
 12	136198	read .split	4	split app 2, ours 6
 12	136208	read .create	1	transform app 0, ours 1
-12	136225	+	1	conformsTo app 2, ours 1
-12	136225	in	1	conformsTo app 1, ours 2
 12	136292	+	3	template app 25, ours 28
 12	136307	read .create	1	app 0, ours 1
 12	136309	read .create	1	app 0, ours 1
@@ -3712,7 +3709,6 @@
 13965	65728	+	21	inflate_fast app 103, ours 124
 13965	65728	<	7	inflate_fast app 22, ours 29
 13965	65728	<<	8	inflate_fast app 15, ours 23
-13965	65728	===	1	inflate_fast app 2, ours 3
 13965	65728	>>	1	inflate_fast app 1, ours 2
 13975	65760	read .socket	1	didCommit app 2, ours 3
 13975	65760	read .voiceStateUpdate	1	didCommit app 2, ours 3
@@ -4381,7 +4377,7 @@
 14633	67634	*	1	parseHost app 3, ours 4
 14633	67634	+	5	parseHost app 25, ours 30
 14633	67634	<	1	parseHost app 15, ours 16
-14633	67634	===	7	parseHost app 30, ours 37
+14633	67634	===	6	parseHost app 30, ours 36
 14633	67634	read .isASCIIDigit	1	parseHost app 3, ours 4
 14633	67651	===	4	parseFileHost app 11, ours 15
 14633	67651	read .buffer	1	parseFileHost app 4, ours 5
@@ -10491,7 +10487,7 @@
 6828	94791	read .isValidElement	4	renderInnerView app 8, ours 12
 6828	94792	==	4	renderInnerView app 7, ours 11
 6828	94792	read .isValidElement	4	renderInnerView app 8, ours 12
-683	136762	<	2	getColor app 11, ours 13
+683	136762	<	1	getColor app 11, ours 12
 683	21047	+	1	n app 4, ours 5
 683	21047	put .lab	1	n app 4, ours 3
 683	21047	put .rgb	1	n app 4, ours 3

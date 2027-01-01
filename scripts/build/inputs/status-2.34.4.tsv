@@ -271,6 +271,8 @@
 15	11654	call ? - arg0	1	: ours call ? - this
 15	11704	call ? - arg1 this	1	: ours call ? - this; call ? - this arg0 ?()
 15	11705	call ? - arg1 arg2 this	1	: ours call ? - this; call ? - this arg0 ?()
+15	11729	IN A LOOP call .g	1	: 1 in the app, 0 in ours
+15	11729	IN A LOOP read .g	1	: 1 in the app, 0 in ours
 15	11866	call ? - arg1	1	: ours call ? - new ?
 15	11991	call ? - arg0 ?()	1	: ours call ? - arg1
 15	11991	call ? - arg1 ?()	1	: ours call ? - arg1
@@ -279,6 +281,8 @@
 15	11992	call ? - arg2 ?()	1	: ours call ? - arg1 0 null; call ? - arg1 1 null
 15	11992	call ? - arg3 ?()	1	: ours call ? - arg1 0 null; call ? - arg1 1 null
 15	11992	call ? - arg4	1	: ours call ? - arg1 0 null; call ? - arg1 1 null
+15	12077	IN A LOOP call .h	1	n: 1 in the app, 0 in ours
+15	12077	IN A LOOP read .h	1	n: 2 in the app, 0 in ours
 15	12119	call ? - arg0	1	: ours call ? - this
 15	12147	call ? - ?()	1	: ours call ? - arg0 arg1; call ? - arg1 arg0 ?(); call ? - ?() arg1
 15	12147	call ? - ?() ?() ?()	1	: ours call ? - arg0 arg1; call ? - arg1 arg0 ?(); call ? - ?() arg1
@@ -2513,6 +2517,7 @@
 2666	38481	call ? -	1	_createSuper: ours call fn - arg0
 2668	38492	call ? -	1	_createSuper: ours call fn - arg0
 2670	38503	call ? -	1	_createSuper: ours call fn - arg0
+2692	38785	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 272	21030	call ?.canonical._eventListeners[?].forEach - fn	1	getListeners: ours call ?.canonical._eventListeners[?.concat()].forEach ?.stateNode.canonical._eventListeners[?] fn
 272	21079	call ? - {arg0.displayName / arg0.name / null} undefined null	1	describeFunctionComponentFrame: ours call ? - {arg0.displayName / arg0.name / null} undefined undefined
 272	21094	call ? - "Lazy" undefined null	1	describeFiber: ours call ? - arg0.type undefined; call ? - arg0.type.render undefined; call ? - "SuspenseList" undefined undefined
@@ -2523,6 +2528,7 @@
 272	21094	call ? - arg0.type.render null	1	describeFiber: ours call ? - arg0.type undefined; call ? - arg0.type.render undefined; call ? - "SuspenseList" undefined undefined
 272	21227	call ? - arg1 arg2 ?.next.destroy	1	commitHookEffectListUnmount: ours call ? - arg1 undefined ?.next.destroy
 272	21239	& 4 arg0.flags	1	commitMutationEffectsOnFiber: ours & 8192 arg0.flags
+272	21241	IN A LOOP read .tag	1	commitLayoutEffects: 3 in the app, 1 in ours
 272	21263	call ? - arg0 arg0.finishedWork	1	commitRootImpl: ours call ? - undefined arg0.finishedWork
 272	21289	call ? - null ?.get() null fn	1	unmountComponentAtNode: ours call ? - null ?.get() undefined fn
 272	21356	call ? - arg0 {?.get() / new ?} null arg2	1	: ours call ? - arg0 {?.get() / new ?} undefined arg2
@@ -2689,6 +2695,7 @@
 563	24805	call ?.default - fn []	1	: ours call fn -
 563	24810	call ?.default - fn []	1	: ours call fn -
 563	24818	call ?.default - fn []	1	: ours call fn -
+565	24835	IN A LOOP read .isSharedValue	1	getInlinePropsUpdate: 1 in the app, 0 in ours
 565	24837	call ?.default - fn []	1	: ours call fn -
 565	24841	call ?.default - ? ?() ?	1	anonymous: ours call this.__closure.getInlinePropsUpdate - this.__closure.newInlineProps; call this.__closure.updateProps - this.__closure.shareableViewDescriptors this.__closure.getInlinePropsUpdate() this.__closure.maybeViewRef
 566	24855	call _updatePropsFabric - ?	1	flush: ours call arg0.value.forEach - fn
@@ -2730,6 +2737,7 @@
 589	25695	call ?().withTiming - arg0.targetOriginX ?	1	anonymous: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 589	25695	call ?().withTiming - arg0.targetOriginY ?	1	anonymous: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 589	25695	call ?().withTiming - arg0.targetWidth ?	1	anonymous: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
+590	25715	IN A LOOP read .withSequence	1	anonymous: 2 in the app, 0 in ours
 590	25715	call ?().withSequence - ?().withTiming() ?().animations[?]	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.exitingDuration) this._
 590	25715	call ?().withTiming - ?().initialValues[?] ?	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.exitingDuration) this._
 590	25715	call ?().withTiming - arg0.targetHeight ?	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.exitingDuration) this._
@@ -2744,6 +2752,7 @@
 604	25896	call ?().dispatchCommand - arg0 "scrollTo" []	1	scrollToFabric: ours call this.__closure.dispatchCommand - arg0 "scrollTo" []
 606	25910	call ?().processColorsInProps - arg1	1	setNativePropsFabric: ours call this.__closure.processColorsInProps - arg1
 606	25912	call ?().processColorsInProps - arg1	1	setNativePropsPaper: ours call this.__closure.processColorsInProps - arg1
+615	25992	IN A LOOP read .isAnimated	1	styleUpdater: 1 in the app, 0 in ours
 615	25992	call ?().isAnimated - ?[?]	1	styleUpdater: ours call this.__closure.isAnimated - ?[?]; call this.__closure.shallowEqual - arg2.last ?; call this.__closure.updateProps - arg0 ? arg3 {arg5 / false}
 615	25992	call ?().shallowEqual - arg2.last ?	1	styleUpdater: ours call this.__closure.isAnimated - ?[?]; call this.__closure.shallowEqual - arg2.last ?; call this.__closure.updateProps - arg0 ? arg3 {arg5 / false}
 615	25992	call ?.default - arg0 ? arg3	1	styleUpdater: ours call this.__closure.isAnimated - ?[?]; call this.__closure.shallowEqual - arg2.last ?; call this.__closure.updateProps - arg0 ? arg3 {arg5 / false}
@@ -2779,6 +2788,10 @@
 780	26792	=== ?().State.FAILED arg0.state	1	anonymous: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 780	26792	=== ?().State.UNDETERMINED arg0.oldState	1	anonymous: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 780	26792	=== ?().TouchEventType.UNDETERMINED arg0.eventType	1	anonymous: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
+780	26792	IN A LOOP read .CALLBACK_TYPE	1	anonymous: 8 in the app, 0 in ours
+780	26792	IN A LOOP read .GestureStateManager	1	anonymous: 1 in the app, 0 in ours
+780	26792	IN A LOOP read .State	1	anonymous: 10 in the app, 0 in ours
+780	26792	IN A LOOP read .TouchEventType	1	anonymous: 1 in the app, 0 in ours
 780	26792	call ? - ?().CALLBACK_TYPE.BEGAN ?.value[?] arg0	1	anonymous: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].changeEventCalculator() / undefined}; call t
 780	26792	call ? - ?().CALLBACK_TYPE.CHANGE ?.value[?] {?.value[?].changeEventCalculator() / undefined}	1	anonymous: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].changeEventCalculator() / undefined}; call t
 780	26792	call ? - ?().CALLBACK_TYPE.END ?.value[?] arg0 false	1	anonymous: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].changeEventCalculator() / undefined}; call t
@@ -2826,6 +2839,7 @@
 92	19244	call ? - arg0.type.render null	1	describeFiber: ours call ? - arg0.type undefined; call ? - arg0.type.render undefined; call ? - "SuspenseList" undefined undefined
 92	19378	call ? - arg1 arg2 ?.next.destroy	1	commitHookEffectListUnmount: ours call ? - arg1 undefined ?.next.destroy
 92	19386	& 4 arg0.flags	1	commitMutationEffectsOnFiber: ours & 8192 arg0.flags
+92	19388	IN A LOOP read .tag	1	commitLayoutEffects: 2 in the app, 1 in ours
 92	19388	call Error - "The current renderer does not support mutation. This error is likely caused by a bug in React. Please file an issue."	1	commitLayoutEffects: ours twice call Error - "This unit of work tag should not have side-effects. This error is likely caused by a bug in React. Please file an issue."
 92	19410	call ? - arg0 arg0.finishedWork	1	commitRootImpl: ours call ? - undefined arg0.finishedWork
 92	19501	call ? - arg0 {?.get() / new ?} null arg2	1	: ours call ? - arg0 {?.get() / new ?} undefined arg2

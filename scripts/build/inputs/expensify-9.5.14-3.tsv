@@ -71,12 +71,12 @@
 1103	68912	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 1103	68912	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 11737	62504	=== (?().getTravelSettlementFrequency()===?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY) ?().c()[3]	1	WorkspaceTravelBillingSection: ours === (?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY===?.getTravelSettlementFrequency()) ?.c()[3]
-11828	106017	>> (arg1+(4*?)) 2	1	A: ours >> (arg1+0) 2
 11828	106078	call ? -	1	e: ours call arg0.forEach - fn
 11828	95688	call cancelAnimationFrame - arg0	1	: ours call arg0 -
 11829	62759	call ?() - ?[18] ?.paths	1	_default: ours call ? - 11974 ?.paths
 122	106484	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "This synthetic event is reused for performance reasons. If you're seeing this, you're %s `%s` on a released/nullified synthetic event. %s. If you must keep the original synthetic event around, use event.persist(). See https://react.dev/link/event-pooling for more informa
 122	64789	call ? - ?.type.render	1	getCurrentFiberStackInDev: ours call ? - "Activity"
+122	64850	IN A LOOP -	1	describeNode: 19 in the app, 16 in ours
 122	64991	=== ?._currentRenderer2 null	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
 122	64991	=== ?._currentRenderer2 undefined	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
 122	64991	put.current ? ?._currentRenderer2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
@@ -98,6 +98,7 @@
 1266	98889	call ? - global undefined undefined fn	1	: ours call arg0 - ?
 1331	69620	call fn.next -	1	: ours call arg0 - ?
 1331	69621	call fn.next -	1	: ours call arg0 - ?
+1348	99281	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 1468	70038	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
 151	65467	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
 1538	70049	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
@@ -164,6 +165,7 @@
 2211	21929	call ?().getUrlWithParams - "accountant" ?	1	getRoute: ours call ?.getUrlWithParams - "taxRate" ?
 2211	21931	call ?().getUrlWithParams - "add-category" arg0	1	getRoute: ours call ?.getUrlWithParams - "taxAmount" ?
 2211	21932	call ?().getUrlWithParams - "attendees" ?	1	getRoute: ours call ?.getUrlWithParams - "accountant" ?
+2358	22954	IN A LOOP read []	1	getSpanID: 2 in the app, 1 in ours
 2428	72355	call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?
 2428	72358	call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?
 2479	23565	call ?() - ?[13] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
@@ -240,6 +242,7 @@
 309	66116	call ? - this {?().apply() / Reflect.construct()}	1	HMRClient: ours call new ?.on - "update" fn
 309	66116	call ?().on - "update" fn	1	HMRClient: ours call new ?.on - "update" fn
 309	66116	call Reflect.construct - ?() [] ?().constructor	1	HMRClient: ours call new ?.on - "update" fn
+3127	38659	IN A LOOP read []	1	getCountryCode: 2 in the app, 1 in ours
 3150	74283	call ?.default - this ?	1	DomHandler: ours call ? - "CDATA"
 3274	39720	call ((?()-(?/?))/100).toFixed - arg3()	1	getDistanceRateTaxUpdates: ours call ((?()-(?/?))/100).toFixed ((?-(?()/(?+?)))/100) arg3()
 3382	40585	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
@@ -339,6 +342,7 @@
 467	66748	call ?.default - this {?.default().apply() / Reflect.construct()}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 467	66748	call Reflect.construct - ?.default() [] ?.default().constructor	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 4822	76768	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
+49	13715	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 5050	101476	* (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
 5050	101476	* ?.state.contentContainerSize.height ?.state.pageAspectRate	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
 5050	101476	* ?.state.contentContainerSize.width ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
@@ -364,6 +368,7 @@
 5637	78350	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
 5641	107812	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted \u2014 the behavior is unsupported and could change in a future version."
 5641	78471	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
+5641	78505	IN A LOOP -	1	describeNode: 19 in the app, 16 in ours
 5641	78644	call ? - ? arg1	1	unwindInterruptedWork: ours call ? - arg1
 5641	78667	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
 5641	78667	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
@@ -421,6 +426,7 @@
 7502	83187	call ?.default - this ?	1	SnapshotManager: ours call fn.next -
 7633	51283	call ?().shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?().getRequestType()===?.IOU.REQUEST_TYPE.PER_DIEM)	1	IOURequestStepConfirmationContent: ours call ?.shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?.IOU.REQUEST_TYPE.PER_DIEM===?.getRequestType()); call undefined - ?.default ?
 7837	83894	call ?().endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY ?	1	afterTransition: ours call ?.endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY
+7839666606518	96532	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
 793	67828	call ?[(?+?)]().then - fn	1	: ours call ? - ? ? ((?+1)+1); call ?[(?+?)]().then - ?(); call ? - ? ? (?+1)
 7964	51958	=== (?().tableListMetadata.stickyTableHeaderIndex===?.default()[0]) ?().c()[154]	1	TableBodyList: ours === (?===?().tableListMetadata.stickyTableHeaderIndex) ?.c()[154]
 8001	84356	call ?().assignCellColumnIndexes - ?.jsxs()	1	t45: ours call undefined - ?.Fragment ?; call ?.assignCellColumnIndexes - undefined()
@@ -429,6 +435,7 @@
 8426	53340	- Math.floor() (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	- {(?+1) / 0} (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	<= (?.getScale()*arg2.margin) {(?+1) / 0}	1	qrToImageData: ours <= (arg2.margin*exports.getScale()) {(?+1) / 0}
+8454	53511	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 8465	53589	call arg1 - arg0.value arg0	1	generate: ours call arg1 - "," arg0
 8690	54292	call ?().getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?().getRequireFieldsPendingActionForCategory()===?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE)	1	getCategoryContextualRules: ours call ?.getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE===?.getRequireFieldsPendingActionForCategory())
 8692	86080	call ?() - ?[27] ?.paths "xlsx"	1	readFile: ours call ? - 8694 ?.paths "xlsx"
@@ -438,6 +445,7 @@
 8694	103610	call [].push - ?()	1	: ours call ? - arg0.data
 8694	103612	== ?.messages[0].meta[5] null	1	: ours == ?[arg0] null
 8694	103612	put.data arg0 ?()	1	: ours put.data ?[arg0][0] ?()
+8694	103613	IN A LOOP call .push	1	: 1 in the app, 0 in ours
 8694	103635	call ? - arg0	1	: ours call [].forEach - fn
 8694	54522	+ "ECMA-376 Encrypted file unrecognized Version: " ?.Minor	1	parse_EncryptionInfo: ours + "ECMA-376 Encrypted file unrecognized Version: " arg0.read_shift()
 8694	54522	=== 2 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
@@ -448,6 +456,7 @@
 8694	54542	+ ?.r 1	1	parse_BrtCalcChainItem$: ours + arg0.read_shift() 1
 8694	54542	put.r ? (?+(?.r+1))	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
 8694	54542	put.r ? arg0.read_shift()	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
+8694	54679	IN A LOOP read []	1	parse_xlml_xml: 22 in the app, 16 in ours
 8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
 8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceMap")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
 8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
@@ -479,6 +488,7 @@
 8694	86381	+ ([][(?-20)]+"(") [].pop()	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ ?[?][0] "("	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ [][(?-20)] "("	1	parse_FORMULA: ours + "+" [].pop()
+8694	86381	IN A LOOP read []	1	parse_FORMULA: 10 in the app, 9 in ours
 8763	86609	call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0	1	: ours call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0
 8763	86611	call ?().logger.error - "Sensor availability check failed" "isSensorAvailable" arg0	1	: ours call ?().logger.error - "Authentication with options failed" "authenticateWithOptions" arg0
 8763	86612	call ?().logger.info - "Simple prompt completed" "simplePrompt" ?	1	: ours call ?().logger.info - "Key alias configured successfully" "configureKeyAlias" ?

@@ -55,6 +55,8 @@
 10576	54588	call ?() - ?[3] ?.paths	1	openBadgeDirectoryScreen: ours call ? - 10577 ?.paths
 10583	54623	call ?() - ?[1] ?.paths	1	openBadgeDetailsSheet: ours call ? - 10584 ?.paths
 10649	105793	call ?().computeActivityFlags - ?()[1] ?().hasFlag() (?()[1].platform===?.EMBEDDED) ?().isContextlessEmbeddedActivity() ?()[2]	1	recalculateActivityPartyPrivacyFlags: ours call ?.computeActivityFlags - ? ?.hasFlag() (?.EMBEDDED===?.platform) ?().isContextlessEmbeddedActivity() ?()[2]
+10649	54797	IN A LOOP read []	1	getActivityForPID: 2 in the app, 1 in ours
+10650	54804	IN A LOOP read []	1	getApplicationIdForPID: 5 in the app, 4 in ours
 10688	55010	call ?() - ?[1] ?.paths	1	openMediaModalOverlayAltTextSheet: ours call ? - 10689 ?.paths
 10694	105973	call ?() - ?[38] ?.paths	1	handleTapImage: ours call ? - 10696 ?.paths
 10694	105974	call ?() - ?[41] ?.paths	1	handleTapChannel: ours call ? - 10697 ?.paths
@@ -188,6 +190,7 @@
 11234	107862	call ?.prototype.__init2 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
 11234	107862	call ?.prototype.__init3 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
 11234	107862	call ?.prototype.__init4 this	1	SyncPromise: ours call ?.prototype.__init -; call ?.prototype.__init2 -; call ?.prototype.__init3 -
+11311	143701	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
 11339	143713	call ?().runOnJS - ?	1	useModalPanGestureTsx2: ours call this.__closure.withSpring - 0 ?; call this.__closure.translateY.set - this.__closure.withSpring(); call this.__closure.withSpring - this.__closure.height ? "respect-motion-settings" fn
 11339	143713	call ?().runOnJS() -	1	useModalPanGestureTsx2: ours call this.__closure.withSpring - 0 ?; call this.__closure.translateY.set - this.__closure.withSpring(); call this.__closure.withSpring - this.__closure.height ? "respect-motion-settings" fn
 11339	143713	call ?().withSpring - 0 ?	1	useModalPanGestureTsx2: ours call this.__closure.withSpring - 0 ?; call this.__closure.translateY.set - this.__closure.withSpring(); call this.__closure.withSpring - this.__closure.height ? "respect-motion-settings" fn
@@ -249,6 +252,7 @@
 11990	110692	call ?.set - 0	1	: ours call setTimeout - fn 500
 11990	110695	call ?() - ?[26] ?.paths	1	: ours call ? - 12092 ?.paths
 11997	110716	call ?() - ?[11] ?.paths	1	: ours call ? - 11998 ?.paths
+12	136225	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 12000	59031	call ?() - ?[1] ?.paths	1	open: ours call ? - 12001 ?.paths
 12008	59062	call ?() - ?[1] ?.paths	1	open: ours call ? - 12009 ?.paths
 12014	59098	call ?() - ?[1] ?.paths	1	open: ours call ? - 12015 ?.paths
@@ -423,6 +427,7 @@
 14754	68380	call ?() - ?[2] ?.paths	1	openActivityShareLinkModal: ours call ? - 14755 ?.paths
 14763	118547	call fn.next -	1	: ours call ? - fn
 14806	146510	== ?.activity null	1	?anon_0_: ours == ?.instanceId null; == ?.getSessionId() null
+14825	146524	IN A LOOP read []	1	_getKeyForMessageId: 2 in the app, 1 in ours
 14825	146525	call ?() - ?[16] ?.paths	1	?anon_0_: ours call ? - 12829 ?.paths
 14835	68667	call ?() - ?[6] ?.paths	1	onKeyCommand: ours call ? - 14836 ?.paths
 14846	118813	call ?() - ?[2] ?.paths	1	: ours call ? - 14847 ?.paths
@@ -1189,6 +1194,7 @@
 5257	34444	call new ?.getFieldErrors - ?.ASSET	1	VideoFilterImageError: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().getFieldErrors - ?.ASSET
 5300	91888	call ?() - ?[8] ?.paths	1	importer: ours call ? - 5398 ?.paths
 5407	35019	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
+56	19147	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 5743	35657	call ?.has - new ?.paymentSourceType	1	StripePaymentConfirmationHandler: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call ?.has - Reflect.construct().paymentSourceType
 5743	35657	in new ?.paymentSourceType ?	1	StripePaymentConfirmationHandler: ours in Reflect.construct().paymentSourceType ?
 580	20709	=== arg0._events undefined	1	: ours === this._events undefined; === this._events[arg1] undefined
