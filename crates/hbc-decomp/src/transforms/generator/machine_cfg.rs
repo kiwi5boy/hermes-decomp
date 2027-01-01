@@ -4468,6 +4468,31 @@ fn fold_in(
     list
 }
 
+// Whether a `try` whose `catch` throws on what it got, a lowered `finally`, is in another.
+fn rethrows_nested(list: &[Statement], within: bool) -> bool {
+    list.iter().any(|s| {
+        let lowered = matches!(s, Statement::TryCatch { catch_param: Some(p), catch_body, finally_body, .. }
+            if finally_body.is_empty() && rethrown(p, catch_body).is_some());
+        if lowered && within {
+            return true;
+        }
+        let Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        } = s
+        else {
+            let mut found = false;
+            crate::ir::for_each_nested_body(s, &mut |b| found |= rethrows_nested(b, within));
+            return found;
+        };
+        rethrows_nested(try_body, within || lowered)
+            || rethrows_nested(catch_body, within)
+            || rethrows_nested(finally_body, within)
+    })
+}
+
 // The same from the outside in: each `try` before those inside it.
 fn fold_out(
     mut list: Vec<Statement>,
@@ -4825,6 +4850,9 @@ fn fold_finally_known(
     // A `return` out of several runs a copy of each, and the outermost one's is right before
     // it: where no inner one is found from the inside, they fold from the outside.
     let fold_tree = |stmts: Vec<Statement>| {
+        if !rethrows_nested(&stmts, false) {
+            return fold_tree(stmts, copies, known, body, false);
+        }
         fold_tree(stmts.clone(), copies, known, body, false)
             .or_else(|why| fold_tree(stmts, copies, known, body, true).map_err(|_| why))
     };
