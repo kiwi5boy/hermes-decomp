@@ -1,0 +1,84 @@
+apart false run -1: got open, read v1, close v1, got after v1, done end
+apart false stop 1: got open, done stopped
+apart false throw 1: got open, threw thrown
+apart false stop 2: got open, read v1, close v1, got after v1, done stopped
+apart false throw 2: got open, read v1, close v1, got after v1, threw thrown
+apart false stop 3: got open, read v1, close v1, got after v1, done end
+apart false throw 3: got open, read v1, close v1, got after v1, done end
+apart true run -1: got open, read v1, close v1, threw bad v1
+apart true stop 1: got open, done stopped
+apart true throw 1: got open, threw thrown
+apart true stop 2: got open, read v1, close v1, threw bad v1
+apart true throw 2: got open, read v1, close v1, threw bad v1
+apart true stop 3: got open, read v1, close v1, threw bad v1
+apart true throw 3: got open, read v1, close v1, threw bad v1
+apart out run -1: got open, read v1, close v1, threw bad v1
+apart out stop 1: got open, done stopped
+apart out throw 1: got open, threw thrown
+apart out stop 2: got open, read v1, close v1, threw bad v1
+apart out throw 2: got open, read v1, close v1, threw bad v1
+apart out stop 3: got open, read v1, close v1, threw bad v1
+apart out throw 3: got open, read v1, close v1, threw bad v1
+inside false run -1: got open, got more v1, close v1, got after v2, done end
+inside false stop 1: got open, done stopped
+inside false throw 1: got open, threw thrown
+inside false stop 2: got open, got more v1, close v1, done stopped
+inside false throw 2: got open, got more v1, close v1, threw thrown
+inside false stop 3: got open, got more v1, close v1, got after v2, done stopped
+inside false throw 3: got open, got more v1, close v1, got after v2, threw thrown
+inside true run -1: got open, got more v1, close v1, threw bad v2
+inside true stop 1: got open, done stopped
+inside true throw 1: got open, threw thrown
+inside true stop 2: got open, got more v1, close v1, done stopped
+inside true throw 2: got open, got more v1, close v1, threw thrown
+inside true stop 3: got open, got more v1, close v1, threw bad v2
+inside true throw 3: got open, got more v1, close v1, threw bad v2
+inside out run -1: got open, got more v1, close v1, threw bad v2
+inside out stop 1: got open, done stopped
+inside out throw 1: got open, threw thrown
+inside out stop 2: got open, got more v1, close v1, done stopped
+inside out throw 2: got open, got more v1, close v1, threw thrown
+inside out stop 3: got open, got more v1, close v1, threw bad v2
+inside out throw 3: got open, got more v1, close v1, threw bad v2
+twice false run -1: got open, read v1, close v1, got after v1, done end
+twice false stop 1: got open, done stopped
+twice false throw 1: got open, threw thrown
+twice false stop 2: got open, read v1, close v1, got after v1, done stopped
+twice false throw 2: got open, read v1, close v1, got after v1, threw thrown
+twice false stop 3: got open, read v1, close v1, got after v1, done end
+twice false throw 3: got open, read v1, close v1, got after v1, done end
+twice true run -1: got open, read v1, close v1, close v1, threw bad v1
+twice true stop 1: got open, done stopped
+twice true throw 1: got open, threw thrown
+twice true stop 2: got open, read v1, close v1, close v1, threw bad v1
+twice true throw 2: got open, read v1, close v1, close v1, threw bad v1
+twice true stop 3: got open, read v1, close v1, close v1, threw bad v1
+twice true throw 3: got open, read v1, close v1, close v1, threw bad v1
+twice out run -1: got open, read v1, close v1, close v1, threw bad v1
+twice out stop 1: got open, done stopped
+twice out throw 1: got open, threw thrown
+twice out stop 2: got open, read v1, close v1, close v1, threw bad v1
+twice out throw 2: got open, read v1, close v1, close v1, threw bad v1
+twice out stop 3: got open, read v1, close v1, close v1, threw bad v1
+twice out throw 3: got open, read v1, close v1, close v1, threw bad v1
+early false run -1: got open, job v1, close job v1, got after job v1, done end
+early false stop 1: got open, done stopped
+early false throw 1: got open, threw thrown
+early false stop 2: got open, job v1, close job v1, got after job v1, done stopped
+early false throw 2: got open, job v1, close job v1, got after job v1, threw thrown
+early false stop 3: got open, job v1, close job v1, got after job v1, done end
+early false throw 3: got open, job v1, close job v1, got after job v1, done end
+early true run -1: got open, job v1, close job v1, threw bad v1
+early true stop 1: got open, done stopped
+early true throw 1: got open, threw thrown
+early true stop 2: got open, job v1, close job v1, threw bad v1
+early true throw 2: got open, job v1, close job v1, threw bad v1
+early true stop 3: got open, job v1, close job v1, threw bad v1
+early true throw 3: got open, job v1, close job v1, threw bad v1
+early out run -1: got open, job v1, close job v1, done early
+early out stop 1: got open, done stopped
+early out throw 1: got open, threw thrown
+early out stop 2: got open, job v1, close job v1, done early
+early out throw 2: got open, job v1, close job v1, done early
+early out stop 3: got open, job v1, close job v1, done early
+early out throw 3: got open, job v1, close job v1, done early

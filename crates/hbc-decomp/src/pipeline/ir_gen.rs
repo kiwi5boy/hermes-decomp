@@ -293,6 +293,8 @@ pub fn generate_ir(
             Ok((lifted, copies, awaited)) => {
                 let finally = if awaited && copies.is_empty() {
                     Finally::Awaited
+                } else if async_function || copies.is_empty() {
+                    Finally::Either(&copies, async_function)
                 } else {
                     Finally::Copies(&copies, &[])
                 };
@@ -345,6 +347,10 @@ struct CfgInputs<'a> {
 }
 
 fn suspends(cfg: &CFG) -> bool {
+    cfg.blocks().any(|b| yields(&b.statements))
+}
+
+fn yields(stmts: &[Statement]) -> bool {
     use crate::ir::Visitor;
     struct Yields(bool);
     impl<'a> Visitor<'a> for Yields {
@@ -354,10 +360,34 @@ fn suspends(cfg: &CFG) -> bool {
         }
     }
     let mut yields = Yields(false);
-    for s in cfg.blocks().flat_map(|b| &b.statements) {
+    for s in stmts {
         yields.visit_statement(s);
     }
     yields.0
+}
+
+// Whether a `.return()` can come inside a `try` that has a `finally`.
+fn suspends_in_finally(stmts: &[Statement]) -> bool {
+    struct Tried(bool);
+    impl<'a> crate::ir::Visitor<'a> for Tried {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::TryCatch {
+                try_body,
+                catch_body,
+                finally_body,
+                ..
+            } = s
+            {
+                self.0 |= !finally_body.is_empty() && (yields(try_body) || yields(catch_body));
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut tried = Tried(false);
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut tried, s);
+    }
+    tried.0
 }
 
 // How `statements_from_cfg` folds a lowered `finally` back.
@@ -369,6 +399,10 @@ enum Finally<'a> {
     // An awaited machine's, or a plain function's: there is no `.return` side to
     // hold it to (`machine_cfg::fold_awaited`).
     Awaited,
+    // A machine's whose `.return` sides never run or do nothing: as `Copies`, or as `Awaited`
+    // where that gives a `finally` more. With whether they never run: else no `yield` may be
+    // in a `try` that gets one.
+    Either(&'a [Vec<Statement>], bool),
 }
 
 // The statements of a function without `.return` sides, its `finally`s folded back.
@@ -429,6 +463,27 @@ fn tree_with_finallys(
         }
     }
     read(&whole).0
+}
+
+// `Finally::Either`: whichever of the two readings gives more `finally`s and loses no more.
+fn tree_with_most(
+    cfg: &crate::ir::CFG,
+    copies: &[Vec<Statement>],
+    awaited: bool,
+    print: transforms::generator::machine_cfg::BodyPrint,
+) -> Vec<Statement> {
+    use crate::analysis::structure::probe_losses;
+    if !cfg.exception_handlers.is_empty() {
+        let (held, lost) = probe_losses(|| tree_with_copies(cfg, copies, &[], print));
+        let (free, loses) = probe_losses(|| tree_with_finallys(cfg, print));
+        if finallys(&free) > finallys(&held)
+            && loses <= lost
+            && (awaited || !suspends_in_finally(&free))
+        {
+            return tree_with_finallys(cfg, print);
+        }
+    }
+    tree_with_copies(cfg, copies, &[], print)
 }
 
 // The statements of a generator's body, its `finally`s folded back: each is known by what a
@@ -551,11 +606,18 @@ fn statements_from_cfg(
         crate::pipeline::timing::stage_mark("F5/ analyze");
         // `generate_ir` has checked this one already.
         let print = |f: u32| body_print(file, f);
-        let tree = match finally {
+        let fold = |cfg: &crate::ir::CFG| match finally {
             Finally::Awaited => tree_with_finallys(cfg, &print),
             Finally::Copies(copies, open) => tree_with_copies(cfg, copies, open, &print),
+            Finally::Either(copies, awaited) => tree_with_most(cfg, copies, awaited, &print),
         };
-        log::info!(target: "finally_match", "F{function_id} printed {}", finallys(&tree));
+        let tree = fold(cfg);
+        if crate::ir::finally_match::reports() && !cfg.exception_handlers.is_empty() {
+            use crate::ir::finally_match::{still_caught, tagged};
+            let again = crate::analysis::structure::probe(|| fold(&tagged(cfg)));
+            log::info!(target: "finally_match", "F{function_id} printed {} tagged {} caught {:?}",
+                finallys(&tree), finallys(&again), still_caught(&again));
+        }
         crate::pipeline::timing::stage_mark("F5/ folds");
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are
