@@ -19,7 +19,9 @@ day; the others keep the number, and the commit or date, they had.
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Calls in a `try` on one side only:** 129 functions (25 with more in ours, 104 with fewer), about 20 not read, six of them async; and about 950 with no counterpart.
+1. **Cleanups still printed twice:** about 15 places in Equinox, CoachRX 2.1.230 and Mattermost where a `finally` prints as its copies, most not read. In a generator
+   (LiveKit's `attemptReconnect`) stopping early then skips it. So do small v96 generators with a `return` across nested `finally`s.
+   Then the calls in a `try` on one side only: 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
@@ -33,16 +35,16 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/try-ends` (`141c4be`), 2026-12-31, with `--bundles`: every step passed but the work counts, whose
-131 new rows were then accepted; none of the nine apps skipped, all other lists unchanged, 9:57 in all.
+**Last full gate:** `wip/try-ends-async` (`c25a82a`), 2026-12-31, with `--bundles`: every step passed but the work counts, whose
+9 new rows and one higher count were then accepted (105 went); none of the nine apps skipped, all other lists unchanged, 9:23 in all.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,998 | 1,488 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,559 | 845 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,406 | 1,827 | 81 | 111 | 1 | 19 |
+| Equinox 11.48.0 | 96 | 7,989 | 1,488 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,510 | 845 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,368 | 1,827 | 81 | 111 | 1 | 19 |
 | Status 2.34.4 | 96 | 2,653 | 2,977 | 25 | 4 | 1 | 80 |
 | Expensify 9.5.14-3 | 98 | 12,566 | 546 | 93 | 9 | 2 | 54 |
 | Discord 350.8 | 98 | 14,807 | 1,528 | 160 | 15 | 6 | 81 |
@@ -180,7 +182,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
+| 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 78 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
 | 12-28 | Hidden variables; captured names; the last rows that printed wrong code | Babel subclasses and defaults; native async generators; unused reads kept | Discord 90 s to 75 s |

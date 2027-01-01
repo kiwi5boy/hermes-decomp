@@ -556,54 +556,7 @@
 1196	14399	===	1	app 3, ours 4
 1198	14407	<	1	createConsolaReporter app 1, ours 0
 1204	14510	<	2	createDeepProxy app 2, ours 0
-1206	14527	<	8	?anon_0_ app 10, ours 2
-1206	14527	==	3	?anon_0_ app 5, ours 2
-1206	14527	calls in a try	5	?anon_0_ app 19, ours 24
-1206	14527	read .GEN_AI_RESPONSE_FINISH_REASONS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1206	14527	read .GEN_AI_RESPONSE_STREAMING_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1206	14527	read .GEN_AI_RESPONSE_TEXT_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1206	14527	read .GEN_AI_RESPONSE_TOOL_CALLS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1206	14527	read .chatCompletionToolCalls	8	?anon_0_ app 10, ours 2
-1206	14527	read .completionTokens	8	?anon_0_ app 10, ours 2
-1206	14527	read .end	8	?anon_0_ app 10, ours 2
-1206	14527	read .finishReasons	16	?anon_0_ app 20, ours 4
-1206	14527	read .join	8	?anon_0_ app 10, ours 2
-1206	14527	read .promptTokens	8	?anon_0_ app 10, ours 2
-1206	14527	read .responseId	8	?anon_0_ app 10, ours 2
-1206	14527	read .responseModel	8	?anon_0_ app 10, ours 2
-1206	14527	read .responseTexts	16	?anon_0_ app 20, ours 4
-1206	14527	read .responseTimestamp	8	?anon_0_ app 10, ours 2
-1206	14527	read .responsesApiToolCalls	8	?anon_0_ app 10, ours 2
-1206	14527	read .setAttributes	32	?anon_0_ app 40, ours 8
-1206	14527	read .setCommonResponseAttributes	8	?anon_0_ app 10, ours 2
-1206	14527	read .setTokenUsageAttributes	8	?anon_0_ app 10, ours 2
-1206	14527	read .stringify	16	?anon_0_ app 20, ours 4
-1206	14527	read .totalTokens	8	?anon_0_ app 10, ours 2
-1206	14527	read .values	8	?anon_0_ app 10, ours 2
 1212	14600	<	2	createDeepProxy app 2, ours 0
-1215	14627	<	24	?anon_0_ app 30, ours 6
-1215	14627	==	3	?anon_0_ app 5, ours 2
-1215	14627	calls in a try	5	?anon_0_ app 16, ours 21
-1215	14627	read .GEN_AI_RESPONSE_FINISH_REASONS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .GEN_AI_RESPONSE_ID_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .GEN_AI_RESPONSE_MODEL_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .GEN_AI_RESPONSE_STREAMING_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .GEN_AI_RESPONSE_TEXT_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .GEN_AI_RESPONSE_TOOL_CALLS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
-1215	14627	read .cacheCreationInputTokens	8	?anon_0_ app 10, ours 2
-1215	14627	read .cacheReadInputTokens	8	?anon_0_ app 10, ours 2
-1215	14627	read .completionTokens	8	?anon_0_ app 10, ours 2
-1215	14627	read .end	8	?anon_0_ app 10, ours 2
-1215	14627	read .finishReasons	16	?anon_0_ app 20, ours 4
-1215	14627	read .join	8	?anon_0_ app 10, ours 2
-1215	14627	read .promptTokens	8	?anon_0_ app 10, ours 2
-1215	14627	read .responseId	16	?anon_0_ app 20, ours 4
-1215	14627	read .responseModel	16	?anon_0_ app 20, ours 4
-1215	14627	read .responseTexts	16	?anon_0_ app 20, ours 4
-1215	14627	read .setAttributes	48	?anon_0_ app 60, ours 12
-1215	14627	read .setTokenUsageAttributes	8	?anon_0_ app 10, ours 2
-1215	14627	read .stringify	16	?anon_0_ app 20, ours 4
-1215	14627	read .toolCalls	16	?anon_0_ app 20, ours 4
 1218	14639	<	1	SentryError app 1, ours 0
 1219	14646	<	1	instrumentFetch app 1, ours 0
 1219	14668	===	2	getHeadersFromFetchArgs app 2, ours 4
@@ -1574,7 +1527,7 @@
 1527	19673	<	1	refetchQueries app 1, ours 0
 1528	19702	==	1	?anon_0_ app 7, ours 6
 1528	19702	===	3	?anon_0_ app 5, ours 2
-1528	19702	calls in a try	1	?anon_0_ app 15, ours 14
+1528	19702	calls in a try	1	?anon_0_ app 13, ours 12
 1528	19702	read .iterator	1	?anon_0_ app 1, ours 0
 153	1894	==	1	<module> app 0, ours 1
 153	1894	read .RN$enableMicrotasksInReact	1	<module> app 1, ours 2
@@ -2854,8 +2807,6 @@
 2789	32607	<	1	?anon_0_ app 1, ours 0
 2789	32615	<	1	?anon_0_ app 1, ours 0
 2789	32619	<	1	?anon_0_ app 1, ours 0
-2793	32648	===	1	?anon_0_ app 3, ours 2
-2793	32648	read .deleteFile	1	?anon_0_ app 3, ours 2
 2794	32652	read .UploadType	1	<module> app 1, ours 2
 2794	32652	read .UploaderHttpMethod	1	<module> app 1, ours 2
 2794	32652	read .backgroundUpload	1	<module> app 1, ours 2

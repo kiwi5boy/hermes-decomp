@@ -4396,8 +4396,6 @@
 583	6538	read .__closure	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
 583	6538	read .args	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
 583	6538	read .worklet	1	reactNativeReanimated_runtimesTs4 app 0, ours 1
-5830	51129	read .State	2	?anon_0_ app 4, ours 2
-5830	51129	read .Unknown	2	?anon_0_ app 4, ours 2
 5830	51131	===	2	useBleManager app 0, ours 2
 5831	51134	read .BleATTErrorCode	1	<module> app 0, ours 1
 5831	51134	read .BleAndroidErrorCode	1	<module> app 0, ours 1
@@ -7217,9 +7215,12 @@
 857	10140	read .push	2	addChunk app 1, ours 3
 857	10140	read .state	4	addChunk app 2, ours 6
 857	10140	read .unshift	2	addChunk app 1, ours 3
-857	10159	===	6	?anon_0_ app 18, ours 12
-857	10159	read .destroyOnReturn	2	?anon_0_ app 4, ours 2
-857	10159	read .off	2	?anon_0_ app 4, ours 6
+857	10159	===	4	?anon_0_ app 18, ours 22
+857	10159	calls in a try	2	?anon_0_ app 6, ours 4
+857	10159	read ._readableState	4	?anon_0_ app 4, ours 8
+857	10159	read .autoDestroy	4	?anon_0_ app 4, ours 8
+857	10159	read .destroyer	4	?anon_0_ app 4, ours 8
+857	10159	read .off	8	?anon_0_ app 4, ours 12
 857	10178	===	1	app 14, ours 13
 861	10247	read .create	10	<module> app 0, ours 10
 862	10255	read .create	15	<module> app 0, ours 15
@@ -7249,19 +7250,9 @@
 872	10477	+	3	normalizeEncoding app 1, ours 4
 873	10507	===	1	compose app 4, ours 3
 873	10519	==	3	?anon_0_ app 6, ours 3
-873	10519	calls in a try	1	?anon_0_ app 28, ours 29
 873	10525	<	1	asIndexedPairs app 1, ours 0
-873	10529	==	3	?anon_0_ app 5, ours 2
-873	10560	==	3	?anon_0_ app 7, ours 4
-873	10560	read .abort	8	?anon_0_ app 10, ours 2
-873	10571	==	4	?anon_0_ app 6, ours 2
 873	10573	<	1	drop app 1, ours 0
-873	10577	<	1	?anon_0_ app 1, ours 2
-873	10577	==	2	?anon_0_ app 5, ours 3
-873	10577	calls in a try	3	?anon_0_ app 17, ours 20
 873	10578	<	1	take app 1, ours 0
-873	10582	<	1	?anon_0_ app 2, ours 1
-873	10582	==	4	?anon_0_ app 6, ours 2
 875	10594	+	1	compose app 9, ours 10
 875	10594	<	1	compose app 6, ours 7
 876	10654	+	3	_loop app 14, ours 17
