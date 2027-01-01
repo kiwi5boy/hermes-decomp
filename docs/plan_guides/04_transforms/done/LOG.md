@@ -10,6 +10,14 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A method called without its object got it back** (`wip/detached-calls`): `const { getState } = store; getState()` passes no `this`, and printed
+  `store.getState()`, which passes `store`. Three steps wrote the read back into the call: the register inliner (F7), the property chains (F19) and the named
+  inliner (W13 and after). `transforms/inline/called_apart.rs` finds such a read for all three, and it stays in its variable, so the text reads as the source
+  did: `const { getSnapshot, value } = arg0`, `const [tmp9, tmp10] = useState(…)`. Before W12 the call still shows the `undefined` it passes; after it, a plain
+  call of a variable holding a property always passes none, since a real receiver has become `f.call(o, …)`. An import is called that way too,
+  `(0, mod.fn)(x)`, and still prints `mod.fn(x)`: what an environment holds, `require(…)` and a helper around it, and the module's own `exports`. So do the
+  functions of an `await import(…)`. 863 calls in 782 functions of the nine apps had it; 17 are left, all of an `await import`. Whether any called function used
+  the `this` it got was not read. Fixture `env/called_apart`.
 - **Reads at the top of a loop ran once** (`wip/loop-headers`): a loop whose first block both reads and tests (`buf = list[i]; if (!isBuffer(buf)) break`)
   printed the reads before the `while` when it had two or more ways out besides, so every pass worked on the first value: Buffer's `concat` gave
   `12|12|12` for `12|3|45`. `recover_loop` (`structure/loops.rs`) kept them inside only with one other way out; the limit is gone. 149 loops in the nine

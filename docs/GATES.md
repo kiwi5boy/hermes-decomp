@@ -97,6 +97,8 @@ comparison, a sum, a `typeof` test, a call or a named store on another value tha
 `scripts/build/inputs/<label>.tsv` (`module, function, the app's operation, 1, ours`) does not list it.
 Where the app does two that differ in one input and ours does one of them twice, the row says `ours twice`,
 or `ONLY OURS` when it is the app that repeats itself. `f.call(…)` counts as `f(…)`.
+A row `WITHOUT ITS OBJECT call .m` is a method the app calls with no `this` (`const { m } = o; m(x)`) and ours on
+its object; an import's function, which prints `mod.fn(x)`, is no row.
 `inputs.sh` has `lower` and `accept` like the other lists.
 
 A value it cannot follow is `?` and fits any: one from a closure variable, a module, an object literal, a

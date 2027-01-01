@@ -5,6 +5,10 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Methods called without their object** (`wip/detached-calls`): the input comparison took the object itself and no `this` for the same receiver, so it was blind
+  to `o.m(x)` for `m(x)`. It lists one now (`WITHOUT ITS OBJECT call .m`) where the app makes more calls of that name without `this` and ours more on the object.
+  Imports are left out. On the output before the fix it names 782 functions, after it 17 in Discord, calls of what `await import(…)` gave: the app's
+  generator gets that through a parameter, which looks like any value.
 - **What the app does in a loop and ours does outside it** (`wip/loop-headers`): the input comparison was blind to a read moved before its loop, since what
   it reads is the same. It now counts reads, sums, tests and calls by name in and out of each function's loops, and lists one the app does more often inside
   where ours does more outside (`IN A LOOP read .tag`). On the output before the loop fix it names 9 more rows in Rocket.Chat and 6 in Equinox, all of them the

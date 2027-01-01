@@ -19,15 +19,14 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **A method called without its object:** `const f = o.m; f(x)` prints `o.m(x)`, which passes `o` as `this` (below).
-2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
-3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-4. **Parameter defaults still in the body,** under 40 functions.
-5. **Object literals that stay open:** read what is left before changing anything.
-6. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-7. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
+1. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
+3. **Parameter defaults still in the body,** under 40 functions.
+4. **Object literals that stay open:** read what is left before changing anything.
+5. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+6. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
    keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
-8. **Write path:** string packing P3a, the measurement P3 waits for.
+7. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
@@ -73,7 +72,6 @@ This code parses and does something else, or may.
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| A method read into a variable and called from it (`const f = o.m; f(x)`) prints `o.m(x)`: `this` is then `o`, where the app passes none | `inline/strip_this.rs` drops the call's receiver, then the read is inlined (stage F7) | open, seen in a sample on v96, v98 and v99; in the apps lodash's `conformsTo` and two date formatters in Discord, not known to use `this` | about 1,050 calls in the nine apps: 856 of a method read off a parameter, `this` or a result, 193 of one read by key (`state[1](x)`, `listeners[i]()`). About 166,000 more are imported functions, where `mod.fn(x)` is meant |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class on v99. The function's `length` is then one too high | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | under 40 functions, Expensify 911 among them. Babel's `arguments[N] === undefined` left: Mattermost 190, CoachRX 2.1.230 59, Equinox 46, Rocket.Chat 27, Status 10, Expensify 1; how many are defaults was not read for the first two and Status |
 | Imports placed after a module's early `return` always load | `module_hoist/` | open, minor | – |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in four apps, all 40 or so sites count places |
@@ -185,7 +183,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
