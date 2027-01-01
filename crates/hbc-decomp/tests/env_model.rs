@@ -393,9 +393,16 @@ fn a_try_with_several_ways_out_reads_as_written() {
         let hbc = fixture_dir().join(format!("try_ways_out.v{v}.hbc"));
         let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
         let at = js.find("function staysAFinally").expect("the function");
-        assert!(js[at..].contains("} finally {"), "v{v}: no `finally`");
+        let next = js.find("function catchInAFinally").expect("the function");
+        assert!(js[at..next].contains("} finally {"), "v{v}: no `finally`");
         let test = "return fn(\"a\") === true;";
         assert!(js[at..].contains(test), "v{v}: no `{test}`");
+        let both = js.find("function catchInAFinally").expect("the function");
+        let next = js.find("function testsTheLast").expect("the function");
+        assert!(
+            js[both..next].contains("} finally {"),
+            "v{v}: no `finally` around a `catch`"
+        );
         let why = js.find("function saysWhy").expect("the function");
         assert!(!js[why..].contains("label0"), "v{v}: a label for a literal");
     }

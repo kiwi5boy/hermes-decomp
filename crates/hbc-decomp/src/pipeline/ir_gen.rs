@@ -351,14 +351,35 @@ fn tree_with_finallys(
             return tree;
         }
         let mut most = finallys(&tree);
-        for catch in split {
-            whole.insert(catch);
-            let ((tree, _), loses) = probe_losses(|| read(&whole));
-            let found = finallys(&tree);
-            if found > most && loses <= lost {
-                (most, lost) = (found, loses);
-            } else {
-                whole.remove(&catch);
+        // A `try` can be several ranges: the `catch` in it is one of its own.
+        let inside = |catch| -> BTreeSet<_> {
+            let of = cfg.exception_handlers.iter();
+            let of = of.filter(|h| h.catch_block == catch);
+            of.flat_map(|h| h.try_blocks.iter().copied()).collect()
+        };
+        for &catch in &split {
+            if whole.contains(&catch) {
+                continue;
+            }
+            // The `try` by itself, then with the ones in it: a copy of its `finally` behind a
+            // `catch` in it is found only if that one is whole too.
+            let outer = inside(catch);
+            let within = split.iter().copied().filter(|&c| {
+                let inner = inside(c);
+                inner.len() < outer.len() && inner.is_subset(&outer)
+            });
+            let alone = BTreeSet::from([catch]);
+            let mut together: BTreeSet<_> = within.collect();
+            together.insert(catch);
+            let both = [alone, together];
+            for more in &both[..if both[0] == both[1] { 1 } else { 2 }] {
+                let tried: BTreeSet<_> = whole.union(more).copied().collect();
+                let ((tree, _), loses) = probe_losses(|| read(&tried));
+                let found = finallys(&tree);
+                if found > most && loses <= lost {
+                    (most, lost, whole) = (found, loses, tried);
+                    break;
+                }
             }
         }
     }
