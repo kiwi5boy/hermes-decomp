@@ -789,12 +789,12 @@ pub(super) fn make_traced(
                 })
             };
             if sites.iter().all(same) {
-                found = Some((site.1, run.stmts.to_vec(), run.steps, run.given));
+                found = Some((site.1, on.envs, run.stmts.to_vec(), run.steps, run.given));
                 break 'sites;
             }
         }
     }
-    let (like, mut stmts, steps, given) = found.ok_or("the copies do not do the same")?;
+    let (like, envs, mut stmts, steps, given) = found.ok_or("the copies do not do the same")?;
     let others: BTreeSet<u32> = super::created_by(&stmts)
         .into_iter()
         .filter(|f| !fns.contains(f))
@@ -814,6 +814,7 @@ pub(super) fn make_traced(
         params: &params,
         fns,
         others: &others,
+        envs: envs.as_ref(),
         refused: false,
     };
     for s in &mut stmts {

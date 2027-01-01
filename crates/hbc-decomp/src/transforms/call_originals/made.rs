@@ -46,6 +46,11 @@ pub(super) struct ToHelper<'a> {
     pub fns: &'a BTreeSet<u32>,
     // The functions made on a scope around the helper, which it makes there.
     pub others: &'a BTreeSet<u32>,
+    // Where the creator builds several scopes for `fns`, the environments that are
+    // the copy's own. The helper has that one scope, so it cannot make a closure on
+    // another: Discord's `handleLoadMessages` runs one inlined function inside itself,
+    // and the inner `forEach` callback sets the inner flag.
+    pub envs: Option<&'a HashSet<Option<u32>>>,
     pub refused: bool,
 }
 
@@ -86,6 +91,7 @@ impl MutVisitor for ToHelper<'_> {
             }
             Expression::Function { id, env, .. } => {
                 if self.fns.contains(&id.0) {
+                    self.refused |= self.envs.is_some_and(|own| !own.contains(env));
                     *env = Some(0);
                 } else if self.others.contains(&id.0) {
                     *env = None;
@@ -437,6 +443,7 @@ pub(super) fn from_copies(
         params: &params,
         fns,
         others: &BTreeSet::new(),
+        envs: on.envs.as_ref(),
         refused: false,
     };
     let mut made: Vec<Statement> = Vec::new();
@@ -475,7 +482,7 @@ pub(super) fn from_copies(
         made.push(s);
     }
     if to.refused {
-        return Err("creates a closure on the creator's scope");
+        return Err("creates a closure on another scope of the creator's");
     }
 
     let shape = register(
