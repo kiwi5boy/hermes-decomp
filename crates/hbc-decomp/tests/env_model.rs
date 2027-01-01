@@ -456,6 +456,21 @@ fn a_finally_nothing_stops_reads_as_written() {
     }
 }
 
+// The prototype hermesc reads for a `new` is not the app's, and a test for null that guards
+// copies doing nothing is ours.
+#[test]
+fn a_new_and_a_for_in_leave_no_line_behind() {
+    for v in [96, 98, 99] {
+        let hbc = fixture_dir().join(format!("leftover_lines.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        let reads = js.lines().filter(|l| l.ends_with(" = Box.prototype;"));
+        assert!(reads.count() <= 1, "v{v}: {js}");
+        assert!(!js.contains("RangeError.prototype"), "v{v}: {js}");
+        // `count`'s: a variable it copies has no value before the loop.
+        assert_eq!(js.matches("!= null) {").count(), 1, "v{v}: {js}");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]
