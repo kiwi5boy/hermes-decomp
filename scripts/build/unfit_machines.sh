@@ -7,7 +7,9 @@
 # may skip a cleanup.
 #
 # A row is a function to read beside its bytecode, not a bug by itself: the listed ones were
-# read and are right. v96 generators are lifted another way and have no rows.
+# read and are right. A v96 generator has one reading, so it is asked of what prints: a row is
+# one where a `.return` side does something no `finally` does, or where a `finally` a side runs
+# prints as a `catch`.
 #
 # Usage:
 #   bash scripts/build/unfit_machines.sh check  <label> <rows.tsv>

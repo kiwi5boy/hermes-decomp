@@ -61,6 +61,17 @@ pub struct CFG {
     // The same, with a variable that holds a constant on that side read as the
     // variable: tried where those do not match.
     pub finally_copies_open: Vec<OpenCopy>,
+    // A v96 generator's: what its blocks say of its `finally`s, where the log asks.
+    pub(crate) finally_sides: Option<FinallySides>,
+}
+
+// How the `.return` sides of a v96 generator run its `finally`s (`finally_match`).
+#[derive(Debug, Clone)]
+pub(crate) struct FinallySides {
+    // Each side runs the `finally`s around its `yield`, and nothing else.
+    pub fits: bool,
+    // The catches of those a side runs: printed as a `catch`, a `.return()` skips them.
+    pub run: std::collections::BTreeSet<u32>,
 }
 
 // What a `.return` side runs, and the constants its registers are known to hold there.
@@ -84,6 +95,7 @@ impl CFG {
             offset_to_block: BTreeMap::new(),
             finally_copies: Vec::new(),
             finally_copies_open: Vec::new(),
+            finally_sides: None,
         }
     }
 

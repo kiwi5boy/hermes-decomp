@@ -19,22 +19,21 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Cleanups matched on the blocks, v96:** the matcher that checks each rebuilt `finally` is not asked about the v96 generators. In v98 and v99 six it confirms still print as copies, right but longer ([LOG](04_transforms/done/LOG.md)).
-2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
-3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
-4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-5. **Parameter defaults still in the body,** under 40 functions.
-6. **Object literals that stay open:** read what is left before changing anything.
-7. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-8. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
-9. **Write path:** string packing P3a, the measurement P3 waits for.
+1. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
+2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
+4. **Parameter defaults still in the body,** under 40 functions.
+5. **Object literals that stay open:** read what is left before changing anything.
+6. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+7. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
+8. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
 ## Gate state
 
-**Last full gate:** `wip/finally-blocks` (`008118a`), 2027-01-01, with `--bundles`: every step passed, with no new row and no raised limit.
-None of the nine apps was skipped.
+**Last full gate:** `wip/finally-v96` (`ca430fc`), 2027-01-01, with `--bundles`: every step passed, with no raised limit. The one list that changed
+is the unmatched cleanups, which now covers the v96 generators: ten functions, all read and right. None of the nine apps was skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
@@ -183,7 +182,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet | Unmatched cleanups join the gate; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

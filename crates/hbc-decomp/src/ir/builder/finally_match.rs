@@ -12,8 +12,8 @@
 // for each such catch.
 
 use crate::ir::{
-    AssignTarget, Binding, BlockId, Constant, Expression, MutVisitor, PropertyKey, Statement,
-    Terminator, UnaryOp, Value, CFG,
+    AssignTarget, Binding, BlockId, Constant, Expression, FinallySides, MutVisitor, PropertyKey,
+    Statement, Terminator, UnaryOp, Value, CFG,
 };
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -655,7 +655,7 @@ impl Matcher<'_> {
         }
         let mut stray = false;
         for (mut pos, mut env) in from.into_iter().filter(|_| side) {
-            if let Some(why) = more(self, &mut pos, &mut env) {
+            if let Some(why) = more(self, &mut pos, &mut env, &known) {
                 stray = true;
                 if let Some(t) = last {
                     found[t].why.get_or_insert(format!("B{}: {why}", at.0));
@@ -667,10 +667,16 @@ impl Matcher<'_> {
 }
 
 // The next thing done from `pos` that a `.return` side past its `finally`s has no reason to do.
-fn more(m: &Matcher<'_>, pos: &mut Pos, env: &mut Env) -> Option<String> {
+// A test `known` decides is none: the last `finally`'s own, which its catch had to ask.
+fn more(
+    m: &Matcher<'_>,
+    pos: &mut Pos,
+    env: &mut Env,
+    known: &dyn Fn(&Binding) -> Option<Expression>,
+) -> Option<String> {
     for _ in 0..32 {
         m.left.set(4_096);
-        match m.next(pos, env) {
+        match m.next_open(pos, env, known) {
             // The result's object.
             Event::Do(Statement::Expr(Expression::Object { .. } | Expression::Array { .. }), _) => {
             }
@@ -701,6 +707,23 @@ pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
     if reports() {
         fits(cfg, sides, &[], kind);
     }
+}
+
+// Whether the log asks for the generators whose `finally`s are not seen to come out right.
+pub(crate) fn lists_unfit() -> bool {
+    log::log_enabled!(target: "unfit_machine", log::Level::Debug)
+}
+
+// For a v96 generator, before its resume tests go: `pipeline::ir_gen` holds what prints to it.
+pub(crate) fn v96_sides(cfg: &CFG, sides: &[(BlockId, BlockId)]) -> Option<FinallySides> {
+    if cfg.exception_handlers.is_empty() || !(reports() || lists_unfit()) {
+        return None;
+    }
+    let fit = fits(cfg, sides, &[], "v96");
+    Some(FinallySides {
+        fits: fit.sides,
+        run: fit.run,
+    })
 }
 
 const TAG: &str = "finally_match B";
@@ -741,7 +764,6 @@ pub(crate) fn still_caught(stmts: &[Statement]) -> BTreeSet<u32> {
 }
 
 // Whether what the lifter took out of a body comes back with the `finally`s printed there.
-#[derive(Clone, Copy)]
 pub(crate) struct Fit {
     // Each `.return` side runs the `finally`s around its `yield`, and nothing else.
     pub sides: bool,
@@ -749,6 +771,8 @@ pub(crate) struct Fit {
     pub returns: bool,
     // One of those has no `finally` around its `return` at all: what it does would be lost.
     pub lost: bool,
+    // The catches whose `finally` a side runs, on every side and way out of it.
+    pub run: BTreeSet<u32>,
 }
 
 // `taken`: where each such copy began, and the `return` left in its place.
@@ -762,6 +786,7 @@ pub(crate) fn fits(
         sides: true,
         returns: taken.is_empty(),
         lost: !taken.is_empty(),
+        run: BTreeSet::new(),
     };
     if cfg.exception_handlers.is_empty() {
         return none;
@@ -928,5 +953,9 @@ pub(crate) fn fits(
         sides: !stray && all,
         returns,
         lost,
+        run: (found.iter().zip(&m.tries))
+            .filter(|(f, _)| whole(f) && f.sides.0 > 0)
+            .map(|(_, (catch, _))| catch.0)
+            .collect(),
     }
 }

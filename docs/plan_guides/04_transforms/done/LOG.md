@@ -10,6 +10,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **v96 generators held to their blocks too** (`wip/finally-v96`): of 5,256, the block matcher finds five to read: Mattermost 15873, 30678 and 41529
+  print a `finally` as copies, in async functions, which nothing stops early; Mattermost 41907 and Status 36515 are false alarms. All are right, and
+  672 catches print as the `finally` the matcher says. The full check lists such a generator (`unfit_machines/`). What a `.return` side does past its
+  `finally`s was read without what is known there, so 58 of React's and others' `for await` loops did not fit, nor CoachRX 233's 44009, which is off the
+  list. Checked by turning the v96 fold off: 65 of CoachRX 230's generators are then listed. The nine apps print the same bytes.
 - **The block matcher beside the fold** (`wip/finally-blocks`): compared catch by catch in the v98 and v99 generators, both see a `finally` in 430;
   the fold stays and the matcher checks it. A `finally` no `.return()` reaches has no copy for one, so the fold never looked for it: such a machine,
   and an async function's, is now folded as plain code too where that gives a `finally` more (and, unless async, no `yield` is in its `try`). Four of BlueWallet's
