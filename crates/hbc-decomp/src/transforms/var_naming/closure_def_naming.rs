@@ -2,6 +2,7 @@
 
 use super::closure_usage::{ident_from_property, is_closure_name};
 use crate::ir::{AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value};
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 
 use super::closure_definitions::{collect_existing_names, make_unique_name};
@@ -26,20 +27,16 @@ pub fn rename_closures_from_definitions(
     // slot (`closure_1 = constants.getConstants()` in a getter) printed one
     // name and the owner and other readers another (I1; 5 403 slots on
     // Discord, and the readers' name undeclared).
-    let mut slot_names: BTreeMap<SlotRef, (bool, u32, String)> = BTreeMap::new();
-    let mut total = 0;
-    let mut keys: Vec<_> = all_ir.keys().copied().collect();
-    keys.sort();
-    for key in keys {
-        let Some(stmts) = all_ir.get_mut(&key) else {
-            continue;
-        };
+    // How many locals it renamed, and the names for slots.
+    type Suggested = (usize, Vec<(SlotRef, String)>);
+    let suggest = |stmts: &mut Vec<Statement>| -> Suggested {
+        let mut of_slots = Vec::new();
         let mut used_names: HashSet<String> = HashSet::new();
         collect_existing_names(stmts, &mut used_names);
         let mut renames: BTreeMap<String, String> = BTreeMap::new();
         scan_closure_defs(stmts, &mut renames, &mut used_names);
         if renames.is_empty() {
-            continue;
+            return (0, of_slots);
         }
         let mut uses: HashMap<String, (BTreeSet<SlotRef>, bool)> = HashMap::new();
         for (n, slot) in crate::analysis::closure::stamps::var_refs(stmts) {
@@ -55,15 +52,7 @@ pub fn rename_closures_from_definitions(
         for (old, new) in renames {
             match uses.get(&old) {
                 Some((slots, false)) if slots.len() == 1 => {
-                    let slot = *slots.iter().next().unwrap();
-                    // The owner's own definition first, then the lowest body.
-                    let rank = (slot.owner != key, key);
-                    let better = slot_names
-                        .get(&slot)
-                        .is_none_or(|(o, f, _)| rank < (*o, *f));
-                    if better {
-                        slot_names.insert(slot, (rank.0, key, new));
-                    }
+                    of_slots.push((*slots.iter().next().unwrap(), new));
                 }
                 Some((slots, _)) if !slots.is_empty() => {}
                 _ => {
@@ -72,8 +61,27 @@ pub fn rename_closures_from_definitions(
             }
         }
         if !local.is_empty() {
-            total += local.len();
             crate::analysis::naming::rename_variables_in_stmts(stmts, &local);
+        }
+        (local.len(), of_slots)
+    };
+    let suggested: Vec<(u32, Suggested)> = all_ir
+        .par_iter_mut()
+        .map(|(&key, stmts)| (key, suggest(stmts)))
+        .collect();
+    let mut slot_names: BTreeMap<SlotRef, (bool, u32, String)> = BTreeMap::new();
+    let mut total = 0;
+    for (key, (renamed, of_slots)) in suggested {
+        total += renamed;
+        for (slot, new) in of_slots {
+            // The owner's own definition first, then the lowest body.
+            let rank = (slot.owner != key, key);
+            let better = slot_names
+                .get(&slot)
+                .is_none_or(|(o, f, _)| rank < (*o, *f));
+            if better {
+                slot_names.insert(slot, (rank.0, key, new));
+            }
         }
     }
     if slot_names.is_empty() {
@@ -85,19 +93,22 @@ pub fn rename_closures_from_definitions(
     // there (which also reaches a reference that lost its stamp), else by stamp.
     let mut bodies_of: BTreeMap<SlotRef, BTreeSet<u32>> = BTreeMap::new();
     let mut names_in: HashMap<u32, HashSet<String>> = HashMap::new();
-    for (&fid, stmts) in all_ir.iter() {
-        let refs = crate::analysis::closure::stamps::var_refs(stmts);
-        if refs
-            .iter()
-            .any(|(_, s)| s.is_some_and(|s| slot_names.contains_key(&s)))
-        {
-            for (n, slot) in &refs {
-                if let Some(slot) = slot.filter(|s| slot_names.contains_key(s)) {
-                    bodies_of.entry(slot).or_default().insert(fid);
-                }
-                names_in.entry(fid).or_default().insert(n.to_string());
-            }
+    let using: Vec<(u32, BTreeSet<SlotRef>, HashSet<String>)> = all_ir
+        .par_iter()
+        .filter_map(|(&fid, stmts)| {
+            let refs = crate::analysis::closure::stamps::var_refs(stmts);
+            let slots: BTreeSet<SlotRef> = (refs.iter())
+                .filter_map(|(_, slot)| slot.filter(|s| slot_names.contains_key(s)))
+                .collect();
+            let names = || refs.iter().map(|(n, _)| n.to_string()).collect();
+            (!slots.is_empty()).then(|| (fid, slots, names()))
+        })
+        .collect();
+    for (fid, slots, names) in using {
+        for slot in slots {
+            bodies_of.entry(slot).or_default().insert(fid);
         }
+        names_in.insert(fid, names);
     }
     let mut chosen: BTreeMap<SlotRef, String> = BTreeMap::new();
     // One owner's slots are declared side by side, whether or not a body uses
