@@ -446,6 +446,16 @@ fn nested_finallys_of_a_generator_read_as_written() {
     }
 }
 
+// A `finally` no `.return()` can reach has no copy for one: it is a `finally` all the same.
+#[test]
+fn a_finally_nothing_stops_reads_as_written() {
+    for v in [98, 99] {
+        let hbc = fixture_dir().join(format!("finally_unstopped.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        assert_eq!(js.matches("} finally {").count(), 4, "v{v}: {js}");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]

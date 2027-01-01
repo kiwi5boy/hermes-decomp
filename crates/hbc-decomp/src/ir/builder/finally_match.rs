@@ -117,6 +117,30 @@ impl MutVisitor for Put<'_> {
     }
 }
 
+// The same, and `a['b']` as `a.b`, as it is read where the key was known.
+struct Named<'p>(&'p dyn Fn(&Binding) -> Option<Expression>);
+
+impl MutVisitor for Named<'_> {
+    fn visit_expression(&mut self, e: &mut Expression) {
+        Put(self.0).visit_expression(e);
+        struct Keys;
+        impl MutVisitor for Keys {
+            fn visit_expression(&mut self, e: &mut Expression) {
+                self.walk_expression(e);
+                if let Expression::Member { property, .. } = e {
+                    let PropertyKey::Computed(key) = property else {
+                        return;
+                    };
+                    if let Expression::Value(Value::Constant(Constant::String(s))) = key.as_ref() {
+                        *property = PropertyKey::Ident(s.to_string());
+                    }
+                }
+            }
+        }
+        Keys.visit_expression(e);
+    }
+}
+
 // Past the `!`s in front, a `!=` as a `==`, and whether that turns it round.
 fn upright(mut e: Expression) -> (Expression, bool) {
     use crate::ir::BinaryOp::{Eq, Neq, StrictEq, StrictNeq};
@@ -327,6 +351,54 @@ impl Matcher<'_> {
         Ok(found)
     }
 
+    // What a slot was last given on every way to the end of `at`. hermesc reads that straight
+    // into the copy of a `finally` there, where the catch has to load the slot.
+    fn given(
+        &self,
+        slot: &Binding,
+        at: BlockId,
+        seen: &mut BTreeSet<BlockId>,
+    ) -> Result<Option<Expression>, ()> {
+        if !seen.insert(at) {
+            return Ok(None);
+        }
+        let b = self.cfg.get(at).ok_or(())?;
+        let stores = b.statements.iter().enumerate().rev();
+        for (i, s) in stores {
+            let Statement::Assign {
+                target: AssignTarget::Binding(to),
+                value,
+            } = s
+            else {
+                continue;
+            };
+            if to != slot {
+                continue;
+            }
+            return match value {
+                Expression::Value(Value::Binding(Binding::Register(r))) => {
+                    self.held(*r, at, i, &mut BTreeSet::new())
+                }
+                Expression::Value(Value::Constant(_)) => Ok(Some(value.clone())),
+                _ => Err(()),
+            };
+        }
+        let from = self.cfg.predecessors(at);
+        if from.is_empty() {
+            return Err(());
+        }
+        let mut found = None;
+        for p in from {
+            if let Some(v) = self.given(slot, p, seen)? {
+                if found.as_ref().is_some_and(|f| *f != v) {
+                    return Err(());
+                }
+                found = Some(v);
+            }
+        }
+        Ok(found)
+    }
+
     // The registers from before the end of `at`, read as what they hold there.
     fn known_at<'s>(
         &'s self,
@@ -369,6 +441,7 @@ impl Matcher<'_> {
         mut results: u32,
         way: &mut Vec<(BlockId, BlockId)>,
         known: &dyn Fn(&Binding) -> Option<Expression>,
+        given: &dyn Fn(&Binding) -> Option<Expression>,
     ) -> Result<Vec<(Pos, Env)>, String> {
         let settle = |mut e: Expression| {
             Put(known).visit_expression(&mut e);
@@ -392,12 +465,23 @@ impl Matcher<'_> {
                 },
                 Event::Unread => return Err("catch not read".into()),
                 Event::If(e, t, f) => {
-                    let Event::If(d, u, g) = self.next_open(&mut c, &mut ce, known) else {
-                        return Err(format!("no branch here: {e:?}"));
+                    let mut as_given = e.clone();
+                    Put(given).visit_expression(&mut as_given);
+                    let (u, g) = match self.next_open(&mut c, &mut ce, known) {
+                        Event::If(d, u, g) if d == e || d == as_given => (u, g),
+                        other => {
+                            // Decided where the copy was made, and no test there.
+                            if let Some(is) = truth(&as_given) {
+                                h = start(if is { t } else { f });
+                                (c, ce) = (c0, ce0);
+                                continue;
+                            }
+                            return Err(match other {
+                                Event::If(d, ..) => format!("branch on {d:?}, the catch on {e:?}"),
+                                _ => format!("no branch here: {e:?}"),
+                            });
+                        }
                     };
-                    if e != d {
-                        return Err(format!("branch on {d:?}, the catch on {e:?}"));
-                    }
                     let mut ends = Vec::new();
                     for (a, b) in [(t, u), (f, g)] {
                         if way.contains(&(a, b)) {
@@ -413,6 +497,7 @@ impl Matcher<'_> {
                             results,
                             way,
                             known,
+                            given,
                         )?);
                         way.pop();
                     }
@@ -420,6 +505,8 @@ impl Matcher<'_> {
                 }
                 Event::Do(mut s, to) => {
                     Put(known).visit_statement(&mut s);
+                    let mut as_given = s.clone();
+                    Named(given).visit_statement(&mut as_given);
                     let (mut d, from) = loop {
                         match self.next_open(&mut c, &mut ce, known) {
                             Event::Do(mut d, from) => {
@@ -435,7 +522,12 @@ impl Matcher<'_> {
                             Event::Unread => return Err("not read".into()),
                         }
                     };
-                    if s != d {
+                    let as_named = |d: &Statement| {
+                        let mut d = d.clone();
+                        Named(&|_| None).visit_statement(&mut d);
+                        d
+                    };
+                    if s != d && as_given != as_named(&d) {
                         return Err(format!(
                             "{:?}, the catch {s:?}",
                             std::mem::replace(&mut d, Statement::Debugger)
@@ -443,6 +535,16 @@ impl Matcher<'_> {
                     }
                     let result = Expression::register(RESULT + results);
                     results += 1;
+                    // What the catch stores itself is no longer what the slot was given.
+                    if let Statement::Assign {
+                        target: AssignTarget::Binding(to @ Binding::ClosureVar { .. }),
+                        value,
+                    } = &d
+                    {
+                        let value = if quiet(value) { value } else { &result };
+                        he.insert(to.clone(), value.clone());
+                        ce.insert(to.clone(), value.clone());
+                    }
                     for (to, env) in [(to, &mut he), (from, &mut ce)] {
                         if let Some(to) = to {
                             env.insert(to, result.clone());
@@ -505,6 +607,13 @@ impl Matcher<'_> {
     ) -> bool {
         let memo = Default::default();
         let known = self.known_at(left, at, &memo);
+        let slots = std::cell::RefCell::new(BTreeMap::new());
+        let given = |b: &Binding| match b {
+            Binding::ClosureVar { .. } => (slots.borrow_mut().entry(b.clone()))
+                .or_insert_with(|| self.given(b, left, &mut BTreeSet::new()).ok().flatten())
+                .clone(),
+            _ => None,
+        };
         let mut from = vec![(start(at), Env::new())];
         let mut last = None;
         for &t in chain.iter().filter(|&&t| lowered[t]) {
@@ -521,6 +630,7 @@ impl Matcher<'_> {
                     0,
                     &mut Vec::new(),
                     &known,
+                    &given,
                 ) {
                     Ok(e) => ends.extend(e),
                     Err(e) => why = why.or(Some(e)),
@@ -708,7 +818,7 @@ pub(crate) fn fits(
         }
     }
     m.tries.sort_by_key(|(_, t)| t.len());
-    let lowered: Vec<bool> = (m.tries.iter())
+    let mut lowered: Vec<bool> = (m.tries.iter())
         .map(|(catch, _)| {
             m.left.set(60_000);
             m.is_lowered(*catch)
@@ -717,7 +827,6 @@ pub(crate) fn fits(
     if !lowered.contains(&true) {
         return none;
     }
-    let mut found = vec![Found::default(); m.tries.len()];
     // Past blocks that only jump: a `try` is several ranges where nothing in between can throw.
     let back_in = |mut b: BlockId, of: &BTreeSet<BlockId>| {
         for _ in 0..8 {
@@ -741,23 +850,51 @@ pub(crate) fn fits(
     log::debug!(target: "finally_match", "F{function} {kind} sides {:?} tries {:?}",
         sides.iter().map(|(a, b)| (a.0, b.0)).collect::<Vec<_>>(),
         m.tries.iter().map(|(c, t)| (c.0, t.iter().map(|b| b.0).collect::<Vec<_>>())).collect::<Vec<_>>());
-    let mut done = BTreeSet::new();
+    let mut outs = BTreeMap::new();
     for (id, b) in cfg.blocks_with_ids().filter(|(id, _)| reached.contains(id)) {
         for to in b.successors() {
             let left: Vec<usize> = (0..m.tries.len())
                 .filter(|&t| m.tries[t].1.contains(&id) && !back_in(to, &m.tries[t].1))
                 .collect();
-            if !left.is_empty() && done.insert((id, to)) {
-                m.run((id, to), &left, &lowered, &mut found, false);
+            if !left.is_empty() {
+                outs.insert((id, to), left);
             }
         }
     }
-    let mut stray = false;
-    for &(side, of) in sides {
-        let around: Vec<usize> = (0..m.tries.len())
-            .filter(|&t| m.tries[t].1.contains(&of))
+    let check = |lowered: &[bool]| {
+        let mut found = vec![Found::default(); m.tries.len()];
+        let mut stray = false;
+        for (out, left) in &outs {
+            m.run(*out, left, lowered, &mut found, false);
+        }
+        for &(side, of) in sides {
+            let around: Vec<usize> = (0..m.tries.len())
+                .filter(|&t| m.tries[t].1.contains(&of))
+                .collect();
+            stray |= m.run((of, side), &around, lowered, &mut found, true);
+        }
+        (found, stray)
+    };
+    let (mut found, mut stray) = check(&lowered);
+    // A `catch (e) { F; throw e }` of the source in a `try` whose `finally` is F too: the copies
+    // are the `finally`'s, and were taken for the inner one's. Without it they all still match.
+    let ran = |found: &[Found]| -> usize { found.iter().map(|f| f.ways.0 + f.sides.0).sum() };
+    let whole = |f: &Found| f.ways.0 == f.ways.1 && f.sides.0 == f.sides.1;
+    for inner in 0..m.tries.len() {
+        let around = |t: usize| t != inner && m.tries[inner].1.is_subset(&m.tries[t].1);
+        let missed: Vec<usize> = (0..m.tries.len())
+            .filter(|&t| lowered[t] && around(t) && !whole(&found[t]))
             .collect();
-        stray |= m.run((of, side), &around, &lowered, &mut found, true);
+        if !lowered[inner] || found[inner].ways.0 + found[inner].sides.0 == 0 || missed.is_empty() {
+            continue;
+        }
+        let mut without = lowered.clone();
+        without[inner] = false;
+        let (again, strays) = check(&without);
+        let found_now = missed.iter().any(|&t| whole(&again[t]));
+        if found_now && (stray || !strays) && ran(&again) >= ran(&found) {
+            (found, stray, lowered) = (again, strays, without);
+        }
     }
     // One nothing runs is a `catch (e) { …; throw e }` of the source.
     let run: Vec<bool> = (found.iter().zip(&lowered))
