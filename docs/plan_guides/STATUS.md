@@ -20,8 +20,10 @@ Wrong code first, then what tells us about wrong code, then speed, then readabil
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
 1. **Nested `finally`s in v98 and v99 generators:** in two small samples (`finally_sides_apart`), stopping one early skips the inner cleanup, and the other
-   stays a raw machine. How often the apps have this is not counted. The fold takes a side for a `finally` that is not around its
-   `yield`, which v96 could run into too. Then the calls in a `try` on one side only: 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
+   stays a raw machine. Counted in the nine apps with `RUST_LOG=finally_match=info` (`ir/builder/finally_match.rs`, a report only):
+   the first is in 3 functions, all BlueWallet's (36613, 36614, 36670: a stream stopped early is not closed), the second in none. The
+   fold takes a side for a `finally` that is not around its `yield`. The report tells `finally`s from the blocks, each way out held to
+   the handler around it: 2,436 handlers matched, where 1,446 `finally`s are printed. It misses about a dozen printed today. Then the calls in a `try` on one side only: 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
