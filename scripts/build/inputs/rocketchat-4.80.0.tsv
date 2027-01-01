@@ -192,7 +192,6 @@
 4945	36857	call undefined ?().notifyUser ? ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36857	call undefined ?().videoConferenceCancel ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36860	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
-4966	37085	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 533	20569	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 591	20785	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 591	20785	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype

@@ -132,7 +132,6 @@
 2116	19753	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 2116	19755	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 2116	19755	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-2366	43365	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 2382	20669	call ?.default.createElement - ?.Modal Object.assign() ?.default.createElement() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.Pressable ?	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.SafeAreaView Object.assign() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()

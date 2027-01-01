@@ -4840,6 +4840,8 @@
 15307	120429	read .timestampSec	3	c app 1, ours 4
 15316	70157	===	2	BountyVideo app 92, ours 94
 15316	70158	===	2	BountyVideo app 9, ours 11
+15317	70160	===	2	BountiesModalProgress app 13, ours 15
+15317	70161	===	2	BountiesModalProgress app 1, ours 3
 15319	120522	==	1	app 3, ours 4
 15319	120522	read .PLAYING	1	app 3, ours 4
 15319	120522	read .PlaybackTriggerSource	1	app 3, ours 4
@@ -8423,8 +8425,8 @@
 18704	81230	===	4	ParentalConsentConnectionScreen app 0, ours 4
 18705	81233	===	8	usePendingRequestListController app 17, ours 25
 18705	81234	===	8	usePendingRequestListController app 1, ours 9
-18705	81235	===	4	usePendingRequestResolution app 12, ours 16
-18705	81236	===	2	usePendingRequestResolution app 6, ours 8
+18705	81235	===	6	usePendingRequestResolution app 12, ours 18
+18705	81236	===	4	usePendingRequestResolution app 6, ours 10
 18713	81249	===	2	ErrorScreen app 0, ours 2
 18718	156897	===	3	?anon_0_ app 12, ours 9
 1872	25893	===	2	KeyboardToolbar app 11, ours 13

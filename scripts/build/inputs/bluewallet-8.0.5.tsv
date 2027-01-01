@@ -250,7 +250,6 @@
 2262	39278	call ? - arg0	1	: ours call ?.default - fn
 2265	25961	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2265	25963	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
-2285	33741	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
 233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
 2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths

@@ -98,10 +98,7 @@
 1266	98889	call ? - global undefined undefined fn	1	: ours call arg0 - ?
 1331	69620	call fn.next -	1	: ours call arg0 - ?
 1331	69621	call fn.next -	1	: ours call arg0 - ?
-1348	99281	call arg1[?()[?]] - ?()[?()[?]]	1	conformsTo: ours call arg1[?()[?]] arg1 ?()[?()[?]]
-1468	70038	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
 151	65467	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
-1538	70049	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
 169	65572	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 169	65572	call ? -	1	DOMException: ours call ?.default - new ? ?
 169	65572	call ?.default - ?	1	DOMException: ours call ?.default - new ? ?

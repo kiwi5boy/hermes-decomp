@@ -721,6 +721,7 @@
 1756	31889	===	2	useAppState app 0, ours 2
 1758	31898	===	2	useAccessibilityStateListener app 0, ours 2
 1759	31903	===	6	useKeyboard app 0, ours 6
+176	20367	===	4	collectExtraData app 2, ours 6
 1760	31912	===	2	useInteractionManager app 0, ours 2
 1762	31919	===	2	useLayout app 0, ours 2
 1763	31924	===	2	useImageDimensions app 1, ours 3
@@ -1397,6 +1398,7 @@
 2778	39231	read .eof	6	readSequence app 2, ours 8
 2778	39231	read .push	6	readSequence app 2, ours 8
 2778	39231	read .scanner	6	readSequence app 5, ours 11
+278	21383	===	2	useLazyInitialization app 0, ours 2
 278	21384	===	2	app 6, ours 8
 2795	39257	read .aliases	1	<module> app 0, ours 1
 2795	39257	read .filters	1	<module> app 0, ours 1

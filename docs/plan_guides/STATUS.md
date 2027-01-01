@@ -32,23 +32,23 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/loop-headers` (`24047ca`), 2027-01-01, with `--bundles`: every step passed but the lists, for 75 new rows, all looked at: 63 of the
-input check's new kind, 5 inputs and 7 work counts. All are accepted and 69 gone ones dropped. The input check finds its loops another
-way since; its rows for the nine apps are the same. No raised limit, no app skipped.
+**Last full gate:** `wip/detached-calls` (`b40026f`), 2027-01-01, with `--bundles`: every step passed but the lists, for 31 new rows and 7 higher counts, all
+looked at: 17 calls of an `await import`'s functions in Discord, and two more `===` for each `const [a, b] = useState(…)` that prints as a pattern now. All are
+accepted and 13 gone ones dropped. No raised limit, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,903 | 1,498 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,444 | 839 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,300 | 1,818 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,609 | 2,849 | 25 | 4 | 1 | 80 |
-| Expensify 9.5.14-3 | 98 | 12,427 | 528 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,737 | 1,516 | 160 | 15 | 6 | 81 |
-| CoachRX 2.1.233 | 99 | 6,313 | 226 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,478 | 434 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,902 | 207 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,904 | 1,496 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,444 | 838 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 80 |
+| Expensify 9.5.14-3 | 98 | 12,435 | 525 | 93 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 81 |
+| CoachRX 2.1.233 | 99 | 6,313 | 225 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,478 | 433 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,902 | 206 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
