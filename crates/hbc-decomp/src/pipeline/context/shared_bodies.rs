@@ -30,6 +30,7 @@ use crate::analysis::ClosureContext;
 use crate::ir::{
     AssignTarget, Binding, Expression, FunctionId, MutVisitor, SlotRef, Statement, Value, Visitor,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Synthetic function ids for the copies. Real ids are far below; block-scope
@@ -107,15 +108,15 @@ impl PipelineContext {
         // module).
         let mut named_below: Option<HashMap<u32, HashSet<String>>> = None;
         let factories = &self.registry.function_to_module;
-        for (&f, creators) in &ctx.shared_creations {
-            let Some(all) = creators
+        // Each shared function's creation scopes, those its family's names are for, and
+        // the family's other names.
+        type Family = (BTreeSet<(u32, u32)>, BTreeSet<u32>, HashSet<String>);
+        let read = |f: u32, creators: &BTreeMap<u32, BTreeSet<(u32, Option<u32>)>>| {
+            let all = creators
                 .iter()
                 .flat_map(|(&g, scopes)| scopes.iter().map(move |r| (g, *r)))
                 .map(|(g, r)| Some((g, owner_of(ctx, r)?)))
-                .collect::<Option<BTreeSet<(u32, u32)>>>()
-            else {
-                continue;
-            };
+                .collect::<Option<BTreeSet<(u32, u32)>>>()?;
             let scopes: HashSet<u32> = all.iter().map(|(_, o)| *o).collect();
             // The body and the nested functions it creates: what every
             // creation site renders.
@@ -154,6 +155,12 @@ impl PipelineContext {
                 }
                 locals.extend(bound_names(body));
             }
+            Some((all, named, locals))
+        };
+        let families: Vec<Family> = (ctx.shared_creations.par_iter())
+            .filter_map(|(&f, creators)| read(f, creators))
+            .collect();
+        for (all, named, locals) in families {
             let rep = (named.len() == 1).then(|| *named.iter().next().unwrap());
             let mut by_creator: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
             for &(g, owner) in &all {
@@ -203,10 +210,9 @@ impl PipelineContext {
             return 0;
         }
         let n = renames.len();
-        let mut r = RenameStamped { renames: &renames };
-        for stmts in self.all_ir.values_mut() {
-            r.visit_statement_list(stmts);
-        }
+        self.all_ir.par_iter_mut().for_each(|(_, stmts)| {
+            RenameStamped { renames: &renames }.visit_statement_list(stmts);
+        });
         if let Some(ctx) = self.closure_ctx.as_mut() {
             for (key, name) in &renames {
                 if let Some(info) = ctx.function_closures.get_mut(&key.owner) {
@@ -699,9 +705,10 @@ impl PipelineContext {
                             {
                                 let bodies: Vec<&[Statement]> =
                                     family.iter().map(|id| prepared[id].1.as_slice()).collect();
-                                let one = HashSet::from([old.clone()]);
                                 let written = crate::transforms::extra_writes_from_nested_bodies_of(
-                                    g, &one, &bodies,
+                                    g,
+                                    &|name| name == old,
+                                    &bodies,
                                 );
                                 if written.contains_key(old) {
                                     let slot = SlotRef { owner, slot: *slot };
@@ -949,7 +956,9 @@ fn add_writes(
     bodies: &[&[Statement]],
 ) {
     let into = writes.entry(g).or_default();
-    for (name, n) in crate::transforms::extra_writes_from_nested_bodies_of(g, slots, bodies) {
+    for (name, n) in
+        crate::transforms::extra_writes_from_nested_bodies_of(g, &|n| slots.contains(n), bodies)
+    {
         *into.entry(name).or_default() += n;
     }
 }

@@ -455,7 +455,7 @@ fn a_childs_own_local_does_not_make_the_parents_const_a_let() {
         )
     };
     let child = vec![assign(own()), assign(own())];
-    let extra = extra_writes_from_nested_bodies_of(7, &Default::default(), &[&child]);
+    let extra = extra_writes_from_nested_bodies_of(7, &|_| false, &[&child]);
     assert_eq!(extra.get("x"), None, "{extra:?}");
     let mut parent = vec![assign(Var::with_local(
         "x",
@@ -478,19 +478,15 @@ fn a_childs_own_local_does_not_make_the_parents_const_a_let() {
 
     // By name, or to a slot: counted.
     let unknown = vec![assign("x".into()), assign("x".into())];
-    assert!(
-        extra_writes_from_nested_bodies_of(7, &Default::default(), &[&unknown]).contains_key("x")
-    );
+    assert!(extra_writes_from_nested_bodies_of(7, &|_| false, &[&unknown]).contains_key("x"));
     let slot = vec![assign(Var::with_slot(
         "x",
         Some(SlotRef { owner: 7, slot: 0 }),
     ))];
-    assert!(extra_writes_from_nested_bodies_of(7, &Default::default(), &[&slot]).contains_key("x"));
+    assert!(extra_writes_from_nested_bodies_of(7, &|_| false, &[&slot]).contains_key("x"));
     // A child writing it once as its own and once with no identity: counted.
     let mixed = vec![assign(own()), assign("x".into())];
-    assert!(
-        extra_writes_from_nested_bodies_of(7, &Default::default(), &[&mixed]).contains_key("x")
-    );
+    assert!(extra_writes_from_nested_bodies_of(7, &|_| false, &[&mixed]).contains_key("x"));
 }
 
 // A descendant's own local still counts against the parent when the
@@ -514,18 +510,12 @@ fn a_childs_local_it_does_not_declare_still_counts() {
     };
     let read = |v: Var| Statement::Expr(Expression::Value(Value::Binding(Binding::Variable(v))));
     let read_first = vec![read(own()), assign(own())];
-    assert!(
-        extra_writes_from_nested_bodies_of(7, &Default::default(), &[&read_first])
-            .contains_key("x")
-    );
+    assert!(extra_writes_from_nested_bodies_of(7, &|_| false, &[&read_first]).contains_key("x"));
     let captured_too = vec![
         assign(own()),
         read(Var::with_slot("x", Some(SlotRef { owner: 7, slot: 0 }))),
     ];
-    assert!(
-        extra_writes_from_nested_bodies_of(7, &Default::default(), &[&captured_too])
-            .contains_key("x")
-    );
+    assert!(extra_writes_from_nested_bodies_of(7, &|_| false, &[&captured_too]).contains_key("x"));
 }
 
 // A name that is one of the parent's own slots always counts: a descendant
@@ -545,7 +535,9 @@ fn a_write_under_the_parents_slot_name_counts() {
         },
     ))];
     let slots = std::collections::HashSet::from(["x".to_string()]);
-    assert!(extra_writes_from_nested_bodies_of(7, &slots, &[&child]).contains_key("x"));
+    assert!(
+        extra_writes_from_nested_bodies_of(7, &|n| slots.contains(n), &[&child]).contains_key("x")
+    );
 }
 
 // if (c) { label0: { x = 1; } f = () => x; }: declared in the branch, above the

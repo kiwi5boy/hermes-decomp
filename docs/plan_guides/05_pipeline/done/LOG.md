@@ -5,6 +5,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Work repeated per block, per nesting level or per function** (`wip/speed-three`), output byte-identical in the nine apps: Status 68 s to 60 s, Discord 74 s
+  to 68 s, each alone. In Status's function 273: dominators were a set of blocks per block, and predecessors a scan of every block (3.2 s, now 0.01 s); the
+  environment state of 2,300 registers was copied into each of 2,939 blocks; the outer slot names were added again for each nested function (23 s of processor
+  time in W17, now 2 s); array patterns and reads after a body copied statements or sets per level. In Discord: slot names walked every decided scope for
+  some blocks (1.05 s to 0.43 s a call, two calls), W16g's plan every block scope for each function (1.7 s to 0.1 s), and W16j, W11, SC2c and the copies' names now read the bodies on all cores.
 - **Three steps that repeated themselves** (`wip/speed-two`), output byte-identical in the nine apps: Status 88 s to 71 s, Discord 81 s to 73 s. The table of
   every module's import name was built again for each module printed (129 s of processor time in Discord). The start of a block was searched for backwards
   from every `CreateThis` in it (18,500 in Status's function 273, 7.8 s). Nested sequences copied their statements at each level on the way to statements (11 s).

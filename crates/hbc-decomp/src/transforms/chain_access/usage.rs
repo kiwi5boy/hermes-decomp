@@ -55,13 +55,46 @@ impl<'a, 'c> Visitor<'a> for RegisterCounter<'c> {
 // not contain the read.
 pub fn read_after_their_body(stmts: &[Statement]) -> HashSet<u32> {
     let mut found = HashSet::new();
-    walk_reads(stmts, HashSet::new(), &mut found);
+    walk_reads(stmts, &mut Nested::default(), &mut found);
     found
+}
+
+// A set of registers and how it came to be, so that a body's changes are taken back
+// after it: a copy per body is quadratic in a module that sets hundreds of thousands.
+#[derive(Default)]
+struct Nested {
+    set: HashSet<u32>,
+    // Each register put in (true) or taken out.
+    changes: Vec<(u32, bool)>,
+}
+
+impl Nested {
+    fn put(&mut self, r: u32) {
+        if self.set.insert(r) {
+            self.changes.push((r, true));
+        }
+    }
+
+    fn take(&mut self, r: u32) {
+        if self.set.remove(&r) {
+            self.changes.push((r, false));
+        }
+    }
+
+    fn back_to(&mut self, mark: usize) {
+        for (r, put) in self.changes.drain(mark..).rev() {
+            if put {
+                self.set.remove(&r);
+            } else {
+                self.set.insert(r);
+            }
+        }
+    }
 }
 
 // `nested` holds the registers a body other than this one, or one around it, may
 // have set last.
-fn walk_reads(stmts: &[Statement], mut nested: HashSet<u32>, found: &mut HashSet<u32>) {
+fn walk_reads(stmts: &[Statement], nested: &mut Nested, found: &mut HashSet<u32>) {
     for stmt in stmts {
         let mut uses = BTreeMap::new();
         count_register_uses(stmt, &mut uses);
@@ -76,21 +109,27 @@ fn walk_reads(stmts: &[Statement], mut nested: HashSet<u32>, found: &mut HashSet
         // One arm of an `if` never runs after the other. A loop's body runs after
         // itself, a `catch` after its `try`, a case after the one above it.
         if !matches!(stmt, Statement::If { .. }) {
-            nested.extend(defs.keys());
+            defs.keys().for_each(|r| nested.put(*r));
         }
         found.extend(
             uses.iter()
-                .filter(|(r, n)| in_bodies.get(r).copied().unwrap_or(0) < **n && nested.contains(r))
+                .filter(|(r, n)| {
+                    in_bodies.get(r).copied().unwrap_or(0) < **n && nested.set.contains(r)
+                })
                 .map(|(r, _)| *r),
         );
-        for_each_nested_body(stmt, &mut |body| walk_reads(body, nested.clone(), found));
-        nested.extend(defs.keys());
+        for_each_nested_body(stmt, &mut |body| {
+            let mark = nested.changes.len();
+            walk_reads(body, nested, found);
+            nested.back_to(mark);
+        });
+        defs.keys().for_each(|r| nested.put(*r));
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
             ..
         } = stmt
         {
-            nested.remove(r);
+            nested.take(*r);
         }
     }
 }

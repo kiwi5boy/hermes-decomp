@@ -939,7 +939,7 @@ pub fn extra_writes_from_nested_bodies(nested_bodies: &[&[Statement]]) -> BTreeM
 // to a slot, or to a variable with no identity, counts by name as before: a
 // printed name resolves lexically, whatever slot it stands for.
 //
-// `parent_slots` are the environment slot names a descendant's declaration pass
+// `parent_slots` says which are the environment slot names a descendant's declaration pass
 // may take for captures (the parent's, its ancestors', those in between): a
 // write under one of those always counts. A descendant that uses such a name for a local of its
 // own may still not declare it (the declaration pass's outer set is by name,
@@ -947,14 +947,17 @@ pub fn extra_writes_from_nested_bodies(nested_bodies: &[&[Statement]]) -> BTreeM
 // identities too, but as a `let` it was silent and as a `const` it throws.
 pub fn extra_writes_from_nested_bodies_of(
     parent: u32,
-    parent_slots: &std::collections::HashSet<String>,
+    parent_slots: &dyn Fn(&str) -> bool,
     nested_bodies: &[&[Statement]],
 ) -> BTreeMap<String, usize> {
     nested_writes(Some((parent, parent_slots)), nested_bodies)
 }
 
+// Whether a name is one of the environment slots in question.
+type IsSlot<'a> = &'a dyn Fn(&str) -> bool;
+
 fn nested_writes(
-    parent: Option<(u32, &std::collections::HashSet<String>)>,
+    parent: Option<(u32, IsSlot<'_>)>,
     nested_bodies: &[&[Statement]],
 ) -> BTreeMap<String, usize> {
     let mut extra: BTreeMap<String, usize> = BTreeMap::new();
@@ -966,7 +969,7 @@ fn nested_writes(
         let foreign = parent
             .map(|(p, slots)| {
                 let mut own = own_locals_declared_there(body, p, &free);
-                own.retain(|n| !slots.contains(n));
+                own.retain(|n| !slots(n));
                 own
             })
             .unwrap_or_default();
@@ -1065,12 +1068,7 @@ impl NestedWrites {
 
     // Whether `own_locals_declared_there(body, parent, free)`, less
     // `parent_slots`, holds `name`.
-    fn foreign(
-        &self,
-        name: &str,
-        parent: u32,
-        parent_slots: &std::collections::HashSet<String>,
-    ) -> bool {
+    fn foreign(&self, name: &str, parent: u32, parent_slots: &dyn Fn(&str) -> bool) -> bool {
         let Some((n, local, by_function)) = self.refs.get(name) else {
             return false;
         };
@@ -1078,17 +1076,14 @@ impl NestedWrites {
             .iter()
             .find(|(f, _)| *f == parent)
             .map_or(0, |(_, c)| *c);
-        *n > 0
-            && *n == local - of_parent
-            && !self.free.contains(name)
-            && !parent_slots.contains(name)
+        *n > 0 && *n == local - of_parent && !self.free.contains(name) && !parent_slots(name)
     }
 }
 
 // `extra_writes_from_nested_bodies_of`, from each body's `NestedWrites`.
 pub fn extra_writes_from_nested_writes_of(
     parent: u32,
-    parent_slots: &std::collections::HashSet<String>,
+    parent_slots: &dyn Fn(&str) -> bool,
     nested: &[&NestedWrites],
 ) -> BTreeMap<String, usize> {
     let mut extra: BTreeMap<String, usize> = BTreeMap::new();

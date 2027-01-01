@@ -1947,7 +1947,7 @@ impl PipelineContext {
     // Top-down: names(fn) = names(parent) ∪ slot names of parent. One pass, O(n).
     pub(in crate::pipeline) fn precompute_ancestor_env_slot_names(
         &self,
-    ) -> BTreeMap<u32, Arc<HashSet<String>>> {
+    ) -> BTreeMap<u32, Arc<SlotsAbove>> {
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return BTreeMap::new();
         };
@@ -2108,12 +2108,45 @@ fn retain_read_slots(
     names.retain(|n| !unread.contains(&crate::util::sanitize_identifier(n)));
 }
 
+// The slot names a function's ancestors have.
+#[derive(Default)]
+pub(in crate::pipeline) struct SlotsAbove {
+    names: HashSet<String>,
+    // What `names` has past the set it was made from, and that set: for a union of
+    // many of them, which mostly repeat one another.
+    added: Vec<String>,
+    outer: Option<Arc<SlotsAbove>>,
+}
+
+impl std::ops::Deref for SlotsAbove {
+    type Target = HashSet<String>;
+    fn deref(&self) -> &HashSet<String> {
+        &self.names
+    }
+}
+
+impl SlotsAbove {
+    // Puts into `out` the names of `self` that no set in `seen` has, and adds the sets
+    // it went through.
+    pub(super) fn add_to<'s>(
+        self: &'s Arc<Self>,
+        seen: &mut HashSet<*const SlotsAbove>,
+        out: &mut HashSet<&'s str>,
+    ) {
+        let mut next = Some(self);
+        while let Some(set) = next.filter(|s| seen.insert(Arc::as_ptr(s))) {
+            out.extend(set.added.iter().map(String::as_str));
+            next = set.outer.as_ref();
+        }
+    }
+}
+
 struct AncestorSlots<'a> {
     parent_of: &'a BTreeMap<u32, u32>,
     own: &'a BTreeMap<u32, HashSet<String>>,
-    memo: BTreeMap<u32, Arc<HashSet<String>>>,
+    memo: BTreeMap<u32, Arc<SlotsAbove>>,
     // What the functions right below each one see, once it is known for good.
-    below: BTreeMap<u32, Arc<HashSet<String>>>,
+    below: BTreeMap<u32, Arc<SlotsAbove>>,
     visiting: HashSet<u32>,
 }
 
@@ -2134,14 +2167,18 @@ impl AncestorSlots<'_> {
         self.visiting.remove(&id);
     }
 
-    fn seen_below(&mut self, parent: u32) -> Arc<HashSet<String>> {
+    fn seen_below(&mut self, parent: u32) -> Arc<SlotsAbove> {
         self.fill(parent);
         if let Some(set) = self.below.get(&parent) {
             return set.clone();
         }
         let above = self.memo.get(&parent).cloned().unwrap_or_default();
         let set = match self.own.get(&parent) {
-            Some(own) if !own.is_subset(&above) => Arc::new(above.union(own).cloned().collect()),
+            Some(own) if !own.is_subset(&above) => Arc::new(SlotsAbove {
+                names: above.union(own).cloned().collect(),
+                added: own.difference(&above).cloned().collect(),
+                outer: Some(above),
+            }),
             _ => above,
         };
         // In a cycle of parents, what `parent` sees is still to come.

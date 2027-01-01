@@ -308,8 +308,22 @@ pub fn lost_on_move(
     inside: &HashSet<u32>,
     to: u32,
 ) -> Vec<(String, SlotRef)> {
-    let mut reach = own_scopes(ctx, to);
-    reach.extend(ctx.ancestors_of(to));
+    lost_outside(ctx, refs, inside, &reach_of(ctx, own_scopes(ctx, to), to))
+}
+
+// The scopes code in `to`, whose own are `own`, can see.
+pub fn reach_of(ctx: &ClosureContext, mut own: HashSet<u32>, to: u32) -> HashSet<u32> {
+    own.extend(ctx.ancestors_of(to));
+    own
+}
+
+// `lost_on_move` to a place that sees `reach`.
+pub fn lost_outside(
+    ctx: &ClosureContext,
+    refs: &[(&str, Option<SlotRef>)],
+    inside: &HashSet<u32>,
+    reach: &HashSet<u32>,
+) -> Vec<(String, SlotRef)> {
     refs.iter()
         .filter_map(|&(name, slot)| {
             let s = slot?;

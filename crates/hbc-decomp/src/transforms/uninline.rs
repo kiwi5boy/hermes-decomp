@@ -24,6 +24,7 @@ use crate::ir::{
     map_nested_bodies_mut, AssignTarget, Binding, Expression, MutVisitor, SlotRef, Statement,
     Value, Var, VarKind, Visitor,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 // What the pass needs from the context, resolved by the caller.
@@ -36,11 +37,11 @@ pub struct UninlineInput<'a> {
     pub unplaced: &'a BTreeSet<u32>,
     // Function -> the scope (owner id) it was created on and that scope's
     // ancestors, nearest first; empty where unknown.
-    pub scope_chain: &'a dyn Fn(u32) -> Vec<u32>,
+    pub scope_chain: &'a (dyn Fn(u32) -> Vec<u32> + Sync),
     // Function -> how many parameters it declares (without `this`).
-    pub arity: &'a dyn Fn(u32) -> Option<u32>,
+    pub arity: &'a (dyn Fn(u32) -> Option<u32> + Sync),
     // Whether hermesc deleted the function's body (0 bytes of bytecode).
-    pub deleted: &'a dyn Fn(u32) -> bool,
+    pub deleted: &'a (dyn Fn(u32) -> bool + Sync),
 }
 
 #[derive(Debug, Default)]
@@ -228,10 +229,9 @@ fn uninline_pass(
 
     // Phase 1: find every site, on a copy of each caller's body.
     let mut by_callee: BTreeMap<u32, Vec<Site>> = BTreeMap::new();
-    for (&caller, owners) in input.off_chain {
-        let Some(body) = all_ir.get(&caller) else {
-            continue;
-        };
+    let find = |caller: u32, owners: &BTreeSet<u32>| {
+        let body = all_ir.get(&caller)?;
+        let mut census = BTreeMap::new();
         let mut copy = body.clone();
         let mut walk = Walk {
             caller,
@@ -241,13 +241,23 @@ fn uninline_pass(
             whole: body,
             ordinal: 0,
             found: Vec::new(),
-            census: &mut stats.census,
+            census: &mut census,
             guards,
             rewrite: None,
         };
         walk.list(&mut copy);
-        for s in walk.found {
+        let found = walk.found;
+        Some((found, census))
+    };
+    let found: Vec<(Vec<Site>, BTreeMap<&'static str, usize>)> = (input.off_chain.par_iter())
+        .filter_map(|(&caller, owners)| find(caller, owners))
+        .collect();
+    for (sites, census) in found {
+        for s in sites {
             by_callee.entry(s.callee).or_default().push(s);
+        }
+        for (why, n) in census {
+            *stats.census.entry(why).or_default() += n;
         }
     }
 
@@ -258,8 +268,11 @@ fn uninline_pass(
     for (callee, sites) in &by_callee {
         stats.sites += sites.len();
         let mut forms: Vec<(&Site, Form)> = Vec::new();
-        for s in sites {
-            match canonical(s, &all_ir[&s.caller]) {
+        let read: Vec<_> = (sites.par_iter())
+            .map(|s| (s, canonical(s, &all_ir[&s.caller])))
+            .collect();
+        for (s, form) in read {
+            match form {
                 Ok(f) => forms.push((s, f)),
                 Err(why) => {
                     log::trace!(target: "uninline", "F{} -> F{callee}: {why}", s.caller);
@@ -331,11 +344,15 @@ fn uninline_pass(
             // Not only the sites with a form of their own: a copy that writes a
             // variable of a scope both see has one once that scope counts as the
             // callee's (`c15 = false; resolve();`, Onyx's `resolveIsReadyPromise`).
-            for s in sites {
-                let matched = try_site(s).map(|(f, a)| (s.clone(), f, a)).or_else(|| {
-                    let split = split_guarding_if(s, &callee_form)?;
-                    try_site(&split).map(|(f, a)| (split, f, a))
-                });
+            let matches: Vec<_> = (sites.par_iter())
+                .map(|s| {
+                    try_site(s).map(|(f, a)| (s.clone(), f, a)).or_else(|| {
+                        let split = split_guarding_if(s, &callee_form)?;
+                        try_site(&split).map(|(f, a)| (split, f, a))
+                    })
+                })
+                .collect();
+            for (s, matched) in sites.iter().zip(matches) {
                 match matched {
                     Some(m) => out.push(m),
                     None => {

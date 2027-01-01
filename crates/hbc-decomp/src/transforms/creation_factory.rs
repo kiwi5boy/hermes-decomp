@@ -36,6 +36,7 @@ use crate::ir::{
     AssignTarget, Binding, Constant, Expression, FunctionId, LocalRef, MutVisitor, SlotRef,
     Statement, Value, Var, Visitor,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 // Synthetic function ids for the factories: below the shared-body copies
@@ -120,23 +121,41 @@ impl Lookup {
                 self.walk_expression(e);
             }
         }
+        // Per body: its creation sites, and the slots it names and writes.
+        type Found = (
+            Vec<(u32, Option<u32>, usize)>,
+            BTreeSet<SlotRef>,
+            BTreeSet<SlotRef>,
+        );
+        let found: Vec<(u32, Found)> = all_ir
+            .par_iter()
+            .map(|(&g, stmts)| {
+                let mut made = Vec::new();
+                for (i, st) in stmts.iter().enumerate() {
+                    let mut v = S(candidates, Vec::new());
+                    v.visit_statement(st);
+                    made.extend(v.1.into_iter().map(|(f, env)| (f, env, i)));
+                }
+                let (mut named, mut written) = (BTreeSet::new(), BTreeSet::new());
+                each_var(stmts, &mut |v, wr| {
+                    named.extend(v.slot);
+                    written.extend(v.slot.filter(|_| wr));
+                });
+                (g, (made, named, written))
+            })
+            .collect();
         let mut sites: BTreeMap<u32, Vec<(u32, Option<u32>, usize)>> = BTreeMap::new();
         let mut writers: HashMap<SlotRef, BTreeSet<u32>> = HashMap::new();
         let mut users: HashMap<SlotRef, BTreeSet<u32>> = HashMap::new();
-        for (&g, stmts) in all_ir {
-            for (i, st) in stmts.iter().enumerate() {
-                let mut v = S(candidates, Vec::new());
-                v.visit_statement(st);
-                for (f, env) in v.1 {
-                    sites.entry(f).or_default().push((g, env, i));
-                }
+        for (g, (made, named, written)) in found {
+            for (f, env, i) in made {
+                sites.entry(f).or_default().push((g, env, i));
             }
-            for (v, wr) in vars(stmts) {
-                let Some(slot) = v.slot else { continue };
+            for slot in named {
                 users.entry(slot).or_default().insert(g);
-                if wr {
-                    writers.entry(slot).or_default().insert(g);
-                }
+            }
+            for slot in written {
+                writers.entry(slot).or_default().insert(g);
             }
         }
         Lookup {
@@ -153,32 +172,38 @@ impl Lookup {
 
 // Each stamped variable in `stmts`, and whether it is written.
 fn vars(stmts: &[Statement]) -> Vec<(Var, bool)> {
-    struct V(Vec<(Var, bool)>);
-    impl<'a> Visitor<'a> for V {
+    let mut out = Vec::new();
+    each_var(stmts, &mut |v, written| out.push((v.clone(), written)));
+    out
+}
+
+// Calls `f` with each variable in `stmts`, and whether it is written.
+fn each_var(stmts: &[Statement], f: &mut dyn FnMut(&Var, bool)) {
+    struct V<'f>(&'f mut dyn FnMut(&Var, bool));
+    impl<'a> Visitor<'a> for V<'_> {
         fn visit_statement(&mut self, s: &'a Statement) {
             if let Statement::Let { name, .. } = s {
-                self.0.push((name.clone(), true));
+                (self.0)(name, true);
             }
             self.walk_statement(s);
         }
         fn visit_expression(&mut self, e: &'a Expression) {
             if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.0.push((v.clone(), false));
+                (self.0)(v, false);
             }
             self.walk_expression(e);
         }
         fn visit_assign_target(&mut self, t: &'a AssignTarget) {
             if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.0.push((v.clone(), true));
+                (self.0)(v, true);
             }
             self.walk_assign_target(t);
         }
     }
-    let mut v = V(Vec::new());
+    let mut v = V(f);
     for s in stmts {
         v.visit_statement(s);
     }
-    v.0
 }
 
 // The functions `stmts` create.

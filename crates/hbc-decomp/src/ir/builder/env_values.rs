@@ -12,6 +12,7 @@
 // these facts into scopes.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::rc::Rc;
 
 use super::jump_analysis::{explicit_targets, find_block_starts_with_handlers};
 use crate::file::ExceptionHandler;
@@ -150,47 +151,66 @@ pub struct EnvFacts {
     pub fresh_slots: BTreeSet<u32>,
 }
 
-type State = BTreeMap<u32, Env>;
+// What the registers hold, by register. A block hands a copy to each block after it,
+// so a copy has to be cheap: a large module has 2,000 registers and 3,000 blocks.
+#[derive(Debug, Clone, Default)]
+struct State(Vec<(u32, Rc<Env>)>);
+
+impl State {
+    fn get(&self, reg: &u32) -> Option<&Env> {
+        let at = self.0.binary_search_by_key(reg, |(r, _)| *r).ok()?;
+        Some(&self.0[at].1)
+    }
+
+    fn insert(&mut self, reg: u32, env: Env) {
+        match self.0.binary_search_by_key(&reg, |(r, _)| *r) {
+            Ok(at) => self.0[at].1 = Rc::new(env),
+            Err(at) => self.0.insert(at, (reg, Rc::new(env))),
+        }
+    }
+
+    fn remove(&mut self, reg: &u32) {
+        if let Ok(at) = self.0.binary_search_by_key(reg, |(r, _)| *r) {
+            self.0.remove(at);
+        }
+    }
+}
 
 // The environments this function creates that are all it ever stores into one slot,
 // with that slot: read back out of it, the register holds the same one.
 type Saved = BTreeMap<Env, Env>;
 
 fn join(into: &mut State, from: &State, saved: &Saved) -> bool {
+    let unknown = Rc::new(Env::Unknown);
     let mut changed = false;
-    for (reg, env) in from {
-        match into.get(reg) {
-            None => {
-                into.insert(*reg, env.clone());
-                changed = true;
-            }
+    let mut new = Vec::new();
+    let mut theirs = from.0.iter().peekable();
+    for (reg, e) in &mut into.0 {
+        while let Some(only) = theirs.next_if(|(r, _)| r < reg) {
+            new.push(only.clone());
+        }
+        let after = match theirs.next_if(|(r, _)| r == reg) {
+            // A register one path does not hold as an environment is not one after
+            // the merge; keeping the other path's value is what a linear scan did.
+            None => &unknown,
+            Some((_, env)) if env == e => continue,
             // One path created it, the other took it out of the slot it was saved in
             // (a generator's loop, entered from its head and after a `yield`). What the
             // slot holds is the weaker claim: the scope graph still asks every store.
-            Some(e) if saved.get(e) == Some(env) => {
-                into.insert(*reg, env.clone());
-                changed = true;
-            }
-            Some(e) if saved.get(env) == Some(e) => {}
-            Some(e) if e != env && *e != Env::Unknown => {
-                into.insert(*reg, Env::Unknown);
-                changed = true;
-            }
-            _ => {}
-        }
-    }
-    // A register one path does not hold as an environment is not one after
-    // the merge; keeping the other path's value is what a linear scan did.
-    let gone: Vec<u32> = into
-        .keys()
-        .filter(|r| !from.contains_key(r))
-        .copied()
-        .collect();
-    for reg in gone {
-        if into.get(&reg) != Some(&Env::Unknown) {
-            into.insert(reg, Env::Unknown);
+            Some((_, env)) if saved.get(&**e) == Some(&**env) => env,
+            Some((_, env)) if saved.get(&**env) == Some(&**e) => continue,
+            Some(_) => &unknown,
+        };
+        if **e != **after {
+            *e = after.clone();
             changed = true;
         }
+    }
+    new.extend(theirs.cloned());
+    if !new.is_empty() {
+        changed = true;
+        into.0.extend(new);
+        into.0.sort_by_key(|(r, _)| *r);
     }
     changed
 }
@@ -507,7 +527,7 @@ pub fn analyze(
     loop {
         let mut input: Vec<Option<State>> = vec![None; blocks.len()];
         if !blocks.is_empty() {
-            input[0] = Some(State::new());
+            input[0] = Some(State::default());
         }
         let mut work: VecDeque<usize> = VecDeque::from([0]);
         let mut queued: BTreeSet<usize> = BTreeSet::from([0]);
@@ -622,6 +642,23 @@ fn comes_back(succs: &[BTreeSet<usize>], from: usize, past: Option<usize>) -> bo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl<const N: usize> From<[(u32, Env); N]> for State {
+        fn from(regs: [(u32, Env); N]) -> Self {
+            let mut state = State::default();
+            for (reg, env) in regs {
+                state.insert(reg, env);
+            }
+            state
+        }
+    }
+
+    impl std::ops::Index<&u32> for State {
+        type Output = Env;
+        fn index(&self, reg: &u32) -> &Env {
+            self.get(reg).expect("the register holds something")
+        }
+    }
 
     #[test]
     fn walking_up_normalises() {
