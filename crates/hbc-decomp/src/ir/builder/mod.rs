@@ -3,6 +3,7 @@ mod direct_eval;
 mod dispatch;
 mod env_state;
 pub mod env_values;
+pub(crate) mod finally_match;
 pub(crate) mod generator_cfg;
 mod global_reads;
 mod ir_builder;

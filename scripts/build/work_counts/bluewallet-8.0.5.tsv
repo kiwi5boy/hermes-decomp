@@ -2132,11 +2132,11 @@
 2124	23990	read .push	3	encode2 app 0, ours 3
 2124	24005	read .create	3	decode app 0, ours 3
 2124	36613	==	1	?anon_0_ app 20, ours 21
-2124	36613	===	1	?anon_0_ app 23, ours 24
+2124	36613	===	2	?anon_0_ app 23, ours 25
 2124	36613	read .aborted	1	?anon_0_ app 4, ours 5
-2124	36613	read .close	9	?anon_0_ app 12, ours 3
+2124	36613	read .close	2	?anon_0_ app 12, ours 10
 2124	36614	==	1	?anon_0_ app 20, ours 21
-2124	36614	===	1	?anon_0_ app 23, ours 24
+2124	36614	===	2	?anon_0_ app 23, ours 25
 2124	36614	read .aborted	1	?anon_0_ app 4, ours 5
 2126	24045	===	2	encodeStream app 1, ours 3
 2126	24046	===	3	decodeStream app 0, ours 3
@@ -2561,7 +2561,7 @@
 2236	36668	+	1	?anon_0_ app 6, ours 7
 2236	36669	+	1	?anon_0_ app 6, ours 7
 2236	36670	==	1	?anon_0_ app 20, ours 21
-2236	36670	===	1	?anon_0_ app 23, ours 24
+2236	36670	===	2	?anon_0_ app 23, ours 25
 2236	36670	read .aborted	1	?anon_0_ app 4, ours 5
 2236	36672	+	1	?anon_0_ app 8, ours 9
 2237	2238	read .Environment	1	<module> app 1, ours 2

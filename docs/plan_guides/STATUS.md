@@ -19,9 +19,7 @@ day; the others keep the number, and the commit or date, they had.
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Nested `finally`s in v98 and v99 generators:** in two small samples (`finally_sides_apart`), stopping one early skips the inner cleanup, and the other
-   stays a raw machine. How often the apps have this is not counted. The fold takes a side for a `finally` that is not around its
-   `yield`, which v96 could run into too. Then the calls in a `try` on one side only: 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
+1. **Calls in a `try` on one side only:** 130 functions (20 with more in ours, 110 with fewer), about a dozen not read; and about 950 with no counterpart.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
@@ -35,8 +33,8 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/finally-sides` (`cd9b835`), 2026-12-31, with `--bundles`: no new row in any list and none of the nine apps skipped.
-Four samples of `round-trip` failed beside the other steps; run again alone, all 278 passed.
+**Last full gate:** `wip/finally-matcher` (`dd90eb3`), 2026-12-31, with `--bundles`: every step passed but the work counts, where one row was new
+and three counts higher (the test of how a `try` ended, `num4 === 0`, all read and accepted). None of the nine apps was skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
@@ -47,7 +45,7 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Mattermost 2.47.1 | 96 | 9,353 | 1,827 | 81 | 111 | 1 | 19 |
 | Status 2.34.4 | 96 | 2,653 | 2,977 | 25 | 4 | 1 | 80 |
 | Expensify 9.5.14-3 | 98 | 12,566 | 546 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 14,807 | 1,528 | 160 | 15 | 6 | 81 |
+| Discord 350.8 | 98 | 14,808 | 1,528 | 160 | 15 | 6 | 81 |
 | CoachRX 2.1.233 | 99 | 6,409 | 249 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,572 | 472 | 71 | 6 | 1 | 15 |
 | Rocket.Chat 4.80.0 | 99 | 3,985 | 211 | 37 | 5 | 2 | 15 |
@@ -80,6 +78,9 @@ This code parses and does something else, or may.
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
 | An object rest's pattern reads the omitted keys once more (seen only through a getter or proxy) | [04_transforms/RISKS.md](04_transforms/RISKS.md) | open, minor | patterns: CoachRX 2.1.233 208, Expensify 112, Discord 905 |
 | A property read stays below a spread whose own iterator changes it | [04_transforms/MOVES.md](04_transforms/MOVES.md) | open, no app case | fixture `moves_keep_values`, on `KNOWN` |
+| v96: a `break` or `continue` out of a `catch` with a `finally`, in a generator's loop, can run the `finally` twice | `machine_cfg.rs`, `fold_finally` | open, no app case | a text search of the nine apps found none. To see it: build `finally_stream.js` for v96 (the fixture is v98 and v99 only) |
+| v98 and v99: a generator with one cleanup called from its slot and from a register stays a raw machine | `machine_cfg.rs`, `fold_finally` | open, no app case | `own` in `env/finally_sides_apart`; it runs right |
+| `finally`s printed as two copies of their cleanup: right, only longer | `ir/builder/finally_match.rs` | open: needs the fold to work from the blocks | 2,436 handlers matched, 1,446 `finally`s printed (one can print more than once); about a dozen printed today are missed, half of them `catch {} finally {}` |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
 | Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled and the v96 apps but Equinox not read | table above |
 | Known gaps in the checks: some undeclared variables inside functions are missed; the `CallRequire` half of the `eval` fix has no test; the input comparison misses most swaps of two local variables | `scripts/measure/` | open | swaps planted: about 6 of 40 found |

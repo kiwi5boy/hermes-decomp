@@ -2,7 +2,7 @@ mod batch;
 mod cache;
 pub(crate) mod context;
 mod decompiler;
-mod ir_gen;
+pub(crate) mod ir_gen;
 mod progress;
 pub(crate) mod stage_dump;
 mod stages;

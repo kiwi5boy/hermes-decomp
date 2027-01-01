@@ -69,6 +69,10 @@ pub struct Machine {
     // holds a `try`: the label each belongs to (None for the default arm's)
     // and where it starts. `side_copy` reads them.
     pub sides: Vec<Side>,
+    // Every label's `.return` side, for `finally_match`.
+    pub all_sides: Vec<Side>,
+    // `resumes`, with the labels only such a side comes to.
+    pub all_resumes: BTreeMap<i32, BlockId>,
     // The blocks reached from the resume entries.
     pub body: BTreeSet<BlockId>,
     // Registers a label's protocol copies the resume value into, by the block
@@ -325,6 +329,7 @@ struct Reader<'a> {
     finally_copies: std::cell::RefCell<Vec<Vec<Statement>>>,
     // `.return` sides `finally_side` cannot read.
     late_sides: std::cell::RefCell<Vec<BlockId>>,
+    all_sides: std::cell::RefCell<Vec<BlockId>>,
     resume_copies: std::cell::RefCell<BTreeMap<BlockId, Vec<u32>>>,
     // Constants registers with several definitions hold on the way from the
     // entry to the label being read, and past it to the end of its protocol.
@@ -344,6 +349,7 @@ impl<'a> Reader<'a> {
             try_slot: None,
             finally_copies: Default::default(),
             late_sides: Default::default(),
+            all_sides: Default::default(),
             resume_copies: Default::default(),
             held: Default::default(),
             inferred: Default::default(),
@@ -845,6 +851,9 @@ impl<'a> Reader<'a> {
             let Some((Src::Param(ACTION), k, on, off)) = self.test(n) else {
                 return Err("protocol: not a test of the action");
             };
+            if k == 2 && !returned {
+                self.all_sides.borrow_mut().push(on);
+            }
             match k {
                 1 if !threw && self.throw_side(on, status) => threw = true,
                 2 if !returned && self.return_side(on, status) => returned = true,
@@ -1488,6 +1497,7 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
     let catch_labels: BTreeSet<i32> = arms.iter().map(|&(_, k)| k).chain(default_arm).collect();
     let mut resumes = BTreeMap::new();
     let mut sides: Vec<Side> = Vec::new();
+    let mut all_sides: Vec<Side> = Vec::new();
     let mut fronts: BTreeMap<i32, Vec<Statement>> = BTreeMap::new();
     // The constants the way to a label leaves in registers.
     let from_dispatch = |r: &Reader, way: &[&Statement]| {
@@ -1519,6 +1529,7 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         let bare = front.clone();
         let entered = r.protocol(e, status, label, &mut front);
         sides.extend(r.late_sides.take().into_iter().map(|b| (Some(k), b)));
+        all_sides.extend(r.all_sides.take().into_iter().map(|b| (Some(k), b)));
         fronts.insert(
             k,
             match entered {
@@ -1575,6 +1586,8 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         default_front = live_front(cfg, d, default_front);
     }
     sides.extend(r.late_sides.take().into_iter().map(|b| (None, b)));
+    all_sides.extend(r.all_sides.take().into_iter().map(|b| (None, b)));
+    let all_resumes = resumes.clone();
     if let Some((k, start)) = from {
         let to = k.and_then(|k| ways.get(&k).copied()).unwrap_or(way.len());
         let front = from_dispatch(&r, &way[..to]);
@@ -1785,11 +1798,171 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
         completes,
         finally_copies: r.finally_copies.take(),
         sides,
+        all_sides,
+        all_resumes,
         resume_copies: r.resume_copies.take(),
         fronts,
         body,
         inferred: r.inferred.get(),
     })
+}
+
+// Before a `yield` while `rewrite` runs, the suspend it is of: blocks are split at the ends
+// of their `try`s. `take_marks` has them out again.
+const SUSPEND: &str = "suspend of block ";
+
+fn take_marks(lifted: &mut CFG) -> BTreeMap<BlockId, BlockId> {
+    let mut at = BTreeMap::new();
+    for b in lifted.blocks_mut() {
+        let id = b.id;
+        b.statements.retain(|s| {
+            let Statement::Comment(c) = s else {
+                return true;
+            };
+            let of = c.strip_prefix(SUSPEND).and_then(|n| n.parse().ok());
+            at.extend(of.map(|n| (BlockId(n), id)));
+            of.is_none()
+        });
+    }
+    at
+}
+
+// The lifted body with the machine beside it, its blocks and registers numbered past the
+// body's and its own stores gone, and each `.return` side there with the `yield` it is of:
+// what `finally_match` reads.
+pub fn with_sides(
+    lifted: &CFG,
+    raw: &CFG,
+    m: &Machine,
+    marks: &BTreeMap<BlockId, BlockId>,
+) -> (CFG, Vec<(BlockId, BlockId)>) {
+    use crate::ir::finally_match::BESIDE;
+    // What the machine was last resumed with.
+    const SENT: u32 = 2 * BESIDE;
+    struct Past(BTreeSet<u32>);
+    impl MutVisitor for Past {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            match e {
+                Expression::Value(Value::Binding(Binding::Register(r))) => {
+                    *r = if self.0.contains(r) {
+                        SENT
+                    } else {
+                        *r + BESIDE
+                    };
+                }
+                Expression::Value(Value::Parameter(RESUME)) => *e = Expression::register(SENT),
+                _ => self.walk_expression(e),
+            }
+        }
+        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
+            if let AssignTarget::Binding(Binding::Register(r)) = t {
+                *r += BESIDE;
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    let mut both = lifted.clone();
+    let to: BTreeMap<BlockId, BlockId> = (raw.block_ids())
+        .map(|id| (id, both.create_block()))
+        .collect();
+    let own = [Some(m.status), Some(m.label), m.try_slot];
+    let reader = Reader::new(raw, false);
+    let held = (reader.alias.iter()).filter(|(_, &a)| a == Src::Param(RESUME));
+    let mut past = Past(held.map(|(&r, _)| r).collect());
+    for (id, b) in raw.blocks_with_ids() {
+        let mut statements: Vec<Statement> = (b.statements.iter())
+            .filter(|s| {
+                !reader
+                    .slot_of(s)
+                    .is_some_and(|(at, _)| own.contains(&Some(at)))
+            })
+            .cloned()
+            .collect();
+        for s in &mut statements {
+            if let Statement::Delete {
+                result: Some(r), ..
+            } = s
+            {
+                *r += BESIDE;
+            }
+            past.visit_statement(s);
+        }
+        let mut terminator = b.terminator.clone();
+        // A `finally` that suspends: on past the `yield`, as in the body.
+        if let Terminator::Return(Some(e)) = &b.terminator {
+            let label = || {
+                reader.label_store(id, m.label).or_else(|| {
+                    let from = raw.predecessors(id);
+                    from.iter().find_map(|&p| reader.label_store(p, m.label))
+                })
+            };
+            if let Some((mut v, false)) = reader.result(id, e) {
+                if let Some((k, next)) = label().and_then(|k| m.all_resumes.get_key_value(&k)) {
+                    let made = |s: &Statement| {
+                        matches!(
+                            s,
+                            Statement::Assign {
+                                value: Expression::Object { .. },
+                                ..
+                            } | Statement::Assign {
+                                target: AssignTarget::Index { .. },
+                                ..
+                            }
+                        )
+                    };
+                    statements.retain(|s| !made(s));
+                    past.visit_expression(&mut v);
+                    statements.push(Statement::Assign {
+                        target: AssignTarget::Binding(Binding::Register(SENT)),
+                        value: Expression::Yield {
+                            value: Box::new(v),
+                            delegate: false,
+                        },
+                    });
+                    for mut s in m.fronts.get(k).cloned().unwrap_or_default() {
+                        past.visit_statement(&mut s);
+                        statements.push(s);
+                    }
+                    terminator = Terminator::Jump(*next);
+                }
+            }
+        }
+        for e in terminator_expressions(&mut terminator) {
+            past.visit_expression(e);
+        }
+        match &mut terminator {
+            Terminator::Jump(t) => *t = to[t],
+            Terminator::Branch {
+                true_target,
+                false_target,
+                ..
+            } => {
+                *true_target = to[true_target];
+                *false_target = to[false_target];
+            }
+            Terminator::Switch { cases, default, .. } => {
+                for (_, t) in cases {
+                    *t = to[t];
+                }
+                *default = to[default];
+            }
+            _ => {}
+        }
+        if let Some(b) = both.get_mut(to[&id]) {
+            b.statements = statements;
+            b.set_terminator(terminator);
+        }
+    }
+    let named: BTreeSet<i32> = m.all_sides.iter().filter_map(|(k, _)| *k).collect();
+    let mut sides = Vec::new();
+    for (label, side) in &m.all_sides {
+        for s in &m.suspends {
+            if label.map_or(!named.contains(&s.label), |k| k == s.label) {
+                sides.push((to[side], *marks.get(&s.stores).unwrap_or(&s.stores)));
+            }
+        }
+    }
+    (both, sides)
 }
 
 // What a `.return` side runs (`Machine::sides`), as statements: the machine read
@@ -1837,7 +2010,7 @@ pub fn side_copy(
         }
     }
     let mut why = OTHER;
-    for (in_catch, joined) in [(false, true), (true, true)] {
+    for (in_catch, joined) in [(0, true), (u32::MAX, true)] {
         let mut lifted = cfg.clone();
         if let Err(e) = rewrite(&mut lifted, &m, Shape { in_catch, joined }) {
             why = e;
@@ -2109,11 +2282,26 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Shape {
     // A `try` entered only from the catch of another sits in that catch, not
-    // around both (`try { B } catch (e) { try { C } catch {} D }`).
-    pub in_catch: bool,
+    // around both (`try { B } catch (e) { try { C } catch {} D }`). A bit for each
+    // such `try` (`Rewritten::in_catch` counts them): one may be either.
+    pub in_catch: u32,
     // Leave every way out of a `try` where it is (`join_exits`), rather than
     // read one as a `return` through the `finally`.
     pub joined: bool,
+}
+
+impl Shape {
+    // For `finally_match`'s report.
+    pub fn name(self) -> String {
+        match (self.in_catch, self.joined) {
+            (0, false) => "plain".into(),
+            (u32::MAX, false) => "catch".into(),
+            (0, true) => "joined".into(),
+            (u32::MAX, true) => "both".into(),
+            (some, false) => format!("catch{some:b}"),
+            (some, true) => format!("both{some:b}"),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -2124,6 +2312,10 @@ pub struct Rewritten {
     pub copies: Vec<Vec<Statement>>,
     // Some `try` had several ways out (`join_exits`).
     pub joined: bool,
+    // How many `try`s `Shape::in_catch` has a say in.
+    pub in_catch: u32,
+    // Where each suspend's `yield` is, by the block that stores its label.
+    pub yields: BTreeMap<BlockId, BlockId>,
 }
 
 // Turn a machine read by `read` into an ordinary function's CFG: each suspend a
@@ -2408,6 +2600,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
                 delegate: false,
             };
             let to = *m.resumes.get(&s.label).ok_or("a suspend to no label")?;
+            stmts.push(Statement::Comment(format!("{SUSPEND}{}", s.stores.0)));
             stmts.push(match resume_of.get(&to) {
                 Some(&reg) => Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(reg)),
@@ -2536,6 +2729,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
         )?;
     }
     cfg.retain_reachable();
+    out.yields = take_marks(cfg);
     if log::log_enabled!(target: "genlift_try", log::Level::Trace) {
         for b in cfg.blocks() {
             log::trace!(target: "genlift_try", "B{} -> {:?}\n{}", b.id.0, b.successors().iter().map(|s| s.0).collect::<Vec<_>>(), crate::pipeline::stage_dump::render(&b.statements));
@@ -2668,7 +2862,7 @@ fn recover_tries(
     // A catch that restores a state nothing else enters starts with that
     // state's `try`, its own store dropped before the `try`'s: the catch
     // itself runs where the `try` in it does.
-    if shape.in_catch {
+    {
         let into: BTreeSet<i32> = state
             .iter()
             .flat_map(|(&b, &st)| {
@@ -2685,6 +2879,11 @@ fn recover_tries(
                 let around = forced[head_of.get(&r)?];
                 (r != k && around != k && !into.contains(&r)).then_some((*h, around))
             })
+            .collect();
+        out.in_catch = moved.len() as u32;
+        let moved: Vec<(BlockId, i32)> = (moved.into_iter().enumerate())
+            .filter(|(i, _)| shape.in_catch.checked_shr(*i as u32).unwrap_or(0) & 1 == 1)
+            .map(|(_, m)| m)
             .collect();
         if !moved.is_empty() {
             forced.extend(moved);
