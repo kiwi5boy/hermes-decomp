@@ -35,7 +35,7 @@ use super::call_originals::created_by;
 use crate::analysis::ClosureContext;
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, FunctionId, LocalRef, MutVisitor, SlotRef,
-    Statement, Value, Var, Visitor,
+    Statement, Value, Var, VarAt, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -182,23 +182,10 @@ fn vars(stmts: &[Statement]) -> Vec<(Var, bool)> {
 fn each_var(stmts: &[Statement], f: &mut dyn FnMut(&Var, bool)) {
     struct V<'f>(&'f mut dyn FnMut(&Var, bool));
     impl<'a> Visitor<'a> for V<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                (self.0)(name, true);
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
+                (self.0)(v, at != VarAt::Read);
             }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                (self.0)(v, false);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                (self.0)(v, true);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut v = V(f);

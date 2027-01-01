@@ -16,7 +16,7 @@ use super::super::inlined_slices::sets_out;
 use super::*;
 use crate::analysis::ipa::inference::is_generic_name;
 use crate::ir::expr::display::is_builtin_global;
-use crate::ir::{FunctionId, PropertyKey, SlotRef};
+use crate::ir::{FunctionId, PropertyKey, SlotRef, VarAt};
 
 // Below the shared-body copies (`0x4000_0000`), above SC2c's factories.
 pub const FIRST_HELPER_ID: u32 = 0x3800_0000;
@@ -137,17 +137,10 @@ fn reads_elsewhere(
         }
     }
     impl<'a> Visitor<'a> for Owners {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if matches!(at, VarAt::Read | VarAt::Store) {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let family = family_of(all_ir, fns);
@@ -177,17 +170,16 @@ pub(super) fn family_slots(
         }
     }
     impl<'a> Visitor<'a> for S<'_> {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.1.extend(self.slot(v));
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            match at {
+                VarAt::Read => {
+                    self.1.extend(self.slot(v));
+                }
+                VarAt::Store => {
+                    self.2.extend(self.slot(v));
+                }
+                VarAt::Let | VarAt::Class => {}
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.2.extend(self.slot(v));
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut s = S(sites, BTreeSet::new(), BTreeSet::new());
@@ -671,23 +663,10 @@ pub(super) fn name_apart(
 ) {
     struct Names<F>(F);
     impl<F: FnMut(&mut Var)> MutVisitor for Names<F> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                (self.0)(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 (self.0)(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                (self.0)(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let family = family_of(all_ir, &BTreeSet::from([helper]));

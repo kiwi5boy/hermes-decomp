@@ -1,7 +1,9 @@
 // Definition-site closure naming, infers names from what value is assigned to closure_N.
 
 use super::closure_usage::{ident_from_property, is_closure_name};
-use crate::ir::{AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value};
+use crate::ir::{
+    AssignTarget, Binding, Constant, Expression, PropertyKey, Statement, Value, VarAt,
+};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 
@@ -205,23 +207,10 @@ fn rename_by_stamp(stmts: &mut [Statement], slots: &BTreeMap<crate::ir::SlotRef,
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R(slots);

@@ -20,7 +20,7 @@
 use super::cleanup::rename_slots_apart;
 use crate::ir::{
     AssignTarget, Binding, Expression, Identity, LocalRef, MutVisitor, SlotRef, Statement, Value,
-    Var, Visitor,
+    Var, VarAt, Visitor,
 };
 use crate::pipeline::context::fresh_name;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -419,23 +419,10 @@ pub fn split_same_spelled_locals(stmts: &mut [Statement], outer: &HashSet<String
         }
     }
     impl<'a> Visitor<'a> for Spelling<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.see(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.see(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.see(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut sp = Spelling(&apart, HashMap::new());
@@ -462,23 +449,10 @@ pub fn split_same_spelled_locals(stmts: &mut [Statement], outer: &HashSet<String
         }
     }
     impl MutVisitor for Rename<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = Rename(&renames);

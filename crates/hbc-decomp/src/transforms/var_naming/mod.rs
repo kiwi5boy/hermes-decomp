@@ -13,7 +13,7 @@ pub use slot_names::{inherit_slot_names, sanitize_slot_names, sync_slot_names};
 mod state;
 mod suggestions;
 
-use crate::ir::Statement;
+use crate::ir::{Statement, Var, VarAt};
 use state::VariableNamer;
 
 use analysis::analyze_stmt;
@@ -52,21 +52,15 @@ pub fn infer_variable_names(stmts: Vec<Statement>) -> Vec<Statement> {
 
 // Every variable name the statements already bind or read.
 fn existing_names(stmts: &[Statement]) -> std::collections::HashSet<String> {
-    use crate::ir::{AssignTarget, Expression, Value, Visitor};
+    use crate::ir::Visitor;
     struct C<'a>(&'a mut std::collections::HashSet<String>);
     impl<'b> Visitor<'b> for C<'_> {
-        fn visit_expression(&mut self, e: &'b Expression) {
-            if let Expression::Value(Value::Binding(crate::ir::Binding::Variable(n))) = e {
-                self.0.insert(n.name.clone());
+        fn visit_var(&mut self, v: &'b Var, at: VarAt) {
+            if matches!(at, VarAt::Read | VarAt::Store) {
+                self.0.insert(v.name.clone());
             }
-            self.walk_expression(e);
         }
-        fn visit_assign_target(&mut self, t: &'b AssignTarget) {
-            if let AssignTarget::Binding(crate::ir::Binding::Variable(n)) = t {
-                self.0.insert(n.name.clone());
-            }
-            self.walk_assign_target(t);
-        }
+
         // A `let`, a loop head, a catch parameter, a class name: every name a
         // statement introduces. A class named `ExternalPip` next to a slot
         // reading `NativeModules.ExternalPip` is what this guards.
