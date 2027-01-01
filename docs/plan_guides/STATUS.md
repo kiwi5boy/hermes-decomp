@@ -12,14 +12,14 @@ day; the others keep the number, and the commit or date, they had.
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/finally-blocks` | The report of item 1; no change to the output |
 
 ## Order of work
 
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Cleanups matched on the blocks, for generators first:** the matcher confirms all but six v98 and v99 generators, and the v96 ones are not asked. To decide: let it fold them, in place of comparing statements.
+1. **Cleanups matched on the blocks:** compared with the fold catch by catch in the v98 and v99 generators (`RUST_LOG=finally_match=info`, the `caught` of each `printed` line). Both see a `finally` in 430 catches. Twelve the blocks confirm still print as copies, right but longer: six are in generators with no `.return` copy, where the fold is never tried. Six it folds are not confirmed: a value in a register against its slot (2), one known as a constant, a `catch` that does what its `finally` does, and two with other stores first. To decide: close those gaps and keep the matcher as the check, or let it fold.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.

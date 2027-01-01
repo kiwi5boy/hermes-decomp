@@ -551,11 +551,17 @@ fn statements_from_cfg(
         crate::pipeline::timing::stage_mark("F5/ analyze");
         // `generate_ir` has checked this one already.
         let print = |f: u32| body_print(file, f);
-        let tree = match finally {
+        let fold = |cfg: &crate::ir::CFG| match finally {
             Finally::Awaited => tree_with_finallys(cfg, &print),
             Finally::Copies(copies, open) => tree_with_copies(cfg, copies, open, &print),
         };
-        log::info!(target: "finally_match", "F{function_id} printed {}", finallys(&tree));
+        let tree = fold(cfg);
+        if crate::ir::finally_match::reports() && !cfg.exception_handlers.is_empty() {
+            use crate::ir::finally_match::{still_caught, tagged};
+            let again = crate::analysis::structure::probe(|| fold(&tagged(cfg)));
+            log::info!(target: "finally_match", "F{function_id} printed {} tagged {} caught {:?}",
+                finallys(&tree), finallys(&again), still_caught(&again));
+        }
         crate::pipeline::timing::stage_mark("F5/ folds");
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are

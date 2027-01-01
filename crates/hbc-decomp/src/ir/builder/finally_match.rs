@@ -593,6 +593,43 @@ pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
     }
 }
 
+const TAG: &str = "finally_match B";
+
+// `cfg` with each catch tagged, for the report alone: `fold_finally` drops the tag of one it
+// makes a `finally`.
+pub(crate) fn tagged(cfg: &CFG) -> CFG {
+    let mut cfg = cfg.clone();
+    let catches: BTreeSet<BlockId> = (cfg.exception_handlers.iter())
+        .map(|h| h.catch_block)
+        .collect();
+    for catch in catches {
+        if let Some(b) = cfg.get_mut(catch) {
+            // Past the stores of the exception, which the fold reads from the front.
+            let tag = Statement::Comment(format!("{TAG}{}", catch.0));
+            b.statements.push(tag);
+        }
+    }
+    cfg
+}
+
+// The catches of a tagged CFG that are still one in its statements.
+pub(crate) fn still_caught(stmts: &[Statement]) -> BTreeSet<u32> {
+    struct Tags(BTreeSet<u32>);
+    impl<'a> crate::ir::Visitor<'a> for Tags {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            if let Statement::Comment(c) = s {
+                (self.0).extend(c.strip_prefix(TAG).and_then(|n| n.parse::<u32>().ok()));
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut tags = Tags(BTreeSet::new());
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut tags, s);
+    }
+    tags.0
+}
+
 // Whether what the lifter took out of a body comes back with the `finally`s printed there.
 #[derive(Clone, Copy)]
 pub(crate) struct Fit {
