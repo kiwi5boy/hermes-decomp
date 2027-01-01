@@ -6,9 +6,10 @@ use rmcp::{tool, tool_router, ErrorData as McpError};
 
 use hbc_decomp::{BytecodeFile, ClosureInfo, DecompileOptionsV2, IRBuilder, IRBuilderOptions};
 
-use super::bounds::{parse_globs, parse_id_ranges, truncate_at_line};
+use super::bounds::{parse_globs, truncate_at_line};
 use super::params::*;
 use super::{text_result, HermesService, LoadedFile};
+use hbc_decomp::parse_id_ranges;
 
 #[tool_router(router = analyze_router, vis = "pub(crate)")]
 impl HermesService {

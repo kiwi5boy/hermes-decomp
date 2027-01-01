@@ -3019,7 +3019,8 @@ fn restamp(
     r.hit
 }
 
-fn created_by(stmts: &[Statement]) -> BTreeSet<u32> {
+// The functions `stmts` create.
+pub(super) fn created_by(stmts: &[Statement]) -> BTreeSet<u32> {
     struct C(BTreeSet<u32>);
     impl<'a> Visitor<'a> for C {
         fn visit_expression(&mut self, e: &'a Expression) {

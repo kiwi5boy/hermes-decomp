@@ -22,6 +22,7 @@ use crate::ir::{
     AssignTarget, Binding, Expression, Identity, LocalRef, MutVisitor, SlotRef, Statement, Value,
     Var, Visitor,
 };
+use crate::pipeline::context::fresh_name;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // A store `target = value` (or `let target = value`) between two variables of
@@ -348,20 +349,6 @@ pub(super) fn note_merges(stmts: &[Statement]) {
     for ((a, b), name) in scan.0 {
         crate::ir::merges::judged((a, b), uses.merge_is_safe(a, b, &name));
     }
-}
-
-// `name` made distinct from everything in `in_use` (the render's spelling for
-// a split local: `self2`, `module_59_2`).
-fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
-    let sep = if name.ends_with(|c: char| c.is_ascii_digit()) {
-        "_"
-    } else {
-        ""
-    };
-    (2u32..)
-        .map(|k| format!("{name}{sep}{k}"))
-        .find(|c| !in_use.contains(c))
-        .unwrap()
 }
 
 // In one body about to render: each store between two variables of one

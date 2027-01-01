@@ -43,10 +43,6 @@ pub fn infer_variable_names(stmts: Vec<Statement>) -> Vec<Statement> {
         analyze_stmt(&mut namer, stmt);
     }
 
-    // PHASE 2: Infer closure names from usage context
-    // This analyzes how closures are used (e.g., .then() -> "promise") to suggest better names
-    closure_usage::infer_closure_names_from_usage(&stmts, &mut namer);
-
     // Second pass: apply inferred names
     stmts
         .into_iter()

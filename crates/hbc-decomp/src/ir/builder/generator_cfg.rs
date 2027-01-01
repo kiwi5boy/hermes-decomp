@@ -17,6 +17,7 @@
 use crate::ir::{
     AssignTarget, Binding, BlockId, Expression, OpenCopy, PropertyKey, Statement, Terminator, CFG,
 };
+use crate::transforms::generator::is_resume_call;
 use std::collections::BTreeMap;
 
 pub fn transform_generator_cfg(cfg: &mut CFG) {
@@ -786,19 +787,6 @@ fn not_returned(terminator: &Terminator) -> Option<BlockId> {
         } => *true_target,
         _ => *false_target,
     })
-}
-
-fn is_resume_call(expr: &Expression) -> bool {
-    if let Expression::Call { callee, .. } = expr {
-        if let Expression::Member {
-            property: PropertyKey::Ident(name),
-            ..
-        } = callee.as_ref()
-        {
-            return name == "resume";
-        }
-    }
-    false
 }
 
 #[cfg(test)]
