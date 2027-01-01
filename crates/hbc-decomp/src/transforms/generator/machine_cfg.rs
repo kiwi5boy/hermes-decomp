@@ -69,7 +69,7 @@ pub struct Machine {
     // holds a `try`: the label each belongs to (None for the default arm's)
     // and where it starts. `side_copy` reads them.
     pub sides: Vec<Side>,
-    // Every label's `.return` side, for `finally_match`'s report.
+    // Every label's `.return` side, for `finally_match`.
     pub all_sides: Vec<Side>,
     // `resumes`, with the labels only such a side comes to.
     pub all_resumes: BTreeMap<i32, BlockId>,
@@ -1807,11 +1807,11 @@ fn read_from(cfg: &CFG, awaited: bool, from: Option<Side>) -> Result<Machine, &'
     })
 }
 
-// Before a `yield` while `finally_match` reports, the suspend it is of: `rewrite` splits
-// blocks at the ends of their `try`s. `take_marks` has them out again.
+// Before a `yield` while `rewrite` runs, the suspend it is of: blocks are split at the ends
+// of their `try`s. `take_marks` has them out again.
 const SUSPEND: &str = "suspend of block ";
 
-pub fn take_marks(lifted: &mut CFG) -> BTreeMap<BlockId, BlockId> {
+fn take_marks(lifted: &mut CFG) -> BTreeMap<BlockId, BlockId> {
     let mut at = BTreeMap::new();
     for b in lifted.blocks_mut() {
         let id = b.id;
@@ -1829,7 +1829,7 @@ pub fn take_marks(lifted: &mut CFG) -> BTreeMap<BlockId, BlockId> {
 
 // The lifted body with the machine beside it, its blocks and registers numbered past the
 // body's and its own stores gone, and each `.return` side there with the `yield` it is of:
-// what `finally_match` reports on.
+// what `finally_match` reads.
 pub fn with_sides(
     lifted: &CFG,
     raw: &CFG,
@@ -2010,7 +2010,7 @@ pub fn side_copy(
         }
     }
     let mut why = OTHER;
-    for (in_catch, joined) in [(false, true), (true, true)] {
+    for (in_catch, joined) in [(0, true), (u32::MAX, true)] {
         let mut lifted = cfg.clone();
         if let Err(e) = rewrite(&mut lifted, &m, Shape { in_catch, joined }) {
             why = e;
@@ -2282,8 +2282,9 @@ fn terminator_expressions(t: &mut Terminator) -> Vec<&mut Expression> {
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Shape {
     // A `try` entered only from the catch of another sits in that catch, not
-    // around both (`try { B } catch (e) { try { C } catch {} D }`).
-    pub in_catch: bool,
+    // around both (`try { B } catch (e) { try { C } catch {} D }`). A bit for each
+    // such `try` (`Rewritten::in_catch` counts them): one may be either.
+    pub in_catch: u32,
     // Leave every way out of a `try` where it is (`join_exits`), rather than
     // read one as a `return` through the `finally`.
     pub joined: bool,
@@ -2291,12 +2292,14 @@ pub struct Shape {
 
 impl Shape {
     // For `finally_match`'s report.
-    pub fn name(self) -> &'static str {
+    pub fn name(self) -> String {
         match (self.in_catch, self.joined) {
-            (false, false) => "plain",
-            (true, false) => "catch",
-            (false, true) => "joined",
-            (true, true) => "both",
+            (0, false) => "plain".into(),
+            (u32::MAX, false) => "catch".into(),
+            (0, true) => "joined".into(),
+            (u32::MAX, true) => "both".into(),
+            (some, false) => format!("catch{some:b}"),
+            (some, true) => format!("both{some:b}"),
         }
     }
 }
@@ -2309,6 +2312,10 @@ pub struct Rewritten {
     pub copies: Vec<Vec<Statement>>,
     // Some `try` had several ways out (`join_exits`).
     pub joined: bool,
+    // How many `try`s `Shape::in_catch` has a say in.
+    pub in_catch: u32,
+    // Where each suspend's `yield` is, by the block that stores its label.
+    pub yields: BTreeMap<BlockId, BlockId>,
 }
 
 // Turn a machine read by `read` into an ordinary function's CFG: each suspend a
@@ -2593,9 +2600,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
                 delegate: false,
             };
             let to = *m.resumes.get(&s.label).ok_or("a suspend to no label")?;
-            if log::log_enabled!(target: "finally_match", log::Level::Info) {
-                stmts.push(Statement::Comment(format!("{SUSPEND}{}", s.stores.0)));
-            }
+            stmts.push(Statement::Comment(format!("{SUSPEND}{}", s.stores.0)));
             stmts.push(match resume_of.get(&to) {
                 Some(&reg) => Statement::Assign {
                     target: AssignTarget::Binding(Binding::Register(reg)),
@@ -2724,6 +2729,7 @@ pub fn rewrite(cfg: &mut CFG, m: &Machine, shape: Shape) -> Result<Rewritten, &'
         )?;
     }
     cfg.retain_reachable();
+    out.yields = take_marks(cfg);
     if log::log_enabled!(target: "genlift_try", log::Level::Trace) {
         for b in cfg.blocks() {
             log::trace!(target: "genlift_try", "B{} -> {:?}\n{}", b.id.0, b.successors().iter().map(|s| s.0).collect::<Vec<_>>(), crate::pipeline::stage_dump::render(&b.statements));
@@ -2856,7 +2862,7 @@ fn recover_tries(
     // A catch that restores a state nothing else enters starts with that
     // state's `try`, its own store dropped before the `try`'s: the catch
     // itself runs where the `try` in it does.
-    if shape.in_catch {
+    {
         let into: BTreeSet<i32> = state
             .iter()
             .flat_map(|(&b, &st)| {
@@ -2873,6 +2879,11 @@ fn recover_tries(
                 let around = forced[head_of.get(&r)?];
                 (r != k && around != k && !into.contains(&r)).then_some((*h, around))
             })
+            .collect();
+        out.in_catch = moved.len() as u32;
+        let moved: Vec<(BlockId, i32)> = (moved.into_iter().enumerate())
+            .filter(|(i, _)| shape.in_catch.checked_shr(*i as u32).unwrap_or(0) & 1 == 1)
+            .map(|(_, m)| m)
             .collect();
         if !moved.is_empty() {
             forced.extend(moved);

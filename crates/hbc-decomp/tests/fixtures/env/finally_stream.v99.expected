@@ -1,0 +1,40 @@
+stream stop -1: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream stop 0: done stopped
+stream stop 1: got step, closed, off 7, done stopped
+stream stop 2: got step, got 2, returned, got r, closed, off 7, done stopped
+stream stop 3: got step, got 2, got step, closed, off 7, done stopped
+stream stop 4: got step, got 2, got step, got 4, returned, got r, closed, off 7, done stopped
+stream stop 5: got step, got 2, got step, got 4, got step, closed, off 7, done stopped
+stream stop 6: got step, got 2, got step, got 4, got step, closed, got step, closed, off 7, done stopped
+stream stop 7: got step, got 2, got step, got 4, got step, closed, got step, got 2, returned, got r, closed, off 7, done stopped
+stream stop 8: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, closed, off 7, done stopped
+stream slow -1: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream slow 0: threw slow
+stream slow 1: got step, again, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, got 4, got step, closed, off 7, done undefined
+stream slow 2: got step, got 2, bad slow, returned, got r, again, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream slow 3: got step, got 2, got step, again, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream slow 4: got step, got 2, got step, got 4, bad slow, returned, got r, again, closed, got step, got 2, got step, got 4, got step, closed, got step, returned, got r, closed, off 7, done undefined
+stream slow 5: got step, got 2, got step, got 4, got step, again, closed, got step, got 2, got step, got 4, got step, closed, got step, returned, got r, closed, off 7, done undefined
+stream slow 6: got step, got 2, got step, got 4, got step, closed, got step, again, closed, got step, got 2, got step, got 4, got step, closed, off 7, done undefined
+stream slow 7: got step, got 2, got step, got 4, got step, closed, got step, got 2, bad slow, returned, got r, again, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream slow 8: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, again, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream abort -1: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream abort 0: threw AbortError: x
+stream abort 1: got step, closed, off 7, done undefined
+stream abort 2: got step, got 2, bad AbortError: x, returned, got r, closed, off 7, done undefined
+stream abort 3: got step, got 2, got step, closed, off 7, done undefined
+stream abort 4: got step, got 2, got step, got 4, bad AbortError: x, returned, got r, closed, off 7, done undefined
+stream abort 5: got step, got 2, got step, got 4, got step, closed, off 7, done undefined
+stream abort 6: got step, got 2, got step, got 4, got step, closed, got step, closed, off 7, done undefined
+stream abort 7: got step, got 2, got step, got 4, got step, closed, got step, got 2, bad AbortError: x, returned, got r, closed, off 7, done undefined
+stream abort 8: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, closed, off 7, done undefined
+stream other -1: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, returned, got r, closed, off 7, done undefined
+stream other 0: threw other
+stream other 1: got step, failed other, closed, off 7, threw other
+stream other 2: got step, got 2, bad other, returned, got r, failed other, closed, off 7, threw other
+stream other 3: got step, got 2, got step, failed other, closed, off 7, threw other
+stream other 4: got step, got 2, got step, got 4, bad other, returned, got r, failed other, closed, off 7, threw other
+stream other 5: got step, got 2, got step, got 4, got step, failed other, closed, off 7, threw other
+stream other 6: got step, got 2, got step, got 4, got step, closed, got step, failed other, closed, off 7, threw other
+stream other 7: got step, got 2, got step, got 4, got step, closed, got step, got 2, bad other, returned, got r, failed other, closed, off 7, threw other
+stream other 8: got step, got 2, got step, got 4, got step, closed, got step, got 2, got step, failed other, closed, off 7, threw other

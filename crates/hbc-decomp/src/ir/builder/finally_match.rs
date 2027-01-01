@@ -1,4 +1,4 @@
-// A report only: which `catch`es are lowered `finally`s, told from the blocks.
+// Which `catch`es are lowered `finally`s, told from the blocks.
 //
 // hermesc lowers `try { … } finally { F }` to a `catch` that runs F and throws on, and for each
 // way out of the `try` walks up the `try`s it leaves and writes F of each in turn
@@ -6,8 +6,10 @@
 // says which F's must follow, and in what order. Each is held to its own catch here, one effect
 // after the other, a register read as what it holds at that way out.
 //
-// `RUST_LOG=finally_match=info` prints a line for each such catch. Nothing reads it yet: the
-// `finally`s printed are `machine_cfg::fold_finally`'s, which compares whole statements later.
+// `fits` says whether a v98 or v99 generator was lifted with the right `try`s around its
+// `yield`s. The `finally`s printed are `machine_cfg::fold_finally`'s, which compares whole
+// statements later, and with any `finally` there. `RUST_LOG=finally_match=info` prints a line
+// for each such catch.
 
 use crate::ir::{
     AssignTarget, Binding, BlockId, Constant, Expression, MutVisitor, PropertyKey, Statement,
@@ -31,10 +33,11 @@ thread_local! {
     static BODIES: std::cell::RefCell<BTreeMap<u32, u32>> = const { std::cell::RefCell::new(BTreeMap::new()) };
 }
 
+pub(crate) fn reports() -> bool {
+    log::log_enabled!(target: "finally_match", log::Level::Info)
+}
+
 pub(crate) fn note_bodies(cfg: &CFG, file: &crate::BytecodeFile) {
-    if !log::log_enabled!(target: "finally_match", log::Level::Info) {
-        return;
-    }
     struct Made(Vec<u32>);
     impl<'a> crate::ir::Visitor<'a> for Made {
         fn visit_expression(&mut self, e: &'a Expression) {
@@ -491,6 +494,7 @@ impl Matcher<'_> {
     }
 
     // Runs the `finally`s of `chain`, the innermost first, from `at`, come to from `left`.
+    // Whether a side does something else after them.
     fn run(
         &self,
         (left, at): (BlockId, BlockId),
@@ -498,7 +502,7 @@ impl Matcher<'_> {
         lowered: &[bool],
         found: &mut [Found],
         side: bool,
-    ) {
+    ) -> bool {
         let memo = Default::default();
         let known = self.known_at(left, at, &memo);
         let mut from = vec![(start(at), Env::new())];
@@ -539,13 +543,16 @@ impl Matcher<'_> {
                 }
             }
         }
-        if let Some(t) = last.filter(|_| side) {
-            for (mut pos, mut env) in from {
-                if let Some(why) = more(self, &mut pos, &mut env) {
+        let mut stray = false;
+        for (mut pos, mut env) in from.into_iter().filter(|_| side) {
+            if let Some(why) = more(self, &mut pos, &mut env) {
+                stray = true;
+                if let Some(t) = last {
                     found[t].why.get_or_insert(format!("B{}: {why}", at.0));
                 }
             }
         }
+        stray
     }
 }
 
@@ -581,14 +588,17 @@ struct Found {
 }
 
 pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
-    if cfg.exception_handlers.is_empty()
-        || !log::log_enabled!(target: "finally_match", log::Level::Info)
-    {
-        return;
+    if reports() {
+        fits(cfg, sides, kind);
     }
-    let Some(function) = crate::ir::current_function() else {
-        return;
-    };
+}
+
+// Whether each `.return` side runs the `finally`s around its `yield`, and nothing else.
+pub(crate) fn fits(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) -> bool {
+    if cfg.exception_handlers.is_empty() {
+        return true;
+    }
+    let function = crate::ir::current_function().unwrap_or(u32::MAX);
     let mut tries: BTreeMap<BlockId, BTreeSet<BlockId>> = BTreeMap::new();
     for h in &cfg.exception_handlers {
         let own = tries.entry(h.catch_block).or_default();
@@ -647,7 +657,7 @@ pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
         })
         .collect();
     if !lowered.contains(&true) {
-        return;
+        return true;
     }
     let mut found = vec![Found::default(); m.tries.len()];
     // Past blocks that only jump: a `try` is several ranges where nothing in between can throw.
@@ -684,17 +694,18 @@ pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
             }
         }
     }
+    let mut stray = false;
     for &(side, of) in sides {
         let around: Vec<usize> = (0..m.tries.len())
             .filter(|&t| m.tries[t].1.contains(&of))
             .collect();
-        if !around.is_empty() {
-            m.run((of, side), &around, &lowered, &mut found, true);
-        }
+        stray |= m.run((of, side), &around, &lowered, &mut found, true);
     }
     for (t, f) in found.iter().enumerate().filter(|(t, _)| lowered[*t]) {
         let why: String = f.why.as_deref().unwrap_or("").chars().take(900).collect();
         log::info!(target: "finally_match", "F{function} {kind} B{} ways {}/{} sides {}/{} {why}",
             m.tries[t].0 .0, f.ways.0, f.ways.1, f.sides.0, f.sides.1);
     }
+    // One nothing runs is a `catch (e) { …; throw e }` of the source.
+    !stray && (found.iter()).all(|f| f.sides.0 == f.sides.1 || f.ways.0 == 0 && f.sides.0 == 0)
 }

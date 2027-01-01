@@ -157,18 +157,27 @@ pub fn generate_ir(
                 .filter(|(id, b)| !printed.contains(id) && b.statements.iter().any(does))
                 .count()
         };
-        // The lifted CFG, the `finally` copies, and how many ways through it the
-        // structurer prints as nothing.
+        // Of an async function's machine no `.return` side runs, and any will do.
+        let async_function = closure_ctx.is_some_and(|c| c.awaited_machines.contains(&function_id));
+        if machine {
+            crate::ir::finally_match::note_bodies(cfg, file);
+        }
+        // How many `try`s `Shape::in_catch` has a say in, known once one shape is tried.
+        let in_catch = std::cell::Cell::new(0);
+        // The lifted CFG, the `finally` copies, how many ways through it the
+        // structurer prints as nothing, and whether the `.return` sides fit it.
         let lift = |machine: &machine_cfg::Machine, shape: machine_cfg::Shape, awaited: bool| {
             let mut lifted = cfg.clone();
             let mut copies = machine.finally_copies.clone();
             let rewritten = machine_cfg::rewrite(&mut lifted, machine, shape)?;
             copies.extend(rewritten.copies);
-            if log::log_enabled!(target: "finally_match", log::Level::Info) {
-                let marks = machine_cfg::take_marks(&mut lifted);
-                let (both, sides) = machine_cfg::with_sides(&lifted, cfg, machine, &marks);
+            in_catch.set(rewritten.in_catch);
+            let mut fits = true;
+            if !async_function || crate::ir::finally_match::reports() {
+                let (both, sides) =
+                    machine_cfg::with_sides(&lifted, cfg, machine, &rewritten.yields);
                 let kind = format!("{}-{awaited}", shape.name());
-                crate::ir::finally_match::report(&both, &sides, &kind);
+                fits = crate::ir::finally_match::fits(&both, &sides, &kind) || async_function;
             }
             let structure = |side: &CFG| {
                 let (tree, mut lost) = crate::analysis::structure::probe_losses(|| {
@@ -203,37 +212,45 @@ pub fn generate_ir(
                 machine_cfg::fold_finally(tree, &copies, &print)?;
             }
             let inferred = machine.inferred || rewritten.joined || ended.is_some();
-            Ok::<_, &'static str>((lifted, copies, lost, inferred))
+            Ok::<_, &'static str>((lifted, copies, lost, inferred, fits))
         };
         // An async function's machine: its `.return` sides never run, so what
         // they hold need not be understood.
-        let awaited = closure_ctx.is_some_and(|c| c.awaited_machines.contains(&function_id));
-        let dead_returns = awaited.then(|| machine_cfg::read(cfg, true));
+        let dead_returns = async_function.then(|| machine_cfg::read(cfg, true));
         // The first reading is the one most of the source's own `return`s come
         // back from. A reading must print every path: raw is better than wrong.
         // Those tried later or `inferred` hold to that strictly. The plain one is
         // still taken with losses where no other does better, as it was before
         // they were counted (STATUS.md counts these).
-        let shape = |in_catch, joined| machine_cfg::Shape { in_catch, joined };
+        let shape = |(in_catch, joined)| machine_cfg::Shape { in_catch, joined };
         let mut lifted = Err("");
         let mut lossy = None;
-        for shape in [
-            shape(false, false),
-            shape(true, false),
-            shape(false, true),
-            shape(true, true),
-        ] {
+        // One with the wrong `try`s around some `yield`, for where no other is right.
+        let mut unfit = None;
+        let all = u32::MAX;
+        let whole = [(0, false), (all, false), (0, true), (all, true)];
+        // Then with some of the `try`s in their `catch`es and some around them.
+        let some = [false, true].into_iter().flat_map(|joined| {
+            let count = in_catch.get();
+            let end = if count > 4 { 0 } else { 1u32 << count };
+            (1..end.saturating_sub(1)).map(move |some| (some, joined))
+        });
+        for shape in whole.into_iter().chain(some).map(shape) {
             for (awaited, reading) in [(false, Some(&reading)), (true, dead_returns.as_ref())] {
                 let Some(reading) = reading.filter(|_| lifted.is_err()) else {
                     continue;
                 };
                 let tried = reading.as_ref().map_err(|why| *why).and_then(|m| {
-                    let (cfg, copies, lost, inferred) = lift(m, shape, awaited)?;
+                    let (cfg, copies, lost, inferred, fits) = lift(m, shape, awaited)?;
                     if lost > 0 {
-                        if !(awaited || shape.in_catch || shape.joined || inferred) {
+                        if !(awaited || shape.in_catch != 0 || shape.joined || inferred) {
                             lossy = Some((lost, (cfg, copies, awaited)));
                         }
                         return Err("a way through the lifted body has no structured form");
+                    }
+                    if !fits {
+                        unfit.get_or_insert((cfg, copies, awaited));
+                        return Err("a `.return` side not of the `finally`s around its `yield`");
                     }
                     Ok((cfg, copies, awaited))
                 });
@@ -248,6 +265,10 @@ pub fn generate_ir(
                     lifted = tried;
                 }
             }
+        }
+        if let (Err(_), Some(wrong)) = (&lifted, unfit) {
+            log::info!(target: "finally_match", "F{function_id} took one that does not fit");
+            lifted = Ok(wrong);
         }
         if let (Err(_), Some((lost, plain))) = (&lifted, lossy) {
             log::trace!(target: "genlift", "F{function_id}: lifted with {lost} losses");

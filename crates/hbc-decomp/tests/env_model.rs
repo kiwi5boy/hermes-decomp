@@ -27,8 +27,6 @@ use hbc_decomp::{BytecodeFile, BytecodeFormat, DecompileOptionsV2};
 // `env:` marks a cause in the environment model (V98_ENV_PLAN.md), `other:` one
 // outside it that the fixture happens to reach first.
 const KNOWN: &[(&str, u32, &str)] = &[
-    ("finally_sides_apart", 98, "other: generators with nested `finally`s: one cleanup is called from its slot and from a register, so `own` stays a raw machine, and stopping `caught2` at its `yield` skips the inner cleanup"),
-    ("finally_sides_apart", 99, "other: generators with nested `finally`s: one cleanup is called from its slot and from a register, so `own` stays a raw machine, and stopping `caught2` at its `yield` skips the inner cleanup"),
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
