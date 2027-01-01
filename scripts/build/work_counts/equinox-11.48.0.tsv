@@ -7249,7 +7249,6 @@
 871	10473	+	3	_getBuffer app 7, ours 10
 872	10477	+	3	normalizeEncoding app 1, ours 4
 873	10507	===	1	compose app 4, ours 3
-873	10519	==	3	?anon_0_ app 6, ours 3
 873	10525	<	1	asIndexedPairs app 1, ours 0
 873	10573	<	1	drop app 1, ours 0
 873	10578	<	1	take app 1, ours 0

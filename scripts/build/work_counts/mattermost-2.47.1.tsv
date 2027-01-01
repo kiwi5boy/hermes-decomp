@@ -63,7 +63,6 @@
 1096	10897	<	1	instrumentEmbeddingMethod app 1, ours 0
 1097	10914	<	2	createDeepProxy app 2, ours 0
 1097	10915	===	1	get app 2, ours 3
-1099	10936	calls in a try	2	?anon_0_ app 15, ours 13
 110	724	==	1	accumulateDifferences app 2, ours 3
 1101	10968	<	1	extractOperation app 1, ours 0
 1101	10969	+	30	translateFiltersIntoMethods app 9, ours 39
@@ -420,7 +419,6 @@
 1349	13150	===	2	processExtractedAttributes app 1, ours 3
 1358	13246	<	2	createDeepProxy app 2, ours 0
 1358	13247	===	1	get app 2, ours 3
-1360	13268	calls in a try	2	?anon_0_ app 15, ours 13
 1362	13289	<	2	createDeepProxy app 2, ours 0
 1362	13290	===	1	get app 2, ours 3
 1366	13335	<	2	createDeepProxy app 2, ours 0
@@ -2278,11 +2276,9 @@
 3368	32157	<	1	selectOrderedPosts app 6, ours 5
 3368	32157	read .push	1	selectOrderedPosts app 4, ours 5
 3368	32165	<	1	preparePostList app 2, ours 1
-3370	32228	calls in a try	1	?anon_0_ app 30, ours 29
 3370	32259	===	3	?anon_0_ app 4, ours 7
 3370	32266	===	2	?anon_0_ app 1, ours 3
 3370	32401	<	1	?anon_0_ app 1, ours 0
-3370	32409	calls in a try	1	?anon_0_ app 22, ours 21
 3370	32422	<	1	?anon_0_ app 1, ours 0
 3370	32422	==	1	?anon_0_ app 3, ours 4
 3370	32422	read .setCurrentChannelId	1	?anon_0_ app 2, ours 3
@@ -2505,12 +2501,6 @@
 3382	35160	<	1	setupFrameMetadataSender app 1, ours 0
 3382	35160	read .RTCRtpScriptTransform	2	setupFrameMetadataSender app 0, ours 2
 3382	35177	<	1	reconnect app 1, ours 0
-3382	35180	put .attemptingReconnect	3	?anon_0_ app 6, ours 3
-3382	35180	read ._isClosed	3	?anon_0_ app 6, ours 3
-3382	35180	read .debug	3	?anon_0_ app 6, ours 3
-3382	35180	read .fullReconnectOnNext	3	?anon_0_ app 6, ours 3
-3382	35180	read .handleDisconnect	3	?anon_0_ app 6, ours 3
-3382	35180	read .log	3	?anon_0_ app 8, ours 5
 3382	35212	<	1	app 1, ours 0
 3382	35225	read .Closing	1	?anon_0_ app 5, ours 4
 3382	35225	read .Restarting	1	?anon_0_ app 5, ours 4
@@ -3094,10 +3084,6 @@
 3584	40626	read .pos	1	appendBuffer app 1, ours 2
 3584	40626	read .setBuffer	1	appendBuffer app 2, ours 3
 3584	40626	read .subarray	1	appendBuffer app 1, ours 2
-3584	40635	==	2	?anon_0_ app 4, ours 2
-3584	40635	put .entered	6	?anon_0_ app 10, ours 4
-3584	40640	==	3	?anon_0_ app 5, ours 2
-3584	40640	put .entered	8	?anon_0_ app 11, ours 3
 3584	40641	<	1	doDecodeSync app 7, ours 8
 3584	40648	read .bytes	2	decodeUtf8String app 3, ours 5
 3584	40648	read .utf8Decode	2	decodeUtf8String app 1, ours 3
@@ -8430,7 +8416,6 @@
 7319	68582	===	2	?anon_0_ app 10, ours 12
 7319	68582	read .message	1	?anon_0_ app 2, ours 3
 7319	68586	===	2	?anon_0_ app 2, ours 4
-7319	68590	calls in a try	2	?anon_0_ app 28, ours 26
 7322	68606	===	4	JoinTeam app 0, ours 4
 7325	68627	===	8	PdfViewer app 0, ours 8
 7333	68670	===	2	RescheduledDraft app 1, ours 3

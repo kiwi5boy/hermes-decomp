@@ -59,8 +59,8 @@ TRIES = re.compile(r"\s*; in (\d+) try$")
 IN_A_TRY = "calls in a try"
 
 
-# A v96 generator goes on after a `yield` or an `await` here; the jump goes where a `.return()`
-# does, to a copy of each `finally` around.
+# A v96 generator goes on after a `yield` or an `await` here. A `.return()` goes where the jump
+# does, to a copy of each `finally` around; or, where that tests for false, it falls through to one.
 RESUME = re.compile(r"\s*ResumeGenerator r\d+, (r\d+)")
 JUMP = re.compile(r"\s*J\w+ (L\d+)(?:, (r\d+))?")
 LEAVES = re.compile(r"\s*(?:Ret|Throw|Jmp|JmpLong|Unreachable)\b")
@@ -72,18 +72,21 @@ def return_sides(body):
     `catch` counts as the source's own: what throws is not told apart."""
     if not any("ResumeGenerator" in line for line in body):
         return frozenset()
-    sides, at, last = {}, {}, None
+    sides, past, at, last = set(), set(), {}, None
     for i, line in enumerate(body):
         m = LABEL.match(line)
         if m:
             at[m[1]] = i
             continue
         m = JUMP.match(line)
-        if m and last and m[2] == last and line.lstrip().startswith("JmpTrue"):
-            sides[i] = m[1]
+        if m and last and m[2] == last:
+            if line.lstrip().startswith("JmpTrue"):
+                sides.add(i)
+            elif line.lstrip().startswith("JmpFalse"):
+                past.add(i)
         m = RESUME.match(line)
         last = m[1] if m else None
-    if not sides:
+    if not sides and not past:
         return frozenset()
     left = [0, *(i for i, line in enumerate(body) if line.lstrip().startswith("Catch "))]
     seen = set()
@@ -94,7 +97,7 @@ def return_sides(body):
             line = body[i]
             if i not in sides and not LABEL.match(line):
                 left += [at[x] for x in re.findall(r"\bL\d+\b", line) if x in at]
-            if LEAVES.match(line):
+            if LEAVES.match(line) or i in past:
                 break
             i += 1
     return frozenset(range(len(body))) - seen
