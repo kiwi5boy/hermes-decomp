@@ -338,7 +338,6 @@
 10306	53826	===	1	RolePill app 23, ours 24
 10310	53831	read .color	1	PlusLargeIcon app 1, ours 2
 10310	53831	read .style	1	PlusLargeIcon app 1, ours 2
-10313	104672	==	1	update app 3, ours 4
 10313	142851	===	3	?anon_0_ app 12, ours 9
 10313	142853	===	3	?anon_0_ app 12, ours 9
 10313	53833	==	1	getNextPositionFromChannels app 2, ours 3
@@ -1198,7 +1197,6 @@
 1121	23193	read .slice	1	warn app 0, ours 1
 11213	107784	+	2	app 2, ours 4
 11213	107784	<	2	app 4, ours 6
-11216	56501	==	2	convertToPlainObject app 0, ours 2
 11216	56501	read .CustomEvent	3	convertToPlainObject app 1, ours 4
 11217	56511	+	2	isPlainObject app 2, ours 0
 11217	56513	+	2	isDOMError app 2, ours 0
@@ -1246,7 +1244,6 @@
 11269	107996	read .construct	1	ServerRuntimeClient app 1, ours 0
 11269	107996	read .constructor	1	ServerRuntimeClient app 1, ours 0
 11269	108003	===	2	captureCheckIn app 0, ours 2
-11270	56680	==	1	eventFromUnknownInput app 0, ours 1
 11270	56680	===	2	eventFromUnknownInput app 1, ours 3
 11277	157695	read .push	1	?anon_0_ app 0, ours 1
 11279	56694	read .slice	1	parameterize app 0, ours 1
@@ -1550,7 +1547,6 @@
 117	19258	+	15	describeBuiltInComponentFrame app 3, ours 18
 117	19259	===	1	describeNativeComponentFrame app 8, ours 9
 117	19260	read .type	3	describeFiber app 4, ours 7
-117	19278	==	1	recomputePluginOrdering app 0, ours 1
 117	19300	&	4	flushSyncWorkAcrossRoots_impl app 8, ours 4
 117	19300	+	3	flushSyncWorkAcrossRoots_impl app 3, ours 0
 117	19300	<<	1	flushSyncWorkAcrossRoots_impl app 1, ours 0
@@ -1575,13 +1571,10 @@
 117	19355	read .updateQueue	1	updateEffectImpl app 2, ours 3
 117	19355	|	2	updateEffectImpl app 2, ours 4
 117	19358	put .events	1	updateEvent app 2, ours 1
-117	19382	==	2	resolveClassComponentProps app 0, ours 2
-117	19386	==	1	updateForwardRef app 0, ours 1
 117	19387	read .mode	1	updateMemoComponent app 1, ours 2
 117	19387	read .ref	1	updateMemoComponent app 4, ours 5
 117	19387	read .type	1	updateMemoComponent app 2, ours 3
 117	19391	read .create	1	retryActivityComponentWithoutHydrating app 0, ours 1
-117	19393	==	4	updateClassComponent app 2, ours 6
 117	19393	read .stateNode	1	updateClassComponent app 3, ours 2
 117	19394	===	1	finishClassComponent app 7, ours 6
 117	19395	read .create	7	updateSuspenseComponent app 0, ours 7
@@ -1589,7 +1582,7 @@
 117	19396	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 117	19397	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7
 117	19398	+	49	beginWork app 30, ours 79
-117	19398	==	12	beginWork app 3, ours 15
+117	19398	==	4	beginWork app 3, ours 7
 117	19398	===	14	beginWork app 105, ours 119
 117	19398	read .child	6	beginWork app 23, ours 29
 117	19398	read .create	2	beginWork app 0, ours 2
@@ -1942,7 +1935,6 @@
 11914	58757	===	4	useCreatePollCommonData app 1, ours 5
 11915	144390	===	3	?anon_0_ app 17, ours 14
 11915	58758	===	4	useRequest app 0, ours 4
-11920	110451	==	1	focusNext app 6, ours 7
 11921	58779	read .color	1	CalendarPlusIcon app 1, ours 2
 11921	58779	read .style	1	CalendarPlusIcon app 1, ours 2
 11926	58788	===	2	useRenderPollAnswerImage app 19, ours 21
@@ -2021,8 +2013,6 @@
 12	135982	read .push	1	equalArrays app 1, ours 2
 12	136002	===	3	unzipWith app 4, ours 7
 12	136030	read .slice	1	toNumber app 2, ours 3
-12	136035	==	1	keys app 2, ours 3
-12	136036	==	2	keysIn app 4, ours 6
 12	136057	==	1	listCacheDelete app 3, ours 2
 12	136057	===	1	listCacheDelete app 1, ours 2
 12	136061	read .create	2	mapCacheClear app 0, ours 2
@@ -2044,7 +2034,6 @@
 12	136208	read .create	1	transform app 0, ours 1
 12	136225	+	1	conformsTo app 2, ours 1
 12	136225	in	1	conformsTo app 1, ours 2
-12	136243	==	1	isEmpty app 5, ours 6
 12	136292	+	3	template app 25, ours 28
 12	136307	read .create	1	app 0, ours 1
 12	136309	read .create	1	app 0, ours 1
@@ -2847,7 +2836,6 @@
 1260	24080	===	3	setExperimentAssignments app 2, ours 5
 1260	24081	===	5	setGuildExperimentAssignments app 2, ours 7
 1260	24099	===	4	getEvaluationAndAssignment app 1, ours 5
-1260	24107	==	1	loadTrackedExposures app 1, ours 2
 12601	61048	===	1	ChannelSettingsNotificationsSplit app 5, ours 6
 12605	61063	read .color	1	MagicWandIcon app 1, ours 2
 12605	61063	read .style	1	MagicWandIcon app 1, ours 2
@@ -3649,7 +3637,6 @@
 13468	64557	===	2	UnlockWithNitroButton app 14, ours 16
 1347	24448	read .clearTimeout	3	app 0, ours 3
 1347	24465	read .process	1	app 2, ours 1
-1347	24471	==	1	app 0, ours 1
 13473	64568	===	4	useAvatarDecorationSections app 17, ours 21
 13478	64582	==	2	app 1, ours 3
 13479	64586	===	2	useCollectibleListLayout app 2, ours 4
@@ -3945,7 +3932,6 @@
 13890	65396	read .color	1	ChevronLargeDownIcon app 1, ours 2
 13890	65396	read .style	1	ChevronLargeDownIcon app 1, ours 2
 1390	24657	read .primaryGuild	1	mergeUser app 4, ours 5
-1390	24717	==	1	handleInteractionModalCreate app 2, ours 3
 13903	65431	===	2	GuildBoostingMarketingFaq app 0, ours 2
 13905	65432	===	2	PendingCancellationWarning app 16, ours 18
 13908	65442	===	2	PremiumGuildPreview app 14, ours 16
@@ -4190,7 +4176,6 @@
 14002	66124	read .delete	1	handleRelationshipAdd app 1, ours 2
 14002	66125	read .delete	1	handleRelationshipRemove app 1, ours 2
 14002	66126	read .delete	1	handleRelationshipUpdate app 1, ours 2
-14008	66204	==	1	computeGuildMediaState app 7, ours 8
 14011	14012	read .construct	1	<module> app 0, ours 1
 14011	14012	read .getPrototypeOf	1	<module> app 0, ours 1
 14011	66228	===	1	LocalAppDetectionStore app 0, ours 1
@@ -4230,7 +4215,6 @@
 14069	66574	read .style	1	ChannelListMagnifyingGlassIcon app 1, ours 2
 1407	25004	===	3	buildGummyColors app 0, ours 3
 1407	25005	===	3	rebuildGummySourceColor app 0, ours 3
-14077	155742	==	1	?anon_0_ app 5, ours 6
 14080	66588	===	2	AddFriendModalScene app 21, ours 23
 14080	66589	===	2	AddFriendModalScene app 0, ours 2
 14086	117370	read .guildStore	1	t app 1, ours 0
@@ -4752,11 +4736,9 @@
 14652	67850	===	2	App app 2, ours 4
 14658	67895	read .push	1	handleTrackTrigger app 0, ours 1
 14661	67965	read .gc	1	app 0, ours 1
-14663	14664	==	1	<module> app 0, ours 1
 14664	67976	+	1	app 3, ours 2
 14672	118344	read .construct	1	FullScreenOverlay app 1, ours 0
 14672	118344	read .constructor	1	FullScreenOverlay app 1, ours 0
-14672	14673	==	1	<module> app 0, ours 1
 14676	14677	read .assertHasLoggerPlugin	1	<module> app 0, ours 1
 14676	14677	read .assertHasStateResponsePlugin	1	<module> app 0, ours 1
 14676	14677	read .hasStateResponsePlugin	1	<module> app 0, ours 1
@@ -4769,7 +4751,6 @@
 1469	25243	+	1	app 1, ours 2
 14690	118376	read .construct	1	StorybookSwitcher app 1, ours 0
 14690	118376	read .constructor	1	StorybookSwitcher app 1, ours 0
-14690	14691	==	1	<module> app 0, ours 1
 14691	118378	+	2	reload app 2, ours 0
 14691	118379	+	2	show app 2, ours 0
 14691	118381	+	2	debugRemotely app 2, ours 0
@@ -4941,7 +4922,6 @@
 14897	68820	===	4	useProfileFrameSections app 18, ours 22
 14898	68822	==	2	app 1, ours 3
 14899	68826	==	2	UserProfileNameplateEditButton app 14, ours 16
-149	19632	==	1	getEventTypePropName app 5, ours 6
 149	19632	read .bubbled	1	getEventTypePropName app 3, ours 4
 149	19632	read .captured	1	getEventTypePropName app 3, ours 4
 14901	68831	===	2	EditNameplateInner app 23, ours 25
@@ -6300,7 +6280,6 @@
 16481	73743	===	1	updateScroll app 18, ours 17
 16481	73743	read .abs	1	updateScroll app 9, ours 10
 16481	73743	read .state	1	updateScroll app 9, ours 10
-16481	73745	==	1	scrollTo app 5, ours 6
 16481	73747	===	1	dispatchInitialScroll app 3, ours 2
 16481	73755	==	3	didFinishedInitialScrollMoveAwayFromTarget app 4, ours 7
 16481	73755	===	1	didFinishedInitialScrollMoveAwayFromTarget app 1, ours 0
@@ -6607,9 +6586,7 @@
 16781	74692	===	3	useIsHomeDrawerChannelInChannelList app 1, ours 4
 16791	126102	read .applicationStatus	1	C app 1, ours 2
 16791	126105	read .applicationStatus	1	app 1, ours 2
-16793	126113	==	1	O app 5, ours 6
 16793	126113	===	1	O app 3, ours 2
-16793	126117	==	1	app 5, ours 6
 16793	126117	===	1	app 3, ours 2
 168	19657	===	4	structuredCloneInternal app 11, ours 7
 16809	74753	==	1	GuildsBarPendingGuild app 5, ours 6
@@ -6749,7 +6726,6 @@
 16957	75354	read .highestRoleId	4	GuildEventPost app 2, ours 6
 16957	75354	read .id	6	GuildEventPost app 12, ours 18
 1696	137895	===	6	transformationMatrixOnFrame app 0, ours 6
-1696	137897	==	1	objectOnFrame app 0, ours 1
 1696	86215	read ._WORKLET	1	assertEasingIsWorklet app 0, ours 1
 1696	86222	read ._WORKLET	1	defineAnimation app 0, ours 1
 1696	86223	read ._WORKLET	1	cancelAnimationNative app 0, ours 1
@@ -8546,7 +8522,6 @@
 17920	78657	===	2	PTTButton app 0, ours 2
 17924	78665	===	3	VoicePanelNoJoinPermissionsAlert app 3, ours 6
 17929	78673	==	2	ChatButton app 2, ours 4
-1793	138091	==	1	t app 0, ours 1
 1793	86707	read .create	1	custom app 0, ours 1
 1793	86708	read .create	1	duration app 0, ours 1
 1793	86709	read .create	1	progressAnimation app 0, ours 1
@@ -8720,8 +8695,6 @@
 18047	79186	===	2	ExistingUserAgeGateConfirm app 0, ours 2
 18052	79202	read .openRemovedContentModal	1	handleAutomodContentDeleted app 1, ours 2
 18059	151530	===	4	app 4, ours 8
-1806	138102	==	1	frame app 0, ours 1
-1806	86734	==	1	styleUpdater app 2, ours 3
 18061	151532	===	3	?anon_0_ app 27, ours 24
 18061	151534	+	1	?anon_0_ app 2, ours 3
 18061	151534	===	3	?anon_0_ app 20, ours 23
@@ -8735,7 +8708,6 @@
 18069	133455	read .stop	1	_handleRing app 1, ours 2
 18070	156657	read .eligible	1	app 1, ours 2
 18070	156657	read .push	1	app 2, ours 3
-18070	158494	==	1	app 6, ours 7
 18079	133473	==	1	manageExpiringStatus app 2, ours 3
 18079	133473	read .stop	1	manageExpiringStatus app 2, ours 3
 1809	25782	read .push	2	useAnimatedReaction app 1, ours 3
@@ -8845,7 +8817,6 @@
 18286	79868	read .style	1	ChannelListIcon app 1, ours 2
 18289	79872	read .color	1	ModerationIcon app 1, ours 2
 18289	79872	read .style	1	ModerationIcon app 1, ours 2
-1829	25817	==	5	compareAndFormatDifferences app 0, ours 5
 1829	25819	read .jest	3	app 0, ours 3
 1829	25820	read .jest	2	app 0, ours 2
 1829	25821	read .jest	2	app 0, ours 2
@@ -9340,7 +9311,6 @@
 1943	26062	==	1	DateTimeFormatConstructor app 1, ours 0
 1943	26062	===	2	DateTimeFormatConstructor app 1, ours 3
 1943	26063	read .create	2	InitializeDateTimeFormat app 0, ours 2
-1943	26064	==	1	ToDateTimeOptions app 1, ours 2
 1943	26064	read .create	1	ToDateTimeOptions app 0, ours 1
 1943	26065	==	1	calculateScore app 0, ours 1
 1943	26066	==	1	GetFormatDateTime app 1, ours 0
@@ -9390,8 +9360,6 @@
 1996	87106	===	4	estats app 1, ours 5
 20	19051	===	3	mapIntoArray app 22, ours 19
 20	19060	read .process	2	app 3, ours 1
-20	19068	==	1	app 2, ours 3
-20	19070	==	1	app 1, ours 2
 20	21	read .create	1	<module> app 0, ours 1
 2000	2001	read .__r	1	<module> app 0, ours 1
 2000	2001	read .importAll	1	<module> app 0, ours 1
@@ -9492,7 +9460,6 @@
 2067	27304	===	1	GuildMembershipStore app 0, ours 1
 2067	27304	read .construct	1	GuildMembershipStore app 0, ours 1
 2067	27304	read .getPrototypeOf	1	GuildMembershipStore app 0, ours 1
-2068	27312	==	1	initializeFromUserSettings app 10, ours 11
 2069	2070	read .create	2	<module> app 0, ours 2
 2069	27349	==	1	merge app 2, ours 3
 2069	27388	read .ForumLayout	2	getDefaultLayout app 3, ours 5
@@ -9551,7 +9518,6 @@
 2126	28013	===	2	useCommunicationDisabledNoticeStore app 0, ours 2
 2134	87613	<	1	app 1, ours 0
 2139	87615	<	1	app 3, ours 2
-2139	87615	==	1	app 0, ours 1
 2140	87616	<	1	app 1, ours 0
 216	136418	read .buffer	1	app 3, ours 4
 216	136418	read .byteLength	1	app 2, ours 3
@@ -9563,7 +9529,6 @@
 216	82133	read .create	2	Request app 0, ours 2
 216	82135	read .create	1	Response app 0, ours 1
 216	82149	read .create	1	app 0, ours 1
-22	19096	==	1	jsxProd app 0, ours 1
 226	82225	read .URLSearchParams	2	get app 0, ours 2
 227	82242	===	2	forEach app 2, ours 4
 227	82244	===	2	value app 2, ours 4
@@ -9836,7 +9801,6 @@
 4702	90171	read ._pf	3	configFromArray app 8, ours 11
 4702	90173	==	1	prepareConfig app 11, ours 12
 4702	90173	read .create	1	prepareConfig app 0, ours 1
-4702	90174	==	1	createLocalOrUTC app 2, ours 3
 4702	90174	read .create	1	createLocalOrUTC app 0, ours 1
 4702	90177	+	1	Duration app 7, ours 8
 4702	90177	<	1	Duration app 3, ours 4
@@ -9845,7 +9809,6 @@
 4702	90198	+	1	toISOString$1 app 26, ours 27
 4702	90226	+	1	app 8, ours 9
 4702	90228	+	1	app 8, ours 9
-4702	90266	==	2	calendar$1 app 5, ours 7
 4702	90266	read .Function	1	calendar$1 app 1, ours 2
 4702	90267	read .create	1	clone app 0, ours 1
 4702	90269	+	2	endOf app 29, ours 31
@@ -9951,7 +9914,6 @@
 4730	4731	read .define	3	<module> app 1, ours 4
 4733	4734	read .shallow	1	<module> app 0, ours 1
 4733	4734	read .useShallow	1	<module> app 0, ours 1
-4748	31279	==	2	rebuildGuildChannels app 1, ours 3
 4750	31310	read .computePermissions	1	getUncachedChannelPermissions app 2, ours 3
 4755	31391	read .MANAGE_THREADS	1	applyThreadPermissions app 2, ours 3
 4755	31391	read .SEND_MESSAGES	5	applyThreadPermissions app 3, ours 8
@@ -10031,7 +9993,6 @@
 4790	138658	read .stringify	1	generate app 1, ours 2
 4790	138666	read .resolve	1	basicComponentVerification app 1, ours 2
 4790	138735	+	11	stringify app 6, ours 17
-4790	138737	==	1	queryify app 1, ours 2
 4790	138744	read .indexOf	4	atobPolyfill app 4, ours 8
 4790	138748	+	7	app 25, ours 32
 4790	138748	<	5	app 18, ours 23
@@ -10224,10 +10185,8 @@
 5016	32851	===	1	ExperimentStore app 0, ours 1
 5016	32851	read .construct	1	ExperimentStore app 0, ours 1
 5016	32851	read .getPrototypeOf	1	ExperimentStore app 0, ours 1
-5016	32852	==	1	initialize app 1, ours 2
 5016	5017	read .construct	1	<module> app 0, ours 1
 5016	5017	read .getPrototypeOf	1	<module> app 0, ours 1
-5016	91261	==	1	loadCookieOverrides app 0, ours 1
 5018	32874	===	2	getRangeData app 3, ours 5
 5018	32882	===	2	app 3, ours 5
 5018	5019	read .__r	1	<module> app 0, ours 1
@@ -10305,9 +10264,7 @@
 5092	91397	read .slice	1	readStyleProperties app 0, ours 1
 5104	33299	===	2	useGuildIdForChannelRoute app 2, ours 4
 5104	33301	read .getGuildId	2	getGuildIdForGenericRedirect app 2, ours 4
-5107	33315	==	1	collectGuildAnalyticsMetadata app 5, ours 6
 511	512	read .create	1	<module> app 0, ours 1
-511	83114	==	1	app 0, ours 1
 5119	33579	read ._scheduleMLSFailureReconnect	1	_handleDisconnect app 1, ours 2
 5120	33657	===	1	handleSpeaking app 4, ours 5
 5120	33657	read .NONE	1	handleSpeaking app 2, ours 3
@@ -10481,7 +10438,6 @@
 5392	92030	+	6	render app 6, ours 0
 5397	34932	===	2	useMountEffect app 1, ours 3
 5397	34934	===	2	useMountLayoutEffect app 1, ours 3
-54	19142	==	1	parseDropShadow app 12, ours 13
 54	19143	put []	1	processFilter app 2, ours 1
 5405	35007	+	14	getRawText app 9, ours 23
 5405	35007	read .content	5	getRawText app 2, ours 7
@@ -10608,16 +10564,9 @@
 5757	35856	read .socket	6	handleFocus app 4, ours 10
 5757	35856	read .state	1	handleFocus app 4, ours 5
 5760	35911	read .create	1	upsertAccount app 0, ours 1
-5760	35914	==	1	activitySync app 12, ours 13
-5760	35915	==	1	handleUserActivitySyncStop app 7, ours 8
-5760	35917	==	1	autoPause app 4, ours 5
 5760	35918	read .resolve	1	updatePlayerState app 3, ours 4
-5760	35931	==	1	getActiveSocketAndDevice app 2, ours 3
-5760	35933	==	1	canPlay app 6, ours 7
-5760	35946	==	1	handleUserActivityPlay app 10, ours 11
 5760	35952	==	1	handleSetGoLiveSource app 8, ours 9
 5760	35952	read .stop	1	handleSetGoLiveSource app 3, ours 4
-5760	92409	==	1	app 8, ours 9
 578	579	read .__r	1	<module> app 0, ours 1
 578	579	read .importDefault	1	<module> app 0, ours 1
 580	20686	+	1	_addListener app 6, ours 7
@@ -10635,8 +10584,6 @@
 5896	92449	==	1	app 5, ours 6
 5896	92449	delete	1	app 2, ours 3
 5896	92449	read .delete	1	app 2, ours 3
-5897	36116	==	1	handleSetGoLiveSource app 6, ours 7
-5897	36117	==	1	handleNativePickerUpdate app 6, ours 7
 5909	36153	===	2	useIsVerifiedTeen app 1, ours 3
 5909	36155	===	2	useIsVerifiedAdult app 3, ours 5
 5909	36157	===	2	useIsAssignedByDiscord app 1, ours 3
@@ -10662,7 +10609,6 @@
 5947	36662	read .PRIORITY	1	handleSpeaking app 3, ours 4
 5947	36662	~	1	handleSpeaking app 1, ours 2
 5947	92565	===	1	app 11, ours 10
-5948	36667	==	1	handleGuildMemberUpdate app 3, ours 4
 5950	92574	read .delete	1	app 1, ours 2
 5955	36735	read .7FHbPG	1	StageBoostingActionSheet app 2, ours 3
 5955	36735	read .8/uDSF	1	StageBoostingActionSheet app 1, ours 2
@@ -10751,7 +10697,6 @@
 6061	37723	==	1	getCurrentSidebarMessageId app 5, ours 6
 6061	37723	read .details	1	getCurrentSidebarMessageId app 1, ours 2
 6061	37723	read .initialMessageId	1	getCurrentSidebarMessageId app 1, ours 2
-6061	37741	==	1	handleChannelDelete app 1, ours 2
 6061	6062	read .__r	1	<module> app 0, ours 1
 6061	6062	read .importDefault	1	<module> app 0, ours 1
 6062	37745	===	1	handleReaction app 3, ours 4
@@ -11201,7 +11146,7 @@
 6692	140090	read .setState	3	app 1, ours 4
 6692	94339	read .push	2	getDerivedStateFromProps app 1, ours 3
 6696	94340	===	2	app 13, ours 15
-67	19174	==	57	getNativeComponentAttributes app 6, ours 63
+67	19174	==	52	getNativeComponentAttributes app 6, ours 58
 6702	140133	read .options	1	app 6, ours 7
 6702	94356	+	1	getDerivedStateFromProps app 4, ours 5
 6702	94356	<	1	getDerivedStateFromProps app 3, ours 4
@@ -11390,7 +11335,6 @@
 683	83332	===	9	app 3, ours 12
 683	83334	read .charAt	1	app 1, ours 2
 683	83336	===	6	app 3, ours 9
-683	83337	==	1	app 0, ours 1
 6834	6835	read .__r	1	<module> app 0, ours 1
 6834	6835	read .importDefault	1	<module> app 0, ours 1
 6838	39872	read .color	1	FormIcon app 1, ours 2
@@ -11517,8 +11461,6 @@
 6906	40093	read .style	1	ChevronSmallRightIcon app 1, ours 2
 6908	40095	===	2	useShouldShowInlineGuildCapUpsell app 3, ours 5
 6918	40129	===	2	useNSFWAllowed app 1, ours 3
-6925	95025	==	1	f app 2, ours 3
-6925	95026	==	1	app 2, ours 3
 6931	40200	+	2	getSKUShareURL app 4, ours 6
 6931	40200	read .COLLECTIBLES_SHOP_GAME_SHOP	1	getSKUShareURL app 1, ours 2
 6931	40200	read .applicationId	1	getSKUShareURL app 3, ours 4
@@ -11568,7 +11510,6 @@
 6973	40563	===	2	useIsRemote app 1, ours 3
 6974	40580	read .push	2	useGameInvitesActiveAndArchivedThreads app 2, ours 4
 6974	95276	read .push	2	app 2, ours 4
-698	21090	==	2	convertToPlainObject app 0, ours 2
 698	21090	read .CustomEvent	3	convertToPlainObject app 1, ours 4
 699	700	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 6990	40741	<	3	isMediaScanPending app 3, ours 6
@@ -11893,7 +11834,6 @@
 7269	7270	read .define	3	<module> app 1, ours 4
 7269	96156	read .join	3	rgbToHex app 1, ours 4
 7269	96187	read .join	4	toHex8 app 1, ours 5
-7269	96212	==	1	app 0, ours 1
 7271	42574	===	1	getDefaultPriceSetAssignmentPurchaseType app 1, ours 2
 7271	42574	read .DEFAULT	2	getDefaultPriceSetAssignmentPurchaseType app 1, ours 3
 7271	42574	read .DISCORD_ORB	1	getDefaultPriceSetAssignmentPurchaseType app 1, ours 2
@@ -12257,7 +12197,6 @@
 7686	44432	===	2	GoogleWalletVerificationScreen app 17, ours 19
 7686	44433	===	2	GoogleWalletVerificationScreen app 1, ours 3
 7687	44435	===	2	AppStoreAgeVerificationScreen app 1, ours 3
-769	21329	==	1	eventFromUnknownInput app 5, ours 6
 7697	97148	read .AgeVerificationModalVersion	1	app 2, ours 1
 7701	44474	read .color	1	LinkExternalSmallIcon app 1, ours 2
 7701	44474	read .style	1	LinkExternalSmallIcon app 1, ours 2
@@ -12404,7 +12343,6 @@
 7855	45185	+	1	getCreationTime app 8, ours 9
 7856	45210	read .join	1	decode app 1, ours 2
 7856	45210	read .map	1	decode app 1, ours 2
-7858	45227	==	1	parseNodeAsSimpleValue app 0, ours 1
 7859	45229	read .DOMParser	2	get app 2, ours 4
 7859	45229	read .__non_webpack_require__	1	get app 0, ours 1
 7861	45232	===	2	calculateGPSValue app 2, ours 4
@@ -12548,7 +12486,6 @@
 8111	46084	===	2	createGuildSpaceSystemMessage app 1, ours 3
 8111	8112	read .__r	1	<module> app 0, ours 1
 8111	8112	read .importDefault	1	<module> app 0, ours 1
-8115	46089	==	1	parseEmbedDescriptionMarkup app 1, ours 2
 8115	97792	read .renderMessageMarkupToAST	1	parseMessageContentToAST app 1, ours 2
 8117	46094	read .getMessageRules	1	getRenderChangelog app 1, ours 0
 8117	46099	==	3	LinkInner app 4, ours 7
@@ -13035,8 +12972,6 @@
 8398	47273	read .color	1	PauseIcon app 1, ours 2
 8398	47273	read .style	1	PauseIcon app 1, ours 2
 8400	47274	===	4	SliderComponent app 11, ours 15
-8400	8401	==	1	<module> app 0, ours 1
-8406	8407	==	1	<module> app 0, ours 1
 8410	47281	read .onCloseCallback	1	MediaModalSheetWrapper app 1, ours 2
 8413	141306	read .max	1	R app 1, ours 2
 8413	141306	read .min	1	R app 1, ours 2
@@ -13178,7 +13113,6 @@
 8518	154299	read .after	1	t app 2, ours 1
 8518	154299	read .before	1	t app 2, ours 1
 8518	154299	read .dt	2	t app 4, ours 2
-8518	154332	==	1	app 2, ours 3
 8518	154365	read ._value	1	app 1, ours 2
 8518	154367	==	6	app 7, ours 13
 8518	154367	===	2	app 39, ours 41
@@ -13447,15 +13381,7 @@
 8694	48509	read .name	1	handleUserSearchUpdate app 1, ours 2
 8694	48509	read .t	3	handleUserSearchUpdate app 7, ours 10
 8694	48509	read .unshift	2	handleUserSearchUpdate app 6, ours 8
-8697	48554	==	1	handleUserUpdate app 1, ours 2
-8697	48555	==	1	handleGuildRoleUpdateOrDelete app 0, ours 1
 8697	48559	===	6	updateUserId app 3, ours 9
-8697	48576	==	1	handleChannelUpdates app 0, ours 1
-8697	48579	==	1	handlePresenceReplace app 0, ours 1
-8697	99453	==	1	app 0, ours 1
-8697	99454	==	1	app 2, ours 3
-8697	99459	==	1	app 1, ours 2
-8697	99463	==	1	app 1, ours 2
 8698	48584	read .construct	1	fromInviteCode app 0, ours 1
 8698	48584	read .getPrototypeOf	1	fromInviteCode app 0, ours 1
 8699	48603	read .create	1	getUserSearchContext app 0, ours 1
@@ -13685,7 +13611,6 @@
 902	152756	read .matchMedia	1	app 0, ours 1
 902	152763	read .push	1	handleMouseMove app 0, ours 1
 902	158174	read .isSecureContext	1	isScreenshotSupported app 0, ours 1
-902	21740	==	1	y$1 app 4, ours 5
 902	21745	read .type	1	C$1 app 1, ours 2
 902	21746	&	1	P$1 app 6, ours 7
 902	21746	+	1	P$1 app 28, ours 29
@@ -13752,7 +13677,6 @@
 907	21804	read .WebAssembly	5	exceptionFromError app 1, ours 6
 907	21806	read .WebAssembly	5	extractType app 1, ours 6
 907	21807	read .WebAssembly	4	extractMessage app 1, ours 5
-907	21808	==	1	eventFromUnknownInput app 1, ours 2
 9071	49747	read .color	1	TagIcon app 1, ours 2
 9071	49747	read .style	1	TagIcon app 1, ours 2
 9077	49767	read .color	1	PlusSmallIcon app 1, ours 2
@@ -13967,7 +13891,6 @@
 9243	50670	===	2	useUserIndexState app 5, ours 7
 9243	50674	===	2	useApplicationIndexStates app 1, ours 3
 9243	50676	===	2	useApplicationIndexStatesVersion app 1, ours 3
-9243	50684	==	1	getSection app 13, ours 14
 9243	9244	read .__r	1	<module> app 0, ours 1
 9243	9244	read .importDefault	1	<module> app 0, ours 1
 9248	50722	read .GUILD	1	computeCommandContextType app 1, ours 2

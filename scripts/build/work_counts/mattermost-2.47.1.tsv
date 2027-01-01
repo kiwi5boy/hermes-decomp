@@ -136,7 +136,7 @@
 1148	11354	<	1	getNavigationEntry app 3, ours 2
 1149	11356	<	1	initMetric app 2, ours 1
 1151	11360	<	1	observe app 1, ours 0
-1151	11360	read .PerformanceObserver	4	observe app 0, ours 4
+1151	11360	read .PerformanceObserver	3	observe app 0, ours 3
 1156	11379	<	1	onLCP app 1, ours 0
 1159	11392	read .addEventListener	1	whenReady app 0, ours 1
 1159	11395	<	1	onTTFB app 1, ours 0
@@ -167,13 +167,11 @@
 1186	11709	===	2	chromeStackParserFn app 1, ours 3
 1186	11710	===	2	gecko app 0, ours 2
 1188	11732	<	1	_globalHandlersIntegration app 1, ours 0
-119	1001	==	2	resolveClassComponentProps app 0, ours 2
 119	1014	&	2	throwException app 10, ours 12
 119	1014	neg	2	throwException app 2, ours 4
 119	1014	read .flags	2	throwException app 13, ours 15
 119	1014	read .lanes	2	throwException app 4, ours 6
 119	1014	|	4	throwException app 13, ours 17
-119	1016	==	1	updateForwardRef app 0, ours 1
 119	1027	===	1	updateClassComponent app 50, ours 49
 119	1027	read .stateNode	1	updateClassComponent app 3, ours 2
 119	1037	===	3	updateSuspenseListComponent app 28, ours 31
@@ -265,7 +263,7 @@
 119	754	+	15	describeBuiltInComponentFrame app 3, ours 18
 119	755	===	1	describeNativeComponentFrame app 8, ours 9
 119	760	read .type	3	describeFiber app 4, ours 7
-119	790	==	3	recomputePluginOrdering app 0, ours 3
+119	790	==	1	recomputePluginOrdering app 0, ours 1
 119	818	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
 119	818	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
 119	818	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -442,7 +440,6 @@
 1398	13563	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1398	13563	read .create	1	<module> app 0, ours 1
 1398	13566	read .isSecureContext	1	isScreenshotSupported app 0, ours 1
-1398	13588	==	1	y$1 app 3, ours 4
 1398	13602	==	2	A$1 app 2, ours 4
 1398	13602	===	10	A$1 app 20, ours 30
 1398	13602	read .removeAttribute	2	A$1 app 1, ours 3
@@ -506,9 +503,10 @@
 1404	14080	read .Element	1	getClickTargetNode app 0, ours 1
 1404	14093	read .HTMLElement	1	updateClickDetectorForRecordingEvent app 0, ours 1
 1404	14128	<	1	_addBreadcrumb app 1, ours 0
-1404	14141	read .Worker	2	_loadWorker app 0, ours 2
+1404	14141	read .Worker	1	_loadWorker app 0, ours 1
 1404	14142	read .__SENTRY_EXCLUDE_REPLAY_WORKER__	1	_getWorkerUrl app 1, ours 2
 1404	14150	<	1	createSession app 1, ours 0
+1404	14152	<	1	isExpired app 3, ours 2
 1404	14177	read .getLocationHref	1	handleHydrationError app 1, ours 2
 1404	14212	<	1	getFullUrl app 1, ours 0
 1404	14252	===	4	_prepareXhrData app 3, ours 7
@@ -569,6 +567,7 @@
 1430	15014	===	2	updateNavigationSpan app 8, ours 10
 1430	15029	<	2	wrapPatchRoutesOnNavigation app 2, ours 0
 1430	15038	===	2	handleNavigation app 4, ours 6
+1430	15043	<	1	getChildRoutesRecursively app 1, ours 0
 1430	15046	===	2	updatePageloadTransaction app 0, ours 2
 1430	15047	<	1	shouldUpdateWildcardSpanName app 1, ours 0
 1431	15063	<	1	initializeRouterUtils app 1, ours 0
@@ -768,9 +767,11 @@
 1563	16655	read .isEOF	1	tryParseQuote app 3, ours 4
 1563	16659	===	1	parseArgumentOptions app 17, ours 16
 1563	16663	===	1	tryParsePluralOrSelectOptions app 7, ours 6
+1569	16737	<	1	isSameDate app 1, ours 0
+1569	16738	<	1	isSameMonth app 1, ours 0
+1569	16739	<	1	isSameYear app 1, ours 0
 1569	16745	<	2	formatTime app 8, ours 6
 1571	16762	+	1	userOffsets app 6, ours 5
-1571	16765	==	1	guessesForUserOffsets app 0, ours 1
 1571	16786	read .add	1	tz app 1, ours 2
 1571	16786	read .parse	1	tz app 1, ours 2
 1571	16797	+	1	parse app 4, ours 3
@@ -814,12 +815,11 @@
 1686	17604	read .backref	2	addMatch app 7, ours 9
 1686	17626	===	1	app 2, ours 3
 169	1632	read .polyfillGlobal	2	<module> app 1, ours 3
-171	1640	read .AggregateError	2	getAggregateError app 1, ours 3
+171	1640	read .AggregateError	1	getAggregateError app 1, ours 2
 1722	17671	read .Array	1	<module> app 1, ours 2
 1723	17674	read .WeakMap	1	<module> app 1, ours 2
 1723	17674	read .has	2	<module> app 1, ours 3
-1727	17690	==	1	app 0, ours 1
-1729	17705	read .ActiveXObject	2	NullProtoObject app 0, ours 2
+1729	17705	read .ActiveXObject	1	NullProtoObject app 0, ours 1
 1759	17768	+	1	concat app 6, ours 5
 1762	17776	===	1	app 3, ours 4
 1771	17820	read .f	1	getOwnPropertyNames app 1, ours 2
@@ -1025,13 +1025,11 @@
 1918	18357	read .zipAll	1	<module> app 0, ours 1
 1918	18357	read .zipWith	1	<module> app 0, ours 1
 1922	18545	read .SuppressedError	1	<module> app 1, ours 2
-1922	18552	==	2	__esDecorate app 0, ours 2
 1922	18566	read .Iterator	1	__generator app 1, ours 2
 1922	18580	read .AsyncIterator	1	__asyncGenerator app 1, ours 2
 1922	18607	===	1	__classPrivateFieldGet app 4, ours 5
 1922	18608	===	1	__classPrivateFieldSet app 4, ours 5
 1922	18618	read .create	1	extendStatics app 0, ours 1
-1922	18622	==	1	__assign app 0, ours 1
 1935	18740	read .setTimeout	3	app 2, ours 5
 1935	18744	read .clearTimeout	1	app 1, ours 2
 196	1972	<	1	addEventListener app 2, ours 1
@@ -1104,11 +1102,9 @@
 2198	20208	read .eval	1	<module> app 0, ours 1
 2202	20222	==	1	hasSymbols app 0, ours 1
 2202	20222	===	1	hasSymbols app 15, ours 16
-2227	20258	==	1	lacksProperEnumerationOrder app 0, ours 1
 2227	20258	read .split	1	lacksProperEnumerationOrder app 1, ours 2
 223	2215	read .dispatchEvent	1	_setReadyState app 4, ours 3
 223	2222	<	1	readAsText app 1, ours 0
-2231	20270	==	1	<module> app 0, ours 1
 2258	20350	read .create	1	<module> app 0, ours 1
 226	2245	read .URLSearchParams	1	<module> app 0, ours 1
 226	2249	+	3	URL app 5, ours 8
@@ -1117,7 +1113,7 @@
 226	2249	read .includes	8	URL app 4, ours 12
 226	2249	read .join	1	URL app 1, ours 2
 226	2249	read .split	2	URL app 2, ours 4
-226	2260	read .URLSearchParams	3	get app 0, ours 3
+226	2260	read .URLSearchParams	2	get app 0, ours 2
 227	2286	===	2	?anon_0_generateEntries app 2, ours 4
 227	2287	===	2	forEach app 2, ours 4
 227	2290	===	2	value app 2, ours 4
@@ -1135,7 +1131,6 @@
 2277	20481	read .l	16	inputToRGB app 2, ours 18
 2277	20481	read .s	20	inputToRGB app 4, ours 24
 2277	20481	read .v	4	inputToRGB app 2, ours 6
-2277	20556	==	1	app 1, ours 2
 2286	20593	read .create	1	<module> app 0, ours 1
 2293	20654	read .ACCESS_CONTROL_GROUP_NAME	1	<module> app 0, ours 1
 2293	20654	read .DISPLAY_BANNER_BOTTOM	1	<module> app 0, ours 1
@@ -1330,7 +1325,6 @@
 2478	22363	+	3	timeSource app 5, ours 2
 2480	22374	<	1	Doc app 1, ours 0
 2497	22517	+	1	app 119, ours 118
-252	2453	==	1	jsxProd app 0, ours 1
 2531	22815	<	1	_stringFormat app 1, ours 0
 2534	22853	<	1	stringFormat app 1, ours 0
 2534	22915	==	1	_function app 6, ours 5
@@ -1338,7 +1332,6 @@
 2534	22921	<	1	_instanceof app 1, ours 0
 2537	23224	read .$brand	1	<module> app 0, ours 1
 2537	23224	read .config	1	<module> app 0, ours 1
-2545	23282	==	1	lolcation app 0, ours 1
 2545	23282	read .self	2	lolcation app 1, ours 3
 2545	23286	<	1	Url app 3, ours 4
 2545	23286	===	2	Url app 15, ours 17
@@ -1542,7 +1535,7 @@
 2798	26422	read .mosThreshold	1	<module> app 0, ours 1
 2798	26422	read .parseRTCStats	1	<module> app 0, ours 1
 2798	26422	read .rgbToCSS	1	<module> app 0, ours 1
-280	2596	read .MessageChannel	3	<module> app 1, ours 4
+280	2596	read .MessageChannel	2	<module> app 1, ours 3
 280	2596	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 280	2599	<	1	pop app 7, ours 8
 280	2601	===	1	advanceTimers app 3, ours 4
@@ -1591,7 +1584,7 @@
 282	2619	+	15	describeBuiltInComponentFrame app 3, ours 18
 282	2620	===	1	describeNativeComponentFrame app 8, ours 9
 282	2625	read .type	3	describeFiber app 4, ours 7
-282	2655	==	3	recomputePluginOrdering app 0, ours 3
+282	2655	==	1	recomputePluginOrdering app 0, ours 1
 282	2670	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
 282	2670	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
 282	2670	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -1627,13 +1620,11 @@
 282	2844	read .flags	1	updateEffectImpl app 1, ours 2
 282	2844	|	2	updateEffectImpl app 2, ours 4
 282	2869	calls in a try	4	dispatchSetStateInternal app 4, ours 0
-282	2879	==	2	resolveClassComponentProps app 0, ours 2
 282	2892	&	2	throwException app 10, ours 12
 282	2892	neg	2	throwException app 2, ours 4
 282	2892	read .flags	2	throwException app 13, ours 15
 282	2892	read .lanes	2	throwException app 4, ours 6
 282	2892	|	4	throwException app 13, ours 17
-282	2894	==	1	updateForwardRef app 0, ours 1
 282	2905	===	1	updateClassComponent app 50, ours 49
 282	2905	read .stateNode	1	updateClassComponent app 3, ours 2
 282	2915	===	3	updateSuspenseListComponent app 28, ours 31
@@ -1728,7 +1719,6 @@
 282	3052	read .process	2	app 3, ours 1
 282	3090	read .nativeFabricUIManager	1	app 0, ours 1
 282	3095	read .nativeFabricUIManager	1	app 0, ours 1
-2820	26773	==	1	zipSync app 3, ours 4
 2820	26773	===	2	zipSync app 0, ours 2
 2820	26774	==	4	unzip app 5, ours 1
 2820	26774	===	4	unzip app 1, ours 5
@@ -1750,14 +1740,11 @@
 2820	26805	<	2	dflt app 23, ours 25
 2820	26805	==	2	dflt app 6, ours 8
 2820	26815	+	1	wcln app 15, ours 16
-2820	26815	==	1	wcln app 1, ours 2
 2820	26824	read .postMessage	1	pbf app 0, ours 1
 2820	26831	read .postMessage	1	app 0, ours 1
 2820	26911	+	1	dutf8 app 16, ours 15
 2820	26920	==	1	zh app 1, ours 0
 2820	26920	===	4	zh app 0, ours 4
-2820	26922	==	1	exfl app 0, ours 1
-2820	26923	==	1	wzh app 5, ours 6
 2820	26965	==	1	app 3, ours 2
 2820	26965	===	1	app 1, ours 2
 2820	26966	==	4	_loop_2 app 5, ours 1
@@ -1915,6 +1902,7 @@
 2970	28022	read .routeNames	2	useNavigationBuilder app 1, ours 3
 2970	28022	read .screen	1	useNavigationBuilder app 3, ours 4
 2970	28032	read .getInitialState	1	app 2, ours 3
+2979	28090	<	1	app 3, ours 2
 2985	28123	===	2	useDescriptors app 0, ours 2
 2986	28148	calls in a try	1	withStack app 1, ours 0
 3	96	<	1	?anon_0_ app 1, ours 0
@@ -1938,8 +1926,8 @@
 3035	28483	<	1	getMiddleware app 3, ours 2
 3035	28503	<	1	flattenDirectoryTreeToRoutes app 1, ours 0
 3035	28504	===	2	getFileMeta app 7, ours 9
+3035	28505	<	1	extrapolateGroups app 1, ours 0
 3035	28513	<	1	crawlAndAppendInitialRoutesAndEntryFiles app 1, ours 0
-3035	28518	+	1	getMostSpecific app 4, ours 3
 3037	28534	===	2	LayoutSitemapItem app 0, ours 2
 3039	28559	===	4	SafeAreaProvider app 0, ours 4
 3047	28586	===	2	NoSSR app 0, ours 2
@@ -2081,9 +2069,6 @@
 3167	29573	===	2	DelayedFreeze app 0, ours 2
 318	3456	+	1	createAnimatedStyle app 1, ours 2
 318	3456	<	1	createAnimatedStyle app 2, ours 3
-319	3470	==	1	flatAnimatedNodes app 0, ours 1
-319	3472	==	1	app 0, ours 1
-319	3486	==	1	__getNativeConfig app 0, ours 1
 3194	29668	===	2	TabsHost app 1, ours 3
 3201	29686	===	2	TabsScreen app 3, ours 5
 321	3534	read ._animation	1	animate app 3, ours 2
@@ -2271,11 +2256,11 @@
 3368	32153	read .entries	2	app 1, ours 3
 3368	32153	read .isArray	2	app 2, ours 4
 3368	32154	===	2	app 0, ours 2
-3368	32156	<	1	selectOrderedPostsWithPrevAndNext app 2, ours 1
+3368	32156	<	2	selectOrderedPostsWithPrevAndNext app 2, ours 0
 3368	32157	+	1	selectOrderedPosts app 9, ours 10
-3368	32157	<	1	selectOrderedPosts app 6, ours 5
+3368	32157	<	2	selectOrderedPosts app 6, ours 4
 3368	32157	read .push	1	selectOrderedPosts app 4, ours 5
-3368	32165	<	1	preparePostList app 2, ours 1
+3368	32165	<	2	preparePostList app 2, ours 0
 3370	32259	===	3	?anon_0_ app 4, ours 7
 3370	32266	===	2	?anon_0_ app 1, ours 3
 3370	32401	<	1	?anon_0_ app 1, ours 0
@@ -2305,7 +2290,7 @@
 3382	32795	read .DOMException	1	<module> app 0, ours 1
 3382	32795	read .DOUBLE	1	<module> app 1, ours 0
 3382	32795	read .FLOAT	1	<module> app 1, ours 0
-3382	32795	read .FinalizationRegistry	5	<module> app 2, ours 7
+3382	32795	read .FinalizationRegistry	3	<module> app 2, ours 5
 3382	32795	read .INT32	1	<module> app 1, ours 0
 3382	32795	read .INT64	1	<module> app 1, ours 0
 3382	32795	read .MediaRecorder	1	<module> app 1, ours 2
@@ -2355,11 +2340,13 @@
 3382	33106	read .DOMException	1	app 0, ours 1
 3382	33106	read .getVideoTracks	1	app 1, ours 2
 3382	33106	read .video	1	app 1, ours 2
-3382	33145	read .DOMException	5	getStats app 0, ours 5
+3382	33145	read .DOMException	3	getStats app 0, ours 3
+3382	33153	read .DOMException	1	app 0, ours 1
 3382	33160	read .RTCSessionDescription	1	replaceInternalStreamId app 0, ours 1
 3382	33162	read .RTCSessionDescription	1	replaceExternalStreamId app 0, ours 1
-3382	33170	read .DOMException	8	addTrack app 0, ours 8
-3382	33182	read .DOMException	8	removeTrack app 0, ours 8
+3382	33167	read .DOMException	1	app 0, ours 1
+3382	33170	read .DOMException	5	addTrack app 0, ours 5
+3382	33182	read .DOMException	5	removeTrack app 0, ours 5
 3382	33189	===	1	app 2, ours 3
 3382	33189	read .signalingState	1	app 1, ours 2
 3382	33190	read .applyConstraints	4	shimGetUserMedia$1 app 2, ours 6
@@ -2367,7 +2354,7 @@
 3382	33190	read .getSettings	2	shimGetUserMedia$1 app 2, ours 4
 3382	33190	read .getUserMedia	1	shimGetUserMedia$1 app 1, ours 2
 3382	33190	read .mediaDevices	3	shimGetUserMedia$1 app 5, ours 8
-3382	33197	read .DOMException	2	getDisplayMedia app 0, ours 2
+3382	33197	read .DOMException	1	getDisplayMedia app 0, ours 1
 3382	33204	===	2	getStats app 1, ours 3
 3382	33223	read .catch	1	addTransceiver app 1, ours 2
 3382	33223	read .push	1	addTransceiver app 1, ours 2
@@ -2381,14 +2368,14 @@
 3382	33385	<	1	getBrowser app 1, ours 0
 3382	33387	<	1	getMatch app 2, ours 1
 3382	33389	===	2	compact app 2, ours 4
-3382	33412	read .MediaStream	2	?anon_0_ app 0, ours 2
+3382	33412	read .MediaStream	1	?anon_0_ app 0, ours 1
 3382	33414	read .window	8	getNewAudioContext app 2, ours 10
 3382	33417	read .window	6	?anon_0_ app 0, ours 6
 3382	33418	read .window	2	app 0, ours 2
 3382	33426	read .RTCRtpReceiver	1	supportsSynchronizationSources app 1, ours 2
 3382	33433	instanceof	1	attachToElement app 4, ours 5
 3382	33433	read .HTMLVideoElement	5	attachToElement app 0, ours 5
-3382	33433	read .MediaStream	3	attachToElement app 0, ours 3
+3382	33433	read .MediaStream	2	attachToElement app 0, ours 2
 3382	33433	read .setTimeout	4	attachToElement app 0, ours 4
 3382	33437	read .MediaStream	1	detachTrack app 0, ours 1
 3382	33441	read .RTCPeerConnection	1	supportsTransceiver app 0, ours 1
@@ -2399,8 +2386,8 @@
 3382	33459	read .window	2	isScriptTransformSupportedForWorker app 1, ours 3
 3382	33472	read .window	2	getDevicePixelRatio app 0, ours 2
 3382	33478	<	4	createDummyVideoStreamTrack app 4, ours 0
-3382	33479	read .AudioContext	2	getEmptyAudioStreamTrack app 0, ours 2
-3382	33480	read .MediaStream	2	createAudioAnalyser app 0, ours 2
+3382	33479	read .AudioContext	1	getEmptyAudioStreamTrack app 0, ours 1
+3382	33480	read .MediaStream	1	createAudioAnalyser app 0, ours 1
 3382	33496	read .MediaStreamTrack	1	isLocalTrack app 0, ours 1
 3382	33516	<	1	createRtcUrl app 1, ours 0
 3382	33523	<	1	getAbortReasonAsString app 1, ours 0
@@ -2412,7 +2399,7 @@
 3382	33566	read .getComputedStyle	1	isElementInViewport app 0, ours 1
 3382	33566	read .window	1	isElementInViewport app 0, ours 1
 3382	33591	<	1	createSignalMachine app 1, ours 0
-3382	33600	read .CompressionStream	2	?anon_0_ app 0, ours 2
+3382	33600	read .CompressionStream	1	?anon_0_ app 0, ours 1
 3382	33649	<	1	applyVideoStartBitrate app 1, ours 0
 3382	33708	read .participantIdentity	1	applyUserDataCompat app 3, ours 2
 3382	33710	read .CompressionStream	1	deflateRawTransform app 0, ours 1
@@ -2432,8 +2419,8 @@
 3382	34113	read .clearInterval	2	stopMonitor app 0, ours 2
 3382	34119	read .HTMLAudioElement	1	recycleElement app 0, ours 1
 3382	34123	read .setTimeout	2	?anon_0_ app 0, ours 2
-3382	34135	read .ResizeObserver	2	getResizeObserver app 0, ours 2
-3382	34136	read .IntersectionObserver	2	getIntersectionObserver app 0, ours 2
+3382	34135	read .ResizeObserver	1	getResizeObserver app 0, ours 1
+3382	34136	read .IntersectionObserver	1	getIntersectionObserver app 0, ours 1
 3382	34145	<	1	BaseKeyProvider app 1, ours 0
 3382	34153	<	1	ExternalE2EEKeyProvider app 1, ours 0
 3382	34158	<	2	CryptorError app 2, ours 0
@@ -2454,16 +2441,17 @@
 3382	34235	read .message	1	app 1, ours 2
 3382	34235	read .participantIdentity	5	app 6, ours 11
 3382	34235	read .room	1	app 3, ours 4
-3382	34283	read .RTCRtpScriptTransform	2	?anon_0_ app 0, ours 2
-3382	34284	read .RTCRtpScriptTransform	2	handleSender app 0, ours 2
+3382	34283	read .RTCRtpScriptTransform	1	?anon_0_ app 0, ours 1
+3382	34284	read .RTCRtpScriptTransform	1	handleSender app 0, ours 1
 3382	34301	<	1	setupWorkerReceiver app 1, ours 0
-3382	34301	read .RTCRtpScriptTransform	2	setupWorkerReceiver app 0, ours 2
+3382	34301	read .RTCRtpScriptTransform	1	setupWorkerReceiver app 0, ours 1
 3382	34317	read .userMediaPromiseMap	1	?anon_0_ app 3, ours 2
 3382	34334	<	1	increment app 1, ours 0
 3382	34336	<	1	decrement app 1, ours 0
+3382	34396	<	1	cloneDeep app 1, ours 0
 3382	34407	<	1	dehydrate app 1, ours 0
 3382	34452	<	1	WebSocketStream app 1, ours 0
-3382	34452	read .DOMException	2	WebSocketStream app 0, ours 2
+3382	34452	read .DOMException	1	WebSocketStream app 0, ours 1
 3382	34453	<	1	closeWithInfo app 1, ours 0
 3382	34473	<	2	SignalClient app 2, ours 0
 3382	34502	read .clearTimeout	12	?anon_0_ app 0, ours 12
@@ -2482,9 +2470,9 @@
 3382	34721	<	1	app 1, ours 0
 3382	34733	<	1	detach app 1, ours 0
 3382	34787	<	1	getHandle app 1, ours 0
-3382	34798	read .MediaStream	2	LocalTrackRecorder app 0, ours 2
+3382	34798	read .MediaStream	1	LocalTrackRecorder app 0, ours 1
 3382	34808	<	2	LocalTrack app 2, ours 0
-3382	34834	read .MediaStream	2	?anon_0_ app 0, ours 2
+3382	34834	read .MediaStream	1	?anon_0_ app 0, ours 1
 3382	34884	read .DOMException	1	app 0, ours 1
 3382	34884	read .setTimeout	2	app 0, ours 2
 3382	34896	<	1	startPreConnectBuffer app 1, ours 0
@@ -2499,7 +2487,7 @@
 3382	35039	read .RTCErrorEvent	1	app 1, ours 2
 3382	35058	read .window	2	?anon_0_ app 0, ours 2
 3382	35160	<	1	setupFrameMetadataSender app 1, ours 0
-3382	35160	read .RTCRtpScriptTransform	2	setupFrameMetadataSender app 0, ours 2
+3382	35160	read .RTCRtpScriptTransform	1	setupFrameMetadataSender app 0, ours 1
 3382	35177	<	1	reconnect app 1, ours 0
 3382	35212	<	1	app 1, ours 0
 3382	35225	read .Closing	1	?anon_0_ app 5, ours 4
@@ -2565,7 +2553,7 @@
 3382	36060	read .log	1	?anon_0_ app 2, ours 3
 3382	36060	read .recreateEngine	1	?anon_0_ app 4, ours 5
 3382	36060	read .window	6	?anon_0_ app 0, ours 6
-3382	36070	read .MediaStream	2	?anon_0_ app 0, ours 2
+3382	36070	read .MediaStream	1	?anon_0_ app 0, ours 1
 3382	36128	===	2	?anon_0_ app 18, ours 20
 3382	36202	calls in a try	1	app 1, ours 0
 3382	36259	read .setTimeout	2	handleLocalTrackSubscribed app 0, ours 2
@@ -2579,8 +2567,8 @@
 3382	36279	read .switchActiveDevice	3	?anon_0__loop5 app 2, ours 5
 3382	36332	*	1	?anon_0_ app 7, ours 8
 3382	36332	===	2	?anon_0_ app 8, ours 10
-3382	36332	read .MediaStream	6	?anon_0_ app 0, ours 6
-3382	36332	read .RTCRtpReceiver	6	?anon_0_ app 0, ours 6
+3382	36332	read .MediaStream	4	?anon_0_ app 0, ours 4
+3382	36332	read .RTCRtpReceiver	4	?anon_0_ app 0, ours 4
 3382	36332	read .aspectRatios	1	?anon_0_ app 3, ours 4
 3382	36332	read .window	4	?anon_0_ app 0, ours 4
 3382	36339	<	1	getLocalDevices app 1, ours 0
@@ -2589,7 +2577,7 @@
 3382	36396	read .clearInterval	2	?anon_0_ app 0, ours 2
 3382	36396	read .setInterval	2	?anon_0_ app 0, ours 2
 3382	36421	read .MediaStream	1	?anon_0_ app 0, ours 1
-3382	36449	read .RTCIceCandidate	2	app 0, ours 2
+3382	36449	read .RTCIceCandidate	1	app 0, ours 1
 3382	36450	read .RTCPeerConnectionIceErrorEvent	1	app 0, ours 1
 3382	36456	read .appendWarning	1	?anon_0_ app 1, ours 2
 3382	36458	<	1	ConnectionCheck app 1, ours 0
@@ -2627,7 +2615,7 @@
 3385	36600	read .stopIOSPIP	1	<module> app 0, ours 1
 3387	36703	===	2	<module> app 10, ours 12
 3387	36703	read .self	2	<module> app 1, ours 3
-3387	36709	read .ErrorEvent	2	reportError app 1, ours 3
+3387	36709	read .ErrorEvent	1	reportError app 1, ours 2
 3387	36709	read .dispatchEvent	2	reportError app 1, ours 3
 3387	36709	read .process	2	reportError app 3, ours 1
 3387	36711	<	1	$ app 1, ours 0
@@ -2803,7 +2791,7 @@
 3454	37574	read .yt	1	<module> app 0, ours 1
 3454	37574	read .z	2	<module> app 0, ours 2
 3454	37574	read .zt	1	<module> app 0, ours 1
-3455	37737	read .ResizeObserver	2	Ai app 0, ours 2
+3455	37737	read .ResizeObserver	1	Ai app 0, ours 1
 3455	37744	<	1	j app 1, ours 0
 3455	37744	===	2	j app 1, ours 3
 3455	37778	read .Node	1	nr app 1, ours 2
@@ -2813,10 +2801,10 @@
 3455	37787	read .CSS	4	rn app 1, ours 5
 3455	37806	read .getComputedStyle	1	oo app 0, ours 1
 3455	37823	read .clearTimeout	1	o app 0, ours 1
-3455	37824	read .IntersectionObserver	5	s app 0, ours 5
+3455	37824	read .IntersectionObserver	3	s app 0, ours 3
 3455	37825	read .setTimeout	2	N app 0, ours 2
 3455	37827	===	1	mo app 8, ours 7
-3455	37827	read .ResizeObserver	3	mo app 1, ours 4
+3455	37827	read .ResizeObserver	2	mo app 1, ours 3
 3455	37843	read .Iterator	1	lr app 1, ours 2
 3455	37854	read .AsyncIterator	1	Co app 1, ours 2
 3455	37914	read .push	1	app 1, ours 2
@@ -2857,7 +2845,6 @@
 3455	38346	===	2	nu app 0, ours 2
 3455	38347	===	4	ru app 0, ours 4
 3455	38366	==	1	si app 0, ours 1
-3455	38370	==	1	pe app 0, ours 1
 3455	38370	===	5	pe app 9, ours 14
 3455	38374	<	1	lu app 1, ours 0
 3455	38389	<	1	hu app 1, ours 0
@@ -2926,6 +2913,7 @@
 3457	39101	read .equalityFn	1	va app 1, ours 0
 3457	39103	<	1	ga app 1, ours 0
 3457	39103	===	3	ga app 6, ours 9
+3457	39105	read .IntersectionObserver	1	app 0, ours 1
 3457	39117	===	2	wa app 0, ours 2
 3457	39122	===	2	Ta app 2, ours 4
 3457	39132	===	2	za app 0, ours 2
@@ -3015,7 +3003,7 @@
 3484	39734	read .ArrayBuffer	1	app 0, ours 1
 3484	39735	read .ArrayBuffer	1	app 0, ours 1
 3485	39736	read .URLSearchParams	1	<module> app 0, ours 1
-3505	39783	+	2	GetMethod app 5, ours 7
+3505	39783	+	1	GetMethod app 5, ours 6
 3509	39792	read .trim	4	getPolyfill app 6, ours 10
 3513	39800	neg	1	isFinite app 0, ours 1
 353	3983	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
@@ -3217,12 +3205,11 @@
 3674	42201	===	2	app 1, ours 3
 3674	42204	===	2	?anon_0_ app 1, ours 3
 3675	42209	===	3	app 2, ours 5
+3682	42266	<	1	NativeEventsReceiver app 1, ours 0
 3692	42381	read .define	2	app 1, ours 3
 3692	42381	read .self	1	app 1, ours 2
 3692	42385	read .SuppressedError	1	app 1, ours 2
 3692	42385	read .create	1	app 2, ours 3
-3692	42390	==	1	app 0, ours 1
-3692	42395	==	2	__esDecorate app 0, ours 2
 3692	42409	read .Iterator	1	__generator app 1, ours 2
 3692	42426	read .AsyncIterator	1	__asyncGenerator app 1, ours 2
 3692	42457	===	1	__classPrivateFieldGet app 4, ours 5
@@ -3491,7 +3478,7 @@
 3759	43633	read .stylePropsBuilder	1	<module> app 0, ours 1
 3760	43646	read .__closure	1	reactNativeReanimated_propsBuilderTs1 app 0, ours 1
 3760	43646	read .configValue	1	reactNativeReanimated_propsBuilderTs1 app 0, ours 1
-3761	43651	==	2	build app 3, ours 5
+3761	43651	==	1	build app 3, ours 4
 3770	43698	read .DynamicColorIOS	1	<module> app 0, ours 1
 3770	43698	read .PlatformColor	1	<module> app 0, ours 1
 3770	43698	read .processAspectRatio	1	<module> app 0, ours 1
@@ -3628,7 +3615,6 @@
 3797	44054	==	9	onStart app 9, ours 0
 3797	44054	===	16	onStart app 1, ours 17
 3798	44082	===	3	transformationMatrixOnFrame app 0, ours 3
-3798	44090	==	1	objectOnFrame app 0, ours 1
 3798	44096	read .__closure	1	reactNativeReanimated_utilTs9 app 0, ours 1
 3798	44096	read .decorateAnimation	1	reactNativeReanimated_utilTs9 app 0, ours 1
 3798	44096	read .factory	1	reactNativeReanimated_utilTs9 app 0, ours 1
@@ -4550,7 +4536,7 @@
 3899	45518	read .startWebLayoutAnimation	1	<module> app 0, ours 1
 3899	45518	read .tryActivateLayoutTransition	1	<module> app 0, ours 1
 3900	45533	read .HTMLElement	1	findDescendantWithExitingAnimation app 0, ours 1
-3900	45535	read .MutationObserver	2	addHTMLMutationObserver app 0, ours 2
+3900	45535	read .MutationObserver	1	addHTMLMutationObserver app 0, ours 1
 3903	45541	===	2	convertAnimationObjectToKeyframes app 8, ours 10
 3914	45558	read .getComputedStyle	2	fixElementPosition app 0, ours 2
 3915	45563	<	1	getRandomDelay app 1, ours 0
@@ -4639,7 +4625,6 @@
 3958	45895	===	1	prepareAnimation app 8, ours 9
 3958	45900	===	1	runAnimations app 3, ours 4
 3958	45904	<	2	styleUpdater app 2, ours 0
-3958	45904	==	1	styleUpdater app 2, ours 3
 3960	45925	read .__closure	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
 3960	45925	read .prepare	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
 3960	45925	read .previous	1	reactNativeReanimated_useAnimatedReactionTs1 app 0, ours 1
@@ -4685,7 +4670,6 @@
 3979	46111	read .logger	1	reactNativeReanimated_RNScreensTurboModuleTs1 app 0, ours 1
 3980	46112	read .cloneWorklet	1	<module> app 0, ours 1
 3980	46112	read .worklet	1	<module> app 0, ours 1
-3980	46122	==	2	findStyleDiff app 0, ours 2
 3980	46123	<	1	compareAndFormatDifferences app 1, ours 0
 3980	46131	read .jest	1	beforeTest app 0, ours 1
 3980	46132	read .jest	2	afterTest app 0, ours 2
@@ -5619,7 +5603,7 @@
 4661	51667	read .exec	2	base_parse app 4, ours 6
 4661	51676	<	1	parse app 3, ours 2
 4661	51686	<	2	DOMTokenList app 2, ours 0
-4661	51699	<	4	HTMLElement app 5, ours 1
+4661	51699	<	5	HTMLElement app 5, ours 0
 4661	51706	read .rawTagName	1	get app 2, ours 1
 4661	51724	<	1	set_content app 1, ours 0
 4661	51755	==	1	setAttribute app 0, ours 1
@@ -5644,7 +5628,6 @@
 4669	51862	read .encodeXML	1	renderText app 1, ours 2
 4669	51862	read .escapeText	1	renderText app 1, ours 2
 4669	51862	read .xmlMode	1	renderText app 2, ours 3
-4669	51866	==	1	app 0, ours 1
 4671	51875	read .DecodingMode	1	<module> app 0, ours 1
 4671	51875	read .EntityDecoder	1	<module> app 0, ours 1
 4671	51875	read .decodeHTML	3	<module> app 0, ours 3
@@ -5672,7 +5655,6 @@
 4680	51971	read .addNode	1	app 1, ours 2
 4681	51991	+	1	cloneChildren app 3, ours 2
 4681	51994	read .create	1	extendStatics app 0, ours 1
-4681	52000	==	1	app 0, ours 1
 4686	52090	<	1	removeSubsets app 4, ours 5
 4689	52115	read .some	2	absolutize app 1, ours 3
 4689	52115	read .unshift	5	absolutize app 2, ours 7
@@ -5701,8 +5683,6 @@
 4703	52291	<	1	lastOfType app 2, ours 3
 4705	52297	read .parse	1	<module> app 0, ours 1
 4706	52300	<	1	valid app 1, ours 0
-4707	52309	==	1	app 0, ours 1
-4708	52313	==	1	app 0, ours 1
 4712	52325	===	2	app 5, ours 7
 4713	52344	read .Easing	1	floating_input_containerTsx1 app 0, ours 1
 4713	52344	read .__closure	1	floating_input_containerTsx1 app 0, ours 1
@@ -6436,7 +6416,6 @@
 540	5219	read .worklet	1	reactNativeWorklets_shareableGuestUnpackerNativeTs2 app 0, ours 1
 5403	57105	==	1	app 0, ours 1
 5429	57196	+	7	walkTokens app 21, ours 14
-5441	57235	==	1	SortedBNF app 0, ours 1
 5454	57278	+	2	maxscript app 20, ours 18
 5459	57289	+	1	app 6, ours 5
 5465	57304	read .indexOf	1	isBracketsBalanced app 1, ours 2
@@ -6459,7 +6438,7 @@
 5581	57637	===	3	matchGrammar app 6, ours 9
 5581	57637	read .reach	1	matchGrammar app 5, ours 6
 5581	57637	read .tail	3	matchGrammar app 4, ours 7
-5581	57647	==	2	insertBefore app 1, ours 3
+5581	57647	==	1	insertBefore app 1, ours 2
 5581	57649	===	1	DFS app 2, ours 3
 5582	57654	read .h	1	<module> app 0, ours 1
 5582	57654	read .s	1	<module> app 0, ours 1
@@ -6484,7 +6463,6 @@
 5625	57757	read .createStyleObject	1	<module> app 0, ours 1
 5626	57766	===	9	powerSetPermutations app 4, ours 13
 5626	57768	<	2	createStyleObject app 2, ours 0
-5627	57781	==	1	app 0, ours 1
 564	5474	read .indexOf	2	getSupportedCurrencies app 2, ours 4
 566	5507	===	1	GetOption app 7, ours 6
 566	5510	<	1	invariant$2 app 1, ours 0
@@ -6960,7 +6938,6 @@
 593	6295	<	1	app 1, ours 0
 593	6308	===	2	app 0, ours 2
 5939	59888	===	2	SendButton app 0, ours 2
-594	6337	==	1	app 0, ours 1
 5940	59913	===	2	app 8, ours 10
 5940	59913	read .computeBottomGeometry	1	app 1, ours 2
 5940	59913	read .computeLeftGeometry	1	app 1, ours 2
@@ -8331,7 +8308,6 @@
 7197	67593	<	1	?anon_0_ app 1, ours 0
 7197	67598	<	1	?anon_0_ app 1, ours 0
 72	478	put []	1	processFilter app 2, ours 1
-72	480	==	1	parseDropShadow app 6, ours 7
 7201	67608	===	2	AdvancedSettings app 0, ours 2
 7227	67716	===	2	Notifications app 2, ours 4
 7232	67753	<	2	useExternalLink app 2, ours 0
@@ -8521,8 +8497,6 @@
 769	7640	read .identity	1	generate app 2, ours 3
 85	512	read .create	1	<module> app 0, ours 1
 85	540	read .process	2	app 3, ours 1
-85	552	==	1	app 1, ours 2
-85	554	==	1	app 1, ours 2
 864	8102	read .SequenceError	1	app 1, ours 2
 864	8102	read .error	1	app 1, ours 2
 88	593	==	1	merge app 0, ours 1

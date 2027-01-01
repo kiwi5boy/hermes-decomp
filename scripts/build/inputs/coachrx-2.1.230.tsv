@@ -1,6 +1,5 @@
 1056	12133	call ? - fn arg0	1	: ours call fn - arg0
 1056	12149	call ? - fn arg0	1	: ours call fn - arg0
-1056	12202	new ? ((((?+?)+?[?])+"` ")+(((?+?)+?())+"."))	1	validate: ours new ? ((((?+?)+?[?])+"` ")+(?.concat()+"."))
 1056	12221	call ? - fn arg0	1	: ours call fn - arg0
 1056	12227	call ?.createElement - ?.Animated.View ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
 1056	12227	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
@@ -721,6 +720,8 @@
 4341	47523	call ?.default - this ? []	1	SkiaPictureView: ours call ? - arg0
 4386	47938	call ?._groups[?][?].compareDocumentPosition - ?	1	_ref: ours call ?._groups[?][((?-?)-1)].compareDocumentPosition this._groups[?][?] ?
 444	5944	call ?.default - fn []	1	: ours call fn -
+45	1007	new RegExp (("rgb("+((?+?)+?()))+")")	1	getMatchers: ours twice new RegExp (("rgb("+?.concat())+")"); new RegExp (("rgba("+?.concat())+")"); new RegExp (((?()+"|")+?())+")")
+45	1007	new RegExp (("rgba("+((?+?)+?()))+")")	1	getMatchers: ours twice new RegExp (("rgb("+?.concat())+")"); new RegExp (("rgba("+?.concat())+")"); new RegExp (((?()+"|")+?())+")")
 4522	48977	call ?.default - fn []	1	: ours call fn -
 4524	49013	call ?.default - this ?	1	InternSet: ours call ? -
 458	6008	call ?.default - this ?	1	LinkingImpl: ours call ? - undefined
