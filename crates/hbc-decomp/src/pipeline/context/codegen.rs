@@ -39,22 +39,15 @@ impl PipelineContext {
     // ESM maps for a function's enclosing Metro module, so nested/inlined
     // bodies resolve `require(id)` the same way the factory does. Without this,
     // inner generators render `v6OrEarlierAPIError(709)` instead of the module.
-    // `imports`, when given, is what `build_import_map` returns for every
-    // module (`all_import_names`), built once by a caller that renders many
-    // functions.
-    pub(super) fn with_module_esm_in(
+    pub(super) fn with_module_esm(
         &self,
         mut codegen: crate::transforms::Codegen,
         function_id: u32,
-        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> crate::transforms::Codegen {
         let Some(module) = self.resolve_module_for_function(function_id) else {
             return codegen;
         };
-        codegen = match imports {
-            Some(imports) => codegen.with_shared_imports(Arc::clone(imports)),
-            None => codegen.with_imports(self.build_import_map(module)),
-        };
+        codegen = codegen.with_shared_imports(self.import_names());
         let mut dep_names = BTreeMap::new();
         let mut dep_ids = BTreeMap::new();
         for (idx, &dep_id) in module.indexed_dependencies().iter().enumerate() {
@@ -88,44 +81,18 @@ impl PipelineContext {
             .with_esm_module_meta(dep_ids)
     }
 
-    // Build import map (absolute Metro id → specifier). Starts with this factory's
-    // declared deps, then every named module in the registry so `importDefault(4)`
-    // / `require(4)` in a nested body still resolve when 4 is not in the dep array.
-    pub(super) fn build_import_map(
-        &self,
-        module: &crate::analysis::MetroModule,
-    ) -> BTreeMap<u32, String> {
-        let mut imports = BTreeMap::new();
-        for &dep_id in &module.dependencies {
-            if let Some(name) = self.named_specifier(dep_id) {
-                imports.insert(dep_id, name);
-            }
-        }
-        for (&id, dep_mod) in &self.registry.modules {
-            if imports.contains_key(&id) {
-                continue;
-            }
-            if let Some(name) = &dep_mod.name {
-                if crate::analysis::metro::is_usable_module_specifier(name) {
-                    imports.insert(id, name.clone());
-                }
-            }
-        }
-        imports
-    }
-
-    // What `build_import_map` returns, which is the same for every module: a
-    // dependency's specifier is its registry name, and every module of the
-    // registry with a usable name is added after them.
-    pub(super) fn all_import_names(&self) -> BTreeMap<u32, String> {
-        self.registry
-            .modules
-            .iter()
-            .filter_map(|(&id, m)| {
+    // Every printer's import map (absolute Metro id -> specifier): each module of
+    // the registry with a usable name, so `importDefault(4)` names module 4 in a
+    // factory that does not declare it too. The same for every module, so it is
+    // built once.
+    pub(super) fn import_names(&self) -> Arc<BTreeMap<u32, String>> {
+        Arc::clone(self.import_names.get_or_init(|| {
+            let named = self.registry.modules.iter().filter_map(|(&id, m)| {
                 let name = m.name.as_ref()?;
                 crate::analysis::metro::is_usable_module_specifier(name).then(|| (id, name.clone()))
-            })
-            .collect()
+            });
+            Arc::new(named.collect())
+        }))
     }
 
     // The registry's `wide_ids`, shared by every printer.
@@ -134,15 +101,6 @@ impl PipelineContext {
             self.wide_ids
                 .get_or_init(|| Arc::new(self.registry.wide_ids.clone())),
         )
-    }
-
-    fn named_specifier(&self, id: u32) -> Option<String> {
-        let name = self.registry.modules.get(&id)?.name.as_ref()?;
-        if crate::analysis::metro::is_usable_module_specifier(name) {
-            Some(name.clone())
-        } else {
-            None
-        }
     }
 
     // Write counts for free variables mutated in descendant closures of `function_id`.
@@ -431,9 +389,7 @@ impl PipelineContext {
         // Get params with IPA names
         let params = self.codegen_params(file, function_id);
 
-        // Resolve module context and build import map
-        let module = self.resolve_module_for_function(function_id);
-        let import_map = module.map(|m| self.build_import_map(m));
+        let in_module = self.resolve_module_for_function(function_id).is_some();
 
         // Use pre-built inline bodies for nested function rendering
         let codegen_options = CodegenOptions::default();
@@ -444,8 +400,8 @@ impl PipelineContext {
             .with_method_homes(Arc::clone(&self.method_homes))
             .with_nested_facts(Arc::clone(&self.nested_facts))
             .with_wide_ids(self.wide_ids());
-        if let Some(imports) = import_map {
-            codegen = codegen.with_imports(imports);
+        if in_module {
+            codegen = codegen.with_shared_imports(self.import_names());
         }
 
         // Check if this is a module factory (directly)

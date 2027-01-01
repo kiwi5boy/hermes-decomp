@@ -672,9 +672,7 @@ impl PipelineContext {
         tt.end();
 
         let tt = crate::pipeline::timing::start("W17/ print");
-        // Every module's import map is the same; built once for all of them.
-        let imports = Arc::new(self.all_import_names());
-        let printed = self.print_bodies(file, &prepared, &built_ids, &imports);
+        let printed = self.print_bodies(file, &prepared, &built_ids);
         tt.end();
         self.inline_bodies = Arc::new(printed);
         if crate::analysis::closure::bindings::enabled() {
@@ -1743,7 +1741,6 @@ impl PipelineContext {
         (params, body_stmts): (&[String], &[Statement]),
         bodies: &Bodies,
         existing_inline: &Arc<BTreeMap<u32, FunctionText>>,
-        imports: Option<&Arc<BTreeMap<u32, String>>>,
     ) -> FunctionText {
         // A creator's copy of a shared body (S3.3) is that function otherwise.
         let func_id = self
@@ -1766,7 +1763,7 @@ impl PipelineContext {
                 .with_method_homes(Arc::clone(&self.method_homes))
                 .with_nested_facts(Arc::clone(&self.nested_facts))
                 .with_wide_ids(self.wide_ids());
-            inner_codegen = self.with_module_esm_in(inner_codegen, func_id, imports);
+            inner_codegen = self.with_module_esm(inner_codegen, func_id);
             let shape = self.shape(file, func_id, (params, body_stmts), bodies);
             let (params, body_stmts) = match &shape.defaults {
                 Some(d) => {

@@ -105,6 +105,8 @@ pub struct PipelineContext {
     pub(super) copy_unset: BTreeMap<u32, BTreeMap<String, crate::ir::SlotRef>>,
     // The registry's `wide_ids`, shared with every printer.
     pub(super) wide_ids: std::sync::OnceLock<Arc<BTreeMap<u32, i64>>>,
+    // Module id -> the name its imports print (`import_names`).
+    pub(super) import_names: std::sync::OnceLock<Arc<BTreeMap<u32, String>>>,
     // Module factory -> the runtime's globals it exports a value of its own under
     // (`hidden_globals`), filled when a body is first rendered.
     pub(super) hidden_globals:
@@ -308,6 +310,7 @@ impl PipelineContext {
             offset_sites,
             hidden_globals: std::sync::OnceLock::new(),
             wide_ids: std::sync::OnceLock::new(),
+            import_names: std::sync::OnceLock::new(),
             child_functions,
             ancestor_env_slots: BTreeMap::new(),
             slot_names: BTreeMap::new(),
