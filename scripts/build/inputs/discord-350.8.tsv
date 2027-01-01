@@ -249,14 +249,6 @@
 11990	110692	call ?.set - 0	1	: ours call setTimeout - fn 500
 11990	110695	call ?() - ?[26] ?.paths	1	: ours call ? - 12092 ?.paths
 11997	110716	call ?() - ?[11] ?.paths	1	: ours call ? - 11998 ?.paths
-12	152523	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-12	152523	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 12000	59031	call ?() - ?[1] ?.paths	1	open: ours call ? - 12001 ?.paths
 12008	59062	call ?() - ?[1] ?.paths	1	open: ours call ? - 12009 ?.paths
 12014	59098	call ?() - ?[1] ?.paths	1	open: ours call ? - 12015 ?.paths
@@ -1189,7 +1181,6 @@
 4769	31566	call ?().diffAsUnits - 0 (?().Millis.HOUR*?().reduce())	1	getUnactivatedFractionalPremiumDurationString: ours call ?.diffAsUnits - 0 (?().reduce()*?.Millis.HOUR)
 4785	90614	call ?() - ?[3] ?.paths	1	createPromise: ours call ? - 4790 ?.paths
 4789	90627	call fn.next -	1	: ours call setTimeout - arg0 ?
-4790	138568	^ (?[?][0][((?^?)>>>24)]^?[?][1][((?>>?)&255)]) ?.l[arg2][2][(((?^?)>>8)&255)]	1	t: ours ^ (?[((?>>?)&255)]^?[((?^?)>>>24)]) ?[(((?^?)>>8)&255)]
 4951	91106	call ?.createElement - ?.Provider ?	1	: ours call ?.createElement - ?.Provider ? jsx()
 4951	91106	call ?.createElement - ?.Provider ? ?.createElement()	1	: ours call ?.createElement - ?.Provider ? jsx()
 502	83078	call ?() - ?[19] ?.paths	1	fireApex: ours call ? - 10676 ?.paths
@@ -1299,14 +1290,6 @@
 7493	157403	call ?() - ?[9] ?.paths	1	?anon_0_: ours call ? - 7544 ?.paths
 7493	157404	call ?() - ?[26] ?.paths	1	?anon_0_: ours call ? - 7530 ?.paths
 7500	96661	call ?() - ?[11] ?.paths	1	: ours call ? - 7503 ?.paths
-7582	96825	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96825	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96825	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96825	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96825	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96825	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-7582	96826	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
-7582	96826	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
 7596	96878	put.a ? ?.a	1	multiply: ours put.a ? ((arg0.a*this.a)+(arg0.b*this.c))
 7596	96878	put.b ? ?.b	1	multiply: ours put.b ? ((arg0.a*this.b)+(arg0.b*this.d))
 7596	96878	put.c ? ?.c	1	multiply: ours put.c ? ((arg0.c*this.a)+(arg0.d*this.c))

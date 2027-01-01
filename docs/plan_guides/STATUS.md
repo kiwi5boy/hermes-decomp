@@ -19,37 +19,35 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Index reads printed as an array pattern:** `x[0]`, `x[1]` and so on print as `[a, b] = x`, which throws where `x` is an object with numbered keys and
-   not a list (shown with a small program in v96, v98 and v99; no app case found). Of 10,598 in the nine apps, 8,780 are of a Babel helper's array, an array
-   literal, `arguments` or an array method's result; 1,818 are of something not shown to be a list, 1,194 of them in Discord.
-2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
-3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-4. **Parameter defaults still in the body,** under 40 functions.
-5. **Object literals that stay open:** read what is left before changing anything.
-6. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-7. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
-8. **Write path:** string packing P3a, the measurement P3 waits for.
+1. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
+3. **Parameter defaults still in the body,** under 40 functions.
+4. **Object literals that stay open:** read what is left before changing anything.
+5. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+6. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
+   keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
+7. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
 ## Gate state
 
-**Last full gate:** `wip/unread-rows` (`deb4f12`), 2027-01-01, with `--bundles`: every step passed but the lists of three v96 apps, whose 30 new
-or higher work-count rows and 16 new input rows were read, found right and accepted; 371 rows went from the nine apps' lists. No raised limit, no app skipped.
+**Last full gate:** `wip/index-patterns` (`dcfb0bd`), 2027-01-01, with `--bundles`: every step passed but two work counts, one higher in BlueWallet
+and two in Expensify, which were read, found right and accepted; 1,631 rows went from the nine apps' lists. No raised limit, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,949 | 1,495 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,476 | 846 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,326 | 1,827 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,634 | 2,977 | 25 | 4 | 1 | 80 |
-| Expensify 9.5.14-3 | 98 | 12,512 | 546 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 14,731 | 1,527 | 160 | 15 | 6 | 81 |
-| CoachRX 2.1.233 | 99 | 6,380 | 249 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,549 | 472 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,946 | 211 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,909 | 1,483 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,452 | 836 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,613 | 2,835 | 25 | 4 | 1 | 80 |
+| Expensify 9.5.14-3 | 98 | 12,443 | 518 | 93 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,741 | 1,510 | 160 | 15 | 6 | 81 |
+| CoachRX 2.1.233 | 99 | 6,324 | 223 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,487 | 423 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,904 | 203 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -184,7 +182,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

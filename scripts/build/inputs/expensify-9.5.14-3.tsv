@@ -70,11 +70,6 @@
 1102	68902	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
 1103	68912	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 1103	68912	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
-11175974594842	96723	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-11175974594842	96723	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-11175974594842	96723	+ (?()*arg0[0]) (-?()*arg0[1])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-11175974594842	96723	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
-11175974594842	96723	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
 11737	62504	=== (?().getTravelSettlementFrequency()===?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY) ?().c()[3]	1	WorkspaceTravelBillingSection: ours === (?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY===?.getTravelSettlementFrequency()) ?.c()[3]
 11828	106017	>> (arg1+(4*?)) 2	1	A: ours >> (arg1+0) 2
 11828	106078	call ? -	1	e: ours call arg0.forEach - fn
@@ -103,22 +98,9 @@
 1266	98889	call ? - global undefined undefined fn	1	: ours call arg0 - ?
 1331	69620	call fn.next -	1	: ours call arg0 - ?
 1331	69621	call fn.next -	1	: ours call arg0 - ?
-1348	107260	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-1348	107260	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 1468	70038	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
 151	65467	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
 1538	70049	call ?().longFormatters[arg0[0]] - arg0 ?.formatLong	1	: ours call ? - "longFormatters"; call ?().longFormatters[arg0[0]] ?().longFormatters arg0 ?.formatLong
-16687580614074	97109	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-16687580614074	97109	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-16687580614074	97109	+ (?()*arg0[0]) (-?()*arg0[1])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-16687580614074	97109	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
-16687580614074	97109	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
 169	65572	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 169	65572	call ? -	1	DOMException: ours call ?.default - new ? ?
 169	65572	call ?.default - ?	1	DOMException: ours call ?.default - new ? ?
@@ -260,7 +242,6 @@
 309	66116	call Reflect.construct - ?() [] ?().constructor	1	HMRClient: ours call new ?.on - "update" fn
 3150	74283	call ?.default - this ?	1	DomHandler: ours call ? - "CDATA"
 3274	39720	call ((?()-(?/?))/100).toFixed - arg3()	1	getDistanceRateTaxUpdates: ours call ((?()-(?/?))/100).toFixed ((?-(?()/(?+?)))/100) arg3()
-3283	39762	/ (((?.lng-?[0])*(?[0]-?[0]))+((?.lat-?[1])*(?[1]-?[1]))) (((?[0]-?[0])*(?[0]-?[0]))+((?[1]-?[1])*(?[1]-?[1])))	1	findClosestCoordinateOnLineFromCenter: ours / (((?-?)*(?.lng-?))+((?-?)*(?.lat-?))) (((?-?)*(?-?))+((?-?)*(?-?)))
 3382	40585	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 3382	40585	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 3453	75286	call fn.next -	1	: ours call ?.default - ? ?
@@ -332,14 +313,6 @@
 3561	75630	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 3561	75632	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 3561	75632	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-3574	75639	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75639	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75639	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75639	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75639	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75639	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-3574	75640	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
-3574	75640	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
 3632	41897	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustrationsChunk: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
 3632	41898	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustration: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
 3863	41901	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIconsChunk: ours call ? - 3864 ?.paths "./chunks/expensify-icons.chunk"
@@ -488,7 +461,6 @@
 8694	86328	<< ((!!?+2)&7) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
 8694	86328	>> (!!(?==?)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
 8694	86328	>> ((!!?+2)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
-8694	86352	call Object.prototype.hasOwnProperty ?()[1] Object.keys()[?]	1	sylk_to_workbook: ours call Object.prototype.hasOwnProperty - Object.keys()[?]
 8694	86381	+ "WK1 bad formula parse 0x" ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ "WK1 bad formula parse |" [].join()	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ "WK1 invalid opcode " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()

@@ -9,7 +9,6 @@
 1087	6243	call ?() this 128 112	1	Sha384: ours call ? - 128 112
 1088	6246	call ?() this 128 112	1	Sha512: ours call ? - 128 112
 1115	6283	call ?() this	1	Cipher: ours call ? -
-1116	6293	^ (arg2[0][((?^?)>>>24)]^arg2[1][((?>>>?)&255)]) arg2[2][(((?^?)>>>8)&255)]	1	cryptBlock: ours ^ (?[((?>>>?)&255)]^?[((?^?)>>>24)]) ?[(((?^?)>>>8)&255)]
 1117	6300	call ?() this	1	StreamCipher: ours call ? -
 1118	6303	call ?() this	1	StreamCipher: ours call ? -
 1120	6314	call ?() this	1	Decipher: ours call ? -
@@ -112,38 +111,6 @@
 1930	37730	call fn.next -	1	: ours call ?.default - fn
 1941	22241	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 1941	22243	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
-1970	9954	+ arg6[0] arg6[12]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[0] arg6[3]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[1] arg6[0]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[1] arg6[13]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[2] arg6[1]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[4] arg6[0]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	+ arg6[5] arg6[1]	1	blockmix_salsa8: ours + 4 arg6[12]; + arg6[4] 4; + arg6[5] 987
-1970	9954	<< (arg6[0]+arg6[12]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[0]+arg6[3]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[1]+arg6[0]) 9	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[1]+arg6[13]) 18	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[2]+arg6[1]) 13	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[4]+arg6[0]) 9	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	<< (arg6[5]+arg6[1]) 7	1	blockmix_salsa8: ours << (4+arg6[12]) 7; << (arg6[4]+4) 9; << (arg6[5]+987) 7
-1970	9954	>>> (arg6[0]+arg6[12]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[0]+arg6[3]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[1]+arg6[0]) 23	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[1]+arg6[13]) 14	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[2]+arg6[1]) 19	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[4]+arg6[0]) 23	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	>>> (arg6[5]+arg6[1]) 25	1	blockmix_salsa8: ours >>> (4+arg6[12]) 25; >>> (arg6[4]+4) 23; >>> (arg6[5]+987) 25
-1970	9954	^ (((?[0]+?[3])<<7)|((?[0]+?[3])>>>25)) arg6[1]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
-1970	9954	^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) arg6[0]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
-1970	9954	^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) arg6[1]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
-1970	9954	^ (((?[3]+?[2])<<18)|((?[3]+?[2])>>>14)) arg6[0]	1	blockmix_salsa8: ours ^ (((?[12]+?[8])<<18)|((?[12]+?[8])>>>14)) 4; ^ (((?[13]+?[9])<<13)|((?[13]+?[9])>>>19)) 987; ^ (((4+?[3])<<7)|((4+?[3])>>>25)) 987
-1970	9954	| ((arg6[0]+arg6[12])<<7) ((arg6[0]+arg6[12])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[0]+arg6[3])<<7) ((arg6[0]+arg6[3])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[1]+arg6[0])<<9) ((arg6[1]+arg6[0])>>>23)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[1]+arg6[13])<<18) ((arg6[1]+arg6[13])>>>14)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[2]+arg6[1])<<13) ((arg6[2]+arg6[1])>>>19)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[4]+arg6[0])<<9) ((arg6[4]+arg6[0])>>>23)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
-1970	9954	| ((arg6[5]+arg6[1])<<7) ((arg6[5]+arg6[1])>>>25)	1	blockmix_salsa8: ours | ((4+arg6[12])<<7) ((4+arg6[12])>>>25); | ((arg6[4]+4)<<9) ((arg6[4]+4)>>>23); | ((arg6[5]+987)<<7) ((arg6[5]+987)>>>25)
 1989	22523	call ?().setM - this.getM()	1	cloneCosigners: ours call new ?.setM - this.getM()
 1989	22577	call (((?+?)+?[0])+?[1]).toUpperCase -	1	ckccXfp2fingerprint: ours call (((?+?)+?[0])+?()[1]).toUpperCase ((((?+?)+?[3])+?()[0])+?[1])
 2045	30943	call ? - ?() (?().e+1) ?	1	: ours call ? - this arg0 arg1 1; call ? - this (arg0+1) arg1 1
@@ -277,14 +244,6 @@
 2262	39278	call ? - arg0	1	: ours call ?.default - fn
 2265	25961	call ? - arg0 ? ?	1	decode: ours call ? - arg0 ? 8 ?
 2265	25963	call ? - arg0 ? 8 ?	1	decode: ours call ? - arg0 58 256
-2285	37073	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2285	37073	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
 2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths
@@ -368,14 +327,6 @@
 2551	26681	call ?.default - ?.default()	1	Shape: ours call ?.default - new ?
 2551	26681	call ?.default - this ?	1	Shape: ours call ?.default - new ?
 2551	26681	call ?.default - this ? []	1	Shape: ours call ?.default - new ?
-2566	26690	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26690	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26690	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26690	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26690	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26690	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2566	26691	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
-2566	26691	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
 2665	27026	call ?.default - fn	1	: ours call fn.next -
 2687	27089	call ?.default - this ?	1	DeeplinkSchemaMatch: ours call ? - []
 2698	27168	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '

@@ -120,7 +120,6 @@
 10107	91030	read .toggleTwoFactorAuthRequiredForDomain	1	t8 app 1, ours 2
 10108	58370	==	1	DomainRequireTwoFactorAuthPage app 4, ours 5
 10108	58370	read .twoFactorAuthRequired	1	DomainRequireTwoFactorAuthPage app 4, ours 5
-10109	58372	===	2	BaseDomainRequireTwoFactorAuthPage app 32, ours 34
 10111	58375	===	2	BaseTwoFactorAuthForm app 56, ours 58
 10112	58379	==	2	DomainMemberForceTwoFactorAuthPage app 10, ours 12
 10112	58379	read .twoFactorAuthExemptEmails	2	DomainMemberForceTwoFactorAuthPage app 6, ours 8
@@ -657,7 +656,7 @@
 10765	59989	read .policyID	3	SubmitPrimaryActionContent app 8, ours 11
 10765	59989	read .search	1	SubmitPrimaryActionContent app 2, ours 3
 10768	104820	read .workspacePolicy	1	onSubItemSelected app 2, ours 1
-10769	60002	===	4	NavigationDeferredMount app 3, ours 7
+10769	60002	===	2	NavigationDeferredMount app 3, ours 5
 10770	60004	==	1	useExpenseActions app 38, ours 39
 10770	60004	read .reportID	1	useExpenseActions app 8, ours 9
 10775	60017	==	2	useLifecycleActions app 18, ours 20
@@ -769,7 +768,7 @@
 10861	60306	===	2	useFindLastAccessedReport app 13, ours 15
 10865	60314	===	3	MoneyRequestReportActionsListContent app 155, ours 158
 10866	60318	==	3	useMarkAsRead app 8, ours 11
-10866	60318	===	4	useMarkAsRead app 82, ours 86
+10866	60318	===	2	useMarkAsRead app 82, ours 84
 10866	60318	read .created	1	useMarkAsRead app 2, ours 3
 10866	60318	read .params	1	useMarkAsRead app 2, ours 3
 10866	60318	read .referrer	1	useMarkAsRead app 2, ours 3
@@ -816,7 +815,6 @@
 109	64750	+	1	getAssetUsingResolver app 5, ours 6
 10901	60417	===	2	MoneyRequestReportTransactionLongPressModal app 15, ours 17
 10902	60422	===	2	MoneyRequestReportUnifiedList app 69, ours 71
-10905	60428	===	2	ExternalScrollDriver app 7, ours 9
 1091	1093	read .base64StringFromByteArray	1	<module> app 0, ours 1
 1091	1093	read .utf8ToBytes	1	<module> app 0, ours 1
 10911	60453	===	2	groupTransactionsByCategory app 2, ours 4
@@ -893,9 +891,7 @@
 10979	93538	===	2	app 1, ours 3
 10983	60648	===	2	SearchRouterOptionsWarmer app 12, ours 14
 10986	60652	===	2	useGPSTripStateChecker app 24, ours 26
-10988	108476	===	2	?anon_0_ app 28, ours 30
 10988	108476	read .push	2	?anon_0_ app 0, ours 2
-10988	110020	===	2	_loop app 17, ours 19
 10989	60665	===	2	useOnboardingFlowRouter app 39, ours 41
 10995	10997	read .getSaveablePendingReceiptRequests	1	<module> app 0, ours 1
 11001	60686	==	1	useReconcileHighContrastIntent app 3, ours 4
@@ -1023,7 +1019,7 @@
 11132	93810	read .TYPE	1	t4 app 3, ours 4
 11132	93810	read .navigateToParticipantPage	1	t4 app 1, ours 2
 11134	60987	===	2	EarlyRenewalOfferSection app 56, ours 58
-11137	60991	===	4	useEarlyRenewalPeriod app 5, ours 9
+11137	60991	===	2	useEarlyRenewalPeriod app 5, ours 7
 11142	61001	===	2	useTodoCounts app 28, ours 30
 11146	61008	===	2	useTimeSensitiveAddDepositAccount app 6, ours 8
 11147	61010	===	1	useTimeSensitiveAddPaymentCard app 10, ours 11
@@ -1042,7 +1038,6 @@
 11163	61029	read .fundID	2	FixCompanyCardConnection app 6, ours 8
 11163	61029	read .policyAccountID	4	FixCompanyCardConnection app 2, ours 6
 11174	61046	===	9	ConciergePromptBox app 139, ours 148
-11175974594842	96723	===	16	shopify_Matrix4Ts25 app 0, ours 16
 11177	61054	===	2	HomeTaskGroup app 22, ours 24
 11187	61072	===	2	useFreeTrial app 6, ours 8
 1119	1121	read .BaseNavigationContainer	1	<module> app 0, ours 1
@@ -1093,7 +1088,7 @@
 11232	61191	read .BAR	1	useInsightData app 2, ours 3
 11232	61191	read .SEARCH	1	useInsightData app 4, ours 5
 11232	61191	read .VIEW	1	useInsightData app 4, ours 5
-11235	61194	===	4	useAppReturnCount app 1, ours 5
+11235	61194	===	2	useAppReturnCount app 1, ours 3
 11237	61197	==	6	RecentlyAddedSection app 4, ours 10
 11237	61197	read .hasCompletedGuidedSetupFlow	2	RecentlyAddedSection app 2, ours 4
 11237	61197	read .isSelfTourViewed	4	RecentlyAddedSection app 2, ours 6
@@ -1169,7 +1164,7 @@
 11375	61476	===	2	useOptionRowChrome app 16, ours 18
 11382	61486	===	3	Section app 19, ours 22
 11383	94223	===	2	app 4, ours 6
-11385	61494	===	4	useShareSavedSearch app 4, ours 8
+11385	61494	===	2	useShareSavedSearch app 4, ours 6
 1139	18793	===	3	navigate app 0, ours 3
 11396	61524	===	6	SearchPage app 53, ours 59
 11402	94261	===	1	t9 app 2, ours 3
@@ -1559,7 +1554,6 @@
 11786	62613	===	2	SearchQueryProvider app 25, ours 27
 11788	62620	===	6	SearchResultsProvider app 30, ours 36
 11789	62624	===	23	useTodoSearchResults app 39, ours 62
-11790	62627	===	6	PublicScreens app 11, ours 17
 11791	62629	==	3	LogInWithShortLivedAuthTokenPage app 9, ours 12
 11791	62629	read .isLoading	1	LogInWithShortLivedAuthTokenPage app 3, ours 4
 11791	62629	read .login	2	LogInWithShortLivedAuthTokenPage app 2, ours 4
@@ -1589,7 +1583,6 @@
 11828	105844	===	1	Q3 app 3, ours 4
 11828	105845	===	1	Z3 app 11, ours 12
 11828	105846	===	1	t0 app 3, ours 4
-11828	105848	===	2	q1 app 10, ours 12
 11828	105848	read .split	1	q1 app 1, ours 2
 11828	105917	&	3	P1 app 5, ours 8
 11828	105917	+	6	P1 app 15, ours 21
@@ -2151,7 +2144,6 @@
 1340	99009	read .push	1	?anon_0_ app 0, ours 1
 1342	69649	read .construct	1	FeedbackFormProvider app 1, ours 0
 1342	69649	read .constructor	1	FeedbackFormProvider app 1, ours 0
-1347	107203	===	2	app 0, ours 2
 1347	1349	read .define	3	<module> app 1, ours 4
 1347	19505	read .Symbol	2	app 2, ours 4
 1347	69661	read .Symbol	1	_iterableToArrayLimit app 1, ours 2
@@ -2161,7 +2153,6 @@
 1347	69666	<	1	calculateDeepEqualDiffs app 1, ours 0
 1347	69666	===	1	calculateDeepEqualDiffs app 3, ours 4
 1347	99034	===	1	_createSuperInternal app 2, ours 1
-1347	99066	===	2	app 1, ours 3
 1347	99067	read .origCreateElement	1	app 2, ours 3
 1348	107215	==	6	app 11, ours 17
 1348	107215	===	3	app 22, ours 25
@@ -2170,24 +2161,16 @@
 1348	107217	+	1	app 2, ours 3
 1348	107217	read .index	2	app 2, ours 4
 1348	107228	read .create	1	app 0, ours 1
-1348	107229	===	3	wrapper app 9, ours 12
 1348	107231	==	1	app 11, ours 12
 1348	107231	read .create	1	app 0, ours 1
 1348	107231	read .thru	3	app 2, ours 5
 1348	107234	===	1	app 11, ours 12
-1348	107236	===	3	wrapper app 5, ours 8
-1348	107243	===	3	app 4, ours 7
-1348	107252	===	3	app 4, ours 7
-1348	107260	===	1	app 8, ours 7
-1348	107269	===	3	app 4, ours 7
 1348	107274	read .create	1	app 0, ours 1
 1348	107278	read .create	1	app 0, ours 1
 1348	107280	read .create	2	app 0, ours 2
-1348	109921	===	3	app 4, ours 7
 1348	19506	read .define	3	app 1, ours 4
 1348	19506	read .parseInt	1	app 0, ours 1
 1348	19506	read .self	5	app 1, ours 6
-1348	69689	===	3	apply app 4, ours 7
 1348	69709	read .create	2	runInContext app 1, ours 3
 1348	99081	read .create	2	lodash app 0, ours 2
 1348	99085	read .create	1	lazyClone app 0, ours 1
@@ -2212,7 +2195,6 @@
 1348	99132	<	2	baseIntersection app 10, ours 12
 1348	99132	read .create	2	baseIntersection app 0, ours 2
 1348	99132	read .push	3	baseIntersection app 2, ours 5
-1348	99133	===	3	baseInvoke app 7, ours 10
 1348	99137	&	1	baseIsEqual app 3, ours 4
 1348	99137	==	3	baseIsEqual app 23, ours 26
 1348	99137	===	2	baseIsEqual app 21, ours 23
@@ -2238,12 +2220,10 @@
 1348	99173	read .create	2	equalArrays app 0, ours 2
 1348	99173	read .push	1	equalArrays app 1, ours 2
 1348	99188	+	1	concat app 10, ours 9
-1348	99199	===	2	fromPairs app 0, ours 2
 1348	99219	+	2	sortedUniq app 2, ours 4
 1348	99219	===	1	sortedUniq app 4, ours 5
 1348	99220	+	2	sortedUniqBy app 2, ours 4
 1348	99220	===	1	sortedUniqBy app 4, ours 5
-1348	99230	===	3	unzipWith app 4, ours 7
 1348	99231	==	1	zipObject app 1, ours 2
 1348	99237	read .create	1	wrapperCommit app 0, ours 1
 1348	99240	read .create	1	wrapperPlant app 0, ours 1
@@ -2256,11 +2236,9 @@
 1348	99340	read .create	1	transform app 0, ours 1
 1348	99360	read .split	1	split app 2, ours 3
 1348	99362	+	3	template app 25, ours 28
-1348	99426	===	3	app 4, ours 7
 1348	99427	read .create	1	app 0, ours 1
 1348	99434	<	1	app 6, ours 7
 1348	99448	==	1	app 2, ours 3
-1348	99453	===	3	app 4, ours 7
 1348	99477	read .create	1	app 0, ours 1
 1348	99479	read .create	1	app 0, ours 1
 1355	69715	read .withDelay	1	t6 app 2, ours 3
@@ -2299,7 +2277,7 @@
 142	13971	read .push	1	getChildNodes app 1, ours 2
 142	65427	===	2	get app 2, ours 4
 1420	19953	===	2	differenceInCalendarISOWeekYears app 0, ours 2
-14201939564927	96938	===	5	reactNativeReanimated_backgroundImageTs20 app 19, ours 24
+14201939564927	96938	===	3	reactNativeReanimated_backgroundImageTs20 app 19, ours 22
 1421	19954	===	2	differenceInCalendarISOWeeks app 0, ours 2
 1422	19955	===	2	differenceInCalendarMonths app 0, ours 2
 1423	19956	===	2	differenceInCalendarQuarters app 0, ours 2
@@ -2479,8 +2457,6 @@
 16401521397853	97086	read .push	3	shopify_FitBoxTsx1 app 0, ours 3
 165	65545	read .construct	1	CustomEvent app 1, ours 0
 165	65545	read .constructor	1	CustomEvent app 1, ours 0
-16687580614074	97109	===	16	victoryNative_transformTs5 app 0, ours 16
-16702437312661	64426	===	3	shopify_Matrix4Ts6 app 0, ours 3
 168	65565	===	10	measure app 25, ours 15
 1684	1686	read .SearchQueryActionsContext	1	<module> app 0, ours 1
 1684	1686	read .SearchQueryContext	1	<module> app 0, ours 1
@@ -3096,7 +3072,6 @@
 1926	1928	read .CubicBezierEasing	1	<module> app 0, ours 1
 1926	1928	read .LinearEasing	1	<module> app 0, ours 1
 1926	1928	read .StepsEasing	1	<module> app 0, ours 1
-1928	71192	===	2	normalize app 2, ours 4
 1929	71196	===	1	normalize app 7, ours 8
 1929	71196	read .jumpNone	1	normalize app 1, ours 2
 1929	71196	read .stepsNumber	1	normalize app 1, ours 2
@@ -3189,7 +3164,6 @@
 2031	21446	===	4	Q app 0, ours 4
 2031	21447	===	6	C app 0, ours 6
 2031	71354	read .slice	2	app 3, ours 5
-2031	71355	===	2	app 7, ours 9
 2046	21474	+	2	navigate app 3, ours 1
 2046	21479	+	2	goBack app 2, ours 0
 2046	21483	+	4	goBackToHome app 4, ours 0
@@ -3267,7 +3241,6 @@
 2138	99926	read .localStorage	3	checkIfLocalStorageThrows app 0, ours 3
 2138	99927	read .localStorage	1	_initStorage$2 app 0, ours 1
 2140	2142	read .define	3	<module> app 1, ours 4
-2140	71486	===	2	rgxMapper app 3, ours 5
 2140	99943	put .name	1	app 2, ours 1
 2140	99945	put .model	1	app 2, ours 1
 2140	99945	put .type	1	app 3, ours 2
@@ -3318,7 +3291,6 @@
 2143	71541	read .toLowerCase	1	getWidthOrHeight app 2, ours 3
 2143	71545	==	1	defaultPrefilter app 4, ours 5
 2143	71545	read .style	2	defaultPrefilter app 5, ours 7
-2143	71546	===	2	Animation app 1, ours 3
 2143	71590	===	1	closest app 3, ours 4
 2143	71590	read .parentNode	1	closest app 1, ours 2
 2143	71596	===	2	parentsUntil app 4, ours 6
@@ -3459,7 +3431,6 @@
 2160	71926	read ._	1	get app 0, ours 1
 2160	71927	read ._	1	get app 0, ours 1
 2161	21790	+	2	template app 20, ours 22
-2181	21804	===	3	apply app 4, ours 7
 2186	21809	==	6	arrayLikeKeys app 6, ours 12
 2186	21809	read .push	3	arrayLikeKeys app 1, ours 4
 219	14203	+	6	printComplexValue app 22, ours 28
@@ -3490,7 +3461,6 @@
 2211	22516	read .includes	1	getRoute app 1, ours 2
 2211	22517	read .includes	1	getRoute app 1, ours 2
 2219	22596	===	4	getUrlWithParams app 1, ours 5
-2229	71950	===	2	URLImpl app 4, ours 6
 2230	22621	<	2	parseIPv4Number app 2, ours 4
 2230	22621	===	2	parseIPv4Number app 6, ours 8
 2230	22621	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -3531,7 +3501,6 @@
 2234	22740	===	2	serializeUrlencoded app 8, ours 10
 2235	100299	===	2	forEach app 0, ours 2
 2235	22742	===	2	next app 3, ours 5
-2236	71978	===	2	URLSearchParamsImpl app 6, ours 8
 2236	71978	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 2237	2239	read .ArrayBuffer	1	<module> app 0, ours 1
 2237	2239	read .DataView	1	<module> app 0, ours 1
@@ -3851,7 +3820,6 @@
 2626	73096	read .shift	2	set app 1, ours 3
 2626	73097	+	1	getSet app 2, ours 3
 2626	73097	<	1	getSet app 3, ours 4
-2628	36705	===	5	truncateArgs app 5, ours 10
 2631	36708	read .slice	1	getTranslatedPhrase app 0, ours 1
 2631	36709	read .slice	1	translate app 0, ours 1
 2631	36710	read .slice	1	translateLocal app 0, ours 1
@@ -3947,7 +3915,7 @@
 2698	73248	+	4	set app 10, ours 6
 2698	73248	===	3	set app 1, ours 4
 2698	73249	+	4	app 10, ours 6
-2698	73252	===	4	forEach app 1, ours 5
+2698	73252	===	2	forEach app 1, ours 3
 2699	100605	read .DOMException	1	listener app 0, ours 1
 2699	36901	read .DOMException	1	timeout app 0, ours 1
 2699	36904	read .DOMException	1	getAbortReason app 0, ours 1
@@ -4141,7 +4109,6 @@
 2944	73794	read .excludedViolations	1	app 1, ours 0
 2944	73797	read .FIELD_REQUIRED	1	app 1, ours 2
 2944	73797	read .REPORT_VIOLATIONS	1	app 1, ours 2
-2990128408354	96227	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 3	5	read .NetworkInspector	1	<module> app 0, ours 1
 3	5	read .NitroFetch	1	<module> app 0, ours 1
 3	5	read .NitroHeaders	1	<module> app 0, ours 1
@@ -4525,11 +4492,10 @@
 3198	39371	===	2	IsWellFormedUnitIdentifier app 1, ours 3
 3205	39387	===	2	ToRawPrecision app 4, ours 6
 3206	39388	===	2	ToRawFixed app 4, ours 6
-3211	39393	===	2	PartitionNumberPattern app 4, ours 6
 3212	39394	===	7	formatToParts app 36, ours 43
 323	66141	<	2	setSignature app 2, ours 0
 323	66150	===	2	isLikelyComponentType app 6, ours 4
-323	97450	===	3	app 4, ours 7
+323	97450	===	1	app 4, ours 5
 3231	74491	read .toString	2	Locale app 1, ours 3
 3233	3235	read .isStructurallyValidLanguageTag	1	<module> app 0, ours 1
 3233	3235	read .isUnicodeLanguageSubtag	1	<module> app 0, ours 1
@@ -4639,10 +4605,8 @@
 3274	74588	===	2	getModifiedName app 1, ours 3
 3274	74588	read .name	1	getModifiedName app 1, ours 2
 3276	39728	===	2	getSelectedRouteKey app 1, ours 3
-3283	39762	===	4	findClosestCoordinateOnLineFromCenter app 2, ours 6
 3283	39766	===	2	getBoundsCenter app 0, ours 2
 3283	39767	==	2	findCoordinateAtRouteFraction app 1, ours 3
-3283	39767	===	8	findCoordinateAtRouteFraction app 0, ours 8
 3283	39767	read .at	2	findCoordinateAtRouteFraction app 5, ours 7
 3283	39768	===	2	getDistanceSymbolCoordinates app 0, ours 2
 3283	39770	read .push	2	getCoordinatesFromAllDirections app 0, ours 2
@@ -5111,14 +5075,10 @@
 357	66225	read .construct	1	HardwareBackPressEvent app 1, ours 0
 357	66225	read .constructor	1	HardwareBackPressEvent app 1, ours 0
 3572	41785	read .warn	1	props2transform app 1, ours 2
-3572	41787	===	6	extractTransform app 0, ours 6
 3572	75635	===	2	app 9, ours 11
 3574	3576	read .create	1	<module> app 0, ours 1
 3574	41796	read .create	1	peg$parse app 0, ours 1
-3574	75639	===	6	peg$parsetransforms app 6, ours 12
-3574	75640	===	2	peg$parsetransform app 169, ours 171
 3574	75641	===	1	peg$parsenumber app 33, ours 32
-3574	75643	===	3	peg$parseexponent app 7, ours 10
 3575	3577	read .create	1	<module> app 0, ours 1
 3575	41799	read .create	1	peg$parse app 0, ours 1
 3575	41800	+	2	app 31, ours 33
@@ -5195,7 +5155,6 @@
 375	14697	read .selectionColor	1	TextImpl app 1, ours 2
 375	14697	read .style	1	TextImpl app 1, ours 2
 375	14697	read .suppressHighlighting	1	TextImpl app 1, ours 2
-3767141550881	63354	===	4	unflatten app 0, ours 4
 378	14711	read .accessibilityLabel	1	BaseImage app 1, ours 2
 378	14711	read .accessibilityLabelledBy	1	BaseImage app 1, ours 2
 378	14711	read .accessibilityState	1	BaseImage app 1, ours 2
@@ -5448,7 +5407,6 @@
 4318	101307	read .push	1	app 0, ours 1
 4318	76378	read .construct	1	CSSInlineParseRun app 1, ours 0
 4318	76378	read .constructor	1	CSSInlineParseRun app 1, ours 0
-4318	76380	===	2	normalizeProp app 2, ours 4
 4318	76381	===	2	reduceProps app 0, ours 2
 432	66593	read .construct	1	AnimatedColor app 1, ours 0
 432	66593	read .constructor	1	AnimatedColor app 1, ours 0
@@ -5580,7 +5538,6 @@
 459	14940	===	2	ScrollViewStickyHeader app 0, ours 2
 459	14940	read .ref	1	ScrollViewStickyHeader app 1, ours 2
 4591	42667	read .create	1	_xfindLastIndex app 0, ours 1
-4597634956436	96326	===	2	parseMatrix app 2, ours 4
 464	66728	read .construct	1	FlatList app 1, ours 0
 464	66728	read .constructor	1	FlatList app 1, ours 0
 466	14970	<	1	elementsThatOverlapOffsets app 7, ours 8
@@ -5678,10 +5635,6 @@
 483	66886	read .constructor	1	RefreshControl app 1, ours 0
 4831	76826	read .construct	1	PanGesture app 1, ours 0
 4831	76826	read .constructor	1	PanGesture app 1, ours 0
-4831	76827	===	2	activeOffsetY app 0, ours 2
-4831	76828	===	2	activeOffsetX app 0, ours 2
-4831	76829	===	2	failOffsetY app 0, ours 2
-4831	76830	===	2	failOffsetX app 0, ours 2
 4832	76844	read .construct	1	PinchGesture app 1, ours 0
 4832	76844	read .constructor	1	PinchGesture app 1, ours 0
 4833	76849	read .construct	1	RotationGesture app 1, ours 0
@@ -5868,7 +5821,7 @@
 4997	43309	===	6	ScaledDistanceEReceipt app 17, ours 23
 4998	77163	===	2	app 1, ours 3
 5004	43320	===	12	useBottomSafeSafeAreaPaddingStyle app 14, ours 26
-5008	43324	===	6	InitialURLContextProvider app 6, ours 12
+5008	43324	===	4	InitialURLContextProvider app 6, ours 10
 5014	43339	===	6	ImageWithLoading app 62, ours 68
 5018	43345	===	2	AttachmentOfflineIndicator app 22, ours 24
 5019	43347	read .imageWidthToCalculateHeight	1	Image app 1, ours 2
@@ -5884,7 +5837,6 @@
 502	66923	read .construct	1	TouchableHighlightImpl app 1, ours 0
 502	66923	read .constructor	1	TouchableHighlightImpl app 1, ours 0
 5034	43365	===	2	EReceiptWithSizeCalculation app 16, ours 18
-5036	107728	===	4	?anon_0_ app 38, ours 42
 5036	43371	===	2	useFilesValidation app 31, ours 33
 5037	43382	===	2	PDFThumbnail app 23, ours 25
 5038	107729	read ._mounted	1	app 1, ours 2
@@ -5935,7 +5887,6 @@
 5050	101477	read .scale	2	app 4, ours 6
 5050	101477	read .state	8	app 14, ours 22
 5050	101477	read .width	2	app 3, ours 5
-5050	101491	===	4	app 1, ours 5
 5050	77268	read .construct	1	PdfView app 1, ours 0
 5050	77268	read .constructor	1	PdfView app 1, ours 0
 5052	77278	read .construct	1	PdfPageView app 1, ours 0
@@ -5951,7 +5902,6 @@
 5072	77292	read .constructor	1	PinchZoomView app 1, ours 0
 5073	77296	read .construct	1	PdfViewFlatList app 1, ours 0
 5073	77296	read .constructor	1	PdfViewFlatList app 1, ours 0
-5074	101515	===	5	_doProcessBlock app 0, ours 5
 5074	5076	read .define	3	<module> app 1, ours 4
 5075	5077	read .define	3	<module> app 1, ours 4
 5075	77297	calls in a try	1	app 1, ours 0
@@ -6806,7 +6756,6 @@
 5753	44722	read .type	1	BaseTextInput app 1, ours 2
 5753	44722	read .uncontrolled	1	BaseTextInput app 1, ours 2
 5753	79227	read .replaceAll	1	onPressButton app 1, ours 2
-5756	44726	===	2	useLandscapeOnBlurProxy app 6, ours 8
 5764	44737	read .slice	1	scheduleOnLiveMarkdownRuntime app 0, ours 1
 5766	5768	read .AFFINITY_CALCULATION_STRATEGY	1	<module> app 0, ours 1
 5768	44742	read .affinityCalculationStrategy	1	app 1, ours 2
@@ -7263,7 +7212,7 @@
 6285	46169	read .slice	1	index app 0, ours 1
 6285	46170	read .slice	1	indexes app 0, ours 1
 6288	46175	read .slice	1	sort app 0, ours 1
-6290	80055	===	4	histogram app 2, ours 6
+6290	80055	===	2	histogram app 2, ours 4
 6293	46184	===	3	ticks app 1, ours 4
 6326	46226	read .slice	1	difference app 0, ours 1
 6328	46228	read .slice	1	intersection app 0, ours 1
@@ -7275,8 +7224,6 @@
 6346	46268	+	1	app 10, ours 11
 6347	46269	+	2	_default app 3, ours 5
 6347	46269	<	2	_default app 4, ours 6
-6349	46280	===	2	_default app 1, ours 3
-6350	46281	===	2	_default app 0, ours 2
 6355	80107	+	2	app 8, ours 10
 6355	80107	<	2	app 18, ours 20
 6355	80107	===	2	app 0, ours 2
@@ -7906,9 +7853,9 @@
 7037	49655	read .web	1	buildPlatformSpecificNavigationOptions app 1, ours 2
 704	15764	calls in a try	1	bytesToBlob app 6, ours 7
 7049	49662	read .navigation	1	screenLayoutWrapper app 1, ours 2
-7051	49667	===	6	ScreenActivityWrapper app 6, ours 12
+7051	49667	===	4	ScreenActivityWrapper app 6, ours 10
 7053	49670	===	4	useDeferVisibleUntilFocusTransitionEnd app 2, ours 6
-7054	49672	===	4	StrictModeMountGate app 2, ours 6
+7054	49672	===	2	StrictModeMountGate app 2, ours 4
 7056	49678	===	2	ScreenFreezeWrapper app 4, ours 6
 7059	7061	read .NativeStackView	1	<module> app 0, ours 1
 7059	7061	read .createNativeStackNavigator	1	<module> app 0, ours 1
@@ -7950,11 +7897,7 @@
 7063	49719	read .style	1	Badge app 1, ours 2
 7063	49719	read .visible	1	Badge app 1, ours 2
 7064	49732	read .max	1	alpha app 1, ours 2
-7066	49760	===	3	app 0, ours 3
-7066	49775	===	3	app 0, ours 3
-7066	49776	===	2	app 0, ours 2
 7066	49777	===	3	app 4, ours 7
-7066	49779	===	3	app 2, ours 5
 7069	49810	+	1	app 9, ours 10
 707	15777	read .indexOf	1	decodeDataUrl app 2, ours 3
 707	709	read .NitroHeaders	1	<module> app 0, ours 1
@@ -9064,7 +9007,6 @@
 7356	50488	read .latitude	2	MapView app 7, ours 9
 7356	50488	read .longitude	4	MapView app 7, ours 11
 7356	50488	read .zoom	1	MapView app 3, ours 4
-7356	82755	===	2	app 0, ours 2
 7358	7360	read .AnimatedCoordinatesArray	1	<module> app 0, ours 1
 7358	7360	read .AnimatedExtractCoordinateFromArray	1	<module> app 0, ours 1
 7358	7360	read .AnimatedPoint	1	<module> app 1, ours 2
@@ -9181,9 +9123,7 @@
 749	16673	===	2	withScope app 1, ours 3
 749	16674	===	2	withIsolationScope app 1, ours 3
 7496	83168	===	2	_makeLatLngBounds app 0, ours 2
-7504	51029	===	2	MarkerView app 4, ours 6
 7507	51034	===	2	Style app 0, ours 2
-7508	83203	===	2	MovePointShapeAnimator app 0, ours 2
 752	67733	read .create	1	clone app 0, ours 1
 7521	51047	===	2	useDistanceUnit app 3, ours 5
 7526	51057	===	2	useAccessToken app 1, ours 3
@@ -9223,11 +9163,10 @@
 7602	51223	===	4	Illustration app 52, ours 56
 7609	51233	===	2	usePressLoading app 7, ours 9
 761	16712	==	1	chainAndCopyPromiseLike app 0, ours 1
-7616	51244	===	4	FeatureTrainingModal app 27, ours 31
+7616	51244	===	2	FeatureTrainingModal app 27, ours 29
 7622	51259	===	2	KeyboardDismissibleFlatListContextProvider app 27, ours 29
 7623	51265	===	2	useLocalReceiptThumbnail app 10, ours 12
 7633	51283	===	3	IOURequestStepConfirmationContent app 22, ours 25
-7633	51284	===	2	IOURequestStepConfirmation app 2, ours 4
 764	67784	read .spanId	1	app 1, ours 2
 764	67784	read .traceFlags	1	app 1, ours 2
 764	67784	read .traceId	1	app 1, ours 2
@@ -9397,7 +9336,7 @@
 7871	51748	read .outputCurrency	1	useParticipantPickerState app 2, ours 3
 7875	103112	read .TELEMETRY	1	app 4, ours 3
 7875	103112	read .UPGRADE_OUTCOME	1	app 3, ours 2
-7875	51758	===	4	usePhotoUpgrade app 5, ours 9
+7875	51758	===	2	usePhotoUpgrade app 5, ours 7
 7875	83959	read .construct	1	UpgradeStepError app 1, ours 0
 7875	83959	read .constructor	1	UpgradeStepError app 1, ours 0
 7879	51769	===	2	buildReceiptFiles app 3, ours 5
@@ -9628,11 +9567,10 @@
 8154	84769	read .MAX_LENGTH	2	t3 app 2, ours 4
 8154	84769	read .ZIP_CODE	2	t3 app 2, ours 4
 8154	84769	read .addressZipCode	2	t3 app 4, ours 6
-8158	52600	===	4	useClearedAddCardDraftCurrency app 1, ours 5
+8158	52600	===	2	useClearedAddCardDraftCurrency app 1, ours 3
 8160	52604	==	1	EnablePaymentsPage app 5, ours 6
 8160	52604	read .isLoading	1	EnablePaymentsPage app 3, ours 4
 8165	52613	==	1	AdditionalDetailsStep app 5, ours 6
-8165	52613	===	2	AdditionalDetailsStep app 86, ours 88
 8165	52613	read .errorCode	1	AdditionalDetailsStep app 3, ours 4
 8169	52626	===	2	RadioButtons app 24, ours 26
 817	16902	===	3	_startRootSpan app 4, ours 7
@@ -10395,7 +10333,7 @@
 8694	54657	===	4	push_defaults_array app 10, ours 6
 8694	54658	===	12	parse_wb_defaults app 28, ours 16
 8694	54661	+	1	parse_BrtBundleSh app 1, ours 0
-8694	54667	===	2	parse_ws app 9, ours 7
+8694	54667	===	4	parse_ws app 9, ours 5
 8694	54679	+	115	parse_xlml_xml app 85, ours 200
 8694	54679	<	39	parse_xlml_xml app 47, ours 86
 8694	54679	===	118	parse_xlml_xml app 111, ours 229
@@ -10505,7 +10443,6 @@
 8694	54729	read .c	1	write_zip_xlsx app 11, ours 12
 8694	54729	read .e	1	write_zip_xlsx app 15, ours 16
 8694	54729	read .push	1	write_zip_xlsx app 29, ours 30
-8694	54730	===	16	firstbyte app 4, ours 20
 8694	54731	read .to_workbook	2	readSync app 14, ours 16
 8694	54733	read .encrypt_agile	1	write_zip_denouement app 1, ours 2
 8694	54733	read .write	1	write_zip_denouement app 3, ours 4
@@ -10673,7 +10610,6 @@
 8694	54807	read .Uint8Array	1	is_buf_b app 1, ours 2
 8694	86144	===	3	custprop app 3, ours 0
 8694	86146	+	1	app 7, ours 8
-8694	86151	===	2	hopper_sst app 5, ours 7
 8694	86155	read .Fills	3	app 2, ours 5
 8694	86155	read .patternType	2	app 2, ours 4
 8694	86155	read .push	3	app 2, ours 5
@@ -10682,7 +10618,6 @@
 8694	86156	read .push	1	app 1, ours 2
 8694	86160	+	1	hopper_sty app 4, ours 5
 8694	86160	<	1	hopper_sty app 5, ours 6
-8694	86160	===	2	hopper_sty app 20, ours 22
 8694	86167	==	2	app 4, ours 2
 8694	86167	===	2	app 0, ours 2
 8694	86178	+	1	xml_tcmnt app 3, ours 4
@@ -10696,7 +10631,6 @@
 8694	86219	read .push	1	xml_wb app 3, ours 4
 8694	86222	+	3	hopper_wb app 6, ours 9
 8694	86222	read .toString	1	hopper_wb app 1, ours 2
-8694	86274	===	2	app 0, ours 2
 8694	86276	*	4	app 9, ours 13
 8694	86276	+	7	app 51, ours 58
 8694	86276	/	2	app 6, ours 8
@@ -10729,7 +10663,6 @@
 8694	86350	===	4	sheet_to_dbf app 13, ours 9
 8694	86351	+	13	sylk_to_aoa_str app 29, ours 42
 8694	86351	<	12	sylk_to_aoa_str app 27, ours 39
-8694	86352	===	2	sylk_to_workbook app 4, ours 6
 8694	86352	put []	1	sylk_to_workbook app 2, ours 1
 8694	86353	+	3	sheet_to_sylk app 69, ours 72
 8694	86357	+	2	dif_to_aoa_str app 13, ours 15
@@ -11028,7 +10961,6 @@
 8964	55553	read .isLoading	1	EnablePaymentsPage app 3, ours 4
 8965	55556	==	1	AddBankAccount app 15, ours 16
 8965	55556	read .onSuccessFallbackRoute	1	AddBankAccount app 2, ours 3
-8966	55560	===	2	InteractiveStepSubHeader app 16, ours 18
 8968	87306	read .isValidZipCode	1	t11 app 1, ours 2
 8968	87306	read .zipCode	1	t11 app 3, ours 4
 8974	55573	===	4	getBankAccountOwnerDetails app 5, ours 9
@@ -11978,7 +11910,7 @@
 9430	56723	read .ACHRequestReportActionID	1	KYBDocuments app 2, ours 3
 9430	56723	read .achData	1	KYBDocuments app 4, ours 5
 9430	88650	===	2	t10 app 1, ours 3
-9439	56737	===	4	VerifyIdentity app 19, ours 23
+9439	56737	===	2	VerifyIdentity app 19, ours 21
 9442	56746	==	3	BankInfo app 19, ours 22
 9442	56746	read .bankCountry	1	BankInfo app 3, ours 4
 9442	56746	read .bankCurrency	2	BankInfo app 4, ours 6
@@ -12003,7 +11935,6 @@
 949	98225	==	1	createSpan app 7, ours 8
 9496	56859	===	2	UploadDocuments app 110, ours 112
 9499	56870	===	4	Address app 28, ours 32
-950	68150	===	2	apply app 1, ours 3
 9506	56883	===	2	UploadDocuments app 110, ours 112
 9508	56889	==	4	ReportCardLostPage app 16, ours 20
 9508	56889	===	10	ReportCardLostPage app 47, ours 57

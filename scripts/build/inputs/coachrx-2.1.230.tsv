@@ -250,16 +250,6 @@
 1894	25542	call ?.default - fn arg0	1	: ours call fn - arg0
 1894	25546	call ?.default - fn	1	: ours call fn - arg0
 1906	25669	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
-1906	25697	+ ((arg0[0]*arg1[2])+(arg0[1]*arg1[5])) arg0[2]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ ((arg0[3]*arg1[2])+(arg0[4]*arg1[5])) arg0[5]	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[0]*arg1[0]) (arg0[1]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[0]*arg1[1]) (arg0[1]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[0]*arg1[2]) (arg0[1]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[3]*arg1[0]) (arg0[4]*arg1[3])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[3]*arg1[1]) (arg0[4]*arg1[4])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25697	+ (arg0[3]*arg1[2]) (arg0[4]*arg1[5])	1	multiply_matrices: ours + (?*arg0[0]) (?*arg0[1]); + ((?*arg0[0])+(?*arg0[1])) arg0[2]; + (?*arg0[3]) (?*arg0[4])
-1906	25703	+ ((-?[?]*?.cos())+(-?()*-?[?])) arg1[0]	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
-1906	25703	+ (-arg1[0]*Math.cos()) (-?.sin()*-arg1[1])	1	peg$c17: ours + (-?*Math.cos()) (-?*-?.sin()); + ((-?*?.cos())+(-?*-?())) ?
 1907	25734	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 197	2828	call ?.default - this ?	1	ProgressEvent: ours call ? - arg0 arg1
 197	2828	call ?.default - this ? []	1	ProgressEvent: ours call ? - arg0 arg1

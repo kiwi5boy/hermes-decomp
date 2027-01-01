@@ -51,7 +51,6 @@
 1097	1098	read .Uint8Array	1	<module> app 1, ours 2
 1115	6283	read .create	1	Cipher app 0, ours 1
 1115	6285	read .create	2	createCipheriv app 0, ours 2
-1116	6293	===	4	cryptBlock app 0, ours 4
 1120	6314	read .create	1	Decipher app 0, ours 1
 1120	6316	read .create	2	createDecipheriv app 0, ours 2
 1126	6353	read .create	1	DES app 0, ours 1
@@ -150,7 +149,6 @@
 1179	6663	+	1	_getEndoBasis app 1, ours 2
 1179	6663	===	3	_getEndoBasis app 3, ours 6
 1179	6663	read .cmpn	2	_getEndoBasis app 2, ours 4
-1179	6664	===	2	_endoSplit app 0, ours 2
 118	15822	+	1	getAssetUsingResolver app 5, ours 6
 1196	6818	+	1	app 1, ours 2
 1196	6818	<	1	app 1, ours 2
@@ -250,7 +248,6 @@
 1243	19495	<	1	app 27, ours 28
 1243	19495	read .c	1	app 5, ours 6
 1243	29417	+	1	app 27, ours 28
-1243	29417	===	2	app 5, ours 7
 1243	7202	==	1	compare app 4, ours 5
 1244	1245	read .define	3	<module> app 1, ours 4
 1244	7203	put .en	1	app 2, ours 1
@@ -622,7 +619,6 @@
 1397	1398	read .sha1	1	<module> app 0, ours 1
 1397	1398	read .sha256	1	<module> app 0, ours 1
 1400	7438	read .slice	1	abytes app 0, ours 1
-1405	1406	===	2	<module> app 0, ours 2
 1406	7479	===	2	split app 2, ours 4
 1406	7479	read .h	1	split app 1, ours 0
 1406	7479	read .l	1	split app 1, ours 0
@@ -812,7 +808,6 @@
 1483	30074	<	1	app 31, ours 32
 1483	30074	===	1	app 50, ours 51
 1483	30074	read .create	12	app 0, ours 12
-1483	30153	===	2	Map app 1, ours 3
 1483	8096	put .Map	1	app 3, ours 2
 1483	8096	read .Map	1	app 3, ours 2
 1483	8096	read .WebAssembly	3	app 0, ours 3
@@ -924,7 +919,6 @@
 1626	8639	read .create	1	tfCustomError app 0, ours 1
 163	3963	read .bubbled	1	getEventTypePropName app 3, ours 4
 163	3963	read .captured	1	getEventTypePropName app 3, ours 4
-1646	1647	===	2	<module> app 0, ours 2
 1648	8682	read .slice	1	abytes app 0, ours 1
 1649	8714	===	2	split app 2, ours 4
 1649	8714	read .h	1	split app 1, ours 0
@@ -1090,15 +1084,9 @@
 1908	9443	read .redIMul	1	loadPublicKey app 3, ours 4
 1908	9443	read .redISub	1	loadPublicKey app 2, ours 3
 1908	9443	read .redSqr	2	loadPublicKey app 5, ours 7
-1909	21954	===	4	encrypt app 0, ours 4
-1909	21955	===	4	decrypt app 2, ours 6
-1909	21956	===	4	processCfb app 0, ours 4
-1909	21964	===	3	deriveKeys app 1, ours 4
 1909	21971	+	1	decrypt app 4, ours 5
 1909	21971	read .fill	1	decrypt app 1, ours 2
 1909	21971	read .subarray	2	decrypt app 2, ours 4
-1909	9487	===	2	encrypt app 2, ours 4
-1909	9488	===	2	decrypt app 2, ours 4
 191	4024	read .slice	1	setImmediate app 0, ours 1
 1910	21974	read .slice	1	wrappedCipher app 0, ours 1
 1910	9494	read .slice	1	abytes app 0, ours 1
@@ -1279,11 +1267,8 @@
 1965	22453	read .create	1	decipher app 0, ours 1
 1965	22455	read .create	1	random app 0, ours 1
 1970	9954	*	1	blockmix_salsa8 app 13, ours 14
-1970	9954	+	2	blockmix_salsa8 app 78, ours 80
+1970	9954	+	3	blockmix_salsa8 app 78, ours 81
 1970	9954	<	3	blockmix_salsa8 app 11, ours 14
-1970	9954	<<	1	blockmix_salsa8 app 36, ours 35
-1970	9954	>>>	1	blockmix_salsa8 app 32, ours 31
-1970	9954	|	1	blockmix_salsa8 app 35, ours 34
 1974	22466	===	2	app 1, ours 3
 1974	22469	===	2	app 4, ours 6
 1974	22470	===	4	app 0, ours 4
@@ -1434,7 +1419,6 @@
 2045	30969	<	1	app 27, ours 28
 2045	30969	read .c	1	app 5, ours 6
 2045	35882	+	1	app 27, ours 28
-2045	35882	===	2	app 5, ours 7
 2046	2047	read .define	3	<module> app 1, ours 4
 2046	30974	read .create	1	__copy app 0, ours 1
 2046	30993	read .create	1	exponentiate app 0, ours 1
@@ -1580,7 +1564,6 @@
 2094	22883	read .groupThreshold	1	fromArray app 1, ours 0
 2094	22883	read .identifier	1	fromArray app 2, ours 1
 2094	22883	read .iterationExponent	1	fromArray app 2, ours 1
-2095	10385	===	5	decodeMnemonic app 0, ours 5
 2097	2098	read .ARKADE_MAGIC	1	<module> app 0, ours 1
 2097	2098	read .ARKADE_SALTED_PREIMAGE_TAG	1	<module> app 0, ours 1
 2097	2098	read .ARKADE_SWAP_PREIMAGE_TAG	1	<module> app 0, ours 1
@@ -1903,7 +1886,6 @@
 2099	10948	===	2	decodeArkContract app 2, ours 4
 2099	10964	read .unspent	1	deserializeVtxoWithBackfill app 1, ours 2
 2099	11021	read .AggregateError	1	deserializeAggregateError app 0, ours 1
-2099	11040	===	2	verifyP2WPKH app 2, ours 4
 2099	11059	===	2	sweepFeeFor app 0, ours 2
 2099	11086	+	1	flatten app 14, ours 13
 2099	11090	+	1	providedWitness app 1, ours 0
@@ -1968,8 +1950,6 @@
 2099	36178	read .IDBKeyRange	1	?anon_0_ app 0, ours 1
 2099	36179	read .IDBKeyRange	1	?anon_0_ app 0, ours 1
 2099	36192	===	2	?anon_0_ app 10, ours 12
-2099	36254	===	2	?anon_0_ app 32, ours 34
-2099	36264	===	2	?anon_0_ app 20, ours 22
 2099	36265	===	3	?anon_0_ app 28, ours 25
 2099	36268	read .push	1	?anon_0_ app 1, ours 2
 2099	36283	read .push	1	?anon_0_ app 1, ours 2
@@ -1991,11 +1971,10 @@
 2099	36422	read ._withTxLock	1	?anon_0_ app 1, ours 0
 2099	36423	+	2	?anon_0_ app 33, ours 35
 2099	36423	<	2	?anon_0_ app 28, ours 30
-2099	36423	===	1	?anon_0_ app 44, ours 45
+2099	36423	===	1	?anon_0_ app 44, ours 43
 2099	36423	read .dustAmount	1	?anon_0_ app 9, ours 10
 2099	36423	read .push	1	?anon_0_ app 7, ours 8
 2099	36423	read .size	1	?anon_0_ app 7, ours 8
-2099	36428	===	4	?anon_0_ app 30, ours 34
 2099	36430	read .self	6	?anon_0_ app 0, ours 6
 2099	36431	read .self	5	?anon_0_ app 0, ours 5
 2099	36432	read .broadcastQueue	4	?anon_0_ app 8, ours 12
@@ -2064,7 +2043,6 @@
 2111	32431	+	4	Signature app 4, ours 0
 2112	11465	===	1	toSig app 1, ours 2
 2113	11475	===	1	createCurveFields app 9, ours 8
-2115	2116	===	2	<module> app 0, ours 2
 2116	11484	===	2	split app 2, ours 4
 2116	11484	read .h	1	split app 1, ours 0
 2116	11484	read .l	1	split app 1, ours 0
@@ -2371,7 +2349,6 @@
 2169	12307	===	1	programToWitness app 4, ours 5
 217	218	read .charCodeAt	1	<module> app 3, ours 4
 217	4096	===	2	toByteArray app 4, ours 6
-2170	12368	===	2	mappedTag app 1, ours 3
 2170	12386	===	1	setRange app 5, ours 6
 2170	24408	read .create	1	offsetReader app 0, ours 1
 2171	12432	+	1	alphabet app 1, ours 0
@@ -2396,7 +2373,6 @@
 2172	12467	+	1	compareBytes app 6, ours 7
 2172	12467	read .sign	1	compareBytes app 2, ours 3
 2172	2173	read .sha256	1	<module> app 1, ours 2
-2173	2174	===	2	<module> app 0, ours 2
 2174	12481	===	2	split app 2, ours 4
 2174	12481	read .h	1	split app 1, ours 0
 2174	12481	read .l	1	split app 1, ours 0
@@ -2417,7 +2393,6 @@
 2181	12623	===	4	_splitEndoScalar app 0, ours 4
 2181	32693	+	3	Point app 3, ours 0
 2181	32719	+	4	Signature app 4, ours 0
-2184	2185	===	2	<module> app 0, ours 2
 2185	12655	===	2	split app 2, ours 4
 2185	12655	read .h	1	split app 1, ours 0
 2185	12655	read .l	1	split app 1, ours 0
@@ -2480,7 +2455,6 @@
 2199	32806	+	4	Signature app 4, ours 0
 2200	12888	===	1	toSig app 1, ours 2
 2201	12898	===	1	createCurveFields app 9, ours 8
-2203	2204	===	2	<module> app 0, ours 2
 2204	12907	===	2	split app 2, ours 4
 2204	12907	read .h	1	split app 1, ours 0
 2204	12907	read .l	1	split app 1, ours 0
@@ -2510,7 +2484,6 @@
 2212	12972	===	1	app 3, ours 4
 2212	12973	===	1	app 3, ours 4
 2214	25087	===	2	p2tr app 4, ours 6
-2217	2218	===	2	<module> app 0, ours 2
 2218	13005	===	2	split app 2, ours 4
 2218	13005	read .h	1	split app 1, ours 0
 2218	13005	read .l	1	split app 1, ours 0
@@ -2522,7 +2495,6 @@
 2227	25186	<	2	app 9, ours 11
 2228	13100	+	1	abytes app 9, ours 10
 2228	13132	+	6	validateObject app 12, ours 6
-2229	2230	===	2	<module> app 0, ours 2
 2230	13141	===	2	split app 2, ours 4
 2230	13141	read .h	1	split app 1, ours 0
 2230	13141	read .l	1	split app 1, ours 0
@@ -2628,7 +2600,6 @@
 2249	25726	read .bracketAccess	1	parsePostfix app 1, ours 2
 2249	25726	read .fieldAccess	1	parsePostfix app 2, ours 3
 2250	13384	+	52	serialize app 35, ours 87
-2250	13384	===	2	serialize app 0, ours 2
 2250	13386	<	1	wrap app 2, ours 3
 2250	13386	===	8	wrap app 34, ours 42
 2252	2253	read .ChainedTxType	1	<module> app 0, ours 1
@@ -2765,7 +2736,6 @@
 2265	25967	+	2	encode app 11, ours 9
 2265	25968	+	1	decode app 12, ours 11
 2265	33494	+	1	app 4, ours 3
-2266	2267	===	2	<module> app 0, ours 2
 2267	13689	===	2	split app 2, ours 4
 2267	13689	read .h	1	split app 1, ours 0
 2267	13689	read .l	1	split app 1, ours 0
@@ -2782,7 +2752,6 @@
 2285	13794	read .define	3	app 1, ours 4
 2285	13794	read .parseInt	1	app 0, ours 1
 2285	13794	read .self	5	app 1, ours 6
-2285	26151	===	3	apply app 4, ours 7
 2285	26171	read .create	2	runInContext app 1, ours 3
 2285	33541	read .create	2	lodash app 0, ours 2
 2285	33545	read .create	1	lazyClone app 0, ours 1
@@ -2807,7 +2776,6 @@
 2285	33592	<	2	baseIntersection app 10, ours 12
 2285	33592	read .create	2	baseIntersection app 0, ours 2
 2285	33592	read .push	3	baseIntersection app 2, ours 5
-2285	33593	===	3	baseInvoke app 7, ours 10
 2285	33597	&	1	baseIsEqual app 3, ours 4
 2285	33597	==	3	baseIsEqual app 23, ours 26
 2285	33597	===	2	baseIsEqual app 21, ours 23
@@ -2833,12 +2801,10 @@
 2285	33633	read .create	2	equalArrays app 0, ours 2
 2285	33633	read .push	1	equalArrays app 1, ours 2
 2285	33648	+	1	concat app 10, ours 9
-2285	33659	===	2	fromPairs app 0, ours 2
 2285	33679	+	2	sortedUniq app 2, ours 4
 2285	33679	===	1	sortedUniq app 4, ours 5
 2285	33680	+	2	sortedUniqBy app 2, ours 4
 2285	33680	===	1	sortedUniqBy app 4, ours 5
-2285	33690	===	3	unzipWith app 4, ours 7
 2285	33691	==	1	zipObject app 1, ours 2
 2285	33697	read .create	1	wrapperCommit app 0, ours 1
 2285	33700	read .create	1	wrapperPlant app 0, ours 1
@@ -2851,11 +2817,9 @@
 2285	33800	read .create	1	transform app 0, ours 1
 2285	33820	read .split	1	split app 2, ours 3
 2285	33822	+	3	template app 25, ours 28
-2285	33886	===	3	app 4, ours 7
 2285	33887	read .create	1	app 0, ours 1
 2285	33894	<	1	app 6, ours 7
 2285	33908	==	1	app 2, ours 3
-2285	33913	===	3	app 4, ours 7
 2285	33937	read .create	1	app 0, ours 1
 2285	33939	read .create	1	app 0, ours 1
 2285	37028	==	6	app 11, ours 17
@@ -2865,20 +2829,13 @@
 2285	37030	+	1	app 2, ours 3
 2285	37030	read .index	2	app 2, ours 4
 2285	37041	read .create	1	app 0, ours 1
-2285	37042	===	3	wrapper app 9, ours 12
 2285	37044	==	1	app 11, ours 12
 2285	37044	read .create	1	app 0, ours 1
 2285	37044	read .thru	3	app 2, ours 5
 2285	37047	===	1	app 11, ours 12
-2285	37049	===	3	wrapper app 5, ours 8
-2285	37056	===	3	app 4, ours 7
-2285	37065	===	3	app 4, ours 7
-2285	37073	===	1	app 8, ours 7
-2285	37082	===	3	app 4, ours 7
 2285	37087	read .create	1	app 0, ours 1
 2285	37091	read .create	1	app 0, ours 1
 2285	37093	read .create	2	app 0, ours 2
-2285	38965	===	3	app 4, ours 7
 2295	2296	read .PERMISSIONS	1	<module> app 1, ours 2
 2295	2296	read .RESULTS	1	<module> app 1, ours 2
 2304	37104	===	2	?anon_0_ app 12, ours 14
@@ -3222,14 +3179,10 @@
 2551	26680	read .x	1	matrixTransform app 2, ours 1
 2551	26680	read .y	1	matrixTransform app 2, ours 1
 2564	14462	read .warn	1	props2transform app 1, ours 2
-2564	14464	===	6	extractTransform app 0, ours 6
 2564	26686	===	2	app 9, ours 11
 2566	14473	read .create	1	peg$parse app 0, ours 1
 2566	2567	read .create	1	<module> app 0, ours 1
-2566	26690	===	6	peg$parsetransforms app 6, ours 12
-2566	26691	===	2	peg$parsetransform app 169, ours 171
 2566	26692	===	1	peg$parsenumber app 33, ours 32
-2566	26694	===	3	peg$parseexponent app 7, ours 10
 2567	14476	read .create	1	peg$parse app 0, ours 1
 2567	14477	+	2	app 31, ours 33
 2567	14477	read .repeat	3	app 3, ours 6
@@ -3319,11 +3272,7 @@
 272	16441	+	4	IntersectionObserver app 4, ours 0
 272	4184	===	2	normalizeRootMargin app 7, ours 9
 2723	14747	read .max	1	alpha app 1, ours 2
-2725	14775	===	3	app 0, ours 3
-2725	14790	===	3	app 0, ours 3
-2725	14791	===	2	app 0, ours 2
 2725	14792	===	3	app 4, ours 7
-2725	14794	===	3	app 2, ours 5
 2728	14825	+	1	app 9, ours 10
 2731	2732	read .Background	1	<module> app 0, ours 1
 2731	2732	read .Badge	1	<module> app 0, ours 1
@@ -3968,10 +3917,6 @@
 576	28898	read .State	3	app 8, ours 11
 576	28898	read .longPressTimeout	8	app 4, ours 12
 584	585	read .customDirectEventTypes	1	<module> app 0, ours 1
-604	17338	===	2	activeOffsetY app 0, ours 2
-604	17339	===	2	activeOffsetX app 0, ours 2
-604	17340	===	2	failOffsetY app 0, ours 2
-604	17341	===	2	failOffsetX app 0, ours 2
 620	621	read .BaseAnimationBuilder	1	<module> app 0, ours 1
 620	621	read .BounceIn	1	<module> app 0, ours 1
 620	621	read .BounceInDown	1	<module> app 0, ours 1
@@ -4277,12 +4222,10 @@
 70	3417	read .exec	2	processTransformOrigin app 3, ours 5
 703	17716	===	1	reactNativeReanimated_backgroundImageTs18 app 3, ours 4
 703	17716	read .shift	1	reactNativeReanimated_backgroundImageTs18 app 1, ours 2
-703	17718	===	5	reactNativeReanimated_backgroundImageTs20 app 19, ours 24
+703	17718	===	3	reactNativeReanimated_backgroundImageTs20 app 19, ours 22
 703	17719	===	3	reactNativeReanimated_backgroundImageTs21 app 9, ours 12
-708	17750	===	2	parseMatrix app 2, ours 4
 708	17752	===	2	reactNativeReanimated_transformTs14 app 0, ours 2
 709	17757	===	2	maybeSwapComponents app 1, ours 3
-713	17765	===	4	unflatten app 0, ours 4
 713	17779	===	8	gramSchmidtAlgorithm app 0, ours 8
 715	17786	===	2	scaleZetaToMatchClamps app 5, ours 7
 717	718	read .withDecay	1	<module> app 0, ours 1
@@ -4389,7 +4332,6 @@
 819	820	read .CubicBezierEasing	1	<module> app 0, ours 1
 819	820	read .LinearEasing	1	<module> app 0, ours 1
 819	820	read .StepsEasing	1	<module> app 0, ours 1
-821	18271	===	2	normalize app 2, ours 4
 822	18275	===	1	normalize app 7, ours 8
 822	18275	read .jumpNone	1	normalize app 1, ours 2
 822	18275	read .stepsNumber	1	normalize app 1, ours 2
@@ -4429,7 +4371,6 @@
 86	15799	read .slice	1	emit app 0, ours 1
 860	29235	read .endsWith	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
 860	29235	read .eventName	4	reactNativeReanimated_useAnimatedScrollHandlerTs1 app 5, ours 9
-864	18398	===	4	adjustRotationToInterfaceOrientation app 3, ours 7
 876	877	read .ScreenTransition	1	<module> app 0, ours 1
 876	877	read .finishScreenTransition	1	<module> app 0, ours 1
 876	877	read .startScreenTransition	1	<module> app 0, ours 1
@@ -4469,7 +4410,6 @@
 919	920	read .processSVGPath	1	<module> app 0, ours 1
 919	920	read .processStrokeDashArray	1	<module> app 0, ours 1
 923	18485	read .slice	2	app 3, ours 5
-923	18486	===	2	app 7, ours 9
 923	5682	===	10	normalizePath app 7, ours 17
 923	5687	===	2	M app 0, ours 2
 923	5688	===	2	L app 0, ours 2
@@ -4508,8 +4448,6 @@
 983	18619	read .create	1	app 0, ours 1
 983	29312	*	1	app 4, ours 5
 983	29312	+	3	app 13, ours 16
-983	29312	===	2	app 16, ours 18
-983	29313	===	2	app 6, ours 8
 983	29314	*	1	app 1, ours 2
 983	29314	+	3	app 3, ours 6
 983	29318	===	4	app 38, ours 34

@@ -1737,8 +1737,6 @@
 1749	21488	<	1	ApiError app 1, ours 0
 1751	21508	<	3	?anon_0_ app 3, ours 0
 1754	21585	===	1	f app 1, ours 2
-1754	21599	===	3	ee app 3, ours 6
-1754	21609	===	3	f app 4, ours 7
 1754	21739	read .create	1	e app 0, ours 1
 1754	21746	&	1	app 3, ours 4
 1756	21932	read .u	1	n app 1, ours 2
@@ -1876,10 +1874,7 @@
 1897	25567	read .FeFuncR	1	<module> app 0, ours 1
 19	863	===	2	genModule app 0, ours 2
 19	872	===	1	nonPromiseMethodWrapper app 3, ours 4
-1904	25654	===	8	props2transform app 0, ours 8
 1904	25654	read .warn	1	props2transform app 1, ours 2
-1906	25697	===	6	multiply_matrices app 0, ours 6
-1906	25703	===	2	peg$c17 app 1, ours 3
 1907	25765	+	1	app 25, ours 26
 191	2701	+	1	abrupt app 2, ours 3
 191	2701	<	1	abrupt app 6, ours 7
@@ -1938,12 +1933,7 @@
 2016	26510	read .registerCustomIconType	1	<module> app 0, ours 1
 2017	26576	*	1	mix app 11, ours 10
 2018	26584	+	2	app 10, ours 8
-2023	26612	===	3	app 0, ours 3
 2023	26614	==	1	app 0, ours 1
-2023	26627	===	3	app 0, ours 3
-2023	26628	===	2	app 0, ours 2
-2023	26629	===	3	app 2, ours 5
-2023	26631	===	3	app 2, ours 5
 2026	26664	<	1	renderNode app 1, ours 0
 2030	26675	read .DEFAULT_ICON_COLOR	1	<module> app 0, ours 1
 2030	26675	read .DEFAULT_ICON_SIZE	1	<module> app 0, ours 1
@@ -1959,7 +1949,6 @@
 2073	26830	<	1	hasIcon app 1, ours 0
 2073	26835	<	1	createStyledIconClass app 1, ours 0
 209	2937	read .charCodeAt	1	<module> app 3, ours 4
-209	2941	===	2	toByteArray app 2, ours 4
 2095	26879	<	1	normalize app 1, ours 0
 2099	26898	===	2	<module> app 0, ours 2
 2099	26909	<	1	moderateScale app 1, ours 0
@@ -3046,12 +3035,8 @@
 3145	36496	===	2	useIsKeyboardShown app 0, ours 2
 3147	36528	read .max	1	alpha app 1, ours 2
 3147	36550	*	1	mix app 11, ours 10
-3149	36566	===	3	app 0, ours 3
-3149	36581	===	3	app 0, ours 3
-3149	36582	===	2	app 0, ours 2
 3149	36583	<	1	app 1, ours 0
 3149	36583	===	3	app 4, ours 7
-3149	36585	===	3	app 2, ours 5
 3155	36645	===	8	Home app 1, ours 9
 3158	36698	===	1	?anon_0_ app 5, ours 4
 3158	36698	put .current	1	?anon_0_ app 5, ours 4
@@ -4769,8 +4754,6 @@
 3924	43337	read .labels	1	app 1, ours 2
 3925	43343	read .create	1	extendStatics app 0, ours 1
 3927	43368	read .create	1	extendStatics app 0, ours 1
-3927	43402	===	2	app 1, ours 3
-3927	43410	===	2	app 0, ours 2
 3932	43429	read .create	1	extendStatics app 0, ours 1
 3932	43456	+	1	app 16, ours 17
 3932	43470	+	1	app 17, ours 18
@@ -4926,7 +4909,6 @@
 4159	45620	read .processTransform3d	1	shopify_MatrixTs1 app 0, ours 1
 4160	45646	<	1	shopify_Matrix4Ts3 app 1, ours 0
 4160	45650	===	3	shopify_Matrix4Ts5 app 1, ours 4
-4160	45652	===	3	shopify_Matrix4Ts6 app 0, ours 3
 4160	45658	*	4	shopify_Matrix4Ts9 app 9, ours 5
 4160	45670	<	2	shopify_Matrix4Ts15 app 2, ours 0
 4160	45681	===	3	app 16, ours 19
@@ -5384,7 +5366,6 @@
 4349	47602	read .extrapolateRight	2	validateInterpolationOptions app 2, ours 4
 4349	47604	*	1	internalInterpolate app 5, ours 4
 4349	47606	+	1	interpolate app 8, ours 7
-4349	47606	===	2	interpolate app 0, ours 2
 4350	47611	read .__closure	1	shopify_interpolateColorsTs1 app 0, ours 1
 4350	47611	read .interpolate	1	shopify_interpolateColorsTs1 app 0, ours 1
 4350	47617	read .Skia	1	shopify_interpolateColorsTs2 app 0, ours 1
@@ -5556,7 +5537,7 @@
 4524	49007	<	1	InternMap app 1, ours 0
 4524	49013	<	1	InternSet app 1, ours 0
 4527	49034	<	1	compareDefined app 1, ours 0
-4529	49045	===	4	histogram app 2, ours 6
+4529	49045	===	2	histogram app 2, ours 4
 4533	49062	===	3	ticks app 1, ours 4
 4536	49076	<	1	quantileSorted app 4, ours 3
 4536	49077	<	1	quantileIndex app 4, ours 3
@@ -5577,8 +5558,6 @@
 4579	49265	read .formatPrefix	1	<module> app 0, ours 1
 4587	49312	+	2	_ref app 3, ours 5
 4587	49312	<	2	_ref app 4, ours 6
-4589	49328	===	2	_ref app 1, ours 3
-4590	49332	===	2	_ref app 0, ours 2
 4595	49362	+	2	app 8, ours 10
 4595	49362	<	2	app 18, ours 20
 4595	49362	===	2	app 0, ours 2
@@ -6085,7 +6064,7 @@
 542	6985	read .__closure	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
 542	6985	read .maybeAddSuffix	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
 542	6985	read .parseBoxShadowString	1	reactNativeReanimated_shadowsTs5 app 0, ours 1
-547	7017	===	4	maybeSwapComponents app 1, ours 5
+547	7017	===	2	maybeSwapComponents app 1, ours 3
 547	7023	==	3	reactNativeReanimated_transformOriginTs7 app 3, ours 0
 547	7023	===	6	reactNativeReanimated_transformOriginTs7 app 0, ours 6
 547	7023	read .ERROR_MESSAGES	1	reactNativeReanimated_transformOriginTs7 app 0, ours 1
@@ -6540,7 +6519,6 @@
 771	9086	read .extrapolateRight	2	validateType app 2, ours 4
 771	9088	*	1	internalInterpolate app 5, ours 4
 771	9090	+	1	interpolate app 8, ours 7
-771	9090	===	2	interpolate app 0, ours 2
 772	9107	<	1	compareAndFormatDifferences app 1, ours 0
 772	9115	read .jest	1	beforeTest app 0, ours 1
 772	9116	read .jest	2	afterTest app 0, ours 2
@@ -7391,7 +7369,6 @@
 936	11081	read .ArrayBuffer	1	app 0, ours 1
 936	11082	read .ArrayBuffer	1	app 0, ours 1
 936	11083	read .ArrayBuffer	1	app 0, ours 1
-938	11096	===	2	URLImpl app 4, ours 6
 939	11140	<	2	parseIPv4Number app 2, ours 4
 939	11140	===	2	parseIPv4Number app 6, ours 8
 939	11140	read .charAt	2	parseIPv4Number app 3, ours 5
@@ -7438,7 +7415,6 @@
 945	11327	===	2	next app 3, ours 5
 945	11330	<	1	convert app 1, ours 0
 945	11335	<	2	setup app 2, ours 0
-946	11357	===	2	URLSearchParamsImpl app 8, ours 10
 946	11357	read .parseUrlencoded	1	URLSearchParamsImpl app 1, ours 2
 950	11377	read .self	1	<module> app 1, ours 2
 950	11380	===	2	unpair app 17, ours 19

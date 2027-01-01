@@ -132,22 +132,6 @@
 2116	19753	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 2116	19755	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 2116	19755	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-2135	34828	+ ((?()[0]*?()[2])+(?()[1]*?()[5])) ?()[2]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34828	+ ((?()[2]*?()[3])+(?()[4]*?()[5])) ?()[5]	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34828	+ (?()[0]*?()[0]) (?()[1]*?()[3])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34828	+ (?()[0]*?()[1]) (?()[1]*?()[4])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34828	+ (?()[0]*?()[2]) (?()[1]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34828	+ (?()[2]*?()[3]) (?()[4]*?()[5])	1	peg$parsetransforms: ours + (?*?()[0]) (?*?()[1]); + ((?*?()[0])+(?*?()[1])) ?()[2]; + ((?*?()[3])+(?*?()[4])) ?()[5]
-2135	34829	+ ((-?[0]*?.cos())+(-?()*-?[1])) ?[0]	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
-2135	34829	+ (-?[0]*Math.cos()) (-?.sin()*-?[1])	1	peg$parsetransform: ours + (-?*Math.cos()) (-?*-?.sin())
-2366	47010	call ?[?][0] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][0] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][0] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][0] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][1] this	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][1] this arg0[0]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][1] this arg0[0] arg0[1]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
-2366	47010	call ?[?][1] this arg0[0] arg0[1] arg0[2]	1	: ours call ? - arg0.length ?; call ?[?] - arg0[?]; call ? - ? ? ?
 2382	20669	call ?.default.createElement - ?.Modal Object.assign() ?.default.createElement() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.Pressable ?	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 2382	20669	call ?.default.createElement - ?.SafeAreaView Object.assign() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
@@ -227,22 +211,12 @@
 3695	47374	=== ? arg1	1	: ours === ?[arg1] arg0
 4161	45706	call fn.next -	1	?anon_0_: ours call ? - arg0
 4222	45804	call fn.next -	1	?anon_0_: ours call ? - fn this ?
-4332	39002	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4332	39002	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4332	39002	+ (?()*arg0[0]) (-?()*arg0[1])	1	shopify_Matrix4Ts25: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4332	39002	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
-4332	39002	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	shopify_Matrix4Ts25: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
 4470	39176	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
 4470	39286	put.current ? ?._currentValue	1	beginWork: ours put.current ? arg1; put.current ? ?()
 4470	39286	put.current ? ?._currentValue2	1	beginWork: ours put.current ? arg1; put.current ? ?()
 4470	39312	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
 4470	39312	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
 4470	39357	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
-4712	39954	+ (((?()*?[0])+(-?*?[1]))+(?()*arg0[2])) (-?()*arg0[3])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4712	39954	+ ((?()*arg0[0])+(-?()*arg0[1])) (?()*arg0[2])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4712	39954	+ (?()*arg0[0]) (-?()*arg0[1])	1	victoryNative_transformTs5: ours + (?*?()) (-?()*?); + ((?*?())+(-?()*?)) (?*?()); + (((?*?())+(-?*?))+(?*?())) (-?()*?)
-4712	39954	/ 1 ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours / 1 ((((?*?)+(?*?))+(?*?()))+(-?()*?))
-4712	39954	call Math.abs - ((((?*?)+(?*?))+(?()*?[2]))+(-?()*arg0[3]))	1	victoryNative_transformTs5: ours call Math.abs - ((((?*?)+(?*?))+(?*?()))+(-?()*?))
 4949	29465	<= (?+1) (2*5)	1	calculateStarPath: ours <= (?+1) 10
 4949	29465	<= 0 (2*5)	1	calculateStarPath: ours <= (?+1) 10
 706	9438	put.animationCallbacks ? new ?	1	CSSCallbacksManager: ours put.animationCallbacks ? Reflect.construct()

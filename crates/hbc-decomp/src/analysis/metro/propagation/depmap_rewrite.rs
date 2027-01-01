@@ -73,8 +73,9 @@ pub fn rewrite_dependency_map_indices(
                 closure_ctx
                     .as_ref()
                     .and_then(|ctx| above(ctx, fid, |f| factory_roles.get(&f).cloned()))
+                    .map(inside)
             })
-            .unwrap_or_else(FactoryRoles::standard);
+            .unwrap_or_else(|| inside(FactoryRoles::standard()));
         // Collect local aliases of the dependency array (e.g.
         // `const map = dependencyMap`, `let d = arg4`).
         // `loose` keeps names that were dropped because the slot is reused
@@ -99,6 +100,15 @@ pub fn rewrite_dependency_map_indices(
         log::debug!(
             "[metro] late-rewrote {rewrites} dependencyMap[N] indices to absolute module IDs"
         );
+    }
+}
+
+// The roles as a function inside the factory sees them: its seventh parameter is its own,
+// and the factory's list reaches it as a variable.
+fn inside(roles: FactoryRoles) -> FactoryRoles {
+    FactoryRoles {
+        deps_idx: None,
+        ..roles
     }
 }
 
@@ -287,6 +297,8 @@ pub(super) fn expr_is_depmap_root(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::analysis::metro::registry::MetroModule;
+    use crate::ir::PropertyKey;
     use std::collections::BTreeSet;
 
     // F20 is made by F10, and by F21, which it makes: its one recorded parent
@@ -306,5 +318,39 @@ mod tests {
         assert_eq!(above(&ctx, 20, module), Some(1));
         assert_eq!(above(&ctx, 21, module), Some(1));
         assert_eq!(above(&ctx, 1, module), None);
+    }
+
+    // `arg6[1]` is module 9 in the module's function, and the second of its own seventh
+    // parameter in a function inside.
+    #[test]
+    fn only_the_factory_has_the_list_as_a_parameter() {
+        let mut registry = MetroRegistry::new();
+        registry.modules.insert(
+            3,
+            MetroModule {
+                module_id: 3,
+                function_id: 1,
+                name: None,
+                dependencies: vec![8, 9],
+                dependency_slots: None,
+                exports: Default::default(),
+                roles: FactoryRoles::from_param_count(7),
+                name_from_default_export: false,
+            },
+        );
+        let mut ctx = ClosureContext::default();
+        ctx.parent_function = BTreeMap::from([(2, 1)]);
+        let second = || {
+            Statement::Return(Some(Expression::Member {
+                object: Box::new(Expression::Value(Value::Parameter(6))),
+                property: PropertyKey::Index(1),
+                optional: false,
+            }))
+        };
+        let mut functions = BTreeMap::from([(1, vec![second()]), (2, vec![second()])]);
+        rewrite_dependency_map_indices(&mut functions, &registry, &Some(ctx), &BTreeMap::new());
+        let id = Expression::Value(Value::Constant(crate::ir::Constant::Integer(9)));
+        assert_eq!(functions[&1], [Statement::Return(Some(id))]);
+        assert_eq!(functions[&2], [second()]);
     }
 }
