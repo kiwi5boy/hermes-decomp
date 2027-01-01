@@ -702,6 +702,7 @@
 10728	55137	===	2	OAuth2AuthorizeContent app 0, ours 2
 10730	55147	===	2	useAppplicationRoleConnectionItems app 8, ours 10
 10730	55149	===	2	useConnectedAccountItems app 13, ours 15
+10731	55170	calls in a try	1	generateRoleConnectionMetadataItems app 7, ours 8
 10738	55172	read .headerIcon	1	UserProfileSection app 1, ours 2
 10738	55172	read .showContainer	1	UserProfileSection app 1, ours 2
 10738	55172	read .style	1	UserProfileSection app 1, ours 2
@@ -3459,11 +3460,14 @@
 1320	85483	<	1	app 8, ours 7
 13222	145625	put .current	1	?anon_0_ app 5, ours 4
 13222	62699	===	4	ConjureCustomWidgetSheet app 0, ours 4
+13223	62704	calls in a try	1	flushPendingSends app 3, ours 4
+13223	62723	calls in a try	1	sendUserMessage app 4, ours 5
 13240	145634	+	1	_loop app 4, ours 5
 13240	145634	read .push	1	_loop app 2, ours 3
 13240	62878	===	1	describePerfSpan app 2, ours 3
 13240	62881	===	2	coveredMs app 1, ours 3
 13244	62922	===	2	clearConjurePreviewClaims app 5, ours 7
+13249	115049	calls in a try	1	app 2, ours 3
 13250	62947	===	1	ConjureRemixError app 0, ours 1
 13250	62947	read .construct	1	ConjureRemixError app 0, ours 1
 13250	62947	read .getPrototypeOf	1	ConjureRemixError app 0, ours 1
@@ -3949,6 +3953,7 @@
 13921	65452	===	4	SubscribeModalSuccessAlert app 0, ours 4
 13940	13941	read .__r	1	<module> app 0, ours 1
 13940	13941	read .importDefault	1	<module> app 0, ours 1
+13940	65569	calls in a try	1	dispatchMultiple app 10, ours 11
 13942	65580	read .construct	1	createDispatcherWorkScheduler app 0, ours 1
 13942	65580	read .getPrototypeOf	1	createDispatcherWorkScheduler app 0, ours 1
 13953	13954	read .Uint8Array	1	<module> app 1, ours 2
@@ -5231,6 +5236,7 @@
 15319	120522	read .PlaybackTriggerSource	1	app 3, ours 4
 15319	120522	read .PlayerState	1	app 7, ours 8
 15319	120522	read .USER_INTERACTION	1	app 3, ours 4
+15319	146986	calls in a try	1	app 1, ours 2
 15319	70165	===	2	useBufferingState app 3, ours 5
 15319	70167	===	2	AdVideoPlayer app 22, ours 24
 15319	70167	read .K0e7M9	1	AdVideoPlayer app 1, ours 2
@@ -5776,6 +5782,7 @@
 15898	71966	===	2	PoolIdInput app 2, ours 4
 15898	71971	===	2	DevToolsGeneratedTestUsersScreen app 17, ours 19
 1590	137790	read .getParent	1	getParent app 1, ours 2
+1590	137794	calls in a try	1	withStack app 1, ours 0
 1590	137797	read .getParent	1	getParent app 1, ours 2
 15900	71984	read .color	1	AchievementsIcon app 1, ours 2
 15900	71984	read .style	1	AchievementsIcon app 1, ours 2
@@ -8110,6 +8117,7 @@
 17771	78117	===	2	BaseActivityPanelFocusedView app 17, ours 19
 17771	78119	===	3	ActivityPanelFocusedView app 11, ours 14
 17772	78125	==	2	ActivityPanelHeaderContentInner app 6, ours 8
+17775	131543	calls in a try	1	V app 10, ours 9
 17775	131543	read .ACTIVITY_INVITE_SHEET	1	V app 2, ours 3
 17775	131543	read .JOIN	1	V app 2, ours 3
 17775	131543	read .catch	1	V app 2, ours 3
@@ -8117,6 +8125,7 @@
 17775	131543	read .item	1	V app 3, ours 4
 17775	131543	read .sendActivityInviteUser	1	V app 1, ours 2
 17775	131543	read .then	1	V app 2, ours 3
+17775	131549	calls in a try	1	app 10, ours 9
 17775	131549	read .ACTIVITY_INVITE_SHEET	1	app 2, ours 3
 17775	131549	read .JOIN	1	app 2, ours 3
 17775	131549	read .catch	1	app 2, ours 3
@@ -8957,6 +8966,8 @@
 18438	80453	read .index	2	NumericalConfigRule app 3, ours 5
 18438	80453	read .type	5	NumericalConfigRule app 4, ours 9
 18438	80454	==	1	NumericalConfigRule app 7, ours 8
+18438	80469	calls in a try	1	GuildSettingsRoleEditConnectionConfiguration app 2, ours 1
+18438	80470	calls in a try	1	GuildSettingsRoleEditConnectionConfiguration app 2, ours 1
 18440	80477	===	2	SelectConnectionActionSheet app 28, ours 30
 18440	80478	===	2	SelectConnectionActionSheet app 2, ours 4
 18448	80512	===	2	GuildSettingsModalInstantInvites app 2, ours 4
@@ -9241,6 +9252,7 @@
 18727	81307	read .Emitter	2	receiveNotification app 1, ours 3
 18727	81307	read .batched	2	receiveNotification app 1, ours 3
 1874	1875	+	4	<module> app 4, ours 0
+18749	81317	calls in a try	1	DispatcherBridge app 17, ours 18
 18753	81331	===	2	useAuthenticated app 2, ours 4
 18753	81333	===	2	useInitialization app 4, ours 6
 18753	81334	===	2	useInitialization app 1, ours 3
@@ -9275,6 +9287,7 @@
 189	19728	instanceof	1	handleException app 1, ours 2
 1901	25936	+	1	shortenAndLocalizeNumber app 2, ours 1
 1901	25937	+	1	humanizeValue app 4, ours 3
+1904	25982	calls in a try	1	I18N app 3, ours 4
 1907	25999	+	1	app 1, ours 2
 1907	26000	+	3	app 5, ours 8
 1908	26005	read .create	1	app 0, ours 1
@@ -9644,6 +9657,7 @@
 324	82527	===	4	addCells app 1, ours 5
 324	82527	read .first	1	addCells app 10, ours 9
 324	82530	+	1	_findRegion app 5, ours 6
+325	136544	calls in a try	1	app 1, ours 0
 326	20053	===	4	ItemWithSeparator app 2, ours 6
 328	20059	read .accessibilityLabel	1	_BaseImage app 1, ours 2
 328	20059	read .accessibilityLabelledBy	1	_BaseImage app 1, ours 2
@@ -9684,6 +9698,7 @@
 363	82687	read .create	1	interpolate app 0, ours 1
 379	380	read .__r	1	<module> app 0, ours 1
 379	380	read .importDefault	1	<module> app 0, ours 1
+379	82837	calls in a try	2	__startAnimationIfNative app 7, ours 5
 380	381	read .__r	1	<module> app 0, ours 1
 380	381	read .importDefault	1	<module> app 0, ours 1
 380	82843	+	1	AnimatedProps app 1, ours 2
@@ -9723,6 +9738,7 @@
 4	81402	read .slice	1	trace app 0, ours 1
 4	81404	read .slice	1	fileOnly app 0, ours 1
 40	81578	read .DebuggerInternal	2	__shouldPauseOnThrow app 1, ours 3
+40	81581	calls in a try	2	__invokeCallback app 2, ours 0
 402	20237	===	4	AnimatedScrollViewWithInvertedRefreshControl app 0, ours 4
 402	20237	read .ref	1	AnimatedScrollViewWithInvertedRefreshControl app 1, ours 2
 402	20238	read .ref	1	AnimatedScrollViewWithOrWithoutInvertedRefreshControl app 1, ours 2
@@ -10243,6 +10259,8 @@
 5053	32972	read .openInChromeURL	1	browserManagerOpenUrl app 2, ours 1
 5053	32972	read .performURLNavigation	2	browserManagerOpenUrl app 1, ours 3
 5053	32972	read .resolve	2	browserManagerOpenUrl app 1, ours 3
+5060	32986	calls in a try	1	trigger app 2, ours 3
+5060	32991	calls in a try	1	impact app 2, ours 3
 5067	32998	read .hapticOptions	1	TouchableHaptic app 1, ours 2
 5067	32998	read .hapticTrigger	1	TouchableHaptic app 1, ours 2
 5067	32998	read .hapticType	1	TouchableHaptic app 1, ours 2
@@ -13497,6 +13515,7 @@
 8769	48759	read .onPressOut	1	ThrottledButton app 1, ours 2
 8769	48759	read .throttleMs	1	ThrottledButton app 1, ours 2
 877	136955	===	2	?anon_0_ app 12, ours 14
+877	21653	calls in a try	1	setContext app 2, ours 1
 877	21668	read .resolve	1	getNewScreenTimeToDisplay app 1, ours 2
 8770	48760	===	3	useSelectStage app 5, ours 8
 8776	48770	===	2	EventDetailInfoSheet app 72, ours 74

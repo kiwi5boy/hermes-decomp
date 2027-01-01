@@ -11,6 +11,9 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **The full check compares which calls are in a `try`** (`wip/try-ends`): `calls in a try` rows in the work counts, from `disasm --tries`. 129 rows
+  at the start. In 80, the app has an empty `finally {}`, which we leave out (matched by script). About 30 of the other 49 were looked at:
+  those traced are mostly module loads printed as imports, and a few compiler copies. The rest are not read, six async functions among them.
 - **The input comparison sees more, with less noise** (`wip/input-check-more`): it compares what a `typeof` tests and the
   `this` an `.apply` hands on, and says when ours does one operation twice in place of two. `f.call(x)` counts as `f(x)`,
   which was most of the v96 lists. Of 160 mistakes planted in Rocket.Chat and in Mattermost it finds 106 and 104; it found

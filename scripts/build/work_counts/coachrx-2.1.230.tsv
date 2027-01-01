@@ -558,6 +558,7 @@
 1204	14510	<	2	createDeepProxy app 2, ours 0
 1206	14527	<	8	?anon_0_ app 10, ours 2
 1206	14527	==	3	?anon_0_ app 5, ours 2
+1206	14527	calls in a try	5	?anon_0_ app 19, ours 24
 1206	14527	read .GEN_AI_RESPONSE_FINISH_REASONS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
 1206	14527	read .GEN_AI_RESPONSE_STREAMING_ATTRIBUTE	8	?anon_0_ app 10, ours 2
 1206	14527	read .GEN_AI_RESPONSE_TEXT_ATTRIBUTE	8	?anon_0_ app 10, ours 2
@@ -582,6 +583,7 @@
 1212	14600	<	2	createDeepProxy app 2, ours 0
 1215	14627	<	24	?anon_0_ app 30, ours 6
 1215	14627	==	3	?anon_0_ app 5, ours 2
+1215	14627	calls in a try	5	?anon_0_ app 16, ours 21
 1215	14627	read .GEN_AI_RESPONSE_FINISH_REASONS_ATTRIBUTE	8	?anon_0_ app 10, ours 2
 1215	14627	read .GEN_AI_RESPONSE_ID_ATTRIBUTE	8	?anon_0_ app 10, ours 2
 1215	14627	read .GEN_AI_RESPONSE_MODEL_ATTRIBUTE	8	?anon_0_ app 10, ours 2
@@ -897,6 +899,7 @@
 1295	15906	read .push	1	app 0, ours 1
 1295	15916	===	3	app 2, ours 5
 1295	15926	===	1	FontFace2 app 2, ours 1
+1295	15938	calls in a try	1	app 1, ours 0
 1295	15939	<	1	initObservers app 1, ours 0
 1295	15939	===	1	initObservers app 2, ours 1
 1295	15950	<	1	record app 1, ours 0
@@ -1571,6 +1574,7 @@
 1527	19673	<	1	refetchQueries app 1, ours 0
 1528	19702	==	1	?anon_0_ app 7, ours 6
 1528	19702	===	3	?anon_0_ app 5, ours 2
+1528	19702	calls in a try	1	?anon_0_ app 15, ours 14
 1528	19702	read .iterator	1	?anon_0_ app 1, ours 0
 153	1894	==	1	<module> app 0, ours 1
 153	1894	read .RN$enableMicrotasksInReact	1	<module> app 1, ours 2
@@ -1606,6 +1610,7 @@
 153	2055	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 153	2085	read .flags	1	updateEffectImpl app 1, ours 2
 153	2085	|	2	updateEffectImpl app 2, ours 4
+153	2107	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 153	2124	read .props	1	updateElement app 3, ours 4
 153	2127	read .mode	1	createChild app 4, ours 5
 153	2134	===	3	reconcileChildFibersImpl app 35, ours 38
@@ -1614,6 +1619,7 @@
 153	2134	read .props	7	reconcileChildFibersImpl app 5, ours 12
 153	2134	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 153	2134	read .type	6	reconcileChildFibersImpl app 5, ours 11
+153	2135	calls in a try	1	app 2, ours 1
 153	2140	===	1	findFirstSuspended app 14, ours 15
 153	2146	==	2	resolveClassComponentProps app 0, ours 2
 153	2159	&	2	throwException app 10, ours 12
@@ -1819,16 +1825,28 @@
 1787	23199	<	2	_default app 2, ours 0
 1790	23305	<	3	buildMessageBody app 3, ours 0
 1792	23311	<	2	_default app 2, ours 0
+1793	23355	calls in a try	4	?anon_0_ app 4, ours 0
 1794	23374	<	2	_default app 2, ours 0
 1796	23405	<	2	_default app 2, ours 0
+1797	23413	calls in a try	4	?anon_0_ app 4, ours 0
 1798	23417	<	2	_default app 2, ours 0
+1799	23433	calls in a try	4	?anon_0_ app 4, ours 0
+1799	23438	calls in a try	4	?anon_0_ app 4, ours 0
+1799	23443	calls in a try	4	?anon_0_ app 4, ours 0
+1799	23448	calls in a try	1	?anon_0_ app 1, ours 0
 1802	23467	<	2	_default app 2, ours 0
+1803	23475	calls in a try	4	?anon_0_ app 4, ours 0
 1804	23479	<	2	_default app 2, ours 0
+1805	23487	calls in a try	4	?anon_0_ app 4, ours 0
 1806	23491	<	2	_default app 2, ours 0
 1806	23491	read .push	1	_default app 0, ours 1
 1808	23539	<	2	_default app 2, ours 0
+1809	23547	calls in a try	4	?anon_0_ app 4, ours 0
 1810	23551	<	2	_default app 2, ours 0
+1811	23561	calls in a try	4	?anon_0_ app 4, ours 0
+1811	23566	calls in a try	5	?anon_0_ app 5, ours 0
 1812	23570	<	2	_default app 2, ours 0
+1813	23578	calls in a try	4	?anon_0_ app 4, ours 0
 1814	23583	<	1	_default app 2, ours 1
 1814	23587	read .message	1	addTempMessageToConversation app 2, ours 1
 1814	23606	read .push	2	app 0, ours 2
@@ -2158,6 +2176,7 @@
 2323	29054	read .state	1	app 2, ours 3
 2328	29107	===	2	useDescriptors app 0, ours 2
 2328	29109	read .push	1	app 0, ours 1
+2331	29148	calls in a try	1	withStack app 1, ours 0
 2347	29300	===	2	NavigationContainerInner app 3, ours 5
 2354	29353	===	2	extractPathFromURL app 1, ours 3
 2355	29361	===	2	useThenable app 0, ours 2
@@ -2670,6 +2689,7 @@
 262	3615	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 262	3645	read .flags	1	updateEffectImpl app 1, ours 2
 262	3645	|	2	updateEffectImpl app 2, ours 4
+262	3667	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 262	3684	read .props	1	updateElement app 3, ours 4
 262	3687	read .mode	1	createChild app 4, ours 5
 262	3694	===	3	reconcileChildFibersImpl app 35, ours 38
@@ -2678,6 +2698,7 @@
 262	3694	read .props	7	reconcileChildFibersImpl app 5, ours 12
 262	3694	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 262	3694	read .type	6	reconcileChildFibersImpl app 5, ours 11
+262	3695	calls in a try	1	app 2, ours 1
 262	3700	===	1	findFirstSuspended app 14, ours 15
 262	3706	==	2	resolveClassComponentProps app 0, ours 2
 262	3719	&	2	throwException app 10, ours 12
@@ -2799,6 +2820,7 @@
 2690	32101	neg	1	baseToString app 0, ours 1
 2699	32117	==	4	<module> app 5, ours 9
 27	915	read .DebuggerInternal	1	__shouldPauseOnThrow app 1, ours 2
+27	918	calls in a try	2	__invokeCallback app 2, ours 0
 270	3959	===	2	NativePressableVirtualText app 0, ours 2
 270	3960	===	2	NativePressableText app 0, ours 2
 2739	32250	<	1	activateKeepAwake app 1, ours 0
@@ -3043,6 +3065,7 @@
 3050	35714	read .warn	2	validateAndroidProps app 1, ours 3
 3061	35794	<	1	dismiss app 1, ours 0
 3068	35824	===	4	FmeNumberInput app 1, ours 5
+307	4513	calls in a try	7	__startAnimationIfNative app 7, ours 0
 307	4514	===	1	app 1, ours 2
 307	4514	read .__isLooping	1	app 1, ours 2
 3075	35847	===	4	FmeTimeInput app 0, ours 4
@@ -4225,6 +4248,7 @@
 3396	38605	===	1	showResult app 7, ours 6
 3396	38605	read .result	1	showResult app 8, ours 7
 340	5052	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
+341	5076	calls in a try	1	app 1, ours 0
 342	5089	<	1	ViewabilityHelper app 1, ours 0
 342	5091	+	1	computeViewableItems app 5, ours 6
 342	5091	<	1	computeViewableItems app 6, ours 7
@@ -5069,12 +5093,14 @@
 4295	46534	read .props	7	reconcileChildFibersImpl app 5, ours 12
 4295	46534	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 4295	46534	read .type	6	reconcileChildFibersImpl app 5, ours 11
+4295	46535	calls in a try	1	app 2, ours 1
 4295	46543	===	1	findFirstSuspended app 14, ours 15
 4295	46561	read .action	1	updateReducerImpl app 4, ours 5
 4295	46561	read .eagerState	2	updateReducerImpl app 4, ours 6
 4295	46561	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 4295	46590	read .flags	1	updateEffectImpl app 1, ours 2
 4295	46590	|	2	updateEffectImpl app 2, ours 4
+4295	46613	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 4295	46621	==	2	resolveClassComponentProps app 0, ours 2
 4295	46633	&	2	throwException app 6, ours 8
 4295	46633	neg	2	throwException app 3, ours 5
@@ -6156,6 +6182,7 @@
 558	7096	===	4	app 1, ours 5
 558	7103	read .logger	1	subscribeForKeyboardEvents app 2, ours 1
 558	7103	read .warn	1	subscribeForKeyboardEvents app 2, ours 1
+561	7131	calls in a try	1	validateVersion app 1, ours 0
 567	7193	+	3	<module> app 151, ours 148
 567	7194	===	2	makeSafeRegex app 1, ours 3
 569	7197	read .process	3	<module> app 4, ours 1

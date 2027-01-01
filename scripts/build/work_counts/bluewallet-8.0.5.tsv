@@ -299,6 +299,7 @@
 132	15849	read .props	4	reconcileChildFibersImpl app 10, ours 14
 132	15849	read .ref	2	reconcileChildFibersImpl app 5, ours 7
 132	15849	read .type	2	reconcileChildFibersImpl app 5, ours 7
+132	15850	calls in a try	1	app 2, ours 1
 132	3528	+	15	describeBuiltInComponentFrame app 3, ours 18
 132	3529	===	1	describeNativeComponentFrame app 8, ours 9
 132	3530	read .type	3	describeFiber app 4, ours 7
@@ -338,6 +339,7 @@
 132	3638	|	2	updateEffectImpl app 2, ours 4
 132	3641	put .events	1	updateEvent app 2, ours 1
 132	3650	put .types	1	startTransition app 3, ours 2
+132	3657	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 132	3665	==	2	resolveClassComponentProps app 0, ours 2
 132	3669	===	2	throwException app 73, ours 75
 132	3669	put .callback	1	throwException app 3, ours 2
@@ -2207,6 +2209,7 @@
 2130	24091	delete	1	cleanFinalInput app 3, ours 4
 2130	24091	read .PSBTInputFinalKeys	1	cleanFinalInput app 1, ours 2
 2130	24091	read .includes	1	cleanFinalInput app 1, ours 2
+2130	24093	calls in a try	1	signatures app 3, ours 2
 2130	24117	read .PSBTOutputUnsignedKeys	1	updateOutput app 1, ours 2
 2130	24120	===	3	preimageLegacy app 5, ours 8
 2130	24121	===	3	preimageWitnessV0 app 2, ours 5
@@ -2293,6 +2296,7 @@
 2150	12137	+	4	witnessWU app 5, ours 9
 2150	12139	+	12	evaluate app 13, ours 25
 2150	12139	read .push	11	evaluate app 1, ours 12
+2150	12140	calls in a try	1	satisfier app 2, ours 1
 2150	12140	read .isArray	1	satisfier app 2, ours 3
 2151	2152	read .analyzeMiniscript	1	<module> app 0, ours 1
 2152	12153	+	5	analyzeNode app 17, ours 12
@@ -3737,6 +3741,7 @@
 3090	15624	===	2	CoinControl app 2, ours 4
 3093	15631	===	4	LNDCreateInvoice app 1, ours 5
 3095	15639	===	10	ScanLNDInvoice app 6, ours 16
+3095	28387	calls in a try	1	app 14, ours 15
 3095	28393	read .isLightningAddress	4	processTextForInvoice app 2, ours 6
 3095	28393	read .isLnurl	4	processTextForInvoice app 2, ours 6
 3095	28393	read .isLnurlAuth	4	processTextForInvoice app 1, ours 5
@@ -3792,6 +3797,7 @@
 321	4319	read .ref	1	Touchable app 1, ours 2
 324	4335	===	2	maybeVectorAnim app 8, ours 6
 324	4335	read .stopTogether	2	maybeVectorAnim app 2, ours 0
+332	16603	calls in a try	5	__startAnimationIfNative app 5, ours 0
 333	16606	+	1	AnimatedProps app 1, ours 2
 333	16606	<	1	AnimatedProps app 2, ours 3
 333	16606	===	3	AnimatedProps app 1, ours 4
@@ -3824,6 +3830,7 @@
 370	16891	==	1	getDerivedStateFromProps app 7, ours 8
 374	16904	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
 375	16911	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
+376	28692	calls in a try	1	app 1, ours 0
 377	16931	+	1	computeViewableItems app 6, ours 7
 377	16931	<	1	computeViewableItems app 10, ours 11
 38	3348	read .animating	1	ActivityIndicator app 1, ours 2

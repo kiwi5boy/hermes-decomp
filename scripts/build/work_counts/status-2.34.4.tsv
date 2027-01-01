@@ -1352,6 +1352,7 @@
 272	21146	===	1	findFirstSuspended app 14, ours 15
 272	21158	put .stores	1	pushStoreConsistencyCheck app 2, ours 1
 272	21165	put .lastEffect	1	pushEffect app 3, ours 2
+272	21184	calls in a try	3	dispatchSetState app 3, ours 0
 272	21216	===	3	updateSuspenseListComponent app 27, ours 30
 272	21216	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 272	21218	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7
@@ -1562,6 +1563,7 @@
 310	21562	read ._opacityInactive	1	componentDidUpdate app 1, ours 2
 312	21628	<	1	loop app 1, ours 0
 312	21630	<	1	restart app 1, ours 0
+318	21711	calls in a try	5	__startNativeAnimation app 5, ours 0
 3195	40599	===	2	DraggableFlatListInner app 4, ours 6
 320	21763	read ._animation	1	animate app 3, ours 2
 3204	40723	read .__closure	1	anonymous app 0, ours 1
@@ -1671,6 +1673,7 @@
 3596	41907	read .slice	1	app 1, ours 2
 360	22405	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
 361	22416	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
+362	22441	calls in a try	1	app 1, ours 0
 363	22452	<	1	ViewabilityHelper app 1, ours 0
 363	22454	+	1	computeViewableItems app 5, ours 6
 363	22454	<	1	computeViewableItems app 6, ours 7
@@ -2486,6 +2489,7 @@
 666	26357	==	3	baseIsEqualDeep app 5, ours 8
 668	26359	==	4	<module> app 5, ours 9
 70	19036	read .DebuggerInternal	1	__shouldPauseOnThrow app 1, ours 2
+70	19039	calls in a try	4	__invokeCallback app 4, ours 0
 724	26460	+	2	equalArrays app 1, ours 3
 724	26460	<	2	equalArrays app 3, ours 5
 724	26461	read .push	1	app 1, ours 2
@@ -2601,6 +2605,7 @@
 92	19295	===	1	findFirstSuspended app 14, ours 15
 92	19307	put .stores	1	pushStoreConsistencyCheck app 2, ours 1
 92	19314	put .lastEffect	1	pushEffect app 3, ours 2
+92	19333	calls in a try	3	dispatchSetState app 3, ours 0
 92	19365	===	3	updateSuspenseListComponent app 27, ours 30
 92	19365	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 92	19367	===	1	bailoutOnAlreadyFinishedWork app 6, ours 7

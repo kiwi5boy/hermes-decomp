@@ -206,6 +206,7 @@
 1117	21974	read .push	1	app 0, ours 1
 1117	21975	read .push	1	describe app 0, ours 1
 1117	9161	===	2	useDescriptors app 0, ours 2
+1118	32161	calls in a try	1	withStack app 1, ours 0
 1129	9176	<	1	validatePathConfig app 1, ours 0
 1133	9180	===	2	NavigationContainerInner app 4, ours 6
 11335253223994	18664	===	2	scaleZetaToMatchClamps app 5, ours 7
@@ -240,6 +241,7 @@
 117	19234	read .props	4	reconcileChildFibersImpl app 10, ours 14
 117	19234	read .ref	2	reconcileChildFibersImpl app 5, ours 7
 117	19234	read .type	2	reconcileChildFibersImpl app 5, ours 7
+117	19235	calls in a try	1	app 2, ours 1
 117	6343	+	15	describeBuiltInComponentFrame app 3, ours 18
 117	6344	===	1	describeNativeComponentFrame app 8, ours 9
 117	6345	read .type	3	describeFiber app 4, ours 7
@@ -279,6 +281,7 @@
 117	6453	|	2	updateEffectImpl app 2, ours 4
 117	6456	put .events	1	updateEvent app 2, ours 1
 117	6465	put .types	1	startTransition app 3, ours 2
+117	6472	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 117	6480	==	2	resolveClassComponentProps app 0, ours 2
 117	6484	===	2	throwException app 73, ours 75
 117	6484	put .callback	1	throwException app 3, ours 2
@@ -1177,6 +1180,7 @@
 1837	10984	read .Symbol	1	app 1, ours 2
 1837	10985	read .Symbol	1	app 1, ours 2
 1837	1839	read .create	1	<module> app 0, ours 1
+184	6864	calls in a try	1	handleException app 1, ours 0
 184	6864	instanceof	1	handleException app 1, ours 2
 1846	10997	read .Symbol	1	app 1, ours 2
 1848	1850	read .Symbol	1	<module> app 1, ours 2
@@ -2134,6 +2138,7 @@
 3164	3166	read .RNSLog	1	<module> app 0, ours 1
 3164	3166	read .useRenderDebugInfo	1	<module> app 0, ours 1
 3166	13795	+	1	useRenderDebugInfo app 4, ours 3
+317	19987	calls in a try	5	__startAnimationIfNative app 5, ours 0
 3173	13802	===	3	useHeaderConfigProps app 24, ours 27
 318	19990	+	1	AnimatedProps app 1, ours 2
 318	19990	<	1	AnimatedProps app 2, ours 3
@@ -2433,6 +2438,7 @@
 3604	27191	===	2	app 0, ours 2
 3606	27192	===	2	app 0, ours 2
 3607	27197	read .id	1	app 3, ours 4
+361	31550	calls in a try	1	app 1, ours 0
 3611	27202	===	2	app 3, ours 5
 3612	14867	===	2	useResolvedImageSources app 0, ours 2
 3618	14881	===	4	app 32, ours 36
@@ -2886,6 +2892,7 @@
 4390	16733	==	1	useHideAnimation app 9, ours 10
 4396	16766	<	1	normalizeAuthPrompt app 1, ours 0
 4399173627344	37334	==	1	objectOnFrame app 0, ours 1
+4401	16785	calls in a try	2	onNotification app 22, ours 20
 4401	16785	read .appInit	1	onNotification app 2, ours 3
 4401	16785	read .dispatch	1	onNotification app 5, ours 6
 4401	16785	read .store	1	onNotification app 5, ours 6
