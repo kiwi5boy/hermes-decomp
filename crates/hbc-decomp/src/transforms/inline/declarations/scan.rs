@@ -1,6 +1,6 @@
 use super::*;
 use crate::analysis::structure::labels::labelled_block;
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, VarAt};
 use std::collections::BTreeMap;
 
 // Variables whose first textual occurrence in the function is a READ (read
@@ -630,23 +630,10 @@ fn rename_local(body: &mut [Statement], name: &str, to: &str) -> bool {
         }
     }
     impl crate::ir::MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R(name, to, false);

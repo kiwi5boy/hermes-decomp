@@ -1,4 +1,4 @@
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarKind};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarAt, VarKind};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 mod patterns;
@@ -41,23 +41,10 @@ fn identities(stmts: &[Statement]) -> HashMap<String, Var> {
         }
     }
     impl<'a> Visitor<'a> for I {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.see(name, true);
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
+                self.see(v, at != VarAt::Read);
             }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.see(v, false);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.see(v, true);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut i = I(HashMap::new());
@@ -1035,23 +1022,10 @@ impl NestedWrites {
             }
         }
         impl<'a> Visitor<'a> for R {
-            fn visit_statement(&mut self, s: &'a Statement) {
-                if let Statement::Let { name, .. } = s {
-                    self.see(name);
-                }
-                self.walk_statement(s);
-            }
-            fn visit_expression(&mut self, e: &'a Expression) {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+                if at != VarAt::Class {
                     self.see(v);
                 }
-                self.walk_expression(e);
-            }
-            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-                if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                    self.see(v);
-                }
-                self.walk_assign_target(t);
             }
         }
         let mut r = R(HashMap::new());
@@ -1116,7 +1090,7 @@ fn own_locals_declared_there(
     parent: u32,
     free: &std::collections::HashSet<String>,
 ) -> std::collections::HashSet<String> {
-    use crate::ir::{AssignTarget, Binding, Expression, Value, Var, Visitor};
+    use crate::ir::{Var, Visitor};
     use std::collections::HashMap;
     struct W {
         parent: u32,
@@ -1132,23 +1106,10 @@ fn own_locals_declared_there(
         }
     }
     impl<'a> Visitor<'a> for W {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.see(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.see(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.see(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut w = W {

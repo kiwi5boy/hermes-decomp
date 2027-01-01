@@ -22,7 +22,7 @@
 
 use crate::ir::{
     map_nested_bodies_mut, AssignTarget, Binding, Expression, MutVisitor, SlotRef, Statement,
-    Value, Var, VarKind, Visitor,
+    Value, Var, VarAt, VarKind, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -113,23 +113,10 @@ fn stamp_unplaced(body: &mut [Statement], on: bool) {
         }
     }
     impl MutVisitor for S {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut stamp = S(on);
@@ -150,23 +137,10 @@ impl OnScope {
 }
 
 impl MutVisitor for OnScope {
-    fn visit_statement(&mut self, s: &mut Statement) {
-        if let Statement::Let { name, .. } = s {
-            self.var(name);
-        }
-        self.walk_statement(s);
-    }
-    fn visit_expression(&mut self, e: &mut Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+    fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+        if at != VarAt::Class {
             self.var(v);
         }
-        self.walk_expression(e);
-    }
-    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(v)) = t {
-            self.var(v);
-        }
-        self.walk_assign_target(t);
     }
 }
 

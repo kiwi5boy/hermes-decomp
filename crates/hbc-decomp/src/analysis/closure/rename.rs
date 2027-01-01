@@ -23,7 +23,7 @@
 
 use super::ClosureContext;
 use crate::ir::{
-    AssignTarget, Binding, Expression, Identity, MutVisitor, SlotRef, Statement, Value,
+    AssignTarget, Binding, Expression, Identity, MutVisitor, SlotRef, Statement, Value, VarAt,
 };
 use crate::ir::{Var, Visitor};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -68,23 +68,10 @@ struct Index {
 fn for_each_var(stmts: &[Statement], f: &mut dyn FnMut(&Var)) {
     struct C<'f>(&'f mut dyn FnMut(&Var));
     impl<'a> Visitor<'a> for C<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                (self.0)(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 (self.0)(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                (self.0)(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut c = C(f);
@@ -701,23 +688,10 @@ pub fn rename_local(
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R(local, name, 0);
@@ -751,23 +725,10 @@ pub fn rename_slot_in(
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R { slot, name, olds };
@@ -904,23 +865,10 @@ fn rename_local_in(
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R { local, name, olds };

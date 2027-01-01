@@ -12,7 +12,9 @@
 // Log only (`helper_census` trace); the IR is not changed.
 
 use crate::analysis::ClosureContext;
-use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, VarAt, Visitor,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default)]
@@ -49,23 +51,10 @@ fn self_creating(ctx: &ClosureContext) -> BTreeSet<u32> {
 pub(crate) fn touches(s: &Statement, owner: u32) -> bool {
     struct T(u32, bool);
     impl<'a> Visitor<'a> for T {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.1 |= v.slot.is_some_and(|r| r.owner == self.0);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.1 |= v.slot.is_some_and(|r| r.owner == self.0);
-            }
-            self.walk_assign_target(t);
-        }
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.1 |= name.slot.is_some_and(|r| r.owner == self.0);
-            }
-            self.walk_statement(s);
         }
     }
     let mut t = T(owner, false);

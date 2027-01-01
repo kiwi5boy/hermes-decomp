@@ -31,10 +31,11 @@ mod getter;
 mod lowered;
 mod setter;
 
+use super::call_originals::created_by;
 use crate::analysis::ClosureContext;
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, FunctionId, LocalRef, MutVisitor, SlotRef,
-    Statement, Value, Var, Visitor,
+    Statement, Value, Var, VarAt, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -181,47 +182,16 @@ fn vars(stmts: &[Statement]) -> Vec<(Var, bool)> {
 fn each_var(stmts: &[Statement], f: &mut dyn FnMut(&Var, bool)) {
     struct V<'f>(&'f mut dyn FnMut(&Var, bool));
     impl<'a> Visitor<'a> for V<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                (self.0)(name, true);
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
+                (self.0)(v, at != VarAt::Read);
             }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                (self.0)(v, false);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                (self.0)(v, true);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut v = V(f);
     for s in stmts {
         v.visit_statement(s);
     }
-}
-
-// The functions `stmts` create.
-fn created(stmts: &[Statement]) -> BTreeSet<u32> {
-    struct C(BTreeSet<u32>);
-    impl<'a> Visitor<'a> for C {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Function { id, .. } = e {
-                self.0.insert(id.0);
-            }
-            self.walk_expression(e);
-        }
-    }
-    let mut c = C(BTreeSet::new());
-    for s in stmts {
-        c.visit_statement(s);
-    }
-    c.0
 }
 
 // Which functions a call of `make_creation_factories` is for.
@@ -421,7 +391,7 @@ fn unshadow(
 ) -> BTreeMap<SlotRef, String> {
     let own = |o: u32| o == f || ctx.block_function.get(&o) == Some(&f);
     let mut bodies = vec![f];
-    bodies.extend(all_ir.get(&f).map(|b| created(b)).unwrap_or_default());
+    bodies.extend(all_ir.get(&f).map(|b| created_by(b)).unwrap_or_default());
     let mut outer: BTreeSet<String> = BTreeSet::new();
     let mut mine: BTreeMap<SlotRef, String> = BTreeMap::new();
     for b in &bodies {
@@ -659,7 +629,7 @@ fn plan_reading(
     // A creator it creates in turn, which does not create itself, would put
     // the factory inside the function it makes: a cycle with no family to
     // name it by.
-    let made = created(body);
+    let made = created_by(body);
     if creators.keys().any(|&g| {
         g != f
             && made.contains(&g)
@@ -808,7 +778,7 @@ fn plan_reading(
             if c == f || ctx.shared_creations.contains_key(&c) || !below.insert(c) {
                 continue;
             }
-            work.extend(all_ir.get(&c).map(|b| created(b)).unwrap_or_default());
+            work.extend(all_ir.get(&c).map(|b| created_by(b)).unwrap_or_default());
         }
         let theirs = |o: u32| {
             below.contains(&o)
@@ -882,7 +852,7 @@ fn plan_reading(
             slots.insert(s.slot);
         }
         inner.insert(c);
-        work.extend(created(b));
+        work.extend(created_by(b));
     }
     let mut slots: Vec<u32> = slots.into_iter().collect();
     let set: BTreeSet<u32> = stored
@@ -1222,7 +1192,7 @@ fn through_callbacks(
     ctx: &ClosureContext,
 ) -> BTreeMap<u32, Around> {
     let makes: BTreeMap<u32, BTreeSet<u32>> =
-        all_ir.iter().map(|(&g, b)| (g, created(b))).collect();
+        all_ir.iter().map(|(&g, b)| (g, created_by(b))).collect();
     let mut out = BTreeMap::new();
     for (&f, creators) in &ctx.shared_creations {
         if creators.contains_key(&f) {

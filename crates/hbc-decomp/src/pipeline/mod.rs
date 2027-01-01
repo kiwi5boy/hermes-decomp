@@ -2,6 +2,7 @@ mod batch;
 mod cache;
 pub(crate) mod context;
 mod decompiler;
+mod env_plan;
 pub(crate) mod ir_gen;
 mod progress;
 pub(crate) mod stage_dump;
@@ -10,7 +11,7 @@ pub(crate) mod timing;
 
 pub use batch::{
     analyze_module, decompile_all_v2_with_closures, decompile_all_v2_with_closures_cached,
-    decompile_filtered_v2, decompile_filtered_v2_cached, ModuleFilter,
+    decompile_filtered_v2, decompile_filtered_v2_cached, parse_id_ranges, ModuleFilter,
 };
 pub use cache::{default_cache_path, set_cache_dir, CACHE_VERSION};
 pub use context::PipelineContext;

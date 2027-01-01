@@ -11,7 +11,7 @@ use super::joined::{count, out_name, read, Swap};
 use crate::ir::utils::map_nested_bodies_mut;
 use crate::ir::{
     AssignTarget, BinaryOp, Binding, Expression, FunctionId, MutVisitor, Statement, UnaryOp, Value,
-    Var, Visitor,
+    Var, VarAt, Visitor,
 };
 
 fn set(v: &Var, value: Expression) -> Statement {
@@ -464,23 +464,10 @@ pub(super) fn settle(out: &mut Vec<Statement>) {
     }
     struct All(Counts);
     impl<'a> Visitor<'a> for All {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                *self.0.entry(key(name)).or_default() += 1;
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 *self.0.entry(key(v)).or_default() += 1;
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                *self.0.entry(key(v)).or_default() += 1;
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut all = All(Counts::new());

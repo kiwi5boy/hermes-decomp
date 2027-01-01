@@ -88,7 +88,7 @@ pub(super) fn decode_one_at(
 }
 
 /// Byte width of an operand type.
-pub(super) fn operand_byte_width(ty: OperandType) -> usize {
+pub(in crate::write) fn operand_byte_width(ty: OperandType) -> usize {
     match ty {
         OperandType::Reg8 | OperandType::UInt8 | OperandType::UInt8S | OperandType::Addr8 => 1,
         OperandType::UInt16 | OperandType::UInt16S => 2,

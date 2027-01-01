@@ -17,6 +17,7 @@ mod naming;
 mod param_defaults;
 mod rendering;
 mod shared_bodies;
+pub(crate) use shared_bodies::fresh_name;
 pub(crate) use shared_bodies::FIRST_VARIANT_ID;
 mod transforms_phase;
 

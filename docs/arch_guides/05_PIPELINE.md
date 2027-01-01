@@ -8,7 +8,7 @@
 > to read first — the stage order is a load-bearing contract, not an implementation detail.
 
 Files: `pipeline/` — `decompiler.rs`, `ir_gen.rs`, `stages.rs`, `mod.rs`, `batch.rs`,
-`cache.rs`, `progress.rs`, `context/*` (incl. `context/naming/`, `context/rendering/`). The
+`cache.rs`, `progress.rs`, `env_plan/*`, `context/*` (incl. `context/naming/`, `context/rendering/`). The
 proposal-artifact format and verifier that the `cascade` option feeds live outside, in
 `crate::cascade`, described in [`03_ANALYSIS.md`](03_ANALYSIS.md) § cascade.
 
@@ -199,6 +199,7 @@ propagate/simplify off).
 | `mod.rs` | re-exports; `DecompileOptionsV2`; single-function path; `apply_register_naming` |
 | `decompiler.rs` | `Decompiler` façade |
 | `ir_gen.rs` | `generate_ir` (F1–F26); `build_closure_context_from_file` (parallel); yield→await |
+| `env_plan/` | the scope graph's word put into the closure context (within W1): `mod.rs` (entry, shared functions, parking stores), `chains.rs` (walks up the scopes), `followers.rs` (functions placed with their creator), `accesses.rs` (the scope and level of each load and store) |
 | `stages.rs` | non-executable authoritative doc of W1–W17 / F1–F26, with sub-labels; a test keeps it in step with the `// STAGE` markers |
 | `batch.rs` | `decompile_all/filtered_v2[_cached]`, `render_bundle`, `ModuleFilter`, `analyze_module` |
 | `cache.rs` | `build_cached`, `CACHE_VERSION`, `default_cache_path`, `binary_fingerprint`, snapshot serde |

@@ -1,8 +1,9 @@
 use crate::helpers::function_name;
+use hbc_decomp::inspect::reachable_within;
 use hbc_decomp::opcode::BytecodeFormat;
 use hbc_decomp::BytecodeFile;
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 
 pub fn run_callgraph(
@@ -63,27 +64,6 @@ pub fn callgraph_json(
         "depth": root.map(|_| depth),
         "edges": edges,
     })
-}
-
-// Nodes reachable from `root` within `depth` hops.
-fn reachable_within(calls: &BTreeMap<u32, Vec<u32>>, root: u32, depth: usize) -> BTreeSet<u32> {
-    let mut keep = BTreeSet::new();
-    keep.insert(root);
-    let mut queue: VecDeque<(u32, usize)> = VecDeque::new();
-    queue.push_back((root, 0));
-    while let Some((node, d)) = queue.pop_front() {
-        if d >= depth {
-            continue;
-        }
-        if let Some(callees) = calls.get(&node) {
-            for &c in callees {
-                if keep.insert(c) {
-                    queue.push_back((c, d + 1));
-                }
-            }
-        }
-    }
-    keep
 }
 
 #[cfg(test)]
