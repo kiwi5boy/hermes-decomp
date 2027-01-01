@@ -137,15 +137,21 @@ impl PipelineContext {
 
         // Slot names any descendant's declaration pass treats as captures:
         // the parent's, and those of every function between it and them.
-        let mut slots = self.parent_slot_names(function_id);
-        let mut added = std::collections::HashSet::new();
+        let above = self.ancestor_env_slots.get(&function_id);
+        let mut own = self.own_env_slot_names(function_id);
+        own.extend(self.slot_names_of(function_id));
+        let mut between = std::collections::HashSet::new();
+        let mut seen: std::collections::HashSet<_> = above.map(Arc::as_ptr).into_iter().collect();
         for id in &nested_ids {
-            if let Some(above) = self.ancestor_env_slots.get(id) {
-                if added.insert(std::sync::Arc::as_ptr(above)) {
-                    slots.extend(above.iter().cloned());
-                }
+            if let Some(set) = self.ancestor_env_slots.get(id) {
+                set.add_to(&mut seen, &mut between);
             }
         }
+        let slots = |name: &str| {
+            own.contains(name)
+                || between.contains(name)
+                || above.is_some_and(|above| above.contains(name))
+        };
         let mut extra = match nested {
             Some(nested) => {
                 let bodies: Vec<&transforms::NestedWrites> =

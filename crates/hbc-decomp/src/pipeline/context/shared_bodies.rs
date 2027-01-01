@@ -699,9 +699,10 @@ impl PipelineContext {
                             {
                                 let bodies: Vec<&[Statement]> =
                                     family.iter().map(|id| prepared[id].1.as_slice()).collect();
-                                let one = HashSet::from([old.clone()]);
                                 let written = crate::transforms::extra_writes_from_nested_bodies_of(
-                                    g, &one, &bodies,
+                                    g,
+                                    &|name| name == old,
+                                    &bodies,
                                 );
                                 if written.contains_key(old) {
                                     let slot = SlotRef { owner, slot: *slot };
@@ -949,7 +950,9 @@ fn add_writes(
     bodies: &[&[Statement]],
 ) {
     let into = writes.entry(g).or_default();
-    for (name, n) in crate::transforms::extra_writes_from_nested_bodies_of(g, slots, bodies) {
+    for (name, n) in
+        crate::transforms::extra_writes_from_nested_bodies_of(g, &|n| slots.contains(n), bodies)
+    {
         *into.entry(name).or_default() += n;
     }
 }

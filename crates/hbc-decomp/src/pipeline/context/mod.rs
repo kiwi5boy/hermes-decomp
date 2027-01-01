@@ -68,7 +68,7 @@ pub struct PipelineContext {
     // (top-down, O(n)). Read by both the bulk render path and the single-function
     // path so neither rebuilds the whole map per function. Functions of one parent
     // share one set: Status has thousands of them under thousands of slots.
-    pub(super) ancestor_env_slots: BTreeMap<u32, Arc<std::collections::HashSet<String>>>,
+    pub(super) ancestor_env_slots: BTreeMap<u32, Arc<rendering::SlotsAbove>>,
     // What the IR calls each stamped slot, in every body and in its owner's,
     // computed once (closure model K4.4).
     pub(super) slot_names: BTreeMap<crate::ir::SlotRef, SlotNames>,
