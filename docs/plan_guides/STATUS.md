@@ -31,7 +31,7 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/helper-scopes` (`88842e9`), 2027-01-01, with `--bundles`: all nine steps passed in 9:15. No new row, 35 input rows gone, no limit
+**Last full gate:** `wip/inlined-new-hang` (`fbf97d6`), 2027-01-01, with `--bundles`: all nine steps passed in 9:35. Output unchanged, no new row, no limit
 raised, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
@@ -180,7 +180,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | One flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s |
+| 01-01 | – | One flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s; dead code and second copies removed, one hook for a variable in every walk, `plan_env_levels` split into stages; a decompile no longer hangs now and then while matching inlined `new`s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

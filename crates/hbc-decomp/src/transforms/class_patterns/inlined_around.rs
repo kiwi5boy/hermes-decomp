@@ -4,7 +4,6 @@
 // constructor makes, one compiled copy for each place it was inlined.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::OnceLock;
 
 use crate::analysis::closure::ClosureContext;
 use crate::ir::{
@@ -18,7 +17,7 @@ pub(super) struct Around<'a> {
     pub(super) bodies: &'a BTreeMap<u32, Vec<Statement>>,
     pub(super) params: &'a BTreeMap<u32, Vec<Option<String>>>,
     ctx: Option<&'a ClosureContext>,
-    slots: OnceLock<HashMap<SlotRef, Slot>>,
+    slots: HashMap<SlotRef, Slot>,
 }
 
 // How many times a captured variable gets a value, and the functions naming it.
@@ -26,6 +25,35 @@ pub(super) struct Around<'a> {
 struct Slot {
     writes: u32,
     named_in: Vec<u32>,
+}
+
+// Every captured variable. Worked out before the bodies are matched, not when one first
+// asks: they are matched on all cores, and a core waiting for its part of this would take up
+// another body, which asks too and waits for this to end, for ever.
+fn slots_of_all(bodies: &BTreeMap<u32, Vec<Statement>>) -> HashMap<SlotRef, Slot> {
+    use rayon::prelude::*;
+    let of_body = |(f, body): (&u32, &Vec<Statement>)| {
+        let mut slots: HashMap<SlotRef, Slot> = HashMap::new();
+        for (v, used) in uses(body) {
+            let Some(slot) = v.slot else {
+                continue;
+            };
+            let first = !slots.contains_key(&slot);
+            let s = slots.entry(slot).or_default();
+            s.named_in = vec![*f];
+            s.writes += u32::from(used.is_write(first));
+        }
+        slots
+    };
+    let join = |mut a: HashMap<SlotRef, Slot>, b: HashMap<SlotRef, Slot>| {
+        for (slot, s) in b {
+            let all = a.entry(slot).or_default();
+            all.writes += s.writes;
+            all.named_in.extend(s.named_in);
+        }
+        a
+    };
+    bodies.par_iter().map(of_body).reduce(HashMap::new, join)
 }
 
 impl<'a> Around<'a> {
@@ -38,7 +66,7 @@ impl<'a> Around<'a> {
             bodies,
             params,
             ctx,
-            slots: OnceLock::new(),
+            slots: slots_of_all(bodies),
         }
     }
 
@@ -48,31 +76,7 @@ impl<'a> Around<'a> {
     }
 
     fn slot(&self, slot: SlotRef) -> Option<&Slot> {
-        use rayon::prelude::*;
-        let of_body = |(f, body): (&u32, &Vec<Statement>)| {
-            let mut slots: HashMap<SlotRef, Slot> = HashMap::new();
-            for (v, used) in uses(body) {
-                let Some(slot) = v.slot else {
-                    continue;
-                };
-                let first = !slots.contains_key(&slot);
-                let s = slots.entry(slot).or_default();
-                s.named_in = vec![*f];
-                s.writes += u32::from(used.is_write(first));
-            }
-            slots
-        };
-        let join = |mut a: HashMap<SlotRef, Slot>, b: HashMap<SlotRef, Slot>| {
-            for (slot, s) in b {
-                let all = a.entry(slot).or_default();
-                all.writes += s.writes;
-                all.named_in.extend(s.named_in);
-            }
-            a
-        };
-        let slots = (self.slots)
-            .get_or_init(|| (self.bodies.par_iter().map(of_body)).reduce(HashMap::new, join));
-        slots.get(&slot)
+        self.slots.get(&slot)
     }
 
     // The variable in this slot gets one value, whoever looks.

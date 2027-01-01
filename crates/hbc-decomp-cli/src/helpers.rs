@@ -179,30 +179,6 @@ pub fn write_output(
     Ok(())
 }
 
-// Parse a `--modules` spec like "100-150,200,5-9" into inclusive id ranges.
-// A bare id `N` becomes `(N, N)`. Malformed entries are skipped.
-pub fn parse_id_ranges(spec: Option<&str>) -> Vec<(i64, i64)> {
-    let spec = match spec {
-        Some(s) => s,
-        None => return Vec::new(),
-    };
-    let mut ranges = Vec::new();
-    for part in spec.split(',') {
-        let part = part.trim();
-        if part.is_empty() {
-            continue;
-        }
-        if let Ok(n) = part.parse::<i64>() {
-            ranges.push((n, n));
-        } else if let Some((lo, hi)) = part.split_once('-') {
-            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<i64>(), hi.trim().parse::<i64>()) {
-                ranges.push((lo.min(hi), lo.max(hi)));
-            }
-        }
-    }
-    ranges
-}
-
 // Parse a comma-separated glob list (e.g. "react*,lodash*") into trimmed,
 // non-empty patterns.
 pub fn parse_globs(spec: Option<&str>) -> Vec<String> {

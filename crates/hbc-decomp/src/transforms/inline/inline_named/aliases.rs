@@ -3,7 +3,7 @@
 use super::super::cleanup::cleanup_noise;
 use super::super::counting::count_var_defs_uses;
 use super::names::is_inlinable_name;
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarAt};
 use std::collections::BTreeMap;
 
 const MAX_ALIAS_PASSES: usize = 8;
@@ -113,23 +113,10 @@ fn replace_alias_vars(stmts: &mut [Statement], sources: &BTreeMap<String, crate:
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R(sources);

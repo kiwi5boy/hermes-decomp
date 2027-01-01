@@ -15,7 +15,9 @@
 mod together;
 
 use crate::analysis::closure::stamps::ScopeIndex;
-use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, VarAt, Visitor,
+};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -128,23 +130,8 @@ impl Rename {
 }
 
 impl MutVisitor for Rename {
-    fn visit_statement(&mut self, s: &mut Statement) {
-        if let Some(v) = s.declared_var_mut() {
-            self.var(v);
-        }
-        self.walk_statement(s);
-    }
-    fn visit_expression(&mut self, e: &mut Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-            self.var(v);
-        }
-        self.walk_expression(e);
-    }
-    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(v)) = t {
-            self.var(v);
-        }
-        self.walk_assign_target(t);
+    fn visit_var(&mut self, v: &mut Var, _: VarAt) {
+        self.var(v);
     }
 }
 

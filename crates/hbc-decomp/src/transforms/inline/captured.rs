@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rayon::prelude::*;
 
-use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Expression, SlotRef, Statement, Value, Var, VarAt, Visitor,
+};
 
 pub fn names_used_by_descendants(
     all_ir: &BTreeMap<u32, Vec<Statement>>,
@@ -543,40 +545,20 @@ impl Uses {
 }
 
 impl<'b> Visitor<'b> for Uses {
-    fn visit_assign_target(&mut self, t: &'b AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(n)) = t {
-            self.note(n, true);
+    fn visit_var(&mut self, v: &'b Var, at: VarAt) {
+        if at != VarAt::Class {
+            self.note(v, at != VarAt::Read);
         }
-        self.walk_assign_target(t);
-    }
-    fn visit_expression(&mut self, e: &'b Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(n))) = e {
-            self.note(n, false);
-        }
-        self.walk_expression(e);
-    }
-    fn visit_statement(&mut self, s: &'b Statement) {
-        if let Statement::Let { name, .. } = s {
-            self.note(name, true);
-        }
-        self.walk_statement(s);
     }
 }
 
 struct Refs<'a>(&'a mut HashSet<String>);
 
 impl<'b> Visitor<'b> for Refs<'_> {
-    fn visit_assign_target(&mut self, t: &'b AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(n)) = t {
-            self.0.insert(n.name.clone());
+    fn visit_var(&mut self, v: &'b Var, at: VarAt) {
+        if matches!(at, VarAt::Read | VarAt::Store) {
+            self.0.insert(v.name.clone());
         }
-        self.walk_assign_target(t);
-    }
-    fn visit_expression(&mut self, e: &'b Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(n))) = e {
-            self.0.insert(n.name.clone());
-        }
-        self.walk_expression(e);
     }
 }
 

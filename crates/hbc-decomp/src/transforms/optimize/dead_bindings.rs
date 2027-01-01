@@ -18,6 +18,7 @@
 
 use std::collections::HashSet;
 
+use super::dead_assign::is_trivial_value;
 use crate::ir::expr::display::is_standard_builtin;
 use crate::ir::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value, Var, Visitor};
 
@@ -230,24 +231,6 @@ fn is_dead_loader_copy(name: &Var, value: &Expression, reads: &Reads) -> bool {
     ) && is_generic_temp(name)
         && name.slot.is_none()
         && !reads.alias(name)
-}
-
-// A value that carries no data worth preserving: a copy of another binding or a
-// scalar constant. Object/array literals, strings, and computed expressions hold
-// data and are kept.
-fn is_trivial_value(e: &Expression) -> bool {
-    use crate::ir::Constant;
-    match e {
-        Expression::Value(Value::Binding(Binding::Variable(_)))
-        | Expression::Value(Value::Binding(Binding::Register(_)))
-        | Expression::Value(Value::Parameter(_))
-        | Expression::Value(Value::This) => true,
-        Expression::Value(Value::Constant(c)) => {
-            !matches!(c, Constant::String(_) | Constant::BigInt(_))
-        }
-        Expression::Member { object, .. } => is_trivial_value(object),
-        _ => false,
-    }
 }
 
 fn recurse(stmt: Statement, reads: &Reads) -> Statement {

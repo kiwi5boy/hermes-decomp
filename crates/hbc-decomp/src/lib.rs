@@ -10,7 +10,7 @@
 //
 // 1. **Parsing** (`file`, `format`, `opcode`): Parse the binary bytecode format
 // 2. **IR Generation** (`ir`): Convert bytecode to an intermediate representation
-// 3. **Analysis** (`analysis`): Analyze the IR (liveness, reaching defs, structure)
+// 3. **Analysis** (`analysis`): Analyze the IR (reaching defs, structure)
 // 4. **Transformation** (`transforms`): Optimize and simplify the IR
 // 5. **Code Generation** (`transforms::codegen`): Generate JavaScript-like output
 //
@@ -135,8 +135,9 @@ pub use pipeline::{
     analyze_module, build_closure_context_from_file as build_closure_context,
     decompile_all_v2_with_closures, decompile_all_v2_with_closures_cached, decompile_filtered_v2,
     decompile_filtered_v2_cached, decompile_function_v2, decompile_function_v2_with_context,
-    default_cache_path, generate_ir, progress_enabled, set_cache_dir, set_progress_enabled,
-    DecompileOptionsV2, Decompiler, ModuleFilter, PipelineContext, CACHE_VERSION,
+    default_cache_path, generate_ir, parse_id_ranges, progress_enabled, set_cache_dir,
+    set_progress_enabled, DecompileOptionsV2, Decompiler, ModuleFilter, PipelineContext,
+    CACHE_VERSION,
 };
 
 // Write-path surface.

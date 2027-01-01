@@ -7,7 +7,7 @@ use super::generator_wrapper::{
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::file::BytecodeFile;
-use crate::ir::Statement;
+use crate::ir::{Statement, VarAt};
 use crate::transforms;
 use std::collections::BTreeMap;
 
@@ -841,23 +841,10 @@ impl PipelineContext {
             }
         }
         impl<'a> Visitor<'a> for Scan<'_> {
-            fn visit_statement(&mut self, s: &'a Statement) {
-                if let Statement::Let { name, .. } = s {
-                    self.note(name, true);
+            fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+                if at != VarAt::Class {
+                    self.note(v, at != VarAt::Read);
                 }
-                self.walk_statement(s);
-            }
-            fn visit_expression(&mut self, e: &'a Expression) {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                    self.note(v, false);
-                }
-                self.walk_expression(e);
-            }
-            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-                if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                    self.note(v, true);
-                }
-                self.walk_assign_target(t);
             }
         }
         // The locals written, then a slot of the name read, then stored there.
@@ -911,23 +898,10 @@ impl PipelineContext {
             }
         }
         impl MutVisitor for Rename<'_> {
-            fn visit_statement(&mut self, s: &mut Statement) {
-                if let Statement::Let { name, .. } = s {
-                    self.var(name);
-                }
-                self.walk_statement(s);
-            }
-            fn visit_expression(&mut self, e: &mut Expression) {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+                if at != VarAt::Class {
                     self.var(v);
                 }
-                self.walk_expression(e);
-            }
-            fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-                if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                    self.var(v);
-                }
-                self.walk_assign_target(t);
             }
         }
         use rayon::prelude::*;

@@ -1,6 +1,6 @@
 // What a statement or an expression reads and writes.
 
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarAt};
 
 // Whether a flat statement can change what a property read evaluates to: it
 // calls something, constructs something, stores into a property or index,
@@ -85,17 +85,10 @@ impl FreshLiterals {
         use crate::ir::Visitor;
         struct Escapes<'f>(&'f mut std::collections::HashSet<String>);
         impl<'a> Visitor<'a> for Escapes<'_> {
-            fn visit_expression(&mut self, e: &'a Expression) {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+            fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+                if matches!(at, VarAt::Read | VarAt::Store) {
                     self.0.remove(&v.name);
                 }
-                self.walk_expression(e);
-            }
-            fn visit_assign_target(&mut self, target: &'a AssignTarget) {
-                if let AssignTarget::Binding(Binding::Variable(v)) = target {
-                    self.0.remove(&v.name);
-                }
-                self.walk_assign_target(target);
             }
         }
         let (name, value) = match stmt {

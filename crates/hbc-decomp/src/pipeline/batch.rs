@@ -7,6 +7,30 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use super::{build_function_name_index, generate_ir, DecompileOptionsV2, PipelineContext};
 
+// Parse a `--modules` spec like "100-150,200,5-9" into inclusive id ranges.
+// A bare id `N` becomes `(N, N)`. Malformed entries are skipped, a reversed range is normalized.
+pub fn parse_id_ranges(spec: Option<&str>) -> Vec<(i64, i64)> {
+    let spec = match spec {
+        Some(s) => s,
+        None => return Vec::new(),
+    };
+    let mut ranges = Vec::new();
+    for part in spec.split(',') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        if let Ok(n) = part.parse::<i64>() {
+            ranges.push((n, n));
+        } else if let Some((lo, hi)) = part.split_once('-') {
+            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<i64>(), hi.trim().parse::<i64>()) {
+                ranges.push((lo.min(hi), lo.max(hi)));
+            }
+        }
+    }
+    ranges
+}
+
 // Selects which Metro modules to emit. An empty filter (no include criteria)
 // matches every module; excludes always apply on top. Used by the
 // `decompile --modules/--module-name/--from-module ...` CLI flags.
@@ -500,6 +524,19 @@ mod tests {
         // middle segment
         assert!(glob_match("a*c", "abc"));
         assert!(!glob_match("a*c", "abd"));
+    }
+
+    #[test]
+    fn ranges_parse_lists_and_spans() {
+        assert_eq!(parse_id_ranges(None), Vec::new());
+        assert_eq!(parse_id_ranges(Some("")), Vec::new());
+        assert_eq!(
+            parse_id_ranges(Some("100-150, 200,,7")),
+            vec![(100, 150), (200, 200), (7, 7)]
+        );
+        // A reversed span is normalized, a malformed part is skipped.
+        assert_eq!(parse_id_ranges(Some("9-3,abc,4-x")), vec![(3, 9)]);
+        assert_eq!(parse_id_ranges(Some("-2")), vec![(-2, -2)]);
     }
 
     #[test]

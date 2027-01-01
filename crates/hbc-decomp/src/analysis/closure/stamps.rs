@@ -20,7 +20,7 @@
 // most); free otherwise.
 
 use super::ClosureContext;
-use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Value, Visitor};
+use crate::ir::{AssignTarget, Binding, Expression, SlotRef, Statement, Var, VarAt, Visitor};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
 
@@ -58,23 +58,8 @@ pub fn var_refs(stmts: &[Statement]) -> Vec<(&str, Option<SlotRef>)> {
     struct Refs<'a>(Vec<(&'a str, Option<SlotRef>)>);
     impl<'a> Visitor<'a> for Refs<'a> {
         // A declaration that took over a slot's first write keeps its slot.
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } | Statement::Class { name, .. } = s {
-                self.0.push((&name.name, name.slot));
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.0.push((&v.name, v.slot));
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.0.push((&v.name, v.slot));
-            }
-            self.walk_assign_target(t);
+        fn visit_var(&mut self, v: &'a Var, _: VarAt) {
+            self.0.push((&v.name, v.slot));
         }
     }
     let mut refs = Refs(Vec::new());
@@ -737,23 +722,10 @@ impl IdentityMix {
 pub fn identity_mix(stmts: &[Statement]) -> IdentityMix {
     struct V<'a>(Vec<&'a crate::ir::Var>);
     impl<'a> Visitor<'a> for V<'a> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.0.push(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.0.push(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.0.push(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut v = V(Vec::new());

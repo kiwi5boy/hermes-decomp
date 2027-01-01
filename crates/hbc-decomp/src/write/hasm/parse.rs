@@ -8,6 +8,7 @@ use crate::opcode::{BytecodeFormat, Operand, OperandType, OperandValue};
 use crate::util::escape_js_string;
 
 use super::{HasmFunction, HasmModule};
+use crate::write::patch::operands::operand_byte_width;
 
 // Parse a single function body in our disasm dialect into instructions.
 //
@@ -125,7 +126,7 @@ pub fn parse_hasm_function_full(
         let len = 1 + def
             .operand_types
             .iter()
-            .map(|t| operand_size(*t))
+            .map(|t| operand_byte_width(*t))
             .sum::<usize>() as u32;
         sized2.push((offset, op, raw.ops.clone(), def.operand_types.clone()));
         offset = offset.wrapping_add(len);
@@ -170,7 +171,7 @@ pub fn parse_hasm_function_full(
             let value = parse_operand_token(tok, *ty, off, &label_offsets, string_lookup)?;
             operands.push(Operand { ty: *ty, value });
         }
-        let length = 1 + types.iter().map(|t| operand_size(*t)).sum::<usize>() as u32;
+        let length = 1 + types.iter().map(|t| operand_byte_width(*t)).sum::<usize>() as u32;
         out.push(Instruction {
             offset: off,
             opcode,
@@ -286,19 +287,6 @@ pub fn parse_hasm_body_with_context(
         lookup.entry(s.value.clone()).or_insert(i as u32);
     }
     parse_hasm_function_full(text, format, &lookup)
-}
-
-fn operand_size(ty: OperandType) -> usize {
-    match ty {
-        OperandType::Reg8 | OperandType::UInt8 | OperandType::UInt8S | OperandType::Addr8 => 1,
-        OperandType::UInt16 | OperandType::UInt16S => 2,
-        OperandType::Reg32
-        | OperandType::UInt32
-        | OperandType::UInt32S
-        | OperandType::Addr32
-        | OperandType::Imm32 => 4,
-        OperandType::Double => 8,
-    }
 }
 
 fn strip_comment(line: &str) -> &str {
