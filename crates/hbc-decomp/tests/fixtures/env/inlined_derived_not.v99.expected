@@ -1,0 +1,7 @@
+none
+Tick Tick Tick
+none
+Tock! Tock
+{"name":"Pair","a":1,"b":2,"w":7} 7 {"name":"Pair","a":2,"b":2,"w":7} 7 {"name":"Pair","a":1,"b":1,"w":7}
+{"name":"f","on":0} {"name":"g","on":false}
+{"a":1} {"name":"Ends","a":2}

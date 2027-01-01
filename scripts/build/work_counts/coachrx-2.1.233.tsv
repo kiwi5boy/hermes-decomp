@@ -50,12 +50,6 @@
 1003	10816	+	1	parseOpaquePath app 11, ours 12
 1003	10816	read .path	1	parseOpaquePath app 2, ours 3
 1003	10819	read .create	1	URL app 0, ours 1
-1003	10862	read .construct	1	entries app 0, ours 1
-1003	10862	read .getPrototypeOf	1	entries app 0, ours 1
-1003	10863	read .construct	1	keys app 0, ours 1
-1003	10863	read .getPrototypeOf	1	keys app 0, ours 1
-1003	10864	read .construct	1	values app 0, ours 1
-1003	10864	read .getPrototypeOf	1	values app 0, ours 1
 1003	31568	read .repeat	1	app 1, ours 2
 1003	41082	+	3	mapIDNADomain app 2, ours 5
 1003	41082	<	1	mapIDNADomain app 1, ours 2

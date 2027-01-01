@@ -2,6 +2,7 @@ mod analyzer;
 mod babel;
 mod builder;
 mod ctor_this;
+mod inlined_around;
 mod inlined_derived;
 mod inlined_new;
 mod utils;

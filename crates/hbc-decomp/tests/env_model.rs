@@ -343,6 +343,35 @@ fn a_module_variable_holding_this_is_declared() {
     }
 }
 
+// The same where hermesc worked part of the constructor out, or the constructor makes a
+// function that reads `this`. A `Reflect.construct` that does anything else stays.
+#[test]
+fn an_inlined_subclass_constructor_worked_out_ahead_is_a_new() {
+    for v in [98, 99] {
+        let text = |name: &str| {
+            let hbc = fixture_dir().join(format!("{name}.v{v}.hbc"));
+            decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"))
+        };
+        let js = text("inlined_derived_more");
+        for line in [
+            "= new Card(arg0);",
+            "= new Cash(arg0);",
+            "= new Feature(\"one\");",
+            "= new Feature(\"three\");",
+            "= new Trial(\"a\", \"first\");",
+            "= new Trial(\"b\", \"second\", true);",
+            "= new Walk(list, fn);",
+            "= new Bad(\"a comment\");",
+            "= new Row({ id: the_id, label: the_label, list: the_list, by: the_by });",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}`");
+        }
+        assert!(!js.contains("Reflect.construct("), "v{v}");
+        let js = text("inlined_derived_not");
+        assert_eq!(js.matches("= Reflect.construct(").count(), 8, "v{v}");
+    }
+}
+
 // A module a factory loads only where a branch goes is loaded there: an import always loads.
 #[test]
 fn a_module_behind_a_branch_is_loaded_there() {
