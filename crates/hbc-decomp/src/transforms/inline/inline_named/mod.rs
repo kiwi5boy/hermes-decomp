@@ -17,6 +17,7 @@ pub use aliases::eliminate_immutable_aliases;
 pub(crate) use effects::{stores_captured_variable, FreshLiterals};
 pub(crate) use names::is_inlinable_name;
 
+use super::called_apart::methods_called_apart;
 use super::cleanup::cleanup_noise;
 use super::counting::count_var_defs_uses;
 use super::eval_order::Changing;
@@ -94,6 +95,13 @@ impl<'c> Candidates<'c> {
         count_var_defs_uses(stmts, &mut def_count, &mut use_count);
         let read_outside = names_read_outside_their_block(stmts);
         let two_variables = names_also_read_as_a_capture(stmts);
+        let apart: std::collections::HashSet<String> = methods_called_apart(stmts, false)
+            .into_iter()
+            .filter_map(|b| match b {
+                Binding::Variable(v) => Some(v.name),
+                _ => None,
+            })
+            .collect();
 
         let once: std::collections::HashSet<String> = def_count
             .iter()
@@ -101,6 +109,7 @@ impl<'c> Candidates<'c> {
                 if defs != 1
                     || !is_inlinable_name(name)
                     || keep.contains(*name)
+                    || apart.contains(*name)
                     || read_outside.contains(*name)
                     || two_variables.contains_key(*name)
                 {
@@ -122,6 +131,7 @@ impl<'c> Candidates<'c> {
                 if defs != 1
                     || !is_inlinable_name(name)
                     || keep.contains(*name)
+                    || apart.contains(*name)
                     || read_in_loops.contains(*name)
                     || read_outside.contains(*name)
                     || two_variables.contains_key(*name)

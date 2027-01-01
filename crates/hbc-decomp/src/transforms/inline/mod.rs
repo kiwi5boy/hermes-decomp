@@ -1,4 +1,5 @@
 mod arguments;
+pub(crate) mod called_apart;
 mod captured;
 mod cleanup;
 mod counting;
@@ -46,6 +47,7 @@ pub fn inline_expressions(mut stmts: Vec<Statement>, changing: Changing<'_>) -> 
     counter.count_uses(&stmts);
 
     let mut inliner = ExpressionInliner::new(counter.use_count, counter.def_count, changing);
+    inliner.apart = called_apart::methods_called_apart(&stmts, true);
     inliner.visit_statement_list(&mut stmts);
 
     stmts
@@ -95,6 +97,8 @@ struct ExpressionInliner<'c> {
     use_count: BTreeMap<u32, usize>,
     // Count of definitions for each register
     def_count: BTreeMap<u32, usize>,
+    // Methods called without their object: each stays in its register.
+    apart: HashSet<Binding>,
 }
 
 impl<'c> ExpressionInliner<'c> {
@@ -108,6 +112,7 @@ impl<'c> ExpressionInliner<'c> {
             definitions: BTreeMap::new(),
             use_count,
             def_count,
+            apart: HashSet::new(),
         }
     }
 }
@@ -143,6 +148,7 @@ impl MutVisitor for ExpressionInliner<'_> {
                 value,
             } if self.use_count.get(r) == Some(&1)
                 && self.def_count.get(r) == Some(&1)
+                && !self.apart.contains(&Binding::Register(*r))
                 && !super::builtins::is_object_rest(value));
             let mut out: Vec<bool> = pending
                 .iter()
@@ -219,7 +225,11 @@ impl MutVisitor for ExpressionInliner<'_> {
                 // multiple defs is loop-carried or reassigned; inlining one of its
                 // definitions into a use elsewhere (e.g. across a loop back-edge)
                 // is unsound, this is what silently broke counting loops.
-                if uses == 1 && defs == 1 && !super::builtins::is_object_rest(value) {
+                if uses == 1
+                    && defs == 1
+                    && !self.apart.contains(&Binding::Register(*r))
+                    && !super::builtins::is_object_rest(value)
+                {
                     // Candidate for pending (chaining)
                     pending.push((*r, stmt.clone(), value.clone(), result.len()));
                     result.push(eval_order::held());
