@@ -10,6 +10,10 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Leftover lines of a v96 `new` and a `for…in`** (`wip/unread-rows`): hermesc reads `X.prototype` only for the object of a `new`, and the read printed as
+  a line of its own; it goes with that object now. An `if (x != null)` before a `for…in` went in only to hold copies, most of a value already there:
+  those copies go, and the test with the last of them. About 9,900 `prototype` lines went in the four v96 apps and 576 of 813 tests in the nine, 17,400 lines
+  in all, since a value used once now folds into its `new`. Some defaults v96 left in the body print as parameters for it. Fixture `env/leftover_lines`.
 - **v96 generators held to their blocks too** (`wip/finally-v96`): of 5,256, the block matcher finds five to read: Mattermost 15873, 30678 and 41529
   print a `finally` as copies, in async functions, which nothing stops early; Mattermost 41907 and Status 36515 are false alarms. All are right, and
   672 catches print as the `finally` the matcher says. The full check lists such a generator (`unfit_machines/`). What a `.return` side does past its

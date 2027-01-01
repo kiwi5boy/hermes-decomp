@@ -54,12 +54,11 @@
 1055	12106	read .push	1	app 0, ours 1
 1056	12108	read .define	3	<module> app 1, ours 4
 1056	12108	read .self	1	<module> app 0, ours 1
-1056	12115	==	1	app 0, ours 1
 1056	12131	<	1	deprecatedComponent app 1, ours 0
 1056	12141	read .split	1	shouldUseNative app 1, ours 2
 1056	12146	<	1	withContext app 1, ours 0
+1056	12153	<	1	makeMenuRegistry app 1, ours 0
 1056	12156	<	1	updateLayoutInfo app 1, ours 0
-1056	12184	==	1	app 0, ours 1
 1056	12192	+	4	checkType app 25, ours 21
 1056	12196	+	1	validate app 17, ours 18
 1056	12206	+	7	validate app 8, ours 15
@@ -720,7 +719,6 @@
 1233	14912	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1233	14912	read .create	1	<module> app 0, ours 1
 1233	14914	read .isSecureContext	1	isScreenshotSupported app 0, ours 1
-1233	14936	==	1	y$1 app 3, ours 4
 1233	14950	==	2	A$1 app 2, ours 4
 1233	14950	===	10	A$1 app 20, ours 30
 1233	14950	read .removeAttribute	2	A$1 app 1, ours 3
@@ -782,7 +780,7 @@
 1247	15319	<	1	initMetric app 2, ours 1
 1250	15328	<	1	getNavigationEntry app 3, ours 2
 1253	15342	<	1	observe app 1, ours 0
-1253	15342	read .PerformanceObserver	4	observe app 0, ours 4
+1253	15342	read .PerformanceObserver	3	observe app 0, ours 3
 1255	15352	<	1	onFCP app 1, ours 0
 1256	15359	read .addEventListener	2	addChangeListeners app 0, ours 2
 1256	15360	read .removeEventListener	2	removeChangeListeners app 0, ours 2
@@ -862,9 +860,10 @@
 1295	15995	read .Element	1	getClickTargetNode app 0, ours 1
 1295	16008	read .HTMLElement	1	updateClickDetectorForRecordingEvent app 0, ours 1
 1295	16043	<	1	_addBreadcrumb app 1, ours 0
-1295	16056	read .Worker	2	_loadWorker app 0, ours 2
+1295	16056	read .Worker	1	_loadWorker app 0, ours 1
 1295	16057	read .__SENTRY_EXCLUDE_REPLAY_WORKER__	1	_getWorkerUrl app 1, ours 2
 1295	16065	<	1	createSession app 1, ours 0
+1295	16067	<	1	isExpired app 3, ours 2
 1295	16092	read .getLocationHref	1	handleHydrationError app 1, ours 2
 1295	16127	<	1	getFullUrl app 1, ours 0
 1295	16167	===	4	_prepareXhrData app 3, ours 7
@@ -931,6 +930,7 @@
 1324	17080	===	2	updateNavigationSpan app 1, ours 3
 1324	17095	<	1	wrapPatchRoutesOnNavigation app 1, ours 0
 1324	17101	===	2	handleNavigation app 3, ours 5
+1324	17105	<	1	getChildRoutesRecursively app 1, ours 0
 1324	17108	===	2	updatePageloadTransaction app 0, ours 2
 1326	17133	<	1	initializeRouterUtils app 1, ours 0
 1326	17150	<	1	getNormalizedName app 1, ours 0
@@ -1535,7 +1535,7 @@
 153	1895	+	15	describeBuiltInComponentFrame app 3, ours 18
 153	1896	===	1	describeNativeComponentFrame app 8, ours 9
 153	1901	read .type	3	describeFiber app 4, ours 7
-153	1931	==	3	recomputePluginOrdering app 0, ours 3
+153	1931	==	1	recomputePluginOrdering app 0, ours 1
 153	1943	==	2	diffProperties app 0, ours 2
 153	1943	===	1	diffProperties app 22, ours 23
 153	1943	read .process	2	diffProperties app 7, ours 9
@@ -1573,13 +1573,11 @@
 153	2134	read .type	6	reconcileChildFibersImpl app 5, ours 11
 153	2135	calls in a try	1	app 2, ours 1
 153	2140	===	1	findFirstSuspended app 14, ours 15
-153	2146	==	2	resolveClassComponentProps app 0, ours 2
 153	2159	&	2	throwException app 10, ours 12
 153	2159	neg	2	throwException app 2, ours 4
 153	2159	read .flags	2	throwException app 13, ours 15
 153	2159	read .lanes	2	throwException app 4, ours 6
 153	2159	|	4	throwException app 13, ours 17
-153	2161	==	1	updateForwardRef app 0, ours 1
 153	2169	===	1	updateClassComponent app 50, ours 49
 153	2169	read .stateNode	1	updateClassComponent app 3, ours 2
 153	2179	===	3	updateSuspenseListComponent app 27, ours 30
@@ -1670,7 +1668,6 @@
 1572	20034	<	1	useSelector app 1, ours 0
 1573	20039	<	1	createReduxContextHook app 1, ours 0
 1576	20057	<	1	connect app 1, ours 0
-1578	20082	==	1	app 0, ours 1
 1595	20176	read .ReactReduxContext	1	<module> app 0, ours 1
 1595	20176	read .createDispatchHook	1	<module> app 0, ours 1
 1595	20176	read .createSelectorHook	1	<module> app 0, ours 1
@@ -1728,9 +1725,7 @@
 1686	21114	+	2	createErrDiff app 47, ours 45
 1686	21114	read .process	2	createErrDiff app 3, ours 1
 1686	21116	read .process	5	AssertionError app 5, ours 0
-1687	21120	==	1	lacksProperEnumerationOrder app 0, ours 1
 1687	21120	read .split	1	lacksProperEnumerationOrder app 1, ours 2
-1691	21132	==	1	<module> app 0, ours 1
 1695	21170	read .has	1	mapMightHaveLoosePrim app 2, ours 3
 1695	21173	===	6	mapEquiv app 9, ours 15
 1695	21173	read .add	4	mapEquiv app 2, ours 6
@@ -1769,9 +1764,8 @@
 1764	22405	read .isValid	1	to app 3, ours 4
 1764	22405	read .locale	4	to app 2, ours 6
 1766	22570	+	1	userOffsets app 6, ours 5
-1766	22573	==	1	guessesForUserOffsets app 0, ours 1
 1766	22601	+	1	parse app 5, ours 4
-177	2524	read .AggregateError	2	getAggregateError app 1, ours 3
+177	2524	read .AggregateError	1	getAggregateError app 1, ours 2
 1779	22819	<	3	DownloadResumable app 3, ours 0
 1779	22841	<	1	?anon_0_ app 1, ours 0
 1787	23199	<	2	_default app 2, ours 0
@@ -2078,7 +2072,7 @@
 224	3145	read .includes	8	URL app 4, ours 12
 224	3145	read .join	1	URL app 1, ours 2
 224	3145	read .split	2	URL app 2, ours 4
-224	3156	read .URLSearchParams	3	get app 0, ours 3
+224	3156	read .URLSearchParams	2	get app 0, ours 2
 2242	28307	read .Text	1	<module> app 1, ours 2
 2246	28323	read .Tooltip	1	<module> app 1, ours 2
 2247	28334	<	4	app 4, ours 0
@@ -2120,8 +2114,6 @@
 2323	29043	===	2	useNavigationBuilder app 9, ours 11
 2323	29043	read .filter	1	useNavigationBuilder app 1, ours 2
 2323	29043	read .getStateForRouteNamesChange	1	useNavigationBuilder app 1, ours 2
-2323	29044	read .name	1	app 3, ours 2
-2323	29044	read .props	1	app 3, ours 2
 2323	29054	==	3	app 6, ours 9
 2323	29054	read .getInitialState	3	app 1, ours 4
 2323	29054	read .params	1	app 2, ours 3
@@ -2129,6 +2121,7 @@
 2328	29107	===	2	useDescriptors app 0, ours 2
 2328	29109	read .push	1	app 0, ours 1
 2331	29148	calls in a try	1	withStack app 1, ours 0
+2335	29200	<	1	app 3, ours 2
 2347	29300	===	2	NavigationContainerInner app 3, ours 5
 2354	29353	===	2	extractPathFromURL app 1, ours 3
 2355	29361	===	2	useThenable app 0, ours 2
@@ -2177,7 +2170,6 @@
 2437	30310	===	2	HeaderBackButton app 7, ours 9
 2449	30360	===	2	Screen app 4, ours 6
 2454	30385	===	5	HeaderConfig app 14, ours 19
-2457	30396	==	1	formReducer app 0, ours 1
 2457	30398	===	6	Onboarding app 0, ours 6
 2464	30488	read .ft	1	setCorrectUnits app 2, ours 3
 2478	30539	===	2	CustomInput app 4, ours 6
@@ -2436,7 +2428,6 @@
 2536	31009	+	1	handleOnChange app 13, ours 14
 2536	31009	<	1	handleOnChange app 4, ours 5
 2536	31009	read .sqrt	1	handleOnChange app 3, ours 4
-254	3403	==	1	jsxProd app 0, ours 1
 2540	31033	read .__closure	1	gorhom_useAnimatedLayoutTs1 app 0, ours 1
 2540	31033	read .state	1	gorhom_useAnimatedLayoutTs1 app 0, ours 1
 2540	31035	read .INITIAL_LAYOUT_VALUE	1	gorhom_useAnimatedLayoutTs3 app 0, ours 1
@@ -2572,7 +2563,7 @@
 2597	31383	read .SCROLLABLE_STATUS	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
 2597	31383	read .__closure	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
 2597	31383	read .animatedScrollableState	1	gorhom_BottomSheetRefreshControlAndroidTsx1 app 0, ours 1
-260	3425	read .MessageChannel	3	<module> app 1, ours 4
+260	3425	read .MessageChannel	2	<module> app 1, ours 3
 260	3425	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 260	3428	<	1	pop app 7, ours 8
 260	3430	===	1	advanceTimers app 3, ours 4
@@ -2616,7 +2607,7 @@
 262	3449	+	15	describeBuiltInComponentFrame app 3, ours 18
 262	3450	===	1	describeNativeComponentFrame app 8, ours 9
 262	3455	read .type	3	describeFiber app 4, ours 7
-262	3485	==	3	recomputePluginOrdering app 0, ours 3
+262	3485	==	1	recomputePluginOrdering app 0, ours 1
 262	3500	===	2	findCurrentFiberUsingSlowPath app 16, ours 18
 262	3500	read .current	1	findCurrentFiberUsingSlowPath app 1, ours 2
 262	3500	read .stateNode	1	findCurrentFiberUsingSlowPath app 1, ours 2
@@ -2652,13 +2643,11 @@
 262	3694	read .type	6	reconcileChildFibersImpl app 5, ours 11
 262	3695	calls in a try	1	app 2, ours 1
 262	3700	===	1	findFirstSuspended app 14, ours 15
-262	3706	==	2	resolveClassComponentProps app 0, ours 2
 262	3719	&	2	throwException app 10, ours 12
 262	3719	neg	2	throwException app 2, ours 4
 262	3719	read .flags	2	throwException app 13, ours 15
 262	3719	read .lanes	2	throwException app 4, ours 6
 262	3719	|	4	throwException app 13, ours 17
-262	3721	==	1	updateForwardRef app 0, ours 1
 262	3729	===	1	updateClassComponent app 50, ours 49
 262	3729	read .stateNode	1	updateClassComponent app 3, ours 2
 262	3739	===	3	updateSuspenseListComponent app 27, ours 30
@@ -2855,7 +2844,6 @@
 2844	33112	read .Path	1	<module> app 0, ours 1
 2844	33112	read .Rect	1	<module> app 0, ours 1
 2844	33117	read .create	1	extendStatics app 0, ours 1
-2844	33121	==	1	__assign app 0, ours 1
 2846	33152	===	2	MessagesCoach app 5, ours 7
 2849	33212	<	1	useKeyboardDismissOnScrollUp app 1, ours 0
 2859	33265	===	2	Avatar app 2, ours 4
@@ -2892,7 +2880,7 @@
 2892	33875	<	1	initializeServerApp app 1, ours 0
 2892	33878	<	1	getApp app 1, ours 0
 2892	33902	<	1	extractHeartbeatsForHeader app 1, ours 0
-2892	33928	read .FinalizationRegistry	2	FirebaseServerAppImpl app 1, ours 3
+2892	33928	read .FinalizationRegistry	1	FirebaseServerAppImpl app 1, ours 2
 2893	33981	read .instancesDeferred	1	get app 3, ours 4
 2893	33981	read .promise	1	get app 1, ours 2
 2893	33985	<	1	clearInstance app 1, ours 0
@@ -2923,7 +2911,7 @@
 2897	34264	read .IDBIndex	1	getMethod app 0, ours 1
 2897	34264	read .IDBObjectStore	1	getMethod app 0, ours 1
 2898	34274	read .IDBCursor	5	getCursorAdvanceMethods app 0, ours 5
-2898	34286	read .DOMException	2	error app 0, ours 2
+2898	34286	read .DOMException	1	error app 0, ours 1
 2898	34288	read .IDBDatabase	1	wrapFunction app 0, ours 1
 2898	34288	read .IDBTransaction	1	wrapFunction app 0, ours 1
 2898	34292	read .IDBTransaction	1	transformCachableValue app 0, ours 1
@@ -3046,9 +3034,6 @@
 3101	36196	<	1	?anon_0_ app 1, ours 0
 3101	36196	===	1	?anon_0_ app 1, ours 0
 3101	36200	<	1	?anon_0_ app 2, ours 1
-311	4580	==	1	flatAnimatedNodes app 0, ours 1
-311	4582	==	1	app 0, ours 1
-311	4597	==	1	__getNativeConfig app 0, ours 1
 3110	36282	<	1	createStyles app 1, ours 0
 3113	36294	===	2	ReactionsSheet app 0, ours 2
 3131	36380	===	2	IntakePage app 0, ours 2
@@ -4310,7 +4295,6 @@
 3592	40057	===	2	NotificationWorkoutDetailsScreen app 0, ours 2
 3594	40083	===	4	NotificationWeeklyCheckinDetailsScreen app 0, ours 4
 3595	40107	===	4	BookingLink app 0, ours 4
-3597	40122	==	1	formReducer app 0, ours 1
 3597	40123	===	6	ChangePassword app 0, ours 6
 3599	40147	===	2	EditProfile app 0, ours 2
 3618	40258	===	4	useGoogleConnect app 0, ours 4
@@ -4572,6 +4556,7 @@
 3735	41357	===	2	DeleteGroupModal app 1, ours 3
 3738	41384	===	4	GroupMediaScreen app 0, ours 4
 3738	41396	<	1	?anon_0_ app 1, ours 0
+3739	41425	<	1	formatMediaMonth app 1, ours 0
 3741	41458	===	2	GroupPinsScreen app 0, ours 2
 3741	41463	<	1	?anon_0_ app 1, ours 0
 3745	41519	===	2	GroupPermissionsScreen app 0, ours 2
@@ -4590,7 +4575,6 @@
 3759	41637	===	2	useAccessibilityStateListener app 0, ours 2
 3760	41642	===	6	useKeyboard app 0, ours 6
 3762	41653	===	2	useLayout app 0, ours 2
-3762	41656	==	1	app 0, ours 1
 3763	41658	===	2	useImageDimensions app 1, ours 3
 3764	41665	===	2	useInteractionManager app 0, ours 2
 3765	41681	read .Iterator	1	app 1, ours 2
@@ -4632,7 +4616,6 @@
 384	5457	+	1	app 13, ours 12
 3853	42578	===	4	AccountSection app 0, ours 4
 3858	42612	===	2	NotificationSettingsScreen app 0, ours 2
-3860	42633	==	1	formReducer app 0, ours 1
 3860	42634	===	2	ChangePasswordScreen app 0, ours 2
 3862	42647	===	6	EditProfileScreen app 2, ours 8
 3875	42721	===	4	useCoachProfile app 0, ours 4
@@ -4760,12 +4743,9 @@
 3913	43093	<	1	color app 1, ours 0
 3913	43094	<	1	labelColor app 1, ours 0
 3915	43127	read .create	1	extendStatics app 0, ours 1
-3915	43133	==	1	app 0, ours 1
 3915	43137	read .max	1	app 3, ours 2
 3916	43161	read .create	1	extendStatics app 0, ours 1
-3916	43167	==	1	app 0, ours 1
 3917	43188	read .create	1	extendStatics app 0, ours 1
-3917	43194	==	1	app 0, ours 1
 3919	43211	===	4	linear app 0, ours 4
 3921	43223	===	2	areEqualPoints app 2, ours 4
 3921	43250	<	2	app 2, ours 0
@@ -4785,17 +4765,13 @@
 3923	43304	===	2	minus app 0, ours 2
 3923	43306	===	2	length app 0, ours 2
 3924	43320	read .create	1	extendStatics app 0, ours 1
-3924	43326	==	1	app 0, ours 1
 3924	43337	+	1	app 6, ours 7
 3924	43337	read .labels	1	app 1, ours 2
 3925	43343	read .create	1	extendStatics app 0, ours 1
-3925	43349	==	1	app 0, ours 1
 3927	43368	read .create	1	extendStatics app 0, ours 1
-3927	43374	==	1	app 0, ours 1
 3927	43402	===	2	app 1, ours 3
 3927	43410	===	2	app 0, ours 2
 3932	43429	read .create	1	extendStatics app 0, ours 1
-3932	43435	==	1	app 0, ours 1
 3932	43456	+	1	app 16, ours 17
 3932	43470	+	1	app 17, ours 18
 3934	43484	===	1	isNumberOrTime app 37, ours 36
@@ -5051,13 +5027,11 @@
 4295	46590	read .flags	1	updateEffectImpl app 1, ours 2
 4295	46590	|	2	updateEffectImpl app 2, ours 4
 4295	46613	calls in a try	4	dispatchSetStateInternal app 4, ours 0
-4295	46621	==	2	resolveClassComponentProps app 0, ours 2
 4295	46633	&	2	throwException app 6, ours 8
 4295	46633	neg	2	throwException app 3, ours 5
 4295	46633	read .flags	2	throwException app 13, ours 15
 4295	46633	read .lanes	2	throwException app 3, ours 5
 4295	46633	|	4	throwException app 13, ours 17
-4295	46635	==	1	updateForwardRef app 0, ours 1
 4295	46643	===	1	updateClassComponent app 68, ours 67
 4295	46643	read .stateNode	1	updateClassComponent app 5, ours 4
 4295	46653	===	3	updateSuspenseListComponent app 26, ours 29
@@ -5120,7 +5094,7 @@
 4295	46844	<	1	app 18, ours 19
 4295	46849	<	1	app 7, ours 8
 4295	46851	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	app 1, ours 4
-4297	46862	read .MessageChannel	3	<module> app 1, ours 4
+4297	46862	read .MessageChannel	2	<module> app 1, ours 3
 4297	46862	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 4297	46865	<	1	pop app 7, ours 8
 4297	46867	===	1	advanceTimers app 3, ours 4
@@ -5142,7 +5116,6 @@
 4307	47017	read .isSharedValue	1	shopify_utilsTs2 app 0, ours 1
 4307	47017	read .mapKeys	1	shopify_utilsTs2 app 0, ours 1
 4308	47035	read .SkiaViewApi	1	redraw app 0, ours 1
-4309	47042	==	1	processProps app 0, ours 1
 4310	47092	read .NodeType	1	shopify_NodeTs1 app 0, ours 1
 4310	47092	read .__closure	1	shopify_NodeTs1 app 0, ours 1
 4310	47094	read .NodeType	1	shopify_NodeTs2 app 0, ours 1
@@ -5800,7 +5773,6 @@
 4799	51126	===	4	useGoogleSignIn app 0, ours 4
 4799	51130	===	4	useAppleSignIn app 0, ours 4
 48	1029	put []	1	processFilter app 2, ours 1
-48	1031	==	1	parseDropShadow app 6, ours 7
 483	6203	<	2	vibrate app 2, ours 0
 490	6244	read .REANIMATED_AVAILABLE	1	reactNativeGestureHandler_gestureStateManagerTs1 app 0, ours 1
 490	6244	read .State	1	reactNativeGestureHandler_gestureStateManagerTs1 app 0, ours 1
@@ -6137,7 +6109,7 @@
 567	7194	===	2	makeSafeRegex app 1, ours 3
 569	7197	read .process	3	<module> app 4, ours 1
 581	7233	<	1	parse app 1, ours 0
-587	7293	read .ReanimatedError	2	getShadowNodeWrapperFromRef app 0, ours 2
+587	7293	read .ReanimatedError	1	getShadowNodeWrapperFromRef app 0, ours 1
 589	7300	===	2	matchVersion app 3, ours 5
 601	7353	read .createSingleCSSAnimationProperties	1	<module> app 0, ours 1
 601	7353	read .getAnimationSettingsUpdates	1	<module> app 0, ours 1
@@ -6228,7 +6200,6 @@
 661	7828	==	2	onStart app 2, ours 0
 661	7828	===	4	onStart app 2, ours 6
 662	7864	===	3	transformationMatrixOnFrame app 0, ours 3
-662	7872	==	1	objectOnFrame app 0, ours 1
 662	7878	read .__closure	1	reactNativeReanimated_utilTs9 app 0, ours 1
 662	7878	read .decorateAnimation	1	reactNativeReanimated_utilTs9 app 0, ours 1
 662	7878	read .factory	1	reactNativeReanimated_utilTs9 app 0, ours 1
@@ -6389,7 +6360,7 @@
 717	8578	+	1	app 1, ours 2
 717	8578	===	1	app 2, ours 3
 718	8593	read .HTMLElement	1	findDescendantWithExitingAnimation app 0, ours 1
-718	8595	read .MutationObserver	2	addHTMLMutationObserver app 0, ours 2
+718	8595	read .MutationObserver	1	addHTMLMutationObserver app 0, ours 1
 720	8609	===	2	addTransformToKeepPosition app 2, ours 4
 720	8610	===	2	hideComponentBetweenAnimations app 3, ours 5
 726	8633	===	2	app 2, ours 4
@@ -6448,8 +6419,6 @@
 739	8789	read ._keyboardEventData	1	reactNativeReanimated_useAnimatedKeyboardTs2 app 0, ours 1
 74	1136	read .create	1	<module> app 0, ours 1
 74	1165	read .process	2	app 3, ours 1
-74	1176	==	1	app 1, ours 2
-74	1178	==	1	app 1, ours 2
 741	8796	<	1	useAnimatedStyle app 1, ours 0
 741	8799	read .__closure	1	reactNativeReanimated_useAnimatedStyleTs5 app 0, ours 1
 741	8799	read .adaptersArray	1	reactNativeReanimated_useAnimatedStyleTs5 app 0, ours 1
@@ -6472,7 +6441,6 @@
 741	8810	===	1	prepareAnimation app 8, ours 9
 741	8815	===	1	runAnimations app 2, ours 3
 741	8819	<	2	styleUpdater app 2, ours 0
-741	8819	==	1	styleUpdater app 2, ours 3
 743	8841	+	1	areDependenciesEqual app 1, ours 2
 743	8841	<	1	areDependenciesEqual app 2, ours 3
 744	8853	read .push	2	useAnimatedReaction app 1, ours 3
@@ -6573,7 +6541,6 @@
 771	9088	*	1	internalInterpolate app 5, ours 4
 771	9090	+	1	interpolate app 8, ours 7
 771	9090	===	2	interpolate app 0, ours 2
-772	9106	==	2	findStyleDiff app 0, ours 2
 772	9107	<	1	compareAndFormatDifferences app 1, ours 0
 772	9115	read .jest	1	beforeTest app 0, ours 1
 772	9116	read .jest	2	afterTest app 0, ours 2

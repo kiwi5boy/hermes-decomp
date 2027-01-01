@@ -937,7 +937,6 @@
 1210	12346	read .navigationStart	1	browserPerformanceTimeOrigin app 1, ours 2
 1210	12346	read .timing	1	browserPerformanceTimeOrigin app 1, ours 2
 1215	12366	==	1	chainAndCopyPromiseLike app 0, ours 1
-122	5905	==	1	getEventTypePropName app 5, ours 6
 122	5905	read .bubbled	1	getEventTypePropName app 3, ours 4
 122	5905	read .captured	1	getEventTypePropName app 3, ours 4
 1221	12453	read .safeMathRandom	1	propagationContextFromHeaders app 3, ours 4
@@ -980,7 +979,6 @@
 1295	13680	read .slice	1	parameterize app 0, ours 1
 130	6012	read .create	1	createNodeList app 0, ours 1
 1303	13708	===	1	parseCookieHeader app 4, ours 3
-1310	13742	==	1	eventFromUnknownInput app 5, ours 6
 1314	46508	==	1	app 1, ours 2
 1314	46508	read .GLOBAL_OBJ	1	app 1, ours 2
 1314	46508	read .console	1	app 1, ours 2
@@ -1190,7 +1188,6 @@
 1363	1370	read .zodErrorsIntegration	1	<module> app 0, ours 1
 1365	1372	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1365	14273	read .isSecureContext	1	isScreenshotSupported app 0, ours 1
-1365	14279	==	1	y$1 app 4, ours 5
 1365	14284	read .type	1	C$1 app 1, ours 2
 1365	14285	&	1	P$1 app 6, ours 7
 1365	14285	+	1	P$1 app 28, ours 29
@@ -1731,7 +1728,6 @@
 139	6065	+	15	describeBuiltInComponentFrame app 3, ours 18
 139	6066	===	1	describeNativeComponentFrame app 8, ours 9
 139	6067	read .type	3	describeFiber app 4, ours 7
-139	6087	==	1	recomputePluginOrdering app 0, ours 1
 139	6102	===	6	traverseVisibleInstancesAndTextInstances app 9, ours 15
 139	6102	read .child	1	traverseVisibleInstancesAndTextInstances app 1, ours 2
 139	6102	read .memoizedState	1	traverseVisibleInstancesAndTextInstances app 1, ours 2
@@ -1768,7 +1764,6 @@
 139	6177	put .events	1	updateEvent app 2, ours 1
 139	6186	put .types	1	startTransition app 3, ours 2
 139	6193	calls in a try	4	dispatchSetStateInternal app 4, ours 0
-139	6201	==	2	resolveClassComponentProps app 0, ours 2
 139	6205	===	2	throwException app 73, ours 75
 139	6205	put .callback	1	throwException app 3, ours 2
 139	6205	put .payload	1	throwException app 2, ours 1
@@ -1777,10 +1772,8 @@
 139	6205	read .callbacks	1	throwException app 2, ours 3
 139	6205	read .lastBaseUpdate	2	throwException app 2, ours 4
 139	6205	read .shared	1	throwException app 2, ours 3
-139	6206	==	1	updateForwardRef app 0, ours 1
 139	6206	===	1	updateForwardRef app 4, ours 3
 139	6211	read .create	1	retryActivityComponentWithoutHydrating app 0, ours 1
-139	6213	==	4	updateClassComponent app 0, ours 4
 139	6213	read .stateNode	1	updateClassComponent app 3, ours 2
 139	6214	===	1	finishClassComponent app 10, ours 9
 139	6215	read .create	7	updateSuspenseComponent app 0, ours 7
@@ -1788,7 +1781,7 @@
 139	6216	read .sibling	3	updateSuspenseListComponent app 12, ours 15
 139	6217	===	1	bailoutOnAlreadyFinishedWork app 7, ours 8
 139	6218	+	46	beginWork app 32, ours 78
-139	6218	==	9	beginWork app 1, ours 10
+139	6218	==	1	beginWork app 1, ours 2
 139	6218	===	17	beginWork app 147, ours 164
 139	6218	read .child	4	beginWork app 28, ours 32
 139	6218	read .create	2	beginWork app 0, ours 2
@@ -2646,7 +2639,6 @@
 1987	34019	==	1	configFromArray app 27, ours 28
 1987	34019	read ._pf	3	configFromArray app 8, ours 11
 1987	34021	read .create	1	prepareConfig app 0, ours 1
-1987	34022	==	1	createLocalOrUTC app 2, ours 3
 1987	34022	===	3	createLocalOrUTC app 9, ours 12
 1987	34022	instanceof	1	createLocalOrUTC app 1, ours 2
 1987	34022	read .create	1	createLocalOrUTC app 0, ours 1
@@ -2654,7 +2646,6 @@
 1987	34029	+	1	Duration app 7, ours 8
 1987	34029	<	1	Duration app 3, ours 4
 1987	34032	read .valueOf	1	cloneWithOffset app 4, ours 5
-1987	34047	==	2	calendar$1 app 4, ours 6
 1987	34047	read .Function	1	calendar$1 app 1, ours 2
 1987	34048	read .create	1	clone app 0, ours 1
 1987	34058	read .Function	1	toISOString app 1, ours 2
@@ -3106,7 +3097,6 @@
 2264	20509	read .slice	1	pick app 0, ours 1
 2264	20510	read .slice	1	omit app 0, ours 1
 2301	20530	+	4	createFA5iconSet app 9, ours 5
-233	6947	==	1	jsxProd app 0, ours 1
 2333	2340	read .darkColors	1	<module> app 0, ours 1
 2333	2340	read .lightColors	1	<module> app 0, ours 1
 2335	2342	read .Symbol	1	<module> app 1, ours 2
@@ -3182,11 +3172,8 @@
 2366	43325	read .create	2	wrapperReverse app 0, ours 2
 2366	43365	+	1	conformsTo app 2, ours 1
 2366	43365	in	1	conformsTo app 1, ours 2
-2366	43371	==	1	isEmpty app 5, ours 6
 2366	43399	read .slice	1	toNumber app 2, ours 3
 2366	43403	read .create	1	create app 0, ours 1
-2366	43415	==	1	keys app 2, ours 3
-2366	43416	==	2	keysIn app 4, ours 6
 2366	43416	read .push	1	keysIn app 2, ours 3
 2366	43424	read .create	1	transform app 0, ours 1
 2366	43444	read .split	1	split app 2, ours 3
@@ -3908,7 +3895,6 @@
 3037	22944	read .promise	1	get app 1, ours 2
 3037	22962	read .create	1	getProvider app 0, ours 1
 3037	44118	read .push	1	?anon_2_delete app 0, ours 1
-3038	22964	==	2	deepCopy app 0, ours 2
 3038	22966	read .self	2	getGlobal app 1, ours 3
 3038	22967	read .hostname	1	isCloudWorkstation app 1, ours 2
 3038	22975	read .WorkerGlobalScope	3	isBrowser app 1, ours 4
@@ -4515,7 +4501,6 @@
 3893	25445	===	1	GroupMemberRow app 10, ours 11
 3895	3902	+	2	<module> app 2, ours 0
 39	5462	put []	1	processFilter app 2, ours 1
-39	5464	==	1	parseDropShadow app 12, ours 13
 3901	47438	===	2	?anon_0_unpin app 9, ours 11
 3908	48161	===	2	?anon_0_checkForNewInsights app 10, ours 12
 3915	47443	===	2	?anon_0_onRefresh app 11, ours 13
@@ -5070,7 +5055,6 @@
 4470	39247	read .updateQueue	1	updateEffectImpl app 2, ours 3
 4470	39247	|	2	updateEffectImpl app 2, ours 4
 4470	39265	calls in a try	4	dispatchSetStateInternal app 4, ours 0
-4470	39271	==	2	resolveClassComponentProps app 0, ours 2
 4470	39274	===	3	throwException app 74, ours 77
 4470	39274	put .callback	2	throwException app 4, ours 2
 4470	39274	put .payload	2	throwException app 3, ours 1
@@ -5078,11 +5062,9 @@
 4470	39274	read .callbacks	1	throwException app 3, ours 4
 4470	39274	read .lastBaseUpdate	3	throwException app 3, ours 6
 4470	39274	read .shared	1	throwException app 3, ours 4
-4470	39275	==	1	updateForwardRef app 0, ours 1
 4470	39275	===	1	updateForwardRef app 6, ours 5
 4470	39280	===	1	updateFunctionComponent app 5, ours 4
 4470	39281	===	1	replayFunctionComponent app 5, ours 4
-4470	39282	==	4	updateClassComponent app 0, ours 4
 4470	39282	===	2	updateClassComponent app 72, ours 70
 4470	39282	read .stateNode	1	updateClassComponent app 5, ours 4
 4470	39283	read .create	11	updateSuspenseComponent app 0, ours 11
@@ -5090,7 +5072,6 @@
 4470	39284	read .sibling	3	updateSuspenseListComponent app 7, ours 10
 4470	39285	===	1	bailoutOnAlreadyFinishedWork app 7, ours 8
 4470	39286	+	5	beginWork app 33, ours 38
-4470	39286	==	4	beginWork app 0, ours 4
 4470	39286	===	3	beginWork app 99, ours 102
 4470	39286	read .child	2	beginWork app 25, ours 27
 4470	39286	read .current	8	beginWork app 48, ours 56
@@ -5202,7 +5183,6 @@
 4472	4479	read .nativeRuntimeScheduler	21	<module> app 11, ours 32
 4473	27285	read .push	1	cloneInstance app 0, ours 1
 4481	27383	read .SkiaViewApi	1	redraw app 0, ours 1
-4482	27388	==	1	processProps app 0, ours 1
 4483	45909	read .Blend	1	app 2, ours 3
 4483	45909	read .push	1	app 9, ours 10
 4487	39479	read .MakeFromRSXform	1	shopify_DrawingTs7 app 1, ours 2
@@ -5726,8 +5706,6 @@
 55	5514	===	3	mapIntoArray app 22, ours 19
 55	5517	put .types	1	startTransition app 3, ours 2
 55	5525	read .process	2	app 3, ours 1
-55	5533	==	1	app 1, ours 2
-55	5535	==	1	app 1, ours 2
 55	62	read .create	1	<module> app 0, ours 1
 553	40816	read .slice	1	runOnRuntimeSyncFromId app 0, ours 1
 553	40817	read .slice	1	scheduleOnRuntimeFromId app 0, ours 1
@@ -5742,7 +5720,6 @@
 561	40828	read .slice	1	setIntervalPolyfill app 0, ours 1
 563	40833	read .slice	1	setTimeoutPolyfill app 0, ours 1
 574	8621	read .create	1	Blob app 0, ours 1
-58	5567	==	5	getNativeComponentAttributes app 6, ours 11
 583	40847	read .slice	1	setTimeoutPolyfill app 0, ours 1
 584	30748	read .slice	1	scheduleOnRN app 0, ours 1
 584	8695	read .slice	1	scheduleOnUI app 0, ours 1
@@ -6017,7 +5994,7 @@
 685	9315	read .smellsLikeTimingFunction	1	parseSingleTransitionShorthand app 1, ours 2
 685	9315	read .transitionProperty	3	parseSingleTransitionShorthand app 1, ours 4
 685	9315	read .transitionTimingFunction	1	parseSingleTransitionShorthand app 1, ours 2
-687	9328	==	2	filterCSSAndStyleProperties app 1, ours 3
+687	9328	==	1	filterCSSAndStyleProperties app 1, ours 2
 689	696	read .normalizeDelay	1	<module> app 0, ours 1
 689	696	read .normalizeDuration	1	<module> app 0, ours 1
 689	696	read .normalizeTimingFunction	1	<module> app 0, ours 1
@@ -6087,8 +6064,6 @@
 753	760	read .findNodeHandle	1	<module> app 0, ours 1
 755	762	read .CSSKeyframesRuleImpl	1	<module> app 0, ours 1
 755	762	read .CSSManager	1	<module> app 0, ours 1
-756	31020	==	1	app 0, ours 1
-756	9652	==	1	filterCSSProps app 0, ours 1
 758	765	read .AnimationConfigBuilder	1	<module> app 0, ours 1
 758	765	read .BaseAnimationBuilder	1	<module> app 0, ours 1
 758	765	read .ComplexAnimationBuilder	1	<module> app 0, ours 1
@@ -6117,7 +6092,6 @@
 762	769	read .initialUpdaterRun	1	<module> app 0, ours 1
 762	769	read .isValidLayoutAnimationProp	1	<module> app 0, ours 1
 762	769	read .recognizePrefixSuffix	1	<module> app 0, ours 1
-763	40925	==	1	objectOnFrame app 0, ours 1
 766	31038	===	4	unflatten app 0, ours 4
 767	774	read .withDecay	1	<module> app 0, ours 1
 770	777	read .SLOPE_FACTOR	1	<module> app 0, ours 1
@@ -6149,8 +6123,6 @@
 802	809	read .useScrollOffset	1	<module> app 0, ours 1
 802	809	read .useSharedValue	1	<module> app 0, ours 1
 802	809	read .useTimestamp	1	<module> app 0, ours 1
-806	31148	==	1	styleUpdater app 2, ours 3
-806	40973	==	1	frame app 0, ours 1
 81	5663	===	1	accumulateDifferences app 1, ours 2
 81	5663	read .enableNativeCSSParsing	1	accumulateDifferences app 1, ours 2
 81	5663	read .push	1	accumulateDifferences app 3, ours 4
@@ -6171,7 +6143,6 @@
 847	31220	read .props	1	toHaveAnimatedProps app 3, ours 4
 847	854	read .cloneWorklet	1	<module> app 0, ours 1
 847	854	read .worklet	1	<module> app 0, ours 1
-847	9976	==	5	compareAndFormatDifferences app 0, ours 5
 847	9981	read .jest	3	withReanimatedTimer app 0, ours 3
 847	9982	read .jest	2	advanceAnimationByTime app 0, ours 2
 847	9983	read .jest	2	advanceAnimationByFrame app 0, ours 2

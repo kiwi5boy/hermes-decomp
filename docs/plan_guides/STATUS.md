@@ -19,7 +19,9 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
+1. **Index reads printed as an array pattern:** `x[0]`, `x[1]` and so on print as `[a, b] = x`, which throws where `x` is an object with numbered keys and
+   not a list (shown with a small program in v96, v98 and v99; no app case found). Of 10,598 in the nine apps, 8,780 are of a Babel helper's array, an array
+   literal, `arguments` or an array method's result; 1,818 are of something not shown to be a list, 1,194 of them in Discord.
 2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
 4. **Parameter defaults still in the body,** under 40 functions.
@@ -32,22 +34,22 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/finally-v96` (`ca430fc`), 2027-01-01, with `--bundles`: every step passed, with no raised limit. The one list that changed
-is the unmatched cleanups, which now covers the v96 generators: ten functions, all read and right. None of the nine apps was skipped.
+**Last full gate:** `wip/unread-rows` (`deb4f12`), 2027-01-01, with `--bundles`: every step passed but the lists of three v96 apps, whose 30 new
+or higher work-count rows and 16 new input rows were read, found right and accepted; 371 rows went from the nine apps' lists. No raised limit, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,988 | 1,488 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,509 | 845 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,352 | 1,827 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,653 | 2,977 | 25 | 4 | 1 | 80 |
-| Expensify 9.5.14-3 | 98 | 12,566 | 546 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 14,808 | 1,528 | 160 | 15 | 6 | 81 |
-| CoachRX 2.1.233 | 99 | 6,409 | 249 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,572 | 472 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,983 | 211 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,949 | 1,495 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,476 | 846 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,326 | 1,827 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,634 | 2,977 | 25 | 4 | 1 | 80 |
+| Expensify 9.5.14-3 | 98 | 12,512 | 546 | 93 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 14,731 | 1,527 | 160 | 15 | 6 | 81 |
+| CoachRX 2.1.233 | 99 | 6,380 | 249 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,549 | 472 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,946 | 211 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -81,7 +83,7 @@ This code parses and does something else, or may.
 | v98 and v99: a generator with one cleanup called from its slot and from a register stays a raw machine | `machine_cfg.rs`, `fold_finally` | open, no app case | `own` in `env/finally_sides_apart`; it runs right |
 | `finally`s printed as two copies of their cleanup: right, only longer | `ir/builder/finally_match.rs` | open: needs the fold to work from the blocks | 2,436 handlers matched, 1,446 `finally`s printed (one can print more than once); about a dozen printed today are missed, half of them `catch {} finally {}` |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled and the v96 apps but Equinox not read | table above |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled, and the 16,609 of CoachRX 2.1.230, Mattermost and Status grouped and sampled: no wrong code found | table above |
 | Known gaps in the checks: some undeclared variables inside functions are missed; the `CallRequire` half of the `eval` fix has no test; the input comparison misses most swaps of two local variables | `scripts/measure/` | open | swaps planted: about 6 of 40 found |
 
 ### Closure model and naming (one branch at a time)
@@ -182,7 +184,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s | Unmatched cleanups join the gate, v96 generators too; Shopify, a one-off test, finishes in 77 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |

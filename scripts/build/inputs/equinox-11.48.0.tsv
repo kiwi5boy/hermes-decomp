@@ -422,6 +422,13 @@
 333	4061	call ?.default - this ?	1	TimingAnimation: ours call ? - arg0
 333	4063	call ? - ? "start" this 3	1	start: ours call ? - ? "start" this undefined
 333	4067	call ? - ? "stop" this 3	1	stop: ours call ? - ? "stop" this undefined
+3334	34757	+ "Cannot close document, a token (`" [][(?.length-1)].type	1	compile: ours + ((?.concat()+"`, ")+?()) ") is still open"
+3334	34757	+ ((("Cannot close document, a token (`"+?.type)+"`, ")+?()()) ") is still open"	1	compile: ours + ((?.concat()+"`, ")+?()) ") is still open"
+3334	34768	+ "Cannot close `" arg0.type	1	exit: ours + ((?.concat()+"` (")+?()) "): it\u2019s not open"; + ((?.concat()+"`, ")+?()) ") is open"
+3334	34768	+ ((("Cannot close `"+?.type)+"` (")+?()()) "): a different token (`"	1	exit: ours + ((?.concat()+"` (")+?()) "): it\u2019s not open"; + ((?.concat()+"`, ")+?()) ") is open"
+3334	34768	+ ((("Cannot close `"+?.type)+"` (")+?()()) "): it\u2019s not open"	1	exit: ours + ((?.concat()+"` (")+?()) "): it\u2019s not open"; + ((?.concat()+"`, ")+?()) ") is open"
+3334	34768	+ ((((?+?)+"` (")+?()())+"): a different token (`") ?.tokenStack.pop().type	1	exit: ours + ((?.concat()+"` (")+?()) "): it\u2019s not open"; + ((?.concat()+"`, ")+?()) ") is open"
+3334	34768	+ ((((?+?)+?.type)+"`, ")+?()()) ") is open"	1	exit: ours + ((?.concat()+"` (")+?()) "): it\u2019s not open"; + ((?.concat()+"`, ")+?()) ") is open"
 340	4145	call ? - this ? []	1	AnimatedAddition: ours call ? - arg2
 340	4145	call ?.default - this ?	1	AnimatedAddition: ours call ? - arg2
 340	4146	call ? - ? "__makeNative" this 3	1	__makeNative: ours call ? - ? "__makeNative" this undefined
@@ -527,6 +534,7 @@
 4170	39576	call ?.useCallback - ?.default() []	1	useGetPermissionsPayload: ours call ?.useCallback - fn []
 4170	39579	call ?.default - fn	1	: ours call fn.next -
 4171	39603	call ?.default - fn	1	: ours call fn.next -
+4175	39627	call ?.default - fn	1	: ours call fn.next -
 4184	39715	call setTimeout - fn ?	1	: ours call clearTimeout - ?
 4198	39829	call ?.current.catch().then - ?.default()	1	: ours call ?.current.catch().then - fn
 4198	39829	call ?.default - fn	1	: ours call ?.current.catch().then - fn
@@ -945,7 +953,6 @@
 629	7582	call ?.default - fn [] []	1	: ours call fn -
 629	7598	call ?().withTiming - arg0.targetTransformMatrix ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
 629	7598	call ?().withTiming - arg0[?] ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
-629	7598	new ?().ReanimatedError ?	1	reactNativeReanimated_SharedTransitionTs2: ours new ReanimatedError (("The prop '"+?)+"' is not supported yet.")
 629	7598	put.transformMatrix ? ?().withTiming()	1	reactNativeReanimated_SharedTransitionTs2: ours put.transformMatrix ? this.__closure.withTiming()
 629	7601	* (arg1[?.concat()]-arg1[?.concat()]) arg2	1	reactNativeReanimated_SharedTransitionTs3: ours * (arg1[("target"+(?+?))]-arg1[("current"+(?+?))]) arg2
 6303	54453	call ?.default - fn	1	MetricsInput: ours call undefined - ?.default ?
@@ -998,7 +1005,6 @@
 670	7894	call ?.default - fn []	1	: ours call fn -
 670	7898	call ?.default - ? ?()	1	reactNativeReanimated_InlinePropManagerTs2: ours call this.__closure.getInlinePropsUpdate - this.__closure.newInlineProps; call this.__closure.updateProps - this.__closure.shareableViewDescriptors this.__closure.getInlinePropsUpdate()
 671	7905	call ?().processColorsInProps - arg1	1	reactNativeReanimated_UpdatePropsTs2: ours call this.__closure.processColorsInProps - arg1
-671	7905	new ?().ReanimatedError "Please use transformOrigin in array form"	1	reactNativeReanimated_UpdatePropsTs2: ours new ReanimatedError "Please use transformOrigin in array form"
 674	7939	call ?.default - fn []	1	: ours call fn -
 675	7949	call ?.default - fn []	1	: ours call fn -
 675	7960	call ?.default - fn []	1	: ours call fn -
@@ -1191,6 +1197,7 @@
 777	9200	call ? - arg3 arg4 7	1	checkIntBI: ours call ? - arg3 arg4 undefined
 7797	63201	call ? - arg0	1	_slicedToArray: ours call ? - ? []
 7797	63201	call ? - arg0 2	1	_slicedToArray: ours call ? - ? []
+7818	63286	new ? ((("Cannot delete property "+?())+" of ")+?()())	1	: ours new ? ((?.concat()+" of ")+?())
 7833	63427	call ? - arg0	1	_possibleConstructorReturn: ours call ? - ? ?; call ? - ? ? ?()
 7833	63427	call ? - arg1	1	_possibleConstructorReturn: ours call ? - ? ?; call ? - ? ? ?()
 7833	63437	=== [].length arg1	1	_iterableToArrayLimit: ours === 2 [].length

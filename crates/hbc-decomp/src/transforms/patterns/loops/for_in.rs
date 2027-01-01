@@ -1,9 +1,9 @@
 use crate::analysis::rename_registers;
 use crate::ir::{
     expr_uses_register, AssignTarget, BinaryOp, Binding, Constant, Expression, PropertyKey,
-    Statement, UnaryOp, Value,
+    Statement, UnaryOp, Value, Visitor,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 // Detect for-in loop patterns and rebuild them as `for (key in object)`.
 //
@@ -28,7 +28,8 @@ pub fn detect_for_in_loops(stmts: Vec<Statement>) -> Vec<Statement> {
     let mut i = 0;
     while i < stmts.len() {
         if i + 1 < stmts.len() {
-            if let Some(emitted) = try_match_for_in(&stmts[i], &stmts[i + 1], &stmts[i + 2..]) {
+            if let Some(mut emitted) = try_match_for_in(&stmts[i], &stmts[i + 1], &stmts[i + 2..]) {
+                drop_held_copies(&result, &mut emitted);
                 result.extend(emitted);
                 i += 2;
                 continue;
@@ -45,6 +46,87 @@ pub fn detect_for_in_loops(stmts: Vec<Statement>) -> Vec<Statement> {
     first_key_only(&mut result);
     mark_unrecovered(&mut result);
     result
+}
+
+// The header's copies are put before the loop too, behind a test for null. One that gives
+// a register what the code before it, `before`, already gave it does nothing there
+// (hermesc sets both for the loop's exit), and a test with no copy left goes with them.
+fn drop_held_copies(before: &[Statement], emitted: &mut Vec<Statement>) {
+    let Some(at) = (emitted.iter()).position(|s| matches!(s, Statement::If { .. })) else {
+        return;
+    };
+    let mut held = Held::default();
+    for s in before.iter().chain(&emitted[..at]) {
+        held.step(s);
+    }
+    let Statement::If { then_body, .. } = &mut emitted[at] else {
+        return;
+    };
+    then_body.retain(|s| !held.step(s));
+    if then_body.is_empty() {
+        emitted.remove(at);
+    }
+}
+
+// Which registers hold the same value, along a list of statements.
+#[derive(Default)]
+struct Held {
+    of: HashMap<u32, usize>,
+    constants: Vec<Constant>,
+    next: usize,
+}
+
+impl Held {
+    fn fresh(&mut self) -> usize {
+        self.next += 1;
+        // Even for a value of its own, odd for a constant.
+        self.next * 2
+    }
+
+    // Goes past a statement; true if it gives a register the value it has.
+    fn step(&mut self, s: &Statement) -> bool {
+        struct Writes(Vec<u32>);
+        impl<'a> Visitor<'a> for Writes {
+            fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+                if let AssignTarget::Binding(Binding::Register(r)) = t {
+                    self.0.push(*r);
+                }
+                self.walk_assign_target(t);
+            }
+        }
+        if let Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(to)),
+            value: Expression::Value(value),
+        } = s
+        {
+            let value = match value {
+                Value::Constant(c) => {
+                    let k = self.constants.iter().position(|x| x == c);
+                    k.unwrap_or_else(|| {
+                        self.constants.push(c.clone());
+                        self.constants.len() - 1
+                    }) * 2
+                        + 1
+                }
+                Value::Binding(Binding::Register(from)) => match self.of.get(from) {
+                    Some(v) => *v,
+                    None => {
+                        let v = self.fresh();
+                        self.of.insert(*from, v);
+                        v
+                    }
+                },
+                _ => self.fresh(),
+            };
+            return self.of.insert(*to, value) == Some(value);
+        }
+        let mut writes = Writes(Vec::new());
+        writes.visit_statement(s);
+        for r in writes.0 {
+            self.of.remove(&r);
+        }
+        false
+    }
 }
 
 // An enumeration that only ever takes its first key, outside any loop: an
@@ -783,6 +865,47 @@ mod tests {
                 ],
             },
         ]
+    }
+
+    // `d = s` in the loop's header, with `before` in front of the loop: whether the test for
+    // null that guards the copy is left.
+    fn guarded(before: Vec<Statement>) -> bool {
+        let mut list = lowered(PropertyKey::Index(1), vec![]);
+        let Statement::If { else_body, .. } = &mut list[1] else {
+            panic!("the test");
+        };
+        else_body.insert(0, set(7, reg(8)));
+        let out = detect_for_in_loops(before.into_iter().chain(list).collect());
+        assert!(out.iter().any(|s| matches!(s, Statement::ForIn { .. })));
+        out.iter().any(|s| matches!(s, Statement::If { .. }))
+    }
+
+    #[test]
+    fn a_header_copy_of_a_value_already_there_needs_no_test() {
+        let truth = |b| Expression::Value(Value::Constant(Constant::Bool(b)));
+        assert!(!guarded(vec![set(8, truth(true)), set(7, truth(true))]));
+        assert!(!guarded(vec![set(7, reg(8))]));
+        assert!(!guarded(vec![set(7, reg(4)), set(8, reg(4))]));
+    }
+
+    #[test]
+    fn a_header_copy_that_changes_something_keeps_it() {
+        let truth = |b| Expression::Value(Value::Constant(Constant::Bool(b)));
+        assert!(guarded(vec![]));
+        assert!(guarded(vec![set(8, truth(true)), set(7, truth(false))]));
+        // Set again since: on its own, in a branch, or the register it was copied from.
+        let branch = Statement::If {
+            condition: reg(5),
+            then_body: vec![set(8, truth(false))],
+            else_body: vec![],
+        };
+        assert!(guarded(vec![set(7, reg(8)), branch]));
+        assert!(guarded(vec![set(7, reg(8)), set(8, truth(false))]));
+        assert!(guarded(vec![
+            set(7, reg(4)),
+            set(4, truth(true)),
+            set(8, reg(4))
+        ]));
     }
 
     // The index register holds a constant propagated into it: `keys[1]`.

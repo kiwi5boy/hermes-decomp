@@ -231,7 +231,8 @@ impl<'a> IRBuilder<'a> {
         let mut env_map = EnvRegMap::new();
         env_map.plan = self.env_plan.clone();
         env_map.scopes = self.env_scopes.clone();
-        let mut this_placeholders = constructed_this_offsets(instructions, self.format);
+        let mut this_placeholders =
+            constructed_this_offsets(instructions, self.format, self.file, &offset_to_block);
         let news = super::known_new::find(
             instructions,
             self.format,
@@ -489,7 +490,15 @@ impl<'a> IRBuilder<'a> {
 // The CreateThis / CreateThisForNew whose object a SelectObject later picks
 // between it and the construct's result: a `new` hermesc did not inline.
 // Without one, the constructor was inlined and the object is the instance.
-fn constructed_this_offsets(insts: &[Instruction], format: &BytecodeFormat) -> HashSet<u32> {
+//
+// With it goes the `C.prototype` a CreateThis (HBC 96) is given: hermesc reads it for the
+// object, right before, and for nothing else (`LowerConstruction`).
+fn constructed_this_offsets(
+    insts: &[Instruction],
+    format: &BytecodeFormat,
+    file: &BytecodeFile,
+    block_starts: &BTreeMap<u32, BlockId>,
+) -> HashSet<u32> {
     let name = |inst: &Instruction| {
         format
             .definitions
@@ -498,6 +507,16 @@ fn constructed_this_offsets(insts: &[Instruction], format: &BytecodeFormat) -> H
             .unwrap_or("")
     };
     let reg = |inst: &Instruction, k: usize| inst.operands.get(k).and_then(|o| o.value.as_u32());
+    // Where the block last gave the register `insts[i]` is given, if by reading `.prototype`.
+    let prototype_read = |i: usize| {
+        let given = reg(&insts[i], 1)?;
+        let start = (0..=i).rfind(|&k| block_starts.contains_key(&insts[k].offset))?;
+        let read = insts[start..i]
+            .iter()
+            .rfind(|e| super::env_values::written(name(e), e).contains(&given))?;
+        let key = file.string_at(reg(read, 3)?)?;
+        (name(read).starts_with("GetById") && key.value == "prototype").then_some(read.offset)
+    };
     let mut out = HashSet::new();
     for (i, inst) in insts.iter().enumerate() {
         if !matches!(name(inst), "CreateThis" | "CreateThisForNew") {
@@ -508,6 +527,9 @@ fn constructed_this_offsets(insts: &[Instruction], format: &BytecodeFormat) -> H
             let n = name(later);
             if n == "SelectObject" && reg(later, 1) == Some(dst) {
                 out.insert(inst.offset);
+                if name(inst) == "CreateThis" {
+                    out.extend(prototype_read(i));
+                }
                 break;
             }
             if matches!(n, "CreateThis" | "CreateThisForNew") && reg(later, 0) == Some(dst) {
