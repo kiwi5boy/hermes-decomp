@@ -5,6 +5,9 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A decompile that never ended** (`wip/inlined-new-hang`), in `feat/s3` since `4c819a5`. The table of captured variables that matching an inlined `new` needs was
+  filled by a parallel loop when a body first asked for it, itself inside a parallel loop: a core waiting for its part took up another body, asked again and
+  waited for itself. It is filled before the bodies are matched now. CoachRX 2.1.233, five at a time: 3 of 20 runs hung before, none of 20 after, same output.
 - **Dead code, one variable hook, and the environment plan in stages** (`wip/tidy-one`), output byte-identical in the nine apps, about 630 lines fewer.
   `analysis/liveness.rs` and a closure-naming step that did nothing are gone, and seven helpers that had a second copy have one. The tree walks call
   `visit_var` with where the variable stands (`VarAt`: read, store, `let`, class name), so 42 visitors override one method instead of three. They were kept as
