@@ -441,11 +441,13 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
         }
         Ok(found)
     }
-    let before = |r: u32, from: BlockId| {
+    let found = |r: u32, from: BlockId| {
         before(cfg, sides, r, from, &mut Default::default())
             .ok()
             .flatten()
-            .filter(|v| held || !matches!(v, Expression::Value(Value::Constant(_))))
+    };
+    let before = |r: u32, from: BlockId| {
+        found(r, from).filter(|v| held || !matches!(v, Expression::Value(Value::Constant(_))))
     };
     struct Subst<'m> {
         loads: &'m BTreeMap<u32, Option<Expression>>,
@@ -456,9 +458,48 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
         // the body's are by now.
         copied: &'m BTreeMap<u32, Expression>,
         before: &'m dyn Fn(u32) -> Option<Expression>,
+        found: &'m dyn Fn(u32) -> Option<Expression>,
     }
     impl MutVisitor for Subst<'_> {
         fn visit_expression(&mut self, e: &mut Expression) {
+            // The `this` of a plain call is `undefined` in some register, and what `x == null` or
+            // `n > 0` compares with is in one: not a variable's.
+            use crate::ir::{BinaryOp, Constant};
+            let held = match e {
+                Expression::Call { arguments, .. } => {
+                    arguments.first_mut().map(|this| (this, true))
+                }
+                Expression::Binary {
+                    op:
+                        BinaryOp::Eq
+                        | BinaryOp::Neq
+                        | BinaryOp::StrictEq
+                        | BinaryOp::StrictNeq
+                        | BinaryOp::Lt
+                        | BinaryOp::Le
+                        | BinaryOp::Gt
+                        | BinaryOp::Ge,
+                    right,
+                    ..
+                } => Some((right.as_mut(), false)),
+                _ => None,
+            };
+            if let Some((at, this)) = held {
+                if let Expression::Value(Value::Binding(Binding::Register(r))) = at {
+                    let own = |v: &Expression| match v {
+                        Expression::Value(Value::Constant(Constant::Undefined)) => this,
+                        Expression::Value(Value::Constant(
+                            Constant::Null | Constant::Integer(_) | Constant::Number(_),
+                        )) => !this,
+                        _ => false,
+                    };
+                    if !self.defined.contains_key(r) {
+                        if let Some(v) = (self.found)(*r).filter(own) {
+                            *at = v;
+                        }
+                    }
+                }
+            }
             if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
                 if let Some(&n) = self.defined.get(r) {
                     *r = n;
@@ -486,6 +527,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
     let mut copies = Vec::new();
     for &(side, yielded) in sides {
         let back = |r: u32| before(r, yielded);
+        let found = |r: u32| found(r, yielded);
         let copy = side_region(cfg, side).map(|mut region| {
             drop_iterator_closes(&mut region);
             // Each write numbered afresh, in block order, reads after it
@@ -517,6 +559,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
                         defined: &defined,
                         copied: &copied,
                         before: &back,
+                        found: &found,
                     };
                     match s {
                         Statement::Assign {
@@ -555,6 +598,7 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
                         defined: &defined,
                         copied: &copied,
                         before: &back,
+                        found: &found,
                     }
                     .visit_expression(condition);
                 }

@@ -386,6 +386,54 @@ fn tree_with_finallys(
     read(&whole).0
 }
 
+// The statements of a generator's body, its `finally`s folded back: each is known by what a
+// `.return()` runs, and all of them fold or none does. So where it has any, each `try` is read
+// whole first, and then with what follows it behind it if that loses no `finally` and no jump,
+// and no jump leaves a `try` that has its `finally`: the copy it goes to would run as well.
+fn tree_with_copies(
+    cfg: &crate::ir::CFG,
+    copies: &[Vec<Statement>],
+    open: &[Vec<Statement>],
+    print: transforms::generator::machine_cfg::BodyPrint,
+) -> Vec<Statement> {
+    use crate::analysis::structure::probe_losses;
+    use std::collections::BTreeSet;
+    use transforms::generator::machine_cfg::fold_finally;
+    let read = |whole: &BTreeSet<crate::ir::BlockId>| {
+        let analysis = StructureAnalysis::analyze_whole(cfg, whole);
+        crate::pipeline::timing::stage_mark("F5/ to statements");
+        let tree = analysis.root.to_statements(cfg);
+        let tree = fold_finally(tree.clone(), copies, print)
+            .or_else(|why| match open {
+                [] => Err(why),
+                open => fold_finally(tree.clone(), open, print),
+            })
+            .unwrap_or(tree);
+        (tree, analysis.split)
+    };
+    let mut whole = BTreeSet::new();
+    if !cfg.finally_copies.is_empty() {
+        let ((_, split), _) = probe_losses(|| read(&whole));
+        if !split.is_empty() {
+            whole = split.iter().copied().collect();
+            let ((tree, _), mut lost) = probe_losses(|| read(&whole));
+            let mut most = finallys(&tree);
+            let jumps = jumps_past_finallys(&tree);
+            for catch in split {
+                whole.remove(&catch);
+                let ((tree, _), loses) = probe_losses(|| read(&whole));
+                let found = finallys(&tree);
+                if found >= most && loses <= lost && jumps_past_finallys(&tree) <= jumps {
+                    (most, lost) = (found, loses);
+                } else {
+                    whole.insert(catch);
+                }
+            }
+        }
+    }
+    read(&whole).0
+}
+
 fn finallys(stmts: &[Statement]) -> usize {
     struct Count(usize);
     impl<'a> crate::ir::Visitor<'a> for Count {
@@ -401,6 +449,40 @@ fn finallys(stmts: &[Statement]) -> usize {
         crate::ir::Visitor::visit_statement(&mut count, s);
     }
     count.0
+}
+
+// How many `break label`s leave a `try` that has a `finally`.
+fn jumps_past_finallys(stmts: &[Statement]) -> usize {
+    // The labels each such `try` around has inside it, and the jumps found.
+    #[derive(Default)]
+    struct Jumps(Vec<Vec<String>>, usize);
+    impl<'a> crate::ir::Visitor<'a> for Jumps {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            match s {
+                Statement::TryCatch { finally_body, .. } if !finally_body.is_empty() => {
+                    self.0.push(Vec::new());
+                    self.walk_statement(s);
+                    self.0.pop();
+                    return;
+                }
+                Statement::Break(Some(to)) => {
+                    self.1 += usize::from(self.0.iter().any(|inside| !inside.contains(to)));
+                }
+                _ => {}
+            }
+            if let Some((label, _)) = crate::analysis::structure::labels::labelled_block(s) {
+                self.0
+                    .iter_mut()
+                    .for_each(|inside| inside.push(label.into()));
+            }
+            self.walk_statement(s);
+        }
+    }
+    let mut jumps = Jumps::default();
+    for s in stmts {
+        crate::ir::Visitor::visit_statement(&mut jumps, s);
+    }
+    jumps.1
 }
 
 // Structure recovery and everything after it.
@@ -425,25 +507,9 @@ fn statements_from_cfg(
         let print = |f: u32| body_print(file, f);
         let tree = match finally {
             Finally::Awaited => tree_with_finallys(cfg, &print),
-            Finally::Copies(..) => {
-                let analysis = StructureAnalysis::analyze(cfg);
-                crate::pipeline::timing::stage_mark("F5/ to statements");
-                analysis.root.to_statements(cfg)
-            }
+            Finally::Copies(copies, open) => tree_with_copies(cfg, copies, open, &print),
         };
         crate::pipeline::timing::stage_mark("F5/ folds");
-        let tree = match finally {
-            Finally::Copies(copies, open) => {
-                use transforms::generator::machine_cfg::fold_finally;
-                fold_finally(tree.clone(), copies, &print)
-                    .or_else(|why| match open {
-                        [] => Err(why),
-                        open => fold_finally(tree.clone(), open, &print),
-                    })
-                    .unwrap_or(tree)
-            }
-            Finally::Awaited => tree,
-        };
         let tree = transforms::generator::machine_cfg::fold_jumping(tree, &print);
         // The `f.call === functionPrototypeCall` diamonds hermesc emits are
         // still plain if/else here; fold them before anything reshapes them.
