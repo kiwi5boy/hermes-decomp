@@ -211,9 +211,9 @@ pub(super) fn recover_loop(
             // A header with statements. The back edges come to it, so they run on every
             // pass, and `stmts; while (cond)` runs them once: `for (;;) { push(x); if
             // (done) break; x = next(); }` pushed one item. The last arm keeps them in
-            // the loop. With a later block taking a second exit (a `for` with a `return`
-            // inside), the header's exit prints inline and the other is what `break`
-            // means. A test of `undefined` stays hoisted: the for-of and for-in
+            // the loop, however many ways out it has. With a later block taking a second exit
+            // (a `for` with a `return` inside), the header's exit prints inline and the other
+            // is what `break` means; with more, `break` keeps its meaning. A test of `undefined` stays hoisted: the for-of and for-in
             // recognisers read that form.
             let header_exit = match (true_in_loop, false_in_loop) {
                 (true, false) => Some(false_target),
@@ -250,7 +250,6 @@ pub(super) fn recover_loop(
             }
             let statements_inside = header_exit.is_some()
                 && !header_stmts.is_empty()
-                && others.len() <= 1
                 && !(tests_undefined(&condition)
                     && (ctx.raw_machine || steps_an_iterator(ctx.cfg, &header_stmts, &condition)));
             // Not when that way out belongs to an enclosing loop: it is `break outer`, and
@@ -263,7 +262,7 @@ pub(super) fn recover_loop(
             };
             if let Some(&other) = others
                 .first()
-                .filter(|o| statements_inside && !enclosing(**o))
+                .filter(|o| statements_inside && others.len() == 1 && !enclosing(**o))
             {
                 if loop_info.exit != Some(other) {
                     let mut retargeted = loop_info.clone();
