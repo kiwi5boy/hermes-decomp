@@ -19,7 +19,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Status's largest function, the rest of it:** IR generation 16 s and W1 8 s, on one core; then Discord's passes on one core.
+1. **Speed, what is left:** nothing large and simple; see Speed below for the two things known.
 2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
 3. **Parameter defaults still in the body,** under 40 functions.
 4. **Object literals that stay open:** read what is left before changing anything.
@@ -32,9 +32,8 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/detached-calls` (`b40026f`), 2027-01-01, with `--bundles`: every step passed but the lists, for 31 new rows and 7 higher counts, all
-looked at: 17 calls of an `await import`'s functions in Discord, and two more `===` for each `const [a, b] = useState(…)` that prints as a pattern now. All are
-accepted and 13 gone ones dropped. No raised limit, no app skipped.
+**Last full gate:** `wip/speed-three` (`e3c2bda`), 2027-01-01, with `--bundles`: all nine steps passed in 9:22. Every row file is the same as before it, no limit
+raised, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
@@ -43,9 +42,9 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Equinox 11.48.0 | 96 | 7,904 | 1,496 | 65 | 33 | 1 | 17 |
 | CoachRX 2.1.230 | 96 | 7,444 | 838 | 25 | 42 | 3 | 10 |
 | Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 71 |
+| Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 60 |
 | Expensify 9.5.14-3 | 98 | 12,435 | 525 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 73 |
+| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 68 |
 | CoachRX 2.1.233 | 99 | 6,313 | 225 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,478 | 433 | 71 | 6 | 1 | 15 |
 | Rocket.Chat 4.80.0 | 99 | 3,902 | 206 | 36 | 5 | 2 | 15 |
@@ -128,13 +127,13 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 
 ### Speed
 
-Only Status has one function that decides its time; in Discord no single pass is left that does.
+No single pass decides an app's time any more; Status still has one very large function.
 
 | Item | Latest numbers (`--log timing=debug`) |
 |---|---|
-| Discord, quick build, `wip/speed-two` (73 s in all) | IR generation 7.2 s, W17 6.0 s, W16b 4.5 s, codegen 3.4 s, W1 3.3 s, W16g 3.1 s, W10 2.9 s |
-| On one core for most of their time | SC2c 3.5 s, W16j 2.3 s, `allocate_slot_names` 2.2 s over its calls, W16g's plan 1.7 s, B2 1.7 s, W11 1.7 s, W5, W6's reanalysis, `separate_copy_names`, W1's levels under 1 s each: about 15 s |
-| **Next:** Status, 71 s: function 273, the body of module 15 (600,000 instructions), on one core | IR generation 16 s, W1 8 s (it is built in both). In it: structure analysis 3 s each time, declarations in codegen 3.4 s, `for…of` and `for…in` detection (F5a) 2.3 s, W1's `env_values` about 2 s, F19 1.5 s, SSA's second pass 1.2 s. Not traced yet |
+| Discord, quick build, `wip/speed-three` (68 s in all) | IR generation 7.1 s, W17 6.1 s, W16b 4.5 s, codegen 3.8 s, W10 3.0 s, W1 2.9 s |
+| Status, the same (60 s in all) | IR generation 15.0 s, W16b 5.4 s, codegen 3.8 s, W1 3.5 s, W8 3.3 s, most of it in function 273, the body of module 15 (600,000 instructions), on one core |
+| Known and left | Structure recovery reads a function again for each ending it labels (`print_the_rest`) and copies its statements each time: about 2 s in Status, but every structure would have to hold them another way. B2 (1.8 s in Discord) takes its helpers in order, each changing the bodies the next one reads. Not traced: SSA's second pass (1.2 s) and `insert_declarations_impl` (1.4 s) on function 273 |
 | Per-function work: F18, structure recovery, SSA inside IR generation | – |
 
 ### Read and write path
@@ -182,7 +181,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 71 s, Discord 81 s to 73 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
