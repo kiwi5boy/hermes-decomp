@@ -15,7 +15,7 @@
 // not a return that breaks the control flow.
 
 use crate::ir::{
-    AssignTarget, Binding, BlockId, Expression, PropertyKey, Statement, Terminator, CFG,
+    AssignTarget, Binding, BlockId, Expression, OpenCopy, PropertyKey, Statement, Terminator, CFG,
 };
 use std::collections::BTreeMap;
 
@@ -170,7 +170,8 @@ pub fn transform_generator_cfg(cfg: &mut CFG) {
     // Those that go on with the function and never return: read here, so no copy.
     let jumping = mark_jumping_finallys(cfg, &live, &sides);
     sides.retain(|s| !jumping.contains(s));
-    cfg.finally_copies = finally_copies(&live, &sides, true);
+    let held = finally_copies(&live, &sides, true);
+    cfg.finally_copies = held.into_iter().map(|c| c.code).collect();
     cfg.finally_copies_open = finally_copies(&live, &sides, false);
 
     // Clean up the StartGenerator comment and initial resume check
@@ -346,7 +347,7 @@ const FRESH: u32 = 1 << 24;
 // which the `finally` reads as one (`finally { if (failed) throw error }`, where
 // nothing has failed on the way to this `yield`): with `held` off, one that
 // holds a constant there stays the register it is.
-fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Vec<Statement>> {
+fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<OpenCopy> {
     use crate::ir::{MutVisitor, Value};
     let mut loads: BTreeMap<u32, Option<Expression>> = BTreeMap::new();
     for b in cfg.blocks() {
@@ -526,7 +527,16 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
     let unreadable = || vec![Statement::Comment(".return side not read".into())];
     let mut copies = Vec::new();
     for &(side, yielded) in sides {
-        let back = |r: u32| before(r, yielded);
+        let known = std::cell::RefCell::new(BTreeMap::new());
+        let back = |r: u32| {
+            let v = before(r, yielded);
+            if v.is_none() {
+                if let Some(v) = found(r, yielded) {
+                    known.borrow_mut().insert(r, v);
+                }
+            }
+            v
+        };
         let found = |r: u32| found(r, yielded);
         let copy = side_region(cfg, side).map(|mut region| {
             drop_iterator_closes(&mut region);
@@ -614,11 +624,13 @@ fn finally_copies(cfg: &CFG, sides: &[(BlockId, BlockId)], held: bool) -> Vec<Ve
             out = crate::transforms::generator::machine_cfg::throws_first(out);
             crate::transforms::generator::machine_cfg::end_of_side(&mut out).then_some(out)
         });
-        match copy {
-            Some(out) if out.iter().all(|s| matches!(s, Statement::Comment(_))) => {}
-            Some(out) => copies.push(out),
-            None => copies.push(unreadable()),
-        }
+        let code = match copy {
+            Some(out) if out.iter().all(|s| matches!(s, Statement::Comment(_))) => continue,
+            Some(out) => out,
+            None => unreadable(),
+        };
+        let known = known.into_inner();
+        copies.push(OpenCopy { code, known });
     }
     copies
 }

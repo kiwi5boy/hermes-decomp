@@ -1,0 +1,212 @@
+two0 stop -1: got 2, a, b, done undefined
+two0 stop 0: done stopped
+two0 stop 1: got 2, a, b, done stopped
+two0 throw 1: got 2, a, b, threw thrown
+two0 stop 2: got 2, a, b, done undefined
+two0 throw 2: got 2, a, b, done undefined
+two0 stop 3: got 2, a, b, done undefined
+two0 throw 3: got 2, a, b, done undefined
+two1 stop -1: a, b, done 1
+two1 stop 0: done stopped
+two1 stop 1: a, b, done 1
+two1 throw 1: a, b, done 1
+two1 stop 2: a, b, done 1
+two1 throw 2: a, b, done 1
+two1 stop 3: a, b, done 1
+two1 throw 3: a, b, done 1
+three0 stop -1: got 2, a, b, c, done undefined
+three0 stop 0: done stopped
+three0 stop 1: got 2, a, b, c, done stopped
+three0 throw 1: got 2, a, b, c, threw thrown
+three0 stop 2: got 2, a, b, c, done undefined
+three0 throw 2: got 2, a, b, c, done undefined
+three0 stop 3: got 2, a, b, c, done undefined
+three0 throw 3: got 2, a, b, c, done undefined
+three1 stop -1: q x, a, b, c, done 1
+three1 stop 0: done stopped
+three1 stop 1: q x, a, b, c, done 1
+three1 throw 1: q x, a, b, c, done 1
+three1 stop 2: q x, a, b, c, done 1
+three1 throw 2: q x, a, b, c, done 1
+three1 stop 3: q x, a, b, c, done 1
+three1 throw 3: q x, a, b, c, done 1
+caught0 stop -1: got 0, a, q 0, b, c, done undefined
+caught0 stop 0: done stopped
+caught0 stop 1: got 0, a, b, c, done stopped
+caught0 throw 1: got 0, q thrown, a, b, c, done undefined
+caught0 stop 2: got 0, a, q 0, b, c, done undefined
+caught0 throw 2: got 0, a, q 0, b, c, done undefined
+caught0 stop 3: got 0, a, q 0, b, c, done undefined
+caught0 throw 3: got 0, a, q 0, b, c, done undefined
+caught1 stop -1: got 5, a, q 5, b, c, done undefined
+caught1 stop 0: done stopped
+caught1 stop 1: got 5, a, b, c, done stopped
+caught1 throw 1: got 5, q thrown, a, b, c, done undefined
+caught1 stop 2: got 5, a, q 5, b, c, done undefined
+caught1 throw 2: got 5, a, q 5, b, c, done undefined
+caught1 stop 3: got 5, a, q 5, b, c, done undefined
+caught1 throw 3: got 5, a, q 5, b, c, done undefined
+same0 stop -1: got 2, a, a, done undefined
+same0 stop 0: done stopped
+same0 stop 1: got 2, a, a, done stopped
+same0 throw 1: got 2, a, a, threw thrown
+same0 stop 2: got 2, a, a, done undefined
+same0 throw 2: got 2, a, a, done undefined
+same0 stop 3: got 2, a, a, done undefined
+same0 throw 3: got 2, a, a, done undefined
+same1 stop -1: a, a, done 1
+same1 stop 0: done stopped
+same1 stop 1: a, a, done 1
+same1 throw 1: a, a, done 1
+same1 stop 2: a, a, done 1
+same1 throw 2: a, a, done 1
+same1 stop 3: a, a, done 1
+same1 throw 3: a, a, done 1
+between0 stop -1: got 2, a, q mid, got 3, b, done undefined
+between0 stop 0: done stopped
+between0 stop 1: got 2, a, b, done stopped
+between0 throw 1: got 2, a, b, threw thrown
+between0 stop 2: got 2, a, q mid, got 3, b, done stopped
+between0 throw 2: got 2, a, q mid, got 3, b, threw thrown
+between0 stop 3: got 2, a, q mid, got 3, b, done undefined
+between0 throw 3: got 2, a, q mid, got 3, b, done undefined
+between1 stop -1: a, b, done 1
+between1 stop 0: done stopped
+between1 stop 1: a, b, done 1
+between1 throw 1: a, b, done 1
+between1 stop 2: a, b, done 1
+between1 throw 2: a, b, done 1
+between1 stop 3: a, b, done 1
+between1 throw 3: a, b, done 1
+known0 stop -1: got 1, got 2, got 3, busy false, q again, done undefined
+known0 stop 0: done stopped
+known0 stop 1: got 1, busy false, done stopped
+known0 throw 1: got 1, busy false, threw thrown
+known0 stop 2: got 1, got 2, busy false, done stopped
+known0 throw 2: got 1, got 2, busy false, threw thrown
+known0 stop 3: got 1, got 2, got 3, busy false, q again, done stopped
+known0 throw 3: got 1, got 2, got 3, busy false, q again, threw thrown
+known1 stop -1: got 1, q x, got 2, got 3, busy false, q again, done undefined
+known1 stop 0: done stopped
+known1 stop 1: got 1, busy false, done stopped
+known1 throw 1: got 1, busy false, threw thrown
+known1 stop 2: got 1, q x, got 2, busy false, done stopped
+known1 throw 2: got 1, q x, got 2, busy false, threw thrown
+known1 stop 3: got 1, q x, got 2, got 3, busy false, q again, done stopped
+known1 throw 3: got 1, q x, got 2, got 3, busy false, q again, threw thrown
+decode false stop -1: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1
+  entered true
+decode false stop 0: done stopped
+  entered false
+decode false stop 1: next, got step, done stopped
+  entered false
+decode false throw 1: next, got step, threw thrown
+  entered false
+decode false range 1: next, got step, threw RangeError: r
+  entered false
+decode false stop 2: next, got step, q 1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 2: next, got step, q 1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 2: next, got step, q 1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 3: next, got step, q 1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 3: next, got step, q 1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 3: next, got step, q 1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 4: next, got step, q 1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 4: next, got step, q 1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 4: next, got step, q 1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 5: next, got step, q 1, got item1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 5: next, got step, q 1, got item1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 5: next, got step, q 1, got item1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 6: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 6: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 6: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 7: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 7: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 7: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 8: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 8: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 8: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2, got item2
+  entered true
+decode false stop 9: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, done stopped
+  entered false
+decode false throw 9: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode false range 9: next, got step, q 1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, got item1, q read, next, got step, q 2, got item2, got item2, got item2, got item2
+  entered true
+decode true stop -1: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true stop 0: done stopped
+  entered false
+decode true stop 1: next, got step, done stopped
+  entered false
+decode true throw 1: next, got step, threw thrown
+  entered false
+decode true range 1: next, got step, threw RangeError: r
+  entered false
+decode true stop 2: next, got step, q 1, q head, got item1, return, got closed, done stopped
+  entered false
+decode true throw 2: next, got step, q 1, q head, got item1, return, got closed, threw thrown
+  entered false
+decode true range 2: next, got step, q 1, q head, got item1, q read, next, got step, q 2, got item2, got item2, q read, next, got step, done undefined
+  entered false
+decode true stop 3: next, got step, q 1, q head, got item1, got item1, return, got closed, done stopped
+  entered false
+decode true throw 3: next, got step, q 1, q head, got item1, got item1, return, got closed, threw thrown
+  entered false
+decode true range 3: next, got step, q 1, q head, got item1, got item1, q read, next, got step, q 2, got item2, q read, next, got step, done undefined
+  entered false
+decode true stop 4: next, got step, q 1, q head, got item1, got item1, q read, next, got step, done stopped
+  entered false
+decode true throw 4: next, got step, q 1, q head, got item1, got item1, q read, next, got step, threw thrown
+  entered false
+decode true range 4: next, got step, q 1, q head, got item1, got item1, q read, next, got step, threw RangeError: r
+  entered false
+decode true stop 5: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true throw 5: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true range 5: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true stop 6: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true throw 6: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true range 6: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true stop 7: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true throw 7: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true range 7: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true stop 8: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true throw 8: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true range 8: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true stop 9: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true throw 9: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false
+decode true range 9: next, got step, q 1, q head, got item1, got item1, q read, next, got step, return, got closed, threw Error: extra 2
+  entered false

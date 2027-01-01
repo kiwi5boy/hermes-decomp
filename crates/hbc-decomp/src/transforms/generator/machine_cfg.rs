@@ -4468,6 +4468,49 @@ fn fold_in(
     list
 }
 
+// Whether a `try` whose `catch` throws on what it got, a lowered `finally`, is in another.
+fn rethrows_nested(list: &[Statement], within: bool) -> bool {
+    list.iter().any(|s| {
+        let lowered = matches!(s, Statement::TryCatch { catch_param: Some(p), catch_body, finally_body, .. }
+            if finally_body.is_empty() && rethrown(p, catch_body).is_some());
+        if lowered && within {
+            return true;
+        }
+        let Statement::TryCatch {
+            try_body,
+            catch_body,
+            finally_body,
+            ..
+        } = s
+        else {
+            let mut found = false;
+            crate::ir::for_each_nested_body(s, &mut |b| found |= rethrows_nested(b, within));
+            return found;
+        };
+        rethrows_nested(try_body, within || lowered)
+            || rethrows_nested(catch_body, within)
+            || rethrows_nested(finally_body, within)
+    })
+}
+
+// The same from the outside in: each `try` before those inside it.
+fn fold_out(
+    mut list: Vec<Statement>,
+    folded: &mut Vec<String>,
+    kepts: &mut Vec<HashMap<u32, Binding>>,
+    body: BodyPrint,
+) -> Vec<Statement> {
+    for i in (0..list.len()).rev() {
+        if !fold_at(&mut list, i, folded, kepts, body, true) {
+            fold_past_ends(&mut list, i, folded, body);
+        }
+    }
+    for s in &mut list {
+        crate::ir::map_nested_bodies_mut(s, |b| fold_out(b, folded, kepts, body));
+    }
+    list
+}
+
 // `fold_in` for the `try` at `i`, what is inside it done. Whether it folded.
 fn fold_at(
     list: &mut Vec<Statement>,
@@ -4637,6 +4680,65 @@ fn cut_inner(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<V
     }
 }
 
+// The same where the copy is in the `else` of an `if` that leaves: `if (c) { …; F; return x }
+// else { …; F; … }`. Every way out in there must run a copy too.
+fn cut_past_ends(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> Option<Vec<Statement>> {
+    let mut flat = list.clone();
+    while let Some(Statement::If {
+        then_body,
+        else_body,
+        ..
+    }) = flat.last_mut()
+    {
+        if else_body.is_empty() || !never_ends(then_body) {
+            break;
+        }
+        let rest = std::mem::take(else_body);
+        flat.extend(rest);
+    }
+    if flat.len() == list.len() {
+        return None;
+    }
+    let after = cut_inner(&mut flat, want, body)?;
+    if skips_any(&flat, want, body, true) {
+        return None;
+    }
+    *list = flat;
+    Some(after)
+}
+
+// `fold_at` for a `try` whose copy is there.
+fn fold_past_ends(list: &mut Vec<Statement>, i: usize, folded: &mut Vec<String>, body: BodyPrint) {
+    let Statement::TryCatch {
+        try_body,
+        catch_param,
+        catch_body,
+        finally_body,
+    } = &mut list[i]
+    else {
+        return;
+    };
+    let code = match catch_param {
+        Some(p) if finally_body.is_empty() => rethrown(p, catch_body),
+        _ => None,
+    };
+    let Some(code) = code.map(|c| essential(&c)) else {
+        return;
+    };
+    if read_through(&code).is_empty() || jumps_past(try_body) {
+        return;
+    }
+    let want = canon(&code, body);
+    if let Some(after) = cut_past_ends(try_body, &want, body) {
+        strip_returns(try_body, &want, body);
+        *catch_param = None;
+        catch_body.clear();
+        *finally_body = code;
+        list.splice(i + 1..i + 1, after);
+        folded.push(want);
+    }
+}
+
 // The same where the ways out of the `try` part before its end, in a loop above all
 // (`try { if (c) continue; B } finally { F }`): an `if` each way through ends in its own
 // copy, and what follows the `if` is past the `try`. Every other way out must run a copy
@@ -4718,14 +4820,47 @@ pub fn fold_finally(
     copies: &[Vec<Statement>],
     body: BodyPrint,
 ) -> Result<Vec<Statement>, &'static str> {
+    fold_finally_known(stmts, copies, &[], body)
+}
+
+// The same for copies read with their variables. What one of those holds on a side is the
+// value of a variable where the other copies read it, and a constant of the `finally` that
+// sits in a register where they have that: either will do, and one copy can have both.
+pub fn fold_finally_open(
+    stmts: Vec<Statement>,
+    copies: &[crate::ir::OpenCopy],
+    body: BodyPrint,
+) -> Result<Vec<Statement>, &'static str> {
+    let code: Vec<_> = copies.iter().map(|c| c.code.clone()).collect();
+    let known: Vec<_> = copies.iter().map(|c| &c.known).collect();
+    fold_finally_known(stmts, &code, &known, body)
+}
+
+type Known = BTreeMap<u32, Expression>;
+
+fn fold_finally_known(
+    stmts: Vec<Statement>,
+    copies: &[Vec<Statement>],
+    known: &[&Known],
+    body: BodyPrint,
+) -> Result<Vec<Statement>, &'static str> {
     if copies.is_empty() {
         return Ok(stmts);
     }
+    // A `return` out of several runs a copy of each, and the outermost one's is right before
+    // it: where no inner one is found from the inside, they fold from the outside.
+    let fold_tree = |stmts: Vec<Statement>| {
+        if !rethrows_nested(&stmts, false) {
+            return fold_tree(stmts, copies, known, body, false);
+        }
+        fold_tree(stmts.clone(), copies, known, body, false)
+            .or_else(|why| fold_tree(stmts, copies, known, body, true).map_err(|_| why))
+    };
     let fold = |stmts: Vec<Statement>| {
         let bare = without_label(&stmts);
-        fold_tree(stmts, copies, body).or_else(|why| {
+        fold_tree(stmts).or_else(|why| {
             let (bare, block) = bare.ok_or(why)?;
-            with_label(fold_tree(bare, copies, body)?, block).ok_or(why)
+            with_label(fold_tree(bare)?, block).ok_or(why)
         })
     };
     match one_name(&stmts) {
@@ -5033,7 +5168,9 @@ fn idle_labels_dropped(list: Vec<Statement>) -> Vec<Statement> {
 fn fold_tree(
     stmts: Vec<Statement>,
     copies: &[Vec<Statement>],
+    known: &[&Known],
     body: BodyPrint,
+    outside_first: bool,
 ) -> Result<Vec<Statement>, &'static str> {
     let stmts = idle_labels_dropped(stmts);
     let stmts = if copies.iter().any(|c| throws_or_yields(c)) {
@@ -5062,6 +5199,11 @@ fn fold_tree(
         log::trace!(target: "genlift_finally", "tree:\n{}", crate::pipeline::stage_dump::render(&stmts));
     }
     let mut kepts = Vec::new();
+    let stmts = if outside_first {
+        fold_out(stmts, &mut folded, &mut kepts, body)
+    } else {
+        stmts
+    };
     let mut out = fold_in(stmts, &mut folded, &mut kepts, body, true);
     // The finallys that return, each the end of a side (inner ones may come before it).
     let ends = |c: &[Statement]| -> Vec<Vec<Statement>> {
@@ -5094,7 +5236,7 @@ fn fold_tree(
     catches_in(&out, &mut |c| {
         caught_in.insert(canon(&essential(c), body));
     });
-    for copy in &copies {
+    for (n, copy) in copies.iter().enumerate() {
         // A side that only loads registers runs nothing. (One nobody could read is a
         // comment, and matches nothing.)
         let unread = copy.iter().any(|s| matches!(s, Statement::Comment(_)));
@@ -5119,7 +5261,13 @@ fn fold_tree(
         };
         // A throw on the way goes to a `catch` of the source.
         let caught = |run: &[Statement]| caught_in.contains(&canon(&essential(run), body));
-        let matched = !copy.is_empty() && runs_finallys(&copy, &one, &caught);
+        let matched = !copy.is_empty()
+            && (runs_finallys(&copy, &one, &caught)
+                || runs_finallys(&essential(&globals_read(&copy)), &one, &caught)
+                || known.get(n).is_some_and(|known| {
+                    readings(&copy, known)
+                        .any(|copy| runs_finallys(&essential(&copy), &one, &caught))
+                }));
         if !matched {
             if log::log_enabled!(target: "genlift_finally", log::Level::Trace) {
                 log::trace!(target: "genlift_finally", "copy:\n{}\nfolded {}:\n{}", crate::pipeline::stage_dump::render(&copy),
@@ -5130,6 +5278,79 @@ fn fold_tree(
     }
     strip_chains(&mut out, &mut Vec::new(), body);
     Ok(scratch.as_slots(out))
+}
+
+// A side with each choice of the registers it reads, of those `known`, read as what they hold;
+// none where they are too many to try.
+fn readings<'a>(
+    copy: &'a [Statement],
+    known: &'a Known,
+) -> impl Iterator<Item = Vec<Statement>> + 'a {
+    struct Put<'k>(&'k [(u32, &'k Expression)], u32);
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                let at = self.0.iter().position(|(k, _)| k == r);
+                if let Some(at) = at.filter(|at| self.1 >> at & 1 == 1) {
+                    *e = self.0[at].1.clone();
+                    return;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut regs = Regs::default();
+    copy.iter().for_each(|s| regs.visit_statement(s));
+    let read: Vec<(u32, &Expression)> = known
+        .iter()
+        .filter(|(r, _)| regs.read.contains(r) && !regs.defined.contains(r))
+        .map(|(r, v)| (*r, v))
+        .collect();
+    let choices = if read.len() > 6 { 0 } else { 1 << read.len() };
+    (1..choices).map(move |choice| {
+        let mut out = copy.to_vec();
+        let mut put = Put(&read, choice);
+        out.iter_mut().for_each(|s| put.visit_statement(s));
+        out
+    })
+}
+
+// A side with `globalThis` read where it is used: it is loaded once there for every `finally`
+// the side runs, and each of those has a load of its own.
+fn globals_read(copy: &[Statement]) -> Vec<Statement> {
+    struct Loads(BTreeMap<u32, bool>);
+    impl<'b> Visitor<'b> for Loads {
+        fn visit_statement(&mut self, s: &'b Statement) {
+            if let Statement::Assign {
+                target: AssignTarget::Binding(Binding::Register(r)),
+                value,
+            } = s
+            {
+                let global = matches!(value, Expression::Value(Value::Global));
+                let only = self.0.entry(*r).or_insert(true);
+                *only &= global;
+            }
+            self.walk_statement(s);
+        }
+    }
+    struct Put<'l>(&'l BTreeMap<u32, bool>);
+    impl MutVisitor for Put<'_> {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                if self.0.get(r) == Some(&true) {
+                    *e = Expression::Value(Value::Global);
+                    return;
+                }
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut loads = Loads(BTreeMap::new());
+    copy.iter().for_each(|s| loads.visit_statement(s));
+    let mut out = copy.to_vec();
+    out.iter_mut()
+        .for_each(|s| Put(&loads.0).visit_statement(s));
+    out
 }
 
 fn catches_in(list: &[Statement], f: &mut dyn FnMut(&[Statement])) {

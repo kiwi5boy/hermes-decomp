@@ -10,6 +10,14 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **Nested `finally`s of v96 generators** (`wip/finally-sides`): msgpack's `decodeMultiAsync` in Mattermost skipped its cleanup when stopped early.
+  None of a generator's `finally`s fold if one `.return` side differs from them, and three differences were not real: a variable whose value the
+  side knows (`finally_copies_open`, now read either way per register), `globalThis` loaded once for two cleanups, and a `return` out of several,
+  where only the outermost copy is right before it (`fold_out`). `finally`s printed: Equinox 127 to 134, Mattermost 302 to 312; 8 of 13 such
+  functions are done, and the other 5 are async or run by `__awaiter`, which nothing stops early, so they only print their cleanup twice. Plain functions do so in
+  about 49 places of the nine apps; those are right, only longer, and stay. LiveKit's `attemptReconnect`, listed until now as skipping its
+  cleanup, never did: `__awaiter` does not stop a generator. Fixtures `env/finally_sides`, and `env/finally_sides_apart` for two v98 and v99
+  faults it turned up. The work counts took a `.return` side for the source's where the jump falls through to it (`return_sides`).
 - **The same in generators and v96 async functions, and their `finally`s** (`wip/try-ends-async`): Sentry's stream wrappers, Node's `pump` and
   LiveKit's `connect` printed a cleanup as its copies, so a stream stopped early skipped it. The copies of a `finally` were not seen as one where
   they read a second name of an object, a constant past an `if`, `JSON` off `globalThis`, `[7]` in its other form, or a `this`, `null` or number left

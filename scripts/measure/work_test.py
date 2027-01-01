@@ -63,6 +63,14 @@ class CallsInATry(unittest.TestCase):
         # Nor behind another test of the same register.
         self.assertEqual(listing(["JmpTrue L9, r4", CALL, "Ret r0", *side])[0][2].deep, {0: 2, 1: 1})
 
+    def test_a_return_side_the_jump_falls_through_to_is_left_out(self):
+        side = ["; in 1 try", CALL, "Ret r0"]
+        on = ["L9:", "; in 0 try", CALL, "Ret r0"]
+        resume = ["ResumeGenerator r0, r4", "JmpFalseLong L9, r4"]
+        self.assertEqual(listing([*resume, *side, *on])[0][2].deep, {0: 1})
+        # Any other test of false has both ways in the source.
+        self.assertEqual(listing(["JmpFalse L9, r4", *side, *on])[0][2].deep, {0: 1, 1: 1})
+
     def test_the_depths_cross_to_another_process(self):
         c = listing(APP)[0][2]
         self.assertEqual(pickle.loads(pickle.dumps(c)).deep, c.deep)

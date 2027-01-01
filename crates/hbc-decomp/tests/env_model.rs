@@ -27,6 +27,8 @@ use hbc_decomp::{BytecodeFile, BytecodeFormat, DecompileOptionsV2};
 // `env:` marks a cause in the environment model (V98_ENV_PLAN.md), `other:` one
 // outside it that the fixture happens to reach first.
 const KNOWN: &[(&str, u32, &str)] = &[
+    ("finally_sides_apart", 98, "other: generators with nested `finally`s: one cleanup is called from its slot and from a register, so `own` stays a raw machine, and stopping `caught2` at its `yield` skips the inner cleanup"),
+    ("finally_sides_apart", 99, "other: generators with nested `finally`s: one cleanup is called from its slot and from a register, so `own` stays a raw machine, and stopping `caught2` at its `yield` skips the inner cleanup"),
     // Self-creating families (SELF_CREATING_SHARED_PLAN.md SC2b, INLINED_HELPERS_PLAN.md B3,
     // PARENT_CYCLES_PLAN.md). Each prints differently, and wrongly, with the parked parent-cycle
     // fix: the ts-pattern one then hoists `optional` to the top level.
@@ -424,6 +426,25 @@ fn a_generators_finallys_read_as_written() {
         assert_eq!(body.matches("} finally {").count(), finallys, "{body}");
         let once = 1 + usize::from(name.contains("joined"));
         assert_eq!(body.matches(cleanup).count(), once, "{body}");
+    }
+}
+
+// A `return` out of several `finally`s, and a side that knows what the `finally` reads from a
+// variable: each `finally` prints once.
+#[test]
+fn nested_finallys_of_a_generator_read_as_written() {
+    let hbc = fixture_dir().join("finally_sides.v96.hbc");
+    let js = decompile(&hbc).expect("decompiles");
+    for (name, next, finallys) in [
+        ("function* two(", "globalThis.three = ", 2),
+        ("function* three(", "globalThis.caught = ", 3),
+        ("function* between(", "globalThis.known = ", 2),
+        ("function decode(", "globalThis.a = ", 3),
+    ] {
+        let at = js.find(name).unwrap_or_else(|| panic!("no {name}"));
+        let end = js[at..].find(next).unwrap_or_else(|| panic!("no {next}"));
+        let body = &js[at..at + end];
+        assert_eq!(body.matches("} finally {").count(), finallys, "{body}");
     }
 }
 
