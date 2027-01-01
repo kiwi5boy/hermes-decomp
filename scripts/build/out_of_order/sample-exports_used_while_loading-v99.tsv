@@ -1,2 +1,1 @@
 0	F3	put .assign; put .setTyped; call setTyped/1	1	put .setTyped; call setTyped/1; put .assign
-2	F5	put .IS_NEW; put .MAJOR; call ?#2	1	call ?#2; put .IS_NEW; put .MAJOR

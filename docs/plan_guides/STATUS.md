@@ -31,7 +31,7 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/input-check-deeper` (`f83d1b6`), 2027-01-01, with `--bundles`: all nine steps passed in 8:12. No row beyond the lists set with it,
+**Last full gate:** `wip/whole-walks` (`ca3177d`), 2027-01-01, with `--bundles`: all nine steps passed in 10:25. No new row, no limit raised,
 no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
