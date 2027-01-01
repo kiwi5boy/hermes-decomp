@@ -10,6 +10,12 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **More inlined subclass constructors are `new X()` again** (`wip/inlined-new-rest`, HBC 98 and later): 98 of the 114 places left in Discord and 3 of the 6 in
+  CoachRX 233, about 1,600 lines fewer. What the match did not know: an object argument hermesc took apart (`new EntitlementRecord({ id, skuId: sku_id, … })`; a
+  property the constructor never reads is not in the app), a parameter default applied ahead, a local that only stands for another variable or the class, an
+  object the constructor makes and stores, and a function it makes that reads `this`. Those functions are now compared body by body
+  (`inlined_around.rs`); before, two of one outer shape were taken for the same. Found with it: a constructor that returns from a branch took the caller's
+  `return o` along, so the caller returned nothing. No app had it. Fixtures `inlined_derived_more`, `inlined_derived_not` (must stay).
 - **A method called without its object got it back** (`wip/detached-calls`): `const { getState } = store; getState()` passes no `this`, and printed
   `store.getState()`, which passes `store`. Three steps wrote the read back into the call: the register inliner (F7), the property chains (F19) and the named
   inliner (W13 and after). `transforms/inline/called_apart.rs` finds such a read for all three, and it stays in its variable, so the text reads as the source

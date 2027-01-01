@@ -20,19 +20,18 @@ Wrong code first, then what tells us about wrong code, then speed, then readabil
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
 1. **Speed, what is left:** nothing large and simple; see Speed below for the two things known.
-2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-3. **Parameter defaults still in the body,** under 40 functions.
-4. **Object literals that stay open:** read what is left before changing anything.
-5. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-6. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
+2. **Parameter defaults still in the body,** under 40 functions.
+3. **Object literals that stay open:** read what is left before changing anything.
+4. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+5. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
    keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
-7. **Write path:** string packing P3a, the measurement P3 waits for.
+6. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
 ## Gate state
 
-**Last full gate:** `wip/speed-three` (`e3c2bda`), 2027-01-01, with `--bundles`: all nine steps passed in 9:22. Every row file is the same as before it, no limit
+**Last full gate:** `wip/inlined-new-rest` (`4c819a5`), 2027-01-01, with `--bundles`: all nine steps passed in 9:36. No new row, 62 work-count rows gone, no limit
 raised, no app skipped.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
@@ -44,8 +43,8 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Mattermost 2.47.1 | 96 | 9,301 | 1,817 | 81 | 111 | 1 | 19 |
 | Status 2.34.4 | 96 | 2,611 | 2,849 | 25 | 4 | 1 | 60 |
 | Expensify 9.5.14-3 | 98 | 12,435 | 525 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,739 | 1,530 | 160 | 15 | 6 | 68 |
-| CoachRX 2.1.233 | 99 | 6,313 | 225 | 26 | 5 | 2 | 15 |
+| Discord 350.8 | 98 | 13,683 | 1,530 | 160 | 15 | 6 | 68 |
+| CoachRX 2.1.233 | 99 | 6,307 | 225 | 26 | 5 | 2 | 15 |
 | BlueWallet 8.0.5 | 99 | 4,478 | 433 | 71 | 6 | 1 | 15 |
 | Rocket.Chat 4.80.0 | 99 | 3,902 | 206 | 36 | 5 | 2 | 15 |
 
@@ -96,7 +95,7 @@ Plan docs are in [03_analysis/closure_model/](03_analysis/closure_model/README.m
 | `separate_copy_names` (one creator holding several live copies) | IDENTITY_PLAN.md A3 5b | open | – |
 | Accesses the scope graph doesn't place | IDENTITY_PLAN.md A2c3 | open | CoachRX 233: unresolved closures 1,932, off the chain 201, other 7; Equinox and CoachRX 230: none unresolved; at `b78aee5`. At `0f68365`: Expensify 2,615, 495 and 14; Discord 2,924, 3,980 and 9 |
 | Guarded copies of a named original (`callbackWrapper`) not called | INLINED_HELPERS_PLAN.md B2 | open | 0 of 18 and 0 of 21 copies, as of `c201cdc` |
-| `new X()` with X's constructor inlined by hermesc still prints as `Reflect.construct(Object.getPrototypeOf(X), […], X)` where part of the constructor was computed ahead, returns early, or was given a function | `class_patterns/inlined_derived.rs` | open, readability | places: Discord 114, CoachRX 233 6 |
+| A subclass's `new X()` or `super(…)` that still prints as `Reflect.construct(Object.getPrototypeOf(X), […], X)`: the constructor tests a value hermesc knew, or makes a function that reads a parameter; six are `super(…)` in a constructor with two ways out | `class_patterns/inlined_derived.rs`, `inlined_around.rs` | open, readability, small | places: Discord 16, CoachRX 233 3 |
 | Factories for unnamed functions print as `fn31451_of` | INLINED_HELPERS_PLAN.md B3b | open, readability | names: Discord 46, Expensify 42, CoachRX 233 30, Rocket.Chat 17, BlueWallet 8 |
 | Factories over level-2 slots (`inlined_self_node`, `inlined_mutual_pair`) | INLINED_HELPERS_PLAN.md B3a | parked: no read in the five apps has their shape | 4 rows on `KNOWN` |
 | Sibling blocks at a function's top level share one namespace | INLINED_HELPERS_PLAN.md B3a | parked, `wip/flat-block-names` (`26f8a16`) | needs measuring again |
@@ -181,7 +180,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s |
+| 01-01 | – | A `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
