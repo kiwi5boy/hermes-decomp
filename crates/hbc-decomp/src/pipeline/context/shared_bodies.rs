@@ -28,7 +28,8 @@
 use super::PipelineContext;
 use crate::analysis::ClosureContext;
 use crate::ir::{
-    AssignTarget, Binding, Expression, FunctionId, MutVisitor, SlotRef, Statement, Value, Visitor,
+    AssignTarget, Binding, Expression, FunctionId, MutVisitor, SlotRef, Statement, Value, Var,
+    VarAt, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -1480,7 +1481,7 @@ fn point_children(stmts: &mut Vec<Statement>, map: &BTreeMap<u32, u32>) {
 }
 
 // `name` made distinct from everything in `in_use`.
-pub(super) fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
+pub(crate) fn fresh_name(name: &str, in_use: &HashSet<String>) -> String {
     let sep = if name.ends_with(|c: char| c.is_ascii_digit()) {
         "_"
     } else {
@@ -1506,23 +1507,10 @@ impl RenameStamped<'_> {
 }
 
 impl MutVisitor for RenameStamped<'_> {
-    fn visit_statement(&mut self, s: &mut Statement) {
-        if let Statement::Let { name, .. } = s {
-            self.var(name);
-        }
-        self.walk_statement(s);
-    }
-    fn visit_expression(&mut self, e: &mut Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+    fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+        if at != VarAt::Class {
             self.var(v);
         }
-        self.walk_expression(e);
-    }
-    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(v)) = t {
-            self.var(v);
-        }
-        self.walk_assign_target(t);
     }
 }
 

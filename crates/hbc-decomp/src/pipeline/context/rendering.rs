@@ -6,7 +6,7 @@ mod missing;
 mod self_names;
 
 use crate::file::BytecodeFile;
-use crate::ir::Statement;
+use crate::ir::{Statement, Var, VarAt};
 use crate::transforms::{self, template_lines, Codegen, CodegenOptions, FunctionText};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -76,7 +76,7 @@ fn split_local_from_nested_capture(
     outer: &HashSet<String>,
     params: &[String],
 ) -> usize {
-    use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value, Var, Visitor};
+    use crate::ir::{MutVisitor, Var, Visitor};
     if outer.is_empty() {
         return 0;
     }
@@ -96,25 +96,16 @@ fn split_local_from_nested_capture(
         }
     }
     impl<'a> Visitor<'a> for Seen {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Some(name) = s.declared_var() {
-                self.bound.insert(name.name.clone());
-                self.see(name);
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            match at {
+                VarAt::Read => {
+                    self.see(v);
+                }
+                VarAt::Store | VarAt::Let | VarAt::Class => {
+                    self.bound.insert(v.name.clone());
+                    self.see(v);
+                }
             }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.see(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.bound.insert(v.name.clone());
-                self.see(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut seen = Seen::default();
@@ -157,23 +148,8 @@ fn split_local_from_nested_capture(
         }
     }
     impl MutVisitor for Rename<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Some(name) = s.declared_var_mut() {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.var(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
+        fn visit_var(&mut self, v: &mut Var, _: VarAt) {
+            self.var(v);
         }
     }
     let mut r = Rename(&renames);
@@ -308,7 +284,7 @@ impl PipelineContext {
         params: &mut [String],
         stmts: &mut [Statement],
     ) {
-        use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Value};
+        use crate::ir::MutVisitor;
         let Some(ctx) = self.closure_ctx.as_ref() else {
             return;
         };
@@ -367,23 +343,8 @@ impl PipelineContext {
             }
         }
         impl MutVisitor for Rename<'_> {
-            fn visit_statement(&mut self, s: &mut Statement) {
-                if let Some(name) = s.declared_var_mut() {
-                    self.var(name);
-                }
-                self.walk_statement(s);
-            }
-            fn visit_expression(&mut self, e: &mut Expression) {
-                if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                    self.var(v);
-                }
-                self.walk_expression(e);
-            }
-            fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-                if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                    self.var(v);
-                }
-                self.walk_assign_target(t);
+            fn visit_var(&mut self, v: &mut Var, _: VarAt) {
+                self.var(v);
             }
         }
         let mut r = Rename(&renames);

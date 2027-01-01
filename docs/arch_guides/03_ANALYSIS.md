@@ -10,7 +10,7 @@
 > the offline name-proposal chain, which lives beside `analysis/` rather than in it.
 
 Files: `analysis/` — `closure/`, `dataflow/`, `ipa/`, `metro/`, `naming/`, `structure/`, plus
-`liveness.rs`, `reaching.rs`, `loops.rs`, `xref.rs`; and `cascade/` — `mod.rs`,
+`reaching.rs`, `loops.rs`, `xref.rs`; and `cascade/` — `mod.rs`,
 `candidates.rs`, `verify.rs`, `tests.rs`.
 
 ---
@@ -97,11 +97,9 @@ tree (If/While/DoWhile/For/Switch/TryCatch/Break/Continue/Label).
 using `loops::LoopInfo` and exception handlers; `conversion.rs` lowers `Structure` back to
 `Statement`s.
 
-### liveness.rs / reaching.rs — CFG dataflow
-`LivenessInfo::analyze(cfg)` (`liveness.rs:16`) is the standard backward fixed-point
-(`live_in`/`live_out` register sets); its comment names DCE as the use case, but **nothing
-outside the module calls it**. `ReachingDefs::analyze(cfg)` (`reaching.rs:23`) is the forward
-dual over registers (`DefSite`s), and *is* consumed: by `transforms/ssa.rs` (F2 live-range
+### reaching.rs — CFG dataflow
+`ReachingDefs::analyze(cfg)` is the forward fixed-point
+over registers (`DefSite`s), consumed by `transforms/ssa.rs` (F2 live-range
 splitting) and by `resolve_global_reads` / `propagate_copies`
 (`transforms/propagate/reaching_passes.rs`), all run in `pipeline/ir_gen.rs`.
 
@@ -189,7 +187,7 @@ dependency rewriting), `closure` (`resolve_closures`, `resolve_closures_recordin
 `structure/recovery.rs`), `reaching` (SSA and copy propagation in `ir_gen.rs`), `dataflow`
 (via IPA collection).
 **Standalone:** `xref` is a CLI/search facility over the raw file, not part of the transform
-chain; `liveness.rs` has no caller outside its own module.
+chain.
 **Optional:** `cascade` enters the pipeline only when `DecompileOptionsV2::cascade` names an
 artifact (stage W4a); `cascade extract`/`verify` build the pipeline and read its result.
 
@@ -259,7 +257,6 @@ artifact (stage W4a); `cascade extract`/`verify` build the pipeline and read its
 | `naming/generation.rs` | `generate_name` (property-signature fingerprints) |
 | `naming/renaming.rs` | `rename_registers` |
 | `structure/{mod,recovery,conversion,loops,exceptions}.rs` | `Structure`, `StructureAnalysis`, CFG→structured tree |
-| `liveness.rs` | `LivenessInfo` (backward dataflow, **no caller**) |
 | `reaching.rs` | `ReachingDefs` (forward CFG dataflow; SSA + copy propagation) |
 | `loops.rs` | `detect_loops`, `LoopInfo`, `compute_dominators` |
 | `xref.rs` | `find_string_xrefs`, `find_function_refs` (CLI search) |

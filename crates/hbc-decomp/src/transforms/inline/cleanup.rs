@@ -1,4 +1,6 @@
-use crate::ir::{is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{
+    is_undefined_expr, AssignTarget, Binding, Expression, Statement, Value, Var, VarAt,
+};
 
 use super::esm_cleanup::{inline_hoisted_aliases_and_trim, remove_esm_boilerplate};
 
@@ -539,23 +541,10 @@ pub(super) fn rename_slots_apart(
         }
     }
     impl MutVisitor for Rename<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     for stmts in all_ir.values_mut() {
@@ -678,23 +667,8 @@ fn stamp_merged(
         }
     }
     impl MutVisitor for Stamp<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Some(name) = s.declared_var_mut() {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-                self.var(v);
-            }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
+        fn visit_var(&mut self, v: &mut Var, _: VarAt) {
+            self.var(v);
         }
     }
     let mut st = Stamp {

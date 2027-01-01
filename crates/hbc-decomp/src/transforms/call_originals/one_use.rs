@@ -11,7 +11,9 @@ use super::super::inlined_slices::{binding_writes, has_effect, key, reads_of};
 use crate::ir::utils::map_nested_bodies_mut;
 
 use super::super::creation_factory::is_factory;
-use crate::ir::{AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, Visitor};
+use crate::ir::{
+    AssignTarget, Binding, Expression, MutVisitor, Statement, Value, Var, VarAt, Visitor,
+};
 
 fn local_of(s: &Statement) -> Option<(&Var, &Expression)> {
     let (v, value) = match s {
@@ -146,23 +148,16 @@ impl MutVisitor for Named<'_> {
 struct Uses(HashMap<String, (usize, usize)>);
 
 impl<'a> Visitor<'a> for Uses {
-    fn visit_statement(&mut self, s: &'a Statement) {
-        if let Statement::Let { name, .. } = s {
-            self.0.entry(key(name)).or_default().1 += 1;
+    fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+        match at {
+            VarAt::Read => {
+                self.0.entry(key(v)).or_default().0 += 1;
+            }
+            VarAt::Store | VarAt::Let => {
+                self.0.entry(key(v)).or_default().1 += 1;
+            }
+            VarAt::Class => {}
         }
-        self.walk_statement(s);
-    }
-    fn visit_expression(&mut self, e: &'a Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
-            self.0.entry(key(v)).or_default().0 += 1;
-        }
-        self.walk_expression(e);
-    }
-    fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(v)) = t {
-            self.0.entry(key(v)).or_default().1 += 1;
-        }
-        self.walk_assign_target(t);
     }
 }
 

@@ -1,4 +1,15 @@
-use super::{AssignTarget, Expression, PropertyKey, Statement};
+use super::{AssignTarget, Binding, Expression, PropertyKey, Statement, Value, Var};
+
+/// Where a walk came on a variable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarAt {
+    Read,
+    Store,
+    /// The name a `let`, `const` or `var` declares.
+    Let,
+    /// The name a class statement declares.
+    Class,
+}
 
 pub trait Visitor<'a> {
     fn visit_statement(&mut self, stmt: &'a Statement) {
@@ -19,10 +30,16 @@ pub trait Visitor<'a> {
     // to re-walk the tree itself, and each one that did missed a different subset.
     fn visit_binding_def(&mut self, _name: &'a str) {}
 
+    // A variable, wherever it stands: a read, a store, or the name a `let` or a class
+    // declares. A loop head, a catch and a parameter hold plain names, which only
+    // `visit_binding_def` sees.
+    fn visit_var(&mut self, _var: &'a Var, _at: VarAt) {}
+
     fn walk_statement(&mut self, stmt: &'a Statement) {
         match stmt {
             Statement::Expr(e) => self.visit_expression(e),
             Statement::Let { name, value, .. } => {
+                self.visit_var(name, VarAt::Let);
                 self.visit_binding_def(name);
                 self.visit_expression(value);
             }
@@ -153,6 +170,7 @@ pub trait Visitor<'a> {
                 methods,
                 ..
             } => {
+                self.visit_var(name, VarAt::Class);
                 self.visit_binding_def(name);
                 if let Some(sc) = super_class {
                     self.visit_expression(sc);
@@ -240,6 +258,9 @@ pub trait Visitor<'a> {
                     self.visit_expression(child);
                 }
             }
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                self.visit_var(v, VarAt::Read)
+            }
             Expression::Value(_)
             | Expression::RegExp { .. }
             | Expression::Function { .. }
@@ -294,6 +315,7 @@ pub trait Visitor<'a> {
             // A binding is a leaf, there is nothing under it to walk. Spelt out
             // rather than swallowed by a catch all, so a variant added later is a
             // compile error here instead of a silently unvisited place.
+            AssignTarget::Binding(Binding::Variable(v)) => self.visit_var(v, VarAt::Store),
             AssignTarget::Binding(_) => {}
         }
     }
@@ -325,10 +347,14 @@ pub trait MutVisitor {
     // can reach a declared name the same way it reaches a written one.
     fn visit_binding_def(&mut self, _name: &mut String) {}
 
+    // The mutable counterpart of `Visitor::visit_var`.
+    fn visit_var(&mut self, _var: &mut Var, _at: VarAt) {}
+
     fn walk_statement(&mut self, stmt: &mut Statement) {
         match stmt {
             Statement::Expr(e) => self.visit_expression(e),
             Statement::Let { name, value, .. } => {
+                self.visit_var(name, VarAt::Let);
                 self.visit_binding_def(name);
                 self.visit_expression(value);
             }
@@ -430,6 +456,7 @@ pub trait MutVisitor {
                 methods,
                 ..
             } => {
+                self.visit_var(name, VarAt::Class);
                 self.visit_binding_def(name);
                 if let Some(sc) = super_class {
                     self.visit_expression(sc);
@@ -522,6 +549,9 @@ pub trait MutVisitor {
                     self.visit_expression(child);
                 }
             }
+            Expression::Value(Value::Binding(Binding::Variable(v))) => {
+                self.visit_var(v, VarAt::Read)
+            }
             Expression::Value(_)
             | Expression::RegExp { .. }
             | Expression::Function { .. }
@@ -573,6 +603,7 @@ pub trait MutVisitor {
                 self.visit_assign_target(rest);
             }
             AssignTarget::Rest(t) => self.visit_assign_target(t),
+            AssignTarget::Binding(Binding::Variable(v)) => self.visit_var(v, VarAt::Store),
             AssignTarget::Binding(_) => {}
         }
     }

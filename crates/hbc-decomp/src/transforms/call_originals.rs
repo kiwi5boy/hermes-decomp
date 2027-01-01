@@ -28,7 +28,7 @@ use super::inlined_slices::{
 use crate::analysis::ClosureContext;
 use crate::ir::{
     map_nested_bodies_mut, AssignTarget, BinaryOp, Binding, Expression, MutVisitor, Statement,
-    UnaryOp, Value, Var, Visitor,
+    UnaryOp, Value, Var, VarAt, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -1355,17 +1355,10 @@ fn is_quiet(e: &Expression) -> bool {
 fn reads_scope_stmt(s: &Statement, owner: u32) -> bool {
     struct R(u32, bool);
     impl<'a> Visitor<'a> for R {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if matches!(at, VarAt::Read | VarAt::Store) {
                 self.1 |= v.slot.is_some_and(|s| s.owner == self.0);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.1 |= v.slot.is_some_and(|s| s.owner == self.0);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R(owner, false);
@@ -2605,23 +2598,10 @@ fn scope_users(all_ir: &BTreeMap<u32, Vec<Statement>>) -> HashMap<u32, BTreeSet<
         }
     }
     impl<'a> Visitor<'a> for U<'_> {
-        fn visit_statement(&mut self, s: &'a Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let parts: Vec<HashMap<u32, BTreeSet<u32>>> = all_ir
@@ -2939,17 +2919,10 @@ fn restamp(
     let mut names: BTreeMap<u32, String> = BTreeMap::new();
     struct N<'n>(u32, &'n mut BTreeMap<u32, String>);
     impl<'a> Visitor<'a> for N<'_> {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if matches!(at, VarAt::Read | VarAt::Store) {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     impl N<'_> {
@@ -2986,23 +2959,10 @@ fn restamp(
         }
     }
     impl MutVisitor for R<'_> {
-        fn visit_statement(&mut self, s: &mut Statement) {
-            if let Statement::Let { name, .. } = s {
-                self.var(name);
-            }
-            self.walk_statement(s);
-        }
-        fn visit_expression(&mut self, e: &mut Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+        fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+            if at != VarAt::Class {
                 self.var(v);
             }
-            self.walk_expression(e);
-        }
-        fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(v)) = t {
-                self.var(v);
-            }
-            self.walk_assign_target(t);
         }
     }
     let mut r = R {
@@ -3019,7 +2979,8 @@ fn restamp(
     r.hit
 }
 
-fn created_by(stmts: &[Statement]) -> BTreeSet<u32> {
+// The functions `stmts` create.
+pub(super) fn created_by(stmts: &[Statement]) -> BTreeSet<u32> {
     struct C(BTreeSet<u32>);
     impl<'a> Visitor<'a> for C {
         fn visit_expression(&mut self, e: &'a Expression) {

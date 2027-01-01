@@ -496,7 +496,7 @@ fn fn_name(file: &BytecodeFile, id: u32) -> String {
 }
 
 // Restrict an edge map to nodes reachable from `root` within `depth` hops.
-fn reachable_within(calls: &BTreeMap<u32, Vec<u32>>, root: u32, depth: usize) -> BTreeSet<u32> {
+pub fn reachable_within(calls: &BTreeMap<u32, Vec<u32>>, root: u32, depth: usize) -> BTreeSet<u32> {
     let mut keep = BTreeSet::new();
     keep.insert(root);
     let mut queue: VecDeque<(u32, usize)> = VecDeque::new();

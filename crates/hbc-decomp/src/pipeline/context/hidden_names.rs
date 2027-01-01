@@ -20,7 +20,7 @@ use super::PipelineContext;
 use crate::analysis::closure::bindings::{self, Bodies};
 use crate::ir::{
     AssignTarget, Binding, Constant, Expression, Identity, LocalRef, MutVisitor, PropertyKey,
-    SlotRef, Statement, Value, Var, VarKind, Visitor,
+    SlotRef, Statement, Value, Var, VarAt, VarKind, Visitor,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -637,23 +637,10 @@ impl Rename<'_> {
 }
 
 impl MutVisitor for Rename<'_> {
-    fn visit_statement(&mut self, s: &mut Statement) {
-        if let Statement::Let { name, .. } = s {
-            self.var(name);
-        }
-        self.walk_statement(s);
-    }
-    fn visit_expression(&mut self, e: &mut Expression) {
-        if let Expression::Value(Value::Binding(Binding::Variable(v))) = e {
+    fn visit_var(&mut self, v: &mut Var, at: VarAt) {
+        if at != VarAt::Class {
             self.var(v);
         }
-        self.walk_expression(e);
-    }
-    fn visit_assign_target(&mut self, t: &mut AssignTarget) {
-        if let AssignTarget::Binding(Binding::Variable(v)) = t {
-            self.var(v);
-        }
-        self.walk_assign_target(t);
     }
 }
 

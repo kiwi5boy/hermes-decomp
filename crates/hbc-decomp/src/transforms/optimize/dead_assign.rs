@@ -349,7 +349,7 @@ fn note_same_store(dead: &Statement, live: &Statement) {
 // A value that carries no data worth preserving: a copy of another binding or a
 // scalar constant. An object/array literal, a string, or any computed expression
 // is NOT trivial (it holds data), so a dead store of it is kept.
-fn is_trivial_value(e: &Expression) -> bool {
+pub(super) fn is_trivial_value(e: &Expression) -> bool {
     use crate::ir::Constant;
     match e {
         Expression::Value(Value::Binding(Binding::Variable(_)))

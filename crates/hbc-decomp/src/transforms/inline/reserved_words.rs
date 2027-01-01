@@ -1,4 +1,4 @@
-use crate::ir::{AssignTarget, Binding, Expression, Statement, Value};
+use crate::ir::{AssignTarget, Binding, Expression, Statement, Value, Var, VarAt};
 
 // Reserved JS keywords that cannot be used as variable names.
 const JS_RESERVED: &[&str] = &[
@@ -317,18 +317,12 @@ pub fn make_sanitized_names_distinct(stmts: &mut [Statement]) {
     use std::collections::{BTreeMap, BTreeSet};
     struct Names(BTreeSet<String>);
     impl<'a> Visitor<'a> for Names {
-        fn visit_expression(&mut self, e: &'a Expression) {
-            if let Expression::Value(Value::Binding(Binding::Variable(n))) = e {
-                self.0.insert(n.name.clone());
+        fn visit_var(&mut self, v: &'a Var, at: VarAt) {
+            if matches!(at, VarAt::Read | VarAt::Store) {
+                self.0.insert(v.name.clone());
             }
-            self.walk_expression(e);
         }
-        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-            if let AssignTarget::Binding(Binding::Variable(n)) = t {
-                self.0.insert(n.name.clone());
-            }
-            self.walk_assign_target(t);
-        }
+
         fn visit_binding_def(&mut self, name: &'a str) {
             self.0.insert(name.to_string());
         }
