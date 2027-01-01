@@ -12,23 +12,21 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/index-patterns` (`dcfb0bd`) | Index reads print as an array pattern only of a list; `arg6[0]` is a module id only in a module's own function. Gate: two work counts higher (Expensify 8694, BlueWallet 1970), read and right; 1,631 rows gone. Waits for approval |
 
 ## Order of work
 
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Index reads printed as an array pattern:** `x[0]`, `x[1]` and so on print as `[a, b] = x`, which throws where `x` is an object with numbered keys and
-   not a list (shown with a small program in v96, v98 and v99; no app case found). Of 10,598 in the nine apps, 8,780 are of a Babel helper's array, an array
-   literal, `arguments` or an array method's result; 1,818 are of something not shown to be a list, 1,194 of them in Discord.
-2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
-3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-4. **Parameter defaults still in the body,** under 40 functions.
-5. **Object literals that stay open:** read what is left before changing anything.
-6. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-7. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
-8. **Write path:** string packing P3a, the measurement P3 waits for.
+1. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+2. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
+3. **Parameter defaults still in the body,** under 40 functions.
+4. **Object literals that stay open:** read what is left before changing anything.
+5. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+6. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
+   keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
+7. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
