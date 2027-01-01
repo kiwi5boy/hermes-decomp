@@ -1,5 +1,5 @@
 use crate::ir::{BlockId, Terminator, CFG};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Information about a detected loop.
 #[derive(Debug, Clone)]
@@ -19,7 +19,8 @@ pub struct LoopInfo {
 // 3. Construct Loop Body: Start from `A` and walk predecessors backwards until reaching `B`.
 // 4. Find Loop Exit: Successors of body nodes that are outside the body.
 pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
-    let dominators = compute_dominators(cfg);
+    let from = entered_from(cfg);
+    let dominators = compute_dominators(cfg, &from);
     let mut loops = Vec::new();
     let mut back_edges = Vec::new();
 
@@ -30,11 +31,7 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
     let live: HashSet<BlockId> = cfg.reverse_postorder().into_iter().collect();
     for block in cfg.blocks().filter(|b| live.contains(&b.id)) {
         for succ in block.successors() {
-            if dominators
-                .get(&block.id)
-                .map(|d| d.contains(&succ))
-                .unwrap_or(false)
-            {
+            if dominators.dominates(succ, block.id) {
                 back_edges.push((block.id, succ));
             }
         }
@@ -49,8 +46,8 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
         let mut body = BTreeSet::new();
         body.insert(header);
 
-        for (from, _) in &edges {
-            collect_loop_body(cfg, &live, *from, header, &mut body);
+        for (latch, _) in &edges {
+            collect_loop_body(&from, &live, *latch, header, &mut body);
         }
 
         // Find loop exit (successor of header not in body, or branch target out of body)
@@ -78,26 +75,18 @@ pub fn detect_loops(cfg: &CFG) -> Vec<LoopInfo> {
 }
 
 fn collect_loop_body(
-    cfg: &CFG,
+    from: &BTreeMap<BlockId, Vec<BlockId>>,
     live: &HashSet<BlockId>,
     node: BlockId,
     header: BlockId,
     body: &mut BTreeSet<BlockId>,
 ) {
-    if body.contains(&node) {
+    if !body.insert(node) {
         return;
     }
-    body.insert(node);
-    let mut preds = cfg.predecessors(node);
-    // A catch is entered from the blocks it protects, as for the dominators: in
-    // `while (true) { try { return f(); } catch { } }` it is the only way back to the
-    // header, and without them the `try` was no part of its loop.
-    if cfg.exception_handlers.iter().any(|h| h.catch_block == node) {
-        preds.extend(cfg.exception_edge_sources(node));
-    }
-    for pred in preds {
+    for &pred in from.get(&node).into_iter().flatten() {
         if pred != header && live.contains(&pred) {
-            collect_loop_body(cfg, live, pred, header, body);
+            collect_loop_body(from, live, pred, header, body);
         }
     }
 }
@@ -154,83 +143,111 @@ fn find_loop_exit(
     None
 }
 
-pub fn compute_dominators(cfg: &CFG) -> BTreeMap<BlockId, HashSet<BlockId>> {
-    let all_blocks: HashSet<_> = cfg.block_ids().collect();
-    let mut dom: BTreeMap<BlockId, HashSet<BlockId>> = BTreeMap::new();
+struct Dominators {
+    at: HashMap<BlockId, usize>,
+    // By block index, one bit per block that dominates it.
+    of: Vec<Vec<u64>>,
+}
 
+impl Dominators {
+    fn dominates(&self, by: BlockId, block: BlockId) -> bool {
+        let (Some(&by), Some(&block)) = (self.at.get(&by), self.at.get(&block)) else {
+            return false;
+        };
+        self.of[block][by / 64] >> (by % 64) & 1 == 1
+    }
+}
+
+// Where each block is entered from. Gathered once: `CFG::predecessors` reads every
+// block for each one asked about, which in a module of 3,000 blocks is most of the work.
+fn entered_from(cfg: &CFG) -> BTreeMap<BlockId, Vec<BlockId>> {
+    let mut out: BTreeMap<BlockId, Vec<BlockId>> = BTreeMap::new();
+    for block in cfg.blocks() {
+        for succ in block.successors() {
+            let from = out.entry(succ).or_default();
+            if from.last() != Some(&block.id) {
+                from.push(block.id);
+            }
+        }
+    }
     // Exception catch blocks are entered from outside normal control flow (the
     // exception edge is not a CFG successor), so they have no normal predecessors.
     // They are entered from the blocks of their protected range, which is where
     // their dominators come from. As roots of their own, the block a catch rejoins
     // was dominated by nothing above the `try`: in `for (...) { try { } catch { } }`
     // the header did not dominate the latch, the back edge went unseen, and the loop
-    // was lost. Left with the degenerate "all blocks" set, a catch's outgoing edge
-    // (`catch -> return`) would look like a back edge. One with no range is a root.
-    let mut catch_sources: BTreeMap<BlockId, Vec<BlockId>> = BTreeMap::new();
-    for h in &cfg.exception_handlers {
-        catch_sources
-            .entry(h.catch_block)
-            .or_insert_with(|| cfg.exception_edge_sources(h.catch_block));
+    // was lost. Likewise in `while (true) { try { return f(); } catch { } }` the catch
+    // is the only way back to the header, and the `try` was no part of its loop.
+    let catches: BTreeSet<BlockId> = cfg
+        .exception_handlers
+        .iter()
+        .map(|h| h.catch_block)
+        .collect();
+    for catch in catches {
+        out.entry(catch)
+            .or_default()
+            .extend(cfg.exception_edge_sources(catch));
     }
-    let roots: HashSet<BlockId> = std::iter::once(cfg.entry)
-        .chain(
-            catch_sources
-                .iter()
-                .filter(|(_, sources)| sources.is_empty())
-                .map(|(id, _)| *id),
-        )
+    out
+}
+
+fn compute_dominators(cfg: &CFG, from: &BTreeMap<BlockId, Vec<BlockId>>) -> Dominators {
+    let ids: Vec<BlockId> = cfg.block_ids().collect();
+    let at: HashMap<BlockId, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    // Left with the degenerate "all blocks" set, a catch's outgoing edge
+    // (`catch -> return`) would look like a back edge. One with no range is a root.
+    let catches: BTreeSet<BlockId> = cfg
+        .exception_handlers
+        .iter()
+        .map(|h| h.catch_block)
+        .collect();
+    let is_root = |id: &BlockId| {
+        *id == cfg.entry || catches.contains(id) && cfg.exception_edge_sources(*id).is_empty()
+    };
+    let words = ids.len().div_ceil(64);
+    let only = |i: usize| {
+        let mut set = vec![0u64; words];
+        set[i / 64] |= 1 << (i % 64);
+        set
+    };
+    let mut of: Vec<Vec<u64>> = (ids.iter().enumerate())
+        .map(|(i, id)| {
+            if is_root(id) {
+                only(i)
+            } else {
+                vec![!0; words]
+            }
+        })
         .collect();
 
-    for id in cfg.block_ids() {
-        if roots.contains(&id) {
-            let mut s = HashSet::new();
-            s.insert(id);
-            dom.insert(id, s);
-        } else {
-            dom.insert(id, all_blocks.clone());
-        }
-    }
-
     // Fixed-point iteration
-    let mut rpo = cfg.reverse_postorder();
-    for id in catch_sources.keys() {
-        if !rpo.contains(id) {
-            rpo.push(*id);
-        }
-    }
+    let order = cfg.reverse_postorder();
+    let reached: HashSet<BlockId> = order.iter().copied().collect();
+    let rest = catches.iter().filter(|id| !reached.contains(id));
+    let order: Vec<(usize, Vec<usize>)> = (order.iter().chain(rest))
+        .filter(|id| !is_root(id))
+        .filter_map(|id| {
+            let from = from.get(id)?.iter().filter_map(|p| at.get(p).copied());
+            Some((*at.get(id)?, from.collect::<Vec<_>>()))
+        })
+        .filter(|(_, from)| !from.is_empty())
+        .collect();
     let mut changed = true;
-
     while changed {
         changed = false;
-        for &block_id in &rpo {
-            if roots.contains(&block_id) {
-                continue;
+        for (block, from) in &order {
+            let mut new = of[from[0]].clone();
+            for pred in &from[1..] {
+                new.iter_mut().zip(&of[*pred]).for_each(|(a, b)| *a &= b);
             }
-
-            let mut preds = cfg.predecessors(block_id);
-            if let Some(sources) = catch_sources.get(&block_id) {
-                preds.extend(sources.iter().copied());
-            }
-            if preds.is_empty() {
-                continue;
-            }
-
-            let mut new_dom = dom.get(&preds[0]).cloned().unwrap_or_default();
-            for &pred in &preds[1..] {
-                if let Some(pred_dom) = dom.get(&pred) {
-                    new_dom = new_dom.intersection(pred_dom).copied().collect();
-                }
-            }
-            new_dom.insert(block_id);
-
-            if new_dom != *dom.get(&block_id).unwrap() {
+            new[block / 64] |= 1 << (block % 64);
+            if new != of[*block] {
                 changed = true;
-                dom.insert(block_id, new_dom);
+                of[*block] = new;
             }
         }
     }
-
-    dom
+    Dominators { at, of }
 }
 
 #[cfg(test)]
