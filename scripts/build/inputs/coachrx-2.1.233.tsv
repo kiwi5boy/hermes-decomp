@@ -1,20 +1,7 @@
 1020	41086	call fn.next -	1	?anon_2_loadFileAsync: ours call ? - arg0 true
 1152	11376	call ? - new ? ?.prototype	1	invariant: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call ? - Reflect.construct() ?.prototype
 1152	11380	call ? - new ? ?.prototype	1	InvariantError: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call ? - Reflect.construct() ?.prototype
-1169	41204	call ?.createElement - ?.Animated.View ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
-1169	41204	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
-1169	41204	call ?.createElement - ?.View ?	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
-1169	41207	call ?.createElement - ?.View ? ?.createElement() ?.props.ctx._makeOptions()	1	render: ours call ?.createElement - ?.View ? jsx() ?.props.ctx._makeOptions()
-1169	41223	call ?.createElement - ? ?	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() jsx(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1169	41223	call ?.createElement - ?.View ?	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() jsx(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1169	41223	call ?.createElement - ?.View ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() jsx(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1169	41223	call ?.createElement - ?.View ? this.props.children	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() jsx(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1169	41223	call ?.createElement - {?.View / this.props.SafeAreaComponent} ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() jsx(); call ?.createElement - ?.View ? jsx() ?.createElement()
 1169	41238	new ReferenceError "this hasn't been initialised - super() hasn't been called"	1	Menu: ours new TypeError "Trying to call a non-function"
-1169	41267	call ?.createElement - ?.Animated.View ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? ?.createElement() jsx()
-1181	11470	call ?.createElement - ?.Context.Provider ? ?.createElement() ?.createElement()	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
-1181	11470	call ?.createElement - ?.Manager ?	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
-1181	11470	call ?.createElement - ?.View ? arg0.children	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
 1251	31936	call ?[(?+?)]().then - fn	1	: ours call ? - ? ? ((?+1)+1); call ?[(?+?)]().then - ?(); call ? - ? ? (?+1)
 139	6067	call ? - "ViewTransition"	1	describeFiber: ours call ? - "Activity"
 139	6218	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
@@ -23,42 +10,19 @@
 139	6254	=== arg0.alternate.stateNode null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
 139	6254	call ? - arg0.alternate arg0.alternate.return	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
 139	6288	| 33554432 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+1435	15368	test new CSSStyleSheet.cssRules[0]	1	parseWithConstructableStylesheet: ours test new ?.CSSStyleSheet.cssRules[0]
 1435	15464	call Promise.reject - new ?	1	addEvent: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Promise.reject - Reflect.construct()
-1435	46561	call arg0 -	1	: ours call ? - ? []
+1435	32403	call ? - fn this ?	1	: ours call fn.next -
+1439	41572	test ?.isRedirect	1	: ours test arg0.to
+1439	41572	test ?.url	1	: ours test arg0.to
 1544	41769	call fn.next -	1	: ours call ? - undefined undefined undefined ?
-1544	41772	call ? - undefined undefined undefined fn	1	: ours call arg0 - ?
 1557	32866	call fn.next -	1	: ours call arg0 - ?
 1557	32867	call fn.next -	1	: ours call arg0 - ?
-1585	32957	call ?.createElement - ?.FeedbackFormProvider null ?.createElement()	1	RootApp: ours call ?.createElement - ? Object.assign() jsx()
-1586	16670	call ?.createElement - ?.FeedbackButton Object.assign()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1586	16670	call ?.createElement - ?.Fragment null this.props.children	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1586	16670	call ?.createElement - ?.Fragment null this.props.children {?.createElement() / this.state.isButtonVisible} {?.createElement() / this.state.isScreenshotButtonVisible} {?.createElement() / this.state.isVisible}	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1586	16670	call ?.createElement - ?.Modal ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1586	16670	call ?.createElement - ?.ScreenshotButton Object.assign()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1586	16670	call ?.createElement - ?.View ?	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1587	16675	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1587	16675	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1587	16675	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1596	16770	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? this.props.formTitle	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? this.props.messageLabel ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.Text ? {this.props.addScreenshotButtonLabel / this.props.removeScreenshotButtonLabel}	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.TextInput ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.TouchableOpacity ? ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1596	16770	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1598	16780	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1598	16780	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1598	16780	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
 1852	42252	apply ?.apply - undefined ?	1	: ours apply ?.apply - this ?
-1869	46710	call ?.createElement - ?.Consumer null	1	: ours call ?.isContextConsumer - jsx()
-1869	46710	call ?.isContextConsumer - ?.createElement()	1	: ours call ?.isContextConsumer - jsx()
 1897	33671	call fn.next -	1	?anon_0_completeLogin: ours call ? - fn this ?
 1963	33802	call ?.handleError - arg0.id new ?	1	: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call ?.handleError - arg0.id Reflect.construct()
 1963	42378	call fn.next -	1	?anon_0_: ours call ? - fn this ?
+1977	46791	call ?.forEach - fn	1	l: ours call ? - this fn
 1987	34106	< (("0."+arg0)*1000) 0	1	parseMs: ours < (1000*?) 0
 1987	34106	=== (("0."+arg0)*1000) 0	1	parseMs: ours === (1000*?) 0
 1987	34106	call Math.ceil - (("0."+arg0)*1000)	1	parseMs: ours call isFinite - (1000*?); call Math.floor - (1000*?); call Math.ceil - (1000*?)
@@ -132,38 +96,13 @@
 2116	19753	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 2116	19755	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 2116	19755	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-2382	20669	call ?.default.createElement - ?.Modal Object.assign() ?.default.createElement() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2382	20669	call ?.default.createElement - ?.Pressable ?	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2382	20669	call ?.default.createElement - ?.SafeAreaView Object.assign() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2382	20669	call ?.default.createElement - ?.ScrollView Object.assign() arg0.children	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2382	20669	call ?.default.createElement - ?.View null ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2437	20809	call ?.default.createElement - ?.ListItemBase Object.assign() arg0.children	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
-2437	20809	call ?.default.createElement - ?.View ?	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
-2437	20809	call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
-2451	20873	call ?.default.createElement - ?.SliderThumb Object.assign()	1	Slider: ours call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() jsx() ?.default.createElement()
-2451	20873	call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	Slider: ours call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() jsx() ?.default.createElement()
-2459	20892	call ?.default.createElement - ?.FAB Object.assign()	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
-2459	20892	call ?.default.createElement - ?.Pressable ? {?.default.createElement() / arg0.title} ?.default.createElement()	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
-2459	20892	call ?.default.createElement - ?.Text ? arg0.title	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
-2476	20933	call ?.default.createElement - ?.Pressable Object.assign() ?().children	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2476	20933	call ?.default.createElement - ?.View ? ?().popover	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2476	20933	call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement()	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2476	20933	call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2476	35158	call ?.default.createElement - ?.View ? ?.default.createElement()	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
-2476	35158	call ?.default.createElement - ?.default ?	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
+2366	46971	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
+2565	21298	param arg0	1	getDefaultHeaderHeight: ours does not read it
 26	5408	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
 2936	22314	call new ?.validatePath -	1	Directory: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().validatePath -
 2938	22328	call new ?.validatePath -	1	File: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Reflect.construct().validatePath -
 2938	44007	call ? - arg1	1	?anon_0_json: ours call ? - ? arg1
-2988	22542	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderFacebook: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx()
-2988	22543	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderInstagram: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx()
-2988	22544	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderCode: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx() jsx() jsx()
-2988	22545	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderListStyle: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx()
-2988	22546	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderBulletList: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx() jsx() jsx()
-2988	35959	call ?.createElement - ? ? ?.createElement() ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2988	35959	call ?.createElement - ? ?() {null / this.props.beforeMask} ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2988	35959	call ?.createElement - ?.ClipPath ? this.props.children	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2988	35959	call ?.createElement - ?.Defs null ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
+3008	36007	param arg0	1	: ours does not read it
 3035	22704	call Object.setPrototypeOf - new ? ?.prototype	1	unknown: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
 3035	22705	call Object.setPrototypeOf - new ? ?.prototype	1	retryLimitExceeded: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
 3035	22706	call Object.setPrototypeOf - new ? ?.prototype	1	canceled: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
@@ -179,6 +118,7 @@
 3035	22719	call ? - ?.BASE64 new ?.rest	1	dataFromString: ours call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype; call ? - ?().rest
 3035	22719	call Object.setPrototypeOf - new ? ?.prototype	1	dataFromString: ours call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype; call ? - ?().rest
 3035	22719	new ? arg1	1	dataFromString: ours new TypeError "Trying to call a non-function"
+3035	22719	test new ?.base64	1	dataFromString: ours test ?().base64
 3035	22727	call Object.setPrototypeOf - new ? ?.prototype	1	handlerCheck: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
 3035	22730	call Object.setPrototypeOf - new ? ?.prototype	1	multipartUpload: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
 3035	22732	call Object.setPrototypeOf - new ? ?.prototype	1	continueResumableUpload: ours call Object.getPrototypeOf - ?; call Reflect.construct - Object.getPrototypeOf() [] ?; call Object.setPrototypeOf - Reflect.construct() ?.prototype
@@ -210,6 +150,7 @@
 3042	36173	call ? - ?.apply()	1	: ours call ? - ?.get()
 3412	36886	call fn.next -	1	?anon_0_putToPresignedUrl: ours call ? - fn this ?
 3695	47374	=== ? arg1	1	: ours === ?[arg1] arg0
+3757	37489	call ? - fn	1	onPress: ours call ? - "password" arg0 !!arg0
 4161	45706	call fn.next -	1	?anon_0_: ours call ? - arg0
 4222	45804	call fn.next -	1	?anon_0_: ours call ? - fn this ?
 4470	39176	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
@@ -218,8 +159,11 @@
 4470	39312	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
 4470	39312	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
 4470	39357	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+4470	39375	param arg4	1	updateContainerImpl: ours does not read it
 4949	29465	<= (?+1) (2*5)	1	calculateStarPath: ours <= (?+1) 10
 4949	29465	<= 0 (2*5)	1	calculateStarPath: ours <= (?+1) 10
+57	29856	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
 611	30791	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
 706	9438	put.animationCallbacks ? new ?	1	CSSCallbacksManager: ours put.animationCallbacks ? Reflect.construct()
 706	9438	put.transitionCallbacks ? new ?	1	CSSCallbacksManager: ours put.transitionCallbacks ? Reflect.construct()
+764	9713	return !!?._REANIMATED_IS_REDUCED_MOTION	1	isReducedMotionEnabledInSystem: ours return !!_REANIMATED_IS_REDUCED_MOTION

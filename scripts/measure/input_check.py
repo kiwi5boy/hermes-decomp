@@ -14,6 +14,9 @@ after one: what it works on is the same, and every pass but the first works on a
 (`const { test } = o; test(x)`), where our function calls it on the object. An import is called that
 way too and printed `mod.fn(x)`: those are left out.
 
+`param arg1` is a parameter the app's function uses and ours does not; `test`, `return`, `throw`, `own.key`,
+`put[3]` and `jsx` are what a function does with a value where it compares and calls nothing.
+
 What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
 literal, a register filled differently on two ways. So a row means two known values differ. Most
 are hermesc's doing all the same (a value read again or kept, a branch folded), hence the lists.
@@ -36,6 +39,8 @@ MOST = 15000
 # How far back a value is followed, and how many steps the walk over one function may take.
 DEPTH = 3
 STEPS = 200000
+# How many of our functions without a partner one of the app's is compared with again.
+SPARE = 400
 # What a row shows of an operation: a string in it can be a page.
 LONGEST = 300
 UNKNOWN = "?"
@@ -63,15 +68,26 @@ WRITES_NONE = re.compile(
     r"J|Put|Store|Ret|Throw|Define|Debugger|Switch|Unreachable|IteratorClose|SaveGenerator|StartGenerator"
     r"|CompleteGenerator|Declare|AsyncBreak|Profile"
 )
+# Calls whose arguments are the highest registers, as many as the last operand says.
+PASSES_THE_LAST = re.compile(r"(Call|Construct|CallWithNewTarget|CallBuiltin)(Long)?$")
+# These do nothing but fill a register.
+IDLE = re.compile(r"(Mov|Mov[LN].*|TypeOf|TypeOfIs|Not|StrictEq|StrictNeq|Eq|Neq|Less|LessEq|Greater|GreaterEq|SelectObject)$")
 ENDS = {"Jmp", "JmpLong", "Ret", "Throw", "Unreachable"}
 # Calls our text prints as something else, or the app's helpers do: JSX, a spread, a template.
 OTHER_FORM = {
-    "jsx", "jsxs", "assign", "concat", "defineProperty", "iterator", "create", "call", "apply", "bind",
+    "assign", "concat", "defineProperty", "iterator", "create", "call", "apply", "bind",
 }
+# What makes an element. `__jsx` is recompile_wrap.mjs's: our text can have a `jsx` of its own.
+ELEMENT = {"jsx", "jsxs", "jsxDEV", "createElement", "__jsx"}
 A_MODULE = re.compile(r'\?\[.*\]$|\d+$|"module_.*"$|\?$')
 # The bits of `TypeOfIs`; `typeof` calls null an object.
 TYPES = ("undefined", "object", "string", "symbol", "boolean", "number", "bigint", "function", "null")
 SMALL = {UNKNOWN, "undefined", "null", "0", "1"}
+# A test that says nothing alone: a default (`x === undefined`), one way of several.
+WEAK_TEST = re.compile(r"\(\?(>=?|<|={2,3})[^()]*\)|\{.*\}|.*\?\.default\(\)\[\d+\]|arg\d+")
+# A value given, returned or thrown that says nothing: a closure, what an unknown function makes
+# (`super(…)` and Babel's helper for it), or an expression, whose parts are facts already.
+SAYS_NOTHING = re.compile(r"fn|undefined|null|[01]|(new )?\?(\.default)?(\(\))?|!*\(.*", re.DOTALL)
 SAYS_LITTLE = {"undefined", "null", "true", "false", "0", "1", "{}", "[]", "fn"}
 
 
@@ -116,7 +132,7 @@ class Values:
             elif line:
                 op, _, rest = line.partition(" ")
                 self.code.append((op, operands(rest)))
-        self.memo, self.at, self.looped = {}, {}, set()
+        self.memo, self.at, self.looped, self.readers = {}, {}, set(), None
         if self.code:
             self.walk(labels)
 
@@ -149,6 +165,9 @@ class Values:
                     self.at[k] = dict(held) if long else {r: held[r] for r in args if r in held}
                     if args and REGISTER.match(args[0]) and not WRITES_NONE.match(op):
                         held[args[0]] = frozenset([k])
+                    if op == "ResumeGenerator" and len(args) > 1:
+                        # Whether the caller asked for a `return`, which nothing here says.
+                        held[args[1]] = nowhere
                     if after[k] == [k + 1] and k + 1 not in heads:
                         k += 1
                         continue
@@ -176,6 +195,47 @@ class Values:
             return values.pop()
         few = depth == DEPTH and len(values) <= 4 and UNKNOWN not in values
         return Either(values) if few else UNKNOWN
+
+    def key_at(self, k, r, slot):
+        """The key an object literal in `r` has at `slot` (`NewObjectWithBuffer` lists them), or None."""
+        fills = self.at.get(k, {}).get(r, ())
+        if len(fills) != 1 or -1 in fills:
+            return None
+        (x,) = fills
+        op, a = self.code[x]
+        if op in ("Mov", "MovLong"):
+            return self.key_at(x, a[1], slot)
+        if not op.startswith("NewObjectWithBuffer"):
+            return None
+        keys = [y.partition(" ; ")[2] or y for y in a if y.endswith('"')]
+        return keys[slot] if slot < len(keys) else None
+
+    def goes_on(self, k):
+        """Whether what instruction `k` makes gets past moves and sums no one reads."""
+        if self.readers is None:
+            self.readers = defaultdict(list)
+            highest = max((int(x[1:]) for _, a in self.code for x in a if REGISTER.match(x)), default=0)
+            for j, (op, a) in enumerate(self.code):
+                held = self.at.get(j)
+                if not held:
+                    continue
+                read = a if WRITES_NONE.match(op) else a[1:]
+                if PASSES_THE_LAST.match(op):
+                    read = [*read, *(f"r{highest - i}" for i in range(int(a[-1])))]
+                for x in {x for r in read for x in held.get(r, ())}:
+                    self.readers[x].append(j)
+        if any(op.startswith("CreateGenerator") for op, _ in self.code):
+            # It hands a generator its parameters, which the generator itself can read as well.
+            return False
+        seen, todo = {k}, [k]
+        while todo:
+            for j in self.readers[todo.pop()]:
+                if not IDLE.match(self.code[j][0]):
+                    return True
+                if j not in seen:
+                    seen.add(j)
+                    todo.append(j)
+        return False
 
     def typed(self, k, r):
         """What `r` is the `typeof` of, or None."""
@@ -237,13 +297,21 @@ class Values:
                 x, y = sorted((x, y))
             return ("!" if op in ("Neq", "StrictNeq") else "") + f"({x}{OPS[op]}{y})"
         if op in ("Not", "Negate", "BitNot"):
-            return {"Not": "!", "Negate": "-", "BitNot": "~"}[op] + of(1)
+            x = of(1)
+            if op == "Not" and x.startswith("!("):
+                return x[1:]
+            return {"Not": "!", "Negate": "-", "BitNot": "~"}[op] + x
         if op == "TypeOf":
             return "typeof"
         if re.match(r"Call\d|Call$|CallL", op):
             f = plain(of(1))
             if f == "fn" or (f.endswith(".concat") and "Hermes" in f):
                 return UNKNOWN
+            if f.rsplit(".", 1)[-1] in ELEMENT:
+                return "jsx()"
+            if f.endswith(".default") and len(a) == 4 and self.register(k, a[3], depth - 1) == "fn":
+                # Babel's `_asyncToGenerator(function* …)`: an `async` function in our text.
+                return "fn"
             return UNKNOWN if f == "Object.create" else f + "()"
         if op.startswith(("Construct", "CallWithNew")):
             return "new " + of(1)
@@ -401,6 +469,10 @@ def called(f, this, args):
     """The fact of a call, or None for one that says nothing or prints another way."""
     while f.endswith(".call") and args and this == f[:-5]:
         f, this, args = f[:-5], args[0], args[1:]
+    if f.rsplit(".", 1)[-1] in ELEMENT and args:
+        return None if args[0] in SMALL else ("jsx", args[0])
+    if f.endswith(".default") and args == ["fn"]:
+        return None
     receiver = re.sub(r"(\.[\w$]+|\[[^\[\]]*\])$", "", f)
     if this in ("undefined", "0", "null", "global", UNKNOWN) or same(receiver, this):
         this = "-"
@@ -431,6 +503,12 @@ def operations(lines):
                 loose["call " + name] += free
                 if not a_module:
                     (apart if free else on_it)["call " + name] += 1
+        if also := simple(op, a, values, k):
+            if not SAYS_NOTHING.fullmatch(also[-1]):
+                facts[also] += 1
+            elif also[0].startswith(("own.", "put[")):
+                # The key is filled, with what is not known here.
+                facts[also[0], UNKNOWN] += 1
         short = op.removesuffix("Long")
         jump = short if short in JUMPS else short.removesuffix("N")
         if re.match(r"Call\d$", op):
@@ -471,6 +549,39 @@ def operations(lines):
             facts[what, x, y] += 1
     facts.pop(None, None)
     return Done(facts, inside, outside, apart, on_it, loose)
+
+
+def simple(op, a, values, k):
+    """What an instruction that compares and calls nothing says: the parameter it reads, the value it
+    tests, returns, throws, or gives a key of a new object. An expression there says no more: its parts
+    are facts already."""
+    short = op.removesuffix("Long")
+    if short == "LoadParam" and a[1] != "0":
+        return ("param", f"arg{int(a[1]) - 1}") if values.goes_on(k) else None
+    if short in ("JmpTrue", "JmpFalse", "JmpUndefined"):
+        x = values.register(k, a[1]).lstrip("!")
+        return None if WEAK_TEST.fullmatch(x) else ("test", x)
+    if op in ("Ret", "Throw"):
+        return ("return" if op == "Ret" else "throw", values.register(k, a[0]))
+    if op.startswith("PutOwnBySlotIdx"):
+        key = values.key_at(k, a[0], int(a[2]))
+        if key is None:
+            return None
+    elif op.startswith(("PutNewOwnById", "PutOwnById", "DefineOwnById", "PutNewOwnNEById")):
+        key = a[-1]
+    elif op.startswith(("PutByVal", "PutOwnByVal", "DefineOwnByVal")):
+        value, key = (a[1], a[2]) if "Own" in op else (a[2], a[1])
+        key = values.register(k, key)
+        if key.isdigit():
+            return (f"put[{key}]", values.register(k, value))
+        if not re.fullmatch(r'"[^"]*"', key):
+            return ("put", key, values.register(k, value))
+        a = [a[0], value]
+    else:
+        return None
+    # recompile_wrap.mjs writes an element's children and key its own way.
+    key = key.strip('"')
+    return None if key in ("children", "key") else ("own." + key, values.register(k, a[1]))
 
 
 def asked(x, kinds):
@@ -664,12 +775,42 @@ def pairs(app, ours, app_inputs, our_inputs):
     return out
 
 
+def paired_again(bad, app, inputs, found):
+    """Those of the functions `bad` that no other function of ours, with no partner of its own, does
+    exactly as: of many like ones (`(x) => x.a`), the counts alone often pair the wrong two. The one
+    it was paired with must do what some function of the app's does, or that one is the fault."""
+
+    def like(a, b):
+        as_often = all(getattr(a, x) == getattr(b, x) for x in ("inside", "outside", "apart", "on_it"))
+        return as_often and not without(a, b) and not without(b, a)
+
+    for side, to in zip(inputs[1:], found, strict=True):
+        taken = {to[f] for f, *_ in app if f in to and f not in bad}
+        pool = defaultdict(list)
+        for g, facts in side.items():
+            if facts is not None and g not in taken:
+                pool[frozenset(Counter(x[0] for x in facts).items())].append(g)
+        for f in sorted(bad):
+            a = inputs[0][f]
+            was = side.get(to.get(f))
+            if was is None or not any(x is not None and like(x, was) for x in inputs[0].values()):
+                continue
+            alike = pool[frozenset(Counter(x[0] for x in a).items())]
+            for i, g in enumerate(alike[:SPARE]):
+                if g != to[f] and like(a, side[g]):
+                    del alike[i]
+                    bad = bad - {f}
+                    break
+    return bad
+
+
 def compare(modules):
     """The rows of some modules, each `(id, (app, ours, ours without inlining), their operations)`."""
     rows, n = [], Counter()
     for m, sides, inputs in modules:
         app, *prints = sides
         found = [pairs(app, p, inputs[0], x) for p, x in zip(prints, inputs[1:], strict=True)]
+        before = len(rows)
         for f, name, _ in app:
             a = inputs[0].get(f)
             ours = [x[to[f]] for to, x in zip(found, inputs[1:], strict=True) if x.get(to.get(f)) is not None]
@@ -697,9 +838,16 @@ def compare(modules):
                     rows.append((m, f, "ONLY OURS " + " ".join(y), 1, f"{name}: app {note}"))
             for x in gone:
                 instead = [y for y in new if y[0] == x[0]]
-                if instead:
+                if x[-1] == UNKNOWN and len(x) == 2:
+                    continue
+                if x[0] == "param":
+                    rows.append((m, f, " ".join(x), 1, f"{name}: ours does not read it"))
+                elif instead:
                     note = "; ".join(" ".join(y) for y in instead[:3])
                     rows.append((m, f, " ".join(x), 1, f"{name}: ours {note}"))
+        bad = {r[1] for r in rows[before:]}
+        bad = bad and paired_again(bad, app, inputs, found)
+        rows[before:] = [r for r in rows[before:] if r[1] in bad]
     return [(m, f, *(re.sub(r"\s+", " ", x)[:LONGEST] if isinstance(x, str) else x for x in r)) for m, f, *r in rows], n
 
 

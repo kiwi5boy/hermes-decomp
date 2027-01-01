@@ -1,36 +1,36 @@
+1015	98286	test ?.isRedirect	1	: ours test arg0.to
+1015	98286	test ?.url	1	: ours test arg0.to
 10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO===?.default()[0]) ?().c()[8]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
 10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN===?.default()[0]) ?().c()[13]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
 10323	58923	=== (?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN===?.default()[0]) ?().c()[17]	1	AmountFilterContent: ours === (?===?.SEARCH.AMOUNT_MODIFIERS.EQUAL_TO) ?.c()[8]; === (?===?.SEARCH.AMOUNT_MODIFIERS.GREATER_THAN) ?.c()[13]; === (?===?.SEARCH.AMOUNT_MODIFIERS.LESS_THAN) ?.c()[17]
+1039	18297	call ?.default - fn []	1	: ours call ? -
+1039	18305	call ?.default - fn []	1	: ours call ? -
+1039	18313	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18314	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18316	call ?.default - fn []	1	: ours call ?.forEach - fn
+1039	18317	call ?.default - fn []	1	: ours call ?.forEach - fn
 1039	18318	call ?.default - fn []	1	: ours call ?.forEach - fn
 1039	18319	call ?.default - fn []	1	: ours call ?.forEach - fn
-1039	18320	call ?.default - fn []	1	: ours call ?.forEach - fn
-1039	18321	call ?.default - fn []	1	: ours call ?.forEach - fn
-1039	18322	call ?.default - fn []	1	: ours call ?.forEach - fn
-1039	18329	call ?.default - fn	1	: ours call ? - ? ?()
-1039	18330	call ?.default - fn	1	: ours call ? -
+1039	18329	call ?.default - fn arg0	1	: ours call ? -
+1039	18329	param arg0	1	: ours does not read it
 1039	18330	call ?.default - fn arg0	1	: ours call ? -
-1039	18331	call ?.default - fn	1	: ours call ? -
-1039	18331	call ?.default - fn []	1	: ours call ? -
-1039	18335	call ?.default - fn	1	: ours call ?.set - ?
-1039	18335	call ?.default - fn arg0	1	: ours call ?.set - ?
-1039	18336	call ?.default - fn	1	: ours call ? - fn 0
-1039	18336	call ?.default - fn arg0	1	: ours call ? - fn 0
-1039	18337	call ?.default - fn	1	: ours call ? - new Error
-1039	18337	call ?.default - fn arg0	1	: ours call ? - new Error
-1039	68367	call ? -	1	: ours call ?.get - arg0
-1039	68482	call fn.next -	1	: ours call arg0 -
+1039	18330	param arg0	1	: ours does not read it
+1039	18331	call ?.default - fn []	1	: ours call ?.set - ?
+1039	18333	call ?.default - fn []	1	: ours call ? - new Error
+1039	18335	call ?.default - fn arg0	1	: ours call ? - fn 0
+1039	18337	param arg0	1	: ours does not read it
 1039	68488	call ? - ? arg0 arg1	1	: ours call arg0 -
-1039	68495	call fn.next -	1	: ours call arg0 -
+1039	68488	param arg1	1	: ours does not read it
 1039	68496	call fn.next -	1	: ours call arg0 -
 1039	68497	call fn.next -	1	: ours call arg0 -
-1039	98359	call arg0 -	1	: ours call ? - arg0
-1039	98361	call arg0 -	1	: ours call clearTimeout - ?
-1039	98364	call arg0 -	1	: ours call ? - arg0
-1045	18379	call ?.default - fn []	1	: ours call ? - arg0 ? ?
+1039	68523	call ?.default - this ?	1	CanvasManagerNoop: ours call arg0 -
+1039	68535	test new CSSStyleSheet.cssRules[0]	1	parseWithConstructableStylesheet: ours test new ?.CSSStyleSheet.cssRules[0]
+1039	68573	call ?.default - this ?	1	ShadowDomManagerNoop: ours call arg0 -
+1039	68613	return new Promise	1	finish: ours return arg0()
+1039	98361	param arg0	1	: ours does not read it
+1039	98364	param arg0	1	: ours does not read it
+1045	18379	call ?.default - fn []	1	: ours call ?.forEach - fn
 1045	18392	call ?.default - fn []	1	: ours call ?.forEach - fn
-1045	68735	call ?.forEach - fn	1	: ours call arg0 -
-1074	68852	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
-1074	68852	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 10783	104898	call ?().getExportTemplates - ? ? ? ? {undefined / {?[?] / undefined}} ? !!!?() ? ?	1	getExportOptions: ours call ?.getExportTemplates - ? ? ? ? {undefined / {?[?] / undefined}} ? !?.getValidGroupBy() ? ?
 10812	60140	=== !(?().name===?.RIGHT_MODAL.SEARCH_REPORT) ?().c()[74]	1	MoneyRequestHeader: ours === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[74]; === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[75]
 10812	60140	=== !(?().name===?.RIGHT_MODAL.SEARCH_REPORT) ?().c()[75]	1	MoneyRequestHeader: ours === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[74]; === !(?.default.RIGHT_MODAL.SEARCH_REPORT===?.useRoute().name) ?.c()[75]
@@ -58,30 +58,21 @@
 10829	60218	put.bi_valid arg0 (arg0.bi_valid+(5-?))	1	flush_block_only: ours put.bi_valid arg0 (arg0.bi_valid+-13); put.bi_valid arg0 (arg0.bi_valid+-11); put.bi_valid arg0 (arg0.bi_valid+-12)
 10829	60236	< (?-3) arg0.state.bi_valid	1	deflate$2: ours < 13 arg0.state.bi_valid
 10829	60236	put.bi_valid arg0.state (arg0.state.bi_valid+(3-?))	1	deflate$2: ours put.bi_valid arg0.state (arg0.state.bi_valid+-13)
-1102	68902	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? this.props.formTitle	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? this.props.messageLabel ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.Text ? {this.props.addScreenshotButtonLabel / this.props.removeScreenshotButtonLabel}	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.TextInput ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.TouchableOpacity ? ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1102	68902	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1103	68912	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
-1103	68912	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 11737	62504	=== (?().getTravelSettlementFrequency()===?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY) ?().c()[3]	1	WorkspaceTravelBillingSection: ours === (?.EXPENSIFY_CARD.FREQUENCY_SETTING.MONTHLY===?.getTravelSettlementFrequency()) ?.c()[3]
 11828	106078	call ? -	1	e: ours call arg0.forEach - fn
+11828	95687	param arg0	1	: ours does not read it
 11828	95688	call cancelAnimationFrame - arg0	1	: ours call arg0 -
 11829	62759	call ?() - ?[18] ?.paths	1	_default: ours call ? - 11974 ?.paths
-122	106484	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "This synthetic event is reused for performance reasons. If you're seeing this, you're %s `%s` on a released/nullified synthetic event. %s. If you must keep the original synthetic event around, use event.persist(). See https://react.dev/link/event-pooling for more informa
+122	64788	return arg0._debugInfo[?].name	1	getComponentNameFromFiber: ours return "Activity"
 122	64789	call ? - ?.type.render	1	getCurrentFiberStackInDev: ours call ? - "Activity"
+122	64835	param arg2	1	logRenderPhase: ours does not read it
 122	64850	IN A LOOP -	1	describeNode: 19 in the app, 16 in ours
 122	64991	=== ?._currentRenderer2 null	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
 122	64991	=== ?._currentRenderer2 undefined	1	beginWork: ours === arg1.memoizedState null; === arg0.memoizedState null; === (536870912&arg2) 0
 122	64991	put.current ? ?._currentRenderer2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
 122	64991	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
 122	64996	call ? - ? arg1	1	unwindInterruptedWork: ours call ? - arg1
+122	65018	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 122	65034	call ? - 0 arg1	1	commitPassiveMountOnFiber: ours call ? - arg1 arg1.actualStartTime arg4 ?.hydrationErrors
 122	65065	call ? - ? {?.return / arg0}	1	unwindUnitOfWork: ours call ? - {?.return / arg0}; call Error - "Threw in newly mounted dehydrated component. This is likely a bug in React. Please file an issue."
 1250	69321	call ? -	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
@@ -95,9 +86,9 @@
 1250	69321	call Reflect.construct - ?.default() [] ?.default().constructor	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
 1258	98845	call ?().debug.error - "[Sentry] Failed to restart replay after returning to the foreground" arg0	1	: ours call ?.debug.error - "[Sentry] Failed to stop replay before backgrounding" arg0
 1266	98886	call fn.next -	1	: ours call ? - global undefined undefined ?
-1266	98889	call ? - global undefined undefined fn	1	: ours call arg0 - ?
 1331	69620	call fn.next -	1	: ours call arg0 - ?
 1331	69621	call fn.next -	1	: ours call arg0 - ?
+1348	107221	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 151	65467	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
 169	65572	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 169	65572	call ? -	1	DOMException: ours call ?.default - new ? ?
@@ -113,6 +104,7 @@
 1701	70363	call ? - this {?().apply() / Reflect.construct()}	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
 1701	70363	call Object.setPrototypeOf - ?() ?.prototype	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
 1701	70363	call Reflect.construct - ?() [] ?().constructor	1	NitroSQLiteError: ours call Object.setPrototypeOf - new ? ?.prototype
+1758	20928	return !!?._REANIMATED_IS_REDUCED_MOTION	1	isReducedMotionEnabledInSystem: ours return !!_REANIMATED_IS_REDUCED_MOTION
 178	65592	call ? -	1	PerformanceEventTiming: ours call ?.default - new ? ?
 178	65592	call ?.default - ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
 178	65592	call ?.default - ?.default() ?	1	PerformanceEventTiming: ours call ?.default - new ? ?
@@ -127,30 +119,61 @@
 184	65627	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 184	65627	call ?.default - this {?.default().apply() / Reflect.construct()}	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 184	65627	call Reflect.construct - ?.default() [] ?.default().constructor	1	PerformanceResourceTiming: ours call ?.default - new ? ?
-2138	109944	call ? - arg1	1	: ours call ? - null arg0
-2138	109955	call ? - arg1	1	: ours call ? - null arg0
-2138	109961	call fn -	1	: ours call ? - null arg0
 2141	71495	call ? - this ?	1	ExpensiMark: ours call ? - "resolveAttributeCache"; call ? - "containsNonPairTag"
+2143	100048	param arg1	1	setMatcher: ours does not read it
+2143	100048	param arg2	1	setMatcher: ours does not read it
+2143	100048	param arg3	1	setMatcher: ours does not read it
+2143	100048	param arg4	1	setMatcher: ours does not read it
 2143	71546	call ?.prefilters[?] ?.always().promise() arg0 ?().promise().props ?().promise().opts	1	Animation: ours call ?.prefilters[?] - arg0 ?.props ?.opts
+2143	71648	param arg0	1	setup: ours does not read it
+2143	71649	param arg0	1	trigger: ours does not read it
 2144	21718	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 2211	21836	call ?().getUrlWithParams - "verify-account" ?	1	getRoute: ours call String - arg2; call ?.getUrlWithParams - "expense-tag" ?
 2211	21838	call ?().getUrlWithParams - "add-bank-account/verify-account" ?	1	getRoute: ours call String - arg0; call ?.getUrlWithParams - "expense-waypoint" ?
+2211	21838	param arg1	1	getRoute: ours does not read it
 2211	21842	call ?().getUrlWithParams - "verify-bank-account" ?	1	getRoute: ours call ?.getUrlWithParams - "verify-account" ?
+2211	21842	param arg1	1	getRoute: ours does not read it
 2211	21849	call ?().getUrlWithParams - "expense-report" ?	1	getRoute: ours call ?.getUrlWithParams - "add-bank-account/verify-account" ?
+2211	21849	param arg2	1	getRoute: ours does not read it
+2211	21849	param arg3	1	getRoute: ours does not read it
+2211	21849	param arg4	1	getRoute: ours does not read it
 2211	21851	call ?().getUrlWithParams - "hold-reason" ?	1	getRoute: ours call ?.getUrlWithParams - "verify-bank-account" ?
 2211	21852	call ?().getUrlWithParams - "receipt-view" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-report" ?
+2211	21852	own.transactionID arg0	1	getRoute: ours own.transactionID arg2
 2211	21855	call ?().getUrlWithParams - "expense-tag" ?	1	getRoute: ours call ?.getUrlWithParams - "add-category" arg0
 2211	21855	call String - arg2	1	getRoute: ours call ?.getUrlWithParams - "add-category" arg0
+2211	21855	param arg1	1	getRoute: ours does not read it
+2211	21855	param arg2	1	getRoute: ours does not read it
+2211	21855	param arg3	1	getRoute: ours does not read it
+2211	21855	param arg4	1	getRoute: ours does not read it
+2211	21855	param arg5	1	getRoute: ours does not read it
 2211	21857	call ?().getUrlWithParams - "expense-merchant" ?	1	getRoute: ours call ?.getUrlWithParams - "hold-reason" ?
+2211	21857	own.transactionID arg2	1	getRoute: ours own.transactionID arg0
+2211	21857	param arg2	1	getRoute: ours does not read it
+2211	21857	param arg3	1	getRoute: ours does not read it
+2211	21857	param arg4	1	getRoute: ours does not read it
 2211	21858	call ?().getUrlWithParams - "expense-description" ?	1	getRoute: ours call ?.getUrlWithParams - "receipt-view" ?
+2211	21858	own.transactionID arg2	1	getRoute: ours own.transactionID arg0
+2211	21858	param arg1	1	getRoute: ours does not read it
+2211	21858	param arg2	1	getRoute: ours does not read it
+2211	21858	param arg3	1	getRoute: ours does not read it
+2211	21858	param arg4	1	getRoute: ours does not read it
 2211	21859	call ?().getUrlWithParams - "expense-date" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-merchant" ?
 2211	21862	call ?().getUrlWithParams - "expense-waypoint" ?	1	getRoute: ours call ?.getUrlWithParams - "attendees" ?
 2211	21862	call String - arg0	1	getRoute: ours call ?.getUrlWithParams - "attendees" ?
+2211	21865	param arg2	1	getRoute: ours does not read it
 2211	21870	call ?().getUrlWithParams - "default-vendor" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-description" ?
 2211	21875	call ?().getUrlWithParams - "merchant-rule/new" ?	1	getRoute: ours call ?.getUrlWithParams - "expense-date" ?
 2211	21878	call ?().getUrlWithParams - "downgrade" ?	1	getRoute: ours call ?.getUrlWithParams - "default-vendor" ?
 2211	21897	call ?().getUrlWithParams - "constant-picker" ?	1	getRoute: ours call ?.getUrlWithParams - "merchant-rule/new" ?
+2211	21897	own.policyID arg3	1	getRoute: ours own.policyID arg0
+2211	21897	param arg1	1	getRoute: ours does not read it
+2211	21897	param arg2	1	getRoute: ours does not read it
+2211	21897	param arg3	1	getRoute: ours does not read it
 2211	21898	call ?().getUrlWithParams - "datetime-picker" ?	1	getRoute: ours call ?.getUrlWithParams - "downgrade" ?
+2211	21898	own.policyID arg2	1	getRoute: ours own.policyID arg0
+2211	21898	param arg1	1	getRoute: ours does not read it
+2211	21898	param arg2	1	getRoute: ours does not read it
 2211	21899	call ?().getUrlWithParams - "details" ?	1	getRoute: ours call ?.getUrlWithParams - "constant-picker" ?
 2211	21901	call ?().getUrlWithParams - "share-code" ?	1	getRoute: ours call ?.getUrlWithParams - "datetime-picker" ?
 2211	21904	call ?().getUrlWithParams - "public-domain-error" ?	1	getRoute: ours call ?.getUrlWithParams - "details" ?
@@ -158,10 +181,18 @@
 2211	21908	call ?().getUrlWithParams - "travel-verify-account" ?	1	getRoute: ours call ?.getUrlWithParams - "public-domain-error" ?
 2211	21911	call ?().getUrlWithParams - "notes" ?	1	getRoute: ours call ?.getUrlWithParams - "domain-permission-info" ?
 2211	21927	call ?().getUrlWithParams - "taxRate" ?	1	getRoute: ours call ?.getUrlWithParams - "travel-verify-account" ?
+2211	21927	param arg1	1	getRoute: ours does not read it
+2211	21927	param arg2	1	getRoute: ours does not read it
+2211	21927	param arg3	1	getRoute: ours does not read it
 2211	21928	call ?().getUrlWithParams - "taxAmount" ?	1	getRoute: ours call ?.getUrlWithParams - "notes" ?
+2211	21928	own.reportID arg3	1	getRoute: ours own.reportID arg0
+2211	21928	param arg1	1	getRoute: ours does not read it
+2211	21928	param arg2	1	getRoute: ours does not read it
+2211	21928	param arg3	1	getRoute: ours does not read it
 2211	21929	call ?().getUrlWithParams - "accountant" ?	1	getRoute: ours call ?.getUrlWithParams - "taxRate" ?
 2211	21931	call ?().getUrlWithParams - "add-category" arg0	1	getRoute: ours call ?.getUrlWithParams - "taxAmount" ?
 2211	21932	call ?().getUrlWithParams - "attendees" ?	1	getRoute: ours call ?.getUrlWithParams - "accountant" ?
+2355	72191	param arg0	1	: ours does not read it
 2358	22954	IN A LOOP read []	1	getSpanID: 2 in the app, 1 in ours
 2428	72355	call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?
 2428	72358	call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?
@@ -221,6 +252,8 @@
 2479	23575	call ?() - ?[68] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
 2479	23575	call ?() - ?[69] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
 248	109255	=== this undefined	1	Agent: ours === arg1 undefined
+2515	107603	throw arg0	1	: ours throw new TypeError
+2658	36799	return arg0[?.process.env.EXPO_OS]	1	select: ours return arg0[process.env.EXPO_OS]
 2691	73240	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 2691	73240	call ? -	1	DOMException: ours call ?.default - new ? ?
 2691	73240	call ?.default - ?	1	DOMException: ours call ?.default - new ? ?
@@ -229,10 +262,18 @@
 2691	73240	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
 2691	73240	call ?.default - this {?.default().apply() / Reflect.construct()}	1	DOMException: ours call ?.default - new ? ?
 2691	73240	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call ?.default - new ? ?
-2783633883905	106177	call ? - ? arg0	1	set: ours call ?.set - arg0 arg1
-2783633883905	106183	call ?.set - arg0 arg1	1	value: ours call arg0 - ?
+2711	36928	test ?().default	1	resetErrorOverlay: ours test ?.default.dismissRedbox
+2711	36932	test ?().default	1	handleCompileError: ours test ?.default.dismissRedbox
+2783633883905	106177	call ? - ? arg0	1	set: ours call arg0 - ?
 2864	37263	=== !!!?.accessibilityLabel ?().c()[20]	1	Icon: ours === !arg0.accessibilityLabel ?.c()[20]
+2864	37263	own.accessibilityElementsHidden !!!?.accessibilityLabel	1	Icon: ours own.accessibilityElementsHidden !arg0.accessibilityLabel
+2864	37263	put[20] !!!?.accessibilityLabel	1	Icon: ours put[20] !arg0.accessibilityLabel
+2944	37606	return !!!?()	1	isClosedExpenseReportWithNoExpenses: ours return !?().find()
+2944	37831	test ?.values().includes()	1	reasonForReportToBeInOptionList: ours test arg0.report.errorFields.notFound
 2944	73794	call ?.default.hasVisibleViolationsForUser - arg0 ? ? ? {?[?] / undefined} ?.filter() ?.excludedViolations	1	: ours call ?.default.hasVisibleViolationsForUser - arg0 ? ? ? {?[?] / undefined} ?.filter() []
+300	14482	test ?().default	1	showCompileError: ours test ?.default.dismissRedbox
+300	66100	test ?().default	1	: ours test ?.default.dismissRedbox
+300	66102	test ?().default	1	: ours test ?.default.dismissRedbox
 309	66116	call ? -	1	HMRClient: ours call new ?.on - "update" fn
 309	66116	call ? - this	1	HMRClient: ours call new ?.on - "update" fn
 309	66116	call ? - this ?	1	HMRClient: ours call new ?.on - "update" fn
@@ -242,6 +283,7 @@
 3127	38659	IN A LOOP read []	1	getCountryCode: 2 in the app, 1 in ours
 3150	74283	call ?.default - this ?	1	DomHandler: ours call ? - "CDATA"
 3274	39720	call ((?()-(?/?))/100).toFixed - arg3()	1	getDistanceRateTaxUpdates: ours call ((?()-(?/?))/100).toFixed ((?-(?()/(?+?)))/100) arg3()
+3274	74588	param arg1	1	getModifiedName: ours does not read it
 3382	40585	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 3382	40585	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 3453	75286	call fn.next -	1	: ours call ?.default - ? ?
@@ -320,8 +362,6 @@
 4191	75957	call ?() - ?[7] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
 4191	75957	call ?() - ?[9] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
 430	66583	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
-4330	101320	call ? - ? ? arg0	1	: ours call ? - ? arg0 arg1
-4392	42453	call ?.default.createElement - ?.default ?.default()	1	IMGElement: ours call undefined - ?.default ?
 44	13701	+ "You attempted to set the key `" arg0	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
 44	13701	+ ((("You attempted to set the key `"+arg0)+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
 464	66728	call ? -	1	FlatList: ours call new ?._checkProps - new ?.props
@@ -356,6 +396,7 @@
 5408	77856	call ?.default - this {?.default().apply() / Reflect.construct()}	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
 5408	77856	call Reflect.construct - ?.default() [] ?.default().constructor	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
 548	15287	put.current ? ?._currentValue2	1	beginWork: ours put.current ? ?.current; put.current ? arg1
+548	15301	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 548	15339	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
 5637	78169	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
 5637	78279	put.current ? ?._currentValue	1	beginWork: ours put.current ? arg1; put.current ? ?()
@@ -363,7 +404,7 @@
 5637	78305	& 8772 arg2.subtreeFlags	1	commitLayoutEffectOnFiber: ours & 4 arg2.flags
 5637	78305	call ? - arg0 arg2 !((8772&arg2.subtreeFlags)===0)	1	commitLayoutEffectOnFiber: ours call ? - arg2
 5637	78350	| 2048 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
-5641	107812	call console.error - "Legacy context API has been detected within a strict-mode tree.\n\nThe old API will be supported in all 16.x releases, but applications using it should migrate to the new version.\n\nPlease update the following components: %s\n\nLearn more about this warning here: https://react	1	: ours call console.error - "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted \u2014 the behavior is unsupported and could change in a future version."
+5637	78368	param arg4	1	updateContainerImpl: ours does not read it
 5641	78471	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
 5641	78505	IN A LOOP -	1	describeNode: 19 in the app, 16 in ours
 5641	78644	call ? - ? arg1	1	unwindInterruptedWork: ours call ? - arg1
@@ -372,6 +413,7 @@
 5641	78680	=== arg2.memoizedState null	1	reappearLayoutEffects: ours === arg1 null
 5641	78718	call ? - ? {?.return / arg0}	1	unwindUnitOfWork: ours call ? - {?.return / arg0}
 5947	45058	+ (0+1) Math.random()	1	: ours + 1 Math.random()
+5947	79483	throw TypeError()	1	codePointAt: ours throw new TypeError
 6031	79649	+ (?().cos()*?.apply()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))	1	arc: ours + (?.apply()*?.cos()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?()))); + (?.apply()*?.sin()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))
 6031	79649	+ (?().sin()*?.apply()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))	1	arc: ours + (?.apply()*?.cos()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?()))); + (?.apply()*?.sin()) ((((?*?)-(?*?))/((?*?)-(?*?)))*((?()*?())-(?()*?())))
 6031	79649	- (?().cos()*?.apply()) (?().cos()*?.apply())	1	arc: ours - (?.apply()*?.cos()) (?.apply()*?.cos()); - (?.apply()*?.sin()) (?.apply()*?.sin()); - (?.apply()*?.cos()) ?[0]
@@ -393,10 +435,8 @@
 6468	46653	- ((?.round()-?.round())*-(?()-?.x)) ((?.resolvedLabel.y-?.round())*(?.round()-?.center.y))	1	VictoryChartPieLabelIndicator: ours - ((?.round()-?)*-(?()-?.x)) ((?-?.center.y)*(?.resolvedLabel.y-?))
 6556	46836	call ?() - ?[12] ?.paths	1	: ours call ? - 6650 ?.paths
 6556	46837	call ?() - ?[14] ?.paths	1	: ours call ? - 6801 ?.paths
-6613	102189	call arg0 -	1	: ours call fn.next -
-6613	80795	call ?.default - fn	1	: ours call arg0 -
 6665	80981	call fn.next -	1	: ours call setTimeout - arg0 0
-6703	81217	call fn.next -	1	: ours call ?.default - fn
+6720	47865	param arg4	1	getPayOption: ours does not read it
 680	67458	call ? -	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 680	67458	call ?.default - ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 680	67458	call ?.default - this	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
@@ -406,11 +446,6 @@
 680	67458	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 6801	48089	call ?() - ?[5] ?.paths	1	: ours call ? - 6803 ?.paths
 6801	48090	call ?() - ?[7] ?.paths	1	: ours call ? - 6811 ?.paths
-708	106902	call ? - ? ?	1	: ours call arg0 - undefined
-708	109286	call ? - ? ?	1	: ours call arg0 - undefined
-708	109287	call ? - ? ?	1	: ours call arg0 - ?
-708	97913	call ? - ? ? []	1	: ours call arg0 - ?
-708	97914	call ? - ? ? []	1	: ours call arg0 - ?
 708	97969	call fn - ? "options"	1	read: ours call fn - ? 0
 721	67635	call ?.default - ?	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
 721	67635	call ?.default - this	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
@@ -421,14 +456,15 @@
 7345106894646	96495	call Array.prototype.slice - 0 -2	1	collectMatches: ours call Array.prototype.slice [] 0 -2
 7425	82994	== arg0[?] null	1	_setHandledMapChangedEvents: ours == arg0.onRegionWillChange null; == arg0.onRegionIsChanging null; == arg0.onRegionDidChange null
 7502	83187	call ?.default - this ?	1	SnapshotManager: ours call fn.next -
-7633	51283	call ?().shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?().getRequestType()===?.IOU.REQUEST_TYPE.PER_DIEM)	1	IOURequestStepConfirmationContent: ours call ?.shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?.IOU.REQUEST_TYPE.PER_DIEM===?.getRequestType()); call undefined - ?.default ?
+7633	51283	call ?().shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?().getRequestType()===?.IOU.REQUEST_TYPE.PER_DIEM)	1	IOURequestStepConfirmationContent: ours call ?.shouldShowReceiptEmptyState - arg0.route.params.iouType arg0.route.params.action ?.default().policy (?.IOU.REQUEST_TYPE.PER_DIEM===?.getRequestType()); call ? - ?.default ?; call ? - ?.Fragment ?
 7837	83894	call ?().endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY ?	1	afterTransition: ours call ?.endSubmitFollowUpActionSpan - ?.default.TELEMETRY.SUBMIT_FOLLOW_UP_ACTION.DISMISS_MODAL_ONLY
 7839666606518	96532	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs11: 1 in the app, 0 in ours
+7901	108116	param arg0	1	: ours does not read it
 793	67828	call ?[(?+?)]().then - fn	1	: ours call ? - ? ? ((?+1)+1); call ?[(?+?)]().then - ?(); call ? - ? ? (?+1)
 7964	51958	=== (?().tableListMetadata.stickyTableHeaderIndex===?.default()[0]) ?().c()[154]	1	TableBodyList: ours === (?===?().tableListMetadata.stickyTableHeaderIndex) ?.c()[154]
-8001	84356	call ?().assignCellColumnIndexes - ?.jsxs()	1	t45: ours call undefined - ?.Fragment ?; call ?.assignCellColumnIndexes - undefined()
 8183	52675	call arg0.replace - re ""	1	: ours call ? - arg0; call ?().replace - ? ?
 8183	52675	call atob - arg0.replace()	1	: ours call ? - arg0; call ?().replace - ? ?
+8183	52675	return atob()	1	: ours return ?().replace()
 8426	53340	- Math.floor() (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	- {(?+1) / 0} (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	<= (?.getScale()*arg2.margin) {(?+1) / 0}	1	qrToImageData: ours <= (arg2.margin*exports.getScale()) {(?+1) / 0}
@@ -436,23 +472,32 @@
 8465	53589	call arg1 - arg0.value arg0	1	generate: ours call arg1 - "," arg0
 8690	54292	call ?().getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?().getRequireFieldsPendingActionForCategory()===?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE)	1	getCategoryContextualRules: ours call ?.getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE===?.getRequireFieldsPendingActionForCategory())
 8692	86080	call ?() - ?[27] ?.paths "xlsx"	1	readFile: ours call ? - 8694 ?.paths "xlsx"
-8694	103600	call arg0.forEach - fn	1	: ours call ? - arg0
 8694	103610	call ? - [].filter()	1	: ours call ? - arg0.data
 8694	103610	call [].filter - fn	1	: ours call ? - arg0.data
 8694	103610	call [].push - ?()	1	: ours call ? - arg0.data
+8694	103610	test ?[arg0]	1	: ours test ?()[8]
 8694	103612	== ?.messages[0].meta[5] null	1	: ours == ?[arg0] null
 8694	103612	put.data arg0 ?()	1	: ours put.data ?[arg0][0] ?()
 8694	103613	IN A LOOP call .push	1	: 1 in the app, 0 in ours
-8694	103635	call ? - arg0	1	: ours call [].forEach - fn
+8694	54472	param arg1	1	parse_XF: ours does not read it
+8694	54507	param arg2	1	parse_BIFF2NUM: ours does not read it
+8694	54508	param arg2	1	parse_BIFF2INT: ours does not read it
 8694	54522	+ "ECMA-376 Encrypted file unrecognized Version: " ?.Minor	1	parse_EncryptionInfo: ours + "ECMA-376 Encrypted file unrecognized Version: " arg0.read_shift()
 8694	54522	=== 2 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
 8694	54522	=== 3 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
 8694	54522	=== 4 ?.Minor	1	parse_EncryptionInfo: ours === 2 arg0.read_shift(); === 3 arg0.read_shift(); === 4 arg0.read_shift()
 8694	54522	new Error ("ECMA-376 Encrypted file unrecognized Version: "+?.Minor)	1	parse_EncryptionInfo: ours new Error ("ECMA-376 Encrypted file unrecognized Version: "+arg0.read_shift())
+8694	54529	param arg1	1	parse_BrtFmt: ours does not read it
+8694	54530	param arg1	1	parse_BrtFont: ours does not read it
+8694	54539	param arg1	1	parse_BrtMdtinfo: ours does not read it
 8694	54542	+ ?.c 1	1	parse_BrtCalcChainItem$: ours + arg0.read_shift() 1
 8694	54542	+ ?.r 1	1	parse_BrtCalcChainItem$: ours + arg0.read_shift() 1
 8694	54542	put.r ? (?+(?.r+1))	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
 8694	54542	put.r ? arg0.read_shift()	1	parse_BrtCalcChainItem$: ours put.r ? (?+(?.read_shift()+1))
+8694	54578	param arg1	1	parse_PtgStr: ours does not read it
+8694	54612	param arg1	1	parse_BrtWsProp: ours does not read it
+8694	54656	param arg1	1	parse_BrtCsProp: ours does not read it
+8694	54661	param arg1	1	parse_BrtBundleSh: ours does not read it
 8694	54679	IN A LOOP read []	1	parse_xlml_xml: 22 in the app, 16 in ours
 8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
 8694	54728	new Error ("ECMA-376 Encrypted file bad "+"/!DataSpaces/DataSpaceMap")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
@@ -462,11 +507,8 @@
 8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/!DataSpaces/Version")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
 8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/EncryptedPackage")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
 8694	54728	new Error ("ECMA-376 Encrypted file missing "+"/EncryptionInfo")	1	parse_xlsxcfb: ours new Error "ECMA-376 Encrypted file missing /!DataSpaces/Version"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceMap"; new Error "ECMA-376 Encrypted file missing /!DataSpaces/DataSpaceInfo/StrongEncryptionDataSpace"
-8694	86328	<< (!!(?==?)&7) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
-8694	86328	<< (!!(?==?)+2) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
-8694	86328	<< ((!!?+2)&7) (7&?)	1	_deflate: ours << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << (((?+?())==arg0.length)&7) (7&?)
-8694	86328	>> (!!(?==?)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
-8694	86328	>> ((!!?+2)&7) (8-(7&?))	1	_deflate: ours >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
+8694	86328	<< ((!!?+2)&7) (7&?)	1	_deflate: ours twice << (((?+?())==arg0.length)+2) (7&?); << ((((?+?)==?.length)+2)&7) (7&?); << ((?+?.min())==arg0.length) (7&?)
+8694	86328	>> ((!!?+2)&7) (8-(7&?))	1	_deflate: ours twice >> ((((?+?)==?.length)+2)&7) (8-(7&?)); >> (((?+?())==arg0.length)&7) (8-(7&?))
 8694	86381	+ "WK1 bad formula parse 0x" ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ "WK1 bad formula parse |" [].join()	1	parse_FORMULA: ours + "+" [].pop()
 8694	86381	+ "WK1 invalid opcode " ?.toString()	1	parse_FORMULA: ours + "+" [].pop()
@@ -517,9 +559,12 @@
 8763	86655	call ?().logger.error - "Library configuration failed" "configure" arg0 ?	1	: ours call ?().logger.error - "Signature validation failed" "validateSignature" arg0 ?
 88	64674	call ? - "timers"	1	enqueueTask: ours call {module / module[?().slice()]} module "timers"
 88	97206	call new MessageChannel.port2.postMessage - undefined	1	enqueueTaskImpl: ours call new ?.MessageChannel.port2.postMessage new MessageChannel.port2 undefined
+90	64728	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
 901	98182	call ?.apply().then - fn fn	1	: ours call ?.apply().then - fn
 901	98183	call ?.apply().then - fn	1	: ours call ?.apply().then - fn fn
+906	98187	call setTimeout - fn arg0	1	flushIn: ours call ?.default - ?; call setTimeout - ?.default() arg0
+906	98188	call setTimeout - fn ?	1	flushWithBackOff: ours call ?.default - ?; call setTimeout - ?.default() ?
+906	98191	call setTimeout - fn ?	1	flush: ours call ?.default - ?; call setTimeout - ?.default() ?
 9134	55974	== ?.default()[1] null	1	SearchSingleSelectionPicker: ours twice == ?.default()[0] null
 9161	104002	== ?.data null	1	?anon_0_: ours == ?.clearAfter null; == ?.currentDelegate null; == ?.currentClearAfter null
-9175	56066	=== ?().c()[36] ?.jsxs()	1	SubscriptionSettings: ours === ?.c()[36] jsx()
-9175	56066	call ?().convertToShortDisplayString - (?().getSubscriptionPrice()*?.default.SUBSCRIPTION_PRICE_FACTOR) ?.default()	1	SubscriptionSettings: ours call ?.convertToShortDisplayString - (?.default.SUBSCRIPTION_PRICE_FACTOR*?.getSubscriptionPrice()) ?.default()
+9175	56066	call ?().convertToShortDisplayString - (?().getSubscriptionPrice()*?.default.SUBSCRIPTION_PRICE_FACTOR) ?.default()	1	SubscriptionSettings: ours call ?.convertToShortDisplayString - (?.default.SUBSCRIPTION_PRICE_FACTOR*?.getSubscriptionPrice()) ?.default(); call ? - ?.View ?; call ? - ?.default ?

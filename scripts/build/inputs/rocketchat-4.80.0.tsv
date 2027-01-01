@@ -9,11 +9,13 @@
 117	6533	=== arg0.alternate.stateNode null	1	commitMutationEffectsOnFiber: ours === arg0.updateQueue null
 117	6533	call ? - arg0.alternate arg0.alternate.return	1	commitMutationEffectsOnFiber: ours call ? - arg0 arg0.updateQueue
 117	6567	| 33554432 ?.flags	1	completeUnitOfWork: ours | 4 ?.flags
+1286	9496	param arg0	1	getDefaultHeaderHeight: ours does not read it
 130	19329	call ?().setInstanceHandle - ?.default() arg0	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 130	19329	call ?().setOwnerDocument - ?.default() arg1	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 130	19329	call ?.default - this ?	1	ReadOnlyNode: ours call ?.setOwnerDocument - new ? arg1; call ?.setInstanceHandle - new ? arg0
 139	19373	new ?.default arg0 null ?().createReactNativeDocumentElementInstanceHandle() ?.default()	1	ReactNativeDocument: ours new ?.default arg0 null ?.createReactNativeDocumentElementInstanceHandle() new ?
 1399	9700	=== arg0 undefined	1	validate: ours === arg0 null
+1399	9700	return {(arg0===undefined) / ?()()}	1	validate: ours return {(arg0===null) / ?()}
 1399	9702	=== arg0 undefined	1	validate: ours === arg0 null
 1399	9721	=== arg0 null	1	validate: ours === ?().length arg0.length
 1399	9721	call ?() - arg0 fn true	1	validate: ours call ? - arg0 fn
@@ -26,7 +28,6 @@
 1432	9843	+ (?+?) " have imported it in your project, and have rebuilt your native application."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 1432	9843	+ (?+?) " have imported it in your project."	1	getAppModule: ours + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app' and"; + ? "\r\n\r\nEnsure you have installed the npm package '@react-native-firebase/app',"
 1457	9966	IN A LOOP +	1	relative: 2 in the app, 1 in ours
-1504	10081	=== ?().c()[46] ?.jsxs()	1	: ours === ?.c()[46] jsx()
 154	19461	== ?[?.default().name] null	1	DOMException: ours == ?[new ?.name] null
 154	19461	call ?.default - ?.default() ?	1	DOMException: ours call ?.default - new ? ?
 154	19461	call ?.default - this ?	1	DOMException: ours call ?.default - new ? ?
@@ -55,7 +56,10 @@
 167	19502	call ?.default - this ?	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 167	19502	call ?.default - this ? []	1	PerformanceResourceTiming: ours call ?.default - new ? ?
 1744	23181	call this._dispatcher "find" [] fn	1	: ours call this._dispatcher "queryIds" [] arg1
+1744	23181	param arg2	1	: ours does not read it
 1744	23187	call this._dispatcher "queryIds" [] arg1	1	: ours call this._dispatcher "find" [] fn
+178	19537	own.didTimeout !!?	1	doCallTimer: ours own.didTimeout false
+1803	10753	return !!?.nativeWatermelonCreateAdapter	1	initializeJSI: ours return !!nativeWatermelonCreateAdapter
 194	19601	call ?.default - this ?	1	XMLHttpRequest: ours call new ?._reset -
 194	19601	call ?.default()._reset -	1	XMLHttpRequest: ours call new ?._reset -
 218	19727	call ?.default - this ?	1	FileReader: ours call new ?._reset -
@@ -70,9 +74,7 @@
 2438	11790	call btoa - arg0	1	: ours call ? - this arg0
 2438	11805	call arg0.replace - re ""	1	: ours call ? - arg0; call ?().replace - ? ?
 2438	11805	call atob - arg0.replace()	1	: ours call ? - arg0; call ?().replace - ? ?
-2438	24147	call ? - this arg0	1	: ours call ? - this true
-2452	37968	call ?().isContextConsumer - ?.default.createElement()	1	: ours call ?.isContextConsumer - jsx()
-2452	37968	call ?.default.createElement - ?.Consumer null	1	: ours call ?.isContextConsumer - jsx()
+2438	11805	return atob()	1	: ours return ?().replace()
 2523	24271	call ?.default - this ?	1	Socket: ours call new ?.on - "ping" fn; call new ?.on - "result" fn; call new ?.on - "ready" fn
 2523	24271	call ?.default().on - "ping" fn	1	Socket: ours call new ?.on - "ping" fn; call new ?.on - "result" fn; call new ?.on - "ready" fn
 2523	24271	call ?.default().on - "ready" fn	1	Socket: ours call new ?.on - "ping" fn; call new ?.on - "result" fn; call new ?.on - "ready" fn
@@ -92,11 +94,17 @@
 2526	24284	call ?.default - this ?	1	DDPError: ours call Object.setPrototypeOf - new ? ?.prototype
 2526	24284	call ?.default - this ? []	1	DDPError: ours call Object.setPrototypeOf - new ? ?.prototype
 2526	24284	call Object.setPrototypeOf - ?.default() ?.prototype	1	DDPError: ours call Object.setPrototypeOf - new ? ?.prototype
+2582	12050	test ?()()	1	simpleSubset: ours test ?().next().done
 2602	12132	- ((arg0+22)+((arg0<26)*75)) (!(0===0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 2606	12223	=== 0 ?()[0]	1	serializeUrlencoded: ours === arg1 undefined
+2615	33593	param arg0	1	: ours does not read it
+2615	33593	param arg1	1	: ours does not read it
+2615	33593	param arg2	1	: ours does not read it
+2615	33593	param arg3	1	: ours does not read it
 2656	33666	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ? - 2663 ?.paths
 2739	24850	call ?.default - this ?	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
 2739	24850	call ?.mediaStreamCreate - ?.default().id	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
+2740	24862	test ?.default().remote	1	MediaStreamTrack: ours test new ?.remote
 2742	24917	call ? - ? "preventDefault" ?() 3	1	EventWrapper: ours call ? - ? "stopPropagation" new ? 3; call ? - ? "preventDefault" new ? 3; call ?.set - new ? ?
 2742	24917	call ? - ? "stopPropagation" ?() 3	1	EventWrapper: ours call ? - ? "stopPropagation" new ? 3; call ? - ? "preventDefault" new ? 3; call ?.set - new ? ?
 2742	24917	call ? - this ?	1	EventWrapper: ours call ? - ? "stopPropagation" new ? 3; call ? - ? "preventDefault" new ? 3; call ?.set - new ? ?
@@ -117,8 +125,9 @@
 2939	25802	put.isValue this (?.value===this.key[0])	1	Reference: ours put.isValue ? (?.key[0]===?.value)
 2979	25858	call ? - this ?	1	ValidationError: ours call Error.captureStackTrace - new ? ?
 2979	25858	call Error.captureStackTrace - ?() ?	1	ValidationError: ours call Error.captureStackTrace - new ? ?
+309	19947	param arg1	1	start: ours does not read it
 332	20124	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
-3475	26607	call ?.default - fn	1	: ours call ?.setState - ?
+3475	26607	param arg1	1	: ours does not read it
 3483	34610	call ? - ? arg1 ?	1	?anon_0_: ours call ? - ? ? arg1 ?
 352	20209	call ?.default - this ?	1	FlatList: ours call new ?._checkProps - new ?.props
 352	20209	call ?.default - this ? []	1	FlatList: ours call new ?._checkProps - new ?.props
@@ -126,24 +135,9 @@
 355	20225	call ?._getItemKey - ?.default().props {0 / ?().props.maintainVisibleContentPosition.minIndexForVisible / undefined}	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 355	20225	call ?.default - this ?	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
 355	20225	call ?.default - this ? []	1	VirtualizedList: ours call ?._getItemKey - new ?.props {0 / new ?.props.maintainVisibleContentPosition.minIndexForVisible / undefined}
-3620	27222	call ?.createElement - ?.KeyboardAvoidingView ? ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3620	27222	call ?.createElement - ?.View ? this.makeBackdrop() ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3620	27222	call ?.createElement - ?.View Object.assign() {?.createElement() / this.props.children}	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3620	27222	call ?.createElement - ?.View null	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3620	34779	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	: ours twice call ?.createElement - ?.View ? {!!?.props.customBackdrop / ?.props.customBackdrop}
+3595	14828	param arg1	1	normalizeLinkPatternEntries: ours does not read it
 3668847505355	30600	IN A LOOP read .position	1	reactNativeReanimated_backgroundImageTs14: 1 in the app, 0 in ours
 3724	15058	=== ("x."+arg0).indexOf() -1	1	lookup: ours === -1 ?.concat().indexOf()
-3761	15311	call ?.createElement - ? null "At end:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null "ComputedScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null "ContentSize:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null "RawScroll: "	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null "ScrollAdjust:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null "TotalSize:"	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null ?().toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null ?.createElement() ?.createElement()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null ?.toFixed()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15311	call ?.createElement - ? null String()	1	DebugView2: ours call ?.createElement - ? null jsx() jsx()
-3761	15344	call ?.createElement - ? Object.assign() ?.createElement() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {?.createElement() / arg0.ListEmptyComponent / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPaddingEnabled} {?.createElement() / {!arg0.ListEmptyCom	1	ListComponent2: ours call ?.createElement - ? Object.assign() jsx() {?.createElement() / arg0.ListHeaderComponent} {arg0.ListEmptyComponent / {arg0.ListEmptyComponent / jsx() / null}} {?.createElement() / ?.render.state.props.alignItemsAtEndPaddingEnabled} {?.createElement() / {!arg0.ListEmptyCompon
 3828	15579	/ (arg0+?) (?+?)	1	countBars: ours / (arg0+1) 4
 3828	15579	call Math.floor - ((arg0+?)/(?+?))	1	countBars: ours call Math.floor - ((arg0+1)/4)
 3889	27916	new ?.default arg1.detune arg0 ?.default()	1	AudioBufferBaseSourceNode: ours new ?.default arg1.detune arg0 new ?; new ?.default arg1.playbackRate arg0 new ?
@@ -176,9 +170,14 @@
 4138	16268	call Error -	1	: ours call Error this
 4139	16269	call ?() arg0 arg0.data arg0.headers null arg0.transformRequest	1	dispatchRequest: ours call ? - arg0.data arg0.headers null arg0.transformRequest
 4140	16270	call ?() this {"canceled" / arg0} ?().ERR_CANCELED arg1 arg2	1	CanceledError: ours call ? - {"canceled" / arg0} ?.ERR_CANCELED arg1 arg2
+4143	28771	test ?()()	1	dispatchXhrRequest: ours test ?.read(); test ?.xsrfCookieName
+4296	39807	return {!?().isGroupChat() / ("d"===arg0.t)}	1	: ours return {!("d"===arg0.t) / ?.isGroupChat()}
+4296	39808	return {!("d"===arg0.t) / ?().isGroupChat()}	1	: ours return {!?.isGroupChat() / ("d"===arg0.t)}
 4312	28996	call ?.default - this ?	1	UploadProgress: ours call new ?.init -
 4312	28996	call ?.default - this ? []	1	UploadProgress: ours call new ?.init -
 4312	28996	call ?.default().init -	1	UploadProgress: ours call new ?.init -
+4536	29390	own.rid ?.default().rid	1	RoomActionsView: ours own.rid new ?.rid
+4536	29390	own.t ?.default().t	1	RoomActionsView: ours own.t new ?.t
 4582	39871	call ? - ?().deleteRoom()	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ? ?
 4582	39871	call ?().deleteRoom - ?().ERoomType.t ?	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ? ?
 4582	40185	call ?().deleteRoom - ?().ERoomType.t ? ?	1	onPress: ours call ?.deleteRoom - ?.ERoomType.t ?; call ? - ?.deleteRoom()
@@ -192,15 +191,18 @@
 4945	36857	call undefined ?().notifyUser ? ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36857	call undefined ?().videoConferenceCancel ?	1	?anon_0_: ours call ? - ? ? ?
 4945	36860	call ? - ? ?	1	?anon_0_: ours call ? - ? ? ?
+4966	39284	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 533	20569	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
 591	20785	call ?.default - this ?	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 591	20785	call ?.default - this ? []	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 591	20785	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 623	20885	call ? - this ?	1	HMRClient: ours call new ?.on - "update" fn
 623	20885	call ?().on - "update" fn	1	HMRClient: ours call new ?.on - "update" fn
+650	8027	return !!?._REANIMATED_IS_REDUCED_MOTION	1	isReducedMotionEnabledInSystem: ours return !!_REANIMATED_IS_REDUCED_MOTION
 68	19178	call ?.default - this ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 68	19178	call ?.default - this ? ?	1	RCTDeviceEventEmitterImpl: ours call ?.default - ? "emit" ? 3; call ?.default() - []
 725	21215	call ? -	1	custom: ours call new ?.custom - arg0
 725	21215	call ?().custom - arg0	1	custom: ours call new ?.custom - arg0
 804	21421	=== ?.default()[0] null	1	update: ours === arg1 undefined
 804	21421	=== ?.default()[1] null	1	update: ours === arg1 undefined
+84	19189	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless

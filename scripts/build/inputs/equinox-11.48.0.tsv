@@ -1,10 +1,12 @@
 1011	14811	call ? - arg0	1	?anon_0_: ours call ?.triggerHandlers - "fetch-body-resolved" ?
 1011	14811	call ?().triggerHandlers - "fetch" Object.assign()	1	?anon_0_: ours call ?.triggerHandlers - "fetch-body-resolved" ?
+1011	14811	param arg0	1	?anon_0_: ours does not read it
 1011	14824	call ?().triggerHandlers - "fetch-body-resolved" ?	1	: ours call ?.triggerHandlers - "fetch" Object.assign(); call ? - arg0
-1044	15051	call ?.default - fn	1	flushIn: ours call setTimeout - fn arg0
-1044	15051	call setTimeout - ?.default() arg0	1	flushIn: ours call setTimeout - fn arg0
+1043	15030	param arg0	1	: ours does not read it
+1044	15049	param arg0	1	: ours does not read it
 1047	15085	call ?.default - fn []	1	: ours call fn -
 1063	15192	call ?.default - fn []	1	: ours call fn -
+1101	15492	param arg0	1	startProfileForSpan: ours does not read it
 1139	15790	call ? - fn []	1	: ours call fn -
 1140	15802	call ? - fn []	1	: ours call fn -
 1143	15855	call ? - fn []	1	: ours call fn -
@@ -24,7 +26,9 @@
 1178	16261	call ? - ? "_prepareEvent" this 3	1	_prepareEvent: ours call ? - ? "_prepareEvent" this undefined
 118	1471	call ?.default - fn null []	1	: ours call fn -
 118	1472	call ?.default - this ?	1	Dimensions: ours call ?.set - arg0
+1185	16313	param arg0	1	: ours does not read it
 1185	16315	call setTimeout - ?() arg0	1	flushIn: ours call setTimeout - fn arg0
+1186	16336	param arg0	1	: ours does not read it
 1219	16567	call ? - fn []	1	: ours call fn -
 1220	16585	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
 1221	16590	call ? - fn []	1	: ours call fn -
@@ -34,19 +38,14 @@
 1223	16616	call ? - fn []	1	: ours call fn -
 1230	16675	call ? - arg0	1	?anon_0_: ours call ?.triggerHandlers - "fetch-body-resolved" ?
 1230	16675	call ?().triggerHandlers - "fetch" Object.assign()	1	?anon_0_: ours call ?.triggerHandlers - "fetch-body-resolved" ?
+1230	16675	param arg0	1	?anon_0_: ours does not read it
 1230	16688	call ?().triggerHandlers - "fetch-body-resolved" ?	1	: ours call ?.triggerHandlers - "fetch" Object.assign(); call ? - arg0
 1238	16731	call ? - fn []	1	: ours call fn -
 1250	16825	call ? - arg1 ?() ? ? !(arg1.ownerSVGElement===undefined) {null / {?() / null}} [] {?.__e / arg1.firstChild} ("function"===typeof) []	1	B$1: ours call ? - arg1 ?() ? ? !(arg1.ownerSVGElement===undefined) {null / {?() / null}} [] {arg1.__k.__e / arg1.firstChild} false []
-1250	16894	call ?.default - fn	1	: ours call fn.next -
-1250	16928	call ? - "Unable to determine if Feedback was correctly sent."	1	: ours call arg0 -
-1250	16933	call ?.default - fn	1	: ours call ? - arg0
-1250	16940	call ?.default - fn	1	: ours call ? - arg0
-1253	17405	call ?.default - fn	1	_addEvent3: ours call ? - new Error
-1253	17417	call ?().setTimeout - ?.default()	1	handleErrorEvent: ours call ?.setTimeout - fn
-1253	17417	call ?.default - fn	1	handleErrorEvent: ours call ?.setTimeout - fn
-1253	17461	call ?.default - fn	1	_captureFetchBreadcrumbToReplay: ours call fn -; call ?.default - ? []
-1253	17548	call ?().setTimeout - ?.default() ?.interval	1	: ours call ?.setTimeout - fn ?.interval
-1253	17548	call ?.default - fn	1	: ours call ?.setTimeout - fn ?.interval
+1250	16928	call ? - "Unable to determine if Feedback was correctly sent."	1	: ours call ? - arg0
+1253	17256	param arg1	1	: ours does not read it
+1253	17256	param arg2	1	: ours does not read it
+1253	17256	return ?.apply()	1	: ours return arg0()
 1253	17565	call ?.default - fn []	1	: ours call fn -
 1253	17589	call ?.default - fn []	1	: ours call fn -
 1253	17598	call ?.default - fn []	1	: ours call fn -
@@ -56,45 +55,26 @@
 1253	17653	call ?.default - fn []	1	: ours call fn -
 1253	17680	call ?.default - fn []	1	: ours call fn -
 1253	17681	call ?.default - this ?	1	ShadowDomManagerNoop: ours call fn -
-1253	17686	call ?.default - fn []	1	: ours call arg0 -
-1253	17697	call arg0 -	1	: ours call fn -
+1253	17686	call ?.default - fn []	1	: ours call fn -
 1253	17698	call ?.default - fn []	1	: ours call fn -
-1253	17699	call ?.default - this ?	1	CanvasManagerNoop: ours call ? - arg0
+1253	17699	call ?.default - this ?	1	CanvasManagerNoop: ours call fn -
 1253	17709	call ?.default - fn []	1	: ours call fn -
 1253	17717	call ?.default - fn []	1	: ours call fn -
-1253	17766	call ?.default - fn []	1	: ours call ? - arg0
-1253	17789	call ?.default - fn	1	: ours call fn - arg0
-1253	17805	call ?.default - fn	1	: ours call ? - ? arg0 arg1
-1253	17810	call ?.default - fn	1	: ours call ? - ? arg0
-1253	17814	call ?.default - fn	1	: ours call fn.next -
+1253	17728	call ?.default - fn []	1	: ours call fn.next -
+1253	17766	call ?.default - fn []	1	: ours call fn.next -
 1253	17821	call ? - this ? []	1	RateLimitError: ours call ? - "Rate limit hit"
 1253	17821	call ?.default - this ?	1	RateLimitError: ours call ? - "Rate limit hit"
 1253	17823	call ? - fn 300 5	1	ReplayContainer: ours call ? - fn undefined undefined
 1253	17823	call ?.default - this ?	1	ReplayContainer: ours call ? - fn undefined undefined
-1253	17825	call ? - ? arg0 arg1	1	: ours call fn.next -
-1253	17837	call ?.default - fn	1	: ours call fn.next -
 1257	18051	call ?.default - fn []	1	: ours call fn -
 1268	18190	call ?()[?].path.startsWith - "/"	1	getRouteStringFromRoutes: ours call ?()[(?-?)].path.startsWith ?.filter()[?].path "/"
 1274	18284	call ? - this ? []	1	FeedbackButton: ours call ? - arg0
 1274	18284	call ?.default - this ?	1	FeedbackButton: ours call ? - arg0
-1274	18288	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
-1274	18288	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
+1280	18323	call ?.default - this ?	1	FeedbackManager: ours call fn -
 1288	18397	call ? - this ? []	1	FeedbackWidget: ours call ? - arg0
 1288	18397	call ?.default - this ?	1	FeedbackWidget: ours call ? - arg0
-1288	18420	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? this.props.formTitle	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? this.props.messageLabel ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.Text ? {this.props.addScreenshotButtonLabel / this.props.removeScreenshotButtonLabel}	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.TextInput ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.TouchableOpacity ? ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1288	18420	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
 1299	18567	call ? - this ? []	1	ScreenshotButton: ours call ? - arg0
 1299	18567	call ?.default - this ?	1	ScreenshotButton: ours call ? - arg0
-1299	18571	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
-1299	18571	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? ?.createElement() jsx()
 1302	18592	call ?.default - fn []	1	: ours call ? - ? "on" this undefined; call ?() - []
 1302	18592	call ?.default - fn arg0	1	: ours call ? - ? "on" this undefined; call ?() - []
 1302	18597	call ? - ? "close" this 3	1	close: ours call ? - ? "close" this undefined
@@ -114,8 +94,8 @@
 147	1621	call ?.default - fn []	1	: ours call ? -; call ?().forEach - arg0
 147	1621	call ?.default - fn arg0	1	: ours call ? -; call ?().forEach - arg0
 147	1626	call ? - ? "toJSON" this 3	1	toJSON: ours call ? - ? undefined this undefined
-147	1627	call ?.default - fn []	1	: ours call fn - arg0
-147	1628	call ?.default - this ?	1	EventCounts: ours call fn -
+147	1627	call ?.default - fn []	1	: ours call fn -
+147	1628	call ?.default - this ?	1	EventCounts: ours call fn - arg0
 148	1637	call ?.default - fn []	1	: ours call fn -
 1508	20210	call ? - arg0.fractionalSecondDigits 1 3 undefined	1	GetNumberOption: ours call ? - arg0.fractionalSecondDigits undefined undefined undefined
 1508	20237	call ? - ?() "fractionalSecondDigits" 1 3 undefined	1	InitializeDateTimeFormat: ours call ? - ?() undefined undefined undefined undefined
@@ -131,16 +111,12 @@
 1526	20585	call ? - arg0 38	1	_parseUrlencoded: ours call ? - arg0 undefined
 1526	20587	=== 0 ?()[0]	1	serializeUrlencoded: ours === arg1 undefined
 1527	20600	call ? - fn []	1	: ours call fn -
-1561	20910	call ?.default - fn	1	_checkPermissions: ours call ? - false; call ? - true
+167	1806	param arg2	1	reportException: ours does not read it
 1715	21652	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
 1808	22213	call ? - 0 {0 / ?.__wrapped__.value().length} this.__views__	1	lazyValue: ours call ? - undefined {0 / ?.__wrapped__.value().length} this.__views__
-1808	22644	call ? - ? arg0 arg1 arg2	1	: ours call ?.set - arg0 arg1
-1808	22800	call ? - ? fn	1	: ours call ? - ? arg0 arg1 arg2
 182	1983	call ? - ? "addEventListener" this 3	1	addEventListener: ours call ? - ? undefined this undefined
-1828	22937	call ?.default - fn	1	: ours call ? - arg0
 183	2004	call ?.default - fn []	1	: ours call fn -
 1866	23339	call ?.default - fn arg0	1	: ours call fn - arg0
-1866	23343	call ?.default - fn	1	: ours call fn - arg0
 187	2063	call ? - this ? []	1	ProgressEvent: ours call ? - arg0 arg1
 187	2063	call ?.default - this ?	1	ProgressEvent: ours call ? - arg0 arg1
 1874	23453	call ?.default - fn []	1	: ours call fn -
@@ -151,46 +127,43 @@
 1887	23542	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 1888	23607	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 191	2098	call ?.default - fn []	1	: ours call fn -
-1949	24163	call ?.default - fn	1	: ours call ? -
-1949	24178	call ?.useCallback - ?.default() []	1	useFeatureFlagManager: ours call ?.useCallback - fn []
 195	2119	call ?.default - fn []	1	: ours call fn -
+1953	24201	call ?.default - fn []	1	: ours call fn -
 1957	24277	+ "\"" arg0	1	deprecated: ours + ((?.concat()+"\" is deprecated, please use \"")+arg1) "\""
 1957	24277	+ ((("\""+arg0)+"\" is deprecated, please use \"")+arg1) "\""	1	deprecated: ours + ((?.concat()+"\" is deprecated, please use \"")+arg1) "\""
-1972	24346	call ?.default - fn	1	: ours call fn -
-1980	24429	call ?.default - fn	1	: ours call ? -
 199	2158	call ?.default - fn []	1	: ours call fn -
 1990	25049	call ? - "stringifyForDisplay"	1	stringifyForDisplay: ours call ? - undefined
 1990	25054	call ? - arg0 2	1	stringify: ours call ? - arg0 undefined
 201	2169	call ?.default - fn []	1	: ours call fn -
+2022	25572	param arg1	1	_possibleConstructorReturn: ours does not read it
 205	2231	call ? - ? "addEventListener" this 3	1	addEventListener: ours call ? - ? undefined this undefined
 211	2392	call ? - this ? []	1	MessageEvent: ours call ? - arg0 arg1
 211	2392	call ?.default - this ?	1	MessageEvent: ours call ? - arg0 arg1
 212	2402	call ? - this ? []	1	CloseEvent: ours call ? - arg0 arg1
 212	2402	call ?.default - this ?	1	CloseEvent: ours call ? - arg0 arg1
-2126	26863	call ? - fn []	1	: ours call fn - ?
-2126	26867	call ? - fn []	1	: ours call ?.next - arg0
+2126	26863	call ? - fn []	1	: ours call ? -
+2126	26867	call ? - fn []	1	: ours call fn - ?
 2126	26873	call ? - fn [] []	1	: ours call ?.next - arg0
-2126	26898	call ?.next - arg0	1	next: ours call ? -
-2126	26906	call ?.next - arg0	1	next: ours call ? - fn
-2126	26910	call ? -	1	complete: ours call ? - fn
+2130	27270	param arg1	1	: ours does not read it
 2135	27389	call ? - "createQueryPreloader" ? arg0	1	createQueryPreloader: ours call ? - undefined ? arg0
 2136	27395	call ? - "stringifyForDisplay"	1	stringifyForDisplay: ours call ? - undefined
 2136	27399	call ? - arg0 2	1	stringify: ours call ? - arg0 undefined
 217	2442	call ? - this ? []	1	File: ours call ? - arg0 arg2
 22	335	call ?.default - fn [] []	1	: ours call fn -
-2208	27858	call ? - arg0 arg1	1	: ours call ? - ? arg0
+2208	27855	apply ?.apply - undefined ?	1	: ours apply ?.apply - this ?
+2208	27859	call ? - arg0	1	: ours call ? - ? arg0
 223	2513	call ?.default - fn [] []	1	: ours call fn -
 225	2553	call ? - fn []	1	: ours call ? - this; call ? - ?()
 225	2553	call ? - fn arg0	1	: ours call ? - this; call ? - ?()
+225	2553	param arg0	1	: ours does not read it
 225	2554	call ? - this ?	1	AbortSignal: ours call ? -
 227	2563	call ?.default - fn null []	1	: ours call fn -
-2348	28323	call ?.createElement - ?.TouchableOpacity Object.assign() ?.jsxs()	1	TextLink: ours call undefined - ?.default ?; call {?.jsx / undefined} - ?.View ?; call {?.jsx / undefined} - ?.TouchableOpacity ?
+2298	28113	param arg0	1	createSessionHistories: ours does not read it
 2360	28472	- ((arg0+22)+((arg0<26)*75)) (!(0==0)<<5)	1	digitToBasic: ours - ((arg0+22)+((arg0<26)*75)) 0
 2360	28475	call ? - (?+((?-?)%(?-?))) 0	1	encode: ours call ? - (?+((?-?)%(?-?))) undefined; call ? - ? undefined
 2360	28475	call ? - ? 0	1	encode: ours call ? - (?+((?-?)%(?-?))) undefined; call ? - ? undefined
 240	2649	call ?.default - fn null []	1	: ours call ?.default -
 240	2650	call ?.default - this ?	1	BugReporting: ours call fn -
-2626	28866	call setTimeout - fn ?	1	: ours call ? -
 2661	29247	call ?.default - fn []	1	: ours call fn -
 2661	29261	call ?.default - fn []	1	: ours call fn -
 2661	29262	call ?.default - this ?	1	IdentityRequest: ours call fn -
@@ -208,17 +181,12 @@
 2671	29485	call ?.default - fn []	1	: ours call fn -
 2672	29494	call ?.default - fn []	1	: ours call fn -
 2673	29499	call ?.default - fn []	1	: ours call fn -
-2681	29525	call ?.default - fn	1	: ours call ? - false
 2681	29529	call ? - false	1	onPress: ours call ? - true
 2681	29530	call ? - true	1	onPress: ours call fn.next -
-2681	29532	call ?.default - fn	1	: ours call fn.next -
-2694	29634	call ?.default - fn	1	: ours call ? - arg0 "Screen"
-2694	29641	call ?.default - fn	1	: ours call ? - arg0 "Track"
 2699	29699	call ?.default - fn arg0	1	: ours call fn - arg0
 2699	29700	call ? - this ?	1	ConsentPlugin: ours call ? -
 2699	29700	call ?.default - this ?	1	ConsentPlugin: ours call ? -
 2699	29706	call ? - ? "configure" this 3	1	configure: ours call ? - ? undefined this undefined
-2699	29709	call ?.default - fn	1	: ours call fn - arg0
 2699	29719	call ? - this ?	1	ConsentFilterPlugin: ours call ? -
 2699	29719	call ?.default - this ?	1	ConsentFilterPlugin: ours call ? -
 2701	29729	call ?.default - fn arg0	1	: ours call fn - arg0
@@ -234,24 +202,12 @@
 2706	29818	call ? - this ?	1	QueueFlushingPlugin: ours call ? -
 2706	29818	call ?.default - this ?	1	QueueFlushingPlugin: ours call ? -
 2706	29819	call ? - ? "configure" this 3	1	configure: ours call ? - ? undefined this undefined
-2708	29860	call ?.default - fn	1	: ours call ?.set - ? ?
-2708	29867	call ?.default - fn	1	updatePersistor: ours call fn -
-2708	29867	call ?.default() -	1	updatePersistor: ours call fn -
-2708	29872	call ?.set - ? ?	1	?anon_0_: ours call fn -
 271	2791	call ? - this ? []	1	CustomEvent: ours call ? - arg0 ?
 271	2791	call ?.default - this ?	1	CustomEvent: ours call ? - arg0 ?
 2714	29933	call ?.default - fn []	1	: ours call fn -
 2714	29949	call ?.default - fn arg0	1	: ours call fn - arg0
-2714	29958	call ?.default - fn	1	: ours call fn - arg0
 2714	29961	call ? - ? "execute" this 3	1	?anon_0_: ours call ? - ? undefined this undefined
-2716	29985	call ?().createGetter - fn ?.default()	1	HightouchClient: ours call ?.createGetter - fn fn
-2716	29985	call ?.default - fn	1	HightouchClient: ours call ?.createGetter - fn fn
-2716	29985	call ?.default - this ?	1	HightouchClient: ours call ?.createGetter - fn fn
-2716	29991	call ?.default - fn	1	: ours call arg0 -
-2716	30005	call ?.default - fn	1	: ours call arg0 -
-2716	30012	call ?.default - fn	1	: ours call fn.next -
-2716	30035	call ?.default - fn	1	?anon_0_: ours call this.runProcess - fn
-2716	30035	call this.runProcess - ?.default()	1	?anon_0_: ours call this.runProcess - fn
+2716	29996	return ?.apply()	1	: ours return arg0()
 2718	30124	call ?.default - fn []	1	: ours call fn -
 2718	30130	call ?.default - fn []	1	: ours call fn -
 2719	30142	call ? - this ?	1	CountFlushPolicy: ours call ? -
@@ -262,15 +218,8 @@
 2720	30154	call ?.default - this ?	1	TimerFlushPolicy: ours call ? -
 2720	30160	call ? - ? "reset" this 3	1	reset: ours call ? - ? undefined this undefined
 274	2816	call ?.default - fn []	1	: ours call fn -
-2743	30246	call ?().createGetter - fn ?.default()	1	createStoreGetter: ours call ?.createGetter - fn fn
-2743	30246	call ?.default - fn	1	createStoreGetter: ours call ?.createGetter - fn fn
-2743	30256	call ?().createGetter - fn ?.default()	1	SovranStorage: ours call ?.createGetter - fn fn
-2743	30256	call ?.default - fn	1	SovranStorage: ours call ?.createGetter - fn fn
-2743	30256	call ?.default - this ?	1	SovranStorage: ours call ?.createGetter - fn fn
-2743	30287	call ?.default - fn	1	: ours call ? - arg0
 2745	30346	call ?.default - fn arg0	1	: ours call fn - arg0
 2745	30351	call ? - ? "configure" this 3	1	configure: ours call ? - ? undefined this undefined
-2747	30371	call ?.default - fn	1	: ours call fn.next -
 2749	30377	call ?.default - fn []	1	: ours call fn -
 2751	30425	call ?.default - fn []	1	: ours call fn -
 2754	30445	call ?.default - fn arg0	1	: ours call fn - arg0
@@ -279,15 +228,15 @@
 2756	30465	call ?.default - fn []	1	: ours call fn -
 2756	30482	call ? - this ? []	1	DebouncedOneTrustPlugin: ours call ? - new ? arg0
 2756	30482	call ?.default - this ?	1	DebouncedOneTrustPlugin: ours call ? - new ? arg0
-2757	30487	call ?.default - fn	1	: ours call ? - ? arg0
-2769	30589	call ?.useCallback - ?.default() []	1	useInClubFilterInitialData: ours twice call ?.useQuery - ?.default() ?; call ?.useLazyQuery - ?.default() ?
 279	2863	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
 279	2957	call ? - 0 false	1	processRootScheduleInMicrotask: ours call ? - undefined false
 279	3132	call ? - undefined ? arg0.memoizedState.cache	1	attemptEarlyBailoutIfNoScheduledUpdate: ours call ? - arg1
+279	3167	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 279	3175	call ? - arg0 arg0.updateQueue	1	commitMutationEffectsOnFiber: ours call ? - arg0.alternate arg0.alternate.return; call ?.set - arg0.stateNode._nativeTag arg0.memoizedProps
 279	3195	call ? - 0 true	1	scheduleUpdateOnFiber: ours call ? - undefined true
 279	3217	call ? - 0 false	1	commitRootImpl: ours call ? - undefined arg0.finishedWork; call ? - undefined false
 279	3217	call ? - arg0 arg0.finishedWork	1	commitRootImpl: ours call ? - undefined arg0.finishedWork; call ? - undefined false
+279	3241	param arg2	1	createPortal$1: ours does not read it
 2796	30723	+ ((((?+?)+"-")+?[?[?]])+?[arg0[(?+?)]]) "-"	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
 2796	30723	+ ((((?+?)+"-")+?[?[?]])+?[arg0[(?+?)]]) ?[arg0[(?+12)]]	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
 2796	30723	+ ((((?+?)+?[?])+"-")+?[arg0[(?+?)]]) ?[arg0[(?+11)]]	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
@@ -302,17 +251,14 @@
 2796	30723	+ ((((?+?)+?[?])+?[?[?]])+?[arg0[(?+?)]]) ?[arg0[(?+14)]]	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
 2796	30723	+ ((((?+?)+?[?])+?[?[?]])+?[arg0[(?+?)]]) ?[arg0[(?+15)]]	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
 2796	30723	+ (((?[?]+?[?])+?[?[?]])+?[arg0[(?+?)]]) "-"	1	stringify: ours + {0 / arg1} 0; + {0 / arg1} 1
-2807	30801	call ?.default - fn	1	: ours call fn.next -
 2844	31039	call ?.default - fn []	1	: ours call fn -
-2883	31291	call ?.default - fn	1	: ours call fn.next -
-2883	31295	call ?.default - fn	1	: ours call fn.next -
-2888	31357	call ?.default - fn	1	: ours call arg0 - ?
-2933	31914	call ?.default - fn	1	: ours call ? - null
-2948	32229	call ?.default - fn	1	: ours call ? -
+2961	32328	return ?.apply()	1	: ours return Object.assign()
 298	3445	call ?.default - fn []	1	: ours call fn -
 3031	32676	call ? - this ? []	1	_Class: ours call ? - arg0
 3031	32676	call ?.default - this ?	1	_Class: ours call ? - arg0
 3041	32741	call ?.default - this ?	1	Orientation: ours call ? - arg0
+306	3560	param arg0	1	start: ours does not read it
+306	3560	param arg1	1	start: ours does not read it
 3064	32901	call ? - this ? []	1	LottieView: ours call ? - arg0
 3064	32901	call ?.default - this ?	1	LottieView: ours call ? - arg0
 307	3588	call ? - this ? []	1	DecayAnimation: ours call ? - arg0
@@ -320,8 +266,6 @@
 307	3590	call ? - ? "start" this 3	1	start: ours call ? - ? "start" this undefined
 307	3593	call ? - ? "stop" this 3	1	stop: ours call ? - ? "stop" this undefined
 308	3597	call ?.default - fn []	1	: ours call fn -
-3101	33006	call ?.default - fn	1	: ours call ? - arg0 arg3
-3124	33174	call ?.default - fn	1	: ours call fn - arg0
 3126	33235	call ?.default - fn null []	1	: ours call fn -
 3127	33247	call ?.default - fn []	1	: ours call fn -
 3128	33258	call ?.default - this ?	1	SessionManager: ours call fn.next -
@@ -341,7 +285,6 @@
 317	3741	call ? - ? "__makeNative" this 3	1	__makeNative: ours call ? - ? "__makeNative" this undefined
 318	3754	call ? - ? "__makeNative" this 3	1	__makeNative: ours call ? - ? "__makeNative" this undefined
 318	3758	call ? - ? "__callListeners" this 3	1	__callListeners: ours call ? - ? "__callListeners" this undefined
-3182	33538	call ?.default - fn	1	: ours call ? -
 319	3770	call ? - this ? []	1	AnimatedStyle: ours call ? - arg4
 319	3770	call ?.default - this ?	1	AnimatedStyle: ours call ? - arg4
 319	3774	call ? - ? "__attach" this 3	1	__attach: ours call ? - ? "__attach" this undefined
@@ -353,19 +296,6 @@
 320	3801	call ? - ? "__attach" this 3	1	__attach: ours call ? - ? "__attach" this undefined
 320	3802	call ? - ? "__detach" this 3	1	__detach: ours call ? - ? "__detach" this undefined
 321	3811	call ?.default - fn []	1	: ours call fn -
-3211	33722	call ?.default - fn	1	: ours call fn.next -
-3212	33732	call ?.default - fn	1	: ours call fn.next -
-3212	33736	call ?.default - fn	1	: ours call fn.next -
-3212	33740	call ?.default - fn	1	: ours call fn.next -
-3212	33744	call ?.default - fn	1	: ours call fn.next -
-3212	33748	call ?.default - fn	1	: ours call fn.next -
-3212	33752	call ?.default - fn	1	: ours call fn.next -
-3214	33778	call ?.default - fn	1	: ours call fn.next -
-3214	33782	call ?.default - fn	1	: ours call fn.next -
-3214	33786	call ?.default - fn	1	: ours call fn.next -
-3214	33794	call ?.default - fn	1	: ours call fn.next -
-3214	33798	call ?.default - fn	1	: ours call fn.next -
-3214	33804	call ?.default - fn	1	: ours call fn.next -
 322	3839	call ? - this ? []	1	AnimatedValue: ours call ? - arg1
 322	3839	call ?.default - this ?	1	AnimatedValue: ours call ? - arg1
 322	3840	call ? - ? "__detach" this 3	1	__detach: ours call ? - ? "__detach" this undefined
@@ -373,18 +303,14 @@
 322	3844	call ? - ? "addListener" this 3	1	addListener: ours call ? - ? "addListener" this undefined
 322	3845	call ? - ? "removeListener" this 3	1	removeListener: ours call ? - ? "removeListener" this undefined
 322	3846	call ? - ? "removeAllListeners" this 3	1	removeAllListeners: ours call ? - ? "removeAllListeners" this undefined
+3225	33918	own.errorType "booking"	1	onError: ours own.errorType "cancel_booking"
+3225	33920	own.errorType "cancel_booking"	1	onError: ours own.errorType "booking"
 324	3877	call ?.default - fn []	1	: ours call fn -
-3245	34028	call ?.default - fn	1	ExportToCalendarButton: ours call ?.useCallback - fn []
-3245	34028	call ?.useCallback - ?.default() []	1	ExportToCalendarButton: ours call ?.useCallback - fn []
 326	3928	call ? - this ? []	1	AnimatedInterpolation: ours call ? - arg1
 326	3928	call ?.default - this ?	1	AnimatedInterpolation: ours call ? - arg1
 326	3930	call ? - ? "__makeNative" this 3	1	__makeNative: ours call ? - ? "__makeNative" this undefined
 326	3933	call ? - ? "__attach" this 3	1	__attach: ours call ? - ? "__attach" this undefined
 326	3934	call ? - ? "__detach" this 3	1	__detach: ours call ? - ? "__detach" this undefined
-3282	34300	call ?.createElement - ?.KeyboardAvoidingView ? ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3282	34300	call ?.createElement - ?.View ? this.makeBackdrop() ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3282	34300	call ?.createElement - ?.View Object.assign() {?.createElement() / this.props.children}	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-3282	34300	call ?.createElement - ?.View null	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 3287	34344	call ?.default - fn []	1	: ours call Object.keys - arg0; call Object.keys().forEach - fn
 3287	34344	call ?.default - fn arg0	1	: ours call Object.keys - arg0; call Object.keys().forEach - fn
 3287	34345	call ? - this ? []	1	AnimatableComponent: ours call ? - arg0
@@ -407,6 +333,7 @@
 332	4046	/ (arg0-0) (20-0)	1	normalize: ours / (arg0-0) 20
 332	4048	* arg0 arg2	1	linearInterpolation: ours * 0.01 arg0
 332	4048	+ (arg0*arg2) ((1-arg0)*arg1)	1	linearInterpolation: ours + (0.01*arg0) ((1-arg0)*arg1)
+332	4048	param arg2	1	linearInterpolation: ours does not read it
 333	4061	call ? - this ? []	1	TimingAnimation: ours call ? - arg0
 333	4061	call ?.default - this ?	1	TimingAnimation: ours call ? - arg0
 333	4063	call ? - ? "start" this 3	1	start: ours call ? - ? "start" this undefined
@@ -448,9 +375,7 @@
 345	4221	call ? - ? "__makeNative" this 3	1	__makeNative: ours call ? - ? "__makeNative" this undefined
 345	4224	call ? - ? "__attach" this 3	1	__attach: ours call ? - ? "__attach" this undefined
 345	4225	call ? - ? "__detach" this 3	1	__detach: ours call ? - ? "__detach" this undefined
-3456	35506	call ?.default - fn	1	: ours call ? - arg0 ?
-3456	35510	call ? - arg0 ?	1	: ours call ? - arg0 fn fn
-3456	35513	call ? - arg0 fn fn	1	?anon_0_: ours call ? - fn fn
+3456	35513	param arg0	1	?anon_0_: ours does not read it
 3458	35524	call ?.default - fn []	1	: ours call fn -
 346	4235	call ? - this ? []	1	AnimatedTracking: ours call ? - arg5
 346	4235	call ?.default - this ?	1	AnimatedTracking: ours call ? - arg5
@@ -461,13 +386,10 @@
 3484	35647	call ?.default - fn []	1	: ours call fn -
 3486	35653	call ?.default - fn []	1	: ours call fn -
 349	4284	call ? - arg3	1	: ours call fn - arg0
-3502	35757	call ?.createElement - "br" null	1	: ours call ?.push - jsx()
-3502	35757	call ?.push - ?.createElement()	1	: ours call ?.push - jsx()
+349	4284	param arg1	1	: ours does not read it
+349	4284	param arg2	1	: ours does not read it
+349	4284	param arg3	1	: ours does not read it
 3513	35903	call ?.default.trigger - "soft" ?.feedbackOptions	1	indexTsx2: ours call this.__closure.ReactNativeHapticFeedback.trigger - "soft" this.__closure.Constants.feedbackOptions
-3517	35921	call ?.useCallback - ?.default() []	1	useBookAndPayWithCardOnFileOrInventory: ours call ?.useCallback - fn []
-3518	35937	call ?.default - fn	1	: ours call ? -
-3519	35949	call ?.default - fn	1	useCOFThreeDSPaymentChallenge: ours call ?.useCallback - fn []
-3519	35949	call ?.useCallback - ?.default() []	1	useCOFThreeDSPaymentChallenge: ours call ?.useCallback - fn []
 3527	36048	call ?.default - fn null []	1	: ours call fn -
 355	4437	call ?.default - fn []	1	: ours call fn -
 356	4447	call ?.default - fn [] []	1	: ours call fn -
@@ -478,9 +400,6 @@
 359	4500	call ?.default - fn []	1	: ours call fn -
 36	433	call ? - ? "emit" this 3	1	emit: ours call ? - ? undefined this undefined
 363	4550	call ?.default - fn []	1	: ours call fn -
-3669	36597	call ?.default - fn	1	SessionFeaturedMusic: ours call {?.jsx / undefined} - ?.default ?; call {?.jsx / undefined} - ?.View ?
-3669	36597	call ?.useCallback - ?.default() []	1	SessionFeaturedMusic: ours call {?.jsx / undefined} - ?.default ?; call {?.jsx / undefined} - ?.View ?
-3670	36620	call ?.useCallback - ?.default() []	1	SongTile: ours call {?.jsx / undefined} - ?.default ?; call {?.jsx / undefined} - ?.View ?
 3681	36872	call ? - this ?	1	TimeoutError: ours call ? - "A timeout occurred while communicating with Spotify's Web API."
 3681	36872	call ? - this ? []	1	TimeoutError: ours call ? - "A timeout occurred while communicating with Spotify's Web API."
 3681	36874	call ? - this ?	1	WebapiError: ours call ? - arg3
@@ -492,7 +411,9 @@
 3681	36880	call ? - this ?	1	WebapiPlayerError: ours call ? - arg0 arg1 arg2 (?+?)
 3681	36880	call ? - this ? []	1	WebapiPlayerError: ours call ? - arg0 arg1 arg2 (?+?)
 3686	36960	< arg0.length arg1	1	_arrayLikeToArray: ours < arg0.length undefined
+3686	36960	param arg1	1	_arrayLikeToArray: ours does not read it
 3689	37021	< arg0.length arg1	1	_arrayLikeToArray: ours < arg0.length undefined
+3689	37021	param arg1	1	_arrayLikeToArray: ours does not read it
 3743	37257	== arg0 null	1	: ours == ?.default() null
 3743	37257	call ?().connectionCheck - {arg0.isFollowerStatus / undefined}	1	: ours call ?.default - ? arg0; call ?.connectionCheck - {?.default().isFollowerStatus / undefined} arg1
 3743	37258	== arg0 null	1	: ours == ?.default() null
@@ -500,46 +421,26 @@
 3743	37263	== ?.default() null	1	: ours == arg0 null
 3743	37263	call ?().connectionCheck - {?.default().isFollowedStatus / undefined} arg1	1	: ours call ?.connectionCheck - {arg0.isFollowedStatus / undefined} true
 3743	37263	call ?.default - ? arg0	1	: ours call ?.connectionCheck - {arg0.isFollowedStatus / undefined} true
+3743	37263	param arg1	1	: ours does not read it
 3743	37264	== ?.default() null	1	: ours == arg0 null
 3743	37264	call ?().connectionCheck - {?.default().isFollowerStatus / undefined} arg1	1	: ours call ?.connectionCheck - {arg0.isFollowerStatus / undefined}
 3743	37264	call ?.default - ? arg0	1	: ours call ?.connectionCheck - {arg0.isFollowerStatus / undefined}
-3772	37507	call ?.default - fn	1	: ours call ? -
-3863	37963	call ?.createElement - ?().SceneView Object.assign() fn	1	: ours call ? - ?.SceneView ?
+3743	37264	param arg1	1	: ours does not read it
 389	4788	call ?.default - fn []	1	: ours call fn -
 3892	38185	call ?().runOnJS - ?	1	useReanimatedScrollHandlerTs1: ours call this.__closure.runOnJS - this.__closure.combinedListener; call this.__closure.runOnJS() - ?
 3892	38185	call ?().runOnJS() - ?	1	useReanimatedScrollHandlerTs1: ours call this.__closure.runOnJS - this.__closure.combinedListener; call this.__closure.runOnJS() - ?
 39	442	call ?.default - fn []	1	: ours call fn -
 3980	38787	call ?().interpolate - ? [] [] ?().Extrapolation.CLAMP	1	indexTsx1: ours call this.__closure.interpolate - this.__closure.scrollY [] [] this.__closure.Extrapolation.CLAMP
-4002	38914	call ?.default.useCallback - ?.default() []	1	: ours call undefined - ?.default ?
-4024	39069	call ?.default - fn	1	LoadingOrError: ours call ?.default.useCallback - fn []
-4024	39069	call ?.default.useCallback - ?.default() []	1	LoadingOrError: ours call ?.default.useCallback - fn []
-4029	39111	call ?.default - fn	1	: ours call fn.next -
-4098	39293	call ?.default - fn	1	: ours call ? -
-4098	39297	call ?().createScreenTracker - Object.assign() ? ?.default()	1	preEquifitQuestionnaireTracker: ours call ?.createScreenTracker - Object.assign() ? fn
-4098	39297	call ?.default - fn	1	preEquifitQuestionnaireTracker: ours call ?.createScreenTracker - Object.assign() ? fn
-4166	39543	call ?.default - fn	1	: ours call fn -
-4166	39543	call ?.default() -	1	: ours call fn -
-4170	39576	call ?.default - fn	1	useGetPermissionsPayload: ours call ?.useCallback - fn []
-4170	39576	call ?.useCallback - ?.default() []	1	useGetPermissionsPayload: ours call ?.useCallback - fn []
-4170	39579	call ?.default - fn	1	: ours call fn.next -
-4171	39603	call ?.default - fn	1	: ours call fn.next -
-4175	39627	call ?.default - fn	1	: ours call fn.next -
+3980	38787	own.translateY ?().interpolate()	1	indexTsx1: ours own.translateY this.__closure.interpolate()
 4184	39715	call setTimeout - fn ?	1	: ours call clearTimeout - ?
-4198	39829	call ?.current.catch().then - ?.default()	1	: ours call ?.current.catch().then - fn
-4198	39829	call ?.default - fn	1	: ours call ?.current.catch().then - fn
+4184	39715	param arg1	1	: ours does not read it
 4199	39837	call ?.default - fn []	1	: ours call fn -
-4200	39863	call ?.default - fn	1	useRefreshTokens: ours call ?.default.useCallback - fn []
-4200	39863	call ?.default.useCallback - ?.default() []	1	useRefreshTokens: ours call ?.default.useCallback - fn []
 426	5027	call ?.default - fn arg0	1	: ours call fn - arg0
 426	5028	call ? - this ? []	1	KeyboardAvoidingView: ours call ? - arg0
-426	5028	call ?.default - fn	1	KeyboardAvoidingView: ours call ? - arg0
 426	5028	call ?.default - this ?	1	KeyboardAvoidingView: ours call ? - arg0
-426	5028	put._updateBottomIfNecessary ?() ?.default()	1	KeyboardAvoidingView: ours put._updateBottomIfNecessary ?() fn
-4266	40198	call ?().segmentsToJSX - ?.default().label3Formatted.segments ? ?.jsx()	1	CardTile: ours call undefined - ? ?; call ?.segmentsToJSX - ?.default().label3Formatted.segments ? undefined()
 427	5053	call ? - this ? []	1	Modal: ours call ? - arg0
 427	5053	call ?.default - this ?	1	Modal: ours call ? - arg0
 4283	40300	call ?.default - fn 100	1	: ours call ? - arg0
-4295	40446	call ?.default - fn	1	: ours call ? -
 4338	40758	call ? -	1	: ours call ? - arg0
 4361	40964	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
 4361	40969	call ? - fn [] []	1	: ours call fn -
@@ -589,64 +490,31 @@
 4558	42245	call ?.default - this ?	1	FileReader: ours call ? -
 4558	42252	call ? - ? "dispatchEvent" this 3	1	dispatchEvent: ours call ? - ? undefined this undefined
 4559	42273	call ?.default - fn []	1	: ours call fn -
-4563	42323	call ? - arg0	1	d: ours call ? - arg1; call ? - arg0 ? arg1; call ? - arg0 arg1
-4563	42356	call ? - ?()	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - ?() ?()	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - ?() ?() arg1	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - ?() arg1	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - arg0 ? arg1	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - arg0 arg1	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42356	call ? - arg1	1	d: ours call ? - fn; call ?() - re re re; call ?() - re
-4563	42410	call ? - fn	1	: ours call ? - arg0; call ? - ?(); call ? - ?() arg1
-4563	42410	call ?() - re	1	: ours call ? - arg0; call ? - ?(); call ? - ?() arg1
-4563	42410	call ?() - re re	1	: ours call ? - arg0; call ? - ?(); call ? - ?() arg1
-4563	42410	call ?() - re re re	1	: ours call ? - arg0; call ? - ?(); call ? - ?() arg1
-4572	42511	call ?.default - fn	1	: ours call fn.next -
-4586	42575	call ?.default - fn	1	useGetInAppSubscription: ours call ?.useCallback - fn []
-4586	42575	call ?.useCallback - ?.default() []	1	useGetInAppSubscription: ours call ?.useCallback - fn []
 459	5266	call ?.default - fn []	1	: ours call fn -
-4635	42829	call ?.default - fn	1	: ours call ? - false
 4658	42993	call ? - this ? []	1	TimePicker: ours call ? - arg0
 4658	42993	call ?.default - this ?	1	TimePicker: ours call ? - arg0
 4660	43084	call ? - arg1 12	1	daysInMonth: ours call ? - arg1 undefined
 4660	43266	call ? - (("0."+arg0)*1000)	1	parseMs: ours call ? - (1000*?)
-4714	43698	call ?.default - fn	1	: ours call ? -
 472	5317	call ?.default - fn []	1	: ours call arg1 - new Error
 472	5317	call ?.default - fn arg0	1	: ours call arg1 - new Error
-4724	43773	call ?.default - fn	1	useGetDeviceSettingsAndPermissions: ours call ?.useCallback - fn []
-4724	43773	call ?.useCallback - ?.default() []	1	useGetDeviceSettingsAndPermissions: ours call ?.useCallback - fn []
-4730	43814	call ?.default - fn	1	CalendarPreferences: ours call undefined - ?.default ?
-4730	43814	call ?.useCallback - ?.default() []	1	CalendarPreferences: ours call undefined - ?.default ?
-4755	43975	call ?.default - fn	1	DisplayNameEditor: ours call undefined - ?.default ?
-4755	43975	call ?.useCallback - ?.default() []	1	DisplayNameEditor: ours call undefined - ?.default ?
+472	5317	param arg0	1	: ours does not read it
+4735	43853	own.cta_text "Unlink"	1	: ours own.cta_text "camcel"
+4735	43855	own.cta_text "camcel"	1	: ours own.cta_text "Unlink"
 483	5406	call ?.default - fn [] []	1	: ours call fn -
 4832	44477	call ? - fn []	1	: ours call fn -
 4861	44635	call ? - ? ? ? 0 ?	1	: ours call ? - ? ? ? undefined ?
 4861	44636	call ? - ? ? ? 0 ((?*?)/100)	1	: ours call ? - ? ? ? undefined ((?*?)/100)
-487	5455	call ?.default - this ?	1	Share: ours call fn -
-4881	44756	call ?.default - fn	1	ChecklistItem: ours call undefined - ? ?; call undefined - ?.default ?
-4886	44809	call ?.default - fn	1	ChecklistItem: ours call undefined - ? ?; call undefined - ?.default ?; call {?.jsx / undefined} - ?.default ?
-4954	45115	call ?.default - fn	1	Recover: ours call ?.useCallback - fn []
-4954	45115	call ?.useCallback - ?.default() []	1	Recover: ours call ?.useCallback - fn []
+487	5454	call ?.default - fn null []	1	: ours call fn -
 4965	45171	call ? - fn	1	: ours call ? - true
-4965	45178	call ? - true	1	: ours call ? - false
-4965	45179	call ? - false	1	: ours call ? -
-4976	45254	call ?.useCallback - ?.default() []	1	useSalesforceChat: ours call ?.useCallback - fn []
+500	5504	call Object.keys().reduce - fn ?	1	: ours call ? - ?.NativeViewGestureHandler ?
 5004	45462	call ? - 0 {0 / ?.__wrapped__.value().length} this.__views__	1	Qt: ours call ? - undefined {0 / ?.__wrapped__.value().length} this.__views__
-5004	45893	call ? - ? arg0 arg1 arg2	1	: ours call ?.set - arg0 arg1
-5004	46049	call ? - ? fn	1	: ours call ? - ? arg0 arg1 arg2
 502	5520	call ? - this ? []	1	Handler: ours call ? - arg0
 502	5520	call ?.default - this ?	1	Handler: ours call ? - arg0
-5031	46191	call ?.default - fn	1	useCollectiveActions: ours call ?.useCallback - fn []
-5031	46191	call ?.useCallback - ?.default() []	1	useCollectiveActions: ours call ?.useCallback - fn []
-5065	46347	call ?.default - fn	1	ProfileQRCode: ours call ?.useCallback - fn []
-5065	46347	call ?.useCallback - ?.default() []	1	ProfileQRCode: ours call ?.useCallback - fn []
 5096	46520	- Math.floor() (?.getScale()*arg2.margin)	1	qrToImageData: ours - {(?+1) / 0} (arg2.margin*exports.getScale()); - Math.floor() (arg2.margin*exports.getScale())
 5096	46520	- {(?+1) / 0} (?.getScale()*arg2.margin)	1	qrToImageData: ours - {(?+1) / 0} (arg2.margin*exports.getScale()); - Math.floor() (arg2.margin*exports.getScale())
 5096	46520	<= (?.getScale()*arg2.margin) {(?+1) / 0}	1	qrToImageData: ours <= (arg2.margin*exports.getScale()) {(?+1) / 0}
 5102	46561	call ?.default - fn arg0	1	: ours call fn - arg0
 5104	46641	call ?.default - fn arg0	1	: ours call fn - arg0
-5104	46645	call ?.default - fn	1	: ours call fn - arg0
 5124	46854	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 514	5580	call ?.default - fn null []	1	: ours call fn -
 514	5581	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
@@ -669,7 +537,6 @@
 527	5695	call ? - this ?	1	PanGesture: ours call ? -
 527	5695	call ?.default - this ?	1	PanGesture: ours call ? -
 527	5709	call ? - ? "onChange" this 3	1	onChange: ours call ? - ? undefined this undefined
-5274	47819	call ?.default - fn	1	: ours call ? - null
 528	5720	call ? - this ?	1	PinchGesture: ours call ? -
 528	5720	call ?.default - this ?	1	PinchGesture: ours call ? -
 528	5721	call ? - ? "onChange" this 3	1	onChange: ours call ? - ? undefined this undefined
@@ -705,14 +572,18 @@
 535	5801	call ? - ? "onChange" this 3	1	onChange: ours call ? - ? undefined this undefined
 536	5809	call ? - this ?	1	ComposedGesture: ours call ? -
 536	5809	call ?.default - this ?	1	ComposedGesture: ours call ? -
-5433	48797	call ?.useCallback - ?.default() []	1	useFlexBundlePayment: ours call ?.useCallback - fn []
 5463	48984	* (?.rad2Deg*Math.acos()) ?.minutesPerDegree	1	getDistanceInMi: ours * (?.acos()*?.rad2Deg) ?.minutesPerDegree
+548	6107	return !!?._IS_FABRIC	1	isFabric: ours return !!_IS_FABRIC
 553	6166	new ?().ReanimatedError ?	1	reactNativeReanimated_shareablesTs6: ours new ReanimatedError (("[Reanimated] Invalid array view name `"+?.__closure.typeName)+"`."); new ReanimatedError (("[Reanimated] Constructor for `"+?.__closure.typeName)+"` not found.")
+553	6166	throw new ?().ReanimatedError	1	reactNativeReanimated_shareablesTs6: ours throw new ReanimatedError
 553	6177	new ?().ReanimatedError ?	1	get: ours new ReanimatedError (("Trying to access property `"+String())+"` of an object which cannot be sent to the UI runtime.")
+553	6177	throw new ?().ReanimatedError	1	get: ours throw new ReanimatedError
 553	6178	new ?().ReanimatedError "Trying to write to an object which cannot be sent to the UI runtime."	1	set: ours new ReanimatedError "Trying to write to an object which cannot be sent to the UI runtime."
+553	6178	throw new ?().ReanimatedError	1	set: ours throw new ReanimatedError
 559	6205	call ?.default - fn []	1	: ours call fn -
 560	6210	call ?.default - fn []	1	: ours call fn -
 565	6227	call ?().makeShareableCloneOnUIRecursive - ?.apply()	1	reactNativeReanimated_threadsTs6: ours call this.__closure.makeShareableCloneOnUIRecursive - ?
+565	6227	return ?().makeShareableCloneOnUIRecursive()	1	reactNativeReanimated_threadsTs6: ours return this.__closure.makeShareableCloneOnUIRecursive()
 5671	50059	call ? - this ? []	1	CODE128AUTO: ours call ? - arg0 arg1; call ? - ?.default() arg1
 5671	50059	call ?.default - this ?	1	CODE128AUTO: ours call ? - arg0 arg1; call ? - ?.default() arg1
 5672	50066	call ? - this ? []	1	CODE128: ours call ? - arg0.substring() arg1
@@ -725,6 +596,7 @@
 5677	50105	call ?.default - this ?	1	CODE128C: ours call ? - (?.C_START_CHAR+arg0) arg1
 5679	50124	call ?.default - fn []	1	: ours call ? - ? "leftText" this undefined; call ?() - []
 5679	50124	call ?.default - fn arg0	1	: ours call ? - ? "leftText" this undefined; call ?() - []
+5679	50124	param arg0	1	: ours does not read it
 5679	50127	call ? - ? "leftText" this 3	1	leftText: ours call ? - ? "rightText" this undefined
 5679	50128	call ? - ? "leftEncode" this 3	1	leftEncode: ours call ? - ? "leftEncode" this undefined
 5679	50130	call ? - ? "rightEncode" this 3	1	rightEncode: ours call ? - ? "rightEncode" this undefined
@@ -733,6 +605,7 @@
 5680	50138	call ?.default - this ?	1	EAN: ours call ? - arg0 arg1
 5683	50162	call ?.default - fn []	1	: ours call ? - ? "leftText" this undefined; call ?() - []
 5683	50162	call ?.default - fn arg0	1	: ours call ? - ? "leftText" this undefined; call ?() - []
+5683	50162	param arg0	1	: ours does not read it
 5683	50165	call ? - ? "leftText" this 3	1	leftText: ours call ? - ? "rightText" this undefined
 5683	50166	call ? - ? "leftEncode" this 3	1	leftEncode: ours call ? - ? "leftEncode" this undefined
 5683	50168	call ? - ? "rightEncode" this 3	1	rightEncode: ours call ? - ? "rightEncode" this undefined
@@ -756,29 +629,26 @@
 5701	50314	call ? - this ? []	1	GenericBarcode: ours call ? - arg0 arg1
 5701	50314	call ?.default - this ?	1	GenericBarcode: ours call ? - arg0 arg1
 573	6304	call ?.default - fn []	1	: ours call fn -
-5828	51071	call ?.default - fn	1	: ours call setTimeout - arg0 800
-5828	51078	call ?.default - fn	1	: ours call setTimeout - arg0 500
-5828	51082	call ?.default - fn	1	: ours call ? -
-5828	51090	call setTimeout - arg0 800	1	: ours call ? -
+5828	51090	call setTimeout - arg0 800	1	: ours call setTimeout - arg0 500
 583	6530	call ?().registerLoggerConfig - ?	1	reactNativeReanimated_runtimesTs1: ours call this.__closure.registerLoggerConfig - this.__closure.config
 583	6530	call ?().registerReanimatedError -	1	reactNativeReanimated_runtimesTs1: ours call this.__closure.registerLoggerConfig - this.__closure.config
 583	6530	call ?().setupCallGuard -	1	reactNativeReanimated_runtimesTs1: ours call this.__closure.registerLoggerConfig - this.__closure.config
 583	6530	call ?().setupConsole -	1	reactNativeReanimated_runtimesTs1: ours call this.__closure.registerLoggerConfig - this.__closure.config
 5832	51158	call ? - this ?	1	BleError: ours call ? -
 5832	51158	call ?.default - this ?	1	BleError: ours call ? -
-5834	51170	call ?.default - fn	1	: ours call ? - arg0
+584	6542	return ?.apply()	1	methodWrapper: ours return arg0()
 584	6549	call ?().runOnJS - ?().logToLogBoxAndConsole	1	reactNativeReanimated_initializersTs2: ours call this.__closure.runOnJS - this.__closure.logToLogBoxAndConsole; call this.__closure.runOnJS() - arg0
 584	6549	call ?().runOnJS() - arg0	1	reactNativeReanimated_initializersTs2: ours call this.__closure.runOnJS - this.__closure.logToLogBoxAndConsole; call this.__closure.runOnJS() - arg0
-5841	51442	call ?.default - fn	1	: ours call ? -
 5842	51489	call ?.default - fn null []	1	: ours call fn -
 5842	51490	call ?.default - this ?	1	BackgroundFetch: ours call ? - arg0
-5851	51589	call ?.default - fn	1	: ours call fn.next -
 588	6591	call ?.default - fn []	1	: ours call fn -
 589	6599	call ?.default - fn []	1	: ours call fn -
 590	6608	call ?().defineAnimation - arg0 ?	1	reactNativeReanimated_timingTs1: ours call this.__closure.assertEasingIsWorklet - arg1.easing; call this.__closure.defineAnimation - arg0 fn
 590	6608	call fn -	1	reactNativeReanimated_timingTs1: ours call this.__closure.assertEasingIsWorklet - arg1.easing; call this.__closure.defineAnimation - arg0 fn
+590	6608	return ?().defineAnimation()	1	reactNativeReanimated_timingTs1: ours return this.__closure.defineAnimation()
 591	6637	call Math.cos - (?*arg0)	1	reactNativeReanimated_EasingTs11: ours call Math.cos - (arg0*this.__closure.p)
 591	6647	call ?().Bezier - ? ? ? ?	1	reactNativeReanimated_EasingTs16: ours call this.__closure.Bezier - this.__closure.x1 this.__closure.y1 this.__closure.x2 this.__closure.y2
+591	6647	return ?().Bezier()	1	reactNativeReanimated_EasingTs16: ours return this.__closure.Bezier()
 591	6663	call Math.ceil - (?*Math.min())	1	reactNativeReanimated_EasingTs24: ours call Math.floor - (Math.min()*this.__closure.n); call Math.ceil - (Math.min()*this.__closure.n)
 591	6663	call Math.floor - (?*Math.min())	1	reactNativeReanimated_EasingTs24: ours call Math.floor - (Math.min()*this.__closure.n); call Math.ceil - (Math.min()*this.__closure.n)
 5916	52052	call ? - fn arg0	1	: ours call fn - arg0
@@ -797,12 +667,16 @@
 5932	52274	call ? - this ?	1	AnimatedMapRegion: ours call ? -
 594	6692	call ?.default - fn [] []	1	: ours call fn -
 594	6705	call ?().withDelay - arg0 arg1 ?	1	reactNativeReanimated_BaseAnimationBuilderTs1: ours call this.__closure.withDelay - arg0 arg1 this.__closure.reduceMotion
+594	6705	return ?().withDelay()	1	reactNativeReanimated_BaseAnimationBuilderTs1: ours return this.__closure.withDelay()
 594	6707	call ?().getReduceMotionFromConfig - ?	1	reactNativeReanimated_BaseAnimationBuilderTs2: ours call this.__closure.getReduceMotionFromConfig - this.__closure.reduceMotion
 594	6707	put.reduceMotion arg1 ?().getReduceMotionFromConfig()	1	reactNativeReanimated_BaseAnimationBuilderTs2: ours put.reduceMotion arg1 this.__closure.getReduceMotionFromConfig()
 596	6729	call ?().defineAnimation - arg1 ?	1	reactNativeReanimated_clampTs1: ours call this.__closure.defineAnimation - arg1 fn
 596	6729	call fn -	1	reactNativeReanimated_clampTs1: ours call this.__closure.defineAnimation - arg1 fn
+596	6729	return ?().defineAnimation()	1	reactNativeReanimated_clampTs1: ours return this.__closure.defineAnimation()
+5975	52572	param arg2	1	useTrackExploreTileEvent: ours does not read it
 598	6741	call ?().defineAnimation - 0 ?	1	reactNativeReanimated_decayTs2: ours call this.__closure.defineAnimation - 0 fn
 598	6741	call fn -	1	reactNativeReanimated_decayTs2: ours call this.__closure.defineAnimation - 0 fn
+598	6741	return ?().defineAnimation()	1	reactNativeReanimated_decayTs2: ours return this.__closure.defineAnimation()
 6	202	call ? - this ? []	1	InnerBaseButton: ours call ? - arg0
 6	202	call ?.default - this ?	1	InnerBaseButton: ours call ? - arg0
 6	210	call ? - this ? []	1	InnerRectButton: ours call ? - arg0
@@ -811,20 +685,30 @@
 6	215	call ?.default - this ?	1	InnerBorderlessButton: ours call ? - arg0
 602	6759	call ?().defineAnimation - arg1 ?	1	reactNativeReanimated_delayTs1: ours call this.__closure.defineAnimation - arg1 fn
 602	6759	call fn -	1	reactNativeReanimated_delayTs1: ours call this.__closure.defineAnimation - arg1 fn
+602	6759	return ?().defineAnimation()	1	reactNativeReanimated_delayTs1: ours return this.__closure.defineAnimation()
 603	6767	call ?().defineAnimation - arg0 ?	1	reactNativeReanimated_repeatTs1: ours call this.__closure.defineAnimation - arg0 fn
 603	6767	call fn -	1	reactNativeReanimated_repeatTs1: ours call this.__closure.defineAnimation - arg0 fn
+603	6767	return ?().defineAnimation()	1	reactNativeReanimated_repeatTs1: ours return this.__closure.defineAnimation()
 6033	53074	call ?().interpolate - ?.value [] [] ?().Extrapolation.CLAMP	1	useHeaderScrollAnimationTs1: ours call this.__closure.interpolate - this.__closure.headerProgress.value [] [] this.__closure.Extrapolation.CLAMP
+6033	53074	own.marginTop ?().interpolate()	1	useHeaderScrollAnimationTs1: ours own.marginTop this.__closure.interpolate()
+6033	53074	own.opacity ?().interpolate()	1	useHeaderScrollAnimationTs1: ours own.opacity this.__closure.interpolate()
 6033	53076	call ?().interpolate - ?.value [] [] ?().Extrapolation.CLAMP	1	useHeaderScrollAnimationTs2: ours call this.__closure.interpolate - this.__closure.pillProgress.value [] [] this.__closure.Extrapolation.CLAMP
+6033	53076	own.marginTop ?().interpolate()	1	useHeaderScrollAnimationTs2: ours own.marginTop this.__closure.interpolate()
+6033	53076	own.opacity ?().interpolate()	1	useHeaderScrollAnimationTs2: ours own.opacity this.__closure.interpolate()
 6033	53078	/ arg0.contentSize.height ?().ScreenDimensions.height	1	useHeaderScrollAnimationTs3: ours / arg0.contentSize.height this.__closure.ScreenDimensions.height
 6033	53078	call ?().Easing.out - ?().Easing.linear	1	useHeaderScrollAnimationTs3: ours call this.__closure.runOnJS - this.__closure.scheduleScrollStopDetection; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.clearScrollStopTimeout
 6033	53078	call ?().runOnJS - ?	1	useHeaderScrollAnimationTs3: ours call this.__closure.runOnJS - this.__closure.scheduleScrollStopDetection; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.clearScrollStopTimeout
 6033	53078	call ?().runOnJS() -	1	useHeaderScrollAnimationTs3: ours call this.__closure.runOnJS - this.__closure.scheduleScrollStopDetection; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.clearScrollStopTimeout
 6033	53078	call ?().withTiming - 1 ?	1	useHeaderScrollAnimationTs3: ours call this.__closure.runOnJS - this.__closure.scheduleScrollStopDetection; call this.__closure.runOnJS() -; call this.__closure.runOnJS - this.__closure.clearScrollStopTimeout
 6034	53083	call ?().interpolate - ?.value [] [] ?().Extrapolation.CLAMP	1	useFilterCtaAnimationTs1: ours call this.__closure.interpolate - this.__closure.progress.value [] [] this.__closure.Extrapolation.CLAMP
+6034	53083	own.translateY ?().interpolate()	1	useFilterCtaAnimationTs1: ours own.translateY this.__closure.interpolate()
 604	6778	call ?().getReduceMotionForAnimation - ?	1	reactNativeReanimated_sequenceTs2: ours call this.__closure.getReduceMotionForAnimation - this.__closure.reduceMotion
+604	6778	own.reduceMotion ?().getReduceMotionForAnimation()	1	reactNativeReanimated_sequenceTs2: ours own.reduceMotion this.__closure.getReduceMotionForAnimation()
 604	6782	call ?().getReduceMotionForAnimation - ?	1	reactNativeReanimated_sequenceTs3: ours call this.__closure.getReduceMotionForAnimation - this.__closure.reduceMotion
+604	6782	own.reduceMotion ?().getReduceMotionForAnimation()	1	reactNativeReanimated_sequenceTs3: ours own.reduceMotion this.__closure.getReduceMotionForAnimation()
 605	6792	call ?().defineAnimation - arg0 ?	1	reactNativeReanimated_springTs1: ours call this.__closure.defineAnimation - arg0 fn
 605	6792	call fn -	1	reactNativeReanimated_springTs1: ours call this.__closure.defineAnimation - arg0 fn
+605	6792	return ?().defineAnimation()	1	reactNativeReanimated_springTs1: ours return this.__closure.defineAnimation()
 6052	53158	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
 606	6812	* (?*arg0) ?	1	reactNativeReanimated_springUtilsTs6: ours * this.__closure.k this.__closure.x0
 606	6812	/ (((?*arg0)*?)+((?*?)*?)) (?*Math.exp())	1	reactNativeReanimated_springUtilsTs6: ours / (((?.v0*arg0)*?.__closure.v0)+((?.k*?.x0)*?.__closure.x0)) (Math.exp()*this.__closure.k)
@@ -832,6 +716,7 @@
 606	6812	call Math.sqrt - (?*arg0)	1	reactNativeReanimated_springUtilsTs6: ours call Math.sqrt - (arg0*this.__closure.k); call Math.log - ((0.01*?.__closure.threshold)/(((?*?)+(?*?))/(?()*?.k)))
 608	6852	call ?.default - fn []	1	: ours call fn -
 608	6882	call ?().withDelay - arg0 arg1 ?	1	reactNativeReanimated_KeyframeTs2: ours call this.__closure.withDelay - arg0 arg1 this.__closure.reduceMotion
+608	6882	return ?().withDelay()	1	reactNativeReanimated_KeyframeTs2: ours return this.__closure.withDelay()
 608	6884	call ?().getReduceMotionFromConfig - ?	1	reactNativeReanimated_KeyframeTs3: ours call this.__closure.getReduceMotionFromConfig - this.__closure.reduceMotion
 608	6884	put.reduceMotion arg1 ?().getReduceMotionFromConfig()	1	reactNativeReanimated_KeyframeTs3: ours put.reduceMotion arg1 this.__closure.getReduceMotionFromConfig()
 610	6917	call ?().withSequence - ?().withTiming() ?().withTiming() ?().withTiming() ?().withTiming()	1	reactNativeReanimated_BounceTs1: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming() this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence()
@@ -894,14 +779,10 @@
 613	7150	call ?().withTiming - "0deg" ?	1	reactNativeReanimated_LightspeedTs2: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming() this.__closure.withTiming()
 613	7150	call ?().withTiming - "5deg" ?	1	reactNativeReanimated_LightspeedTs2: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming() this.__closure.withTiming()
 613	7150	call ?().withTiming - 1 ?	1	reactNativeReanimated_LightspeedTs2: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming() this.__closure.withTiming()
-6162	53749	call ?.InteractionManager.runAfterInteractions - ?.default()	1	: ours call ?.InteractionManager.runAfterInteractions - fn
-6162	53749	call ?.default - fn	1	: ours call ?.InteractionManager.runAfterInteractions - fn
 621	7468	call ?().withTiming - arg0.targetHeight ?	1	reactNativeReanimated_CurvedTransitionTs1: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 621	7468	call ?().withTiming - arg0.targetOriginX ?	1	reactNativeReanimated_CurvedTransitionTs1: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 621	7468	call ?().withTiming - arg0.targetOriginY ?	1	reactNativeReanimated_CurvedTransitionTs1: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
 621	7468	call ?().withTiming - arg0.targetWidth ?	1	reactNativeReanimated_CurvedTransitionTs1: ours call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming()
-6214	53975	call ?.default - fn	1	NotesSheet: ours call undefined - ? ?; call undefined - ?.default ?; call {?.jsx / undefined} - ?.default ?
-6214	53975	call ?.useCallback - ?.default() []	1	NotesSheet: ours call undefined - ? ?; call undefined - ?.default ?; call {?.jsx / undefined} - ?.default ?
 622	7488	IN A LOOP read .withSequence	1	reactNativeReanimated_EntryExitTransitionTs1: 2 in the app, 0 in ours
 622	7488	call ?().withSequence - ?().withTiming() ?().animations[?]	1	reactNativeReanimated_EntryExitTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+thi
 622	7488	call ?().withTiming - ?().initialValues[?] ?	1	reactNativeReanimated_EntryExitTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() ?.enteringAnimation().animations[?]; call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+thi
@@ -918,6 +799,10 @@
 623	7506	call ?().withTiming - arg0.targetOriginX ?	1	reactNativeReanimated_FadingTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.withDelay - (this.__closure.delay+this.__closure.hal
 623	7506	call ?().withTiming - arg0.targetOriginY ?	1	reactNativeReanimated_FadingTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.withDelay - (this.__closure.delay+this.__closure.hal
 623	7506	call ?().withTiming - arg0.targetWidth ?	1	reactNativeReanimated_FadingTransitionTs1: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.withDelay - (this.__closure.delay+this.__closure.hal
+623	7506	own.height ?().withDelay()	1	reactNativeReanimated_FadingTransitionTs1: ours own.height this.__closure.withDelay()
+623	7506	own.originX ?().withDelay()	1	reactNativeReanimated_FadingTransitionTs1: ours own.originX this.__closure.withDelay()
+623	7506	own.originY ?().withDelay()	1	reactNativeReanimated_FadingTransitionTs1: ours own.originY this.__closure.withDelay()
+623	7506	own.width ?().withDelay()	1	reactNativeReanimated_FadingTransitionTs1: ours own.width this.__closure.withDelay()
 624	7517	call ?().Easing.out - ?().Easing.exp	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
 624	7517	call ?().withSequence - ?().withTiming() ?().withTiming()	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
 624	7517	call ?().withTiming - (Math.min()-Math.max()) ?	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
@@ -925,8 +810,7 @@
 624	7517	call ?().withTiming - arg0.targetOriginX ?	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
 624	7517	call ?().withTiming - arg0.targetOriginY Object.assign()	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
 624	7517	call ?().withTiming - arg0.targetWidth ?	1	reactNativeReanimated_JumpingTransitionTs1: ours call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.delayFunction - this.__closure.delay this.__closure.withTiming(); call this.__closure.Easing.out - this.__closure.Easing.exp
-6249	54196	call ?.default - fn	1	useProgramSessionDetailsAnalytics: ours call ?.default.useCallback - fn []
-6249	54196	call ?.default.useCallback - ?.default() []	1	useProgramSessionDetailsAnalytics: ours call ?.default.useCallback - fn []
+624	7517	own.easing ?().Easing.bounce	1	reactNativeReanimated_JumpingTransitionTs1: ours own.easing this.__closure.Easing.bounce
 626	7539	call ? - ? ?().withSequence()	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
 626	7539	call ?().withSequence - ?().withTiming() ?().withTiming()	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
 626	7539	call ?().withTiming - arg0.targetHeight ?	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
@@ -937,23 +821,21 @@
 626	7539	call ?().withTiming - {arg0.currentOriginX / arg0.targetOriginX} ?	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
 626	7539	call ?().withTiming - {arg0.currentOriginY / arg0.targetOriginY} ?	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
 626	7539	call ?().withTiming - {arg0.currentWidth / arg0.targetWidth} ?	1	reactNativeReanimated_SequencedTransitionTs1: ours call this.__closure.withTiming - {arg0.currentOriginX / arg0.targetOriginX} this.__closure.config; call this.__closure.withTiming - arg0.targetOriginX this.__closure.config; call this.__closure.withSequence - this.__closure.withTiming() this.__closu
-6268	54289	call ?().then - ?.default()	1	: ours call ?().then - fn
-6268	54289	call ?.default - fn	1	: ours call ?().then - fn
 628	7549	call ?.default - fn []	1	: ours call fn -
 629	7582	call ?.default - fn [] []	1	: ours call fn -
 629	7598	IN A LOOP read .withTiming	1	reactNativeReanimated_SharedTransitionTs2: 2 in the app, 0 in ours
 629	7598	call ?().withTiming - arg0.targetTransformMatrix ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
 629	7598	call ?().withTiming - arg0[?] ?	1	reactNativeReanimated_SharedTransitionTs2: ours call this.__closure.withTiming - arg0[("target"+(?+?()))] ?; call this.__closure.withTiming - arg0.targetTransformMatrix ?
+629	7598	put ? ?().withTiming()	1	reactNativeReanimated_SharedTransitionTs2: ours put ? this.__closure.withTiming()
 629	7598	put.transformMatrix ? ?().withTiming()	1	reactNativeReanimated_SharedTransitionTs2: ours put.transformMatrix ? this.__closure.withTiming()
 629	7601	* (arg1[?.concat()]-arg1[?.concat()]) arg2	1	reactNativeReanimated_SharedTransitionTs3: ours * (arg1[("target"+(?+?))]-arg1[("current"+(?+?))]) arg2
-6303	54453	call ?.default - fn	1	MetricsInput: ours call undefined - ?.default ?
-6303	54453	call ?.useCallback - ?.default() []	1	MetricsInput: ours call undefined - ?.default ?
 631	7616	call ?().hsvToColor - {((?.interpolate()+1)%1) / ?().interpolate()} ?().interpolate() ?().interpolate() ?().interpolate()	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
 631	7616	call ?().interpolate - arg0 [] [] ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
 631	7616	call ?().interpolate - arg0 arg1 arg2.a ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
 631	7616	call ?().interpolate - arg0 arg1 arg2.h ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
 631	7616	call ?().interpolate - arg0 arg1 arg2.s ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
 631	7616	call ?().interpolate - arg0 arg1 arg2.v ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs1: ours call this.__closure.interpolate - arg0 arg1 arg2.h this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 [] [] this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.s this.__closure.Extrapolation.CLAM
+631	7616	return ?().hsvToColor()	1	reactNativeReanimated_interpolateColorTs1: ours return this.__closure.hsvToColor()
 631	7623	call ? - ?().interpolate() {2.2 / arg3.gamma}	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
 631	7623	call ?().interpolate - arg0 arg1 arg2.a ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
 631	7623	call ?().interpolate - arg0 arg1 {?() / arg2.b} ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
@@ -961,11 +843,17 @@
 631	7623	call ?().interpolate - arg0 arg1 {?() / arg2.r} ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
 631	7623	call ?().rgbaColor - ?() ?() ?() ?().interpolate()	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
 631	7623	call ?().rgbaColor - ?().interpolate() ?().interpolate() ?().interpolate() ?().interpolate()	1	reactNativeReanimated_interpolateColorTs4: ours call this.__closure.interpolate - arg0 arg1 {arg2.r / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 {arg2.g / this.__closure.toLinearSpace()} this.__closure.Extrapolation.CLAMP; call thi
+631	7623	return ?().rgbaColor()	1	reactNativeReanimated_interpolateColorTs4: ours return this.__closure.rgbaColor()
 631	7625	call ?().interpolate - arg0 arg1 arg2.a ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().interpolate - arg0 arg1 arg2.alpha ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().interpolate - arg0 arg1 arg2.b ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().interpolate - arg0 arg1 arg2.l ?().Extrapolation.CLAMP	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
 631	7625	call ?().rgbaColor - ?.convert.toRgb().r ?.convert.toRgb().g ?.convert.toRgb().b ?.convert.toRgb().alpha	1	reactNativeReanimated_interpolateColorTs5: ours call this.__closure.interpolate - arg0 arg1 arg2.l this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.a this.__closure.Extrapolation.CLAMP; call this.__closure.interpolate - arg0 arg1 arg2.b this.__closure.Extrapolatio
+631	7625	own.a ?().interpolate()	1	reactNativeReanimated_interpolateColorTs5: ours own.a this.__closure.interpolate()
+631	7625	own.alpha ?().interpolate()	1	reactNativeReanimated_interpolateColorTs5: ours own.alpha this.__closure.interpolate()
+631	7625	own.b ?().interpolate()	1	reactNativeReanimated_interpolateColorTs5: ours own.b this.__closure.interpolate()
+631	7625	own.l ?().interpolate()	1	reactNativeReanimated_interpolateColorTs5: ours own.l this.__closure.interpolate()
+631	7625	return ?().rgbaColor()	1	reactNativeReanimated_interpolateColorTs5: ours return this.__closure.rgbaColor()
 631	7627	IN A LOOP read .blue	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
 631	7627	IN A LOOP read .green	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
 631	7627	IN A LOOP read .opacity	1	reactNativeReanimated_interpolateColorTs6: 1 in the app, 0 in ours
@@ -977,7 +865,14 @@
 631	7627	call ?().processColor - arg0[?]	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
 631	7627	call ?().red - ?().processColor()	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
 631	7627	call [].push - ?().opacity()	1	reactNativeReanimated_interpolateColorTs6: ours call this.__closure.processColor - arg0[?]; call this.__closure.red - this.__closure.processColor(); call this.__closure.green - this.__closure.processColor()
+631	7627	own.b ?().blue()	1	reactNativeReanimated_interpolateColorTs6: ours own.b this.__closure.blue()
+631	7627	own.g ?().green()	1	reactNativeReanimated_interpolateColorTs6: ours own.g this.__closure.green()
+631	7627	own.r ?().red()	1	reactNativeReanimated_interpolateColorTs6: ours own.r this.__closure.red()
 631	7627	typeof ?().processColor() number	1	reactNativeReanimated_interpolateColorTs6: ours typeof this.__closure.processColor() number
+6352	54819	own.cta_text arg1	1	: ours own.cta_text ?.default.done
+6352	54819	param arg0	1	: ours does not read it
+6352	54819	param arg1	1	: ours does not read it
+6352	54823	own.cta_text ?.default.done	1	: ours own.cta_text arg1
 643	7762	call ?.default - fn []	1	: ours call fn -
 643	7767	call ?.default - fn []	1	: ours call fn -
 643	7775	call ?.default - fn []	1	: ours call fn -
@@ -986,18 +881,8 @@
 6432	55302	call ?.default - this ?	1	Camera: ours call ? - arg0
 6445	55442	call ? - this ? []	1	FrameProcessorsUnavailableError: ours call ? - "system/frame-processors-unavailable" ?
 6445	55442	call ?.default - this ?	1	FrameProcessorsUnavailableError: ours call ? - "system/frame-processors-unavailable" ?
-6470	55507	call ?.default - fn	1	usePermission: ours call ?.useCallback - fn []
-6470	55507	call ?.useCallback - ?.default() []	1	usePermission: ours call ?.useCallback - fn []
-6478	55557	put.__workletHash fn 2331782672832	1	: ours put.__workletHash fn 15375947428209
-6478	55559	put.__workletHash fn 13525524466584	1	: ours put.__workletHash fn 12930617420769
-6478	55561	put.__workletHash fn 15375947428209	1	: ours put.__workletHash fn 13380800669751
-6478	55567	put.__workletHash fn 12930617420769	1	: ours put.__workletHash fn 2311831741800
-6478	55572	put.__workletHash fn 13380800669751	1	: ours put.__workletHash fn 15421083460780
-6478	55574	put.__workletHash fn 2311831741800	1	: ours put.__workletHash fn 12876564381494
-6478	55576	put.__workletHash fn 15421083460780	1	: ours put.__workletHash fn 13521784636329
-6562	56054	call ?.push - ?.jsxs()	1	: ours call ?.push - ?.jsx()
-6602	56321	call ?.useCallback - ?.default() []	1	useTrainersFilterInitialData: ours call ?.useCallback - fn []
-6672	56703	call ?.createElement - ?.default Object.assign()	1	: ours call undefined - ?.default ?
+6478	55557	put.__workletHash fn 2331782672832	1	: ours put.__workletHash fn 13380800669751
+6478	55559	put.__workletHash fn 13525524466584	1	: ours put.__workletHash fn 2311831741800
 670	7894	call ?.default - fn []	1	: ours call fn -
 670	7898	call ?.default - ? ?()	1	reactNativeReanimated_InlinePropManagerTs2: ours call this.__closure.getInlinePropsUpdate - this.__closure.newInlineProps; call this.__closure.updateProps - this.__closure.shareableViewDescriptors this.__closure.getInlinePropsUpdate()
 671	7905	call ?().processColorsInProps - arg1	1	reactNativeReanimated_UpdatePropsTs2: ours call this.__closure.processColorsInProps - arg1
@@ -1006,14 +891,10 @@
 675	7960	call ?.default - fn []	1	: ours call fn -
 677	7972	call ?.default - fn []	1	: ours call fn -
 6806	57319	/ (?()[1].width*?.imageH) ?.imageW	1	SegmentalLean: ours / (?.imageH*?.width) ?.imageW
-6818	57346	call ?.useCallback - ?.default() []	1	AssessmentForm: ours call undefined - ?.default ?
 6850	57609	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
-6864	57716	call arg0.group.rows.map - fn	1	SummaryCard: ours call undefined - ?.default ?
-6866	57726	call ?.default - fn	1	PagedLayout: ours call undefined - ?.View ?
-6866	57726	call ?.useCallback - ?.default() []	1	PagedLayout: ours call undefined - ?.View ?
+6864	57716	call arg0.group.rows.map - fn	1	SummaryCard: ours call ? - ?.default ?; call ? - ?.View ?
 6886	57935	call ? - this ? []	1	Pdf: ours call ? - arg0
 6886	57935	call ?.default - this ?	1	Pdf: ours call ? - arg0
-6886	57939	call ?.default - fn	1	: ours call fn - arg0
 6888	58009	call ? - this ? []	1	PdfView: ours call ? - arg0
 6888	58009	call ?.default - this ?	1	PdfView: ours call ? - arg0
 6888	58011	* (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.scale; * (1/?.state.pageAspectRate) ?.state.contentContainerSize.width; * ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale
@@ -1035,12 +916,14 @@
 69	945	call ? - 0 true	1	scheduleUpdateOnFiber: ours call ? - undefined true
 69	967	call ? - 0 false	1	commitRootImpl: ours call ? - undefined arg0.finishedWork; call ? - undefined false
 69	967	call ? - arg0 arg0.finishedWork	1	commitRootImpl: ours call ? - undefined arg0.finishedWork; call ? - undefined false
+69	991	param arg2	1	createPortal$1: ours does not read it
 6909	58111	call ? - this ?	1	DoubleTapView: ours call ? -
 6909	58111	call ?.default - this ?	1	DoubleTapView: ours call ? -
 6910	58132	call ? - this ? []	1	PinchZoomView: ours call ? - arg0
 6910	58132	call ?.default - this ?	1	PinchZoomView: ours call ? - arg0
 692	8115	=== ? ?().SensorType.ROTATION	1	reactNativeReanimated_useAnimatedSensorTs4: ours === this.__closure.SensorType.ROTATION this.__closure.sensorType
 692	8115	call ?().callMicrotasks -	1	reactNativeReanimated_useAnimatedSensorTs4: ours call this.__closure.callMicrotasks -
+6956	58385	param arg0	1	: ours does not read it
 696	8145	call ?.default - fn []	1	: ours call fn -
 7010	58682	call ? - this ? []	1	AudioPlayerWithControls: ours call ? - arg0
 7010	58682	call ?.default - this ?	1	AudioPlayerWithControls: ours call ? - arg0
@@ -1052,10 +935,6 @@
 7084	59093	call ?.default - this ?	1	LiveVideoPlayerWithControls: ours call ? - arg0
 7104	59267	call ? - 300 fn	1	Arc$1: ours call ? - undefined fn
 7104	59270	call ? - ((1/300)*?) 0 1	1	approximateArcLengthOfCurve: ours call ? - (0.0033333333333333335*?) undefined undefined
-7111	59325	call ?.default - fn	1	PrOnboarding: ours call undefined - ?.default ?
-7111	59325	call ?.useCallback - ?.default() []	1	PrOnboarding: ours call undefined - ?.default ?
-7124	59436	call ?.default - fn	1	PrOnboarding: ours call undefined - ?.default ?
-7124	59436	call ?.useCallback - ?.default() []	1	PrOnboarding: ours call undefined - ?.default ?
 7133	59482	call ? - this ? []	1	Carousel: ours call ? - arg0
 7133	59482	call ?.default - this ?	1	Carousel: ours call ? - arg0
 7159	59578	call ?.default - fn null []	1	: ours call fn -
@@ -1065,10 +944,11 @@
 726	8372	call ? - ? ?().State.ACTIVE	1	reactNativeGestureHandler_gestureStateManagerTs3: ours call console.warn - this.__closure.warningMessage; call this.__closure.setGestureState - this.__closure.handlerTag this.__closure.State.ACTIVE
 726	8374	call ? - ? ?().State.FAILED	1	reactNativeGestureHandler_gestureStateManagerTs4: ours call console.warn - this.__closure.warningMessage; call this.__closure.setGestureState - this.__closure.handlerTag this.__closure.State.FAILED
 726	8376	call ? - ? ?().State.END	1	reactNativeGestureHandler_gestureStateManagerTs5: ours call console.warn - this.__closure.warningMessage; call this.__closure.setGestureState - this.__closure.handlerTag this.__closure.State.END
-7265	60281	call ?.default - fn	1	SocialMediaItem: ours call ?.useCallback - fn []
-7265	60281	call ?.useCallback - ?.default() []	1	SocialMediaItem: ours call ?.useCallback - fn []
-7287	60338	call ?.default - fn	1	Att: ours call ?.useCallback - fn []
-7287	60338	call ?.useCallback - ?.default() []	1	Att: ours call ?.useCallback - fn []
+7312	60523	param arg0	1	isNewFocusInAutocompleteResultList: ours does not read it
+7312	60523	test arg0.relatedTarget	1	isNewFocusInAutocompleteResultList: ours test undefined.relatedTarget
+7312	60524	param arg0	1	_onBlur: ours does not read it
+7348	60805	own.tabBarVisible true	1	focus: ours own.tabBarVisible false
+7348	60807	own.tabBarVisible false	1	focus: ours own.tabBarVisible true
 735	8406	=== ?().State.ACTIVE arg0.oldState	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().State.ACTIVE arg0.state	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().State.BEGAN arg0.oldState	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
@@ -1092,11 +972,11 @@
 735	8406	call ? - ?().CALLBACK_TYPE.UPDATE ?.value[?] arg0	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].change
 735	8406	call ?.value[?].changeEventCalculator - arg0 ?.value[?.value[?].handlerTag]	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.UPDATE ?.__closure.sharedHandlersCallbacks.value[?] arg0; call this.__closure.runWorklet - this.__closure.CALLBACK_TYPE.CHANGE ?.__closure.sharedHandlersCallbacks.value[?] {?[?].change
 7375	61011	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
+7381	61047	call ?.default - fn [] []	1	: ours call ? - ?.default ?
+7381	61047	call ?.default - fn arg0	1	: ours call ? - ?.default ?
 747	8511	call ? - this ? []	1	TouchableHighlight: ours call ? - arg0
 747	8511	call ?.default - this ?	1	TouchableHighlight: ours call ? - arg0
-7472	61666	call ?.default - fn	1	EditBiometricModalRoute: ours call undefined - ?.default ?
-7472	61666	call ?.useCallback - ?.default() []	1	EditBiometricModalRoute: ours call undefined - ?.default ?
-7473	61679	call ?.useCallback - ?.default() []	1	GrantAccessToTread: ours call ?.useCallback - fn []
+7493	61827	return ?().androidSheetHeightShared.value	1	actionSheetRoutesTsx1: ours return this.__closure.androidSheetHeightShared.value
 7545	62149	call ?() - ?[8] ?.paths	1	: ours call ? - 7555 ?.paths
 7545	62150	call ?() - ?[10] ?.paths	1	: ours call ? - 7562 ?.paths
 7545	62151	call ?() - ?[11] ?.paths	1	: ours call ? - 7571 ?.paths
@@ -1104,8 +984,6 @@
 7545	62153	call ?() - ?[13] ?.paths	1	: ours call ? - 7212 ?.paths
 755	8560	call ? - this ? []	1	Swipeable: ours call ? - arg0
 755	8560	call ?.default - this ?	1	Swipeable: ours call ? - arg0
-7562	62251	call ?.default - fn	1	Subscribe: ours call undefined - ?.default ?
-7562	62251	call ?.useCallback - ?.default() []	1	Subscribe: ours call undefined - ?.default ?
 757	8587	call ? - ?().gestureToPressableEvent()	1	reactNativeGestureHandler_PressableTsx2: ours call this.__closure.clearTimeout - this.__closure.hoverOutTimeout.current; call this.__closure.gestureToPressableEvent - arg0; call this.__closure.onHoverIn - this.__closure.gestureToPressableEvent()
 757	8587	call ?().gestureToPressableEvent - arg0	1	reactNativeGestureHandler_PressableTsx2: ours call this.__closure.clearTimeout - this.__closure.hoverOutTimeout.current; call this.__closure.gestureToPressableEvent - arg0; call this.__closure.onHoverIn - this.__closure.gestureToPressableEvent()
 757	8587	call clearTimeout - ?.current	1	reactNativeGestureHandler_PressableTsx2: ours call this.__closure.clearTimeout - this.__closure.hoverOutTimeout.current; call this.__closure.gestureToPressableEvent - arg0; call this.__closure.onHoverIn - this.__closure.gestureToPressableEvent()
@@ -1123,8 +1001,6 @@
 758	8619	call ? - arg0 Date.now() 0	1	gestureToPressableEvent: ours call ? - arg0 Date.now() undefined
 758	8621	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
 758	8622	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
-7585	62387	call ?.useCallback - ?.default() []	1	GetStarted: ours call undefined - ?.default ?; call {?.jsx / undefined} - ?.View ?
-7585	62398	call ?.default - fn	1	_fetchWithRetry: ours call ? -
 7589	62411	call ?() - ?[6] ?.paths	1	: ours call ? - 7590 ?.paths
 7589	62412	call ?() - ?[8] ?.paths	1	: ours call ? - 6267 ?.paths
 7589	62413	call ?() - ?[9] ?.paths	1	: ours call ? - 7595 ?.paths
@@ -1170,23 +1046,13 @@
 759	8631	call ? - this ? []	1	DrawerLayout: ours call ? - arg0
 759	8631	call ?.default - this ?	1	DrawerLayout: ours call ? - arg0
 76	1110	call ?.default - fn [] []	1	: ours call fn -
-763	8675	call ?.default - fn	1	_syncUniqueId: ours call ? -
-763	8679	call ?.default - fn	1	_getMacAddress: ours call ? -
-763	8689	call ?.default - fn	1	_getTotalDiskCapacityOld: ours call ? -
-763	8731	call ?.default - fn	1	: ours call ? - arg0
-767	8921	call ?.default - fn	1	: ours call ? -
-767	8925	call ?.default - fn	1	: ours call ? -
-767	8929	call ?.default - fn	1	: ours call ? -
-767	8935	call ?.default - fn	1	: ours call ? -
-767	8942	call ?.default - fn	1	: ours call ? -
-767	8948	call ?.default - fn	1	: ours call ? -
 767	8950	call ? -	1	?anon_0_: ours call ? - arg0
-768	8998	call ?.default - fn	1	_getSupportedPlatformInfoAsync: ours call ? - Object.assign()
 7711	62841	call ? - ? arg0 ?[arg0]	1	: ours call ? - ? arg0; call ? - ? ?[arg0]
 7711	62841	call ?() - ? ? arg0	1	: ours call ? - ? arg0; call ? - ? ?[arg0]
 7711	62852	call ? - ?()() arg0	1	: ours call ? - ? arg0 ?[arg0]; call ? - ? ? arg0
 7711	62852	call ?() - arg0	1	: ours call ? - ? arg0 ?[arg0]; call ? - ? ? arg0
 7767	63004	=== [].length arg1	1	_iterableToArrayLimit: ours === 2 [].length
+7767	63004	param arg1	1	_iterableToArrayLimit: ours does not read it
 7767	63028	call ? - ?() 2	1	useReducer: ours call ? - ?() undefined
 7767	63036	call ? - arg0 2	1	: ours call ? - arg0 undefined
 7767	63038	call ? - arg0 2	1	: ours call ? - arg0 undefined
@@ -1197,10 +1063,12 @@
 777	9200	call ? - arg3 arg4 7	1	checkIntBI: ours call ? - arg3 arg4 undefined
 7797	63201	call ? - arg0	1	_slicedToArray: ours call ? - ? []
 7797	63201	call ? - arg0 2	1	_slicedToArray: ours call ? - ? []
+7797	63201	param arg0	1	_slicedToArray: ours does not read it
 7818	63286	new ? ((("Cannot delete property "+?())+" of ")+?()())	1	: ours new ? ((?.concat()+" of ")+?())
 7833	63427	call ? - arg0	1	_possibleConstructorReturn: ours call ? - ? ?; call ? - ? ? ?()
 7833	63427	call ? - arg1	1	_possibleConstructorReturn: ours call ? - ? ?; call ? - ? ? ?()
 7833	63437	=== [].length arg1	1	_iterableToArrayLimit: ours === 2 [].length
+7833	63437	param arg1	1	_iterableToArrayLimit: ours does not read it
 7833	63446	call ? - fn arg0	1	: ours call fn - arg0
 7833	63447	call ? - this ?	1	StoryStore: ours call ? -
 7833	63447	call ? - this ?()()	1	StoryStore: ours call ? -
@@ -1210,9 +1078,6 @@
 7857	63631	call ? - this ?	1	Panel: ours call ? - arg0
 7857	63631	call ? - this ?()()	1	Panel: ours call ? - arg0
 7857	63631	call ?() this arg0	1	Panel: ours call ? - arg0
-7857	63642	call ?.default.createElement - ?.Text null "NO KNOBS"	1	render: ours call ?.default.createElement - ?.View ? {([].length>0) / jsx()} jsx() ?.default.createElement()
-7857	63642	call ?.default.createElement - ?.View ? {([].length>0) / ?.default.createElement()} ?.default.createElement() ?.default.createElement()	1	render: ours call ?.default.createElement - ?.View ? {([].length>0) / jsx()} jsx() ?.default.createElement()
-7857	63642	call ?.default.createElement - ?.default ?	1	render: ours call ?.default.createElement - ?.View ? {([].length>0) / jsx()} jsx() ?.default.createElement()
 7866	63752	call ?().hasOwnProperty arg1 "css"	1	jsx: ours call ?.hasOwnProperty - "css"
 7869	63785	+ "-moz-" ?.substring().replace()	1	P: ours + ?.concat().replace() ?.concat().replace(); + (("-webkit-"+?.concat())+"-ms-flex-line-pack") ?.replace().replace(); + (("-webkit-"+?.concat())+"-ms-flex-item-") ?.concat().replace()
 7869	63785	+ "-ms-" (arg0+";")	1	P: ours + ?.concat().replace() ?.concat().replace(); + (("-webkit-"+?.concat())+"-ms-flex-line-pack") ?.replace().replace(); + (("-webkit-"+?.concat())+"-ms-flex-item-") ?.concat().replace()
@@ -1252,6 +1117,7 @@
 7869	63785	call (arg0+";").substring - ((?+?).indexOf()+1) ((arg0+";").length-1)	1	P: ours call ?.substring - ?.concat().indexOf(); call ?.substring - (?().indexOf()+1) (?.concat().length-1)
 7869	63785	call (arg0+";").substring - (arg0+";").indexOf()	1	P: ours call ?.substring - ?.concat().indexOf(); call ?.substring - (?().indexOf()+1) (?.concat().length-1)
 7879	63843	=== [].length arg1	1	_iterableToArrayLimit: ours === 2 [].length
+7879	63843	param arg1	1	_iterableToArrayLimit: ours does not read it
 7879	63856	call ? - fn arg0	1	: ours call fn - arg0
 7879	63861	call ? - arg0 2	1	: ours call ? - arg0 undefined
 7880	63878	call ? - fn arg0	1	: ours call fn - arg0
@@ -1263,27 +1129,16 @@
 7890	63957	call ? - this ?	1	ColorType: ours call ? - arg0
 7890	63957	call ? - this ?()()	1	ColorType: ours call ? - arg0
 7890	63957	call ?() this arg0	1	ColorType: ours call ? - arg0
-7890	63961	ONLY OURS call ?.default.createElement - ?.View ? jsx() ?.default.createElement()	1	render: app call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement(); call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement()
-7890	63961	call ?.default.createElement - ?.Text ? "X"	1	render: ours call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-7890	63961	call ?.default.createElement - ?.TouchableOpacity ? ?.default.createElement()	1	render: ours call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
 7893	64042	+ "#" ?()	1	toFilter: ours + ((((?+?)+?())+",endColorstr=")+?) ")"
 7893	64042	+ ((((?+?)+(?+?))+",endColorstr=")+("#"+?())) ")"	1	toFilter: ours + ((((?+?)+?())+",endColorstr=")+?) ")"
 7894	64085	call ? - fn arg0	1	: ours call fn - arg0
 7894	64086	call ? - this ?	1	HoloColorPicker: ours call ? - arg0 arg1
 7894	64086	call ? - this ?()()	1	HoloColorPicker: ours call ? - arg0 arg1
 7894	64086	call ?() this arg0 arg1	1	HoloColorPicker: ours call ? - arg0 arg1
-7894	64101	ONLY OURS call ?.default.createElement - ?.View null jsx() jsx()	1	render: app call ?.default.createElement - ?.View ? ?.default.createElement() {?.default.createElement() / null}
-7894	64101	call ?.default.createElement - ?.TouchableOpacity ?	1	render: ours call ?.default.createElement - ?.View null jsx() jsx()
-7894	64101	call ?.default.createElement - ?.View ?	1	render: ours call ?.default.createElement - ?.View null jsx() jsx()
-7894	64101	call ?.default.createElement - this._getSlider() ?	1	render: ours call ?.default.createElement - ?.View null jsx() jsx()
 7896	64124	call ? - fn arg0	1	: ours call fn - arg0
 7896	64125	call ? - this ?	1	TriangleColorPicker: ours call ? - arg0 arg1
 7896	64125	call ? - this ?()()	1	TriangleColorPicker: ours call ? - arg0 arg1
 7896	64125	call ?() this arg0 arg1	1	TriangleColorPicker: ours call ? - arg0 arg1
-7896	64144	ONLY OURS call ?.default.createElement - ?.View ? {jsx() / this.props.oldColor} jsx()	1	render: app call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement(); call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement(); call ?.default.createElement - ?.View ? {?.default.createElement() / this.props.oldColor} ?.default
-7896	64144	call ?.default.createElement - ?.TouchableOpacity ?	1	render: ours call ?.default.createElement - ?.View ?() ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? {jsx() / this.props.oldColor} jsx()
-7896	64144	call ?.default.createElement - ?.View ?	1	render: ours call ?.default.createElement - ?.View ?() ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? {jsx() / this.props.oldColor} jsx()
-7896	64144	call ?.default.createElement - ?.View ?() ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	render: ours call ?.default.createElement - ?.View ?() ?.default.createElement() jsx() jsx(); call ?.default.createElement - ?.View ? {jsx() / this.props.oldColor} jsx()
 7898	64162	call ? - fn arg0	1	: ours call fn - arg0
 7899	64185	call ? - fn arg0	1	: ours call fn - arg0
 7916	64260	call ? - fn arg0	1	: ours call fn - arg0
@@ -1293,63 +1148,24 @@
 7921	64341	call ? - this ?	1	DateType: ours call ? -
 7921	64341	call ? - this ?()()	1	DateType: ours call ? -
 7921	64341	call ?() this	1	DateType: ours call ? -
-7923	64357	put.showDatePickerAndroid ?() ?.default()	1	CustomDatePickerAndroid: ours put.showDatePickerAndroid ? fn
-7923	64357	put.showTimePickerAndroid ?() ?.default()	1	CustomDatePickerAndroid: ours put.showTimePickerAndroid ? fn
-7926	64430	call ?.createElement - ?.KeyboardAvoidingView ? ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-7926	64430	call ?.createElement - ?.View ? this.makeBackdrop() ?.createElement()	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-7926	64430	call ?.createElement - ?.View Object.assign() {?.createElement() / this.props.children}	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
-7926	64430	call ?.createElement - ?.View null	1	render: ours call ?.createElement - ?.KeyboardAvoidingView ? jsx()
 7931	64473	call ? - fn arg0	1	: ours call fn - arg0
 7932	64503	call ? - fn arg0	1	: ours call fn - arg0
 7932	64504	call ? - this ?	1	RadioSelect: ours call ? - arg0
 7932	64504	call ? - this ?()()	1	RadioSelect: ours call ? - arg0
 7932	64504	call ?() this arg0	1	RadioSelect: ours call ? - arg0
 794	9538	call ? - [] ","	1	bind: ours call ? - ? undefined; call ? - [] undefined
-7955	64625	call ?.default.createElement - ?.Button ?	1	: ours call ?.default.createElement - ?.ScrollView null jsx() jsx()
-7955	64625	call ?.default.createElement - ?.ScrollView ? ?.default.createElement()	1	: ours call ?.default.createElement - ?.ScrollView null jsx() jsx()
-7955	64625	call ?.default.createElement - ?.ScrollView null ?.default.createElement() ?.default.createElement()	1	: ours call ?.default.createElement - ?.ScrollView null jsx() jsx()
-7955	64625	call ?.default.createElement - ?.View null ?.default.createElement()	1	: ours call ?.default.createElement - ?.ScrollView null jsx() jsx()
-7955	64625	call ?.default.createElement - ?.View null arg0.actions.map()	1	: ours call ?.default.createElement - ?.ScrollView null jsx() jsx()
-7955	64626	call ?.default.createElement - ?.Text null arg0.count	1	: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx()
-7955	64626	call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement()	1	: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx()
-7955	64626	call ?.default.createElement - ?.default ?	1	: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx()
-7956	64638	call ?.default.createElement - ?.View ? ?.default.createElement() {?.default.createElement() / null} ?.default.createElement() ?.default.createElement()	1	: ours call ?.default.createElement - ?.View null jsx() ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.default.createElement() {jsx() / null} jsx() jsx()
-7956	64638	call ?.default.createElement - ?.View ? ?.entries().map() ?.default.createElement()	1	: ours call ?.default.createElement - ?.View null jsx() ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.default.createElement() {jsx() / null} jsx() jsx()
-7956	64638	call ?.default.createElement - ?.View ? ?.props.value.map() ?.default.createElement()	1	: ours call ?.default.createElement - ?.View null jsx() ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.entries().map() jsx(); call ?.default.createElement - ?.View ? ?.default.createElement() {jsx() / null} jsx() jsx()
 7959	64702	call ? - fn []	1	: ours call ? - arg0
-7964	64768	call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() ?.default.createElement()	1	: ours call ?.default.createElement - ? ? jsx(); call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() jsx()
-7964	64768	call ?.default.createElement - ?.TouchableOpacity ?	1	: ours call ?.default.createElement - ? ? jsx(); call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() jsx()
-7964	64768	call ?.default.createElement - ?.default ?	1	: ours call ?.default.createElement - ? ? jsx(); call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() jsx()
-7964	64768	call ?.default.createElement - ?.default ? ?.default.createElement()	1	: ours call ?.default.createElement - ? ? jsx(); call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() jsx()
-7964	64768	call ?.default.createElement - ?.default null	1	: ours call ?.default.createElement - ? ? jsx(); call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.KeyboardAvoidingView ? ?.default.createElement() jsx()
-7967	64821	call ?.default.createElement - ? null ?.default.createElement()	1	: ours call ?.default.createElement - ? null jsx()
-7967	64821	call ?.default.createElement - ?.Text null "Please open the Storybook UI (" ?.props.url ") with a web browser and select a story for preview."	1	: ours call ?.default.createElement - ? null jsx()
-7967	64821	call ?.default.createElement - ?.Text null "Please open the Storybook UI with a web browser and select a story for preview."	1	: ours call ?.default.createElement - ? null jsx()
-7967	64822	call ?.default.createElement - ? null ?.default.createElement()	1	: ours call ?.default.createElement - ? null jsx()
-7967	64822	call ?.default.createElement - ?.Text null "Please open navigator and select a story to preview."	1	: ours call ?.default.createElement - ? null jsx()
-7968	64840	call ?.default.createElement - ?.SafeAreaView ? ?.default.createElement() ?.default.createElement()	1	: ours call ?.default.createElement - ?.SafeAreaView ? jsx() jsx()
-7968	64840	call ?.default.createElement - ?.default ?	1	: ours call ?.default.createElement - ?.SafeAreaView ? jsx() jsx()
-7969	64855	call ?.default.createElement - ? null ?.default.createElement()	1	: ours call ?.default.createElement - ? null jsx()
-7969	64855	call ?.default.createElement - ?.ScrollView ? ?.keys().map()	1	: ours call ?.default.createElement - ? null jsx()
-7973	64912	call ?.default.createElement - ?.SafeAreaView null {?.default.createElement() / this.state.isUIVisible} ?.default.createElement()	1	: ours call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.SafeAreaView null {?.default.createElement() / this.state.isUIVisible} jsx()
-7973	64912	call ?.default.createElement - ?.default ?	1	: ours call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.SafeAreaView null {?.default.createElement() / this.state.isUIVisible} jsx()
-7973	64912	call ?.default.createElement - ?.default ? ?.default.createElement()	1	: ours call ?.default.createElement - ?.default ? jsx(); call ?.default.createElement - ?.SafeAreaView null {?.default.createElement() / this.state.isUIVisible} jsx()
 7974	64922	call ? - this ? []	1	GestureRecognizer: ours call ? - arg0 arg1
 7974	64922	call ?.default - this ?	1	GestureRecognizer: ours call ? - arg0 arg1
+8062	65403	call ?().boolean - "Has border outer?" true	1	: ours call ? - ?.default ?
 81	1170	call ?.default - fn []	1	: ours call fn -
-8108	65619	call ? - "Instructor"	1	: ours call ? - undefined
-8108	65620	call ? - "Instructor"	1	: ours call ? - undefined
-8221	66148	call ?.default - fn	1	: ours call ? - false
-8228	66232	call ?.default - fn	1	: ours call fn - arg0
-8237	66291	call ?.default - fn	1	: ours call ? -
-8250	66342	call ?.default - fn	1	SocialSharing: ours call ?.useCallback - fn []
-8250	66342	call ?.useCallback - ?.default() []	1	SocialSharing: ours call ?.useCallback - fn []
+8108	65619	call ? - "Instructor"	1	: ours call ? - undefined; call ? - ?.default ?
+8108	65620	call ? - "Instructor"	1	: ours call ? - undefined; call ? - ?.default ?
+8228	66234	param arg0	1	?anon_0_: ours does not read it
+8228	66238	param arg0	1	?anon_0_: ours does not read it
 8259	66405	call ? - !?	1	: ours call ? - arg0
 8259	66415	call ? - arg0	1	: ours call ? - !?
-8293	66587	call ?.default - fn	1	useIAMShareHandler: ours call ?.useCallback - fn []
-8293	66587	call ?.useCallback - ?.default() []	1	useIAMShareHandler: ours call ?.useCallback - fn []
-842	9666	call ?.default - fn	1	: ours call ? - arg0 arg1 arg2
-842	9670	call ?.default - fn	1	: ours call ? - arg0 arg1 arg3 arg2
+8259	66415	param arg0	1	: ours does not read it
 844	9759	call ?.default - fn []	1	: ours call fn -
 844	9763	call ? - this ? []	1	SecretKeyObject: ours call ? - "secret" arg0
 844	9763	call ?.default - this ?	1	SecretKeyObject: ours call ? - "secret" arg0
@@ -1366,6 +1182,7 @@
 845	9806	call ? - this ? []	1	Decipher: ours call ? - arg0 arg1 false ? {?.binaryLikeToArrayBuffer() / arg3}
 845	9806	call ?.default - this ?	1	Decipher: ours call ? - arg0 arg1 false ? {?.binaryLikeToArrayBuffer() / arg3}
 848	9835	new ? arg1 "Function" arg0	1	validateFunction: ours new ? "listener" "Function" arg0
+848	9835	param arg1	1	validateFunction: ours does not read it
 849	9867	call ? - this ?	1	NodeError: ours call ? - ?()
 849	9867	call ? - this ? []	1	NodeError: ours call ? - ?()
 853	9957	call ? - arg1 arg3 arg4 arg0 arg2 7	1	wrtBigUInt64LE: ours call ? - arg1 arg3 arg4 arg0 arg2 undefined
@@ -1384,76 +1201,112 @@
 865	10346	call ? - arg0 "signal"	1	addAbortSignal: ours call ? - arg0 undefined
 869	10434	call ? - this ?	1	Duplexify: ours call ? - arg0
 869	10434	call ? - this ? []	1	Duplexify: ours call ? - arg0
+870	10445	param arg0	1	from: ours does not read it
+870	10445	param arg1	1	from: ours does not read it
+870	10445	param arg2	1	from: ours does not read it
+873	10522	call ? -	1	onCatch: ours call ? - fn
 873	10537	call ? - ?() ?	1	?anon_0_: ours call ? - fn ?
 873	10537	call ? - fn	1	?anon_0_: ours call ? - fn ?
-873	10556	call ? - arg0 arg1	1	?anon_0_: ours call fn - arg0
+873	10539	apply ?.apply - undefined ?	1	?anon_0_: ours apply ?.apply - this ?
+873	10547	param arg0	1	?anon_0_: ours does not read it
+873	10547	param arg1	1	?anon_0_: ours does not read it
+873	10552	param arg0	1	filter: ours does not read it
+873	10552	param arg1	1	filter: ours does not read it
+873	10579	call ? - fn	1	: ours call fn - arg0
 873	10584	call ? - this ?	1	ReduceAwareErrMissingArgs: ours call ? - "reduce"
 873	10584	call ? - this ? []	1	ReduceAwareErrMissingArgs: ours call ? - "reduce"
+875	10599	call ? - fn	1	: ours call ? -
 875	10604	call ? - fn	1	: ours call ? -
 876	10636	call ? - fn	1	_pumpToNode: ours call ? - new ?
 877	10664	call ?() this arg0	1	PassThrough: ours call ? - arg0
 878	10667	call ?() this {Object.assign() / arg0}	1	Transform: ours call ? - {Object.assign() / arg0}
 887	10726	call ? - this ? []	1	Hash: ours call ? - {arg1 / undefined}
 887	10726	call ?.default - this ?	1	Hash: ours call ? - {arg1 / undefined}
-887	10732	call ?.default - fn	1	: ours call fn - arg0
 889	10749	call ? - this ?	1	Hmac: ours call ? -
 889	10749	call ?.default - this ?	1	Hmac: ours call ? -
 890	10766	call ? - this ? []	1	Verify: ours call ? - arg1
 890	10766	call ?.default - this ?	1	Verify: ours call ? - arg1
 890	10771	call ? - this ? []	1	Sign: ours call ? - arg1
 890	10771	call ?.default - this ?	1	Sign: ours call ? - arg1
-891	10783	call btoa - arg0	1	: ours call ? - this
+891	10783	call btoa - arg0	1	: ours call ? - this arg0
 891	10806	call ? - ?()	1	: ours call ? - arg1
 891	10806	call ? - arg0	1	: ours call ? - arg1
-891	10818	call ? - this	1	: ours call ? - this arg0
-891	10821	call ? - this arg0	1	: ours call ? - this true
 909	11571	call ? - ? ?() ? ? ?	1	: ours call ? -
 909	11677	call ?() -	1	: ours call fn -
-909	11825	call ? - ? fn	1	c: ours call ? - ? "style" ?()
-909	11964	call ? - arg0 ?	1	children: ours call ? - ? "$translator" ?
+909	11724	param arg0	1	: ours does not read it
+909	11724	param arg1	1	: ours does not read it
+909	11730	param arg0	1	: ours does not read it
+909	11730	param arg1	1	: ours does not read it
+909	11812	param arg0	1	: ours does not read it
+909	11835	call ? - ?() 2	1	: ours call ? - fn
+909	11837	param arg0	1	o: ours does not read it
+909	11851	call ? - arg0 ?()	1	children: ours call ? -
+909	11880	param arg1	1	: ours does not read it
+909	11880	param arg2	1	: ours does not read it
+909	11945	param arg0	1	l: ours does not read it
+909	11957	param arg0	1	c: ours does not read it
+909	11996	call ? - fn	1	: ours call ? -
+909	12006	call ? - arg0 ?	1	children: ours call ? -
+909	12006	param arg0	1	children: ours does not read it
+909	12014	call ? - fn	1	: ours call ? - ? "$translator" ?
+909	12036	call ? - ? ?()	1	: ours call ? - !?()
+909	12077	call fn - arg0 ?	1	i: ours call ? - arg0
 909	12120	call ?() -	1	?anon_0_: ours call fn -
-909	12165	call ? - fn	1	_N: ours call ? - arg0 ?
-909	12169	call ? - fn	1	_L: ours call ? - arg0 ?
-909	12212	call ? - fn	1	: ours call ? - ? "$translator" ?
+909	12161	call ? - fn	1	_O: ours call ? - ? "style" ?()
+909	12165	call ? - fn	1	_N: ours call ? - ? "style" ?()
 909	12216	call ? - fn	1	: ours call ? - ? "$translator" ?
+909	12224	call ? - arg0	1	set elements: ours call ? -
+909	12238	call ? - fn	1	a: ours call ? -
 909	12306	call ? -	1	: ours call ? - fn
 909	12306	call ? - ?()	1	: ours call ? - fn
 909	12306	call ? - ?() 2	1	: ours call ? - fn
 909	12306	call ? - ?() ?	1	: ours call ? - fn
-909	12315	call ? -	1	c: ours call ? - arg0 ? arg2
-909	12315	call ? - ?()	1	c: ours call ? - arg0 ? arg2
-909	12315	call ? - ?() 2	1	c: ours call ? - arg0 ? arg2
-909	12315	call ? - ?() ?	1	c: ours call ? - arg0 ? arg2
-909	12315	call ? - arg0 ?()	1	c: ours call ? - arg0 ? arg2
-909	12332	call ? - !?()	1	s: ours call ? - arg0 ?()
-909	12352	call ? - fn	1	children: ours call ? -
-909	12357	call ? - fn	1	children: ours call ? - arg0 arg1 "write to private field"
-909	12362	call ? - arg0 ?	1	children: ours call ? - ? "style" ?()
-909	12362	call ? - fn	1	children: ours call ? - ? "style" ?()
-909	12382	call ? - arg0 ?	1	children: ours call ? - ? "style" ?()
-909	12382	call ? - fn	1	children: ours call ? - ? "style" ?()
-909	12406	call ? - ? ?()	1	: ours call ? - fn arg0; call ? - fn null []
+909	12306	param arg1	1	: ours does not read it
+909	12320	call arg0 - ?	1	: ours call ? -; call ? - ? "style" ?()
+909	12320	param arg0	1	: ours does not read it
+909	12356	param arg0	1	: ours does not read it
+909	12395	call ? - arg0 ?	1	children: ours call ? - arg0
+909	12412	call ? - arg0 ?	1	children: ours call ? - arg0
+909	12416	call ? - arg0 ?	1	children: ours call ? - arg0
 909	12418	call arg0 - ?	1	: ours call ? - fn arg0; call ? - fn [] []
-909	12449	call ? - arg0 ?()	1	children: ours call ? - fn []
+909	12419	call arg0 - ? false	1	: ours call ? -; call ? - arg0 ?()
+909	12430	return new FontFace.load()	1	?anon_0_: ours return new ?.FontFace.load()
 909	12451	call ? - ?() fn	1	: ours call ? - fn
 909	12453	call ? -	1	children: ours call ? - fn
 909	12459	call arg0 - ?	1	: ours call ? - ? ?() ? ? ?
-909	12468	call ? - arg0 ?	1	i: ours call ? - ? "$translator" ?
+909	12459	param arg0	1	: ours does not read it
+909	12468	call ? - arg0 ?	1	i: ours call ? - arg0
 909	12475	call ? -	1	: ours call ? - fn ? fn ?; call arg1 - arg0 ?()
 909	12475	call ? - ? "style" ?()	1	: ours call ? - fn ? fn ?; call arg1 - arg0 ?()
 909	12487	call ? - ? "style" ?()	1	: ours call ? - arg0 ?
 909	12497	call ? - ? "style" ?()	1	: ours call fn - arg0 ?
-909	12513	call ? - "click" ?() fn	1	: ours call ? - fn
-909	12514	call ? - ? arg0	1	: ours call ? - arg0
+909	12517	param arg1	1	: ours does not read it
 909	12526	call ? - ?() fn	1	: ours call ? - fn
-909	12586	call fn - arg0 ?	1	d: ours call ? - fn []
-909	12588	call ? - ? "$translator" ?	1	a: ours call ? - fn []
-909	12608	call ? - arg0	1	: ours call ? - fn []
+909	12526	param arg1	1	: ours does not read it
+909	12542	call ? - ?()	1	P: ours call fn - fn
+909	12542	call ? - arg0 ?()	1	P: ours call fn - fn
+909	12542	param arg0	1	P: ours does not read it
+909	12565	call ? - arg0 ?	1	s: ours call ? - fn []
+909	12565	param arg0	1	s: ours does not read it
+909	12586	param arg0	1	d: ours does not read it
+909	12587	param arg1	1	: ours does not read it
+909	12657	call ? - ? arg0 ?	1	: ours call ? - arg0
+909	12707	param arg0	1	: ours does not read it
+909	12723	own.kind ?[arg0]	1	l: ours own.kind ?[1]
+909	12723	own.name arg1	1	l: ours own.name "purchase"
+909	12723	param arg0	1	l: ours does not read it
+909	12723	param arg1	1	l: ours does not read it
 909	12725	call ? - arg0 ? arg2	1	c: ours call ? - "change" arg0 arg2 ?
+909	12725	param arg1	1	c: ours does not read it
 909	12773	call ? - fn []	1	: ours call ? - fn; call fn - arg0 ?
 909	12773	call fn -	1	: ours call ? - fn; call fn - arg0 ?
+909	12791	param arg0	1	: ours does not read it
+909	12791	param arg1	1	: ours does not read it
 909	12835	call ? - this ?	1	En: ours call ? - fn fn
 909	12835	call ? - this ? []	1	En: ours call ? - fn fn
+909	12837	param arg0	1	: ours does not read it
+909	12903	param arg0	1	al: ours does not read it
+909	12915	param arg0	1	: ours does not read it
 909	13002	call ? - fn []	1	: ours call ? - ?(); call ? - ?() ?; call ? - ?() 2
 909	13052	call ? - this ?	1	Id: ours call ? - arg0
 909	13052	call ? - this ? []	1	Id: ours call ? - arg0
@@ -1462,6 +1315,7 @@
 909	13104	call ? - fn [] []	1	: ours call ? - arg1 false; call ? - arg1 "onContinue" 8; call ? - fn
 909	13224	call ? - (1&7) "purchase" ? arg0[3] {[] / arg0[2]}	1	: ours call ? - 1 "purchase" ? arg0[3] {[] / arg0[2]}; call arg3[?] - ?()[?[6]] ?()
 909	13224	call arg3[?] - ?()[?[((?&?)+5)]] ?()	1	: ours call ? - 1 "purchase" ? arg0[3] {[] / arg0[2]}; call arg3[?] - ?()[?[6]] ?()
+909	13224	put ?[((1&7)+5)] arg3[?]()	1	: ours put ?[6] arg3[?]()
 909	13231	call ? - fn [] []	1	: ours call ? - ?(); call ? - ?() ?; call ? - ?() 2
 91	1297	call ? - this ? []	1	ReactNativeDocument: ours call ? - arg1 null
 91	1297	call ?.default - this ?	1	ReactNativeDocument: ours call ? - arg1 null
@@ -1476,6 +1330,7 @@
 942	14192	call ?.default - fn []	1	: ours call fn -
 948	14258	call ?.default - fn []	1	: ours call fn -
 949	14270	call ?.default - fn []	1	: ours call fn -
+95	1352	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
 971	14460	call ? - this ? []	1	SentryError: ours call ? - arg0
 971	14460	call ?.default - this ?	1	SentryError: ours call ? - arg0
 974	14466	call ?.default - fn []	1	: ours call fn -

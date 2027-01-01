@@ -1,9 +1,9 @@
+1054	12087	call ?.Gesture.Fling().direction - {?.Directions.DOWN / ?.Directions.UP}	1	renderAnimatedComponent: ours call ? - ?.Animated.View ?
+1056	12131	param arg0	1	deprecatedComponent: ours does not read it
 1056	12133	call ? - fn arg0	1	: ours call fn - arg0
 1056	12149	call ? - fn arg0	1	: ours call fn - arg0
+1056	12187	param arg1	1	factoryWithTypeCheckers: ours does not read it
 1056	12221	call ? - fn arg0	1	: ours call fn - arg0
-1056	12227	call ?.createElement - ?.Animated.View ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
-1056	12227	call ?.createElement - ?.TouchableWithoutFeedback ? ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
-1056	12227	call ?.createElement - ?.View ?	1	render: ours call ?.createElement - ?.Animated.View ? jsx()
 1056	12229	call ? - fn arg0	1	: ours call fn - arg0
 1056	12230	call ? - this ?	1	MenuPlaceholder: ours call ? - arg0
 1056	12230	call ? - this ?()()	1	MenuPlaceholder: ours call ? - arg0
@@ -16,9 +16,6 @@
 1056	12247	call ? - this ?	1	MenuProvider: ours call ? - arg0
 1056	12247	call ? - this ?()()	1	MenuProvider: ours call ? - arg0
 1056	12247	call ?() this arg0	1	MenuProvider: ours call ? - arg0
-1056	12284	call ?.createElement - ?.View ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() ?.createElement(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1056	12284	call ?.createElement - ?.View ? this.props.children	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() ?.createElement(); call ?.createElement - ?.View ? jsx() ?.createElement()
-1056	12284	call ?.createElement - {?.View / this.props.SafeAreaComponent} ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - {?.View / this.props.SafeAreaComponent} ? jsx() ?.createElement(); call ?.createElement - ?.View ? jsx() ?.createElement()
 1056	12293	call ? - fn arg0	1	: ours call fn - arg0
 1056	12299	call ? - fn arg0	1	: ours call fn - arg0
 1056	12307	call ? - fn arg0	1	: ours call fn - arg0
@@ -35,10 +32,6 @@
 1056	12348	call ? - this ?	1	Popover: ours call ? - arg0
 1056	12348	call ? - this ?()()	1	Popover: ours call ? - arg0
 1056	12348	call ?() this arg0	1	Popover: ours call ? - arg0
-1056	12352	call ?.createElement - ?.Animated.View ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Animated.View ? ?.createElement() jsx()
-1068	12422	call ?.createElement - ?.Context.Provider ? ?.createElement() ?.createElement()	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
-1068	12422	call ?.createElement - ?.Manager ?	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
-1068	12422	call ?.createElement - ?.View ? arg0.children	1	: ours call ?.createElement - exports.Context.Provider ? jsx() jsx()
 1086	12986	call ?.default - fn []	1	: ours call fn -
 1088	13007	call ?.default - fn []	1	: ours call fn -
 1111	13325	call ?.default - fn []	1	: ours call fn -
@@ -48,72 +41,55 @@
 1129	13674	< 2 ?	1	recordDroppedEvent: ours < 1 {1 / arg2}
 1134	13741	call ?.default - this ?	1	ServerRuntimeClient: ours call ? - arg0
 1134	13741	call ?.default - this ? []	1	ServerRuntimeClient: ours call ? - arg0
-1144	13844	call ?.default - fn	1	flushIn: ours call setTimeout - fn arg0
-1144	13844	call setTimeout - ?.default() arg0	1	flushIn: ours call setTimeout - fn arg0
+1144	13842	param arg0	1	: ours does not read it
+1145	13862	param arg0	1	: ours does not read it
 1199	14417	call ? - arg0 "auto.vercelai.otel"	1	processToolCallSpan: ours call ? - arg0 undefined
 1199	14418	call ? - arg0 "auto.vercelai.otel"	1	processGenerateSpan: ours call ? - arg0 undefined
 1218	14639	call ?.default - this ?	1	SentryError: ours call ? - arg0
 1218	14639	call ?.default - this ? []	1	SentryError: ours call ? - arg0
 1226	14726	call ?.default - fn []	1	: ours call fn -
-1228	14745	call ?.default - fn	1	_flushIfServerless: ours call fn.next -
-1233	15038	call ?.default - fn	1	: ours call ? - arg0 ? fn
-1233	15051	call ? - arg0 ? ?	1	: ours call ? - "Unable to determine if Feedback was correctly sent."
-1233	15059	call ? - arg0 ? fn	1	: ours call arg0 -
+1233	15059	call ? - arg0 ? fn	1	: ours call ? - arg0
+1233	15059	param arg1	1	: ours does not read it
 1233	15090	call ? - "Unable to determine if Feedback was correctly sent."	1	: ours call ? - arg0
-1233	15095	call ?.default - fn	1	: ours call ? - arg0
-1233	15116	call ?.default - fn	1	createForm: ours call fn -
-1233	15116	call ?.default() -	1	createForm: ours call fn -
 1238	15208	call ?.default - this ?	1	BrowserClient: ours call ? - ?()
 1238	15208	call ?.default - this ? []	1	BrowserClient: ours call ? - ?()
+1240	15240	param arg0	1	makeFetchTransport: ours does not read it
 1252	15335	call ?.default - fn []	1	: ours call fn -
 1259	15380	call ?.default - fn []	1	: ours call fn -
 1264	15413	call ?.default - fn []	1	: ours call fn -
 129	1562	call ?.default - this ?	1	CustomEvent: ours call ? - arg0 arg1
 129	1562	call ?.default - this ? []	1	CustomEvent: ours call ? - arg0 arg1
-1295	16075	call ?.default - fn	1	_addEvent3: ours call fn -; call ?.default - ? []
-1295	16087	call ?.default - fn	1	handleErrorEvent: ours call ?.setTimeout - fn
-1295	16087	call ?.setTimeout - ?.default()	1	handleErrorEvent: ours call ?.setTimeout - fn
-1295	16129	call ?.default - fn	1	_captureFetchBreadcrumbToReplay: ours call fn -; call ?.default - ? []
-1295	16180	call ?.default - fn	1	addGlobalListeners: ours call ?.getClient().on - "openFeedbackWidget" fn
-1295	16180	call ?.getClient().on - "openFeedbackWidget" ?.default()	1	addGlobalListeners: ours call ?.getClient().on - "openFeedbackWidget" fn
-1295	16217	call ?.default - fn	1	: ours call ?.setTimeout - fn ?.interval
-1295	16217	call ?.setTimeout - ?.default() ?.interval	1	: ours call ?.setTimeout - fn ?.interval
+1295	15938	param arg0	1	: ours does not read it
+1295	15938	param arg1	1	: ours does not read it
+1295	15938	param arg2	1	: ours does not read it
 1295	16238	call ?.default - fn []	1	: ours call fn -
 1295	16258	call ?.default - fn []	1	: ours call fn -
 1295	16266	call ?.default - fn []	1	: ours call fn -
-1295	16272	call ?.default - fn []	1	: ours call [].forEach - fn
-1295	16294	call [].forEach - fn	1	init: ours call fn -
+1295	16272	call ?.default - fn []	1	: ours call fn -
 1295	16305	call ?.default - fn []	1	: ours call fn -
 1295	16316	call ?.default - fn []	1	: ours call fn -
 1295	16321	call ?.default - fn []	1	: ours call fn -
 1295	16342	call ?.default - fn []	1	: ours call fn -
-1295	16343	call ?.default - this ?	1	ShadowDomManagerNoop: ours call arg0 -
+1295	16343	call ?.default - this ?	1	ShadowDomManagerNoop: ours call fn -
 1295	16348	call ?.default - fn []	1	: ours call fn -
-1295	16359	call arg0 -	1	: ours call fn -
-1295	16360	call ?.default - fn []	1	: ours call ? - arg0
+1295	16360	call ?.default - fn []	1	: ours call fn -
 1295	16371	call ?.default - fn []	1	: ours call fn -
 1295	16379	call ?.default - fn []	1	: ours call fn -
-1295	16425	call ?.default - fn []	1	: ours call ? - arg0
-1295	16448	call ?.default - fn	1	: ours call fn - arg0
-1295	16464	call ?.default - fn	1	: ours call ? - ? arg0 arg1
-1295	16469	call ?.default - fn	1	: ours call fn.next -
-1295	16473	call ?.default - fn	1	: ours call fn.next -
+1295	16387	call ?.default - fn []	1	: ours call fn.next -
+1295	16425	call ?.default - fn []	1	: ours call fn.next -
 1295	16480	call ?.default - this ?	1	RateLimitError: ours call ? - "Rate limit hit"
 1295	16480	call ?.default - this ? []	1	RateLimitError: ours call ? - "Rate limit hit"
 1295	16482	call ? - fn 300 5	1	ReplayContainer: ours call ? - fn undefined undefined
 1295	16482	call ?.default - this ?	1	ReplayContainer: ours call ? - fn undefined undefined
-1295	16484	call ? - ? arg0 arg1	1	: ours call fn.next -
-1295	16488	call ? - ? arg0	1	: ours call fn -
+1295	16488	param arg0	1	: ours does not read it
 1296	16599	call ? - this.canvas ? ? ? true	1	: ours call ? - this.canvas ? ? ? undefined
 1296	16607	call ? - this ? ? ? true	1	: ours call ? - this ? ? ? undefined
 1296	16613	call ? - this.canvas ? ? ? true	1	: ours call ? - this.canvas ? ? ? undefined
-1296	16622	call ?.default - fn []	1	: ours call ? - arg0 ? ?
-1296	16647	call ? - arg0 ? ?	1	: ours call fn -
+1296	16622	call ?.default - fn []	1	: ours call fn -
 1296	16651	call ?.default - fn []	1	: ours call fn -
 1296	16677	call ? - arg0 ? ? ? true	1	: ours call ? - arg0 ? ? ? undefined
-1296	16698	call ?.default - fn	1	snapshot: ours call fn -
-1296	16698	call ?.default() -	1	snapshot: ours call fn -
 130	1567	call ?.default - fn []	1	: ours call fn -
+1303	16824	param arg0	1	startProfileForSpan: ours does not read it
 1307	16901	call ?.default - fn []	1	: ours call fn -
 1317	16997	call ?.default - this ?	1	ErrorBoundary: ours call ? - arg0
 1317	16997	call ?.default - this ? []	1	ErrorBoundary: ours call ? - arg0
@@ -126,47 +102,20 @@
 140	1696	call ?.default - this ? []	1	ReactNativeElement: ours call ? - arg2 arg3
 1405	18069	call ?.default - fn []	1	: ours call ?.default - ? "on" this 3; call ?.default() - []
 1405	18069	call ?.default - fn arg0	1	: ours call ?.default - ? "on" this 3; call ?.default() - []
-1409	18112	call ?.createElement - ?.FeedbackWidgetProvider null ?.createElement()	1	RootApp: ours call ?.createElement - ? Object.assign() jsx()
 1410	18139	call ?.default - this ?	1	FeedbackWidgetProvider: ours call ? - arg0
 1410	18139	call ?.default - this ? []	1	FeedbackWidgetProvider: ours call ? - arg0
-1410	18157	call ?.createElement - ?.FeedbackButton Object.assign()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1410	18157	call ?.createElement - ?.Fragment null this.props.children	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1410	18157	call ?.createElement - ?.Fragment null this.props.children {?.createElement() / this.state.isButtonVisible} {?.createElement() / this.state.isScreenshotButtonVisible} {?.createElement() / this.state.isVisible}	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1410	18157	call ?.createElement - ?.Modal ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1410	18157	call ?.createElement - ?.ScreenshotButton Object.assign()	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
-1410	18157	call ?.createElement - ?.View ?	1	render: ours call ?.createElement - ?.Modal ? jsx() ?.createElement()
 1411	18165	call ?.default - this ?	1	FeedbackButton: ours call ? - arg0
 1411	18165	call ?.default - this ? []	1	FeedbackButton: ours call ? - arg0
-1411	18169	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1411	18169	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1411	18169	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
+1416	18222	call ?.default - this ?	1	FeedbackManager: ours call fn -
 1419	18271	call ?.default - this ?	1	FeedbackWidget: ours call ? - arg0
 1419	18271	call ?.default - this ? []	1	FeedbackWidget: ours call ? - arg0
-1419	18294	call ?.createElement - ?.Fragment null ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? this.props.cancelButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? this.props.captureScreenshotButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? this.props.formTitle	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? this.props.messageLabel ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? this.props.submitButtonLabel	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.Text ? {this.props.addScreenshotButtonLabel / this.props.removeScreenshotButtonLabel}	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.TextInput ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.TouchableOpacity ? ?.createElement()	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
-1419	18294	call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} ?.createElement() ?.createElement() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / this.props.imagePicker} {!this.state.attachmentUri / ?	1	render: ours call ?.createElement - ?.Fragment null ?.createElement() jsx(); call ?.createElement - ?.View ? ?.createElement() {?.createElement() / this.props.showName} {?.createElement() / this.props.showEmail} jsx() jsx() {?.createElement() / this._hasScreenshot() / this.props.enableScreenshot / t
 1421	18328	call ?.default - this ?	1	ScreenshotButton: ours call ? - arg0
 1421	18328	call ?.default - this ? []	1	ScreenshotButton: ours call ? - arg0
-1421	18332	call ?.createElement - ?.Image ?	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1421	18332	call ?.createElement - ?.Text ? Object.assign().triggerLabel	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
-1421	18332	call ?.createElement - ?.TouchableOpacity ? ?.createElement() ?.createElement()	1	render: ours call ?.createElement - ?.TouchableOpacity ? jsx() jsx()
 1425	18366	call ?.default - this ?	1	ReactNativeProfiler: ours call ? - arg0
 1425	18366	call ?.default - this ? []	1	ReactNativeProfiler: ours call ? - arg0
 1433	18469	call ?.default - fn []	1	: ours call fn -
-1446	18576	call ?.default - fn	1	KeyboardProvider: ours call ?.useCallback - fn []
-1446	18576	call ?.useCallback - ?.default() []	1	KeyboardProvider: ours call ?.useCallback - fn []
 145	1774	call ?.default - fn [] []	1	: ours call fn -
-1468	18769	call ?.default - fn	1	: ours call undefined - {?.default.ScrollView / arg0.ScrollViewComponent} ?
 147	1804	call ?.default - fn []	1	: ours call fn -
-1495	19010	call ?.default - fn	1	_signIn: ours call fn.next -
 150	1866	call ?.default - fn []	1	: ours call fn -
 1507	19144	call ?.default - this ?	1	FocusManager: ours call ? -
 1508	19159	call ?.default - fn []	1	: ours call fn -
@@ -185,15 +134,11 @@
 1527	19638	call ?.default - fn []	1	: ours call fn -
 153	1994	call ? - 0 false	1	processRootScheduleInMicrotask: ours call ? - undefined false
 153	2183	call ? - undefined ? arg0.memoizedState.cache	1	attemptEarlyBailoutIfNoScheduledUpdate: ours call ? - arg1
+153	2203	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 153	2231	call ? - 0 true	1	scheduleUpdateOnFiber: ours call ? - undefined true
 153	2252	call ? - arg0 arg1 undefined	1	commitRoot: ours call ? - undefined arg1 undefined
-1556	19922	call ?.default - fn	1	: ours call arg0 - ?
-1576	20061	call ?.createElement - ?.Consumer null	1	: ours call ?.isContextConsumer - jsx()
-1576	20061	call ?.isContextConsumer - ?.createElement()	1	: ours call ?.isContextConsumer - jsx()
-1618	20663	call ?.default - fn	1	_getExpoPushTokenAsync: ours call fn.next -
+153	2278	param arg2	1	createPortal$1: ours does not read it
 162	2399	call ?.default - fn []	1	: ours call fn -
-1626	20756	call ?.default - fn	1	: ours call setTimeout - arg0 ?
-1629	20831	call ? -	1	_createSuper: ours call fn - arg0
 1629	20848	call ? - arg0 " argument"	1	: ours call ? - arg1 undefined; call ? - arg0 undefined; call ? - {arg1 / arg1.replace()} undefined
 1629	20848	call ? - arg0 "."	1	: ours call ? - arg1 undefined; call ? - arg0 undefined; call ? - {arg1 / arg1.replace()} undefined
 1629	20848	call ? - arg1 "not "	1	: ours call ? - arg1 undefined; call ? - arg0 undefined; call ? - {arg1 / arg1.replace()} undefined
@@ -202,54 +147,53 @@
 164	2416	call ?.default - this ? []	1	DOMException: ours call ? - arg0
 165	2426	call ?.default - fn []	1	: ours call ? -; call ?().forEach - arg0
 165	2426	call ?.default - fn arg0	1	: ours call ? -; call ?().forEach - arg0
-165	2432	call ?.default - fn []	1	: ours call fn - arg0
-165	2433	call ?.default - this ?	1	EventCounts: ours call fn -
+165	2432	call ?.default - fn []	1	: ours call fn -
+165	2433	call ?.default - this ?	1	EventCounts: ours call fn - arg0
 1663	21010	call ? - [] ","	1	bind: ours call ? - ? undefined; call ? - [] undefined
 167	2446	call ?.default - fn []	1	: ours call fn -
 1686	21087	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
+1686	21092	param arg1	1	_possibleConstructorReturn: ours does not read it
 1686	21114	call ? - " " {(?+1) / 0}	1	createErrDiff: ours call ? - undefined {(?+1) / 0}; call ? - ?().split()[?] undefined
 1686	21114	call ? - ?().split()[?] ","	1	createErrDiff: ours call ? - undefined {(?+1) / 0}; call ? - ?().split()[?] undefined
 1686	21115	call ? - fn	1	: ours call fn - arg0
 1686	21115	call ? - fn arg0	1	: ours call fn - arg0
 1695	21147	call ? - arg0 arg1	1	_unsupportedIterableToArray: ours call ? - arg0 2
+1695	21147	param arg1	1	_unsupportedIterableToArray: ours does not read it
 1695	21149	=== 0 arg1	1	_iterableToArrayLimit: ours === 0 2; === 2 [].length
 1695	21149	=== [].length arg1	1	_iterableToArrayLimit: ours === 0 2; === 2 [].length
+1695	21149	param arg1	1	_iterableToArrayLimit: ours does not read it
 1695	21173	call ? - ?()[?] 2	1	mapEquiv: ours call ? - ?()[?] undefined
 173	2499	call ?.default - fn []	1	: ours call fn -
 1739	21449	call ?.default - this ?	1	NotificationTimeoutError: ours call ? - "ERR_NOTIFICATION_TIMEOUT" ?
 1739	21449	call ?.default - this ? []	1	NotificationTimeoutError: ours call ? - "ERR_NOTIFICATION_TIMEOUT" ?
 174	2507	call ?.default - fn []	1	: ours call fn -
-1749	21487	call ?.default - fn	1	: ours call fn -; call ?.default - ? []
 1749	21487	call ?.default - fn arg0	1	: ours call fn -; call ?.default - ? []
+1749	21487	param arg0	1	: ours does not read it
 1749	21488	call ?.default - this ?	1	ApiError: ours call ? - arg0
 1749	21488	call ?.default - this ? []	1	ApiError: ours call ? - arg0
-1749	21496	call ?.default - fn	1	: ours call fn - arg0
-1751	21506	call ?.default - fn	1	: ours call fn.next -
+1754	21759	param arg1	1	w: ours does not read it
+1754	21829	own.arg arg2	1	: ours own.arg arg1
+1754	21829	own.requestId arg1	1	: ours own.requestId arg0
+1754	21829	own.requestStatus "fulfilled"	1	: ours own.requestStatus "pending"
+1754	21829	param arg3	1	: ours does not read it
 1754	21830	call ? - ? ?	1	: ours call ? - new Promise
 1754	21830	call ? - ?() ?	1	: ours call ? - new Promise
+1754	21830	param arg1	1	: ours does not read it
+1754	21830	param arg2	1	: ours does not read it
+1754	21856	param arg1	1	qe: ours does not read it
 1754	21866	call ? - new Promise	1	: ours call ? - ? ?
 1764	22268	call ? - arg1 12	1	daysInMonth: ours call ? - arg1 undefined
 1764	22450	call ? - (("0."+arg0)*1000)	1	parseMs: ours call ? - (1000*?)
-1779	22735	call ?.default - fn	1	_getInfoAsync: ours call fn - arg0; call fn -; call ?.default - ? []
+1779	22810	param arg0	1	: ours does not read it
 1779	22818	call ?.default - fn arg0	1	: ours call fn - arg0
 1779	22819	call ?.default - this ?	1	DownloadResumable: ours call ? -
-1779	22839	call ?.default - fn	1	_requestDirectoryPermissionsAsync: ours call fn.next -
-1788	23272	call ?.default - fn	1	: ours call arg0 - ?
-1815	23706	call ?.default - fn	1	: ours call arg0 - ?
-1822	23997	call ?.default - fn	1	: ours call ? - arg0 false
-1822	24026	call ?.default - fn	1	: ours call arg0 - ?
-1827	24123	call ?.default - fn	1	: ours call arg0 - ?
-1829	24229	call ?.default - fn	1	: ours call arg0 - ?
-1842	25133	call ?.default - fn	1	useAppPresenter: ours call ?.useCallback - fn []
-1842	25133	call ?.useCallback - ?.default() []	1	useAppPresenter: ours call ?.useCallback - fn []
-1844	25160	call ?.default - fn	1	?anon_0_: ours call fn -
-1844	25160	call ?.default() -	1	?anon_0_: ours call fn -
+1779	22836	param arg0	1	: ours does not read it
+1822	23997	call ? - fn	1	: ours call ? - arg0 false; call ? - ?()
 1888	25439	call ?.default - fn []	1	: ours call fn -
 1888	25452	call ?.default - fn []	1	: ours call fn -
 1888	25458	call ?.default - this ?	1	Shape: ours call ? - arg0
 1888	25458	call ?.default - this ? []	1	Shape: ours call ? - arg0
 1894	25542	call ?.default - fn arg0	1	: ours call fn - arg0
-1894	25546	call ?.default - fn	1	: ours call fn - arg0
 1906	25669	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 1907	25734	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 197	2828	call ?.default - this ?	1	ProgressEvent: ours call ? - arg0 arg1
@@ -257,67 +201,45 @@
 198	2838	call ?.default - fn null []	1	: ours call fn -
 201	2868	call ?.default - fn []	1	: ours call fn -
 2030	26681	call ?.default - fn arg0	1	: ours call fn - arg0
+2031	26703	param arg0	1	createIconSet: ours does not read it
+2031	26703	param arg1	1	createIconSet: ours does not read it
+2031	26703	param arg2	1	createIconSet: ours does not read it
+2031	26703	param arg3	1	createIconSet: ours does not read it
 204	2891	call ?.default - fn []	1	: ours call fn -
 206	2924	call ?.default - fn []	1	: ours call fn -
+2073	26820	param arg0	1	createMultiStyleIconSet: ours does not read it
 210	2949	call ?.default - fn []	1	: ours call fn -
 2113	27000	call ?.default - this ?	1	SwipeRating: ours call ? - arg0
 2113	27000	call ?.default - this ? []	1	SwipeRating: ours call ? - arg0
 2137	27141	call ? - 0 {0 / ?.__wrapped__.value().length} this.__views__	1	lazyValue: ours call ? - undefined {0 / ?.__wrapped__.value().length} this.__views__
-2137	27572	call ? - ? arg0 arg1 arg2	1	: ours call ?.set - arg0 arg1
-2137	27728	call ? - ? fn	1	: ours call ? - ? arg0 arg1 arg2
-2153	27813	call ?.default.createElement - ?.Modal Object.assign() ?.default.createElement() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2153	27813	call ?.default.createElement - ?.Pressable ?	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2153	27813	call ?.default.createElement - ?.SafeAreaView Object.assign() ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2153	27813	call ?.default.createElement - ?.ScrollView Object.assign() arg0.children	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
-2153	27813	call ?.default.createElement - ?.View null ?.default.createElement()	1	BottomSheet: ours call ?.default.createElement - ?.SafeAreaView Object.assign() jsx(); call ?.default.createElement - ?.Modal Object.assign() jsx() ?.default.createElement()
 216	3070	call ?.default - this ?	1	MessageEvent: ours call ? - arg0 arg1
 216	3070	call ?.default - this ? []	1	MessageEvent: ours call ? - arg0 arg1
 217	3078	call ?.default - this ?	1	CloseEvent: ours call ? - arg0 arg1
 217	3078	call ?.default - this ? []	1	CloseEvent: ours call ? - arg0 arg1
 220	3095	call ?.default - this ? []	1	File: ours call ? - arg0 arg2
-2208	28042	call ?.default.createElement - ?.ListItemBase Object.assign() arg0.children	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
-2208	28042	call ?.default.createElement - ?.View ?	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
-2208	28042	call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	ListItemSwipeable: ours call ?.default.createElement - ?.View ? ?.default.createElement() jsx() ?.default.createElement()
 2218	28100	call ?.default - this ?	1	SearchBarIOS: ours call ? - arg0
 2218	28100	call ?.default - this ? []	1	SearchBarIOS: ours call ? - arg0
 2219	28125	call ?.default - this ?	1	SearchBarAndroid: ours call ? - arg0
 2219	28125	call ?.default - this ? []	1	SearchBarAndroid: ours call ? - arg0
 2220	28149	call ?.default - this ?	1	SearchBarDefault: ours call ? - arg0
 2220	28149	call ?.default - this ? []	1	SearchBarDefault: ours call ? - arg0
-2222	28172	call ?.default.createElement - ?.SliderThumb Object.assign()	1	Slider: ours call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() jsx() ?.default.createElement()
-2222	28172	call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	Slider: ours call ?.default.createElement - ?.View Object.assign() ?.default.createElement() ?.default.createElement() jsx() ?.default.createElement()
 2223	28201	call ?.default - fn []	1	: ours call fn -
-2230	28234	call ?.default.createElement - ?.FAB Object.assign()	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
-2230	28234	call ?.default.createElement - ?.Pressable ? {?.default.createElement() / arg0.title} ?.default.createElement()	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
-2230	28234	call ?.default.createElement - ?.Text ? arg0.title	1	SpeedDialAction: ours call ?.default.createElement - ?.Pressable ? {arg0.title / jsx()} jsx()
 224	3144	call ?.default - fn [] []	1	: ours call fn -
-2247	28330	call ?.default.createElement - ?.Pressable Object.assign() ?().children	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2247	28330	call ?.default.createElement - ?.View ? ?().popover	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2247	28330	call ?.default.createElement - ?.View ? ?.default.createElement() ?.default.createElement()	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2247	28330	call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() ?.default.createElement()	1	Tooltip: ours call ?.default.createElement - ?.View null ?.default.createElement() ?.default.createElement() jsx(); call ?.default.createElement - ?.View ? jsx() ?.default.createElement()
-2247	28336	call ?.default.createElement - ?.View ? ?.default.createElement()	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
-2247	28336	call ?.default.createElement - ?.default ?	1	Pointer: ours call ?.default.createElement - ?.View ? jsx()
 226	3200	call ?.default - fn []	1	: ours call ? - this; call ? - ?()
 226	3200	call ?.default - fn arg0	1	: ours call ? - this; call ? - ?()
+226	3200	param arg0	1	: ours does not read it
 226	3201	call ?.default - this ?	1	AbortSignal: ours call ? -
 229	3267	call ?.default - fn null []	1	: ours call fn -
-2370	29491	call ?.default - fn	1	_registerForPushNotificationsAsync: ours call ? -
-2370	29566	call ?.default - fn	1	: ours call ? - []
-2371	29591	call ?.default - fn	1	: ours call clearTimeout - ?
-2375	29615	call ?.default - fn	1	: ours call ? - arg0
+2370	29562	call ? -	1	: ours call ? - []
 2377	29637	call ?.default - fn []	1	: ours call fn -
-2377	29650	call ?.default - fn	1	: ours call setTimeout - arg0 1000
-2391	29795	call ?.default - fn	1	: ours call ?.forEach - fn
+2377	29653	return ?.apply()	1	: ours return setTimeout()
 2391	29799	+ {(?+arg1) / 0} arg1	1	chunk: ours + {(?+100) / 0} 100
 2391	29799	< (?+arg1) arg0.length	1	chunk: ours < (?+100) arg0.length
 2391	29799	call arg0.slice - {(?+arg1) / 0} (?+arg1)	1	chunk: ours call arg0.slice - {(?+100) / 0} (?+100)
-2391	29802	call ?.default - fn	1	: ours call ?.forEach - fn
-2391	29822	call ?.default - fn	1	: ours call arg0 - ?
+2391	29799	param arg1	1	chunk: ours does not read it
 2392	29909	call ?.default - fn []	1	: ours call fn -
 2392	29912	call ?.default - fn []	1	: ours call fn -
 2392	29925	call ?.default - fn [] []	1	: ours call ?.default - ? []
-2395	29995	call ?.default - fn	1	useAgeAssurance: ours call ?.useCallback - fn []
-2395	29995	call ?.useCallback - ?.default() []	1	useAgeAssurance: ours call ?.useCallback - fn []
 2405	30115	call fn - "Brands" "400" "FontAwesome6Brands"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
 2405	30115	call fn - "Duotone" "900" "FontAwesome6Duotone"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
 2405	30115	call fn - "Light" "300"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
@@ -327,81 +249,45 @@
 2405	30115	call fn - "Sharp_Solid" "900" "FontAwesome6Sharp"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
 2405	30115	call fn - "Solid" "900"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
 2405	30115	call fn - "Thin" "100"	1	createFA6iconSet: ours call fn - "Brands" undefined "FontAwesome6Brands"; call fn - "Light" undefined; call fn - "Regular" undefined
-2457	30405	call ?.default - fn	1	_onSubmit: ours call ? -
+2430	30278	param arg0	1	getDefaultHeaderHeight: ours does not read it
 2569	31213	+ (?*Math.sqrt()) ?.get().heightWithinContainer	1	gorhom_BottomSheetContentTsx2: ours + (Math.sqrt()*this.__closure.overDragResistanceFactor) ?.animatedKeyboardState.get().heightWithinContainer
-2618	31539	call ?.default - fn	1	: ours call fn.next -
-2618	31544	call ?.default - fn	1	: ours call ? - arg0
-2618	31547	call ? - arg0	1	: ours call ? - false
-2618	31548	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
 262	3556	call ? - 0 false	1	processRootScheduleInImmediateTask: ours call ? - undefined false
 262	3743	call ? - undefined ? arg0.memoizedState.cache	1	attemptEarlyBailoutIfNoScheduledUpdate: ours call ? - arg1
+262	3762	param arg1	1	commitLayoutEffectOnFiber: ours does not read it
 262	3790	call ? - 0 true	1	scheduleUpdateOnFiber: ours call ? - undefined true
 262	3811	call ? - arg0 arg1 undefined	1	commitRoot: ours call ? - undefined arg1 undefined
-2620	31600	call ?.default - fn	1	getSystemHapticStatus: ours call fn -
-2620	31600	call ?.default() -	1	getSystemHapticStatus: ours call fn -
+262	3837	param arg2	1	createPortal$1: ours does not read it
+2630	31645	param arg0	1	: ours does not read it
 2646	31740	call ?.default - fn []	1	: ours call fn -
-2679	31933	call ? - arg0	1	: ours call ? - false
-2680	31955	call ?.default - fn	1	: ours call setTimeout - arg0 100
-2680	31963	call setTimeout - arg0 100	1	: ours call setInterval - fn 1000
+2679	31928	call ? - ? ?	1	: ours call ? - false
 2680	31974	call setInterval - fn 1000	1	: ours call clearInterval - ?
-2684	32015	call ?.default - fn	1	: ours call fn.next -
-2684	32019	call ?.default - fn	1	: ours call ? -
 27	895	call ?.default - fn [] []	1	: ours call fn -
-2755	32355	call ?.default - fn	1	: ours call fn.next -
-2756	32378	call ?.default - fn	1	: ours call fn.next -
-2756	32382	call ?.default - fn	1	: ours call fn.next -
-2759	32409	call ?.default - fn	1	: ours call ? - true
 2771	32467	call ?.default - fn arg0	1	: ours call fn - arg0
-2780	32528	call ?.default - fn	1	_getDocumentAsync: ours call fn.next -
-2783	32546	call ?.default - fn	1	: ours call fn.next -
-2789	32597	call ?.default - fn	1	_getMediaLibraryPermissionsAsync: ours call fn.next -
-2789	32605	call ?.default - fn	1	_requestMediaLibraryPermissionsAsync: ours call fn.next -
-2789	32613	call ?.default - fn	1	_launchCameraAsync: ours call fn.next -
-2789	32617	call ?.default - fn	1	_launchImageLibraryAsync: ours call fn.next -
 280	4043	call ?.default - fn []	1	: ours call fn -
-2802	32757	call ?.default - fn	1	: ours call fn.next -
-2803	32763	call ?.default - fn	1	: ours call fn.next -
 2822	32865	call ?.default - fn arg0	1	: ours call fn - arg0
-2822	32872	call ?.default - fn	1	: ours call fn - arg0
-2822	32882	call ?.default - fn	1	: ours call fn - arg0
 2824	32907	call ?.default - fn null []	1	: ours call fn -
 2825	32922	call ? - ? !? "/"	1	resolve: ours call ? - ? !? undefined
 2825	32923	call ? - arg0 !("/"===?.charAt()) "/"	1	normalize: ours call ? - arg0 !("/"===?.charAt()) undefined
 2827	32943	call ?.default - fn []	1	: ours call fn -
 2827	32947	call ?.default - fn []	1	: ours call fn -
-2842	33088	call ?.default - fn	1	: ours call ? -
-2842	33092	call ?.default - fn	1	: ours call ? -
-2844	33130	call ?.createElement - ? ? ?.createElement() ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2844	33130	call ?.createElement - ? ?() {null / this.props.beforeMask} ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2844	33130	call ?.createElement - ?.ClipPath ? this.props.children	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2844	33130	call ?.createElement - ?.Defs null ?.createElement() ?.createElement()	1	: ours call ?.createElement - ? ? jsx() jsx() jsx(); call ?.createElement - ?.Defs null jsx() ?.createElement(); call ?.createElement - ? ?() {null / this.props.beforeMask} jsx() ?.createElement()
-2844	33132	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderFacebook: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx()
-2844	33133	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderInstagram: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx()
-2844	33134	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderCode: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx() jsx() jsx()
-2844	33135	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderListStyle: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx()
-2844	33136	call ?.createElement - ? ?() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement() ?.createElement()	1	ReactContentLoaderBulletList: ours call ?.createElement - ? ?() jsx() jsx() jsx() jsx() jsx() jsx() jsx() jsx()
-2846	33152	call ?.useCallback - ?.default() []	1	MessagesCoach: ours call undefined - ?.NoMessages ?; call {?.jsx / undefined} - ?.ActivityIndicator ?; call {?.jsx / undefined} - ?.Fragment ?
 286	4131	call ? - ? ?	1	_startNativeLoop: ours call ? - ? ? arg0
 286	4135	call ? - ? ? arg0	1	start: ours call ?.forEach - fn
+286	4135	param arg0	1	start: ours does not read it
+286	4135	param arg1	1	start: ours does not read it
 286	4138	call ? - ? ?	1	_startNativeLoop: ours call ?.forEach - fn
-286	4142	call ? - ? ? arg0	1	start: ours call ?.forEach - fn
+286	4138	param arg0	1	_startNativeLoop: ours does not read it
+2864	33298	param arg0	1	: ours does not read it
 287	4184	call ?.default - fn []	1	: ours call fn -
-2880	33422	call ?.useCallback - ?.default() []	1	MessagesClient: ours call undefined - ?.NoMessages ?; call {?.jsx / undefined} - ?.Fragment ?
-2889	33490	call ?.default - fn	1	: ours call ? - ? ? fn fn
-2889	33502	call ?.default - fn	1	: ours call ? - arg0
 2891	33571	call ? - "base-64"	1	decodeBase64: ours call ? - undefined
 2891	33618	call ? - null arg1	1	metadataForUpload_: ours call ? - undefined arg1
 2891	33648	call ? - arg0.storage arg0._location "/" ?.pageToken ?.maxResults	1	list$1: ours call ? - arg0.storage arg0._location undefined ?.pageToken ?.maxResults
-2891	33712	call ?.default - fn [] []	1	: ours call fn - arg0
+2891	33712	call ?.default - fn [] []	1	: ours call fn -
 2891	33722	call ?.default - fn []	1	: ours call fn -
 2891	33726	call ?.default - fn []	1	: ours call fn -
 2891	33739	call ?.default - fn [] []	1	: ours call fn -
 2891	33754	call ?.default - fn []	1	: ours call fn -
-2891	33778	call ?.default - fn []	1	: ours call ? -
-2891	33825	call ?.default - fn []	1	: ours call fn - arg0
-2891	33844	call ?.default - fn	1	: ours call fn - arg0
-2891	33848	call ?.default - fn	1	: ours call fn - arg0
-2891	33858	call ?.default - fn	1	: ours call fn -
+2891	33778	call ?.default - fn []	1	: ours call fn -
+2891	33825	call ?.default - fn []	1	: ours call fn -
 2892	33910	call ? - fn []	1	: ours call fn -
 2892	33915	call ? - fn []	1	: ours call fn -
 2892	33928	call ? - this ?	1	FirebaseServerAppImpl: ours call ? - arg0.options ? arg3; call ? - arg0 ? arg3
@@ -411,43 +297,23 @@
 2893	33986	call ? - fn	1	: ours call fn -
 2894	34191	call ?.default - this ?	1	FirebaseError: ours call ? - arg1
 2894	34191	call ?.default - this ? []	1	FirebaseError: ours call ? - arg1
-2894	34192	call ?.default - fn []	1	: ours call fn - arg0
+2894	34192	call ?.default - fn []	1	: ours call fn -
 2894	34200	call ?.default - fn []	1	: ours call fn -
-2894	34206	call ?.default - fn []	1	: ours call fn - arg0
+2894	34206	call ?.default - fn []	1	: ours call fn -
 2896	34239	call ? - fn []	1	: ours call fn -
 2899	34307	call ?.default - fn []	1	: ours call fn -
-2899	34320	call ?.default - fn	1	: ours call fn -
 2902	34363	call ? - (?().scale*?.value)	1	PortalViewJs2: ours call this.__closure.withSpring - (?.__closure.commentScale.value*?.calculateAnimatedPosition().scale)
-2907	34406	call ?.default - fn	1	_getStringAsync: ours call fn.next -
 294	4280	call ?.default - this ?	1	AnimatedValue: ours call ? - arg1
 294	4280	call ?.default - this ? []	1	AnimatedValue: ours call ? - arg1
 296	4323	call ?.default - fn []	1	: ours call fn -
-2979	34819	call ?.default - fn	1	: ours call ? - arg0
 2979	34821	call ? - ?.default() 15000 "Video thumbnail generation"	1	?anon_0_: ours call ? - ?.default() undefined undefined
 2979	34824	call ? - arg0	1	: ours call ? - ? arg0
 298	4371	call ?.default - this ?	1	AnimatedInterpolation: ours call ? - arg1
 298	4371	call ?.default - this ? []	1	AnimatedInterpolation: ours call ? - arg1
-2995	34921	call ?.default - fn	1	: ours call fn.next -
-2995	34926	call ?.default - fn	1	: ours call ? - arg0
-2995	34929	call ? - arg0	1	: ours call ? - false
-2995	34930	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
-2998	34972	call ?.default - fn	1	: ours call fn.next -
-2998	34977	call ?.default - fn	1	: ours call ? - arg0
-2998	34980	call ? - arg0	1	: ours call ? - false
-3000	35016	call ?.default - fn	1	: ours call fn.next -
-3000	35021	call ?.default - fn	1	: ours call ? - arg0
-3003	35101	call ?.Dimensions.addEventListener - "change" ?.default()	1	createDidUpdateDimensionsSubscription: ours call ?.Dimensions.addEventListener - "change" fn
-3003	35101	call ?.default - fn	1	createDidUpdateDimensionsSubscription: ours call ?.Dimensions.addEventListener - "change" fn
-3012	35199	call ?.default - fn	1	startProgressTracking: ours call setInterval - fn this.progressIntervalMs
-3012	35199	call setInterval - ?.default() this.progressIntervalMs	1	startProgressTracking: ours call setInterval - fn this.progressIntervalMs
-3012	35211	call ?.default - fn	1	: ours call fn.next -
-3012	35217	call ?.default - fn	1	: ours call ? -
+2998	34981	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
 3026	35459	call ?.default - fn [] []	1	: ours call ?.default - ? []
-3026	35466	call ?.default - fn	1	: ours call fn.next -
 3036	35603	call ?.default - fn []	1	: ours call fn -
 304	4447	call ?.default - fn []	1	: ours call fn -
-3046	35673	call ?.default - fn	1	MetricBottomSheet: ours call ?.useCallback - fn []
-3046	35673	call ?.useCallback - ?.default() []	1	MetricBottomSheet: ours call ?.useCallback - fn []
 305	4474	call ?.default - this ? []	1	AnimatedValueXY: ours call ? - arg1
 306	4495	call ?.default - this ?	1	DecayAnimation: ours call ? - arg0
 306	4495	call ?.default - this ? []	1	DecayAnimation: ours call ? - arg0
@@ -456,48 +322,25 @@
 308	4525	call ?.default - this ? []	1	AnimatedProps: ours call ? - arg3
 309	4546	call ?.default - this ?	1	AnimatedObject: ours call ? - arg2
 309	4546	call ?.default - this ? []	1	AnimatedObject: ours call ? - arg2
-3090	35919	call ?.default - fn	1	: ours call fn.next -
-3090	35924	call ?.default - fn	1	: ours call ? - arg0
-3090	35927	call ? - arg0	1	: ours call ? - false
-3092	35963	call ?.default - fn	1	: ours call fn.next -
-3092	35968	call ?.default - fn	1	: ours call ? - arg0
-3092	35971	call ? - arg0	1	: ours call ? - false
-3094	36007	call ?.default - fn	1	: ours call fn.next -
-3094	36012	call ?.default - fn	1	: ours call ? - arg0
-3094	36015	call ? - arg0	1	: ours call ? - false
-3096	36042	call ?.default - fn	1	CoachMetricBottomSheet: ours call ?.useCallback - fn []
-3096	36042	call ?.useCallback - ?.default() []	1	CoachMetricBottomSheet: ours call ?.useCallback - fn []
+3090	35928	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
+3092	35972	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
+3094	36016	call ? - false	1	: ours call alert - "The comment you are trying to react to has been deleted."
 3096	36053	call ? - "date"	1	showDatepicker: ours call ? - undefined
-3099	36066	call ?.default - fn	1	SaveVideoBottomSheet: ours call ?.useCallback - fn []; call undefined - ?.default ?
-3099	36066	call ?.useCallback - ?.default() []	1	SaveVideoBottomSheet: ours call ?.useCallback - fn []; call undefined - ?.default ?
 310	4567	call ?.default - this ?	1	AnimatedStyle: ours call ? - arg4
 310	4567	call ?.default - this ? []	1	AnimatedStyle: ours call ? - arg4
-3100	36084	call ?.default - fn	1	: ours call fn.next -
-3101	36146	call ?.default - fn	1	_requestPermissionsAsync: ours call fn.next -
-3101	36150	call ?.default - fn	1	_getPermissionsAsync: ours call fn.next -
-3101	36154	call ?.default - fn	1	_presentPermissionsPickerAsync: ours call fn.next -
-3101	36182	call ?.default - fn	1	_getAlbumsAsync: ours call fn.next -
-3101	36198	call ?.default - fn	1	_getAssetsAsync: ours call fn.next -
-3105	36236	call ?.default - fn	1	: ours call ? - arg0
-3105	36240	call ?.default - fn	1	: ours call ? - false
-3105	36244	call ? - false	1	: ours call ? -
-3109	36271	call ?.default - fn	1	: ours call ? -
 311	4586	call ?.default - this ?	1	AnimatedTransform: ours call ? - arg2
 311	4586	call ?.default - this ? []	1	AnimatedTransform: ours call ? - arg2
 312	4606	call ?.default - this ? []	1	SpringAnimation: ours call ? - arg0
 313	4620	call ?.default - this ?	1	AnimatedColor: ours call ? - arg1
 313	4620	call ?.default - this ? []	1	AnimatedColor: ours call ? - arg1
-3135	36409	call ?.default - fn	1	OnboardingSaving: ours call ?.useCallback - fn []
-3135	36409	call ?.useCallback - ?.default() []	1	OnboardingSaving: ours call ?.useCallback - fn []
 314	4639	call fn - (arg0/1.7) 0 20	1	fromBouncinessAndSpeed: ours call fn - (arg0/1.7) undefined undefined; call fn - (arg1/1.7) undefined undefined
 314	4639	call fn - (arg1/1.7) 0 20	1	fromBouncinessAndSpeed: ours call fn - (arg0/1.7) undefined undefined; call fn - (arg1/1.7) undefined undefined
 314	4640	/ (arg0-0) (20-0)	1	normalize: ours / (arg0-0) 20
 314	4642	* arg0 arg2	1	linearInterpolation: ours * 0.01 arg0
 314	4642	+ (arg0*arg2) ((1-arg0)*arg1)	1	linearInterpolation: ours + (0.01*arg0) ((1-arg0)*arg1)
+314	4642	param arg2	1	linearInterpolation: ours does not read it
 315	4651	call ?.default - this ?	1	TimingAnimation: ours call ? - arg0
 315	4651	call ?.default - this ? []	1	TimingAnimation: ours call ? - arg0
-3155	36645	call ?.default - fn	1	Home: ours call ?.useCallback - fn []
-3155	36645	call ?.useCallback - ?.default() []	1	Home: ours call ?.useCallback - fn []
 322	4736	call ?.default - this ?	1	AnimatedAddition: ours call ? - arg2
 322	4736	call ?.default - this ? []	1	AnimatedAddition: ours call ? - arg2
 323	4747	call ?.default - this ?	1	AnimatedDiffClamp: ours call ? - arg3
@@ -508,8 +351,6 @@
 325	4769	call ?.default - this ? []	1	AnimatedModulo: ours call ? - arg2
 326	4780	call ?.default - this ?	1	AnimatedMultiplication: ours call ? - arg2
 326	4780	call ?.default - this ? []	1	AnimatedMultiplication: ours call ? - arg2
-3261	37299	call ?.default - fn	1	GroupIconPicker: ours call ?.useCallback - fn []; call undefined - ?.default ?
-3261	37299	call ?.useCallback - ?.default() []	1	GroupIconPicker: ours call ?.useCallback - fn []; call undefined - ?.default ?
 3264	37370	call ? - arg0 0 255	1	clampRGB: ours call ? - arg0 undefined 255
 3264	37371	call ? - arg0 0 360	1	clampHue: ours call ? - arg0 undefined 360
 3264	37372	call ? - arg0 0 100	1	clamp100: ours call ? - arg0 undefined 100
@@ -519,58 +360,38 @@
 328	4802	call ?.default - this ?	1	AnimatedTracking: ours call ? - arg5
 328	4802	call ?.default - this ? []	1	AnimatedTracking: ours call ? - arg5
 331	4852	call ? - arg3	1	: ours call fn - arg0
+331	4852	param arg1	1	: ours does not read it
+331	4852	param arg2	1	: ours does not read it
+331	4852	param arg3	1	: ours does not read it
 337	5011	call ?.default - fn []	1	: ours call fn -
-3375	38449	call ?.default - fn	1	usePrescriptions: ours call ?.useCallback - fn []
-3375	38449	call ?.useCallback - ?.default() []	1	usePrescriptions: ours call ?.useCallback - fn []
-3375	38470	call ?.default - fn	1	: ours call ? -
 338	5022	call ?.default - fn []	1	: ours call fn -
 339	5034	call ?.default - fn [] []	1	: ours call fn -
 340	5050	call ?.default - fn []	1	: ours call fn -
 341	5074	call ?.default - this ?	1	StateSafePureComponent: ours call ? - arg0
 341	5074	call ?.default - this ? []	1	StateSafePureComponent: ours call ? - arg0
 342	5088	call ?.default - fn []	1	: ours call fn -
-3429	38723	call ?.default - fn	1	usePrescriptions: ours call ?.useCallback - fn []
-3429	38723	call ?.useCallback - ?.default() []	1	usePrescriptions: ours call ?.useCallback - fn []
-3429	38741	call ?.default - fn	1	: ours call ? -
-3435	38835	call ? - ?.default()	1	?anon_0_: ours call ? - false; call ? - arg0 arg1 arg2 ?
-3435	38835	call ?.default - fn	1	?anon_0_: ours call ? - false; call ? - arg0 arg1 arg2 ?
-3435	38839	call ?.default - fn	1	: ours call ? - arg0
-3435	38847	call ?.default - fn	1	: ours call ? - arg0 ?
-3458	38980	call ?.default - fn	1	useExclusivePress: ours call ?.useCallback - fn []
-3458	38980	call ?.useCallback - ?.default() []	1	useExclusivePress: ours call ?.useCallback - fn []
+3433	38810	call ?[?.fromCharCode()].push - jsx()	1	: ours call ? - ?.WorkoutSeriesItem ? ?
+3435	38835	call ? - fn	1	?anon_0_: ours call ? - false; call ? - arg0 arg1 arg2 ?
+3435	38849	param arg0	1	?anon_0_: ours does not read it
+3517	39333	call ? -	1	: ours call ? - fn
 3519	39357	call ?.default - fn []	1	: ours call ? - arg1
 3519	39357	call ?.default - fn arg0	1	: ours call ? - arg1
 3519	39358	call ?.default - this ?	1	_Class: ours call ? - arg0
 3519	39358	call ?.default - this ? []	1	_Class: ours call ? - arg0
-3519	39390	call ? - arg1	1	: ours call fn.next -
-3531	39453	call ?.default - fn	1	: ours call fn.next -
-3531	39460	call ?.default - fn	1	: ours call fn.next -
-3535	39546	call ?.default - fn	1	useClientGroupThread: ours call ?.useCallback - fn []
-3535	39546	call ?.useCallback - ?.default() []	1	useClientGroupThread: ours call ?.useCallback - fn []
+3519	39390	call ? - arg1	1	: ours call fn - arg0
+3519	39390	param arg1	1	: ours does not read it
 3539	39682	call ? - (?().scale*?.value)	1	PortalViewJs2: ours call this.__closure.withSpring - (?.__closure.messageScale.value*?.calculateAnimatedPosition().scale)
-3559	39852	put.show ?.default() ?.default()	1	Menu: ours put.show ? fn
-3559	39852	put.updateVisibility ?.default() ?.default()	1	Menu: ours put.updateVisibility ? fn
-3572	39932	call ?.default - fn	1	ExerciseHistory: ours call ?.useCallback - fn []
-3572	39932	call ?.useCallback - ?.default() []	1	ExerciseHistory: ours call ?.useCallback - fn []
-3595	40107	call ?.default - fn	1	BookingLink: ours call ?.useCallback - fn []
-3595	40107	call ?.useCallback - ?.default() []	1	BookingLink: ours call ?.useCallback - fn []
+3597	40132	call ? - fn	1	onPress: ours call ? - "password" arg0 !!arg0
 3624	40318	call ? -	1	onPress: ours call ? - false
-3633	40393	call fn - {arg0.equipmentActive / false} false	1	FilterButtons: ours call fn - {arg0.patternActive / false} undefined; call fn - {arg0.equipmentActive / false} undefined
-3633	40393	call fn - {arg0.patternActive / false} false	1	FilterButtons: ours call fn - {arg0.patternActive / false} undefined; call fn - {arg0.equipmentActive / false} undefined
-3677	40662	call ?.default - fn	1	EditWorkoutMain: ours call ?.useCallback - fn []
-3677	40662	call ?.useCallback - ?.default() []	1	EditWorkoutMain: ours call ?.useCallback - fn []
 3684	40815	call fn - ?	1	reactNativeDraggableFlatlist_DraggableFlatListTsx7: ours call this.__closure.runOnJS - this.__closure.onRelease
 3697	40962	* (1-(?.value/?)) ?	1	reactNativeDraggableFlatlist_useAutoScrollTsx12: ours * (1-(?/?.__closure.autoscrollThreshold)) this.__closure.autoscrollSpeed
 3697	40962	- 1 (?.value/?)	1	reactNativeDraggableFlatlist_useAutoScrollTsx12: ours - 1 (?/this.__closure.autoscrollThreshold)
 3703	41033	* (1-(?.value/?)) ?	1	reactNativeDraggableFlatlist_useNestedAutoScrollTsx10: ours * (1-(?/?.__closure.autoscrollThreshold)) this.__closure.autoscrollSpeed
 3703	41033	- 1 (?.value/?)	1	reactNativeDraggableFlatlist_useNestedAutoScrollTsx10: ours - 1 (?/this.__closure.autoscrollThreshold)
-3731	41254	call ?.default - fn	1	GroupSettingsScreen: ours call undefined - ?.MaterialCommunityIcons ?
-3731	41270	call ?.default - fn	1	: ours call ? -
-3731	41286	call ?.default - fn	1	: ours call ? - null
-3731	41290	call ?.default - fn	1	: ours call ? - true
+3731	41277	call ? -	1	: ours call ? - null
 3738	41390	call ? - arg0.data 3	1	: ours call ? - arg0.data undefined
-3748	41545	call ?.default - fn	1	useHealthDataInsightBadge: ours call ?.useCallback - fn []
-3748	41545	call ?.useCallback - ?.default() []	1	useHealthDataInsightBadge: ours call ?.useCallback - fn []
+3755	41604	own.animated arg1	1	gotToIndex: ours own.animated false
+3755	41604	param arg1	1	gotToIndex: ours does not read it
 377	5403	call ?.default - fn []	1	: ours call fn -
 3771	41810	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
 3771	41815	call ? - fn [] []	1	: ours call fn -
@@ -596,85 +417,20 @@
 3771	41897	call ? - fn [] []	1	: ours call fn -
 3771	41904	call ? - fn [] []	1	: ours call fn -
 3771	41908	call ? - fn [] []	1	: ours call fn -
-3772	41916	call ?.default - fn	1	useFetchTerraConnections: ours call ?.useCallback - fn []
-3772	41916	call ?.useCallback - ?.default() []	1	useFetchTerraConnections: ours call ?.useCallback - fn []
-3774	41946	call ?.default - fn	1	: ours call ? - ? arg0
-3774	41954	call ? - ? arg0	1	: ours call ? - arg0
-3774	41960	call ? - arg0	1	: ours call ? -
-3802	42158	call ?.default - fn	1	LifestyleDetails: ours call undefined - ?.ExitButton ?; call undefined - ?.LoadingContent ?
-3808	42260	call ?.default - fn	1	ExerciseHistory: ours call ?.useCallback - fn []
-3808	42260	call ?.useCallback - ?.default() []	1	ExerciseHistory: ours call ?.useCallback - fn []
-3823	42365	call ?.default - fn	1	: ours call fn.next -
-3823	42372	call ?.default - fn	1	: ours call fn.next -
-3828	42435	call ?.default - fn	1	: ours call ? - null
-3831	42463	call ?.default - fn	1	ClientsNotificationsScreen: ours call ?.useCallback - fn []; call undefined - ?.NotificationsFloatingMenu ?; call undefined - ?.LoadingContent ?
-3831	42463	call ?.useCallback - ?.default() []	1	ClientsNotificationsScreen: ours call ?.useCallback - fn []; call undefined - ?.NotificationsFloatingMenu ?; call undefined - ?.LoadingContent ?
-3875	42721	call ?.default - fn	1	useCoachProfile: ours call ?.useCallback - fn []
-3875	42721	call ?.useCallback - ?.default() []	1	useCoachProfile: ours call ?.useCallback - fn []
-3878	42745	call ?.default - fn	1	: ours call ? - arg0
+3805	42235	call ? -	1	: ours call ? - fn
 3884	42831	+ ?.value (?*arg0.velocityX)	1	reactNativeGestureHandler_ReanimatedSwipeableTsx16: ours + this.__closure.userDrag.value (arg0.velocityX*this.__closure.DRAG_TOSS)
-3893	42906	call ?.default - fn	1	Billing: ours call ?.useCallback - fn []; call undefined - ?.EvilIcons ?; call undefined - ?.LoadingContent ?
-3893	42906	call ?.useCallback - ?.default() []	1	Billing: ours call ?.useCallback - fn []; call undefined - ?.EvilIcons ?; call undefined - ?.LoadingContent ?
 39	966	IN A LOOP ==	1	parseRadialGradientCSSString: 1 in the app, 0 in ours
-3902	42998	call ?.default - fn	1	DocumentsScreen: ours call ?.useCallback - fn []
-3902	42998	call ?.useCallback - ?.default() []	1	DocumentsScreen: ours call ?.useCallback - fn []
-3902	43000	call ?.default - fn	1	: ours call ? -
 3902	43006	call ? -	1	onPress: ours call ? - false
-3907	43033	call ?.default - fn	1	Metrics: ours call ?.useCallback - fn []
-3907	43033	call ?.useCallback - ?.default() []	1	Metrics: ours call ?.useCallback - fn []
-3913	43106	call ?.default - fn	1	: ours call ? -
+3913	43102	param arg0	1	renderNoGraphView: ours does not read it
 3921	43225	call arg0.toFixed - arg1	1	round: ours call arg0.toFixed - 6
-3940	43514	call ?.default - fn	1	Compliance: ours call ?.useCallback - fn []
-3940	43514	call ?.useCallback - ?.default() []	1	Compliance: ours call ?.useCallback - fn []
-3948	43601	call ?.default - fn	1	: ours call fn.next -
-3949	43607	call ?.default - fn	1	: ours call fn.next -
-3949	43619	call ?.default - fn	1	: ours call fn.next -
-3949	43627	call ?.default - fn	1	: ours call fn.next -
-3950	43752	call ?.default - fn	1	: ours call fn.next -
-3950	43756	call ?.default - fn	1	: ours call fn.next -
-3950	43760	call ?.default - fn	1	: ours call fn.next -
-3950	43764	call ?.default - fn	1	: ours call fn.next -
-3950	43768	call ?.default - fn	1	: ours call fn.next -
-3950	43772	call ?.default - fn	1	: ours call fn.next -
-3956	43931	call ?.default - fn	1	: ours call fn.next -
-3960	44041	call ?.addOnrampListener - "onCheckoutClientSecretRequested" ?.default()	1	?anon_0_: ours call ?.addOnrampListener - "onCheckoutClientSecretRequested" fn
-3960	44041	call ?.default - fn	1	?anon_0_: ours call ?.addOnrampListener - "onCheckoutClientSecretRequested" fn
-3996	44238	call ?.addListener - "onCustomerSessionProviderCustomerSessionClientSecret" ?.default()	1	configureClientSecretProviderEventListeners: ours call ?.addListener - "onCustomerSessionProviderSetupIntentClientSecret" fn; call ?.addListener - "onCustomerSessionProviderCustomerSessionClientSecret" fn
-3996	44238	call ?.addListener - "onCustomerSessionProviderSetupIntentClientSecret" ?.default()	1	configureClientSecretProviderEventListeners: ours call ?.addListener - "onCustomerSessionProviderSetupIntentClientSecret" fn; call ?.addListener - "onCustomerSessionProviderCustomerSessionClientSecret" fn
-3996	44238	call ?.default - fn	1	configureClientSecretProviderEventListeners: ours call ?.addListener - "onCustomerSessionProviderSetupIntentClientSecret" fn; call ?.addListener - "onCustomerSessionProviderCustomerSessionClientSecret" fn
-3996	44252	call ?.addListener - "onCustomerAdapterFetchPaymentMethodsCallback" ?.default()	1	configureCustomerAdapterEventListeners: ours call ?.addListener - "onCustomerAdapterFetchPaymentMethodsCallback" fn; call ?.addListener - "onCustomerAdapterFetchSelectedPaymentOptionCallback" fn; call ?.addListener - "onCustomerAdapterSetupIntentClientSecretForCustomerAttachCallback" fn
-3996	44252	call ?.addListener - "onCustomerAdapterFetchSelectedPaymentOptionCallback" ?.default()	1	configureCustomerAdapterEventListeners: ours call ?.addListener - "onCustomerAdapterFetchPaymentMethodsCallback" fn; call ?.addListener - "onCustomerAdapterFetchSelectedPaymentOptionCallback" fn; call ?.addListener - "onCustomerAdapterSetupIntentClientSecretForCustomerAttachCallback" fn
-3996	44252	call ?.addListener - "onCustomerAdapterSetupIntentClientSecretForCustomerAttachCallback" ?.default()	1	configureCustomerAdapterEventListeners: ours call ?.addListener - "onCustomerAdapterFetchPaymentMethodsCallback" fn; call ?.addListener - "onCustomerAdapterFetchSelectedPaymentOptionCallback" fn; call ?.addListener - "onCustomerAdapterSetupIntentClientSecretForCustomerAttachCallback" fn
-3996	44252	call ?.default - fn	1	configureCustomerAdapterEventListeners: ours call ?.addListener - "onCustomerAdapterFetchPaymentMethodsCallback" fn; call ?.addListener - "onCustomerAdapterFetchSelectedPaymentOptionCallback" fn; call ?.addListener - "onCustomerAdapterSetupIntentClientSecretForCustomerAttachCallback" fn
-3996	44259	call ?.default - fn	1	: ours call fn.next -
+3921	43225	param arg1	1	round: ours does not read it
 3997	44316	call ?.default - this ?	1	EmbeddedPaymentElement: ours call fn -
 3999	44339	call ?.default - fn []	1	: ours call fn -
 4002	44379	call ?() - ?[10] ?.paths "react-native-webview"	1	?anon_0_: ours call ? - 3018 ?.paths "react-native-webview"
-4002	44405	call ?.default - fn	1	: ours call setInterval - fn ?
-4029	44607	call ?.default - fn	1	ConsultationBookingScreen: ours call ?.useCallback - fn []
-4029	44607	call ?.useCallback - ?.default() []	1	ConsultationBookingScreen: ours call ?.useCallback - fn []
-4031	44628	call ?.default - fn	1	: ours call ? - "optionsInput" ? []
-4039	44691	call ?.default - fn	1	InvoicesScreen: ours call ?.useCallback - fn []
-4039	44691	call ?.useCallback - ?.default() []	1	InvoicesScreen: ours call ?.useCallback - fn []
 404	5619	call ?.default - fn arg0	1	: ours call fn - arg0
-404	5620	call ?.default - fn	1	KeyboardAvoidingView: ours call ? - arg0
 404	5620	call ?.default - this ?	1	KeyboardAvoidingView: ours call ? - arg0
 404	5620	call ?.default - this ? []	1	KeyboardAvoidingView: ours call ? - arg0
-404	5620	put._updateBottomIfNecessary ?.default() ?.default()	1	KeyboardAvoidingView: ours put._updateBottomIfNecessary ?() fn
-4043	44723	call ?.default - fn	1	ExerciseComplianceScreen: ours call ?.useCallback - fn []
-4043	44723	call ?.useCallback - ?.default() []	1	ExerciseComplianceScreen: ours call ?.useCallback - fn []
-4044	44738	call ?.default - fn	1	LifestyleComplianceScreen: ours call ?.useCallback - fn []
-4044	44738	call ?.useCallback - ?.default() []	1	LifestyleComplianceScreen: ours call ?.useCallback - fn []
-4046	44782	call ?.default - fn	1	AddProgressPicturesScreen: ours call ?.useCallback - fn []
-4046	44782	call ?.useCallback - ?.default() []	1	AddProgressPicturesScreen: ours call ?.useCallback - fn []
-4048	44817	call ?.default - fn	1	ProgramSubscriptionDetailsScreen: ours call ?.useCallback - fn []
-4048	44817	call ?.useCallback - ?.default() []	1	ProgramSubscriptionDetailsScreen: ours call ?.useCallback - fn []
-4052	44866	call ?.default - fn	1	: ours call ? -
-4052	44873	call ?.default - fn	1	?anon_0_: ours call setTimeout - fn (3000-(?.now()-?))
-4052	44873	call setTimeout - ?.default() (3000-(?.now()-?))	1	?anon_0_: ours call setTimeout - fn (3000-(?.now()-?))
-4052	44881	call ?.default - fn	1	: ours call clearTimeout - ?
-4052	44886	call ?.default - fn	1	: ours call setTimeout - fn ?()
-4052	44886	call setTimeout - ?.default() ?()	1	: ours call setTimeout - fn ?()
+4052	44883	call ? -	1	?anon_0_: ours call clearTimeout - ?
 4082	45058	call ?.default - fn null []	1	: ours call fn -
 4083	45064	call ?.default - fn [] []	1	: ours call fn -
 4102	45330	typeof ?.value[?()[1].id] number	1	victoryNative_CartesianChartTsx6: ours typeof ?.__closure.touchMap.value[?.id] number
@@ -696,10 +452,13 @@
 4295	46743	call ? - 0 false	1	flushSyncWork: ours call ? - 0 undefined
 4295	46762	call ? - 0 false	1	commitRootImpl: ours call ? - 0 undefined
 4295	46789	call ? - arg4	1	updateContainerImpl: ours call ? - undefined
+4295	46789	param arg4	1	updateContainerImpl: ours does not read it
 4295	46829	call ? - 0 false	1	: ours call ? - 0 undefined
 4295	46834	call ? - null	1	: ours call ? - undefined
 4295	46859	call ? - arg1.current ?() arg0 arg1 arg2 arg3	1	: ours call ? - arg1.current ?() arg0 arg1 undefined arg3
+4295	46859	param arg2	1	: ours does not read it
 4295	46860	call ? - arg1.current 2 arg0 arg1 arg2 arg3	1	: ours call ? - arg1.current 2 arg0 arg1 undefined arg3
+4295	46860	param arg2	1	: ours does not read it
 4301	46938	call ?.default - this ?	1	NativeReanimatedContainer: ours call ? - arg0
 4301	46938	call ?.default - this ? []	1	NativeReanimatedContainer: ours call ? - arg0
 4306	46962	call ?.default - fn []	1	: ours call fn -
@@ -719,7 +478,7 @@
 458	6008	call ?.default - this ? []	1	LinkingImpl: ours call ? - undefined
 4618	49712	call ? - 1900 undefined 1	1	: ours call ? - 1900 undefined undefined; call ? - ?().y 0 undefined
 4618	49712	call ? - ?().y 0 1	1	: ours call ? - 1900 undefined undefined; call ? - ?().y 0 undefined
-4632	49921	call ?.Path.Make().addRect - ?.Skia.XYWHRect()	1	: ours call undefined - ?.Path ? "full-frame"
+4632	49921	call ?.Path.Make().addRect - ?.Skia.XYWHRect()	1	: ours call ? - ?.Line ? "frame-top"; call ? - ?.Path ? "full-frame"
 4654	50179	call ?.default - fn []	1	: ours call fn -
 4668	50300	call ?.default - fn []	1	: ours call fn -
 4668	50307	call ?.default - fn []	1	: ours call fn -
@@ -729,18 +488,22 @@
 4729	50697	/ (?*Math.PI) arg3	1	calculateStarPath: ours / (?*Math.PI) 5
 4729	50697	<= (?+1) (2*arg3)	1	calculateStarPath: ours <= 0 (2*5); <= (?+1) (2*5)
 4729	50697	<= 0 (2*arg3)	1	calculateStarPath: ours <= 0 (2*5); <= (?+1) (2*5)
-474	6163	call ?.default - this ?	1	Share: ours call fn -
+4729	50697	param arg3	1	calculateStarPath: ours does not read it
+474	6162	call ?.default - fn null []	1	: ours call fn -
 4777	50987	call ?.default - fn [] []	1	: ours call fn -
+511	6644	throw new ?.WorkletsError	1	reactNativeWorklets_serializableTs7: ours throw new WorkletsError
 518	6690	call ?.default - fn []	1	: ours call fn -
 518	6691	call ?.default - this ?	1	JSWorklets: ours call ? - arg0
 519	6725	call ?.default - fn []	1	: ours call fn -
 53	1052	call ?.default - fn null []	1	: ours call fn -
 54	1062	call ?.default - fn null []	1	: ours call fn -
 54	1063	call ?.default - this ?	1	Dimensions: ours call ?.set - arg0
+542	6982	throw new ?.ReanimatedError	1	reactNativeReanimated_shadowsTs4: ours throw new ReanimatedError
+542	6983	throw new ?.ReanimatedError	1	: ours throw new ReanimatedError
+547	7023	throw new ?.ReanimatedError	1	reactNativeReanimated_transformOriginTs7: ours throw new ReanimatedError
 552	7053	call ?.default - fn []	1	: ours call fn -
 558	7091	call ?.default - fn []	1	: ours call fn -
-563	7135	call ? - fn []	1	: ours call ? - arg0 ?
-563	7169	call ? - arg0 ?	1	: ours call fn -
+563	7135	call ? - fn []	1	: ours call fn -
 564	7178	call ? - fn []	1	: ours call fn -
 566	7186	call ? - fn [] []	1	: ours call fn -
 573	7207	call ? - fn []	1	: ours call fn -
@@ -769,18 +532,19 @@
 701	8451	call ?.default - fn []	1	: ours call fn -
 726	8640	call ?.default - fn []	1	: ours call fn -
 729	8675	call ?.default - fn []	1	: ours call fn -
-729	8676	call ?.default - this ?	1	JSPropsUpdaterNative: ours call arg0.forEach - fn
-729	8684	call arg0.forEach - fn	1	updateProps: ours call fn -
+729	8676	call ?.default - this ?	1	JSPropsUpdaterNative: ours call fn -
 732	8715	call ?.default - fn []	1	: ours call fn -
 733	8731	call ?.default - fn []	1	: ours call fn -
 733	8742	call ?.default - fn []	1	: ours call fn -
 734	8753	call ?.default - fn []	1	: ours call fn -
 753	8923	call ?.default - fn []	1	: ours call fn -
+76	1217	own.native !?.RN$Bridgeless	1	: ours own.native !RN$Bridgeless
 81	1254	call ?.default - fn []	1	: ours call fn -
 821	10019	call ?.default - this ?	1	Handler: ours call ? - arg0
 821	10019	call ?.default - this ? []	1	Handler: ours call ? - arg0
 829	10064	call ?.default - fn null []	1	: ours call fn -
 829	10065	call ?.default - this ?	1	MountRegistry: ours call arg0 - ?
+837	10115	call Object.keys().reduce - fn ?	1	: ours call ? - ?.NativeViewGestureHandler ?
 841	10154	call ?.default - this ?	1	Gesture: ours call fn - arg0
 841	10156	call ?.default - this ?	1	BaseGesture: ours call ? -
 844	10215	call ?.default - this ?	1	HoverGesture: ours call ? -
@@ -796,8 +560,11 @@
 865	10382	call ?.default - this ?	1	ManualGesture: ours call ? -
 866	10395	call ?.default - this ?	1	InnerBaseButton: ours call ? - arg0
 866	10395	call ?.default - this ? []	1	InnerBaseButton: ours call ? - arg0
+866	10401	param arg1	1	: ours does not read it
+866	10402	param arg1	1	: ours does not read it
 866	10404	call ?.default - this ?	1	InnerRectButton: ours call ? - arg0
 866	10404	call ?.default - this ? []	1	InnerRectButton: ours call ? - arg0
+866	10407	param arg1	1	: ours does not read it
 866	10409	call ?.default - this ?	1	InnerBorderlessButton: ours call ? - arg0
 866	10409	call ?.default - this ? []	1	InnerBorderlessButton: ours call ? - arg0
 874	10481	call ?.default - this ?	1	TouchableHighlight: ours call ? - arg0
@@ -812,9 +579,6 @@
 884	10612	call ?.default - this ? []	1	DrawerLayout: ours call ? - arg0
 897	10710	call ?.default - this ?	1	CodedError: ours call ? - arg1
 897	10710	call ?.default - this ? []	1	CodedError: ours call ? - arg1
-910	10746	call ?.default - fn	1	usePermission: ours call ?.useCallback - fn []
-910	10746	call ?.useCallback - ?.default() []	1	usePermission: ours call ?.useCallback - fn []
-913	10767	call ?.default - fn	1	_reloadAppAsync: ours call fn.next -
 914	10774	call ?.default - this ?	1	UnavailabilityError: ours call ? - "ERR_UNAVAILABLE" ?
 914	10774	call ?.default - this ? []	1	UnavailabilityError: ours call ? - "ERR_UNAVAILABLE" ?
 915	10778	call ?.default - fn []	1	: ours call fn -

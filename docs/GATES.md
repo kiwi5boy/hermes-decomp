@@ -99,6 +99,10 @@ Where the app does two that differ in one input and ours does one of them twice,
 or `ONLY OURS` when it is the app that repeats itself. `f.call(…)` counts as `f(…)`.
 A row `WITHOUT ITS OBJECT call .m` is a method the app calls with no `this` (`const { m } = o; m(x)`) and ours on
 its object; an import's function, which prints `mod.fn(x)`, is no row.
+Where nothing is compared or called, it looks at what a function tests, returns and throws (`test`, `return`,
+`throw`), what it puts at a key (`own.key`, `put[3]`) and the type of an element (`jsx`). `param arg1` is a
+parameter the app uses and ours does not. hermesc drops one that every caller gives the same value, and inlines
+functions, so most of those rows are no fault: see whether our text uses it.
 `inputs.sh` has `lower` and `accept` like the other lists.
 
 A value it cannot follow is `?` and fits any: one from a closure variable, a module, an object literal, a
