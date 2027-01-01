@@ -47,27 +47,32 @@ fn detect_in(stmts: Vec<Statement>, reads: &mut Reads) -> Vec<Statement> {
 
     // Register -> defining expression for this level (used to resolve the legacy
     // `iter = src[Symbol.iterator].call(src)` / `next = iter.next` chains).
-    let mut defs: HashMap<u32, Expression> = HashMap::new();
+    let mut defs: HashMap<u32, &Expression> = HashMap::new();
     for s in &stmts {
         if let Statement::Assign {
             target: AssignTarget::Binding(Binding::Register(r)),
             value,
         } = s
         {
-            defs.insert(*r, value.clone());
+            defs.insert(*r, value);
         }
     }
+    // Legacy protocol (HBC < 74): `.call` forms with {value,done} results.
+    // The legacy protocol only: this reader follows no paths, and lost a default.
+    let begins: Vec<(usize, (u32, Expression, u32))> = (stmts.iter().enumerate())
+        .filter(|(_, s)| iterator_begin(s).is_none())
+        .filter_map(|(i, s)| Some((i, legacy_iterator_begin(s, &defs)?)))
+        .collect();
+    if begins.is_empty() {
+        return stmts;
+    }
+    let mut begins: HashMap<usize, (u32, Expression, u32)> = begins.into_iter().collect();
 
     let mut result: Vec<Statement> = Vec::new();
     let mut i = 0;
     while i < stmts.len() {
-        // Legacy protocol (HBC < 74): `.call` forms with {value,done} results.
-        let begin = match iterator_begin(&stmts[i]) {
-            Some(_) => None,
-            None => legacy_iterator_begin(&stmts[i], &defs).map(|(r, s, n)| (r, s, Some(n))),
-        };
-        // The legacy protocol only: this reader follows no paths, and lost a default.
-        if let Some((iter_reg, src, next_reg @ Some(_))) = begin {
+        if let Some((iter_reg, src, next_reg)) = begins.remove(&i) {
+            let next_reg = Some(next_reg);
             if let Some(close) = find_close(&stmts, i + 1, iter_reg) {
                 let used_after = registers_used_in(&stmts[close + 1..]);
                 let (elements, stores_after) =
@@ -233,7 +238,7 @@ fn iterator_begin(stmt: &Statement) -> Option<(u32, Expression)> {
 // this is really the iterator protocol.
 fn legacy_iterator_begin(
     stmt: &Statement,
-    defs: &HashMap<u32, Expression>,
+    defs: &HashMap<u32, &Expression>,
 ) -> Option<(u32, Expression, u32)> {
     let (iter_reg, src) = match stmt {
         Statement::Assign {
