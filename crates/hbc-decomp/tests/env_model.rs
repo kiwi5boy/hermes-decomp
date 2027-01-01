@@ -385,7 +385,8 @@ fn an_inlined_subclass_constructor_is_a_new() {
 }
 
 // `try { if (!x) return; … } finally { F }`: F, copied to both ways out, is one `finally`, not a
-// `catch` with a copy behind each. And `try { return f() === true; }` is not cut at the call.
+// `catch` with a copy behind each. And `try { return f() === true; }` is not cut at the call,
+// nor a `return { … }` put behind a label.
 #[test]
 fn a_try_with_several_ways_out_reads_as_written() {
     for v in [96, 98, 99] {
@@ -395,6 +396,8 @@ fn a_try_with_several_ways_out_reads_as_written() {
         assert!(js[at..].contains("} finally {"), "v{v}: no `finally`");
         let test = "return fn(\"a\") === true;";
         assert!(js[at..].contains(test), "v{v}: no `{test}`");
+        let why = js.find("function saysWhy").expect("the function");
+        assert!(!js[why..].contains("label0"), "v{v}: a label for a literal");
     }
 }
 

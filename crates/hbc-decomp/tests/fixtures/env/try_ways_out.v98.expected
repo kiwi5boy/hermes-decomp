@@ -151,3 +151,13 @@
 9 2 1 a caught
 9 3 0 a true
 9 3 1 a caught
+10 0 0 a a
+10 0 1 a caught
+10 1 0 a b b
+10 1 1 a caught
+10 1 2 a b caught
+10 2 0 a a
+10 2 1 a caught
+10 3 0 a b true
+10 3 1 a caught
+10 3 2 a b caught

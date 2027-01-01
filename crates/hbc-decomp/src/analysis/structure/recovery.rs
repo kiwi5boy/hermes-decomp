@@ -3,7 +3,10 @@ use super::live::Live;
 use super::loops::recover_loop;
 use super::{RecoveryCtx, Structure};
 use crate::analysis::loops::{detect_loops, LoopInfo};
-use crate::ir::{BinaryOp, BlockId, Expression, Statement, Terminator, UnaryOp, CFG};
+use crate::ir::{
+    AssignTarget, BinaryOp, Binding, BlockId, Expression, PropertyKey, Statement, Terminator,
+    UnaryOp, Value, CFG,
+};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Recovers high-level structures from CFG.
@@ -1806,11 +1809,12 @@ pub(super) fn past_quiet(
     at
 }
 
-// Whether nothing in the block can throw: it moves plain values and tests them at most.
+// Whether nothing in the block can throw: it moves plain values, tests them, and makes
+// objects, arrays and functions of them at most.
 fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
     fn quiet(e: &Expression) -> bool {
         match e {
-            Expression::Value(_) => true,
+            Expression::Value(_) | Expression::Function { .. } | Expression::RegExp { .. } => true,
             Expression::Unary {
                 op: UnaryOp::Not | UnaryOp::TypeOf,
                 operand,
@@ -1820,6 +1824,11 @@ fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
                 left,
                 right,
             } => quiet(left) && quiet(right),
+            Expression::Object { properties } => properties.iter().all(|p| {
+                !matches!(&p.key, PropertyKey::Computed(k) if !matches!(**k, Expression::Value(Value::Constant(_))))
+                    && quiet(&p.value)
+            }),
+            Expression::Array { elements } => elements.iter().flatten().all(quiet),
             _ => false,
         }
     }
@@ -1836,12 +1845,31 @@ fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
             _ => false,
         }
     }
+    // The registers that hold an object or an array made in this block: a store in one is
+    // the rest of its literal.
+    let mut made: HashSet<u32> = HashSet::new();
     let plain = block.statements.iter().all(|s| match s {
         Statement::Comment(_) => true,
         Statement::Assign {
-            target: crate::ir::AssignTarget::Binding(_),
+            target: AssignTarget::Binding(to),
             value,
-        } => quiet(value),
+        } => {
+            if let Binding::Register(r) = to {
+                if matches!(value, Expression::Object { .. } | Expression::Array { .. }) {
+                    made.insert(*r);
+                } else {
+                    made.remove(r);
+                }
+            }
+            quiet(value)
+        }
+        Statement::Assign {
+            target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+            value,
+        } => {
+            matches!(object, Expression::Value(Value::Binding(Binding::Register(r))) if made.contains(r))
+                && quiet(value)
+        }
         _ => false,
     });
     let ends = match &block.terminator {

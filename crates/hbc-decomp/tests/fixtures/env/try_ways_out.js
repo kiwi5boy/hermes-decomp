@@ -73,7 +73,15 @@ function staysAFinally(q) {
 function testsTheLast(q) {
   try { return q('a') === true; } catch (e) { return 'caught'; }
 }
-[returnsInside, catchThrows, breakPastFinally, returnsPastFinally, threeWays, inALoop, nested, pastTheCatch, staysAFinally, testsTheLast].forEach(function (f, k) {
+// Nor can making an object: no way out of this one needs a label.
+function saysWhy(q) {
+  try {
+    if (!q('a')) return { why: 'a', rest: [q] };
+    if (!q('b')) return { why: 'b' };
+    return function () { return q; };
+  } catch (e) { return 'caught'; }
+}
+[returnsInside, catchThrows, breakPastFinally, returnsPastFinally, threeWays, inALoop, nested, pastTheCatch, staysAFinally, testsTheLast, saysWhy].forEach(function (f, k) {
   for (var yes = 0; yes < 4; yes++) {
     for (var bad = 0; bad < 8; bad++) {
       var seen = [], n = 0, out;
@@ -84,7 +92,7 @@ function testsTheLast(q) {
           return n <= 2 ? !!(yes >> (n - 1) & 1) : false;
         });
       } catch (e) { out = '!' + e; }
-      if (n >= bad) print(k, yes, bad, seen.join(' '), String(out));
+      if (n >= bad) print(k, yes, bad, seen.join(' '), String(out && out.why || typeof out === 'function' || out));
     }
   }
 });
