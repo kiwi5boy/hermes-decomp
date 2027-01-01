@@ -3,7 +3,7 @@ use super::live::Live;
 use super::loops::recover_loop;
 use super::{RecoveryCtx, Structure};
 use crate::analysis::loops::{detect_loops, LoopInfo};
-use crate::ir::{BlockId, Expression, Statement, Terminator, CFG};
+use crate::ir::{BinaryOp, BlockId, Expression, Statement, Terminator, UnaryOp, CFG};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Recovers high-level structures from CFG.
@@ -1806,9 +1806,36 @@ pub(super) fn past_quiet(
     at
 }
 
-// Whether nothing in the block can throw: it moves plain values at most.
+// Whether nothing in the block can throw: it moves plain values and tests them at most.
 fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
-    let quiet = |e: &Expression| matches!(e, Expression::Value(_));
+    fn quiet(e: &Expression) -> bool {
+        match e {
+            Expression::Value(_) => true,
+            Expression::Unary {
+                op: UnaryOp::Not | UnaryOp::TypeOf,
+                operand,
+            } => quiet(operand),
+            Expression::Binary {
+                op: BinaryOp::StrictEq | BinaryOp::StrictNeq,
+                left,
+                right,
+            } => quiet(left) && quiet(right),
+            _ => false,
+        }
+    }
+    // A test calls and reads nothing; `a < b` throws for odd objects only.
+    fn compares(e: &Expression) -> bool {
+        match e {
+            Expression::Value(_) => true,
+            Expression::Unary { operand, .. } => compares(operand),
+            Expression::Binary { op, left, right } => {
+                !matches!(op, BinaryOp::In | BinaryOp::InstanceOf)
+                    && compares(left)
+                    && compares(right)
+            }
+            _ => false,
+        }
+    }
     let plain = block.statements.iter().all(|s| match s {
         Statement::Comment(_) => true,
         Statement::Assign {
@@ -1820,6 +1847,8 @@ fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
     let ends = match &block.terminator {
         Terminator::Throw(_) => false,
         Terminator::Return(Some(e)) => quiet(e),
+        Terminator::Branch { condition, .. } => compares(condition),
+        Terminator::Switch { value, .. } => compares(value),
         _ => true,
     };
     plain && ends

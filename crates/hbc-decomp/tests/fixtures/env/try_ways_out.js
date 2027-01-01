@@ -69,7 +69,11 @@ function staysAFinally(q) {
   var x = q('a');
   try { if (!x) return; if (q('b')) q('c'); q('d'); } finally { q('e'); }
 }
-[returnsInside, catchThrows, breakPastFinally, returnsPastFinally, threeWays, inALoop, nested, pastTheCatch, staysAFinally].forEach(function (f, k) {
+// The test behind the last call cannot throw: it stays in the `return`.
+function testsTheLast(q) {
+  try { return q('a') === true; } catch (e) { return 'caught'; }
+}
+[returnsInside, catchThrows, breakPastFinally, returnsPastFinally, threeWays, inALoop, nested, pastTheCatch, staysAFinally, testsTheLast].forEach(function (f, k) {
   for (var yes = 0; yes < 4; yes++) {
     for (var bad = 0; bad < 8; bad++) {
       var seen = [], n = 0, out;

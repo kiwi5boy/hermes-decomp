@@ -385,14 +385,16 @@ fn an_inlined_subclass_constructor_is_a_new() {
 }
 
 // `try { if (!x) return; … } finally { F }`: F, copied to both ways out, is one `finally`, not a
-// `catch` with a copy behind each.
+// `catch` with a copy behind each. And `try { return f() === true; }` is not cut at the call.
 #[test]
-fn a_finally_copied_to_two_ways_out_is_one() {
+fn a_try_with_several_ways_out_reads_as_written() {
     for v in [96, 98, 99] {
         let hbc = fixture_dir().join(format!("try_ways_out.v{v}.hbc"));
         let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
         let at = js.find("function staysAFinally").expect("the function");
         assert!(js[at..].contains("} finally {"), "v{v}: no `finally`");
+        let test = "return fn(\"a\") === true;";
+        assert!(js[at..].contains(test), "v{v}: no `{test}`");
     }
 }
 

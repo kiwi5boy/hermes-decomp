@@ -143,3 +143,11 @@
 8 3 3 a b c e !Ec
 8 3 4 a b c d e !Ed
 8 3 5 a b c d e !Ee
+9 0 0 a false
+9 0 1 a caught
+9 1 0 a true
+9 1 1 a caught
+9 2 0 a false
+9 2 1 a caught
+9 3 0 a true
+9 3 1 a caught
