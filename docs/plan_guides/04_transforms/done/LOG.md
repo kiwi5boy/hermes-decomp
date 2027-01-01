@@ -10,6 +10,12 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Each of Metro's loaders keeps its own import and its own name** (`wip/loader-kinds`). Discord is the one app of the nine that calls more than `require`.
+  One module loaded by `require` and by `importDefault` printed as one import, so the default export and all the exports were one variable
+  (1,466 places); a call left where the app makes it printed `require` whichever it was; and a library's own loader, bundled inside a module, printed as Metro's
+  (Discord 10939, Status 15). The loader now goes with the import from the match to the text. Two variables of one function that hold one module through two
+  loaders take the names an import gets (`GuildIcon`, `GuildIconDefault`), or they met as `react = react_mod2`. 1,259 Discord modules and one Status module change, no
+  import is lost. `loader_check.py` compares the loaders with the bytecode: 1,555 rows in Discord and 2 in Status before, none in any app now. Fixture `bundles/module_loaders`.
 - **A module that only calls `require` inside a literal or a template** (`wip/whole-walks`) kept no names for its factory's parameters: the walk that tells them apart
   didn't look there. It printed `const require = globalThis.__r` and no `import`. In eight Discord modules (354, 399, 1826, 1827, 6379, 7843, 7845, 7847) it was wrong too:
   they call `importDefault`, and we printed `require`, so they got all of a module's exports for its default. 239 modules change in the nine apps, 220 lose the

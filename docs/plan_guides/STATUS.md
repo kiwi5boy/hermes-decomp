@@ -115,6 +115,7 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in five apps when last counted; still so in a snippet on v98 and v99 |
 | v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted; still so in a snippet, where v98 and v99 print the pattern |
 | A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor; most of what is left was not read | stores with a block between: Equinox 6, CoachRX 233 1,112, BlueWallet 869, Rocket.Chat 677 (were 17, 1,938, 1,319, 1,115) |
+| A plain `import X` doesn't say whether the app loads a module's default export, its namespace or all its exports | open, needs a decision: `import * as X` for the last | Discord: 15,592 default and 4,887 namespace imports with a plain name, beside 19,537 and 408 with `Default` or `All`; 68,147 of all exports |
 | G5: one generator lifter in place of two | open, cleanup | – |
 | G6: temporaries and loader calls left in lifted bodies | open; count first | – |
 

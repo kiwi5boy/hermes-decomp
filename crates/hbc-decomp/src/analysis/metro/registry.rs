@@ -39,6 +39,49 @@ pub struct FactoryRoles {
     pub deps_idx: Option<u32>,
 }
 
+/// Which Metro loader helper performed the call. Kept distinct so
+/// `require(N)` and `importDefault(N)` never share one binding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) enum LoaderKind {
+    Require,
+    ImportDefault,
+    ImportAll,
+}
+
+impl LoaderKind {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Require => "require",
+            Self::ImportDefault => "importDefault",
+            Self::ImportAll => "importAll",
+        }
+    }
+
+    // What a variable with the module `base` from this loader is called: one module's
+    // exports and its default export want two names.
+    pub(crate) fn binding_name(self, base: String) -> String {
+        let suffix = match self {
+            Self::Require => "",
+            Self::ImportDefault => "Default",
+            Self::ImportAll => "All",
+        };
+        if base.ends_with(suffix) {
+            base
+        } else {
+            base + suffix
+        }
+    }
+
+    pub(crate) fn from_seed(name: &str) -> Option<Self> {
+        match name {
+            "require" => Some(Self::Require),
+            "importDefault" => Some(Self::ImportDefault),
+            "importAll" => Some(Self::ImportAll),
+            _ => None,
+        }
+    }
+}
+
 impl FactoryRoles {
     // The parameter names these roles assign, by declared index: what a
     // factory's signature reads once every role is placed.
@@ -184,10 +227,21 @@ impl FactoryRoles {
     // Require is always index 1. Also treat Metro interop loaders as require-like
     // so `importDefault(id)` / `importAll(id)` resolve the same way.
     pub fn matches_require_loader_name(name: &str) -> bool {
+        Self::loader_kind(name).is_some()
+    }
+
+    // Which loader a variable of this name is.
+    pub(crate) fn loader_kind(name: &str) -> Option<LoaderKind> {
         let modern = Self::from_param_count(7);
-        Self::standard().is_require_param(name)
-            || modern.is_import_default_param(name)
-            || modern.is_import_all_param(name)
+        if Self::standard().is_require_param(name) {
+            Some(LoaderKind::Require)
+        } else if modern.is_import_default_param(name) {
+            Some(LoaderKind::ImportDefault)
+        } else if modern.is_import_all_param(name) {
+            Some(LoaderKind::ImportAll)
+        } else {
+            None
+        }
     }
 
     pub fn is_exports_idx(idx: u32) -> bool {

@@ -126,6 +126,7 @@ lane() {
 
 run_tests() {
   python -I "$ROOT/scripts/measure/order_test.py" || return $?
+  python -I "$ROOT/scripts/measure/loader_test.py" || return $?
   python -I "$ROOT/scripts/measure/input_test.py" || return $?
   python -I "$ROOT/scripts/measure/work_test.py" || return $?
   python -I "$ROOT/scripts/measure/repeated_props_test.py" || return $?

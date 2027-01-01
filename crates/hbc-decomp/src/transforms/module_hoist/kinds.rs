@@ -1,30 +1,4 @@
-/// Which Metro loader helper performed the call. Kept distinct so
-/// `require(N)` and `importDefault(N)` never share one binding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(super) enum LoaderKind {
-    Require,
-    ImportDefault,
-    ImportAll,
-}
-
-impl LoaderKind {
-    pub(super) fn name(self) -> &'static str {
-        match self {
-            Self::Require => "require",
-            Self::ImportDefault => "importDefault",
-            Self::ImportAll => "importAll",
-        }
-    }
-
-    pub(super) fn from_seed(name: &str) -> Option<Self> {
-        match name {
-            "require" => Some(Self::Require),
-            "importDefault" => Some(Self::ImportDefault),
-            "importAll" => Some(Self::ImportAll),
-            _ => None,
-        }
-    }
-}
+pub(super) use crate::analysis::metro::registry::LoaderKind;
 
 pub(super) type HoistKey = (u32, LoaderKind);
 

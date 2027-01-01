@@ -91,7 +91,7 @@ impl Codegen {
                                 ..
                             } = value
                             {
-                                if let Some(mod_name) = self.resolve_require_module(object) {
+                                if let Some(mod_name) = self.resolve_exports_of(object) {
                                     let prop = crate::ir::expr::display::format_key(prop_key);
                                     return EsmClassification::Export(from_module(
                                         &prop, "default", mod_name,
@@ -132,7 +132,7 @@ impl Codegen {
                                 ..
                             } = value
                             {
-                                if let Some(mod_name) = self.resolve_require_module(object) {
+                                if let Some(mod_name) = self.resolve_exports_of(object) {
                                     return EsmClassification::Export(from_module(
                                         prop, property, mod_name,
                                     ));
@@ -211,7 +211,7 @@ impl Codegen {
                             ..
                         } = value
                         {
-                            if let Some(mod_name) = self.resolve_require_module(inner_obj) {
+                            if let Some(mod_name) = self.resolve_exports_of(inner_obj) {
                                 let prop = crate::ir::expr::display::format_key(prop_key);
                                 return EsmClassification::Export(from_module(
                                     &prop, "default", mod_name,

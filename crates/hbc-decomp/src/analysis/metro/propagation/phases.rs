@@ -3,7 +3,7 @@
 const MAX_REEXPORT_ITERATIONS: usize = 20;
 
 use super::is_meaningful_require_name;
-use super::require_resolution::{extract_require_module_id, resolve_require_module};
+use super::require_resolution::{extract_require_module_id, resolve_require_module, TwoLoaders};
 use crate::analysis::metro::detection::is_meaningful_name;
 use crate::analysis::metro::registry::{FactoryRoles, MetroRegistry};
 use crate::analysis::ClosureContext;
@@ -469,6 +469,7 @@ pub(crate) fn propagate_module_names_to_closures(
         // stores would label the other. Only a slot with a single store may be
         // named after what is stored in it.
         let mut slot_writes: HashMap<(u32, u32), usize> = HashMap::new();
+        let two_loaders = TwoLoaders::of(stmts);
         for stmt in stmts.iter() {
             if let Statement::Assign { target, .. } = stmt {
                 if let Some(key) = slot_write_target(*func_id, target, closure_ctx.as_ref()) {
@@ -568,7 +569,8 @@ pub(crate) fn propagate_module_names_to_closures(
                         .or_else(|| extract_require_module_id(value));
 
                 let name = if let Some(module_id) = module_id {
-                    module_names.get(&module_id).cloned()
+                    let name = module_names.get(&module_id).cloned();
+                    name.map(|name| two_loaders.name_for(value, name))
                 } else if single_store(target, &slot_writes, &stamped_writes, (owner, slot)) {
                     name_stored_in_slot(value)
                 } else {

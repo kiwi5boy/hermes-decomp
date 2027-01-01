@@ -1,9 +1,11 @@
+use super::esm_boilerplate::Load;
 use super::esm_clashes as clashes;
 use super::esm_imports::{consolidate_imports, fold_duplicate_defaults, fold_named_aliases};
 use super::esm_lines::{module_mentions, module_words, rename_everywhere, Export, Import, Line};
 use super::esm_scan::{calls_require, top_level_bound_names, undeclared_assignments};
 use super::text_edits;
 use super::{Codegen, DescriptorInfo, EsmClassification};
+use crate::analysis::metro::registry::LoaderKind;
 use crate::ir::Statement;
 
 impl Codegen {
@@ -91,7 +93,7 @@ impl Codegen {
                 // Loading the same module again into the name is no other value: one
                 // import. With a local for it, a function called above the local's
                 // declaration read it too early (BlueWallet 2132's `utils`).
-                let mut loaded: HashMap<&str, i64> = HashMap::new();
+                let mut loaded: HashMap<&str, (i64, LoaderKind)> = HashMap::new();
                 for stmt in statements {
                     let load = match stmt {
                         Statement::Let { name, value, .. }
@@ -99,15 +101,15 @@ impl Codegen {
                             target: AssignTarget::Binding(crate::ir::Binding::Variable(name)),
                             value,
                         } => self
-                            .resolve_require_module_id(value)
-                            .map(|(_, id)| (name.name.as_str(), id)),
+                            .resolve_load(value)
+                            .map(|load| (name.name.as_str(), (load.id, load.by))),
                         _ => None,
                     };
-                    if let Some((name, id)) = load {
-                        if loaded.get(name) == Some(&id) {
+                    if let Some((name, source)) = load {
+                        if loaded.get(name) == Some(&source) {
                             continue;
                         }
-                        loaded.entry(name).or_insert(id);
+                        loaded.entry(name).or_insert(source);
                     }
                     w.visit_statement(stmt);
                 }
@@ -715,8 +717,8 @@ fn interop_helper_name(stmt: &Statement) -> Option<String> {
 impl Codegen {
     // Map each generic import binding (`closure_3 = require(id)`) to its module's
     // name so it renders as `import <module> from "<module>"`. Multiple captures of
-    // the same module map to the same name (they hold the same value, so merging is
-    // correct). A target that collides with an unrelated existing binding, or a
+    // the same module from the same loader map to the same name (they hold the same value, so
+    // merging is correct). A target that collides with an unrelated existing binding, or a
     // module whose inferred name is generic, is skipped.
     fn import_binding_renames(
         &self,
@@ -749,9 +751,9 @@ impl Codegen {
         }
 
         let mut renames: BTreeMap<String, String> = BTreeMap::new();
-        // One binding per distinct module id, so two captures of the SAME module
+        // One binding per distinct module id and loader, so two captures of the SAME module
         // merge but two DIFFERENT modules that inferred the same name never collapse.
-        let mut id_to_binding: std::collections::HashMap<i64, String> =
+        let mut id_to_binding: std::collections::HashMap<(i64, LoaderKind), String> =
             std::collections::HashMap::new();
         let mut used_targets: HashSet<String> = HashSet::new();
 
@@ -769,24 +771,29 @@ impl Codegen {
             }
             // Resolve (module name, absolute id) from `require(id)` or
             // `wrapper(require(id))`.
-            let resolved = self.resolve_require_module_id(value).or_else(|| {
+            let resolved = self.resolve_load(value).or_else(|| {
                 if let Expression::Call { arguments, .. } = value {
                     Self::effective_args(arguments)
                         .iter()
-                        .find_map(|a| self.resolve_require_module_id(a))
+                        .find_map(|a| self.resolve_load(a))
                 } else {
                     None
                 }
             });
-            let Some((mod_name, id)) = resolved else {
+            let Some(Load {
+                name: mod_name,
+                id,
+                by,
+            }) = resolved
+            else {
                 continue;
             };
-            let base = super::sanitize_import_name(&mod_name);
+            let base = by.binding_name(super::sanitize_import_name(&mod_name));
             if !crate::util::is_valid_identifier(&base) || is_bad_module_binding(&base) {
                 continue;
             }
 
-            let target = if let Some(existing) = id_to_binding.get(&id) {
+            let target = if let Some(existing) = id_to_binding.get(&(id, by)) {
                 existing.clone()
             } else {
                 // Uniquify against other assigned bindings and any unrelated body
@@ -799,7 +806,7 @@ impl Codegen {
                     i += 1;
                 }
                 used_targets.insert(cand.clone());
-                id_to_binding.insert(id, cand.clone());
+                id_to_binding.insert((id, by), cand.clone());
                 cand
             };
             renames.insert(name.name.clone(), target);

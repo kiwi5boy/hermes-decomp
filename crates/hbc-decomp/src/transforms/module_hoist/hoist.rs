@@ -246,23 +246,7 @@ fn hoist_one_module(
             .map(|n| sanitize_identifier(&n))
             .filter(|n| !n.is_empty() && !is_reserved_binding(n));
         // Prefer module name; for non-require loaders suffix to avoid interop collision.
-        let preferred = base.map(|b| match kind {
-            LoaderKind::Require => b,
-            LoaderKind::ImportDefault => {
-                if b.ends_with("Default") {
-                    b
-                } else {
-                    format!("{b}Default")
-                }
-            }
-            LoaderKind::ImportAll => {
-                if b.ends_with("All") {
-                    b
-                } else {
-                    format!("{b}All")
-                }
-            }
-        });
+        let preferred = base.map(|b| kind.binding_name(b));
         allocate_binding_name(preferred, id, kind, &mut used)
     };
     // A function with a local of its own named like the module's variable

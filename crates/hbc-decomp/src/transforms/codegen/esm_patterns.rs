@@ -1,5 +1,6 @@
 use super::esm_lines::{Export, Import};
 use super::{is_exports_like, Codegen, DescriptorInfo};
+use crate::analysis::metro::registry::LoaderKind;
 use crate::util::sanitize_identifier;
 
 impl Codegen {
@@ -20,9 +21,15 @@ impl Codegen {
             return None;
         }
 
+        // A member of `importDefault(N)` is one of the default export, and no import.
+        let exports_of = |e: &Expression| {
+            self.resolve_load(e)
+                .filter(|load| load.by != LoaderKind::ImportDefault)
+        };
+
         // Pattern 1: require(N) or arg1(dependencyMap[N]) -> import var from "ModName"
-        if let Some((mod_name, id)) = self.resolve_require_module_id(value) {
-            return Some(Import::whole(&local, &mod_name, Some(id)));
+        if let Some(load) = self.resolve_load(value) {
+            return Some(Import::whole(&local, &load.name, Some(load.id)).loaded_by(load.by));
         }
 
         // Pattern 2: require(N).prop or arg1(dependencyMap[N]).prop -> import { prop as var } from "ModName"
@@ -30,9 +37,9 @@ impl Codegen {
             object, property, ..
         } = value
         {
-            if let Some((mod_name, id)) = self.resolve_require_module_id(object) {
+            if let Some(load) = exports_of(object) {
                 let prop = crate::ir::expr::display::format_key(property);
-                return Some(Import::named(&prop, &local, &mod_name, Some(id)));
+                return Some(Import::named(&prop, &local, &load.name, Some(load.id)));
             }
         }
 
@@ -40,8 +47,9 @@ impl Codegen {
         // Handles _interopDefault, _interopRequireDefault, or any wrapper function around require
         if let Expression::Call { arguments, .. } = value {
             for arg in Self::effective_args(arguments) {
-                if let Some((mod_name, id)) = self.resolve_require_module_id(arg) {
-                    return Some(Import::whole(&local, &mod_name, Some(id)));
+                if let Some(load) = self.resolve_load(arg) {
+                    let import = Import::whole(&local, &load.name, Some(load.id));
+                    return Some(import.loaded_by(load.by));
                 }
             }
         }
@@ -53,9 +61,9 @@ impl Codegen {
         {
             if let Expression::Call { arguments, .. } = object.as_ref() {
                 for arg in Self::effective_args(arguments) {
-                    if let Some((mod_name, id)) = self.resolve_require_module_id(arg) {
+                    if let Some(load) = exports_of(arg) {
                         let prop = crate::ir::expr::display::format_key(property);
-                        return Some(Import::named(&prop, &local, &mod_name, Some(id)));
+                        return Some(Import::named(&prop, &local, &load.name, Some(load.id)));
                     }
                 }
             }

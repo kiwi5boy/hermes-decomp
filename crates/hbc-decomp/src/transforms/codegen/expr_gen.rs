@@ -1,3 +1,4 @@
+use super::esm_boilerplate::Load;
 use super::{indent_multiline, template_lines, Codegen, FunctionText};
 
 // Deepest expression nesting the renderer follows before eliding the rest.
@@ -348,14 +349,15 @@ impl Codegen {
             Expression::Call { callee, arguments } => {
                 // In ESM mode, try to resolve require calls to readable require("moduleName")
                 if self.esm_mode {
-                    if let Some((name, id)) = self.resolve_require_module_id(expr) {
+                    if let Some(Load { name, id, by }) = self.resolve_load(expr) {
+                        let loader = by.name();
                         // An import has its module's id beside it. So has a call
                         // whose name is another module's too: an app has one
                         // "react-native" for each platform.
                         return if self.is_shared_name(&name) {
-                            format!("require(\"{name}\" /* {id} */)")
+                            format!("{loader}(\"{name}\" /* {id} */)")
                         } else {
-                            format!("require(\"{name}\")")
+                            format!("{loader}(\"{name}\")")
                         };
                     }
                 }

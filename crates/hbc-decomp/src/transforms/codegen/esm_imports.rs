@@ -3,6 +3,7 @@
 // each dependency becomes one import.
 
 use super::esm_lines::{module_mentions, Binds, Export, Import, Line};
+use crate::analysis::metro::registry::LoaderKind;
 use std::collections::{HashMap, HashSet};
 
 // Drops repeated imports, and merges the named imports of one module into one. Two module
@@ -68,20 +69,21 @@ pub(super) fn fold_named_aliases(imports: &mut [Import]) -> Vec<(String, String)
     all
 }
 
-// One import of each whole module. Gives the other names it went by that the module's code
-// still has, each with the name that is left.
+// One import of each whole module from each loader: `require(6159)` and `importDefault(6159)`
+// are two values. Gives the other names it went by that the module's code still has, each
+// with the name that is left.
 pub(super) fn fold_duplicate_defaults(
     imports: &mut Vec<Import>,
     body: &[Line],
     exports: &[Export],
 ) -> Vec<(String, String)> {
-    let mut first: HashMap<(String, Option<i64>), String> = HashMap::new();
+    let mut first: HashMap<(String, Option<i64>, LoaderKind), String> = HashMap::new();
     let mut others = Vec::new();
     imports.retain(|import| {
         let Some(local) = import.whole_name() else {
             return true;
         };
-        let source = (import.module.clone(), import.id);
+        let source = (import.module.clone(), import.id, import.by);
         let Some(kept) = first.get(&source) else {
             first.insert(source, local.to_string());
             return true;

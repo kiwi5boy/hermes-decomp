@@ -5,6 +5,7 @@
 use super::nested_facts::Names;
 use super::offsets::Offset;
 use super::replace_whole_word;
+use crate::analysis::metro::registry::LoaderKind;
 use crate::constants::is_reserved_word;
 use crate::ir::Statement;
 use crate::util::{escape_js_string, escape_js_string_bare, is_valid_identifier};
@@ -19,6 +20,8 @@ pub(super) struct Import {
     pub(super) binds: Binds,
     pub(super) module: String,
     pub(super) id: Option<i64>,
+    // What gives the value. Two loaders of one module give two values.
+    pub(super) by: LoaderKind,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -43,6 +46,7 @@ impl Import {
             binds: Binds::Nothing,
             module: module.to_string(),
             id: None,
+            by: LoaderKind::Require,
         }
     }
 
@@ -51,7 +55,12 @@ impl Import {
             binds: Binds::Whole(local.to_string()),
             module: module.to_string(),
             id,
+            by: LoaderKind::Require,
         }
+    }
+
+    pub(super) fn loaded_by(self, by: LoaderKind) -> Self {
+        Import { by, ..self }
     }
 
     pub(super) fn named(export: &str, local: &str, module: &str, id: Option<i64>) -> Self {
@@ -62,6 +71,7 @@ impl Import {
             }]),
             module: module.to_string(),
             id,
+            by: LoaderKind::Require,
         }
     }
 
