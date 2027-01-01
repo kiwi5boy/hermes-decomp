@@ -197,6 +197,66 @@ impl Expression {
         }
     }
 
+    // Every expression directly inside this one, in the order they run (an assignment's
+    // target first). A walk that looks for something anywhere handles the kinds it cares
+    // about and ends in `_ => expr.for_each_child(..)`: spelled out kind by kind, it forgets one.
+    pub fn for_each_child(&self, f: &mut dyn FnMut(&Expression)) {
+        match self {
+            Expression::Binary { left, right, .. } => {
+                f(left);
+                f(right);
+            }
+            Expression::Unary { operand, .. } => f(operand),
+            Expression::Conditional {
+                condition,
+                then_expr,
+                else_expr,
+            } => {
+                f(condition);
+                f(then_expr);
+                f(else_expr);
+            }
+            Expression::Member {
+                object, property, ..
+            } => {
+                f(object);
+                property.computed().into_iter().for_each(f);
+            }
+            Expression::Call { callee, arguments } | Expression::New { callee, arguments } => {
+                f(callee);
+                arguments.iter().for_each(f);
+            }
+            Expression::Array { elements } => elements.iter().flatten().for_each(f),
+            Expression::Object { properties } => {
+                for p in properties {
+                    p.key.computed().into_iter().for_each(&mut *f);
+                    f(&p.value);
+                }
+            }
+            Expression::Assignment { target, value } => {
+                crate::ir::for_each_target_expression(target, &mut |e| f(e));
+                f(value);
+            }
+            Expression::Spread(e) | Expression::Await(e) | Expression::Yield { value: e, .. } => {
+                f(e)
+            }
+            Expression::TemplateLiteral { expressions, .. } => expressions.iter().for_each(f),
+            Expression::JSXElement {
+                tag,
+                attributes,
+                children,
+            } => {
+                f(tag);
+                attributes.iter().for_each(|(_, v)| f(v));
+                children.iter().for_each(f);
+            }
+            Expression::Value(_)
+            | Expression::Function { .. }
+            | Expression::RegExp { .. }
+            | Expression::Unknown { .. } => {}
+        }
+    }
+
     pub fn is_simple(&self) -> bool {
         matches!(self, Expression::Value(_))
     }
@@ -291,6 +351,72 @@ impl Expression {
             Expression::Value(Value::Constant(Constant::String(s))) => Some(s.clone()),
             Expression::Member { .. } => path(self),
             _ => path(self).filter(|n| !n.starts_with(|c: char| c.is_ascii_lowercase())),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::AssignTarget;
+
+    // `for_each_child` gives each kind's parts, and a key worked out among them.
+    #[test]
+    fn every_kind_gives_its_children() {
+        let r = Expression::register;
+        let b = |n| Box::new(r(n));
+        let key = |n| PropertyKey::Computed(b(n));
+        let kinds = [
+            Expression::binary(BinaryOp::Add, r(1), r(2)),
+            Expression::unary(UnaryOp::Not, r(1)),
+            Expression::Conditional {
+                condition: b(1),
+                then_expr: b(2),
+                else_expr: b(3),
+            },
+            Expression::index(r(1), r(2)),
+            Expression::call(r(1), vec![r(2), r(3)]),
+            Expression::New {
+                callee: b(1),
+                arguments: vec![r(2)],
+            },
+            Expression::Array {
+                elements: vec![Some(r(1)), None, Some(r(2))],
+            },
+            Expression::Object {
+                properties: vec![ObjectProperty {
+                    key: key(1),
+                    value: r(2),
+                }],
+            },
+            Expression::Assignment {
+                target: Box::new(AssignTarget::Index {
+                    object: r(1),
+                    key: r(2),
+                }),
+                value: b(3),
+            },
+            Expression::Spread(b(1)),
+            Expression::Await(b(1)),
+            Expression::Yield {
+                value: b(1),
+                delegate: false,
+            },
+            Expression::TemplateLiteral {
+                quasis: vec![String::new(); 3],
+                expressions: vec![r(1), r(2)],
+            },
+            Expression::JSXElement {
+                tag: b(1),
+                attributes: vec![("a".into(), r(2))],
+                children: vec![r(3)],
+            },
+        ];
+        let counts = [2, 1, 3, 2, 3, 2, 2, 2, 3, 1, 1, 1, 2, 3];
+        for (e, count) in kinds.iter().zip(counts) {
+            let mut seen = Vec::new();
+            e.for_each_child(&mut |c| seen.push(c.clone()));
+            assert_eq!(seen, (1..=count).map(r).collect::<Vec<_>>(), "{e:?}");
         }
     }
 }

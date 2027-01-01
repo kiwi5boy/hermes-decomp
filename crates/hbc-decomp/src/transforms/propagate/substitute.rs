@@ -65,6 +65,9 @@ fn substitute_target(target: &AssignTarget, copies: &BTreeMap<u32, Expression>) 
     }
 }
 
+// Not into a template, `yield`, `await` or JSX: the copy stays above and is read there, which is
+// as right. Put in, `yield r1` keeps more of hermesc's copies: `const promise = …; await promise`
+// for `await new Promise(…)`, in four apps.
 fn substitute_expr(expr: &Expression, copies: &BTreeMap<u32, Expression>) -> Expression {
     match expr {
         Expression::Value(Value::Binding(crate::ir::Binding::Register(r))) => {

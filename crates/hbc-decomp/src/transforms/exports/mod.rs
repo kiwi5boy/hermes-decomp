@@ -65,7 +65,6 @@ fn collect_expr_signals(
                     sig.indexed.get_or_insert(idx);
                 }
             }
-            collect_expr_signals(object, param_map, sig);
         }
         // `require(..., dependencyMap[k], ...)`, callee param + an arg that
         // indexes another param. This is Metro's canonical require-of-dep shape.
@@ -86,33 +85,10 @@ fn collect_expr_signals(
                     }
                 }
             }
-            collect_expr_signals(callee, param_map, sig);
-            for arg in arguments {
-                collect_expr_signals(arg, param_map, sig);
-            }
-        }
-        Expression::Binary { left, right, .. } => {
-            collect_expr_signals(left, param_map, sig);
-            collect_expr_signals(right, param_map, sig);
-        }
-        Expression::Unary { operand, .. } => collect_expr_signals(operand, param_map, sig),
-        Expression::Assignment { target, value } => {
-            crate::ir::for_each_target_expression(target, &mut |e| {
-                collect_expr_signals(e, param_map, sig)
-            });
-            collect_expr_signals(value, param_map, sig);
-        }
-        Expression::Conditional {
-            condition,
-            then_expr,
-            else_expr,
-        } => {
-            collect_expr_signals(condition, param_map, sig);
-            collect_expr_signals(then_expr, param_map, sig);
-            collect_expr_signals(else_expr, param_map, sig);
         }
         _ => {}
     }
+    expr.for_each_child(&mut |e| collect_expr_signals(e, param_map, sig));
 }
 
 fn collect_stmt_signals(stmt: &Statement, param_map: &HashMap<u32, u32>, sig: &mut FactorySignals) {
@@ -347,6 +323,27 @@ mod tests {
         assert_eq!(names[3].as_deref(), Some("importAll"));
         assert_eq!(names[4].as_deref(), Some("module"));
         assert_eq!(names[5].as_deref(), Some("exports"));
+        assert_eq!(names[6].as_deref(), Some("dependencyMap"));
+    }
+
+    #[test]
+    fn a_require_inside_a_literal_names_the_factory() {
+        // function(global, require, ..., deps) { return [{ process: require(deps[0]) }]; }
+        let require = Expression::Call {
+            callee: Box::new(param(1)),
+            arguments: vec![dep_index(6, 0)],
+        };
+        let object = Expression::Object {
+            properties: vec![crate::ir::ObjectProperty {
+                key: PropertyKey::Ident("process".into()),
+                value: require,
+            }],
+        };
+        let mut stmts = vec![Statement::Return(Some(Expression::Array {
+            elements: vec![Some(object)],
+        }))];
+        let names = infer_commonjs_names(&mut stmts, 8).expect("factory should be detected");
+        assert_eq!(names[1].as_deref(), Some("require"));
         assert_eq!(names[6].as_deref(), Some("dependencyMap"));
     }
 
