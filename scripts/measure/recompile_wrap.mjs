@@ -100,10 +100,11 @@ function wrap(p) {
           x.type === 'JSXSpreadAttribute' ? `...${g(x.argument)}` : `${attrName(x.name)}: ${attrValue(x.value)}`);
         const c = children(n.children);
         if (c.length) props.push(`children: ${c.length > 1 || c[0].startsWith('...') ? `[${c.join(', ')}]` : c[0]}`);
-        return `jsx(${jsxName(n.openingElement.name)}, { ${props.join(', ')} }${keyed ? `, ${attrValue(keyed.value)}` : ''})`;
+        // Not `jsx`: our text may have one of its own, and the call would be that one.
+        return `__jsx(${jsxName(n.openingElement.name)}, { ${props.join(', ')} }${keyed ? `, ${attrValue(keyed.value)}` : ''})`;
       }
       case 'JSXFragment':
-        return `jsx(Fragment, { children: [${children(n.children).join(', ')}] })`;
+        return `__jsx(Fragment, { children: [${children(n.children).join(', ')}] })`;
       case 'ImportDeclaration':
         return n.specifiers.map((s) => {
           const load = '__load(__deps[0])';

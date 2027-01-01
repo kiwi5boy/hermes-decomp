@@ -16,15 +16,24 @@ def told(text):
     return ic.operations([x.strip() for x in text.strip().split("\n")])
 
 
+# What a function does without comparing or calling anything, which has tests of its own below.
+SIMPLE = ("param", "test", "return", "throw", "own.", "put ", "put[")
+
+
+def simple(text):
+    return {f for f in told(text) if " ".join(f).startswith(SIMPLE)}
+
+
 def does(text):
-    return set(told(text))
+    return set(told(text)) - simple(text)
 
 
 def row(app, ours, name="f"):
     """The rows for one function whose counts agree."""
     count = Counter({"===": 1})
     sides = ([(1, name, count)], [(9, name, count)])
-    return ic.compare([(5, sides, ({1: told(app)}, {9: told(ours)}))])[0]
+    rows = ic.compare([(5, sides, ({1: told(app)}, {9: told(ours)}))])[0]
+    return [r for r in rows if not r[2].startswith(SIMPLE)]
 
 
 KIND = """
@@ -185,7 +194,8 @@ class Inputs(unittest.TestCase):
         a, b = (told(KIND.format(i, "StrictEq")) for i in (1, 2))
         sides = ([(1, "f", count)], [(9, "f", count)], [(4, "f", count)])
         self.assertEqual(ic.compare([(5, sides, ({1: a}, {9: b}, {4: a}))])[0], [])
-        self.assertEqual(len(ic.compare([(5, sides, ({1: a}, {9: b}, {4: b}))])[0]), 1)
+        rows = ic.compare([(5, sides, ({1: a}, {9: b}, {4: b}))])[0]
+        self.assertEqual([r[2] for r in rows], ["param arg0", '=== "ok" arg0.kind'])
 
     def test_a_method_called_without_its_object(self):
         call = """
@@ -210,6 +220,88 @@ class Inputs(unittest.TestCase):
         # What a method of a module gives back is no module.
         made = 'GetById r5, r0, 1, "load"\nCall2 r0, r5, r0, r1'
         self.assertEqual(len(row(call.format(made, "r1"), call.format(made, "r0"))), 1)
+
+    def test_what_a_function_gives_tests_and_throws(self):
+        text = """
+            LoadParam r0, 1
+            LoadParam r1, 2
+            GetById r2, {0}, 1, "a"
+            JmpFalse L1, r2
+            Throw r2
+            L1:
+            Ret {0}
+        """
+        read = {("param", "arg0")}
+        said = {("test", "arg0.a"), ("throw", "arg0.a"), ("return", "arg0")}
+        self.assertEqual(simple(text.format("r0")), read | said)
+        # A default's own test, a closure and a sum: nothing, or a fact of its own.
+        for v in ("LoadConstNull r0", "CreateClosure r0, r1, 5", "LoadParam r0, 1\nAdd r0, r0, r0"):
+            self.assertEqual({f for f in simple(v + "\nRet r0") if f[0] == "return"}, set())
+        self.assertEqual(simple("LoadParam r0, 1\nJmpUndefined L1, r0\nL1:"), {("param", "arg0")})
+
+    def test_a_parameter_ours_does_not_read(self):
+        app = {1: told("LoadParam r0, 1\nLoadParam r1, 2\nJmpTrue L1, r1\nL1:\nRet r0")}
+        sides = ([(1, "f", Counter())], [(9, "f", Counter())])
+        (one,) = ic.compare([(5, sides, (app, {9: told("LoadParam r0, 1\nRet r0")}))])[0]
+        self.assertEqual(one[2:], ("param arg1", 1, "f: ours does not read it"))
+        # The app loads it and does nothing with it: a default hermesc found no use for.
+        idle = "LoadParam r0, 1\nLoadConstNull r1\nEq r2, r0, r1\nMov r3, r2"
+        self.assertEqual(simple(idle + "\nRet r1"), set())
+        self.assertEqual(simple(idle + "\nRet r3"), {("param", "arg0")})
+        long = "LoadParam r0, 1\nLoadParam r5, 2\nMov r8, r5\nCallLong r1, r2, 3"
+        self.assertEqual(simple(long), {("param", "arg1")})
+        # A generator's wrapper: the generator reads the parameter itself in our text.
+        outer = "LoadParam r2, 1\nStoreToEnvironment r1, 0, r2\nCreateGenerator r1, r1, 5\nRet r1"
+        self.assertEqual(simple(outer), set())
+        # `super(…)`.
+        self.assertEqual(simple(long.replace("CallLong r1, r2, 3", "CallWithNewTarget r1, r2, r3, 3")), {("param", "arg1")})
+
+    def test_the_keys_of_an_object(self):
+        v96 = 'LoadParam r1, 1\nNewObject r0\nPutNewOwnByIdShort r0, r1, "b"'
+        v99 = 'LoadParam r1, 1\nNewObjectWithBuffer r0, 26, 9 ; "a", "b"\nMov r2, r0\nPutOwnBySlotIdx r2, r1, {}'
+        self.assertIn(("own.b", "arg0"), simple(v96))
+        self.assertIn(("own.b", "arg0"), simple(v99.format(1)))
+        self.assertIn(("own.a", "arg0"), simple(v99.format(0)))
+        self.assertEqual(simple(v99.format(7)), {("param", "arg0")})
+        # A value not known fits the app's.
+        unknown = v96.replace("LoadParam r1, 1", "LoadFromEnvironment r1, r5, 1")
+        self.assertEqual(simple(unknown), {("own.b", "?")})
+        sides = ([(1, "f", Counter())], [(9, "f", Counter())])
+        both = [{1: told(v96.replace("LoadParam r1, 1", 'LoadConstString r1, "x"'))}, {9: told(unknown)}]
+        self.assertEqual(ic.compare([(5, sides, both)])[0], [])
+        self.assertEqual(ic.compare([(5, sides, ({1: both[1][9]}, {9: both[0][1]}))])[0], [])
+        # recompile_wrap.mjs writes an element's children its own way.
+        self.assertEqual(simple(v96.replace('"b"', '"children"')), {("param", "arg0")})
+        slot = "LoadParam r0, 1\nLoadParam r1, 2\nLoadConstUInt8 r2, 14\nPutByVal r0, r2, r1"
+        self.assertIn(("put[14]", "arg1"), simple(slot))
+
+    def test_an_element_is_its_type(self):
+        text = """
+            LoadParam r0, 1
+            GetById r1, r0, 0, "{}"
+            LoadParam r2, {}
+            LoadParam r3, 3
+            Call3 r4, r1, r0, r2, r3
+        """
+        self.assertEqual(does(text.format("jsxs", 2)), {("jsx", "arg1")})
+        self.assertEqual(row(text.format("jsx", 2), text.format("__jsx", 2)), [])
+        self.assertEqual(len(row(text.format("jsx", 2), text.format("__jsx", 3))), 1)
+
+    def test_like_functions_paired_the_wrong_way_round(self):
+        get = "LoadParam r0, 1\nGetById r1, r0, 0, \"{}\"\nRet r1"
+        count = Counter({"get": 1})
+
+        def rows(ours):
+            """`x => x.a` is paired with the first of ours that counts the same by name."""
+            sides = ([(1, "f", count)], [(8 + i, "f" if i == 0 else "g", count) for i in range(len(ours))])
+            app = {1: told(get.format("a")), 2: told(get.format("b"))}
+            return ic.compare([(5, sides, (app, {8 + i: told(x) for i, x in enumerate(ours)}))])[0]
+
+        # Another of ours is the one, and the one it was paired with is another of the app's.
+        self.assertEqual(rows([get.format("b"), get.format("a")]), [])
+        # None is, or the one it was paired with is like none of the app's.
+        self.assertEqual(len(rows([get.format("b")])), 1)
+        self.assertEqual(len(rows([get.format("c"), get.format("a")])), 1)
 
 
 if __name__ == "__main__":
