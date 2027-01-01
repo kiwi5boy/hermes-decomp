@@ -408,6 +408,25 @@ fn a_try_with_several_ways_out_reads_as_written() {
     }
 }
 
+// Each `finally` of these generators once, in place: printed as its copies, a `.return()` runs
+// none, and a way out of two of them runs one twice.
+#[test]
+fn a_generators_finallys_read_as_written() {
+    let hbc = fixture_dir().join("try_ways_out_async.v96.hbc");
+    let js = decompile(&hbc).expect("decompiles");
+    for (name, next, cleanup, finallys) in [
+        ("function* stream(", "globalThis.note = ", "obj.calls.a", 3),
+        ("function joined(", "globalThis.form = ", "tidy();", 3),
+    ] {
+        let at = js.find(name).unwrap_or_else(|| panic!("no {name}"));
+        let end = js[at..].find(next).unwrap_or_else(|| panic!("no {next}"));
+        let body = &js[at..at + end];
+        assert_eq!(body.matches("} finally {").count(), finallys, "{body}");
+        let once = 1 + usize::from(name.contains("joined"));
+        assert_eq!(body.matches(cleanup).count(), once, "{body}");
+    }
+}
+
 // A Babel class with async methods: each entry of its method list gets its function
 // after the list has it, and the class prints whole all the same.
 #[test]

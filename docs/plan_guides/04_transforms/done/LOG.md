@@ -10,6 +10,13 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **The same in generators and v96 async functions, and their `finally`s** (`wip/try-ends-async`): Sentry's stream wrappers, Node's `pump` and
+  LiveKit's `connect` printed a cleanup as its copies, so a stream stopped early skipped it. The copies of a `finally` were not seen as one where
+  they read a second name of an object, a constant past an `if`, `JSON` off `globalThis`, `[7]` in its other form, or a `this`, `null` or number left
+  in a register (`machine_cfg.rs`, `fold_finally`; `generator_cfg.rs`, `finally_copies`). A way out of several `finally`s drops all their copies
+  (`strip_chains`). `finally`s printed: Mattermost 244 to 302, Equinox 114 to 127, CoachRX 2.1.230 132 to 139; the other six apps are unchanged.
+  Fixture `env/try_ways_out_async`, which stops and throws into two wrappers at each `yield`. The work counts leave out the calls on a v96
+  generator's `.return` sides, which hermesc copies for each `await`. What is left: STATUS, order of work.
 - **Code after a `try` with several ways out is behind it** (`wip/try-ends`): `try { if (!f()) return; } catch { return; } g();` printed `g()` in the
   `try`, so the `catch` took its error. One way out that can throw follows the `try`; the others get a label (`labels.rs`, `ways_out`). Code that
   cannot throw (plain values, `===`, `!`, `typeof`, literals) stays in the `try`. A `finally` copied to each way out is found by reading that `try`

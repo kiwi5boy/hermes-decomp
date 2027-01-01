@@ -3872,7 +3872,7 @@ fn forward_copies_from(stmts: &[Statement], mut map: HashMap<u32, Expression>) -
                 Subst(&map).visit_expression(condition);
                 *then_body = forward_copies_from(then_body, map.clone());
                 *else_body = forward_copies_from(else_body, map.clone());
-                map.clear();
+                keep_past_branch(&mut map, &s);
             }
             Statement::Assign { target, value } => {
                 Subst(&map).visit_expression(value);
@@ -3912,6 +3912,16 @@ fn forward_copies_from(stmts: &[Statement], mut map: HashMap<u32, Expression>) -
         out.push(s);
     }
     out
+}
+
+// What of `map` an `if` leaves alone: constants and `globalThis`, in registers it does not set.
+fn keep_past_branch(map: &mut HashMap<u32, Expression>, branch: &Statement) {
+    let mut set = Regs::default();
+    set.visit_statement(branch);
+    map.retain(|r, v| {
+        matches!(v, Expression::Value(Value::Constant(_) | Value::Global))
+            && !set.defined.contains(r)
+    });
 }
 
 // `f.call(t, ..)` is the call `f(..)` with `this` t, as a later pass prints it.
@@ -3985,22 +3995,39 @@ fn read_through(stmts: &[Statement]) -> Vec<Statement> {
             }
             other => {
                 Subst(&map).visit_statement(other);
-                if !matches!(other, Statement::Assign { .. } | Statement::Expr(_)) {
-                    map.clear();
+                match other {
+                    Statement::Assign { .. } | Statement::Expr(_) => {}
+                    Statement::If { .. } => keep_past_branch(&mut map, other),
+                    _ => map.clear(),
                 }
-                // A branch loads what it calls for itself. Not where what it loads
-                // is read after it.
-                if matches!(other, Statement::If { .. }) {
+                // A branch loads what it calls for itself, and so does each body of a `try`. Not
+                // where what it loads is read after it.
+                if matches!(other, Statement::If { .. } | Statement::TryCatch { .. }) {
                     let mut later = Regs::default();
                     for s in &stmts[i + 1..] {
                         later.visit_statement(s);
                     }
+                    let mut apart: Vec<BTreeSet<u32>> = Vec::new();
+                    if matches!(other, Statement::TryCatch { .. }) {
+                        crate::ir::map_nested_bodies_mut(&mut other.clone(), |b| {
+                            let mut reads = Regs::default();
+                            b.iter().for_each(|s| reads.visit_statement(s));
+                            apart.push(reads.read);
+                            b
+                        });
+                    }
+                    let mut at = 0;
                     crate::ir::map_nested_bodies_mut(other, |b| {
                         let mut set = Regs::default();
                         for s in &b {
                             set.visit_statement(s);
                         }
-                        if set.defined.is_disjoint(&later.read) {
+                        let others = apart.iter().enumerate().filter(|(n, _)| *n != at);
+                        let own = others.fold(true, |own, (_, reads)| {
+                            own && set.defined.is_disjoint(reads)
+                        });
+                        at += 1;
+                        if own && set.defined.is_disjoint(&later.read) {
                             read_through(&b)
                         } else {
                             b
@@ -4067,6 +4094,28 @@ fn canon(stmts: &[Statement], body: BodyPrint) -> String {
                 Expression::Value(Value::Binding(Binding::Register(r))) => self.of(r),
                 Expression::Value(Value::Binding(Binding::ClosureVar { scope, .. })) => {
                     *scope = Default::default()
+                }
+                // `a[7]`, however its index is kept.
+                Expression::Member {
+                    property: key @ crate::ir::PropertyKey::Index(_),
+                    ..
+                } => {
+                    if let crate::ir::PropertyKey::Index(n) = *key {
+                        if let Ok(n) = n.try_into() {
+                            *key = crate::ir::PropertyKey::Computed(Box::new(
+                                Expression::constant(Constant::Integer(n)),
+                            ));
+                        }
+                    }
+                }
+                // A global by its name, which one copy may still read off `globalThis`.
+                Expression::Value(Value::Binding(Binding::Variable(name))) => {
+                    *e = Expression::Member {
+                        object: Box::new(Expression::Value(Value::Global)),
+                        property: crate::ir::PropertyKey::Ident(name.to_string()),
+                        optional: false,
+                    };
+                    return;
                 }
                 Expression::Function { id, env, name, .. } => {
                     // The body's print stands for the function, across lists;
@@ -4672,11 +4721,93 @@ pub fn fold_finally(
     if copies.is_empty() {
         return Ok(stmts);
     }
-    let bare = without_label(&stmts);
-    fold_tree(stmts, copies, body).or_else(|why| {
-        let (bare, block) = bare.ok_or(why)?;
-        with_label(fold_tree(bare, copies, body)?, block).ok_or(why)
-    })
+    let fold = |stmts: Vec<Statement>| {
+        let bare = without_label(&stmts);
+        fold_tree(stmts, copies, body).or_else(|why| {
+            let (bare, block) = bare.ok_or(why)?;
+            with_label(fold_tree(bare, copies, body)?, block).ok_or(why)
+        })
+    };
+    match one_name(&stmts) {
+        Some(single) => fold(single).or_else(|_| fold(stmts)),
+        None => fold(stmts),
+    }
+}
+
+// The list with each value read under one name: after `a = {}; b = a`, one copy of a `finally`
+// reads `a` where another reads `b`. Only where both are set once, one after the other and in
+// no loop, so that they never differ. None where there is no such pair.
+fn one_name(stmts: &[Statement]) -> Option<Vec<Statement>> {
+    #[derive(Default)]
+    struct Sets(HashMap<u32, usize>);
+    impl<'a> Visitor<'a> for Sets {
+        fn visit_statement(&mut self, s: &'a Statement) {
+            let set = match s {
+                Statement::Delete { result, .. } => *result,
+                Statement::TryCatch {
+                    catch_param: Some(p),
+                    ..
+                } => p.strip_prefix('r').and_then(|r| r.parse().ok()),
+                _ => None,
+            };
+            if let Some(r) = set {
+                *self.0.entry(r).or_default() += 1;
+            }
+            self.walk_statement(s);
+        }
+        fn visit_assign_target(&mut self, t: &'a AssignTarget) {
+            if let AssignTarget::Binding(Binding::Register(r)) = t {
+                *self.0.entry(*r).or_default() += 1;
+            }
+            self.walk_assign_target(t);
+        }
+    }
+    fn pairs(list: &[Statement], sets: &Sets, names: &mut HashMap<u32, u32>) {
+        let once = |r: &u32| sets.0.get(r) == Some(&1);
+        let mut set_here = BTreeSet::new();
+        for s in list {
+            match s {
+                Statement::Assign {
+                    target: AssignTarget::Binding(Binding::Register(to)),
+                    value,
+                } if once(to) => {
+                    if let Expression::Value(Value::Binding(Binding::Register(from))) = value {
+                        if set_here.contains(from) {
+                            names.insert(*to, *names.get(from).unwrap_or(from));
+                        }
+                    }
+                    set_here.insert(*to);
+                }
+                Statement::TryCatch { try_body, .. } => pairs(try_body, sets, names),
+                _ => {
+                    if let Some((_, inner)) = crate::analysis::structure::labels::labelled_block(s)
+                    {
+                        pairs(inner, sets, names);
+                    }
+                }
+            }
+        }
+    }
+    struct Read(HashMap<u32, u32>);
+    impl MutVisitor for Read {
+        fn visit_expression(&mut self, e: &mut Expression) {
+            if let Expression::Value(Value::Binding(Binding::Register(r))) = e {
+                *r = *self.0.get(r).unwrap_or(r);
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut sets = Sets::default();
+    stmts.iter().for_each(|s| sets.visit_statement(s));
+    let mut names = HashMap::new();
+    pairs(stmts, &sets, &mut names);
+    if names.is_empty() {
+        return None;
+    }
+    let mut out = stmts.to_vec();
+    let mut read = Read(names);
+    out.iter_mut().for_each(|s| read.visit_statement(s));
+    Some(out)
 }
 
 // `try { B } finally { F }` whose F always leaves by a jump, in a generator: hermesc's catch
@@ -4997,6 +5128,7 @@ fn fold_tree(
             return Err("a finally: a `.return` side runs something else");
         }
     }
+    strip_chains(&mut out, &mut Vec::new(), body);
     Ok(scratch.as_slots(out))
 }
 
@@ -5200,12 +5332,12 @@ fn fold_caught(list: &mut Vec<Statement>, code: &[Statement], want: &str, body: 
     false
 }
 
-// A `return` inside a `try` with a `finally` runs it first: hermesc puts a copy of
-// F before each one, which the `finally` now stands for. Cuts each such copy,
+// A `return`, or a `break` or `continue` out of it, inside a `try` with a `finally` runs it
+// first: hermesc puts a copy of F before each one, which the `finally` now stands for. Cuts each such copy,
 // nested bodies too, where the `return` reads nothing it defines.
 // How many it cut.
 fn strip_returns(list: &mut Vec<Statement>, want: &str, body: BodyPrint) -> usize {
-    strip_outs(list, want, body, false)
+    strip_outs(list, want, body, true)
 }
 
 // With `jumps`, those before a `break` or `continue` out of the list too.
@@ -5229,39 +5361,88 @@ fn strip_outs(list: &mut Vec<Statement>, want: &str, body: BodyPrint, jumps: boo
         if !out {
             continue;
         }
-        // hermesc sinks the making of the value (`return []`) past the copy. A few statements
-        // at most: each is another place the copy may end.
-        let made = list[..j]
-            .iter()
-            .rev()
-            .take(8)
-            .take_while(|s| makes_literal(s))
-            .count();
-        let found = (j - made..=j).rev().find_map(|end| {
-            let k = (0..end).rev().find(|&k| {
-                let e = essential(&list[k..end]);
-                canon(&e, body) == want
-            })?;
-            Some((k, end))
-        });
-        let Some((k, end)) = found else {
-            continue;
-        };
-        let mut defined = Regs::default();
-        for s in &list[k..end] {
-            defined.visit_statement(s);
-        }
-        let mut later = Regs::default();
-        for s in &list[end..=j] {
-            later.visit_statement(s);
-        }
-        if defined.defined.is_disjoint(&later.read) {
-            list.drain(k..end);
-            j = k;
+        if let Some(at) = cut_before(list, j, want, body) {
+            j = at;
             cut += 1;
         }
     }
     cut
+}
+
+// Cuts the copy right before the way out at `j`, where that reads nothing it defines: where
+// the way out is then.
+fn cut_before(list: &mut Vec<Statement>, j: usize, want: &str, body: BodyPrint) -> Option<usize> {
+    // hermesc sinks the making of the value (`return []`) past the copy. A few statements
+    // at most: each is another place the copy may end.
+    let made = list[..j]
+        .iter()
+        .rev()
+        .take(8)
+        .take_while(|s| makes_literal(s))
+        .count();
+    let (k, end) = (j - made..=j).rev().find_map(|end| {
+        let k = (0..end)
+            .rev()
+            .find(|&k| canon(&essential(&list[k..end]), body) == want)?;
+        Some((k, end))
+    })?;
+    let mut defined = Regs::default();
+    list[k..end].iter().for_each(|s| defined.visit_statement(s));
+    let mut later = Regs::default();
+    list[end..=j].iter().for_each(|s| later.visit_statement(s));
+    if !defined.defined.is_disjoint(&later.read) {
+        return None;
+    }
+    list.drain(k..end);
+    Some(k + (j - end))
+}
+
+// A `return` out of several `finally`s runs a copy of each, the innermost first. They fold from
+// the inside, and then only the outermost one's copy is right before the `return`; here the
+// others go, all of them or none. `around` has the `finally`s around the list, outermost first.
+fn strip_chains(list: &mut Vec<Statement>, around: &mut Vec<String>, body: BodyPrint) {
+    for s in list.iter_mut() {
+        match s {
+            Statement::TryCatch {
+                try_body,
+                catch_body,
+                finally_body,
+                ..
+            } if !finally_body.is_empty() => {
+                around.push(canon(&essential(finally_body), body));
+                strip_chains(try_body, around, body);
+                strip_chains(catch_body, around, body);
+                around.pop();
+                strip_chains(finally_body, around, body);
+            }
+            _ => crate::ir::map_nested_bodies_mut(s, |mut b| {
+                strip_chains(&mut b, around, body);
+                b
+            }),
+        }
+    }
+    // One like the outermost may have gone in its place.
+    let Some((outermost, inner)) = around.split_first() else {
+        return;
+    };
+    if inner.is_empty() || inner.contains(outermost) {
+        return;
+    }
+    let mut j = list.len();
+    while j > 0 {
+        j -= 1;
+        if !matches!(list[j], Statement::Return(_)) {
+            continue;
+        }
+        let mut without = list.clone();
+        let cut = inner
+            .iter()
+            .try_fold(j, |at, want| cut_before(&mut without, at, want, body));
+        if let Some(at) = cut {
+            *list = without;
+            j = at;
+        }
+    }
 }
 
 // Whether a statement only makes a value out of constants and registers: the same before a

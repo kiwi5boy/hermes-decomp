@@ -1,0 +1,58 @@
+wrapper : next 1 next 2 next end
+wrapper next0: next end threw Enext0
+wrapper next1: next 1 next end threw Enext1
+wrapper return: next 1 next 2 next end
+wrapper end: next 1 next 2 next end threw Eend
+pump  0 0: next 1 next 2 next eof done
+pump  0 1: next next 2 next eof done
+pump  2 0: next 1 next return done
+pump  2 1: next next return done
+pump next0 0 0: next outer Enext0 done
+pump next0 0 1: next outer Enext0 done
+pump next0 2 0: next outer Enext0 done
+pump next0 2 1: next outer Enext0 done
+pump next1 0 0: next 1 next outer Enext1 done
+pump next1 0 1: next next outer Enext1 done
+pump next1 2 0: next 1 next outer Enext1 done
+pump next1 2 1: next next outer Enext1 done
+pump return 0 0: next 1 next 2 next eof done
+pump return 0 1: next next 2 next eof done
+pump return 2 0: next 1 next return outer Ereturn done
+pump return 2 1: next next return outer Ereturn done
+pump cont-next1: next next outer Enext1 done
+connect ok: timer v clean unlock
+connect none: timer none clean unlock
+connect bad: inner timer clean unlock
+form 0: busy prevent idle
+form 1: busy prevent idle
+form 2: busy prevent idle
+form 3: busy prevent failed net idle
+form 4: busy prevent sent pic idle
+stream 0 -1: done stopped
+streamOf 0 -1: done stopped
+stream 1 -1: next end undefined done stopped
+streamOf 1 -1: next end sevenundefined done stopped
+stream 2 -1: next 1 return end i1 end undefined end 1 done stopped
+streamOf 2 -1: next 1 return set {"id":"i1"} set {"n":"[1]"} set {"n":"[1]1"} end sevenundefined done stopped
+stream 3 -1: next 1 next end i1 end undefined end 1 bad end [1] done stopped
+streamOf 3 -1: next 1 next set {"id":"i1"} set {"n":"[1]"} set {"n":"[1]1"} end sevenundefined done stopped
+stream 4 -1: next 1 next 2 return end i2 end undefined end 12 done stopped
+streamOf 4 -1: next 1 next 2 return set {"id":"i2"} set {"n":"[1,2]"} set {"n":"[1,2]2"} end sevenundefined done stopped
+stream 5 -1: next 1 next 2 next end i2 end undefined end 12 done stopped
+streamOf 5 -1: next 1 next 2 next set {"id":"i2"} set {"n":"[1,2]"} set {"n":"[1,2]2"} end sevenundefined done stopped
+stream 6 -1: next 1 next 2 next end i2 end undefined end 12 done undefined
+streamOf 6 -1: next 1 next 2 next set {"id":"i2"} set {"n":"[1,2]"} set {"n":"[1,2]2"} end sevenundefined done undefined
+stream -1 1: next end undefined threw thrown
+streamOf -1 1: next end sevenundefined threw thrown
+stream -1 2: next 1 return end i1 end undefined end 1 threw thrown
+streamOf -1 2: next 1 return set {"id":"i1"} set {"n":"[1]"} set {"n":"[1]1"} end sevenundefined threw thrown
+stream -1 3: next 1 next end i1 end undefined end 1 threw thrown
+streamOf -1 3: next 1 next set {"id":"i1"} set {"n":"[1]"} set {"n":"[1]1"} end sevenundefined threw thrown
+stream -1 4: next 1 next 2 return end i2 end undefined end 12 threw thrown
+streamOf -1 4: next 1 next 2 return set {"id":"i2"} set {"n":"[1,2]"} set {"n":"[1,2]2"} end sevenundefined threw thrown
+stream -1 5: next 1 next 2 next end i2 end undefined end 12 threw thrown
+streamOf -1 5: next 1 next 2 next set {"id":"i2"} set {"n":"[1,2]"} set {"n":"[1,2]2"} end sevenundefined threw thrown
+joined ok: lock timer ok tidy unlock
+joined 0: lock timer tidy unlock
+joined bad: lock timer outer bad value tidy unlock threw bad value
+joined null: lock inner no timer tidy unlock threw no

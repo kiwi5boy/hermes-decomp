@@ -424,10 +424,6 @@ pub(super) fn ways_out(
     handlers: &[&CfgExceptionHandler],
 ) -> WaysOut {
     let mut out = WaysOut::default();
-    // A generator's ranges and the copies of its `finally`s are read by the passes that lift it.
-    if !cfg.finally_copies.is_empty() {
-        return out;
-    }
     let mut order: Option<Order> = None;
     for h in handlers.iter().filter(|h| !h.exact_range) {
         let region: HashSet<BlockId> = cfg
