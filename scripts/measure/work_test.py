@@ -54,6 +54,15 @@ class CallsInATry(unittest.TestCase):
     def test_a_function_without_a_try_ends_the_one_before(self):
         self.assertEqual(listing(["; in 1 try", CALL], [CALL])[1][2].deep, {0: 1})
 
+    def test_what_runs_on_a_return_of_a_generator_is_left_out(self):
+        on = ["ResumeGenerator r0, r4", "JmpTrueLong L9, r4", CALL]
+        side = ["L9:", "; in 1 try", CALL, "; in 0 try", CALL, "Ret r0"]
+        self.assertEqual(listing([*on, "Ret r0", *side])[0][2].deep, {0: 1})
+        # Not where the code goes there as well.
+        self.assertEqual(listing([*on, "Jmp L9", *side])[0][2].deep, {0: 2, 1: 1})
+        # Nor behind another test of the same register.
+        self.assertEqual(listing(["JmpTrue L9, r4", CALL, "Ret r0", *side])[0][2].deep, {0: 2, 1: 1})
+
     def test_the_depths_cross_to_another_process(self):
         c = listing(APP)[0][2]
         self.assertEqual(pickle.loads(pickle.dumps(c)).deep, c.deep)

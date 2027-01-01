@@ -59,6 +59,47 @@ TRIES = re.compile(r"\s*; in (\d+) try$")
 IN_A_TRY = "calls in a try"
 
 
+# A v96 generator goes on after a `yield` or an `await` here; the jump goes where a `.return()`
+# does, to a copy of each `finally` around.
+RESUME = re.compile(r"\s*ResumeGenerator r\d+, (r\d+)")
+JUMP = re.compile(r"\s*J\w+ (L\d+)(?:, (r\d+))?")
+LEAVES = re.compile(r"\s*(?:Ret|Throw|Jmp|JmpLong|Unreachable)\b")
+LABEL = re.compile(r"\s*(L\d+):")
+
+
+def return_sides(body):
+    """The lines of a function (by index) that run only when a generator is told to return. A
+    `catch` counts as the source's own: what throws is not told apart."""
+    if not any("ResumeGenerator" in line for line in body):
+        return frozenset()
+    sides, at, last = {}, {}, None
+    for i, line in enumerate(body):
+        m = LABEL.match(line)
+        if m:
+            at[m[1]] = i
+            continue
+        m = JUMP.match(line)
+        if m and last and m[2] == last and line.lstrip().startswith("JmpTrue"):
+            sides[i] = m[1]
+        m = RESUME.match(line)
+        last = m[1] if m else None
+    if not sides:
+        return frozenset()
+    left = [0, *(i for i, line in enumerate(body) if line.lstrip().startswith("Catch "))]
+    seen = set()
+    while left:
+        i = left.pop()
+        while i < len(body) and i not in seen:
+            seen.add(i)
+            line = body[i]
+            if i not in sides and not LABEL.match(line):
+                left += [at[x] for x in re.findall(r"\bL\d+\b", line) if x in at]
+            if LEAVES.match(line):
+                break
+            i += 1
+    return frozenset(range(len(body))) - seen
+
+
 class Facts(Counter):
     """What a function does, how often, and beside it how many calls it makes how deep in `try`s."""
 
@@ -131,8 +172,13 @@ def functions(lines, root):
     own, parent, module, names = {}, {}, {}, {}
     cur, c, held, text, joins, internal = None, None, {}, {}, set(), set()
     deep = 0
-    for line in lines:
+    lines = list(lines)
+    heads = [i for i, line in enumerate(lines) if line.startswith("function ")]
+    ends = dict(zip(heads, [*heads[1:], len(lines)], strict=True))
+    start, apart = 0, frozenset()
+    for n, line in enumerate(lines):
         if line.startswith("function "):
+            start, apart = n + 1, return_sides(lines[n + 1 : ends[n]])
             m = HEAD.match(line)
             cur, held, text, joins, internal = int(m[1]), {}, {}, set(), set()
             names[cur] = m[2] or ""
@@ -183,7 +229,8 @@ def functions(lines, root):
                 c["+"] += max(argc - 1 - empty, 0)
             else:
                 c["call"] += 1
-                c.deep[deep] += 1
+                if n - start not in apart:
+                    c.deep[deep] += 1
         m = rc.READ.match(s)
         w = rc.WRITES.match(s)
         if m:
