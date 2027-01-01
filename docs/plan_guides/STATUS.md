@@ -12,14 +12,14 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/finally-v96` | The report of item 1; no change to the output |
 
 ## Order of work
 
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Cleanups matched on the blocks, v96:** the matcher that checks each rebuilt `finally` is not asked about the v96 generators. In v98 and v99 six it confirms still print as copies, right but longer ([LOG](04_transforms/done/LOG.md)).
+1. **Cleanups matched on the blocks, v96:** the matcher reads the v96 generators too, in its report (`RUST_LOG=finally_match=info`, the `of v96` lines). Of 5,256, two do not fit, both read and right (Mattermost 41907, Status 36515); 672 of its catches print as a `finally` as it says, and three as copies, in async functions, so right but longer (Mattermost 15873, 30678, 41529). To decide: list them in the full check, as the v98 and v99 ones are.
 2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
 3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.

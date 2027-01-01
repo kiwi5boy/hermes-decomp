@@ -655,7 +655,7 @@ impl Matcher<'_> {
         }
         let mut stray = false;
         for (mut pos, mut env) in from.into_iter().filter(|_| side) {
-            if let Some(why) = more(self, &mut pos, &mut env) {
+            if let Some(why) = more(self, &mut pos, &mut env, &known) {
                 stray = true;
                 if let Some(t) = last {
                     found[t].why.get_or_insert(format!("B{}: {why}", at.0));
@@ -667,10 +667,16 @@ impl Matcher<'_> {
 }
 
 // The next thing done from `pos` that a `.return` side past its `finally`s has no reason to do.
-fn more(m: &Matcher<'_>, pos: &mut Pos, env: &mut Env) -> Option<String> {
+// A test `known` decides is none: the last `finally`'s own, which its catch had to ask.
+fn more(
+    m: &Matcher<'_>,
+    pos: &mut Pos,
+    env: &mut Env,
+    known: &dyn Fn(&Binding) -> Option<Expression>,
+) -> Option<String> {
     for _ in 0..32 {
         m.left.set(4_096);
-        match m.next(pos, env) {
+        match m.next_open(pos, env, known) {
             // The result's object.
             Event::Do(Statement::Expr(Expression::Object { .. } | Expression::Array { .. }), _) => {
             }
@@ -699,7 +705,12 @@ struct Found {
 
 pub(crate) fn report(cfg: &CFG, sides: &[(BlockId, BlockId)], kind: &str) {
     if reports() {
-        fits(cfg, sides, &[], kind);
+        let fit = fits(cfg, sides, &[], kind);
+        if kind == "v96" {
+            let function = crate::ir::current_function().unwrap_or(u32::MAX);
+            let fit = if fit.sides { "fits" } else { "does not fit" };
+            log::info!(target: "finally_match", "F{function} of v96 {fit}, {} sides", sides.len());
+        }
     }
 }
 

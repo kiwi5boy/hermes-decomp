@@ -119,7 +119,8 @@ impl<'a> IRBuilder<'a> {
             frame_size,
         )?;
 
-        if super::finally_match::reports() {
+        let named = super::finally_match::reports().then(|| crate::ir::in_function(function_id));
+        if named.is_some() {
             super::finally_match::note_bodies(&cfg, self.file);
         }
         super::generator_cfg::transform_generator_cfg(&mut cfg);
