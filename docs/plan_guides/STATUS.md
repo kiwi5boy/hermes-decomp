@@ -19,7 +19,8 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
+1. **Leftover lines the v96 apps print:** about 9,900 unused `const prototype = X.prototype;` before a `new X(…)` (Equinox 4,733, Mattermost 2,303,
+   Status 1,624, CoachRX 2.1.230 1,223), and in all nine apps 792 `if (x != null)` before a `for…in` that only copy a variable.
 2. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
 3. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
 4. **Parameter defaults still in the body,** under 40 functions.
@@ -81,7 +82,7 @@ This code parses and does something else, or may.
 | v98 and v99: a generator with one cleanup called from its slot and from a register stays a raw machine | `machine_cfg.rs`, `fold_finally` | open, no app case | `own` in `env/finally_sides_apart`; it runs right |
 | `finally`s printed as two copies of their cleanup: right, only longer | `ir/builder/finally_match.rs` | open: needs the fold to work from the blocks | 2,436 handlers matched, 1,446 `finally`s printed (one can print more than once); about a dozen printed today are missed, half of them `catch {} finally {}` |
 | `nested_destr` on v59, v60, v62, v71 | 04_transforms/RISKS.md | skipped unless those versions matter | 4 known round-trip rows |
-| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled and the v96 apps but Equinox not read | table above |
+| Work a function does more or less often than the app's | `scripts/build/work_counts/`; docs/GATES.md | open: the rows where ours does less were gone through; where ours does more, 1,122 rows were sampled, and the 16,609 of CoachRX 2.1.230, Mattermost and Status grouped and sampled: no wrong code found | table above |
 | Known gaps in the checks: some undeclared variables inside functions are missed; the `CallRequire` half of the `eval` fix has no test; the input comparison misses most swaps of two local variables | `scripts/measure/` | open | swaps planted: about 6 of 40 found |
 
 ### Closure model and naming (one branch at a time)
