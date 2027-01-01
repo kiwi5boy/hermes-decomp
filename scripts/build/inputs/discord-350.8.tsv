@@ -976,41 +976,6 @@
 1907	26001	call ?().hop arg0 ?	1	: ours call ?.hop - ?
 1908	26004	call ?().hop arg0 arg1	1	: ours call ?.hop - arg1
 1908	26005	call ?().hop arg1 ?	1	: ours call ?.hop - ?
-2020	87273	== arg1.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87273	== arg1.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87273	== arg1.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87273	== arg1.referenced_message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87273	call ? - arg1.referenced_message.referenced_message	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87273	call arg1.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87273	call arg1.referenced_message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87281	== arg1.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87281	== arg1.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87281	== arg1.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87281	== arg1.referenced_message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87281	call ? - arg1.referenced_message.referenced_message	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87281	call arg1.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87281	call arg1.referenced_message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87282	== arg1.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87282	== arg1.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87282	== arg1.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87282	== arg1.referenced_message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87282	call ? - arg1.referenced_message.referenced_message	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87282	call arg1.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87282	call arg1.referenced_message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87284	== arg1.message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87284	== arg1.message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87284	== arg1.message.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87284	== arg1.message.referenced_message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87284	call ? - arg1.message.referenced_message.referenced_message	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87284	call ?.message.referenced_message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87284	call arg1.message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87285	== arg1.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87285	== arg1.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87285	== arg1.referenced_message.mention_games null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87285	== arg1.referenced_message.referenced_message null	1	: ours == arg0.mention_games null; == arg0.referenced_message null; == arg0.referenced_message.mention_games null
-2020	87285	call ? - arg1.referenced_message.referenced_message	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87285	call arg1.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
-2020	87285	call arg1.referenced_message.mention_games.forEach - fn	1	: ours call arg0.mention_games.forEach - fn; call arg0.referenced_message.mention_games.forEach - fn; call ? - arg0.referenced_message.referenced_message
 2046	138277	call ?() - ?[19] ?.paths	1	?anon_0_: ours call ? - 2050 ?.paths
 2099	138311	call ?.raw.execute - arg0 ?	1	: ours call ?.raw.execute - null ? ?
 2099	87521	call ?.raw.execute - null ? ?	1	: ours call ?.raw.execute - arg0 ?

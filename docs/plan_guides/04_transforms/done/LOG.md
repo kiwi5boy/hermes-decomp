@@ -10,6 +10,10 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A helper put back in place of inlined copies had one scope for two** (`wip/helper-scopes`): a function that calls itself is inlined into itself, and that into
+  each caller, which then has two scopes for one callback. The helper B3 built from two such callers has one scope, and both callbacks set the outer flag.
+  Discord 2020 (`handleLoadMessages` and four more) did, where `||` hid it; the fixture `env/helper_two_scopes` printed `false` for `true`. Such copies now
+  stay where they are. In the nine apps only Discord 2020 changes, but for the numbers in `make_helper<n>`.
 - **More inlined subclass constructors are `new X()` again** (`wip/inlined-new-rest`, HBC 98 and later): 98 of the 114 places left in Discord and 3 of the 6 in
   CoachRX 233, about 1,600 lines fewer. What the match did not know: an object argument hermesc took apart (`new EntitlementRecord({ id, skuId: sku_id, … })`; a
   property the constructor never reads is not in the app), a parameter default applied ahead, a local that only stands for another variable or the class, an
