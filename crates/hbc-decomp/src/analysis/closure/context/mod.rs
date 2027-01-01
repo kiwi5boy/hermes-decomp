@@ -775,12 +775,11 @@ impl ClosureContext {
             // Generated names only: a recovered one is in the bodies already, and
             // numbering it can meet another variable's (`map` became the
             // `map3` the module had, and two maps printed as one).
-            let off_chain: HashSet<String> = beside
+            let off_chain: Vec<&HashSet<String>> = beside
                 .get(&scope)
                 .into_iter()
                 .flatten()
                 .filter_map(|read| decided.get(read))
-                .flat_map(|names| names.iter().cloned())
                 .collect();
             if self.is_block_scope(scope) {
                 // A block renders in its creator's body, so what that body sees
@@ -800,11 +799,12 @@ impl ClosureContext {
                 // namespace (two memo helpers, each with a slot 1). Other blocks
                 // may print flat too: see `siblings`.
                 if self.off_chain_blocks.contains(&function) {
-                    for (block, names) in &decided {
-                        if self.is_block_scope(*block) && self.scope_function(*block) == function {
-                            visible.push(names);
-                        }
-                    }
+                    let blocks = blocks_of.get(&function).into_iter().flatten();
+                    visible.extend(
+                        blocks
+                            .filter(|block| self.is_block_scope(**block))
+                            .filter_map(|block| decided.get(block)),
+                    );
                 }
             }
             // A block built on an outer environment is higher in the chain than
@@ -814,12 +814,11 @@ impl ClosureContext {
             // Not its other names: numbered, those can meet a local's.
             // The same goes for a function around the one it prints in: a
             // generator's machine has its variables in its wrapper's scope.
-            let in_blocks: HashSet<String> = blocks_through
+            let in_blocks: Vec<&HashSet<String>> = blocks_through
                 .get(&scope)
                 .into_iter()
                 .flatten()
                 .filter_map(|block| decided.get(block))
-                .flat_map(|names| names.iter().cloned())
                 .collect();
             // The names of the function's other blocks. A factory called on the
             // spot is inlined by hermesc, and its scope then prints flat in the
@@ -829,14 +828,14 @@ impl ClosureContext {
             // and those of slots a pattern assigns only: copies of one inlined
             // function are told by their slots' names (`inlined_direct_self`).
             // And no name is numbered into one of these.
-            let siblings: HashSet<String> = blocks_of
+            let siblings: Vec<&HashSet<String>> = blocks_of
                 .get(&self.scope_function(scope))
                 .filter(|_| self.is_block_scope(scope))
                 .into_iter()
                 .flatten()
                 .filter_map(|block| decided.get(block))
-                .flat_map(|names| names.iter().cloned())
                 .collect();
+            let any = |sets: &[&HashSet<String>], n: &String| sets.iter().any(|s| s.contains(n));
             // The globals read where the scope's names are in view: a slot of
             // one's name hides it. TypeScript's `P || (P = Promise)`, `P` a
             // slot named after what is stored there, read itself.
@@ -888,12 +887,12 @@ impl ClosureContext {
                             .is_some_and(|to| in_block || !to.contains(&slot))
                     };
                     mine.contains(n)
-                        || visible.iter().any(|names| names.contains(n))
+                        || any(&visible, n)
                         || globals.is_some_and(|g| g.contains(n))
                         || !generated && of_a_local()
-                        || placeholder && in_blocks.contains(n)
-                        || generated && (off_chain.contains(n) || siblings.contains(n))
-                        || (by_pattern || of_a_type) && siblings.contains(n)
+                        || placeholder && any(&in_blocks, n)
+                        || generated && (any(&off_chain, n) || any(&siblings, n))
+                        || (by_pattern || of_a_type) && any(&siblings, n)
                 };
                 // A placeholder already decided and baked into the IR stays: a
                 // later pass may have renamed the clashing ancestor away, but
@@ -924,10 +923,8 @@ impl ClosureContext {
                             format!("{base}{k}")
                         };
                         if !is_taken(&candidate)
-                            && !siblings.contains(&candidate)
-                            && (generated
-                                || !bundler.iter().any(|names| names.contains(&base))
-                                || !own.contains(&candidate))
+                            && !any(&siblings, &candidate)
+                            && (generated || !any(&bundler, &base) || !own.contains(&candidate))
                         {
                             break candidate;
                         }
