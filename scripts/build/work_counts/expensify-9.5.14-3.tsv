@@ -705,6 +705,7 @@
 10815	60144	read .outputCurrency	1	MoneyRequestHeaderSecondaryActions app 2, ours 3
 10816	60148	===	1	HeaderView app 286, ours 287
 10822	60158	===	4	EarlyDiscountBanner app 58, ours 62
+10829	10831	calls in a try	1	<module> app 2, ours 3
 10829	60175	read .create	1	Deflate$1 app 0, ours 1
 10829	60181	read .create	2	Inflate$1 app 0, ours 2
 10829	60200	+	6	send_tree app 29, ours 23
@@ -781,6 +782,7 @@
 10867	60321	===	6	useUnreadMarker app 26, ours 32
 10868	60327	+	1	getUnreadMarkerReportAction app 5, ours 6
 10868	60327	<	2	getUnreadMarkerReportAction app 5, ours 7
+1087	18593	calls in a try	1	setContext app 2, ours 1
 1087	98567	===	2	?anon_0_ app 12, ours 14
 10871	60334	===	2	useAgentZeroStatusIndicator app 44, ours 46
 10874	60345	===	2	AgentZeroStatusProvider app 19, ours 21
@@ -3038,6 +3040,7 @@
 1859	1861	read .process	3	<module> app 4, ours 1
 1860	1862	+	3	<module> app 151, ours 148
 1860	21107	===	2	makeSafeRegex app 1, ours 3
+187	14100	calls in a try	1	onUnhandled app 2, ours 1
 1876	21120	===	1	outside app 6, ours 7
 1876	21120	read .operator	1	outside app 5, ours 6
 1876	21120	read .semver	1	outside app 2, ours 3
@@ -3295,6 +3298,8 @@
 2141	99973	+	3	rawInputReplacement app 5, ours 8
 2141	99978	read .repeat	2	process app 2, ours 4
 2141	99990	+	1	replacement app 9, ours 10
+2143	100035	===	1	Sizzle app 13, ours 12
+2143	100035	read .replace	3	Sizzle app 2, ours 5
 2143	100098	==	1	app 0, ours 1
 2143	100098	read .push	3	app 3, ours 6
 2143	100098	read .shift	1	app 2, ours 3
@@ -4825,6 +4830,7 @@
 3442	40860	read .push	4	resolveCommentDeletionConflicts app 1, ours 5
 3442	40860	read .reportActionID	1	resolveCommentDeletionConflicts app 1, ours 2
 3442	40861	===	2	resolveEditCommentWithNewAddCommentRequest app 5, ours 7
+3446	40867	calls in a try	1	getCrossTabContext app 13, ours 12
 345	66189	read .construct	1	LegacySyntheticEvent app 1, ours 0
 345	66189	read .constructor	1	LegacySyntheticEvent app 1, ours 0
 3453	101167	===	3	?anon_0_ app 15, ours 12
@@ -5255,6 +5261,7 @@
 407	14778	read .stopTogether	2	maybeVectorAnim app 2, ours 0
 408	66385	read .construct	1	DecayAnimation app 1, ours 0
 408	66385	read .constructor	1	DecayAnimation app 1, ours 0
+409	66396	calls in a try	5	__startAnimationIfNative app 5, ours 0
 41	64591	==	2	enqueueNativeCall app 2, ours 4
 41	64591	===	12	enqueueNativeCall app 12, ours 0
 41	64591	read .__DEV__	1	enqueueNativeCall app 2, ours 1
@@ -5616,6 +5623,7 @@
 4724	4726	read .trim	2	<module> app 3, ours 5
 473	66836	read .construct	1	StateSafePureComponent app 1, ours 0
 473	66836	read .constructor	1	StateSafePureComponent app 1, ours 0
+473	97687	calls in a try	1	app 1, ours 0
 474	66841	+	1	computeViewableItems app 6, ours 7
 474	66841	<	1	computeViewableItems app 10, ours 11
 4749	42819	read .Container	1	MarkedList app 1, ours 2
@@ -5973,6 +5981,7 @@
 5074	101515	===	5	_doProcessBlock app 0, ours 5
 5074	5076	read .define	3	<module> app 1, ours 4
 5075	5077	read .define	3	<module> app 1, ours 4
+5075	77297	calls in a try	1	app 1, ours 0
 5075	77297	read .self	3	app 1, ours 4
 5078	43459	read .onError	1	convertHeicImage app 2, ours 1
 5078	43459	read .onFinish	1	convertHeicImage app 2, ours 1
@@ -6181,6 +6190,7 @@
 548	15243	read .updateQueue	1	updateEffectImpl app 2, ours 3
 548	15243	|	2	updateEffectImpl app 2, ours 4
 548	15246	put .events	1	updateEvent app 2, ours 1
+548	15262	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 548	15270	==	2	resolveClassComponentProps app 0, ours 2
 548	15274	===	2	throwException app 70, ours 72
 548	15274	put .callback	1	throwException app 3, ours 2
@@ -6327,6 +6337,7 @@
 548	67096	read .props	3	reconcileChildFibersImpl app 7, ours 10
 548	67096	read .ref	1	reconcileChildFibersImpl app 2, ours 3
 548	67096	read .type	2	reconcileChildFibersImpl app 5, ours 7
+548	67097	calls in a try	1	app 2, ours 1
 5498	44293	read .HTMLCanvasElement	1	isNativeBufferWeb app 0, ours 1
 5498	44293	read .HTMLImageElement	1	isNativeBufferWeb app 0, ours 1
 5498	44293	read .HTMLVideoElement	1	isNativeBufferWeb app 0, ours 1
@@ -6433,6 +6444,7 @@
 5637	101742	read .props	3	reconcileChildFibersImpl app 7, ours 10
 5637	101742	read .ref	1	reconcileChildFibersImpl app 2, ours 3
 5637	101742	read .type	2	reconcileChildFibersImpl app 5, ours 7
+5637	101743	calls in a try	1	app 2, ours 1
 5637	78163	read .create	1	createFiber app 0, ours 1
 5637	78167	+	15	describeBuiltInComponentFrame app 3, ours 18
 5637	78168	===	1	describeNativeComponentFrame app 8, ours 9
@@ -6455,6 +6467,7 @@
 5637	78240	read .lastEffect	2	updateEffectImpl app 2, ours 4
 5637	78240	read .updateQueue	1	updateEffectImpl app 2, ours 3
 5637	78240	|	2	updateEffectImpl app 2, ours 4
+5637	78258	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 5637	78264	==	2	resolveClassComponentProps app 0, ours 2
 5637	78267	===	3	throwException app 74, ours 77
 5637	78267	put .callback	2	throwException app 4, ours 2
@@ -7936,6 +7949,7 @@
 7037	49655	read .keyboardHandlingEnabled	1	buildPlatformSpecificNavigationOptions app 2, ours 3
 7037	49655	read .native	1	buildPlatformSpecificNavigationOptions app 1, ours 2
 7037	49655	read .web	1	buildPlatformSpecificNavigationOptions app 1, ours 2
+704	15764	calls in a try	1	bytesToBlob app 6, ours 7
 7049	49662	read .navigation	1	screenLayoutWrapper app 1, ours 2
 7051	49667	===	6	ScreenActivityWrapper app 6, ours 12
 7053	49670	===	4	useDeferVisibleUntilFocusTransitionEnd app 2, ours 6
@@ -9545,6 +9559,7 @@
 8019	8021	read .getAccountingIntegrationDisplayName	1	<module> app 0, ours 1
 8019	8021	read .getQuickbooksOnlineIntegrationName	1	<module> app 0, ours 1
 8019	8021	read .isIntuitEnterpriseSuiteConnection	1	<module> app 0, ours 1
+802	16829	calls in a try	1	buildOutputMessages app 5, ours 6
 8023	52106	===	2	ConnectToCertiniaFlow app 30, ours 32
 8027	52114	===	2	ConnectToNetSuiteFlow app 0, ours 2
 8034	52155	===	2	BaseConnectToQuickbooksOnlineFlow app 30, ours 32
@@ -11839,6 +11854,7 @@
 9298	56343	==	1	PolicyDistanceRateDateEditPage app 3, ours 4
 9299	56345	===	2	ImportMultiLevelTagsSettingsPage app 95, ours 97
 930	106999	===	3	?anon_0_ app 9, ours 6
+930	109900	calls in a try	2	apply app 6, ours 8
 9300	56351	===	2	ImportedMultiLevelTagsPage app 20, ours 22
 9306	56360	read .push	3	DynamicQuickbooksExportConfigurationPage app 0, ours 3
 9311	56376	==	1	DynamicQuickbooksExportInvoiceAccountSelectPage app 28, ours 29
@@ -11951,6 +11967,7 @@
 9376	56623	read .isEmptyObject	1	ReimbursementAccountPage app 4, ours 5
 9376	56623	read .isPendingDeletePolicy	1	ReimbursementAccountPage app 3, ours 4
 938	17788	+	2	getLayerMetadata app 6, ours 4
+938	17790	calls in a try	1	isLayerIgnored app 2, ours 1
 9382	56632	==	6	useResetBankAccountModal app 18, ours 24
 9382	56632	read .achAccount	2	useResetBankAccountModal app 3, ours 5
 9382	56632	read .owner	4	useResetBankAccountModal app 2, ours 6

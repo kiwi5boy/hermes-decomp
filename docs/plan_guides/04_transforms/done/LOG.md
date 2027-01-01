@@ -10,6 +10,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2026-12-31
 
+- **Code after a `try` with several ways out is behind it** (`wip/try-ends`): `try { if (!f()) return; } catch { return; } g();` printed `g()` in the
+  `try`, so the `catch` took its error. One way out that can throw follows the `try`; the others get a label (`labels.rs`, `ways_out`). Code that
+  cannot throw (plain values, `===`, `!`, `typeof`, literals) stays in the `try`. A `finally` copied to each way out is found by reading that `try`
+  whole again, with the ones inside it if need be (`ir_gen.rs`, `tree_with_finallys`). Functions with calls moved in: 112 before, 25 after.
+  Fixture `env/try_ways_out`, run on three VMs. Cost: more labels, and a shared `return` at times written out on each path.
 - **A call in JSX props ran twice** (`wip/jsx-props-left`): `({ children: useMemo(f) }); return <View>{useMemo(f)}</View>`. The props object goes once
   nothing else reads it, and reads were counted by name, so a captured `obj` nearby kept a local `obj`. 6 calls in Mattermost, Expensify and
   Discord, about 32 objects left behind in all. The gate now allows none that repeats a call (docs/GATES.md, "Props left behind"). Found by looking for

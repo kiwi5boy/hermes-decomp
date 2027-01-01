@@ -7,7 +7,7 @@ mod recovery;
 
 use crate::analysis::loops::LoopInfo;
 use crate::ir::{BlockId, CfgExceptionHandler, Expression, Statement};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 thread_local! {
     static TRACED_FUNCTION: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
@@ -140,6 +140,8 @@ pub(crate) struct RecoveryCtx<'a> {
     function_regs: &'a std::cell::OnceCell<recovery::FunctionRegs>,
     // try start -> the handlers whose range starts there, outermost first.
     pub try_starts: &'a BTreeMap<BlockId, Vec<&'a CfgExceptionHandler>>,
+    // Catch block -> the code after a `try` with several ways out (`labels::ways_out`).
+    pub after_try: &'a BTreeMap<BlockId, BlockId>,
     // Catch blocks of the tries being recovered: the next handler at a start
     // is the first one not open yet.
     pub open_tries: HashSet<BlockId>,
@@ -209,12 +211,19 @@ pub enum Structure {
 pub struct StructureAnalysis {
     pub root: Structure,
     pub loops: Vec<LoopInfo>,
+    // The catch blocks of the `try`s with several ways out (`labels::ways_out`).
+    pub split: Vec<BlockId>,
 }
 
 impl StructureAnalysis {
     pub fn analyze(cfg: &crate::ir::CFG) -> Self {
-        let (root, loops) = recovery::analyze(cfg);
-        StructureAnalysis { root, loops }
+        Self::analyze_whole(cfg, &BTreeSet::new())
+    }
+
+    // The same with what follows the `try`s of these catch blocks printed inside them, on each
+    // way out: where a `finally` was copied to all of those, that is where it folds from.
+    pub fn analyze_whole(cfg: &crate::ir::CFG, whole: &BTreeSet<BlockId>) -> Self {
+        recovery::analyze(cfg, whole)
     }
 }
 

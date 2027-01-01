@@ -3,8 +3,11 @@ use super::live::Live;
 use super::loops::recover_loop;
 use super::{RecoveryCtx, Structure};
 use crate::analysis::loops::{detect_loops, LoopInfo};
-use crate::ir::{BlockId, Expression, Statement, Terminator, CFG};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use crate::ir::{
+    AssignTarget, BinaryOp, Binding, BlockId, Expression, PropertyKey, Statement, Terminator,
+    UnaryOp, Value, CFG,
+};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 // Recovers high-level structures from CFG.
 //
@@ -82,14 +85,14 @@ fn split_try_headers(cfg: &CFG) -> Option<CFG> {
     Some(out)
 }
 
-pub fn analyze(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
+pub(super) fn analyze(cfg: &CFG, whole: &BTreeSet<BlockId>) -> super::StructureAnalysis {
     crate::pipeline::timing::stage_mark("F5/ analyze: collapse tests");
     let collapsed = collapse_tests(cfg);
     let cfg = collapsed.as_ref().unwrap_or(cfg);
     crate::pipeline::timing::stage_mark("F5/ analyze: split try headers");
-    let split = split_try_headers(cfg);
-    let cfg = split.as_ref().unwrap_or(cfg);
-    let (mut root, mut loops, mut ways, mut met) = analyze_split(cfg);
+    let headers = split_try_headers(cfg);
+    let cfg = headers.as_ref().unwrap_or(cfg);
+    let (mut root, mut loops, mut ways, mut met, split) = analyze_split(cfg, whole);
     // The endings that run in a loop from its header on need a header apart from
     // what it tests, twice for a loop in a loop.
     let mut apart: Option<CFG> = None;
@@ -98,15 +101,15 @@ pub fn analyze(cfg: &CFG) -> (Structure, Vec<LoopInfo>) {
         let Some(next) = super::labels::headers_apart(now, &loops, &met) else {
             break;
         };
-        let read = analyze_split(&next);
+        let read = analyze_split(&next, whole);
         if read.2.len() >= ways.len() {
             break;
         }
-        (root, loops, ways, met) = read;
+        (root, loops, ways, met, _) = read;
         apart = Some(next);
     }
     report_lost(apart.as_ref().unwrap_or(cfg), &root, &ways);
-    (root, loops)
+    super::StructureAnalysis { root, loops, split }
 }
 
 // Counts and traces the jumps that printed as nothing.
@@ -502,11 +505,13 @@ fn collapse_tests(cfg: &CFG) -> Option<CFG> {
 // Also answers the ways lost while labelling, those of the answer first.
 fn analyze_split(
     cfg: &CFG,
+    whole: &BTreeSet<BlockId>,
 ) -> (
     Structure,
     Vec<LoopInfo>,
     Vec<super::LostWay>,
     Vec<super::LostWay>,
+    Vec<BlockId>,
 ) {
     crate::pipeline::timing::stage_mark("F5/ analyze: loops");
     let loops = detect_loops(cfg);
@@ -555,6 +560,13 @@ fn analyze_split(
     }
 
     let raw_machine = is_raw_machine(cfg);
+    let ways_out = if raw_machine || try_starts.is_empty() {
+        super::labels::WaysOut::default()
+    } else {
+        let mut handlers: Vec<_> = earliest_for_catch.values().copied().collect();
+        handlers.retain(|h| !whole.contains(&h.catch_block));
+        super::labels::ways_out(cfg, &loops, &handlers)
+    };
     let function_regs = std::cell::OnceCell::new();
     let attempt = |label_at: BTreeMap<BlockId, Vec<BlockId>>| {
         let mut visited = HashSet::new();
@@ -571,6 +583,7 @@ fn analyze_split(
             next_reg: std::cell::Cell::new(None),
             function_regs: &function_regs,
             try_starts: &try_starts,
+            after_try: &ways_out.after,
             open_tries: HashSet::new(),
             raw_machine,
             label_at,
@@ -606,15 +619,18 @@ fn analyze_split(
             copies: ctx.copies,
         }
     };
-    let mut read = attempt(BTreeMap::new());
+    let mut read = attempt(ways_out.label_at.clone());
     let mut met = Vec::new();
     if !raw_machine && !(read.lost.is_empty() && read.copies.is_empty()) {
-        if let Some(better) = super::labels::print_the_rest(cfg, &loops, &read, attempt, &mut met) {
+        if let Some(better) =
+            super::labels::print_the_rest(cfg, &loops, &read, &ways_out.label_at, attempt, &mut met)
+        {
             read = better;
         }
     }
     met.splice(0..0, read.lost.iter().cloned());
-    (read.root, loops, read.lost, met)
+    let split = ways_out.after.into_keys().collect();
+    (read.root, loops, read.lost, met, split)
 }
 
 // A `return` or `throw` tail (a block, or a straight run of jumps ending in
@@ -1255,8 +1271,9 @@ pub(super) fn recover_structure(
             .exception_edge_sources(catch_block_id)
             .into_iter()
             .collect();
-        let exit =
-            try_region_exit(ctx.cfg, &region, catch_block_id, handler.exact_range).filter(|e| {
+        let exit = try_region_exit(ctx.cfg, &region, catch_block_id, handler.exact_range)
+            .or_else(|| ctx.after_try.get(&catch_block_id).copied())
+            .filter(|e| {
                 !ctx.visited.contains(e)
                     && !loop_stack
                         .iter()
@@ -1658,21 +1675,13 @@ fn recover_switch_cases(
 // `return` the compiler left just outside the range is the tail of the
 // try body and stays there. More than one exit (a `break` out of the try
 // next to its fallthrough, say) is ambiguous and yields nothing.
-fn try_region_exit(
+pub(super) fn try_region_exit(
     cfg: &CFG,
     region: &HashSet<BlockId>,
     catch: BlockId,
     exact_range: bool,
 ) -> Option<BlockId> {
-    let mut exits: Vec<BlockId> = Vec::new();
-    for &b in region {
-        let Some(block) = cfg.get(b) else { continue };
-        for succ in block.successors() {
-            if succ != catch && !region.contains(&succ) && !exits.contains(&succ) {
-                exits.push(succ);
-            }
-        }
-    }
+    let exits = region_exits(cfg, region, catch);
     // A `try` can leave through an empty block where its catch jumps straight to what
     // follows. Fenced at the empty block, the catch took that code for its own, and
     // the `try` never ran it: in a loop, the increment. The fence goes past it.
@@ -1767,20 +1776,107 @@ fn try_region_exit(
     Some(exit)
 }
 
-// Whether nothing in the block can throw: it moves plain values at most.
+// The blocks a jump from the protected range leaves it to.
+pub(super) fn region_exits(cfg: &CFG, region: &HashSet<BlockId>, catch: BlockId) -> Vec<BlockId> {
+    let mut exits: Vec<BlockId> = Vec::new();
+    for &b in region {
+        let Some(block) = cfg.get(b) else { continue };
+        for succ in block.successors() {
+            if succ != catch && !region.contains(&succ) && !exits.contains(&succ) {
+                exits.push(succ);
+            }
+        }
+    }
+    exits
+}
+
+// From a way out through the plain stores behind it, which are as well the `try`'s last.
+pub(super) fn past_quiet(
+    cfg: &CFG,
+    mut at: BlockId,
+    region: &HashSet<BlockId>,
+    stop: &dyn Fn(BlockId) -> bool,
+) -> BlockId {
+    for _ in 0..16 {
+        match cfg.get(at) {
+            Some(b) if !stop(at) && is_quiet(b) => match b.terminator {
+                Terminator::Jump(next) if next != at && !region.contains(&next) => at = next,
+                _ => break,
+            },
+            _ => break,
+        }
+    }
+    at
+}
+
+// Whether nothing in the block can throw: it moves plain values, tests them, and makes
+// objects, arrays and functions of them at most.
 fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
-    let quiet = |e: &Expression| matches!(e, Expression::Value(_));
+    fn quiet(e: &Expression) -> bool {
+        match e {
+            Expression::Value(_) | Expression::Function { .. } | Expression::RegExp { .. } => true,
+            Expression::Unary {
+                op: UnaryOp::Not | UnaryOp::TypeOf,
+                operand,
+            } => quiet(operand),
+            Expression::Binary {
+                op: BinaryOp::StrictEq | BinaryOp::StrictNeq,
+                left,
+                right,
+            } => quiet(left) && quiet(right),
+            Expression::Object { properties } => properties.iter().all(|p| {
+                !matches!(&p.key, PropertyKey::Computed(k) if !matches!(**k, Expression::Value(Value::Constant(_))))
+                    && quiet(&p.value)
+            }),
+            Expression::Array { elements } => elements.iter().flatten().all(quiet),
+            _ => false,
+        }
+    }
+    // A test calls and reads nothing; `a < b` throws for odd objects only.
+    fn compares(e: &Expression) -> bool {
+        match e {
+            Expression::Value(_) => true,
+            Expression::Unary { operand, .. } => compares(operand),
+            Expression::Binary { op, left, right } => {
+                !matches!(op, BinaryOp::In | BinaryOp::InstanceOf)
+                    && compares(left)
+                    && compares(right)
+            }
+            _ => false,
+        }
+    }
+    // The registers that hold an object or an array made in this block: a store in one is
+    // the rest of its literal.
+    let mut made: HashSet<u32> = HashSet::new();
     let plain = block.statements.iter().all(|s| match s {
         Statement::Comment(_) => true,
         Statement::Assign {
-            target: crate::ir::AssignTarget::Binding(_),
+            target: AssignTarget::Binding(to),
             value,
-        } => quiet(value),
+        } => {
+            if let Binding::Register(r) = to {
+                if matches!(value, Expression::Object { .. } | Expression::Array { .. }) {
+                    made.insert(*r);
+                } else {
+                    made.remove(r);
+                }
+            }
+            quiet(value)
+        }
+        Statement::Assign {
+            target: AssignTarget::Member { object, .. } | AssignTarget::Index { object, .. },
+            value,
+        } => {
+            matches!(object, Expression::Value(Value::Binding(Binding::Register(r))) if made.contains(r))
+                && quiet(value)
+        }
         _ => false,
     });
     let ends = match &block.terminator {
         Terminator::Throw(_) => false,
         Terminator::Return(Some(e)) => quiet(e),
+        Terminator::Branch { condition, .. } => compares(condition),
+        Terminator::Switch { value, .. } => compares(value),
         _ => true,
     };
     plain && ends
@@ -1788,7 +1884,7 @@ fn is_quiet(block: &crate::ir::BasicBlock) -> bool {
 
 // Whether anything from `from` on can throw: printed inside the `try` that ends
 // before it, the throw would run a `catch` it does not run.
-fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
+pub(super) fn can_throw_from(cfg: &CFG, from: BlockId, region: &HashSet<BlockId>) -> bool {
     let mut seen = HashSet::new();
     let mut stack = vec![from];
     while let Some(b) = stack.pop() {

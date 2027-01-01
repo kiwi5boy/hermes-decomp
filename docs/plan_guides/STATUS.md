@@ -12,44 +12,43 @@ day; the others keep the number, and the commit or date, they had.
 
 | Branch | What |
 |---|---|
-| `wip/try-ends` | Code after a `try` with more than one way out is printed after it; the full check compares which calls are in a `try` |
+| none | |
 
 ## Order of work
 
 Wrong code first, then what tells us about wrong code, then speed, then readability, then naming, which has no
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
-1. **Code after a `try` printed inside it** (`wip/try-ends`): wrong code in up to 112 functions of eight apps.
-2. **The other side of that comparison:** 105 functions with fewer calls in a `try` than the app, and about 950 with no counterpart, not read.
-3. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
-4. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
-5. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
-6. **Parameter defaults still in the body,** under 40 functions.
-7. **Object literals that stay open:** read what is left before changing anything.
-8. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-9. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
-10. **Write path:** string packing P3a, the measurement P3 waits for.
+1. **Calls in a `try` on one side only:** 129 functions (25 with more in ours, 104 with fewer), about 20 not read, six of them async; and about 950 with no counterpart.
+2. **Rows nobody has read:** the work counts where ours does more in CoachRX 2.1.230, Mattermost and Status, and the lost text of the last two (115 rows).
+3. **Status's largest function:** IR generation 21 s and W1 13 s, on one core. No other app needs it.
+4. **`new X()` with an inlined constructor:** the 120 places left, in Discord and CoachRX 2.1.233.
+5. **Parameter defaults still in the body,** under 40 functions.
+6. **Object literals that stay open:** read what is left before changing anything.
+7. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+8. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`.
+9. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
 ## Gate state
 
-**Last full gate:** `wip/input-check-more` (`4d125bf`), 2026-12-31, with `--bundles`: every step passed but the input lists, whose
-rows were then accepted; none of the nine apps skipped, all other lists unchanged, 7:56 in all.
+**Last full gate:** `wip/try-ends` (`141c4be`), 2026-12-31, with `--bundles`: every step passed but the work counts, whose
+131 new rows were then accepted; none of the nine apps skipped, all other lists unchanged, 9:57 in all.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,977 | 1,488 | 65 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,532 | 845 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,386 | 1,827 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,648 | 2,977 | 25 | 4 | 1 | 80 |
-| Expensify 9.5.14-3 | 98 | 12,549 | 546 | 93 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 14,788 | 1,528 | 160 | 15 | 6 | 81 |
-| CoachRX 2.1.233 | 99 | 6,401 | 249 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,565 | 472 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,978 | 211 | 37 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,998 | 1,488 | 65 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,559 | 845 | 25 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,406 | 1,827 | 81 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,653 | 2,977 | 25 | 4 | 1 | 80 |
+| Expensify 9.5.14-3 | 98 | 12,566 | 546 | 93 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 14,807 | 1,528 | 160 | 15 | 6 | 81 |
+| CoachRX 2.1.233 | 99 | 6,409 | 249 | 26 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,572 | 472 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,985 | 211 | 37 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -73,7 +72,6 @@ This code parses and does something else, or may.
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| Code after a `try` prints inside it where the `try` has more than one way out and its `catch` reaches none of them, or several: `try { if (!f()) return; } catch { return; } g();` prints `g()` in the `try`, so its error is swallowed. With a `finally` left by a `break`, the `finally` body runs twice | `try_region_exit` in `analysis/structure/recovery.rs` | in flight, `wip/try-ends` | functions with calls moved in, about eight read: Discord 22, Expensify 22, Mattermost 21, Equinox 18, CoachRX 2.1.230 11, CoachRX 2.1.233 7, Rocket.Chat 6, BlueWallet 5, Status 0. React's `throwAndUnwindWorkLoop` is in eight apps |
 | Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class on v99. The function's `length` is then one too high | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | under 40 functions, Expensify 911 among them. Babel's `arguments[N] === undefined` left: Mattermost 190, CoachRX 2.1.230 59, Equinox 46, Rocket.Chat 27, Status 10, Expensify 1; how many are defaults was not read for the first two and Status |
 | Imports placed after a module's early `return` always load | `module_hoist/` | open, minor | – |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in four apps, all 40 or so sites count places |
@@ -182,7 +180,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
+| 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
 | 12-29 | Reads nothing sets; A4e closed; BlueWallet and Rocket.Chat, the rest | One rule for when code may move; `NaN` and `this` tests; props an element lost; v96 `async` functions | Gate time halved; work counts |
 | 12-28 | Hidden variables; captured names; the last rows that printed wrong code | Babel subclasses and defaults; native async generators; unused reads kept | Discord 90 s to 75 s |

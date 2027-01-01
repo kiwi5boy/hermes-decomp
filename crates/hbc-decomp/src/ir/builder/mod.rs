@@ -20,7 +20,7 @@ mod opcodes_switch;
 pub mod yield_star;
 
 pub use env_state::{EnvPlan, NESTED_ENV_LEVEL_BASE, UNKNOWN_ENV_LEVEL};
-pub(crate) use ir_builder::created_function_and_env;
+pub(crate) use ir_builder::{created_function_and_env, is_iterator_cleanup_handler};
 pub use ir_builder::{IRBuilder, IRBuilderOptions};
 pub use opcodes_obj::{EXTENDS_MARKER, PROTO_KEY};
 

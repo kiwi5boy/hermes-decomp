@@ -260,6 +260,7 @@
 1250	16939	<	1	_attachTo app 1, ours 0
 1250	16947	<	1	_createActor app 1, ours 0
 1250	16953	<	1	createWidget app 1, ours 0
+1253	17010	calls in a try	1	<module> app 6, ours 5
 1253	17010	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1253	17033	read .repeat	1	maskInputValue app 1, ours 2
 1253	17049	read .HTMLFormElement	1	getValidTagName app 0, ours 1
@@ -288,6 +289,7 @@
 1253	17206	===	2	app 2, ours 4
 1253	17229	===	3	app 2, ours 5
 1253	17243	===	1	FontFace app 2, ours 1
+1253	17256	calls in a try	1	app 1, ours 0
 1253	17257	<	1	initObservers app 1, ours 0
 1253	17257	===	1	initObservers app 2, ours 1
 1253	17272	<	1	record app 1, ours 0
@@ -740,6 +742,7 @@
 1667	21229	read .create	1	<module> app 0, ours 1
 1668	21237	read .create	1	<module> app 0, ours 1
 1669	21240	read .create	1	<module> app 0, ours 1
+167	1807	calls in a try	1	handleException app 1, ours 0
 167	1807	instanceof	1	handleException app 1, ours 2
 1670	21246	read .create	1	<module> app 0, ours 1
 1671	21265	read .create	1	<module> app 0, ours 1
@@ -799,6 +802,7 @@
 1716	21661	read .create	1	<module> app 0, ours 1
 1717	21675	read .create	1	<module> app 0, ours 1
 1718	21680	read .create	1	<module> app 0, ours 1
+1718	21687	calls in a try	1	withStack app 1, ours 0
 1719	21697	read .create	1	<module> app 0, ours 1
 1720	21703	read .create	1	<module> app 0, ours 1
 1721	21712	read .create	1	<module> app 0, ours 1
@@ -1603,6 +1607,7 @@
 219	2454	read .dispatchEvent	1	_setReadyState app 4, ours 3
 219	2461	<	1	readAsText app 1, ours 0
 22	355	read .DebuggerInternal	1	__shouldPauseOnThrow app 1, ours 2
+22	358	calls in a try	4	__invokeCallback app 4, ours 0
 220	2480	read .create	1	<module> app 0, ours 1
 2208	27871	read .aryRearg	1	castRearg app 1, ours 2
 2208	27871	read .methodRearg	1	castRearg app 1, ours 2
@@ -1686,6 +1691,7 @@
 262	2733	read .create	1	<module> app 0, ours 1
 2621	28766	read .create	1	<module> app 0, ours 1
 2621	28770	===	8	useClient app 0, ours 8
+2622	28784	calls in a try	1	?anon_0_ app 4, ours 3
 2622	28826	<	1	?anon_0_ app 1, ours 0
 2623	28831	read .create	1	app 0, ours 1
 2623	28836	==	1	app 0, ours 1
@@ -1816,12 +1822,14 @@
 279	3009	read .props	7	reconcileChildFibersImpl app 5, ours 12
 279	3009	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 279	3009	read .type	6	reconcileChildFibersImpl app 5, ours 11
+279	3010	calls in a try	1	app 2, ours 1
 279	3018	===	1	findFirstSuspended app 14, ours 15
 279	3035	read .action	1	updateReducerImpl app 4, ours 5
 279	3035	read .eagerState	2	updateReducerImpl app 4, ours 6
 279	3035	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 279	3064	read .flags	1	updateEffectImpl app 1, ours 2
 279	3064	|	2	updateEffectImpl app 2, ours 4
+279	3086	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 279	3096	==	2	resolveClassComponentProps app 0, ours 2
 279	3109	&	2	throwException app 10, ours 12
 279	3109	neg	2	throwException app 2, ours 4
@@ -1877,6 +1885,7 @@
 279	3166	===	73	commitBeforeMutationEffects app 10, ours 83
 279	3166	read .sibling	28	commitBeforeMutationEffects app 1, ours 29
 279	3167	&	4	commitLayoutEffectOnFiber app 9, ours 13
+279	3170	calls in a try	2	commitDeletionEffectsOnFiber app 9, ours 7
 279	3174	+	2	recursivelyTraverseMutationEffects app 1, ours 3
 279	3174	<	2	recursivelyTraverseMutationEffects app 2, ours 4
 279	3174	===	2	recursivelyTraverseMutationEffects app 11, ours 13
@@ -1901,6 +1910,7 @@
 279	3196	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 279	3207	===	1	renderRootSync app 10, ours 11
 279	3209	===	2	renderRootConcurrent app 18, ours 20
+279	3209	calls in a try	1	renderRootConcurrent app 14, ours 15
 279	3209	read .sibling	1	renderRootConcurrent app 1, ours 2
 279	3222	===	4	captureCommitPhaseError app 9, ours 13
 279	3224	&	1	pingSuspendedRoot app 5, ours 6
@@ -2109,6 +2119,7 @@
 307	3585	&	2	_superPropGet app 2, ours 0
 3079	32934	<	1	useAccessibilityAnnouncement app 1, ours 0
 308	3594	read .create	1	<module> app 0, ours 1
+308	3603	calls in a try	7	__startAnimationIfNative app 7, ours 0
 3081	32942	read .create	1	_interopRequireWildcard app 0, ours 1
 3081	32943	===	2	ScreenHeader app 7, ours 9
 3082	32954	===	2	useOnLayout app 0, ours 2
@@ -2440,6 +2451,7 @@
 3574	36271	<	1	app 2, ours 3
 358	4478	read .create	1	<module> app 0, ours 1
 358	4485	&	2	_superPropGet app 2, ours 0
+358	4490	calls in a try	1	app 1, ours 0
 3581	36291	+	1	compareMultiple app 2, ours 3
 3581	36291	read .index	2	compareMultiple app 2, ours 4
 3582	36293	===	12	compareAscending app 7, ours 19
@@ -3144,6 +3156,7 @@
 4570	42479	read .create	1	<module> app 0, ours 1
 4570	42482	===	2	SignOutButton app 0, ours 2
 4572	42521	<	1	?anon_0_ app 1, ours 0
+4572	42529	calls in a try	1	?anon_0_ app 1, ours 0
 4576	42537	read .create	1	<module> app 0, ours 1
 4578	42544	read .create	1	<module> app 0, ours 1
 458	5262	read .create	1	<module> app 0, ours 1
@@ -6086,12 +6099,14 @@
 69	758	read .props	7	reconcileChildFibersImpl app 5, ours 12
 69	758	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 69	758	read .type	6	reconcileChildFibersImpl app 5, ours 11
+69	759	calls in a try	1	app 2, ours 1
 69	767	===	1	findFirstSuspended app 14, ours 15
 69	784	read .action	1	updateReducerImpl app 4, ours 5
 69	784	read .eagerState	2	updateReducerImpl app 4, ours 6
 69	784	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 69	813	read .flags	1	updateEffectImpl app 1, ours 2
 69	813	|	2	updateEffectImpl app 2, ours 4
+69	835	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 69	845	==	2	resolveClassComponentProps app 0, ours 2
 69	858	&	2	throwException app 10, ours 12
 69	858	neg	2	throwException app 2, ours 4
@@ -6159,6 +6174,7 @@
 69	946	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 69	957	===	1	renderRootSync app 10, ours 11
 69	959	===	2	renderRootConcurrent app 18, ours 20
+69	959	calls in a try	1	renderRootConcurrent app 14, ours 15
 69	959	read .sibling	1	renderRootConcurrent app 1, ours 2
 69	972	===	4	captureCommitPhaseError app 9, ours 13
 69	974	&	1	pingSuspendedRoot app 5, ours 6
@@ -7227,11 +7243,13 @@
 869	10435	===	5	duplexify app 20, ours 15
 87	1235	read .create	1	<module> app 0, ours 1
 870	10445	read .SymbolIterator	2	from app 2, ours 4
+870	10453	calls in a try	1	?anon_0_ app 4, ours 3
 871	10472	+	3	_getString app 7, ours 10
 871	10473	+	3	_getBuffer app 7, ours 10
 872	10477	+	3	normalizeEncoding app 1, ours 4
 873	10507	===	1	compose app 4, ours 3
 873	10519	==	3	?anon_0_ app 6, ours 3
+873	10519	calls in a try	1	?anon_0_ app 28, ours 29
 873	10525	<	1	asIndexedPairs app 1, ours 0
 873	10529	==	3	?anon_0_ app 5, ours 2
 873	10560	==	3	?anon_0_ app 7, ours 4
@@ -7240,6 +7258,7 @@
 873	10573	<	1	drop app 1, ours 0
 873	10577	<	1	?anon_0_ app 1, ours 2
 873	10577	==	2	?anon_0_ app 5, ours 3
+873	10577	calls in a try	3	?anon_0_ app 17, ours 20
 873	10578	<	1	take app 1, ours 0
 873	10582	<	1	?anon_0_ app 2, ours 1
 873	10582	==	4	?anon_0_ app 6, ours 2
@@ -7264,6 +7283,7 @@
 896	10849	read .REFUND_REQUEST_STATUS	1	<module> app 0, ours 1
 896	10849	read .STOREKIT_VERSION	1	<module> app 0, ours 1
 898	11121	read .create	1	extendStatics app 0, ours 1
+908	11158	calls in a try	1	app 2, ours 1
 909	11370	read .define	3	<module> app 1, ours 4
 909	11370	read .self	1	<module> app 0, ours 1
 909	11388	<	1	te app 1, ours 0
@@ -7297,6 +7317,7 @@
 909	11520	+	1	app 8, ours 9
 909	11520	<	1	app 14, ours 15
 909	11520	read .push	1	app 3, ours 4
+909	11527	calls in a try	1	yt app 1, ours 0
 909	11543	==	1	Et app 0, ours 1
 909	11547	read .setAttribute	1	Tt app 1, ours 2
 909	11548	<	1	Ct app 3, ours 2

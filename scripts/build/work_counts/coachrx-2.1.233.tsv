@@ -1727,6 +1727,7 @@
 139	29917	read .props	4	reconcileChildFibersImpl app 10, ours 14
 139	29917	read .ref	2	reconcileChildFibersImpl app 5, ours 7
 139	29917	read .type	2	reconcileChildFibersImpl app 5, ours 7
+139	29918	calls in a try	1	app 2, ours 1
 139	6065	+	15	describeBuiltInComponentFrame app 3, ours 18
 139	6066	===	1	describeNativeComponentFrame app 8, ours 9
 139	6067	read .type	3	describeFiber app 4, ours 7
@@ -1766,6 +1767,7 @@
 139	6174	|	2	updateEffectImpl app 2, ours 4
 139	6177	put .events	1	updateEvent app 2, ours 1
 139	6186	put .types	1	startTransition app 3, ours 2
+139	6193	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 139	6201	==	2	resolveClassComponentProps app 0, ours 2
 139	6205	===	2	throwException app 73, ours 75
 139	6205	put .callback	1	throwException app 3, ours 2
@@ -2303,6 +2305,7 @@
 1682	33224	read .push	1	app 0, ours 1
 1682	46660	read .create	1	app 0, ours 1
 1685	33237	read .emit	1	app 1, ours 2
+1685	42009	calls in a try	1	withStack app 1, ours 0
 169	6572	read .slice	1	setTimeout app 0, ours 1
 169	6573	read .slice	1	setInterval app 0, ours 1
 169	6574	read .slice	1	queueReactNativeMicrotask app 0, ours 1
@@ -3746,6 +3749,7 @@
 2988	2995	read .Path	1	<module> app 0, ours 1
 2988	2995	read .Rect	1	<module> app 0, ours 1
 2988	2995	read .create	1	<module> app 1, ours 2
+300	7375	calls in a try	5	__startAnimationIfNative app 5, ours 0
 301	7379	+	1	AnimatedProps app 1, ours 2
 301	7379	<	1	AnimatedProps app 2, ours 3
 3026	22678	===	1	Toolbar app 7, ours 8
@@ -4132,6 +4136,7 @@
 3345	3352	read .Switch	1	<module> app 0, ours 1
 3348	3355	read .Tile	1	<module> app 0, ours 1
 3349	3356	read .Tooltip	1	<module> app 0, ours 1
+335	30350	calls in a try	1	app 1, ours 0
 3356	24174	read .clearIconColor	1	SearchInput app 1, ours 2
 3356	24174	read .debounceTime	1	SearchInput app 1, ours 2
 3356	24174	read .initialValue	1	SearchInput app 1, ours 2
@@ -5064,6 +5069,7 @@
 4470	39247	read .lastEffect	2	updateEffectImpl app 2, ours 4
 4470	39247	read .updateQueue	1	updateEffectImpl app 2, ours 3
 4470	39247	|	2	updateEffectImpl app 2, ours 4
+4470	39265	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 4470	39271	==	2	resolveClassComponentProps app 0, ours 2
 4470	39274	===	3	throwException app 74, ours 77
 4470	39274	put .callback	2	throwException app 4, ours 2
@@ -5189,6 +5195,7 @@
 4470	45879	read .props	3	reconcileChildFibersImpl app 7, ours 10
 4470	45879	read .ref	1	reconcileChildFibersImpl app 2, ours 3
 4470	45879	read .type	2	reconcileChildFibersImpl app 5, ours 7
+4470	45880	calls in a try	1	app 2, ours 1
 4472	27251	<	1	pop app 7, ours 8
 4472	27252	===	2	advanceTimers app 6, ours 8
 4472	4479	read .MessageChannel	2	<module> app 1, ours 3
@@ -5974,6 +5981,7 @@
 632	9078	read .warn	3	_updatePropsJS app 1, ours 4
 634	9093	read .logger	1	subscribeForKeyboardEvents app 2, ours 1
 634	9093	read .warn	1	subscribeForKeyboardEvents app 2, ours 1
+638	9122	calls in a try	1	validateVersion app 1, ours 0
 640	9124	read .create	1	Range app 0, ours 1
 643	9152	read .create	1	Comparator app 0, ours 1
 644	651	+	3	<module> app 151, ours 148

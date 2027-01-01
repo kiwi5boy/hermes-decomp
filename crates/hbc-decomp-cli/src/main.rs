@@ -160,6 +160,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             no_labels,
             no_strings,
             literals,
+            tries,
             info,
         } => {
             let file = load_file(&input, &format_args)?;
@@ -170,6 +171,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 resolve_strings: !no_strings,
                 enable_color: output.is_none(),
                 show_literals: literals,
+                show_tries: tries,
             };
             let content = if info {
                 // --info: prepend a one-line metadata banner before each function.

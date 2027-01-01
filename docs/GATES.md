@@ -84,6 +84,11 @@ was once lost. The other counts of stores, and those of calls, indexed reads and
 `work_check.py --rows` only. The `const require = globalThis.__r;` line we print over a module that keeps
 a `require(…)` stands for the loader Metro passes in, and is compiled as that, not as a read of `__r`.
 
+The fact `calls in a try` compares where the calls are, not how many: a row says that calls the app makes
+outside a `try` are inside one in our function, whose `catch` then runs for their errors (`app 2, ours 3`), or
+the other way round. A call one side makes more often is no row. The `try` depth comes from `disasm --tries`,
+which leaves out the handlers that only close a `for...of`'s iterator.
+
 ### Inputs
 
 A sum of the wrong two variables has the right count. `scripts/measure/input_check.py` follows each

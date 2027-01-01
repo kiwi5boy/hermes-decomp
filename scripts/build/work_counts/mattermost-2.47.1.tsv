@@ -253,6 +253,7 @@
 119	1091	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 119	1101	===	1	renderRootSync app 11, ours 12
 119	1103	===	2	renderRootConcurrent app 19, ours 21
+119	1103	calls in a try	1	renderRootConcurrent app 14, ours 15
 119	1103	read .sibling	1	renderRootConcurrent app 1, ours 2
 119	1120	===	4	captureCommitPhaseError app 9, ours 13
 119	1122	&	1	pingSuspendedRoot app 5, ours 6
@@ -296,6 +297,7 @@
 119	893	read .props	7	reconcileChildFibersImpl app 5, ours 12
 119	893	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 119	893	read .type	6	reconcileChildFibersImpl app 5, ours 11
+119	894	calls in a try	1	app 2, ours 1
 119	908	===	5	processUpdateQueue app 27, ours 32
 119	908	read .payload	1	processUpdateQueue app 4, ours 5
 119	919	===	1	findFirstSuspended app 17, ours 18
@@ -304,6 +306,7 @@
 119	937	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 119	966	read .flags	1	updateEffectImpl app 1, ours 2
 119	966	|	2	updateEffectImpl app 2, ours 4
+119	991	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 1190	11740	<	1	_linkedErrorsIntegration app 1, ours 0
 1191	11749	<	1	_spotlightIntegration app 1, ours 0
 1192	11755	+	2	app 3, ours 1
@@ -511,6 +514,7 @@
 1404	13991	===	2	app 2, ours 4
 1404	14001	===	3	app 2, ours 5
 1404	14011	===	1	FontFace2 app 2, ours 1
+1404	14023	calls in a try	1	app 1, ours 0
 1404	14024	<	1	initObservers app 1, ours 0
 1404	14024	===	1	initObservers app 2, ours 1
 1404	14035	<	1	record app 1, ours 0
@@ -1438,6 +1442,7 @@
 2613	23915	<	3	selectDefaultTeam app 3, ours 0
 2613	23917	<	1	sortTeamsByUserPreference app 1, ours 0
 2614	23926	==	3	?anon_0_ app 7, ours 4
+2614	23926	calls in a try	4	?anon_0_ app 33, ours 37
 2614	23926	read .prepareDestroyPermanently	2	?anon_0_ app 3, ours 5
 2614	23926	read .push	2	?anon_0_ app 3, ours 5
 2616	23997	<	1	displayUsername app 1, ours 0
@@ -1570,6 +1575,7 @@
 2801	26494	===	1	emit app 5, ours 6
 2802	26514	read .RTCPeerConnection	1	RTCPeer app 0, ours 1
 2802	26547	read .MediaStream	1	onTrack app 0, ours 1
+2802	26552	calls in a try	1	?anon_0_ app 4, ours 3
 2802	26552	read .logDebug	1	?anon_0_ app 7, ours 8
 2802	26552	read .logger	1	?anon_0_ app 9, ours 10
 2802	26569	read .RTCRtpReceiver	2	?anon_0_ app 0, ours 2
@@ -1636,6 +1642,7 @@
 282	2771	read .props	7	reconcileChildFibersImpl app 5, ours 12
 282	2771	read .sibling	1	reconcileChildFibersImpl app 6, ours 7
 282	2771	read .type	6	reconcileChildFibersImpl app 5, ours 11
+282	2772	calls in a try	1	app 2, ours 1
 282	2786	===	5	processUpdateQueue app 27, ours 32
 282	2786	read .payload	1	processUpdateQueue app 4, ours 5
 282	2797	===	1	findFirstSuspended app 17, ours 18
@@ -1644,6 +1651,7 @@
 282	2815	read .hasEagerState	2	updateReducerImpl app 4, ours 6
 282	2844	read .flags	1	updateEffectImpl app 1, ours 2
 282	2844	|	2	updateEffectImpl app 2, ours 4
+282	2869	calls in a try	4	dispatchSetStateInternal app 4, ours 0
 282	2879	==	2	resolveClassComponentProps app 0, ours 2
 282	2892	&	2	throwException app 10, ours 12
 282	2892	neg	2	throwException app 2, ours 4
@@ -1704,6 +1712,7 @@
 282	2938	read .memoizedProps	2	commitLayoutEffectOnFiber app 2, ours 4
 282	2938	read .stateNode	2	commitLayoutEffectOnFiber app 4, ours 6
 282	2938	read .type	2	commitLayoutEffectOnFiber app 2, ours 4
+282	2941	calls in a try	2	commitDeletionEffectsOnFiber app 9, ours 7
 282	2945	+	2	recursivelyTraverseMutationEffects app 1, ours 3
 282	2945	<	2	recursivelyTraverseMutationEffects app 2, ours 4
 282	2945	===	2	recursivelyTraverseMutationEffects app 11, ours 13
@@ -1731,6 +1740,7 @@
 282	2967	read .unstable_now	1	performWorkOnRoot app 1, ours 2
 282	2977	===	1	renderRootSync app 11, ours 12
 282	2979	===	2	renderRootConcurrent app 19, ours 21
+282	2979	calls in a try	1	renderRootConcurrent app 14, ours 15
 282	2979	read .sibling	1	renderRootConcurrent app 1, ours 2
 282	2996	===	4	captureCommitPhaseError app 9, ours 13
 282	2998	&	1	pingSuspendedRoot app 5, ours 6
@@ -1931,6 +1941,7 @@
 2970	28022	read .screen	1	useNavigationBuilder app 3, ours 4
 2970	28032	read .getInitialState	1	app 2, ours 3
 2985	28123	===	2	useDescriptors app 0, ours 2
+2986	28148	calls in a try	1	withStack app 1, ours 0
 3	96	<	1	?anon_0_ app 1, ours 0
 3003	28229	===	2	NavigationContainerInner app 4, ours 6
 3007	28263	+	1	extractPathFromURL app 7, ours 8
@@ -1977,6 +1988,7 @@
 3067	28776	<	2	parse app 1, ours 3
 3067	28776	read .indexOf	4	parse app 2, ours 6
 3067	28776	read .substring	2	parse app 3, ours 5
+307	3327	calls in a try	5	__startAnimationIfNative app 5, ours 0
 3073	28797	<	1	appendBaseUrl app 1, ours 0
 3075	28821	<	1	getStateFromPath app 1, ours 0
 3075	28827	<	2	getNormalizedConfigs app 2, ours 0
@@ -2483,6 +2495,7 @@
 3382	34452	read .DOMException	2	WebSocketStream app 0, ours 2
 3382	34453	<	1	closeWithInfo app 1, ours 0
 3382	34473	<	2	SignalClient app 2, ours 0
+3382	34502	calls in a try	4	?anon_0_ app 47, ours 51
 3382	34502	read .clearTimeout	13	?anon_0_ app 0, ours 13
 3382	34502	read .setTimeout	2	?anon_0_ app 0, ours 2
 3382	34508	read .clearTimeout	1	cleanupAbortHandlers app 0, ours 1
@@ -2540,6 +2553,7 @@
 3382	35317	<	1	IncomingDataStreamManager app 1, ours 0
 3382	35433	<	1	DataTrackExtensions app 1, ours 0
 3382	35442	===	1	subscribe app 4, ours 5
+3382	35442	calls in a try	2	subscribe app 3, ours 1
 3382	35451	read .invalidHandle	1	fromBinary app 1, ours 2
 3382	35494	<	1	openSubscriptionStream app 1, ours 0
 3382	35494	read .CountQueuingStrategy	1	openSubscriptionStream app 0, ours 1
@@ -2548,6 +2562,9 @@
 3382	35537	===	2	handleSidReassigned app 6, ours 8
 3382	35538	===	2	app 2, ours 4
 3382	35554	===	2	?anon_0_packetize app 4, ours 6
+3382	35582	calls in a try	1	?anon_0_ app 1, ours 0
+3382	35584	calls in a try	1	tryPush app 1, ours 0
+3382	35590	calls in a try	1	?anon_0_ app 1, ours 0
 3382	35624	===	2	sfuWillRepublishTracks app 5, ours 7
 3382	35639	read .setTimeout	4	?anon_0_ app 0, ours 4
 3382	35640	read .clearTimeout	2	app 0, ours 2
@@ -2587,6 +2604,7 @@
 3382	36060	read .window	6	?anon_0_ app 0, ours 6
 3382	36070	read .MediaStream	2	?anon_0_ app 0, ours 2
 3382	36128	===	2	?anon_0_ app 18, ours 20
+3382	36202	calls in a try	1	app 1, ours 0
 3382	36259	read .setTimeout	2	handleLocalTrackSubscribed app 0, ours 2
 3382	36263	read .clearTimeout	1	cleanup app 0, ours 1
 3382	36266	<	2	handleDisconnect app 2, ours 0
@@ -3039,6 +3057,7 @@
 3513	39800	neg	1	isFinite app 0, ours 1
 353	3983	read .deactivateAndFlush	1	computeBlankness app 1, ours 2
 354	3994	read ._measuredCellsLength	1	notifyCellLayout app 3, ours 2
+355	4013	calls in a try	1	app 1, ours 0
 356	4024	<	1	ViewabilityHelper app 1, ours 0
 356	4026	+	1	computeViewableItems app 5, ours 6
 356	4026	<	1	computeViewableItems app 6, ours 7
@@ -6256,6 +6275,7 @@
 4996	54336	read .withinWeek	1	CustomStatusExpiry app 1, ours 2
 4996	54336	read .withinYear	1	CustomStatusExpiry app 1, ours 2
 50	377	read .DebuggerInternal	1	__shouldPauseOnThrow app 1, ours 2
+50	380	calls in a try	4	__invokeCallback app 4, ours 0
 500	4837	<	2	vibrate app 2, ours 0
 5009	54386	===	2	OptionIcon app 0, ours 2
 5014	54415	read .BUTTON_HEIGHT	1	<module> app 0, ours 1
