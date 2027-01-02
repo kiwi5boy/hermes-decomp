@@ -243,6 +243,14 @@ impl<'a> IRBuilder<'a> {
         );
         this_placeholders.extend(&news.made);
         let mut objects = ObjectRegs::default();
+        let number_keys = super::number_keys::find(
+            instructions,
+            self.format,
+            self.file,
+            exception_handlers,
+            &offset_to_block,
+            func_bytecode_offset,
+        );
         let host_reads = if self.options.resolve_strings {
             super::global_reads::property_reads(
                 instructions,
@@ -301,7 +309,9 @@ impl<'a> IRBuilder<'a> {
                 }
                 other => other,
             };
-            let mut result = objects.step(stores_numeric_key(self.format, inst), result);
+            let number = number_keys.get(&inst.offset).copied();
+            let by_key = stores_numeric_key(self.format, inst);
+            let mut result = objects.step(by_key, number, result);
             if let (FlowResult::Statement(stmt), Some(object)) =
                 (&mut result, news.calls.get(&inst.offset))
             {
@@ -682,8 +692,9 @@ fn stores_numeric_key(format: &BytecodeFormat, inst: &Instruction) -> bool {
 struct ObjectRegs(HashSet<u32>);
 
 impl ObjectRegs {
-    // `by_key`: the instruction stores a numeric key.
-    fn step(&mut self, by_key: bool, result: FlowResult) -> FlowResult {
+    // `by_key`: the instruction stores a numeric key. `number`: the one a store by
+    // value has in its key's register.
+    fn step(&mut self, by_key: bool, number: Option<u32>, result: FlowResult) -> FlowResult {
         use crate::ir::{AssignTarget, Binding, Constant, Value};
         let FlowResult::Statement(Statement::Assign { target, value }) = result else {
             return result;
@@ -712,6 +723,14 @@ impl ObjectRegs {
                     property: n.to_string(),
                     object,
                 },
+                (Expression::Value(Value::Binding(Binding::Register(r))), _)
+                    if self.0.contains(r) && number.is_some() =>
+                {
+                    AssignTarget::Member {
+                        property: number.unwrap_or_default().to_string(),
+                        object,
+                    }
+                }
                 _ => AssignTarget::Index { object, key },
             },
             other => other,
@@ -804,7 +823,7 @@ mod tests {
             },
             value: reg(9),
         });
-        match objects.step(by_key, store) {
+        match objects.step(by_key, None, store) {
             FlowResult::Statement(Statement::Assign {
                 target: AssignTarget::Member { property, .. },
                 ..
@@ -816,13 +835,21 @@ mod tests {
     #[test]
     fn an_index_store_into_an_object_is_a_key() {
         let mut objects = ObjectRegs::default();
-        objects.step(false, assign(1, Expression::Object { properties: vec![] }));
-        objects.step(false, assign(2, reg(1)));
+        objects.step(
+            false,
+            None,
+            assign(1, Expression::Object { properties: vec![] }),
+        );
+        objects.step(false, None, assign(2, reg(1)));
         assert_eq!(store(&mut objects, true, 1).as_deref(), Some("0"));
         assert_eq!(store(&mut objects, true, 2).as_deref(), Some("0"));
         // A slot store fills the shape's first property, and an array has indexes.
         assert_eq!(store(&mut objects, false, 1), None);
-        objects.step(false, assign(1, Expression::Array { elements: vec![] }));
+        objects.step(
+            false,
+            None,
+            assign(1, Expression::Array { elements: vec![] }),
+        );
         assert_eq!(store(&mut objects, true, 1), None);
     }
 }

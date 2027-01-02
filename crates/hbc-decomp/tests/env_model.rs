@@ -531,6 +531,21 @@ fn has_lines(name: &str, versions: &[u32], lines: &[&str]) {
     }
 }
 
+// A number key is a property of its own, not a slot of the literal's shape.
+#[test]
+fn a_number_key_is_not_a_slot() {
+    has_lines(
+        "number_keys",
+        &[96, 98, 99],
+        &[
+            "[0] = 7;",
+            "[1] = 5;",
+            "0: 6",
+            "P: 0, 0: \"P\", Q: 1, 1: \"Q\"",
+        ],
+    );
+}
+
 #[test]
 fn a_babel_async_functions_defaults_are_parameters() {
     has_lines(
