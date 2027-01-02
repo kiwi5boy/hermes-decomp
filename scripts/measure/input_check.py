@@ -127,8 +127,10 @@ def operands(text):
 class Values:
     """What each register of one function holds at each instruction, as text."""
 
-    def __init__(self, lines):
+    def __init__(self, lines, loads=None):
         self.code, labels = [], {}
+        # The module each load gives, by the instruction's place; None where no one asks.
+        self.loads = loads
         for line in lines:
             m = LABEL.match(line)
             if m:
@@ -264,6 +266,8 @@ class Values:
 
     def made(self, k, depth):
         op, a = self.code[k]
+        if self.loads and k in self.loads:
+            return f"mod${self.loads[k]}"
 
         def of(i):
             return self.register(k, a[i], depth - 1)
@@ -491,15 +495,18 @@ def called(f, this, args):
     return ("call", f, this, *args)
 
 
-def operations(lines):
-    """What one function does, each with its inputs, in the order it is written, and how often."""
-    values = Values(lines)
+def operations(lines, loads=None):
+    """What one function does, each with its inputs, in the order it is written, and how often. With
+    `loads` (module_check.py) also what it reads off a module."""
+    values = Values(lines, loads)
     code = values.code
     highest = max((int(x[1:]) for _, a in code for x in a if REGISTER.match(x)), default=0)
     facts, inside, outside, apart, on_it, loose = (Counter() for _ in range(6))
     for k, (op, a) in enumerate(code):
         if k not in values.at:
             continue
+        if loads is not None and op.startswith("GetById"):
+            facts["of", values.register(k, a[1]), a[-1].strip('"')] += 1
         if name := by_name(op, a, values, k):
             (inside if k in values.looped else outside)[name] += 1
         if re.match(r"Call\d$|Call$|CallLong$", op):
@@ -654,13 +661,13 @@ def doubled(a, ours, new, gone):
             yield x, None, like
 
 
-def functions(lines, module_of):
+def functions(lines, module_of, loads=None):
     """`{module: {function id: operations}}` for the functions `module_of` knows; None for a long one."""
     out, body, f = defaultdict(dict), [], None
 
     def close():
         if f in module_of:
-            out[module_of[f]][f] = operations(body) if len(body) <= MOST else None
+            out[module_of[f]][f] = operations(body, loads if loads is None else loads.get(f, {})) if len(body) <= MOST else None
 
     for line in lines:
         if line.startswith("function "):
@@ -700,12 +707,12 @@ def app_pieces(dis, count):
     return [(dis, a, b) for a, b in zip(starts, [*starts[1:], size], strict=True) if a < b]
 
 
-def app_functions(piece, module_of):
+def app_functions(piece, module_of, loads=None):
     dis, start, end = piece
     with open(dis, "rb") as f:
         f.seek(start)
         lines = f.read(end - start).decode("utf-8", "replace").split("\n")
-    return functions(lines, module_of)
+    return functions(lines, module_of, loads)
 
 
 def modules_of(found):

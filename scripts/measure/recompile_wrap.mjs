@@ -7,21 +7,86 @@
 // function a generator whose `await` is `yield`. The result is only compiled, never run: it has
 // to hold the same names, strings and calls, not to behave the same.
 //
-// usage: node recompile_wrap.mjs <out.js> <work dir> <modules per batch> [--lower]
+// usage: node recompile_wrap.mjs <out.js> <work dir> <modules per batch> [--lower] [--modules]
 //   writes <work dir>/w<i>.json, each a list of [module id, text]
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url);
 const Parser = req('acorn').Parser.extend(req('acorn-jsx')());
 
-const [, , input, work, size, flag] = process.argv;
-const lower = flag === '--lower';
+const [, , input, work, size, ...flags] = process.argv;
+const lower = flags.includes('--lower');
+const named = flags.includes('--modules');
 const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module -?\d+)/m).filter((p) => /^\/\/ === Module -?\d/.test(p));
+const ids = new Set(parts.map((p) => Number(p.match(/-?\d+/)[0])));
+
+// With --modules, for module_check.py: each use of an import inside a function is `mod$N`, N the
+// module, or `mod$N.x` for `import { x }`, and so are `require("name" /* N */)` and a loader kept in a
+// variable, `tmp2(304)`. A worklet's id, a hash, is left: ours prints most of those in place.
+function mark(ast, p) {
+  const top = new Map();
+  const numbered = (s, end) => p.slice(s.end, end).match(/\/\* (\d{1,6}) \*\//)?.[1] ?? String(s.value).match(/^module_(\d{1,6})$/)?.[1];
+  for (const n of ast.body) {
+    if (n.type !== 'ImportDeclaration') continue;
+    const id = numbered(n.source, n.end);
+    if (id) for (const s of n.specifiers) top.set(s.local.name, `mod$${id}${s.type === 'ImportSpecifier' ? `.${s.imported.name}` : ''}`);
+  }
+  const names = (x, out) => {
+    if (!x) return;
+    if (x.type === 'Identifier') out.add(x.name);
+    else if (x.type === 'ObjectPattern') x.properties.forEach((q) => names(q.type === 'RestElement' ? q.argument : q.value, out));
+    else if (x.type === 'ArrayPattern') x.elements.forEach((q) => names(q, out));
+    else if (x.type === 'AssignmentPattern') names(x.left, out);
+    else if (x.type === 'RestElement') names(x.argument, out);
+  };
+  const isFn = (n) => /Function/.test(n.type);
+  const declared = (n) => {
+    const out = new Set();
+    if (isFn(n)) {
+      n.params.forEach((q) => names(q, out));
+      if (n.id && n.type === 'FunctionExpression') out.add(n.id.name);
+    }
+    if (n.type === 'CatchClause') names(n.param, out);
+    const list = n.type === 'BlockStatement' ? n.body : n.type === 'SwitchStatement' ? n.cases.flatMap((c) => c.consequent)
+      : /^For/.test(n.type) ? [n.init ?? n.left].filter(Boolean) : [];
+    for (const s of list) {
+      if (s.type === 'VariableDeclaration') s.declarations.forEach((d) => names(d.id, out));
+      else if (s.id && /Declaration$/.test(s.type)) out.add(s.id.name);
+    }
+    return out;
+  };
+  const go = (n, up, hidden, inside) => {
+    const within = inside || isFn(n);
+    const own = within ? declared(n) : null;
+    if (own?.size) hidden = [...hidden, own];
+    if (inside && n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.arguments.length === 1) {
+      const given = n.arguments[0];
+      const id = typeof given.value === 'number' ? ids.has(given.value) && given.value
+        : /^(require|importDefault|importAll)$/.test(n.callee.name) && typeof given.value === 'string' && numbered(given, n.end);
+      if (id) n.mod = `mod$${id}`;
+      if (id) return;
+    }
+    if (inside && /^(JSX)?Identifier$/.test(n.type) && top.has(n.name) && !hidden.some((h) => h.has(n.name))) {
+      const member = /^(JSX)?MemberExpression$/.test(up.type) && up.property === n && !up.computed;
+      const key = /^(Property|MethodDefinition|PropertyDefinition)$/.test(up.type) && up.key === n && !up.computed;
+      if (up.type === 'Property' && up.shorthand) up.mod = top.get(n.name);
+      else if (!member && !key && !/^(LabeledStatement|BreakStatement|ContinueStatement|JSXAttribute|JSXClosingElement)$/.test(up.type)) n.mod = top.get(n.name);
+      return;
+    }
+    for (const k in n) {
+      const v = n[k];
+      if (Array.isArray(v)) v.forEach((x) => x && x.type && go(x, n, hidden, within));
+      else if (v && v.type) go(v, n, hidden, within);
+    }
+  };
+  go(ast, { type: '' }, [], false);
+}
 
 // `imported`: the modules `p` imports with `import(…)`, by where `__deps` has them; 0 is every other import.
 function wrap(p, imported) {
   const ast = Parser.parse(p, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true });
   const str = JSON.stringify;
+  if (named) mark(ast, p);
   const kids = (n) => {
     const out = [];
     for (const k in n) {
@@ -51,11 +116,11 @@ function wrap(p, imported) {
     return `function${star} ${name}${params(f)}${body}`;
   };
   // `<div>` is the string, `<View>` and `<ns.View>` are variables, whatever `ns`'s case.
-  const member = (x) => (x.type === 'JSXMemberExpression' ? `${member(x.object)}.${x.property.name}` : x.name);
+  const member = (x) => (x.type === 'JSXMemberExpression' ? `${member(x.object)}.${x.property.name}` : x.mod ?? x.name);
   const jsxName = (x) =>
     x.type === 'JSXMemberExpression' ? member(x)
       : x.type === 'JSXNamespacedName' ? str(`${x.namespace.name}:${x.name.name}`)
-        : /^[a-z]/.test(x.name) ? str(x.name) : x.name;
+        : x.mod ?? (/^[a-z]/.test(x.name) ? str(x.name) : x.name);
   const attrValue = (v) =>
     v === null ? 'true' : v.type === 'JSXExpressionContainer' ? g(v.expression) : v.type === 'Literal' ? str(v.value) : g(v);
   const attrName = (x) => str(x.type === 'JSXNamespacedName' ? `${x.namespace.name}:${x.name.name}` : x.name);
@@ -93,6 +158,7 @@ function wrap(p, imported) {
   }
 
   function g(n) {
+    if (n.mod) return n.type === 'Property' ? `${p.slice(n.key.start, n.key.end)}: ${n.mod}` : n.mod;
     switch (n.type) {
       case 'JSXElement': {
         // `key` is jsx()'s third argument, not a prop.

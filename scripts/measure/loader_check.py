@@ -114,10 +114,13 @@ def dependencies(bundle, modules):
     return read
 
 
-def loads(functions, factory):
+def loads(functions, factory, where=None):
     """(loader, dependency index or module id) of each loader call in a factory and the functions
-    inside it. A loader is the factory's own parameter, followed through the environments."""
+    inside it. A loader is the factory's own parameter, followed through the environments.
+    `where` gets {function: {instruction: what it loads}}, the reads of a variable that is only
+    ever set to one module among them."""
     found, slots, parents = set(), {}, {}
+    kept, reads, loaded = {}, [], {}
     todo, seen = [(factory, None)], set()
     while todo:
         f, outer = todo.pop(0)
@@ -127,7 +130,7 @@ def loads(functions, factory):
         saved = False  # a generator reads the scope it saved before the line that saves it
         for _ in range(2):
             at, made, inner = {}, 0, []
-            for op, a in functions.get(f, ()):
+            for k, (op, a) in enumerate(functions.get(f, ())):
                 if op.startswith("LoadParam"):
                     at[a[0]] = ("param", int(a[1])) if f == factory else None
                 elif op.startswith("Mov"):
@@ -160,9 +163,14 @@ def loads(functions, factory):
                     if env and env[0] == "env" and value and value[0] in ("param", "env"):
                         slots.setdefault((env[1], a[1]), value)
                         saved = saved or value[0] == "env"
+                    if env and env[0] == "env":
+                        module = value if value and value[0] == "loaded" else None
+                        kept[env[1], a[1]] = module if kept.get((env[1], a[1]), module) == module else None
                 elif op.startswith("LoadFromEnvironment"):
                     env = at.get(a[1])
                     at[a[0]] = slots.get((env[1], a[2])) if env and env[0] == "env" else None
+                    if env and env[0] == "env" and not at[a[0]]:
+                        reads.append((f, k, (env[1], a[2])))
                 elif op.startswith(("CreateClosure", "CreateAsync", "CreateGenerator", "CreateBaseClass", "CreateDerivedClass")):
                     env = at.get(a[2] if "Class" in op else a[1])
                     if a[-1].isdigit():
@@ -173,12 +181,20 @@ def loads(functions, factory):
                     if callee and callee[0] == "param" and callee[1] in LOADERS:
                         given = [v for v in (at.get(r) for r in a[2:]) if v and v[0] in ("dep", "number")]
                         found.add((LOADERS[callee[1]], given[-1] if given else None))
-                    at[a[0]] = None
+                        at[a[0]] = ("loaded", given[-1]) if given else None
+                        if given:
+                            loaded[f, k] = given[-1]
+                    else:
+                        at[a[0]] = None
                 elif a[0].startswith("r") and not op.startswith(NO_RESULT):
                     at[a[0]] = None
             if not saved:
                 break
         todo += inner
+    if where is not None:
+        loaded.update({(f, k): kept[slot][1] for f, k, slot in reads if kept.get(slot)})
+        for (f, k), what in loaded.items():
+            where.setdefault(f, {})[k] = what
     return found
 
 

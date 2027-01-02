@@ -5,6 +5,12 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-02
 
+- **A function that uses another module fails the gate** (`wip/module-targets`). The input comparison took a module for anything, so a swapped import went unseen. `module_check.py`
+  gives both sides the module's id: in the app each loader call is followed from the factory's parameter, and a variable only ever set to one module; in ours each use of an
+  import is compiled as a global `mod$N`. None of about 153,000 functions in the nine apps uses another module. 81 rows of the first measurement were read or explained by
+  script: like functions paired in the wrong order, and four worklets. With two imports swapped in 2,146 modules it finds 1,293; 828 of the rest use them only while the module loads,
+  which it leaves out, and 25 are missed.
+
 - **The input comparison knows which module an `import(…)` loads** (`wip/import-targets`). The app passes `dependencyMap[8]` and the recompile check's wrapper passed `0`,
   so each of the 1,141 rows about them said nothing. The wrapper now reads the module off a list of its own, as the app does, and `input_check.py` puts the module's id
   in place of the index on both sides (the app's lists as `loader_check.py` reads them). All 1,141 rows go, no new one in any app, and four work counts of Discord with them.

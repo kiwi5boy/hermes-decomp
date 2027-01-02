@@ -328,7 +328,7 @@ def pair(app, ours):
     return same, pairs, [f for i, f in enumerate(left) if i not in di]
 
 
-def compiled(args, tag, flags, inputs=None):
+def compiled(args, tag, flags, inputs=None, loads=None):
     """The functions of one batch, compiled with these flags. `inputs` gets what input_check.py
     says of each."""
     decomp, hermesc, work, index = args[:4]
@@ -350,7 +350,7 @@ def compiled(args, tag, flags, inputs=None):
             if inputs is not None:
                 import input_check
 
-                inputs.update(input_check.functions(lines, input_check.modules_of(new)))
+                inputs.update(input_check.functions(lines, input_check.modules_of(new), loads))
             return
         m = re.search(r":(\d+):\d+: error: ", r.stderr)
         bad = 0 if len(part) == 1 else rc.at_line(part, int(m[1])) if m else None
