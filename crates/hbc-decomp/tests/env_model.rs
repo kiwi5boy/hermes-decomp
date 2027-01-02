@@ -340,6 +340,10 @@ fn an_export_that_runs_code_stays_above_code_that_does() {
         let order = ["export const status", "\"merged\"", "export const both"].map(at);
         assert!(order.is_sorted(), "v{v}: {order:?} in\n{js}");
         assert!(at("\"merged\"") < at("export const plain"), "v{v}:\n{js}");
+        // v98 and v99 put the `undefined` there themselves.
+        if v == 96 {
+            assert!(at("const later =") < at("export const early"), "v96:\n{js}");
+        }
     }
 }
 

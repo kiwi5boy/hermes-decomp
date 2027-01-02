@@ -322,7 +322,7 @@ impl Codegen {
         let mut reexported_loads: Vec<Load> = Vec::new();
         let last_writes = last_export_writes(statements);
         self.declares_patterns = statements.iter().any(super::pattern_decls::is_pattern);
-        let placed = super::esm_order::Placed::find(statements, |i, name| {
+        let placed = super::esm_order::Placed::find(statements, &self.nested, |i, name| {
             last_writes.get(name).is_some_and(|&(at, _)| at == i)
         });
         for (i, stmt) in statements.iter().enumerate() {
