@@ -1451,14 +1451,6 @@
 565	24841	call ?.default - ? ?() ?	1	anonymous: ours call this.__closure.getInlinePropsUpdate - this.__closure.newInlineProps; call this.__closure.updateProps - this.__closure.shareableViewDescriptors this.__closure.getInlinePropsUpdate() this.__closure.maybeViewRef
 566	24855	call _updatePropsFabric - ?	1	flush: ours call arg0.value.forEach - fn
 570	24892	call ?.default - fn []	1	: ours call fn -
-575	25175	call ? - 1 ?	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-575	25175	call ? - ? ?()	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-575	25181	call ? - 1 ?	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-575	25181	call ? - ? ?()	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-578	25322	call ? - 1 ?	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-578	25322	call ? - ? ?()	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-578	25370	call ? - 0 ?	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
-578	25370	call ? - ? ?()	1	anonymous: ours call ?.default - fn arg0; call ? - fn; call ?.default - fn null []
 586	25660	call ? - (?+?) ?().withTiming()	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.duration) this.__closure.withTi
 586	25660	call ?().withSequence - ?().withTiming() ?().withTiming()	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.duration) this.__closure.withTi
 586	25660	call ?().withTiming - 0 ?	1	anonymous: ours call this.__closure.withSequence - this.__closure.withTiming() this.__closure.withTiming(); call this.__closure.delayFunction - this.__closure.delay this.__closure.withSequence(); call this.__closure.delayFunction - (this.__closure.delay+this.__closure.duration) this.__closure.withTi

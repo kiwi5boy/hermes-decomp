@@ -57,9 +57,6 @@
 1398	13711	call ? - arg0 ? fn	1	: ours call ? - arg0
 1398	13711	param arg1	1	: ours does not read it
 1403	13830	param arg0	1	makeFetchTransport: ours does not read it
-1404	14023	param arg0	1	: ours does not read it
-1404	14023	param arg1	1	: ours does not read it
-1404	14023	param arg2	1	: ours does not read it
 1404	14322	call ?.default - fn []	1	: ours call fn -
 1404	14342	call ?.default - fn []	1	: ours call fn -
 1404	14350	call ?.default - fn []	1	: ours call fn -
@@ -398,11 +395,11 @@
 3382	34079	call ?.default - this ?	1	SignalReconnectError: ours call ? - 18 arg0
 3382	34079	call ?.default - this ? []	1	SignalReconnectError: ours call ? - 18 arg0
 3382	34082	call ?.default - this ?	1	CriticalTimers: ours call fn - arg0
-3382	34087	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
+3382	34087	call ?.default - fn []	1	: ours call fn - arg0
+3382	34137	call ?.default - fn []	1	: ours call fn -
 3382	34145	call ?.default - this ?	1	BaseKeyProvider: ours call ? -
 3382	34153	call ?.default - this ?	1	ExternalE2EEKeyProvider: ours call ? - Object.assign()
 3382	34153	call ?.default - this ? []	1	ExternalE2EEKeyProvider: ours call ? - Object.assign()
-3382	34154	call ? - this undefined undefined fn	1	setKey: ours call fn - arg0
 3382	34158	call ?.default - this ?	1	CryptorError: ours call ? - 40 arg0
 3382	34158	call ?.default - this ? []	1	CryptorError: ours call ? - 40 arg0
 3382	34160	call ?.default - this ?	1	RemoteTrack: ours call ? - arg0 arg2 arg4
@@ -412,64 +409,66 @@
 3382	34179	call ?.default - this ? []	1	RemoteVideoTrack: ours call ? - arg0 arg1 ?.Kind.Video arg2 arg4
 3382	34180	call ? - ? undefined undefined fn	1	: ours call fn - arg0
 3382	34208	call ?.default - ? "handleAppVisibilityChanged" ? 1	1	get: ours call fn - arg0
-3382	34218	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
+3382	34218	call ?.default - fn []	1	: ours call fn - arg0
 3382	34233	call ?.default - this ?	1	E2EEManager: ours call ? -
+3382	34261	call ? - ? undefined undefined fn	1	: ours call fn - arg0
 3382	34285	call arg0 -	1	: ours call fn - arg0
-3382	34286	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
-3382	34291	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
-3382	34304	call ?.default - fn [] []	1	: ours call ? - this undefined undefined fn
-3382	34311	call ?.default - fn [] []	1	: ours call fn - arg0
-3382	34329	call ?.default - fn [] []	1	: ours call fn -
+3382	34286	call ?.default - fn []	1	: ours call ?.default - ? "handleAppVisibilityChanged" ? 1
+3382	34291	call ?.default - fn []	1	: ours call fn -
+3382	34304	call ?.default - fn [] []	1	: ours call requestAnimationFrame - fn
+3382	34311	call ?.default - fn [] []	1	: ours call ? - ? undefined undefined fn
+3382	34329	call ?.default - fn [] []	1	: ours call fn - arg0
 3382	34342	call ?.default - fn [] []	1	: ours call fn -
-3382	34350	call ?.default - fn [] []	1	: ours call ? - this ? undefined fn
+3382	34350	call ?.default - fn [] []	1	: ours call fn -
 3382	34355	param arg1	1	startingAtTime: ours does not read it
 3382	34355	param arg2	1	startingAtTime: ours does not read it
 3382	34360	call ?.default - this ?	1	DataTrackHandleError: ours call ? - 19 arg0
 3382	34360	call ?.default - this ? []	1	DataTrackHandleError: ours call ? - 19 arg0
-3382	34365	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
+3382	34365	call ?.default - fn []	1	: ours call fn -
 3382	34366	call ?.default - this ?	1	DataTrackHandleAllocator: ours call fn -
-3382	34371	call ?.default - fn []	1	: ours call fn -
-3382	34376	call ? - this undefined undefined fn	1	flush: ours call fn - arg0
+3382	34371	call ?.default - fn []	1	: ours call ? - this ? undefined fn
 3382	34383	call ?.default - fn []	1	: ours call fn -
 3382	34390	call ?.default - this ?	1	NonSerializableValueError: ours call ? - ?.concat().concat()
 3382	34390	call ?.default - this ? []	1	NonSerializableValueError: ours call ? - ?.concat().concat()
 3382	34391	call ? - arg0 arg1 new Set	1	cloneJsonSafe: ours call ? - arg0 "args" new Set
 3382	34391	param arg1	1	cloneJsonSafe: ours does not read it
 3382	34397	call ? - arg0 ?	1	: ours call fn - arg0
-3382	34398	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
-3382	34431	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
-3382	34451	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
+3382	34398	call ?.default - fn []	1	: ours call fn -
+3382	34431	call ?.default - fn []	1	: ours call fn -
+3382	34451	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
 3382	34459	call ? - arg0 "websocket"	1	: ours call ? - arg0 undefined
-3382	34472	call ?.default - fn []	1	: ours call fn -
-3382	34516	call setTimeout - fn ?	1	: ours call ? - this undefined undefined fn
+3382	34472	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
+3382	34513	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	34516	call setTimeout - fn ?	1	: ours call fn -
 3382	34516	param arg1	1	: ours does not read it
 3382	34574	call ?.default - fn []	1	: ours call ? - this ? undefined fn
-3382	34658	call ?.default - fn []	1	: ours call fn - arg0
+3382	34658	call ?.default - fn []	1	: ours call fn -
+3382	34691	call ? - this undefined undefined fn	1	addIceCandidate: ours call fn - arg0
 3382	34729	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
 3382	34752	call ?.default - this ?	1	LossyDataChannel: ours call ? - arg0
 3382	34752	call ?.default - this ? []	1	LossyDataChannel: ours call ? - arg0
-3382	34759	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
+3382	34759	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
 3382	34772	call ?.default - this ?	1	ReliableDataChannel: ours call ? - arg0
 3382	34772	call ?.default - this ? []	1	ReliableDataChannel: ours call ? - arg0
-3382	34782	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
+3382	34782	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
 3382	34808	call ?.default - this ?	1	LocalTrack: ours call ? - arg0 arg1 arg4
 3382	34808	call ?.default - this ? []	1	LocalTrack: ours call ? - arg0 arg1 arg4
 3382	34902	call ?.default - this ?	1	LocalAudioTrack: ours call ? - arg0 ?.Kind.Audio arg1 {arg2 / true} arg4
 3382	34902	call ?.default - this ? []	1	LocalAudioTrack: ours call ? - arg0 ?.Kind.Audio arg1 {arg2 / true} arg4
-3382	34942	call ?.default - fn []	1	: ours call fn - arg0
+3382	34942	call ?.default - fn []	1	: ours call ? - this ? undefined fn
 3382	34946	call ?.default - this ?	1	LocalVideoTrack: ours call ? - arg0 ?.Kind.Video arg1 {arg2 / true} arg3
 3382	34946	call ?.default - this ? []	1	LocalVideoTrack: ours call ? - arg0 ?.Kind.Video arg1 {arg2 / true} arg3
-3382	34998	call ?.default - ? "setProcessor" ? 1	1	get: ours call fn - arg0
-3382	35120	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	34965	call ?.default - ? "resumeUpstream" ? 1	1	get: ours call fn - arg0
+3382	34973	call ?.default - ? "unmute" ? 1	1	get: ours call ?.default - ? "mute" ? 1
+3382	35009	call ? - this undefined undefined fn	1	setSimulcastTrackSender: ours call fn - arg0
+3382	35150	call ? - this undefined undefined fn	1	decodeDataMessage: ours call fn - arg0
 3382	35242	call ?.default - fn [] []	1	: ours call ? - this undefined undefined fn
 3382	35273	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
 3382	35278	call ?.default - fn arg0	1	: ours call fn - arg0
 3382	35297	call ?.default - fn arg0	1	: ours call fn - arg0
-3382	35316	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
-3382	35334	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
-3382	35344	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
-3382	35388	call ? - this undefined undefined fn	1	streamBytes: ours call fn - arg0
-3382	35391	call ? - this undefined undefined fn	1	write: ours call fn - arg0
+3382	35334	call ?.default - fn []	1	: ours call fn -
+3382	35344	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
+3382	35396	call ? - ? ? ?	1	?anon_0_: ours call fn - arg0
 3382	35398	call ?.default - fn [] []	1	: ours call ? -
 3382	35406	call ?.default - this ?	1	DataTrackDeserializeError: ours call ? - 19 arg0 arg2
 3382	35406	call ?.default - this ? []	1	DataTrackDeserializeError: ours call ? - 19 arg0 arg2
@@ -480,7 +479,7 @@
 3382	35423	call ?.default - this ?	1	DataTrackUserTimestampExtension: ours call ? -
 3382	35428	call ?.default - this ?	1	DataTrackE2eeExtension: ours call ? -
 3382	35433	call ?.default - this ?	1	DataTrackExtensions: ours call ? -
-3382	35440	call ?.default - fn []	1	: ours call ? - this undefined undefined fn
+3382	35440	call ?.default - fn []	1	: ours call ? - ? undefined undefined fn
 3382	35446	call ?.default - this ?	1	DataTrackPacketHeader: ours call ? -
 3382	35453	call ?.default - this ?	1	DataTrackPacket: ours call ? -
 3382	35459	call ?.default - this ?	1	DataTrackDepacketizerDropError: ours call ? - 19 ?.concat().concat() arg3
@@ -492,44 +491,45 @@
 3382	35491	call ?.default - this ?	1	IncomingDataTrackManager: ours call ? -
 3382	35549	call ?.default - this ?	1	DataTrackPacketizerError: ours call ? - 19 arg0 arg2
 3382	35549	call ?.default - this ? []	1	DataTrackPacketizerError: ours call ? - 19 arg0 arg2
-3382	35551	call ?.default - fn [] []	1	: ours call fn - arg0
+3382	35551	call ?.default - fn [] []	1	: ours call fn -
 3382	35557	call ?.default - this ?	1	DataTrackPublishError: ours call ? - 21 arg0 arg2
 3382	35557	call ?.default - this ? []	1	DataTrackPublishError: ours call ? - 21 arg0 arg2
 3382	35567	call ?.default - this ?	1	DataTrackPushFrameError: ours call ? - 22 arg0 arg2
 3382	35567	call ?.default - this ? []	1	DataTrackPushFrameError: ours call ? - 22 arg0 arg2
 3382	35571	call ?.default - this ?	1	DataTrackOutgoingPipelineError: ours call ? - 21 arg0 arg2
 3382	35571	call ?.default - this ? []	1	DataTrackOutgoingPipelineError: ours call ? - 21 arg0 arg2
-3382	35574	call ?.default - fn [] []	1	: ours call fn -
+3382	35574	call ?.default - fn [] []	1	: ours call ? - this undefined undefined fn
 3382	35580	call ? - this undefined undefined fn	1	publish: ours call fn - arg0
 3382	35585	call ? - this undefined undefined fn	1	flush: ours call fn - arg0
-3382	35588	call ? - this undefined undefined fn	1	unpublish: ours call fn - arg0
-3382	35592	call ?.default - fn []	1	: ours call ? - ? [] undefined fn
+3382	35592	call ?.default - fn []	1	: ours call fn - arg0
+3382	35595	call ? - this ? fn	1	processFrame: ours call fn - arg0
 3382	35598	call ? - this undefined undefined fn	1	encryptIfNeeded: ours call fn - arg0
 3382	35604	call ?.default - this ?	1	OutgoingDataTrackManager: ours call ? -
-3382	35607	call ? - this undefined undefined fn	1	tryProcessAndSend: ours call fn - arg0
+3382	35619	call ? - this undefined undefined fn	1	unpublishRequest: ours call fn - arg0
 3382	35625	call ? - this undefined undefined fn	1	reset: ours call fn - arg0
 3382	35630	call ?.default - this ?	1	RpcError: ours call ? - arg1
 3382	35630	call ?.default - this ? []	1	RpcError: ours call ? - arg1
 3382	35635	call ?.default - this ?	1	RpcClientManager: ours call ? -
-3382	35641	call clearTimeout - ?	1	resolve: ours call ? - this undefined undefined fn
-3382	35647	call ? - this undefined undefined fn	1	handleIncomingDataStream: ours call fn - arg0
+3382	35641	call clearTimeout - ?	1	resolve: ours call fn -
+3382	35644	call ? - this undefined undefined fn	1	publishRpcRequest: ours call fn - arg0
 3382	35655	call ?.default - this ?	1	RpcServerManager: ours call ? -
+3382	35666	call ? - this undefined undefined fn	1	publishRpcResponse: ours call fn - arg0
 3382	35670	call ?.default - this ?	1	RemoteAudioTrack: ours call ? - arg0 arg1 ?.Kind.Audio arg2 arg5
 3382	35670	call ?.default - this ? []	1	RemoteAudioTrack: ours call ? - arg0 arg1 ?.Kind.Audio arg2 arg5
 3382	35696	call ?.default - this ?	1	TrackPublication: ours call ? -
-3382	35719	call ? - this undefined undefined fn	1	mute: ours call fn - arg0
-3382	35725	call ? - this undefined undefined fn	1	pauseUpstream: ours call fn - arg0
 3382	35728	call ? - this undefined undefined fn	1	resumeUpstream: ours call fn - arg0
 3382	35768	call ?.default - this ?	1	LocalParticipant: ours call ? - arg0 arg1 undefined undefined undefined ?
 3382	35768	call ?.default - this ? []	1	LocalParticipant: ours call ? - arg0 arg1 undefined undefined undefined ?
-3382	35812	call ? - ? undefined undefined fn	1	: ours call fn - arg0
-3382	35838	call ? - this undefined undefined fn	1	createScreenTracks: ours call fn - arg0
-3382	35883	call ? - ? undefined undefined fn	1	: ours call fn - arg0
-3382	35902	call ? - this undefined undefined fn	1	unpublishTracks: ours call fn - arg0
-3382	35907	call ? - this ? undefined fn	1	republishAllTracks: ours call fn - arg0
-3382	35931	call ? - this undefined undefined fn	1	sendText: ours call fn - arg0
-3382	35934	call ? - this undefined undefined fn	1	streamText: ours call fn - arg0
-3382	35937	call ? - this undefined undefined fn	1	sendFile: ours call fn - arg0
+3382	35788	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	35799	call ? - this undefined undefined fn	1	setMetadata: ours call fn - arg0
+3382	35852	call ? - this ? undefined fn	1	publishOrRepublishTrack: ours call fn - arg0
+3382	35860	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	35899	call ? - this undefined undefined fn	1	unpublishTrack: ours call fn - arg0
+3382	35915	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	35918	call ? - this ? undefined fn	1	publishData: ours call fn - arg0
+3382	35940	call ? - this undefined undefined fn	1	sendBytes: ours call fn - arg0
+3382	35943	call ? - this undefined undefined fn	1	streamBytes: ours call fn - arg0
+3382	35959	call ? - this undefined undefined fn	1	waitForPendingPublicationOfSource: ours call fn - arg0
 3382	35967	call ?.default - this ?	1	DeferrableMapAbortError: ours call ? - arg0 "AbortError"
 3382	35967	call ?.default - this ? []	1	DeferrableMapAbortError: ours call ? - arg0 "AbortError"
 3382	35968	call ?.default - fn arg0	1	: ours call fn - arg0
@@ -537,14 +537,14 @@
 3382	36005	call ?.default - this ? []	1	RemoteParticipant: ours call ? - arg1 {"" / arg2} arg3 arg4 arg5 arg6 {?.STANDARD / arg7}
 3382	36052	call ? - arg0 arg1 ?	1	: ours call fn - arg0
 3382	36052	param arg1	1	: ours does not read it
-3382	36139	call ? - ? undefined undefined fn	1	: ours call fn - arg0
+3382	36218	call ? - this undefined undefined fn	1	simulateScenario: ours call fn - arg0
 3382	36258	call arg0 -	1	: ours call fn - arg0
 3382	36317	call ? - ? [] undefined fn	1	: ours call fn - arg0
 3382	36317	param arg1	1	: ours does not read it
 3382	36332	call this.getOrCreateParticipant().addSubscribedMediaTrack - ?() new ?.sid new MediaStream new RTCRtpReceiver	1	?anon_0_: ours call ? - 160 160 true true
 3382	36340	call arg0 -	1	: ours call fn - arg0
-3382	36341	call ?.default - fn null []	1	: ours call ? - this undefined undefined fn
-3382	36342	call ?.default - this ?	1	Convert: ours call ? - this undefined undefined fn
+3382	36341	call ?.default - fn null []	1	: ours call ? - ? undefined undefined fn
+3382	36342	call ?.default - this ?	1	Convert: ours call ? - ? undefined undefined fn
 3382	36348	call ?.default - this ?	1	Checker: ours call ? -
 3382	36352	call setTimeout - arg0 500	1	: ours call fn - arg0
 3382	36361	call setTimeout - arg0 500	1	: ours call fn - arg0
@@ -552,12 +552,12 @@
 3382	36402	call setTimeout - arg0 ?	1	: ours call ? - arg0
 3382	36409	call setTimeout - arg0 3000	1	: ours call ? - arg0
 3382	36417	call setTimeout - arg0 5000	1	: ours call ? - arg0
-3382	36423	call setTimeout - fn 1000	1	: ours call ? - ? undefined undefined fn
+3382	36423	call setTimeout - fn 1000	1	: ours call ? - this undefined undefined fn
 3382	36432	call setTimeout - arg0 5000	1	: ours call fn - arg0
 3382	36441	call setTimeout - arg0 0	1	: ours call fn - arg0
 3382	36458	call ?.default - this ?	1	ConnectionCheck: ours call ? -
 3382	36492	call ?.default - this ?	1	TokenSourceFixed: ours call ? - ? undefined undefined fn
-3382	36493	call ?.default - this ?	1	TokenSourceConfigurable: ours call ? - this ? undefined fn
+3382	36493	call ?.default - this ?	1	TokenSourceConfigurable: ours call ? - ? undefined undefined fn
 3382	36495	call ?.default - this ?	1	JOSEError: ours call ? - arg0 arg1
 3382	36495	call ?.default - this ? []	1	JOSEError: ours call ? - arg0 arg1
 3382	36497	call ?.default - this ?	1	JWTClaimValidationFailed: ours call ? - arg0 ?
@@ -648,20 +648,18 @@
 3455	38321	param arg0	1	Ha: ours does not read it
 3455	38323	call localStorage.getItem - arg0	1	za: ours call localStorage.getItem - "lk-user-choices"
 3455	38323	param arg0	1	za: ours does not read it
-3455	38425	call ? - ? ? ?	1	: ours call ? - ? ?
-3455	38426	call ? - ? ? ?	1	: ours call ? -
-3455	38688	param arg0	1	: ours does not read it
+3455	38529	param arg0	1	: ours does not read it
 3455	38690	call ? -	1	Se: ours call ? - arg1
 3455	38690	call ? - arg0	1	Se: ours call ? - arg1
+3455	38721	call ? - arg0	1	F: ours call ? - fn
 3455	38806	param arg0	1	zi: ours does not read it
 3455	38820	=== arg0 undefined	1	Gi: ours === 6 undefined
 3455	38820	own.options {0 / arg0}	1	Gi: ours own.options {0 / 6}
 3455	38820	param arg0	1	Gi: ours does not read it
-3455	38822	apply ?.apply - this ?	1	fn: ours apply Function.prototype.apply arg0 arg1 arg2
-3455	38827	return ?.apply()	1	fn: ours return Object.assign()
 3455	38842	return ?.prototype.apply.apply()	1	: ours return Object.assign()
 3455	38889	param arg2	1	: ours does not read it
 3455	38920	call ? - arg0	1	: ours call ? - this arg0 arg1 true
+3455	38922	param arg0	1	: ours does not read it
 3455	39017	=== -Infinity arg0	1	: ours === arg1 undefined
 3455	39017	call ? - arg0	1	: ours call fn -
 3455	39017	param arg0	1	: ours does not read it
@@ -854,7 +852,6 @@
 426	4466	call ?.default - this ? []	1	Modal: ours call ? - arg0
 4312	48453	call ?.default - this ?	1	Client: ours call ? - arg0 arg1 arg2 arg3 arg4
 4312	48453	call ?.default - this ? []	1	Client: ours call ? - arg0 arg1 arg2 arg3 arg4
-4313	48483	param arg2	1	?anon_0_: ours does not read it
 4320	48713	call ?.default - this ?	1	ClientBase: ours call ? - arg0
 4320	48713	call ?.default - this ? []	1	ClientBase: ours call ? - arg0
 4321	48770	call ?.default - fn []	1	: ours call fn -

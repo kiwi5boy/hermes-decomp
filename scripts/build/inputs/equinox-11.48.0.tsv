@@ -44,9 +44,7 @@
 1238	16731	call ? - fn []	1	: ours call fn -
 1250	16825	call ? - arg1 ?() ? ? !(arg1.ownerSVGElement===undefined) {null / {?() / null}} [] {?.__e / arg1.firstChild} ("function"===typeof) []	1	B$1: ours call ? - arg1 ?() ? ? !(arg1.ownerSVGElement===undefined) {null / {?() / null}} [] {arg1.__k.__e / arg1.firstChild} false []
 1250	16928	call ? - "Unable to determine if Feedback was correctly sent."	1	: ours call ? - arg0
-1253	17256	param arg1	1	: ours does not read it
-1253	17256	param arg2	1	: ours does not read it
-1253	17256	return ?.apply()	1	: ours return arg0()
+1253	17461	return fn.apply()	1	_captureFetchBreadcrumbToReplay: ours return -1
 1253	17565	call ?.default - fn []	1	: ours call fn -
 1253	17589	call ?.default - fn []	1	: ours call fn -
 1253	17598	call ?.default - fn []	1	: ours call fn -
@@ -137,6 +135,8 @@
 1990	25054	call ? - arg0 2	1	stringify: ours call ? - arg0 undefined
 201	2169	call ?.default - fn []	1	: ours call fn -
 2022	25572	param arg1	1	_possibleConstructorReturn: ours does not read it
+2022	25589	call ? - fn	1	: ours call fn - arg0
+2022	25589	call ? - fn arg0	1	: ours call fn - arg0
 205	2231	call ? - ? "addEventListener" this 3	1	addEventListener: ours call ? - ? undefined this undefined
 211	2392	call ? - this ? []	1	MessageEvent: ours call ? - arg0 arg1
 211	2392	call ?.default - this ?	1	MessageEvent: ours call ? - arg0 arg1
@@ -501,6 +501,7 @@
 472	5317	param arg0	1	: ours does not read it
 4735	43853	own.cta_text "Unlink"	1	: ours own.cta_text "camcel"
 4735	43855	own.cta_text "camcel"	1	: ours own.cta_text "Unlink"
+4819	44431	return ?.apply()	1	: ours return Object.assign()
 483	5406	call ?.default - fn [] []	1	: ours call fn -
 4832	44477	call ? - fn []	1	: ours call fn -
 4861	44635	call ? - ? ? ? 0 ?	1	: ours call ? - ? ? ? undefined ?
@@ -924,7 +925,6 @@
 6910	58132	call ?.default - this ?	1	PinchZoomView: ours call ? - arg0
 692	8115	=== ? ?().SensorType.ROTATION	1	reactNativeReanimated_useAnimatedSensorTs4: ours === this.__closure.SensorType.ROTATION this.__closure.sensorType
 692	8115	call ?().callMicrotasks -	1	reactNativeReanimated_useAnimatedSensorTs4: ours call this.__closure.callMicrotasks -
-6956	58385	param arg0	1	: ours does not read it
 696	8145	call ?.default - fn []	1	: ours call fn -
 7010	58682	call ? - this ? []	1	AudioPlayerWithControls: ours call ? - arg0
 7010	58682	call ?.default - this ?	1	AudioPlayerWithControls: ours call ? - arg0
@@ -948,8 +948,6 @@
 7312	60523	param arg0	1	isNewFocusInAutocompleteResultList: ours does not read it
 7312	60523	test arg0.relatedTarget	1	isNewFocusInAutocompleteResultList: ours test undefined.relatedTarget
 7312	60524	param arg0	1	_onBlur: ours does not read it
-7348	60805	own.tabBarVisible true	1	focus: ours own.tabBarVisible false
-7348	60807	own.tabBarVisible false	1	focus: ours own.tabBarVisible true
 735	8406	=== ?().State.ACTIVE arg0.oldState	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().State.ACTIVE arg0.state	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
 735	8406	=== ?().State.BEGAN arg0.oldState	1	reactNativeGestureHandler_useAnimatedGestureTs6: ours === ?.sharedHandlersCallbacks.value[?].changeEventCalculator null; === ?.sharedHandlersCallbacks.value[?].changeEventCalculator undefined; === arg0.eventType this.__closure.TouchEventType.UNDETERMINED
@@ -1164,9 +1162,6 @@
 8108	65620	call ? - "Instructor"	1	: ours call ? - undefined; call ? - ?.default ?
 8228	66234	param arg0	1	?anon_0_: ours does not read it
 8228	66238	param arg0	1	?anon_0_: ours does not read it
-8259	66405	call ? - !?	1	: ours call ? - arg0
-8259	66415	call ? - arg0	1	: ours call ? - !?
-8259	66415	param arg0	1	: ours does not read it
 844	9759	call ?.default - fn []	1	: ours call fn -
 844	9763	call ? - this ? []	1	SecretKeyObject: ours call ? - "secret" arg0
 844	9763	call ?.default - this ?	1	SecretKeyObject: ours call ? - "secret" arg0
@@ -1234,7 +1229,6 @@
 891	10783	call btoa - arg0	1	: ours call ? - this arg0
 891	10806	call ? - ?()	1	: ours call ? - arg1
 891	10806	call ? - arg0	1	: ours call ? - arg1
-909	11571	call ? - ? ?() ? ? ?	1	: ours call ? -
 909	11677	call ?() -	1	: ours call fn -
 909	11724	param arg0	1	: ours does not read it
 909	11724	param arg1	1	: ours does not read it
@@ -1255,8 +1249,8 @@
 909	12036	call ? - ? ?()	1	: ours call ? - !?()
 909	12077	call fn - arg0 ?	1	i: ours call ? - arg0
 909	12120	call ?() -	1	?anon_0_: ours call fn -
-909	12161	call ? - fn	1	_O: ours call ? - ? "style" ?()
 909	12165	call ? - fn	1	_N: ours call ? - ? "style" ?()
+909	12169	call ? - fn	1	_L: ours call ? - ? "style" ?()
 909	12216	call ? - fn	1	: ours call ? - ? "$translator" ?
 909	12224	call ? - arg0	1	set elements: ours call ? -
 909	12238	call ? - fn	1	a: ours call ? -
@@ -1265,23 +1259,19 @@
 909	12306	call ? - ?() 2	1	: ours call ? - fn
 909	12306	call ? - ?() ?	1	: ours call ? - fn
 909	12306	param arg1	1	: ours does not read it
-909	12320	call arg0 - ?	1	: ours call ? -; call ? - ? "style" ?()
-909	12320	param arg0	1	: ours does not read it
 909	12356	param arg0	1	: ours does not read it
 909	12395	call ? - arg0 ?	1	children: ours call ? - arg0
 909	12412	call ? - arg0 ?	1	children: ours call ? - arg0
 909	12416	call ? - arg0 ?	1	children: ours call ? - arg0
-909	12418	call arg0 - ?	1	: ours call ? - fn arg0; call ? - fn [] []
+909	12418	call arg0 - ?	1	: ours call ? - fn arg0; call ? - fn null []
 909	12419	call arg0 - ? false	1	: ours call ? -; call ? - arg0 ?()
 909	12430	return new FontFace.load()	1	?anon_0_: ours return new ?.FontFace.load()
 909	12451	call ? - ?() fn	1	: ours call ? - fn
-909	12453	call ? -	1	children: ours call ? - fn
-909	12459	call arg0 - ?	1	: ours call ? - ? ?() ? ? ?
-909	12459	param arg0	1	: ours does not read it
+909	12459	call arg0 - ?	1	: ours call ? - fn ? fn ?; call arg1 - arg0 ?()
 909	12468	call ? - arg0 ?	1	i: ours call ? - arg0
-909	12475	call ? -	1	: ours call ? - fn ? fn ?; call arg1 - arg0 ?()
-909	12475	call ? - ? "style" ?()	1	: ours call ? - fn ? fn ?; call arg1 - arg0 ?()
-909	12487	call ? - ? "style" ?()	1	: ours call ? - arg0 ?
+909	12475	call ? -	1	: ours call ? - ? fn; call ? - arg0 ?()
+909	12475	call ? - ? "style" ?()	1	: ours call ? - ? fn; call ? - arg0 ?()
+909	12487	call ? - ? "style" ?()	1	: ours call fn - arg0 ?
 909	12497	call ? - ? "style" ?()	1	: ours call fn - arg0 ?
 909	12517	param arg1	1	: ours does not read it
 909	12526	call ? - ?() fn	1	: ours call ? - fn

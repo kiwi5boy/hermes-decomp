@@ -12,7 +12,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| `wip/literals-close` | Number keys, and literals that close (51,251 to 18,348 open). Full check done; its 133 new rows wait for approval |
+| none | |
 
 ## Order of work
 
@@ -30,21 +30,21 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/defaults-left` (`46b829c`), 2027-01-01, with `--bundles`: eight of nine steps passed in 10:14, no app skipped. The ninth, the lists,
-found 249 new rows and 13 higher counts (work counts and inputs), accepted that day: Babel's `arguments.length > N` is gone where the default is in the header.
+**Last full gate:** `wip/literals-close` (`6497da2`), 2027-01-01, with `--bundles`: eight of nine steps passed in 10:08, no app skipped. The ninth, the lists, found 132 new
+rows (73 out of order, 27 work counts, 32 inputs), accepted that day, and 133 gone: a closed literal stores its values later, and functions pair differently.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,929 | 1,354 | 64 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,487 | 606 | 25 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,445 | 1,157 | 81 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,618 | 1,615 | 25 | 4 | 1 | 60 |
-| Expensify 9.5.14-3 | 98 | 12,433 | 570 | 94 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,370 | 1,525 | 155 | 15 | 1 | 68 |
+| Equinox 11.48.0 | 96 | 7,942 | 1,344 | 80 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,487 | 594 | 33 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,385 | 1,154 | 110 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,619 | 1,607 | 43 | 4 | 1 | 60 |
+| Expensify 9.5.14-3 | 98 | 12,437 | 570 | 94 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,372 | 1,525 | 155 | 15 | 1 | 68 |
 | CoachRX 2.1.233 | 99 | 6,305 | 169 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,476 | 449 | 71 | 6 | 1 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,477 | 449 | 71 | 6 | 1 | 15 |
 | Rocket.Chat 4.80.0 | 99 | 3,913 | 208 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.

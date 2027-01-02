@@ -500,7 +500,6 @@
 1404	13991	===	2	app 2, ours 4
 1404	14001	===	3	app 2, ours 5
 1404	14011	===	1	FontFace2 app 2, ours 1
-1404	14023	calls in a try	1	app 1, ours 0
 1404	14024	<	1	initObservers app 1, ours 0
 1404	14024	===	1	initObservers app 2, ours 1
 1404	14035	<	1	record app 1, ours 0
@@ -1334,6 +1333,7 @@
 2476	22166	read .indexOf	1	app 1, ours 2
 2476	22166	read .options	1	app 2, ours 3
 2476	22179	==	1	app 1, ours 2
+2476	22278	<	1	app 4, ours 3
 2477	22306	===	2	app 0, ours 2
 2477	22309	===	2	app 0, ours 2
 2478	22361	+	2	<module> app 2, ours 0
@@ -2393,7 +2393,6 @@
 3382	32795	read .UINT32	1	<module> app 1, ours 0
 3382	32795	read .UINT64	1	<module> app 1, ours 0
 3382	32795	read .create	6	<module> app 0, ours 6
-3382	32795	read .window	1	<module> app 1, ours 2
 3382	32829	read .process	2	makeInt64Support app 3, ours 1
 3382	32863	===	1	_toPrimitive app 4, ours 3
 3382	32882	===	2	getExtension app 1, ours 3
@@ -2413,11 +2412,7 @@
 3382	32932	read .BYTES	1	_loop app 3, ours 4
 3382	32932	read .T	1	_loop app 7, ours 8
 3382	32932	read .kind	1	_loop app 4, ours 5
-3382	32954	read .window	6	app 2, ours 8
 3382	32963	+	1	Logger app 2, ours 1
-3382	32964	read .window	4	persistLevelIfPossible app 1, ours 5
-3382	32965	read .window	4	getPersistedLevel app 1, ours 5
-3382	32966	read .window	4	clearPersistedLevel app 1, ours 5
 3382	33001	read .AsyncIterator	1	__asyncGenerator app 1, ours 2
 3382	33030	+	1	_addListener app 7, ours 8
 3382	33051	read .create	1	app 1, ours 2
@@ -2462,9 +2457,6 @@
 3382	33387	<	1	getMatch app 2, ours 1
 3382	33389	===	2	compact app 2, ours 4
 3382	33412	read .MediaStream	1	?anon_0_ app 0, ours 1
-3382	33414	read .window	8	getNewAudioContext app 2, ours 10
-3382	33417	read .window	6	?anon_0_ app 0, ours 6
-3382	33418	read .window	2	app 0, ours 2
 3382	33426	read .RTCRtpReceiver	1	supportsSynchronizationSources app 1, ours 2
 3382	33433	instanceof	1	attachToElement app 4, ours 5
 3382	33433	read .HTMLVideoElement	5	attachToElement app 0, ours 5
@@ -2476,22 +2468,15 @@
 3382	33445	read .RTCRtpSender	2	supportsAV1 app 0, ours 2
 3382	33446	read .RTCRtpSender	2	supportsVP9 app 0, ours 2
 3382	33447	read .RTCRtpSender	2	supportsH265 app 0, ours 2
-3382	33459	read .window	2	isScriptTransformSupportedForWorker app 1, ours 3
-3382	33472	read .window	2	getDevicePixelRatio app 0, ours 2
 3382	33478	<	4	createDummyVideoStreamTrack app 4, ours 0
 3382	33479	read .AudioContext	1	getEmptyAudioStreamTrack app 0, ours 1
 3382	33480	read .MediaStream	1	createAudioAnalyser app 0, ours 1
 3382	33496	read .MediaStreamTrack	1	isLocalTrack app 0, ours 1
 3382	33516	<	1	createRtcUrl app 1, ours 0
 3382	33523	<	1	getAbortReasonAsString app 1, ours 0
-3382	33526	read .window	2	isScriptTransformSupported app 1, ours 3
-3382	33527	read .window	4	isInsertableStreamSupported app 1, ours 5
-3382	33543	read .window	1	createE2EEKey app 0, ours 1
 3382	33548	+	1	parseRbsp app 7, ours 6
 3382	33556	<	2	debounce app 2, ours 0
-3382	33565	read .window	4	isElementInPiP app 2, ours 6
 3382	33566	read .getComputedStyle	1	isElementInViewport app 0, ours 1
-3382	33566	read .window	1	isElementInViewport app 0, ours 1
 3382	33591	<	1	createSignalMachine app 1, ours 0
 3382	33600	read .CompressionStream	1	?anon_0_ app 0, ours 1
 3382	33649	<	1	applyVideoStartBitrate app 1, ours 0
@@ -2521,9 +2506,6 @@
 3382	34192	read .log	1	observeElementInfo app 1, ours 2
 3382	34192	read .logContext	1	observeElementInfo app 1, ours 2
 3382	34192	read .warn	1	observeElementInfo app 1, ours 2
-3382	34221	read .window	1	app 1, ours 2
-3382	34229	read .window	2	observe app 1, ours 3
-3382	34231	read .window	2	stopObserving app 1, ours 3
 3382	34235	===	2	app 22, ours 24
 3382	34235	read .EncryptionError	1	app 1, ours 2
 3382	34235	read .ParticipantEncryptionStatusChanged	1	app 2, ours 3
@@ -2579,7 +2561,6 @@
 3382	34992	===	2	?anon_0_ app 7, ours 9
 3382	35011	read .setTimeout	2	?anon_0_ app 0, ours 2
 3382	35039	read .RTCErrorEvent	1	app 1, ours 2
-3382	35058	read .window	2	?anon_0_ app 0, ours 2
 3382	35160	<	1	setupFrameMetadataSender app 1, ours 0
 3382	35160	read .RTCRtpScriptTransform	1	setupFrameMetadataSender app 0, ours 1
 3382	35177	<	1	reconnect app 1, ours 0
@@ -2647,14 +2628,12 @@
 3382	36060	read .info	1	?anon_0_ app 1, ours 2
 3382	36060	read .log	1	?anon_0_ app 2, ours 3
 3382	36060	read .recreateEngine	1	?anon_0_ app 4, ours 5
-3382	36060	read .window	6	?anon_0_ app 0, ours 6
 3382	36070	read .MediaStream	1	?anon_0_ app 0, ours 1
 3382	36128	===	2	?anon_0_ app 18, ours 20
 3382	36202	calls in a try	1	app 1, ours 0
 3382	36259	read .setTimeout	2	handleLocalTrackSubscribed app 0, ours 2
 3382	36263	read .clearTimeout	1	cleanup app 0, ours 1
 3382	36266	<	2	handleDisconnect app 2, ours 0
-3382	36266	read .window	6	handleDisconnect app 0, ours 6
 3382	36279	<	1	?anon_0__loop5 app 2, ours 3
 3382	36279	===	2	?anon_0__loop5 app 11, ours 13
 3382	36279	read .deviceId	3	?anon_0__loop5 app 4, ours 7
@@ -2665,7 +2644,6 @@
 3382	36332	read .MediaStream	4	?anon_0_ app 0, ours 4
 3382	36332	read .RTCRtpReceiver	4	?anon_0_ app 0, ours 4
 3382	36332	read .aspectRatios	1	?anon_0_ app 3, ours 4
-3382	36332	read .window	4	?anon_0_ app 0, ours 4
 3382	36339	<	1	getLocalDevices app 1, ours 0
 3382	36348	<	1	Checker app 1, ours 0
 3382	36385	read .repeat	1	?anon_0_ app 1, ours 2
@@ -4951,7 +4929,6 @@
 4224	47632	read .goToPlaybookRun	1	?anon_0_ app 1, ours 2
 4224	47632	read .playbookRunId	1	?anon_0_ app 3, ours 4
 4224	47642	<	1	parseDeepLink app 1, ours 0
-4224	47642	read .DeepLink	1	parseDeepLink app 10, ours 9
 4224	47645	<	1	getLaunchPropsFromDeepLink app 1, ours 0
 4227	47708	read .getCurrentTeam	1	?anon_0_ app 1, ours 2
 4227	47708	read .name	1	?anon_0_ app 1, ours 2
@@ -6793,6 +6770,7 @@
 5822	58732	read .defaultHeight	1	headerTsx2 app 0, ours 1
 5822	58732	read .insets	1	headerTsx2 app 0, ours 1
 5822	58732	read .isTablet	1	headerTsx2 app 0, ours 1
+5833	58783	+	3	Tab app 12, ours 9
 5838	58803	<	1	getFriendlyDate app 8, ours 7
 5838	58803	===	1	getFriendlyDate app 4, ours 5
 584	6071	<	1	createPerformance app 1, ours 0
@@ -6970,48 +6948,10 @@
 5910	59668	read .SEARCH_BAR_HEIGHT	1	<module> app 0, ours 1
 5910	59668	read .SEARCH_CONTAINER_PADDING	1	<module> app 0, ours 1
 5910	59668	read .StateMachineEventType	1	<module> app 0, ours 1
-5915	59705	read .__closure	1	idleTs4 app 0, ours 1
-5915	59705	read .calculateKeyboardUpdates	1	idleTs4 app 0, ours 1
-5915	59709	read .__closure	1	idleTs6 app 0, ours 1
-5915	59709	read .calculateKeyboardUpdates	1	idleTs6 app 0, ours 1
-5915	59711	==	2	idleTs7 app 2, ours 0
-5915	59711	===	4	idleTs7 app 0, ours 4
-5915	59711	read .__closure	1	idleTs7 app 0, ours 1
-5915	59711	read .calculateKeyboardUpdates	1	idleTs7 app 0, ours 1
-5916	59718	read .__closure	1	keyboard_openingTs2 app 0, ours 1
-5916	59718	read .calculateKeyboardUpdates	1	keyboard_openingTs2 app 0, ours 1
-5916	59720	read .__closure	1	keyboard_openingTs3 app 0, ours 1
-5916	59720	read .calculateKeyboardUpdates	1	keyboard_openingTs3 app 0, ours 1
 5917	59725	==	1	keyboard_openTs1 app 1, ours 0
 5917	59725	===	2	keyboard_openTs1 app 1, ours 3
 5917	59725	read .__closure	1	keyboard_openTs1 app 0, ours 1
 5917	59725	read .calculateKeyboardUpdates	1	keyboard_openTs1 app 0, ours 1
-5917	59733	==	2	keyboard_openTs5 app 2, ours 0
-5917	59733	===	4	keyboard_openTs5 app 1, ours 5
-5917	59733	read .DEFAULT_INPUT_ACCESSORY_HEIGHT	1	keyboard_openTs5 app 0, ours 1
-5917	59733	read .__closure	1	keyboard_openTs5 app 0, ours 1
-5917	59733	read .calculateKeyboardUpdates	1	keyboard_openTs5 app 0, ours 1
-5919	59739	==	1	emoji_picker_openTs1 app 1, ours 0
-5919	59739	===	2	emoji_picker_openTs1 app 4, ours 6
-5919	59739	read .__closure	1	emoji_picker_openTs1 app 0, ours 1
-5919	59739	read .calculateKeyboardUpdates	1	emoji_picker_openTs1 app 0, ours 1
-5919	59739	read .isZeroHeight	1	emoji_picker_openTs1 app 0, ours 1
-5920	59756	read .__closure	1	emoji_search_activeTs1 app 0, ours 1
-5920	59756	read .calculateSearchHeight	1	emoji_search_activeTs1 app 0, ours 1
-5920	59756	read .isZeroHeight	1	emoji_search_activeTs1 app 0, ours 1
-5920	59760	===	1	emoji_search_activeTs3 app 0, ours 1
-5920	59760	read .OS	1	emoji_search_activeTs3 app 0, ours 1
-5920	59760	read .Platform	1	emoji_search_activeTs3 app 0, ours 1
-5920	59760	read .__closure	1	emoji_search_activeTs3 app 0, ours 1
-5920	59760	read .hasZeroKeyboardHeight	1	emoji_search_activeTs3 app 2, ours 3
-5920	59762	===	1	emoji_search_activeTs4 app 0, ours 1
-5920	59762	read .OS	1	emoji_search_activeTs4 app 0, ours 1
-5920	59762	read .Platform	1	emoji_search_activeTs4 app 0, ours 1
-5920	59762	read .__closure	1	emoji_search_activeTs4 app 0, ours 1
-5921	59779	==	1	emoji_to_keyboardTs4 app 1, ours 0
-5921	59779	===	2	emoji_to_keyboardTs4 app 1, ours 3
-5921	59779	read .__closure	1	emoji_to_keyboardTs4 app 0, ours 1
-5921	59779	read .calculateKeyboardUpdates	1	emoji_to_keyboardTs4 app 0, ours 1
 5923	59813	<	1	indexTs1 app 1, ours 0
 5923	59813	read .StateMachineEventType	1	indexTs1 app 0, ours 1
 5923	59813	read .__closure	1	indexTs1 app 0, ours 1
@@ -7106,6 +7046,7 @@
 597	6382	<	1	sortBy app 1, ours 0
 597	6387	<	1	unsafeSqlQuery app 1, ours 0
 5970	60135	===	2	LastUsers app 0, ours 2
+5974	60154	===	3	app 0, ours 3
 5974	60155	read .of	2	app 13, ours 15
 5975	60168	<	1	Post app 1, ours 2
 5975	60168	==	1	Post app 3, ours 4
@@ -7512,7 +7453,6 @@
 6553	63137	read .__closure	1	headerTsx1 app 0, ours 1
 6553	63137	read .marginLeft	1	headerTsx1 app 0, ours 1
 6553	63137	read .withTiming	1	headerTsx1 app 0, ours 1
-6553	63148	read .SNACK_BAR_TYPE	1	app 2, ours 1
 6554	63153	read .__closure	1	loading_unreadsTsx1 app 0, ours 1
 6554	63153	read .opacity	1	loading_unreadsTsx1 app 0, ours 1
 6554	63153	read .rotation	1	loading_unreadsTsx1 app 0, ours 1

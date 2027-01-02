@@ -694,6 +694,7 @@
 1589	31397	neg	1	toKey app 0, ours 1
 1602	31423	==	6	arrayLikeKeys app 6, ours 12
 1602	31423	read .push	3	arrayLikeKeys app 1, ours 4
+161	20276	<	4	prompt app 4, ours 0
 161	20277	read .push	2	app 1, ours 3
 161	20277	read .text	1	app 2, ours 3
 1622	31481	read .processObject	1	app 1, ours 2
