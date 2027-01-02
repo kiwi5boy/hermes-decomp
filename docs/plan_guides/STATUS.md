@@ -12,7 +12,7 @@ Last updated 2027-01-02. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| `wip/module-targets` | A function of ours that uses another module than the app's fails the gate: built, in the full check |
+| – | nothing |
 
 ## Order of work
 
@@ -25,13 +25,14 @@ known fault left. Closure naming is one subsystem, so its branches run one after
 4. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
    keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
 5. **Write path:** string packing P3a, the measurement P3 waits for.
+6. **Another module, in a module's own body:** `module_check.py` compares functions only. Of 853 planted swaps it missed, 828 were used only while the module loads; why it missed the other 25 is not known.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
 ## Gate state
 
-**Last full gate:** `wip/import-targets` (`8ade84e`), 2027-01-02, with `--bundles`: all nine steps passed in 8:17, no app skipped, no row new and none gone. The branch had
-taken 1,141 input rows and four work counts off the lists before it: the input check now knows which module an `import(…)` loads.
+**Last full gate:** `wip/module-targets` (`21cdfdc`), 2027-01-02, with `--bundles`: all nine steps passed in 9:26, no app skipped, no row new and none gone. It was the first with
+the check for another module (`module_check.py`), which runs beside the others; none is allowed and the nine apps have none.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
@@ -48,7 +49,7 @@ The accepted rows of each list, and the seconds one app takes to decompile alone
 | Rocket.Chat 4.80.0 | 99 | 3,917 | 208 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
-- **Zero on all nine:** unparsable modules, lost blocks, modules loaded through another loader, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
+- **Zero on all nine:** unparsable modules, lost blocks, modules loaded through another loader, functions that use another module, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
   before their declaration, but for BlueWallet's 18, which are bignumber.js's own order.
 - **Bad variables:** 14 rows accepted; of those read ([IDENTITY_PLAN.md](03_analysis/closure_model/IDENTITY_PLAN.md) A4), none prints wrong code.
 - **Small limits, each row read and harmless:** a `const` written (Equinox 1), variables never set (13 in five apps), hidden variables (18 in seven).
@@ -179,7 +180,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
-| 01-02 | – | A method goes back to its call when its arguments are in place (`f.call(o, …)` lines 87,420 to 54,285); 1,174 dynamic imports print as `import("…")`; open object literals 18,348 to 17,950 | The recompile check reads `import(…)` as the app's own call, and the input check compares the module each one loads (1,141 rows gone) |
+| 01-02 | – | A method goes back to its call when its arguments are in place (`f.call(o, …)` lines 87,420 to 54,285); 1,174 dynamic imports print as `import("…")`; open object literals 18,348 to 17,950 | The recompile check reads `import(…)` as the app's own call, and the input check compares the module each one loads (1,141 rows gone); a function that uses another module than the app's fails the gate (none does) |
 | 01-01 | – | Values stored under a number key no longer land on a named property (122 literals, wrong in all nine apps); object literals close (51,251 open to 18,348); parameter defaults that stood below something (`arguments[N]` tests 332 to 61); one flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s; `importDefault` printed as `require` in eight Discord modules, and 220 modules with real imports for `globalThis.__r`; one import for each of Metro's loaders (1,259 Discord modules); `import * as X` for all a module exports, `import X` for its default (344,000 imports) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s; dead code and second copies removed, one hook for a variable in every walk, `plan_env_levels` split into stages; a decompile no longer hangs now and then while matching inlined `new`s; the input check sees what a function tests, returns, throws and puts at a key; the loader a module calls, and the form of each import, are checked against the bytecode |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |
