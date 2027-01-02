@@ -1669,7 +1669,13 @@ impl PipelineContext {
         bodies: &Bodies,
     ) -> Option<super::param_defaults::Defaults> {
         file.function_headers.get(func_id as usize)?;
-        let counted = crate::pipeline::user_param_count(file, func_id);
+        let declares = (self.closure_ctx.as_ref()).and_then(|c| c.declared_by.get(&func_id));
+        let counted = crate::pipeline::user_param_count(file, *declares.unwrap_or(&func_id));
+        // One its body never reads is not in the list of a wrapper that has none.
+        let padded: Vec<String> = (params.iter().cloned())
+            .chain((params.len()..counted).map(|i| format!("arg{i}")))
+            .collect();
+        let params = if declares.is_some() { &padded } else { params };
         let text = |f: u32| {
             let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
             self.worklet_source_for(file, origin)

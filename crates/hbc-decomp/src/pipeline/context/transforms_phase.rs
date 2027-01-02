@@ -705,6 +705,7 @@ impl PipelineContext {
                     None => param_names.remove(&fid),
                 };
                 closure_ctx.async_functions.remove(&fid);
+                closure_ctx.declared_by.remove(&fid);
                 closure_ctx.generator_functions.remove(&inner);
                 closure_ctx.async_functions.remove(&inner);
             }

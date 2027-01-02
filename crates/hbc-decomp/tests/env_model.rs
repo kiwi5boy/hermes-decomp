@@ -521,3 +521,26 @@ fn a_babel_class_with_async_methods_prints_as_one() {
         assert!(!js.contains("value: null"), "v{v}: an entry is left");
     }
 }
+
+fn has_lines(name: &str, versions: &[u32], lines: &[&str]) {
+    for v in versions {
+        let js = decompile(&fixture_dir().join(format!("{name}.v{v}.hbc"))).expect("decompiles");
+        for line in lines {
+            assert!(js.contains(line), "{name} v{v}: no `{line}` in\n{js}");
+        }
+    }
+}
+
+#[test]
+fn a_babel_async_functions_defaults_are_parameters() {
+    has_lines(
+        "defaults_in_babel_async",
+        // The helper's own code is inlined on v98 and v99, and stays.
+        &[96],
+        &[
+            "_send(arg0, arg1, flag = false, num = 7) {",
+            "_options(arg0, tmp = {}, tmp3 = make()) {",
+            "_byHand(arg0, arg1) {",
+        ],
+    );
+}
