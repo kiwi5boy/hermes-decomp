@@ -227,6 +227,11 @@ Two more columns of `output_baseline.tsv`, and a list:
   two loaders' values. None is allowed. A module that loads an id kept in a variable is not judged (14 in six of the apps). `scripts/measure/loader_test.py`
   holds what must be found.
 
+- **Another module:** `module_check.py` compares what each function does with each module it uses. The app loads a module where it uses it, and our text imports it at the top;
+  the check gives both the module's id, compiles our text and pairs the functions as the input comparison does. It fails where ours does the app's thing with another
+  module: `of mod$1212 intl: ours of mod$1213 intl`. None is allowed. It does not see a module's own body, a module the app keeps where it can't be followed, or two functions
+  swapped that are alike but for the module. A worklet's import is left out. `scripts/measure/module_test.py` holds what must be found.
+
 The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
 and `<label>.hidden.tsv`.
 
