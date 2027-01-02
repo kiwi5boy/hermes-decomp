@@ -46,9 +46,9 @@ fn private_install<'a>(
             object,
             crate::ir::expr::display::private_field_name(key)?.to_string(),
         ),
-        AssignTarget::Member { object, property } if property.starts_with('#') => {
-            (object, property.clone())
-        }
+        AssignTarget::Member {
+            object, property, ..
+        } if property.starts_with('#') => (object, property.clone()),
         _ => return None,
     };
     let rest = name.trim_start_matches('#');

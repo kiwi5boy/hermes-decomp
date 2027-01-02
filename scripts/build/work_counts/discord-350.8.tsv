@@ -7976,6 +7976,7 @@
 18427	156835	read .intl	1	?anon_0_ app 1, ours 2
 18427	156835	read .presentError	1	?anon_0_ app 1, ours 2
 18427	156835	read .t	1	?anon_0_ app 1, ours 2
+18432	80432	read .Text	1	InRolePromptNotice app 2, ours 1
 18434	80435	===	2	GuildSettingsRoleEditPermission app 0, ours 2
 18436	80439	===	2	GuildSettingsRoleMembers app 1, ours 3
 18438	80451	==	6	BooleanConfigRule app 6, ours 12
@@ -11596,6 +11597,7 @@
 8270	46729	read .id	1	updateNonUrlAssetIds app 1, ours 2
 8270	46740	===	2	getAssetImage app 2, ours 4
 8270	46741	+	1	getAssetIds app 5, ours 4
+8274	46750	read .intl	1	createMessageFailedEmbed app 3, ours 2
 828	21481	read .join	1	formatConsoleArgs app 1, ours 2
 828	21481	read .map	1	formatConsoleArgs app 1, ours 2
 8280	46784	read .guildId	1	handleSetPendingChanges app 1, ours 2

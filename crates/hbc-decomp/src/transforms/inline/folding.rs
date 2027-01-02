@@ -41,7 +41,10 @@ pub fn fold_object_literals(stmts: Vec<Statement>, changing: Changing<'_>) -> Ve
         while let Some(next) = iter.peek() {
             match next {
                 Statement::Assign {
-                    target: AssignTarget::Member { object, property },
+                    target:
+                        AssignTarget::Member {
+                            object, property, ..
+                        },
                     value,
                 } => {
                     // Check object is Variable(obj_name)
@@ -312,6 +315,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: var("o"),
                 property: "x".into(),
+                own: false,
             },
             value: var(value),
         };
@@ -360,6 +364,7 @@ mod tests {
                     target: AssignTarget::Member {
                         object: var("o"),
                         property: "0".into(),
+                        own: false,
                     },
                     value: var("a"),
                 },

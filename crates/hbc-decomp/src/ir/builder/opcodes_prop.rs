@@ -111,6 +111,23 @@ pub fn handle_try_get_by_id(
     })
 }
 
+// Handle PutNewOwnById opcodes: the next property of the literal being made.
+pub fn handle_put_new_own_by_id(
+    inst: &Instruction,
+    file: &BytecodeFile,
+    resolve_strings: bool,
+) -> Option<Statement> {
+    let mut stmt = handle_put_by_id(inst, file, resolve_strings)?;
+    if let Statement::Assign {
+        target: AssignTarget::Member { own, .. },
+        ..
+    } = &mut stmt
+    {
+        *own = true;
+    }
+    Some(stmt)
+}
+
 // Handle PutById opcodes.
 pub fn handle_put_by_id(
     inst: &Instruction,
@@ -140,6 +157,7 @@ pub fn handle_put_by_id(
         target: AssignTarget::Member {
             object: obj,
             property: prop_name,
+            own: false,
         },
         value,
     })

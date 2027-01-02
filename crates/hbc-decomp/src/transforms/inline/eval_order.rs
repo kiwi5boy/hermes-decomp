@@ -805,6 +805,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: name("inner"),
                 property: "x".into(),
+                own: false,
             },
             value: name("v"),
         };

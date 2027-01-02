@@ -120,10 +120,12 @@ pub fn decompile_function_v2_with_context(
         ir_gen::checkpoint(function_id, "single: after inline_named", &statements);
         // The whole-program W16i and W16e: fold HBC >= 97 placeholder literals
         // (in branches too), then rebuild JSX from the completed props.
+        crate::transforms::open_own_stores(&mut statements);
         statements = crate::transforms::sink_literals_to_fills(statements, &|_| true);
         crate::transforms::fold_slot_index_fills_nested(&mut statements, &|_| true);
         statements = crate::transforms::fold_object_literals(statements, &|_| true);
         statements = crate::transforms::fold_array_literals(statements, &|_| true);
+        crate::transforms::close_own_stores(&mut statements);
         crate::transforms::lower_hermes_builtins(&mut statements);
         statements = crate::transforms::reconstruct_jsx(statements, &|_| true);
         statements = crate::transforms::cleanup_noise(statements);

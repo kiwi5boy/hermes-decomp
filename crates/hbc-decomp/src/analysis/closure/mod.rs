@@ -334,9 +334,14 @@ fn resolve_target(target: AssignTarget, info: &Resolver) -> AssignTarget {
         AssignTarget::Binding(Binding::ClosureVar { level, slot, scope }) => {
             AssignTarget::Binding(Binding::Variable(info.bake(level, slot, scope.0)))
         }
-        AssignTarget::Member { object, property } => AssignTarget::Member {
+        AssignTarget::Member {
+            object,
+            property,
+            own,
+        } => AssignTarget::Member {
             object: resolve_expr(object, info),
             property,
+            own,
         },
         AssignTarget::Index { object, key } => AssignTarget::Index {
             object: resolve_expr(object, info),

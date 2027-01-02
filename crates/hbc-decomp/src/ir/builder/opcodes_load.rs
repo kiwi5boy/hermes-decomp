@@ -133,6 +133,7 @@ pub fn handle_declare_global(
         target: AssignTarget::Member {
             object: Expression::Value(Value::Global),
             property: name,
+            own: false,
         },
         value,
     })

@@ -59,9 +59,6 @@
 1264	15413	call ?.default - fn []	1	: ours call fn -
 129	1562	call ?.default - this ?	1	CustomEvent: ours call ? - arg0 arg1
 129	1562	call ?.default - this ? []	1	CustomEvent: ours call ? - arg0 arg1
-1295	15938	param arg0	1	: ours does not read it
-1295	15938	param arg1	1	: ours does not read it
-1295	15938	param arg2	1	: ours does not read it
 1295	16238	call ?.default - fn []	1	: ours call fn -
 1295	16258	call ?.default - fn []	1	: ours call fn -
 1295	16266	call ?.default - fn []	1	: ours call fn -
@@ -172,16 +169,7 @@
 1749	21488	call ?.default - this ?	1	ApiError: ours call ? - arg0
 1749	21488	call ?.default - this ? []	1	ApiError: ours call ? - arg0
 1754	21759	param arg1	1	w: ours does not read it
-1754	21829	own.arg arg2	1	: ours own.arg arg1
-1754	21829	own.requestId arg1	1	: ours own.requestId arg0
-1754	21829	own.requestStatus "fulfilled"	1	: ours own.requestStatus "pending"
-1754	21829	param arg3	1	: ours does not read it
-1754	21830	call ? - ? ?	1	: ours call ? - new Promise
-1754	21830	call ? - ?() ?	1	: ours call ? - new Promise
-1754	21830	param arg1	1	: ours does not read it
-1754	21830	param arg2	1	: ours does not read it
 1754	21856	param arg1	1	qe: ours does not read it
-1754	21866	call ? - new Promise	1	: ours call ? - ? ?
 1764	22268	call ? - arg1 12	1	daysInMonth: ours call ? - arg1 undefined
 1764	22450	call ? - (("0."+arg0)*1000)	1	parseMs: ours call ? - (1000*?)
 1779	22810	param arg0	1	: ours does not read it

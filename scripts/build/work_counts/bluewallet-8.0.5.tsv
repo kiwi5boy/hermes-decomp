@@ -3592,6 +3592,7 @@
 3023	15497	read .screenOptions	1	NativeStackNavigator app 1, ours 2
 3024	15500	===	4	WalletsAdd app 12, ours 16
 3024	37395	read .getID	2	?anon_0_ app 1, ours 3
+3029	28067	==	1	app 5, ours 4
 303	4285	read .animating	1	ProgressBarAndroid app 1, ours 2
 303	4285	read .indeterminate	1	ProgressBarAndroid app 1, ours 2
 303	4285	read .ref	1	ProgressBarAndroid app 1, ours 2

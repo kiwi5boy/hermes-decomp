@@ -358,7 +358,12 @@ fn variables_in(text: &str) -> HashSet<&str> {
 fn writes(text: &str, name: &str) -> bool {
     occurrences(text, name).any(|at| {
         let before = &text[..at];
-        let after = text[at + name.len()..].trim_start_matches(' ');
+        let after = &text[at + name.len()..];
+        // `<View style={style} id="a" />`; an assignment prints with spaces.
+        if before.ends_with(' ') && (after.starts_with("={") || after.starts_with("=\"")) {
+            return false;
+        }
+        let after = after.trim_start_matches(' ');
         // Another variable of the name, in a function or a block of its own.
         if before.ends_with("let ") || before.ends_with("const ") {
             return false;
@@ -569,6 +574,7 @@ mod tests {
                     AssignTarget::Member {
                         object: var("o"),
                         property: "b".into(),
+                        own: false,
                     },
                     None,
                 ),
@@ -606,6 +612,8 @@ mod tests {
             "ab = 1;",
             "x = { a };",
             "let a = 1;",
+            "<View b a={a} />",
+            "<View a=\"a\" />",
         ] {
             assert!(!writes(t, "a"), "{t}");
         }

@@ -101,6 +101,7 @@ mod tests {
                         "obj".into(),
                     ))),
                     property: "variations".to_string(),
+                    own: false,
                 },
                 value: Expression::Value(Value::Binding(crate::ir::Binding::Variable(
                     "obj1".into(),

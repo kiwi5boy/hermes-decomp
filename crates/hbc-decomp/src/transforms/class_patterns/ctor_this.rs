@@ -108,6 +108,7 @@ fn this_store(receiver: &Binding, field: ObjectProperty) -> Statement {
         PropertyKey::Ident(k) | PropertyKey::String(k) => AssignTarget::Member {
             object,
             property: k,
+            own: false,
         },
         PropertyKey::Index(i) => AssignTarget::Index {
             object,
@@ -388,6 +389,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: var("r"),
                     property: "tag".into(),
+                    own: false,
                 },
                 value: var("x"),
             },

@@ -86,7 +86,7 @@ fn is_dot_property_name(name: &str) -> bool {
 
 // A key the bytecode names is a string: `x["@@iterator"]`, the fallback of old
 // polyfills, is not `x[Symbol.iterator]`, which reaches here as a computed key.
-// `0`, `42`: a key that is the number's own spelling needs no quotes in a literal.
+// `0`, `42`: a key that is the number's own spelling needs no quotes.
 fn is_index_name(name: &str) -> bool {
     name.parse::<u32>().is_ok_and(|n| n.to_string() == name)
 }
@@ -120,6 +120,8 @@ pub fn format_member_access_with(
         PropertyKey::Ident(name) => {
             if is_dot_property_name(name) {
                 format!("{obj}{opt}.{name}")
+            } else if is_index_name(name) {
+                format!("{obj}{opt}[{name}]")
             } else {
                 format!("{obj}{opt}[\"{}\"]", escape_js_string(name))
             }

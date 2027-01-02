@@ -333,6 +333,7 @@ mod tests {
                 target: crate::ir::AssignTarget::Member {
                     object: Expression::Value(Value::This),
                     property: "x".to_string(),
+                    own: false,
                 },
                 value: Expression::Value(Value::Parameter(0)),
             },

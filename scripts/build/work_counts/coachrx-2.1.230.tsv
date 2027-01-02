@@ -854,7 +854,6 @@
 1295	15906	read .push	1	app 0, ours 1
 1295	15916	===	3	app 2, ours 5
 1295	15926	===	1	FontFace2 app 2, ours 1
-1295	15938	calls in a try	1	app 1, ours 0
 1295	15939	<	1	initObservers app 1, ours 0
 1295	15939	===	1	initObservers app 2, ours 1
 1295	15950	<	1	record app 1, ours 0
@@ -5102,6 +5101,7 @@
 4295	46769	|	1	pingSuspendedRoot app 2, ours 3
 4295	46805	+	1	useId app 15, ours 16
 4295	46820	read .process	2	app 3, ours 1
+4295	46835	<	1	app 1, ours 0
 4295	46844	<	1	app 18, ours 19
 4295	46849	<	1	app 7, ours 8
 4295	46851	read .__REACT_DEVTOOLS_GLOBAL_HOOK__	3	app 1, ours 4

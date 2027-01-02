@@ -209,7 +209,10 @@ pub fn transform_destructuring(stmts: &mut Vec<Statement>, reads: &Reads, lists:
 // lost to the fold, and the copy of an inlined helper no longer matches its
 // original (Discord FORUM_UNREADS).
 fn fills_placeholder(before: &[Statement], target: &AssignTarget) -> bool {
-    let AssignTarget::Member { object, property } = target else {
+    let AssignTarget::Member {
+        object, property, ..
+    } = target
+    else {
         return false;
     };
     let Expression::Value(crate::ir::Value::Binding(b)) = object else {

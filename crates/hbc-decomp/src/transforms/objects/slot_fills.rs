@@ -328,7 +328,9 @@ fn fold_named_placeholder_fills_here(statements: &mut Vec<Statement>, changing: 
 
 fn named_member_fill(stmt: &Statement, obj: &ObjRef) -> Option<(String, Expression)> {
     let Statement::Assign {
-        target: AssignTarget::Member { object, property },
+        target: AssignTarget::Member {
+            object, property, ..
+        },
         value,
     } = stmt
     else {
@@ -394,6 +396,7 @@ fn rewrite_slot_index_names_in(
                     keys.get(n).map(|name| AssignTarget::Member {
                         object: object.clone(),
                         property: name.clone(),
+                        own: false,
                     })
                 })
         })();
@@ -441,13 +444,13 @@ fn reassigned_here(stmt: &Statement) -> Option<ObjRef> {
 // Every object reassigned anywhere inside a statement, at any depth (the
 // statement itself included), collected in one walk.
 #[derive(Default)]
-struct Reassigned {
+pub(super) struct Reassigned {
     regs: std::collections::HashSet<u32>,
     names: std::collections::HashSet<String>,
 }
 
 impl Reassigned {
-    fn of(stmt: &Statement) -> Reassigned {
+    pub(super) fn of(stmt: &Statement) -> Reassigned {
         use crate::ir::Visitor;
         let mut r = Reassigned::default();
         r.visit_statement(stmt);
@@ -458,7 +461,7 @@ impl Reassigned {
         self.regs.is_empty() && self.names.is_empty()
     }
 
-    fn contains(&self, obj: &ObjRef) -> bool {
+    pub(super) fn contains(&self, obj: &ObjRef) -> bool {
         match obj {
             ObjRef::Register(r) => self.regs.contains(r),
             ObjRef::Name(n) => self.names.contains(n),
@@ -559,9 +562,30 @@ fn count_other_identity(def: &Statement, fill: &Statement) {
     }
 }
 
-enum ObjRef {
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) enum ObjRef {
     Register(u32),
     Name(String),
+}
+
+// The object a literal is given to, empty ones too.
+pub(super) fn obj_of_literal(stmt: &Statement) -> Option<ObjRef> {
+    match stmt {
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Register(r)),
+            value: Expression::Object { .. },
+        } => Some(ObjRef::Register(*r)),
+        Statement::Assign {
+            target: AssignTarget::Binding(Binding::Variable(name)),
+            value: Expression::Object { .. },
+        }
+        | Statement::Let {
+            name,
+            value: Expression::Object { .. },
+            ..
+        } => Some(ObjRef::Name(name.name.clone())),
+        _ => None,
+    }
 }
 
 fn object_literal_def(stmt: &Statement) -> Option<(ObjRef, usize)> {
@@ -583,7 +607,7 @@ fn object_literal_def(stmt: &Statement) -> Option<(ObjRef, usize)> {
     }
 }
 
-fn object_properties_mut(stmt: &mut Statement) -> Option<&mut Vec<ObjectProperty>> {
+pub(super) fn object_properties_mut(stmt: &mut Statement) -> Option<&mut Vec<ObjectProperty>> {
     match stmt {
         Statement::Assign {
             value: Expression::Object { properties },
@@ -954,7 +978,7 @@ fn placeholder_count(stmt: &Statement) -> usize {
     }
 }
 
-fn is_placeholder(expr: &Expression) -> bool {
+pub(super) fn is_placeholder(expr: &Expression) -> bool {
     matches!(
         expr,
         Expression::Value(Value::Constant(

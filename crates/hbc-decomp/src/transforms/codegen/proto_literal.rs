@@ -46,9 +46,9 @@ fn define_on<'a>(stmt: &'a Statement, object: &str) -> Option<(PropertyKey, &'a 
         return None;
     };
     let (obj, key) = match target {
-        AssignTarget::Member { object, property } if !property.starts_with('#') => {
-            (object, PropertyKey::Ident(property.clone()))
-        }
+        AssignTarget::Member {
+            object, property, ..
+        } if !property.starts_with('#') => (object, PropertyKey::Ident(property.clone())),
         AssignTarget::Index { object, key } => match key {
             Expression::Value(Value::Constant(Constant::String(s))) => {
                 (object, PropertyKey::String(s.clone()))

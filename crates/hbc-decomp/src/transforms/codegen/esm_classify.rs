@@ -68,7 +68,10 @@ impl Codegen {
                 }
 
                 // Export: exports.name = value (or arg3.name = value, p3.name = value)
-                if let AssignTarget::Member { object, property } = target {
+                if let AssignTarget::Member {
+                    object, property, ..
+                } = target
+                {
                     let obj_str = self.generate_expr(object);
                     if is_exports_like(&obj_str) {
                         // Skip `exports.X = undefined`, Babel initialization noise

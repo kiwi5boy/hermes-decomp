@@ -54,7 +54,7 @@ use super::DecompileOptionsV2;
 // 38: `inline_bodies` with their parts. 39: `offset_sites`. 40: `file_start` in them.
 // 41: the variables a function uses in `nested_facts`.
 // 42: `ClosureContext.declared_by`.
-pub const CACHE_VERSION: u32 = 42;
+pub const CACHE_VERSION: u32 = 43;
 const MAGIC: [u8; 4] = *b"HDC1";
 
 // The folder to keep caches in, when the user names one.

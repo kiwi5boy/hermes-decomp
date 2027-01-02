@@ -188,9 +188,6 @@ fn try_prop_handlers(
         | "PutByIdStrict"
         | "PutByIdLooseLong"
         | "PutByIdStrictLong"
-        | "PutNewOwnById"
-        | "PutNewOwnByIdLong"
-        | "PutNewOwnByIdShort"
         | "TryPutById"
         | "TryPutByIdLong"
         | "TryPutByIdLoose"
@@ -198,6 +195,9 @@ fn try_prop_handlers(
         | "TryPutByIdLooseLong"
         | "TryPutByIdStrictLong" => {
             handle_put_by_id(inst, file, resolve_strings).map(FlowResult::Statement)
+        }
+        "PutNewOwnById" | "PutNewOwnByIdLong" | "PutNewOwnByIdShort" => {
+            handle_put_new_own_by_id(inst, file, resolve_strings).map(FlowResult::Statement)
         }
         "DefineOwnById" | "DefineOwnByIdLong" => {
             handle_put_by_id(inst, file, resolve_strings).map(FlowResult::Statement)

@@ -81,7 +81,9 @@ pub(crate) fn export_key_set(stmts: &[Statement]) -> BTreeSet<String> {
                             object_keys.insert(name.name.clone(), property_names(properties));
                         }
                     }
-                    AssignTarget::Member { object, property } => {
+                    AssignTarget::Member {
+                        object, property, ..
+                    } => {
                         if is_exports_object(object) && property != "__esModule" {
                             if property == "default" || is_module_object(object) {
                                 match value {
@@ -209,6 +211,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("exports".into()))),
                 property: key.into(),
+                own: false,
             },
             value: Expression::constant(Constant::Integer(1)),
         }
@@ -247,6 +250,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("module".into()))),
                 property: "exports".into(),
+                own: false,
             },
             value: Expression::Value(Value::Binding(Binding::Variable("obj".into()))),
         });

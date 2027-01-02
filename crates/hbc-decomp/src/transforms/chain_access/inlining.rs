@@ -46,9 +46,14 @@ pub fn inline_chains_in_stmt(stmt: Statement, to_inline: &BTreeMap<u32, Expressi
 
 fn inline_in_target(target: AssignTarget, to_inline: &BTreeMap<u32, Expression>) -> AssignTarget {
     match target {
-        AssignTarget::Member { object, property } => AssignTarget::Member {
+        AssignTarget::Member {
+            object,
+            property,
+            own,
+        } => AssignTarget::Member {
             object: inline_in_expr(object, to_inline),
             property,
+            own,
         },
         AssignTarget::Index { object, key } => AssignTarget::Index {
             object: inline_in_expr(object, to_inline),

@@ -36,6 +36,7 @@ fn folds_assigned_props_and_keeps_the_earlier_child() {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("obj".into()))),
                 property: "children".into(),
+                own: false,
             },
             value: child,
         },
@@ -43,6 +44,7 @@ fn folds_assigned_props_and_keeps_the_earlier_child() {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("obj".into()))),
                 property: "children".into(),
+                own: false,
             },
             value: Expression::call(
                 Expression::Value(Value::Binding(Binding::Variable("jsx".into()))),
@@ -230,6 +232,7 @@ fn props_substitution_stops_at_a_direct_cycle() {
             target: AssignTarget::Member {
                 object: props_ref(),
                 property: "children".into(),
+                own: false,
             },
             value: create_element(props_ref()),
         },
@@ -310,6 +313,7 @@ fn property_write_invalidates_recorded_props() {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("p".into()))),
                 property: "b".into(),
+                own: false,
             },
             value: Expression::constant(Constant::String("y".into())),
         },
@@ -362,6 +366,7 @@ fn nested_block_write_invalidates_recorded_props() {
         write(AssignTarget::Member {
             object: Expression::Value(Value::Binding(Binding::Variable("p".into()))),
             property: "b".into(),
+            own: false,
         }),
         // if (c) { p = "y"; }
         write(AssignTarget::Binding(Binding::Variable("p".into()))),
@@ -372,6 +377,7 @@ fn nested_block_write_invalidates_recorded_props() {
                 "a",
             ),
             property: "deep".into(),
+            own: false,
         }),
     ];
 
@@ -524,6 +530,7 @@ fn a_store_reading_a_later_assignment_is_not_folded_up() {
             target: AssignTarget::Member {
                 object: v("obj"),
                 property: "value".into(),
+                own: false,
             },
             value: Expression::call(Expression::member(v("p"), "resolve"), vec![v("x")]),
         },
@@ -593,6 +600,7 @@ fn a_store_does_not_move_above_a_call_that_sees_the_object() {
                 target: AssignTarget::Member {
                     object: var("n"),
                     property: "default".into(),
+                    own: false,
                 },
                 value: var("m"),
             },
@@ -626,6 +634,7 @@ fn a_store_does_not_move_above_a_computed_one() {
             target: AssignTarget::Member {
                 object: var("o"),
                 property: "x".into(),
+                own: false,
             },
             value: var("b"),
         },
@@ -657,6 +666,7 @@ fn an_element_fills_a_null_placeholder() {
                 target: AssignTarget::Member {
                     object: var("obj"),
                     property: "children".into(),
+                    own: false,
                 },
                 value: element.clone(),
             },
@@ -698,6 +708,7 @@ fn the_later_children_are_the_elements() {
                 target: AssignTarget::Member {
                     object: var("obj"),
                     property: "children".into(),
+                    own: false,
                 },
                 value: element.clone(),
             },

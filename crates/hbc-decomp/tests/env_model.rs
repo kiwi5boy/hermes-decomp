@@ -325,6 +325,48 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// `exports.status = { dark: log("dark") }; log("merged")`: the export's line is not below the
+// call that follows it.
+#[test]
+fn an_export_that_runs_code_stays_above_code_that_does() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("exports_that_run.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        let at = |text: &str| {
+            js.find(text)
+                .unwrap_or_else(|| panic!("v{v}: no `{text}` in\n{js}"))
+        };
+        let order = ["export const status", "\"merged\"", "export const both"].map(at);
+        assert!(order.is_sorted(), "v{v}: {order:?} in\n{js}");
+        assert!(at("\"merged\"") < at("export const plain"), "v{v}:\n{js}");
+        // v98 and v99 put the `undefined` there themselves.
+        if v == 96 {
+            assert!(at("const later =") < at("export const early"), "v96:\n{js}");
+        }
+    }
+}
+
+// A literal closes below the imports its last value needs, and stays above a load that
+// runs in place.
+#[test]
+fn a_literal_closes_past_imports() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("literal_past_imports.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "height: this.asset.height, uri, scale: obj2.pick(this.asset.scales, ratio.ratio) };",
+            ".name = ",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}` in\n{js}");
+        }
+        let literal = js.find("{ size: global.size").expect("the literal");
+        let load = js.find("require(\"module_4\")").expect("the load");
+        assert!(literal < load, "v{v}: the load is first in\n{js}");
+    }
+}
+
 // A module's variable that holds `this` is not left with the name `self`: a module declares
 // nothing under a global's name, and reading it threw.
 #[test]
@@ -529,6 +571,36 @@ fn has_lines(name: &str, versions: &[u32], lines: &[&str]) {
             assert!(js.contains(line), "{name} v{v}: no `{line}` in\n{js}");
         }
     }
+}
+
+// The properties a v96 literal gets one by one are in it; an assignment after it is not.
+#[test]
+fn a_literals_own_stores_are_in_it() {
+    has_lines(
+        "literal_own_stores",
+        &[96],
+        &[
+            "const obj = { first: 1, size: num, name: value, last: str2 };",
+            "return { k: 1, inner: obj2, z: num };",
+            "const obj = { a: num };\n      closure_0.use(obj);\n      obj.b = ",
+            "obj.y = num;",
+        ],
+    );
+}
+
+// A number key is a property of its own, not a slot of the literal's shape.
+#[test]
+fn a_number_key_is_not_a_slot() {
+    has_lines(
+        "number_keys",
+        &[96, 98, 99],
+        &[
+            "[0] = 7;",
+            "[1] = 5;",
+            "0: 6",
+            "P: 0, 0: \"P\", Q: 1, 1: \"Q\"",
+        ],
+    );
 }
 
 #[test]

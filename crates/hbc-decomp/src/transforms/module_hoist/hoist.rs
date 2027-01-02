@@ -34,13 +34,14 @@ pub fn hoist_module_loaders(
 
 // The same, refusing to hoist a loader whose callee names a slot the factory
 // cannot see, when the closure context is known (IDENTITY_PLAN.md A3.0b step 2).
+// Gives the functions in which a load became a read of its binding.
 pub fn hoist_module_loaders_checked(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     registry: &MetroRegistry,
     child_functions: &BTreeMap<u32, Vec<u32>>,
     param_names: &BTreeMap<u32, Vec<String>>,
     ctx: Option<&ClosureContext>,
-) {
+) -> Vec<u32> {
     let modules: Vec<(u32, Vec<u32>)> = registry
         .function_to_module
         .par_iter()
@@ -81,19 +82,28 @@ pub fn hoist_module_loaders_checked(
             (f, members, ir)
         })
         .collect();
-    let mut refused: usize = parts
+    let mut done: Vec<Hoisted> = parts
         .par_iter_mut()
         .map(|(f, members, ir)| hoist(*f, members, ir))
-        .sum();
+        .collect();
     for (_, _, ir) in parts {
         all_ir.extend(ir);
     }
     for (f, members) in &sharing {
-        refused += hoist(*f, members, all_ir);
+        done.push(hoist(*f, members, all_ir));
     }
+    let refused: usize = done.iter().map(|d| d.refused).sum();
     if ctx.is_some() {
         log::debug!(target: "slots", "W16h relocation check: {refused} loaders refused by stamp");
     }
+    done.into_iter().flat_map(|d| d.rewritten).collect()
+}
+
+// What one module's hoisting did: the loaders it refused, the functions it changed.
+#[derive(Default)]
+struct Hoisted {
+    refused: usize,
+    rewritten: Vec<u32>,
 }
 
 // Closures of one factory. Other Metro factories are siblings even if a
@@ -131,7 +141,7 @@ fn hoist_one_module(
     registry: &MetroRegistry,
     (param_names, child_functions): (&ParamNames, &Children),
     ctx: Option<&ClosureContext>,
-) -> usize {
+) -> Hoisted {
     // Existing module-scope bindings at factory top: (id, kind) -> name.
     let mut existing: HashMap<HoistKey, String> = HashMap::new();
     if let Some(factory) = all_ir.get(&factory_id) {
@@ -224,8 +234,9 @@ fn hoist_one_module(
         });
     }
     let refused = before - hoist.len();
+    let mut rewritten: Vec<u32> = Vec::new();
     if hoist.is_empty() {
-        return refused;
+        return Hoisted { refused, rewritten };
     }
     hoist.sort_by_key(|(k, _)| *k);
 
@@ -341,6 +352,7 @@ fn hoist_one_module(
                 aliases: &aliases,
                 keys: &hoist_keys,
                 deps,
+                hit: false,
             };
             if fid == factory_id && !existing.is_empty() {
                 for stmt in stmts.iter_mut() {
@@ -351,6 +363,9 @@ fn hoist_one_module(
                 }
             } else {
                 rw.visit_statement_list(stmts);
+            }
+            if rw.hit {
+                rewritten.push(fid);
             }
         }
     }
@@ -377,7 +392,7 @@ fn hoist_one_module(
             *factory = injected;
         }
     }
-    refused
+    Hoisted { refused, rewritten }
 }
 
 // Rewrite each eager loader call whose (id, kind) is hoisted into its binding.
@@ -386,6 +401,7 @@ struct LoaderRewriter<'a> {
     aliases: &'a HashMap<String, LoaderKind>,
     keys: &'a BTreeSet<HoistKey>,
     deps: &'a [u32],
+    hit: bool,
 }
 
 impl MutVisitor for LoaderRewriter<'_> {
@@ -394,6 +410,7 @@ impl MutVisitor for LoaderRewriter<'_> {
             let key = (id, kind);
             if self.keys.contains(&key) {
                 if let Some(var) = self.bindings.get(&key) {
+                    self.hit = true;
                     *e = Expression::Value(Value::Binding(crate::ir::Binding::Variable(
                         var.clone(),
                     )));

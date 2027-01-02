@@ -135,7 +135,10 @@ fn analyze_stmt(stmt: &Statement, module: &mut MetroModule, tracer: &ExpressionT
             }
 
             // Pattern: module.exports.name = value
-            if let AssignTarget::Member { object, property } = target {
+            if let AssignTarget::Member {
+                object, property, ..
+            } = target
+            {
                 if let Expression::Member {
                     object: inner_obj,
                     property: inner_prop,
@@ -264,7 +267,10 @@ fn is_module_name(name: &str) -> bool {
 }
 
 fn get_base_and_prop(target: &AssignTarget) -> Option<(String, String)> {
-    if let AssignTarget::Member { object, property } = target {
+    if let AssignTarget::Member {
+        object, property, ..
+    } = target
+    {
         if let Some(base) = get_var_name(object) {
             return Some((base, property.clone()));
         }
@@ -312,6 +318,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: Expression::Value(Value::Binding(Binding::Variable("exports".into()))),
                     property: "foo".into(),
+                    own: false,
                 },
                 value: make_func_expr(10),
             },
@@ -326,6 +333,7 @@ mod tests {
                         optional: false,
                     },
                     property: "bar".into(),
+                    own: false,
                 },
                 value: make_func_expr(20),
             },
@@ -334,6 +342,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: Expression::Value(Value::Binding(Binding::Variable("module".into()))),
                     property: "exports".into(),
+                    own: false,
                 },
                 value: Expression::Object {
                     properties: vec![crate::ir::ObjectProperty {

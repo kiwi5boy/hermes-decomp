@@ -290,7 +290,6 @@
 1253	17206	===	2	app 2, ours 4
 1253	17229	===	3	app 2, ours 5
 1253	17243	===	1	FontFace app 2, ours 1
-1253	17256	calls in a try	1	app 1, ours 0
 1253	17257	<	1	initObservers app 1, ours 0
 1253	17257	===	1	initObservers app 2, ours 1
 1253	17272	<	1	record app 1, ours 0
@@ -840,6 +839,11 @@
 179	1904	<	1	abrupt app 6, ours 7
 1800	22020	read .process	1	<module> app 1, ours 0
 1803	22028	read .create	1	_interopRequireWildcard app 0, ours 1
+1803	22082	put .linkName	3	app 8, ours 5
+1803	22082	read .californiaConsumerPrivacy	3	app 6, ours 3
+1803	22082	read .links	7	app 24, ours 17
+1803	22082	read .termsConditions	1	app 6, ours 5
+1803	22082	read .washingtonConsumerHealth	3	app 6, ours 3
 1805	22100	<	1	secondsToMinutesWithoutHour app 1, ours 0
 1805	22116	<	2	getDayLabel app 2, ours 0
 1805	22122	<	2	singleDateToDayTimeLabel app 2, ours 0
@@ -1604,6 +1608,7 @@
 223	2514	read .join	1	URL app 1, ours 2
 223	2514	read .split	2	URL app 2, ours 4
 223	2525	read .URLSearchParams	2	get app 0, ours 2
+227	2568	<	4	prompt app 4, ours 0
 227	2569	read .push	2	app 1, ours 3
 227	2569	read .text	1	app 2, ours 3
 229	2574	read .create	1	<module> app 0, ours 1
@@ -1616,6 +1621,12 @@
 230	2579	read .create	1	<module> app 0, ours 1
 2324	28200	<	1	app 1, ours 0
 2327	28222	<	5	getQueryOptionsAndVariables app 5, ours 0
+2327	28227	+	1	app 2, ours 3
+2327	28227	read .DATE_FORMATS	3	app 3, ours 6
+2327	28227	read .YEAR_FOUR_DIGIT_MONTH_DAY_PADDED	3	app 3, ours 6
+2327	28227	read .endOf	1	app 1, ours 2
+2327	28227	read .format	3	app 3, ours 6
+2327	28227	read .push	1	app 2, ours 3
 2327	28229	===	2	useUserSchedule app 5, ours 7
 2336	28261	read .create	1	<module> app 0, ours 1
 2336	28273	+	3	getSessionName app 4, ours 1
@@ -2100,6 +2111,7 @@
 308	3603	calls in a try	7	__startAnimationIfNative app 7, ours 0
 3081	32942	read .create	1	_interopRequireWildcard app 0, ours 1
 3081	32943	===	2	ScreenHeader app 7, ours 9
+3081	32943	read .header	1	ScreenHeader app 3, ours 2
 3082	32954	===	2	useOnLayout app 0, ours 2
 3086	32961	<	1	useAnimatedScrollOffset app 1, ours 0
 3086	32961	===	2	useAnimatedScrollOffset app 1, ours 3
@@ -3232,6 +3244,7 @@
 4735	43847	read .create	1	<module> app 0, ours 1
 4737	43863	read .create	1	<module> app 0, ours 1
 474	5332	read .create	1	<module> app 0, ours 1
+4741	43894	read .random	1	app 2, ours 1
 4745	43914	read .create	1	_interopRequireWildcard app 0, ours 1
 4745	43916	===	3	_loop app 0, ours 3
 4745	43922	===	2	ConnectionPreview app 1, ours 3
@@ -3801,6 +3814,7 @@
 5326	48202	===	1	app 1, ours 2
 5326	48203	===	2	ProgressSubHeader app 0, ours 2
 5328	48213	read .create	1	_interopRequireWildcard app 0, ours 1
+5328	48216	read .barIconAsset	1	BarIcon app 2, ours 1
 5330	48222	===	4	useFlipbookClock app 0, ours 4
 5330	48243	==	1	useFlipbookClockTs1 app 1, ours 0
 5330	48243	===	2	useFlipbookClockTs1 app 0, ours 2
@@ -6180,7 +6194,6 @@
 6960	58426	read .create	1	_interopRequireWildcard app 0, ours 1
 6963	58437	read .create	1	<module> app 0, ours 1
 6964	58444	read .create	1	_interopRequireWildcard app 0, ours 1
-6966	58453	read .ptBreakerSectionContainer	1	app 2, ours 1
 6968	58455	read .create	1	<module> app 0, ours 1
 6970	58499	read .create	1	<module> app 0, ours 1
 6977	58527	read .create	1	<module> app 0, ours 1

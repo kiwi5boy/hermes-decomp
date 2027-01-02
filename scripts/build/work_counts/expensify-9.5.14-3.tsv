@@ -10346,6 +10346,7 @@
 8694	54689	+	2	write_biff_buf app 141, ours 143
 8694	54689	<	2	write_biff_buf app 176, ours 178
 8694	54689	===	4	write_biff_buf app 36, ours 32
+8694	54689	put []	29	write_biff_buf app 39, ours 10
 8694	54689	read .c	3	write_biff_buf app 23, ours 26
 8694	54689	read .e	1	write_biff_buf app 28, ours 29
 8694	54689	read .push	1	write_biff_buf app 91, ours 92
@@ -10430,6 +10431,7 @@
 8694	54729	+	3	write_zip_xlsx app 101, ours 104
 8694	54729	<	2	write_zip_xlsx app 49, ours 51
 8694	54729	===	1	write_zip_xlsx app 27, ours 26
+8694	54729	put []	29	write_zip_xlsx app 92, ours 63
 8694	54729	read .c	1	write_zip_xlsx app 11, ours 12
 8694	54729	read .e	1	write_zip_xlsx app 15, ours 16
 8694	54729	read .push	1	write_zip_xlsx app 29, ours 30
@@ -10447,6 +10449,7 @@
 8694	54736	===	83	writeSync app 103, ours 186
 8694	54736	>>	9	writeSync app 42, ours 51
 8694	54736	delete	25	writeSync app 5, ours 30
+8694	54736	put []	29	writeSync app 71, ours 42
 8694	54736	read .!autofilter	2	writeSync app 2, ours 4
 8694	54736	read .!cols	2	writeSync app 2, ours 4
 8694	54736	read .!comments	10	writeSync app 2, ours 12
@@ -10589,6 +10592,7 @@
 8694	54760	===	2	write_json_stream app 8, ours 6
 8694	54761	+	1	write_xlml_stream app 4, ours 5
 8694	54761	<	1	write_xlml_stream app 5, ours 6
+8694	54761	put []	29	write_xlml_stream app 32, ours 3
 8694	54767	read .process	2	app 3, ours 1
 8694	54774	===	15	app 4, ours 19
 8694	54788	read .join	1	___utf16le app 1, ours 2

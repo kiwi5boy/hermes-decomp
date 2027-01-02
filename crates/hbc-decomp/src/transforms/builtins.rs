@@ -632,7 +632,10 @@ fn object_rest(
                 j = j.checked_sub(1)?;
                 match &stmts[j] {
                     Statement::Assign {
-                        target: AssignTarget::Member { object, property },
+                        target:
+                            AssignTarget::Member {
+                                object, property, ..
+                            },
                         value: Expression::Value(Value::Constant(_)),
                     } if is_e(object) => keys.push(property.clone()),
                     Statement::Assign {
@@ -849,6 +852,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: var("e"),
                     property: "a".into(),
+                    own: false,
                 },
                 value: int(0),
             },

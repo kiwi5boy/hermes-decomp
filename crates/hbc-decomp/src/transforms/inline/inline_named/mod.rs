@@ -458,6 +458,7 @@ mod folded_definitions {
                     AssignTarget::Member {
                         object: v("constructResult"),
                         property: "ruleId".into(),
+                        own: false,
                     },
                     None,
                 )]),

@@ -460,6 +460,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: object.clone(),
                     property: "default".into(),
+                    own: false,
                 },
                 value: Expression::Value(Value::Binding(Binding::Variable("m".into()))),
             },

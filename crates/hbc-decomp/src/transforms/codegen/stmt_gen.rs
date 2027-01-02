@@ -170,7 +170,10 @@ impl Codegen {
                     }
                 }
                 // Skip module.exports.__esModule and module.exports.default = module.exports
-                if let crate::ir::AssignTarget::Member { object, property } = target {
+                if let crate::ir::AssignTarget::Member {
+                    object, property, ..
+                } = target
+                {
                     let obj_str = self.generate_expr(object);
                     if obj_str.ends_with(".exports") {
                         if property == "__esModule" {

@@ -158,6 +158,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: reg(1),
                 property: "x".to_string(),
+                own: false,
             },
             value: reg(0),
         };

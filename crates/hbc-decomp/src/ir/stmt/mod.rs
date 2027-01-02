@@ -170,6 +170,9 @@ pub enum AssignTarget {
     Member {
         object: Expression,
         property: String,
+        /// Adds the property to the object literal being made (`PutNewOwnById`),
+        /// where a plain store may be any assignment.
+        own: bool,
     },
 
     Index {

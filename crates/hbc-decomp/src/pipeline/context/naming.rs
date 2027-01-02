@@ -1022,6 +1022,7 @@ mod file_path_naming_tests {
                     "exports".into(),
                 ))),
                 property: "fileFinishedImporting".into(),
+                own: false,
             },
             value: Expression::Function {
                 id: crate::ir::FunctionId(1),

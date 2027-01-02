@@ -2171,6 +2171,7 @@ mod b1a_tests {
                 target: AssignTarget::Member {
                     object: read("obj"),
                     property: "p".into(),
+                    own: false,
                 },
                 value: read("z"),
             },
@@ -2443,6 +2444,7 @@ mod b1c_tests {
                 target: AssignTarget::Member {
                     object: read("holder"),
                     property: "p".into(),
+                    own: false,
                 },
                 value: create(9),
             },

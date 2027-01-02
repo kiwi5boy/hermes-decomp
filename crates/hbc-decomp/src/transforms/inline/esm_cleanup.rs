@@ -371,6 +371,7 @@ mod tests {
             target: AssignTarget::Member {
                 object,
                 property: "default".into(),
+                own: false,
             },
             value: Expression::constant(Constant::Integer(1)),
         }
