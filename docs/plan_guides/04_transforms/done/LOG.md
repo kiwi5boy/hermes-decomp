@@ -10,6 +10,17 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A number key is not a slot, and literals close** (`wip/literals-close`). Four changes:
+  - *Wrong code, in all nine apps.* `o[0] = 7` on `{ a: null }` printed as `o.a = 7`: a store by value with a number key was taken for the literal's slot of that number. 122
+    literals had 594 wrong values, most of them TypeScript enums (`{ UNKNOWN: "UNKNOWN" }` for `{ UNKNOWN: 0, 0: "UNKNOWN" }`). `ir/builder/number_keys.rs` finds
+    the whole numbers registers hold on every path, and such a store is `o[0] = 7`. Fixture `number_keys`.
+  - *v96 literals.* `PutNewOwnById` is only ever a literal's own property, so the store keeps that (`AssignTarget::Member.own`) and W16i gives the literal a `null` for it,
+    as v98 does itself (`objects/own_stores.rs`). An assignment after the literal stays one. Fixture `literal_own_stores`.
+  - *Imports.* A module load is a call until W16h makes it an import, so a literal would not close past one. The functions W16h changed go through W16i and the
+    JSX pass once more. A module loaded in place, behind a branch, still blocks. Fixture `bundles/literal_past_imports`.
+  - *JSX.* `<View {...{ style, children }} />`, from a literal folded into an element made before it, prints as attributes and children.
+
+  Open literals: 51,251 to 18,348, v96 31,058 to 4,994. Of the rest 14,619 need a name for a value that can't move. Discord's leftover `jsx(…)` calls: 29,807 to 11,781.
 - **Parameter defaults that stood below something are in the header** (`wip/defaults-left`). Tests of `arguments[N]` go from 332 to 61 in the nine apps. 192 of them were in
   `async` functions of Babel's: the count of parameters was read off the wrapper, which has none, not off the `function*` inside it (`ClosureContext.declared_by`). One of
   Mattermost's, `_Bi`, had its hand-written test taken for a default by that, and has it back. The others stood inside a larger expression, below a function that reads
