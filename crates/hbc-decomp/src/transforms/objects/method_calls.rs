@@ -244,6 +244,7 @@ fn fold(
         let holds_up = !reading.swaps_with(nature_of(m.1, changing));
         if (all || holds_up)
             && made_once(s, counts).is_some()
+            && (m.1.jsx_tag_text().is_some() || !is_tag_in(&head, m.0))
             && passes(m.1, &kept)
             && stays_in_order(&head, m.0, m.1, changing)
         {
@@ -261,6 +262,22 @@ fn fold(
     let mut new: Vec<Statement> = kept.into_iter().rev().cloned().collect();
     new.push(set_head(call, head));
     Some(new)
+}
+
+// Whether an element's tag reads it: `<x.Row />`. Only a name or a path can be written there.
+fn is_tag_in(head: &Statement, b: &Binding) -> bool {
+    struct Tags(Key, bool);
+    impl<'a> Visitor<'a> for Tags {
+        fn visit_expression(&mut self, e: &'a Expression) {
+            if let Expression::JSXElement { tag, .. } = e {
+                self.1 |= reads_in(tag, &self.0) > 0;
+            }
+            self.walk_expression(e);
+        }
+    }
+    let mut tags = Tags(key_of(b), false);
+    tags.visit_statement(head);
+    tags.1
 }
 
 // Whether an assignment inside one of the values, or before the call, sets a variable that
@@ -400,6 +417,24 @@ mod tests {
             Statement::Expr(dot_call("f", vec![])),
         ];
         assert!(!put_methods_back(&mut stmts, false, &|_| true));
+    }
+
+    // `x = g().Blur; o.m(<x />)`: a call cannot be a tag, and would print as
+    // `React.createElement`, which nothing declares.
+    #[test]
+    fn one_a_tag_is_read_from_keeps_its_line() {
+        let element = |tag| Expression::JSXElement {
+            tag: Box::new(tag),
+            attributes: Vec::new(),
+            children: Vec::new(),
+        };
+        let member = |object| Expression::Member {
+            object: Box::new(object),
+            property: PropertyKey::Ident("Blur".into()),
+            optional: false,
+        };
+        let held_up = vec![set("Tag", member(call("g", Vec::new())))];
+        assert!(back(held_up, vec![element(name("Tag"))]).is_none());
     }
 
     #[test]
