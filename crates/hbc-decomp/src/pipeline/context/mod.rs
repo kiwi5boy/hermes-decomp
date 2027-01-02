@@ -260,7 +260,9 @@ impl PipelineContext {
             tt.end();
             let tt = timing::start("W16h literals past imports");
             if let Some(ctx) = closure_ctx.as_ref() {
-                transforms_phase::close_literals_past_imports(&mut all_ir, ctx, &rewritten);
+                transforms_phase::close_literals_past_imports(&mut all_ir, ctx, &rewritten, &|f| {
+                    registry.get_module_for_function(f).is_some()
+                });
             }
             tt.end();
             log::debug!("[pipeline] import hoisting: {:.2?}", t.elapsed());

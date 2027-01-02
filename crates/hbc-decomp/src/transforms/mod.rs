@@ -85,7 +85,7 @@ pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked};
 pub use name_inference::infer_names;
 pub use objects::{
     close_own_stores, fold_slot_index_fills, fold_slot_index_fills_nested, open_own_stores,
-    put_literals_in_fills, sink_literals_to_fills, transform_object_literals,
+    put_literals_in_fills, put_methods_back, sink_literals_to_fills, transform_object_literals,
 };
 pub(crate) mod collapse_registry;
 pub use builtins::lower_hermes_builtins;

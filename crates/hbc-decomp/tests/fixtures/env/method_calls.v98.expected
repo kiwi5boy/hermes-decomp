@@ -1,0 +1,12 @@
+one ["o",{"url":"/4","body":4},null] o.post make o!
+two ["o",["v1"],{"k":"v2"}] o.post g1 g2 o!
+plain ["o",{"id":5,"on":false},null] o.post o!
+inner ["o",{"k":["o",["v3"],1]},"v4"] o.post o.post g3 o! g4 o!
+text ["o","a 2 b",null] o.post g5 o!
+before ["o",{"k":"v6"},null] g6 o.post o!
+apart ["o",{"k":"v7"},null] o.post g7 between o!
+swapped ["o","v9","v8"] o.post g8 g9 o!
+twice ["o",["v10"],["v10"]] g10 o.post o!
+branch ["o","v11",["v12"]] o.post g11 g12 o!
+branch ["o",7,["v12"]] o.post o.x g12 o!
+other ["p",["v13"],null] o.post g13 p!

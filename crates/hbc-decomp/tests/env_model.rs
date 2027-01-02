@@ -588,6 +588,26 @@ fn a_literals_own_stores_are_in_it() {
     );
 }
 
+// A method whose arguments hold a literal is called on its object, and only where nothing
+// changes places.
+#[test]
+fn a_method_goes_back_to_its_call() {
+    has_lines(
+        "method_calls",
+        &[96, 98, 99],
+        &[
+            "return arg0.post({ url: arg1.make(body), body });",
+            "return arg0.post([fn(1)], { k: fn(2) });",
+            "return arg0.post({ k: arg0.post([fn(3)], 1) }, fn(4));",
+            "return arg0.post(obj);",
+            // What the app has between, its own order, another object.
+            "return post.call(arg0, obj);",
+            "return post.call(arg0, tmp2, tmp);",
+            "return post.call(arg1, [fn(13)]);",
+        ],
+    );
+}
+
 // A number key is a property of its own, not a slot of the literal's shape.
 #[test]
 fn a_number_key_is_not_a_slot() {

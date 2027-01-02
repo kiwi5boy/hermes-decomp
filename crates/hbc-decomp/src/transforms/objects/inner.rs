@@ -75,7 +75,10 @@ fn in_list(list: &mut Vec<Statement>, counts: &Counts, changing: Changing<'_>) -
 }
 
 // The binding a statement sets, and to what, where that is its one write and it is read once.
-fn made_once<'a>(stmt: &'a Statement, counts: &Counts) -> Option<(&'a Binding, &'a Expression)> {
+pub(super) fn made_once<'a>(
+    stmt: &'a Statement,
+    counts: &Counts,
+) -> Option<(&'a Binding, &'a Expression)> {
     let Statement::Assign {
         target: AssignTarget::Binding(b),
         value,
@@ -131,7 +134,7 @@ fn calls_on(stmt: &Statement, b: &Binding) -> bool {
     calls.1
 }
 
-fn stays_in_order(
+pub(super) fn stays_in_order(
     stmt: &Statement,
     b: &Binding,
     literal: &Expression,
@@ -158,7 +161,7 @@ fn stays_in_order(
     !out[0]
 }
 
-struct Put(Option<(Key, Expression)>);
+pub(super) struct Put(pub(super) Option<(Key, Expression)>);
 
 impl MutVisitor for Put {
     fn visit_expression(&mut self, e: &mut Expression) {
@@ -176,7 +179,7 @@ impl MutVisitor for Put {
 
 // How often each binding is read, and written.
 #[derive(Default)]
-struct Counts(HashMap<Key, (usize, usize)>);
+pub(super) struct Counts(pub(super) HashMap<Key, (usize, usize)>);
 
 impl<'a> Visitor<'a> for Counts {
     fn visit_expression(&mut self, e: &'a Expression) {
