@@ -115,3 +115,5 @@ sample-app_global_in_a_local-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/
 sample-app_global_in_a_local-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/app_global_in_a_local.v99.hbc	0	0	0	0	0	0	0
 sample-async_class_methods-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v98.hbc	0	0	0	0	0	0	0
 sample-async_class_methods-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/async_class_methods.v99.hbc	0	0	0	0	0	0	0
+sample-module_loaders-v98	quick	crates/hbc-decomp/tests/fixtures/bundles/module_loaders.v98.hbc	0	0	0	0	0	0	0
+sample-module_loaders-v99	quick	crates/hbc-decomp/tests/fixtures/bundles/module_loaders.v99.hbc	0	0	0	0	0	0	0

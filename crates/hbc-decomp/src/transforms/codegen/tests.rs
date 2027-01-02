@@ -115,6 +115,61 @@ fn a_require_of_a_shared_name_has_the_module_id() {
     assert_eq!(load(7), "require(\"react\")");
 }
 
+// `require` gives all of a module's exports, `importDefault` its default one.
+#[test]
+fn a_load_keeps_the_loader_the_app_calls() {
+    let codegen = Codegen::new(CodegenOptions::new())
+        .with_imports(BTreeMap::from([(7, "react".to_string())]))
+        .with_esm_mode(BTreeMap::new());
+    let load = |callee| {
+        codegen.generate_expr(&Expression::call(
+            Expression::Value(callee),
+            vec![
+                Expression::constant(Constant::Undefined),
+                Expression::constant(Constant::Integer(7)),
+            ],
+        ))
+    };
+    let named = |n: &str| crate::ir::Value::Binding(crate::ir::Binding::Variable(n.into()));
+    assert_eq!(load(named("require")), "require(\"react\")");
+    assert_eq!(load(named("importDefault")), "importDefault(\"react\")");
+    assert_eq!(load(named("importAll")), "importAll(\"react\")");
+    // A parameter of a function inside the module is the function's own.
+    assert_eq!(load(crate::ir::Value::Parameter(2)), "arg2(undefined, 7)");
+}
+
+// `GuildIcon.Sizes` and `<GuildIcon/>`: one module, from two loaders.
+#[test]
+fn a_module_from_two_loaders_is_two_imports() {
+    let load = |name: &str, loader: &str| Statement::Let {
+        name: name.into(),
+        value: Expression::call(
+            Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
+                loader.into(),
+            ))),
+            vec![
+                Expression::constant(Constant::Undefined),
+                Expression::constant(Constant::Integer(7)),
+            ],
+        ),
+        kind: crate::ir::VarKind::Const,
+    };
+    let mut codegen = Codegen::new(CodegenOptions::new())
+        .with_imports(BTreeMap::from([(7, "GuildIcon".to_string())]))
+        .with_esm_mode(BTreeMap::new());
+    let text = codegen.generate_esm_module(
+        &[
+            load("GuildIcon", "require"),
+            load("GuildIconDefault", "importDefault"),
+        ],
+        1,
+        None,
+    );
+    assert!(text.contains("import GuildIcon from"), "{text}");
+    assert!(text.contains("import GuildIconDefault from"), "{text}");
+    assert!(!text.contains("GuildIconDefault = GuildIcon"), "{text}");
+}
+
 #[test]
 fn test_switch_uses_generate_expr() {
     let stmts = vec![Statement::Switch {

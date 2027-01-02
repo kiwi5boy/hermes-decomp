@@ -6642,8 +6642,6 @@
 7554	62202	===	2	app 1, ours 3
 7555	62206	read .create	1	_interopRequireWildcard app 0, ours 1
 7555	62207	===	6	CreateAccount app 0, ours 6
-7561	62235	read .__r	1	<module> app 0, ours 1
-7561	62235	read .importAll	1	<module> app 0, ours 1
 7562	62250	read .create	1	_interopRequireWildcard app 0, ours 1
 757	8579	read .create	1	<module> app 0, ours 1
 757	8582	===	2	Pressable app 6, ours 8

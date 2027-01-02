@@ -220,6 +220,11 @@ Two more columns of `output_baseline.tsv`, and a list:
   generator is listed where stopping it early would do something no `finally` of it does, or where a `finally` that
   runs then is printed as a `catch`.
 
+- **Module loaders:** Metro gives a module three loaders: `require` returns all a module exports, `importDefault` its default export,
+  `importAll` a namespace object. `loader_check.py` reads from the bytecode which one each module calls for each dependency, and fails on a call
+  printed with another, or on one import standing for two loaders' values. None is allowed. It cannot tell a plain `import X` of a default export
+  from one of all exports: both print the same way. `scripts/measure/loader_test.py` holds what must be found.
+
 The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
 and `<label>.hidden.tsv`.
 

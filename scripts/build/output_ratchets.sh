@@ -30,6 +30,7 @@
 #
 # And the generators no rebuild was seen to fit, against scripts/build/unfit_machines/<label>.tsv
 # (unfit_machines.sh): none listed means none allowed.
+# And the modules loaded through another of Metro's loaders than the app's (loader_check.py): none allowed.
 #
 # RATCHET_KEEP=<dir> keeps what each row measured in <dir>/<label>/: the output
 # (out.js), its bad variables (bad.tsv), undeclared names (pairs.tsv) and wrong ones (wrong.tsv), the recompile report (recompile.tsv), the B2 copy census (census.tsv, from the
@@ -132,7 +133,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   rm -f "$trace"
   work="$ROOT/target/ratchets/$label.work.tsv"
   worked_on="$ROOT/target/ratchets/$label.inputs.tsv"
-  rm -f "$work" "$worked_on"
+  rm -f "$work" "$worked_on" "$rows.loaders.tsv"
   # A bundle's work counts come from the same compile as its lost text.
   case "$label" in sample-*) ;; *) counts=(--counts "$work" --inputs "$worked_on") ;; esac
   # Each reads the whole output on its own, and writes only its own files.
@@ -145,6 +146,7 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   timed "$times" "$from" early_exports "${node[@]}" "$MEASURE/early_exports.mjs" "$out" "$rows.early_exports.tsv" >"$WORK/$n.c.soon" &
   { timed "$times" "$from" never "${node[@]}" "$MEASURE/never.mjs" "$out" "$rows.never.tsv" >/dev/null && : >"$WORK/$n.c.never"; } &
   { timed "$times" "$from" hidden "${node[@]}" "$MEASURE/hidden.mjs" "$out" "$rows.hidden.tsv" >/dev/null && : >"$WORK/$n.c.hidden"; } &
+  timed "$times" "$from" loaders python -I "$MEASURE/loader_check.py" "$path" "$out" --decomp "$DECOMP" --rows "$rows.loaders.tsv" >"$WORK/$n.c.loaders" 2>&1 </dev/null &
   losses="$rows.recompile.tsv"
   rm -f "$losses" "$rows.order.tsv" "$rows.moved.tsv"
   timed "$times" "$from" recompile_check python -I "$MEASURE/recompile_check.py" "$path" "$out" --decomp "$DECOMP" --jobs 12 \
@@ -197,6 +199,11 @@ measure() { # <n> <label> <path> <parse_max> <consts_max> <raw_max> <lost_max> <
   elif [ -f "$ROOT/scripts/build/unfit_machines/$label.tsv" ]; then
     names="$names
 $(bash "$ROOT/scripts/build/unfit_machines.sh" check "$label" "$rows.unfit.tsv")" || status=FAIL
+  fi
+  if [ ! -f "$rows.loaders.tsv" ] || [ -s "$rows.loaders.tsv" ]; then
+    status=FAIL
+    names="$names
+     $(tail -1 "$WORK/$n.c.loaders" | tr -d '\r') (none allowed; $rows.loaders.tsv)"
   fi
   # `a === b === c`: the parentheses that say which two are compared first were lost.
   if [ "$chained" -gt 0 ]; then

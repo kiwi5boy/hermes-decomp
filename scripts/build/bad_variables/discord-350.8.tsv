@@ -1,6 +1,1 @@
-1265	reg F1266:10063	2	AnalyticsUtils (module<-local)
-15598	reg F15599:10023	22	ReanimatedRexport (module<-local)
-298	reg F299:10016	2	react (module<-local)
-326	reg F327:10030	1	react (module<-local)
-433	reg F434:10016	1	react (module<-local)
 orphan	name global	9	global (self<-global)

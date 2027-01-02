@@ -1,5 +1,14 @@
 use super::Codegen;
+use crate::analysis::metro::registry::{FactoryRoles, LoaderKind};
 use crate::ir::Statement;
+
+// A module a factory loads, and the loader it asks: `importDefault` gives the default export
+// where `require` gives all of them.
+pub(super) struct Load {
+    pub(super) name: String,
+    pub(super) id: i64,
+    pub(super) by: LoaderKind,
+}
 
 impl Codegen {
     // Check if a statement is an interopDefault check (if(!X) {... default ...} else {... __esModule ...})
@@ -50,111 +59,68 @@ impl Codegen {
         arguments
     }
 
-    // Try to resolve a require(N) or arg1(dependencyMap[N]) call to a module name.
-    // Whether a callee can be the Metro module loader. The factory receives it as
-    // a parameter, so it appears under its role name, under the positional name
-    // when naming did not reach it, or as the loader's own member
-    // (`require.importAll`). Not any method of a value by that name: a nested
-    // function's second parameter is spelled `arg1` too, and protobuf's
-    // `writer.tag(1, 2)` printed as an import of module 1.
-    pub(super) fn callee_is_require_loader(callee: &crate::ir::Expression) -> bool {
-        use crate::analysis::metro::registry::FactoryRoles;
-        use crate::ir::{Expression, PropertyKey, Value};
+    // Which of Metro's loaders a callee is. The factory receives them as parameters, so one
+    // appears under its role name, under the positional name when naming did not reach it,
+    // or as the loader's own member (`require.importAll`). Not any method of a value by
+    // that name: a nested function's second parameter is spelled `arg1` too, and protobuf's
+    // `writer.tag(1, 2)` printed as an import of module 1. A bare parameter belongs to the
+    // function it is in, which has its own: a library bundled inside a module gets its
+    // own loader as `arg2` (Discord 10939's JSZip).
+    pub(super) fn loader_of(callee: &crate::ir::Expression) -> Option<LoaderKind> {
+        use crate::ir::{Binding, Expression, PropertyKey, Value};
 
         match callee {
-            Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
-                FactoryRoles::matches_require_loader_name(name)
-            }
-            Expression::Value(Value::Parameter(idx)) => {
-                let standard = FactoryRoles::standard();
-                let modern = FactoryRoles::from_param_count(7);
-                *idx == standard.require_idx
-                    || *idx == modern.require_idx
-                    || Some(*idx) == modern.import_default_idx
-                    || Some(*idx) == modern.import_all_idx
+            Expression::Value(Value::Binding(Binding::Variable(name))) => {
+                FactoryRoles::loader_kind(name)
             }
             Expression::Member {
                 property: PropertyKey::Ident(p) | PropertyKey::String(p),
                 ..
-            } => FactoryRoles::matches_require_loader_name(p),
-            _ => false,
+            } => FactoryRoles::loader_kind(p),
+            _ => None,
         }
     }
 
+    // The name of the module a `require(N)` or `arg1(dependencyMap[N])` call loads.
     pub(super) fn resolve_require_module(&self, expr: &crate::ir::Expression) -> Option<String> {
-        use crate::ir::{Constant, Expression, Value};
-
-        let (callee, arguments) = match expr {
-            Expression::Call { callee, arguments } => (callee, arguments),
-            _ => return None,
-        };
-
-        // The callee has to look like the module loader. Accepting any callee
-        // turned every call whose argument happened to be an integer or an
-        // indexed member into a require: `atob(jwt.split(".")[1])` was printed as
-        // `require("module_1977")`, naming a dependency the program never loads.
-        if !Self::callee_is_require_loader(callee) {
-            return None;
-        }
-
-        // Get effective args (skip undefined this-binding)
-        let args = Self::effective_args(arguments);
-        let id_arg = args.first()?;
-
-        // Case 1: require(INTEGER_CONSTANT), direct module ID
-        if let Expression::Value(Value::Constant(Constant::Integer(id))) = id_arg {
-            return self.lookup_module_name(*id as u32, true);
-        }
-
-        // Case 2: arg1(dependencyMap[N]), array index into dependency map
-        if let Some(idx) = Self::extract_array_index(id_arg) {
-            return self.lookup_module_name(idx, false);
-        }
-
-        None
+        self.resolve_load(expr).map(|load| load.name)
     }
 
-    // Like `resolve_require_module`, but also returns the absolute module id, so an
-    // emitted import can carry a stable `/* id */` annotation. For an integer require
-    // the argument is the absolute id; for `dependencyMap[idx]` the id comes from the
-    // factory's dependency array (`dep_ids`), falling back to the raw index.
-    pub(super) fn resolve_require_module_id(
-        &self,
-        expr: &crate::ir::Expression,
-    ) -> Option<(String, i64)> {
+    // The same, where a member of the value is an export of the module. One of
+    // `importDefault(N)` is a member of its default export.
+    pub(super) fn resolve_exports_of(&self, expr: &crate::ir::Expression) -> Option<String> {
+        let load = self.resolve_load(expr)?;
+        (load.by != LoaderKind::ImportDefault).then_some(load.name)
+    }
+
+    // What a call of one of Metro's loaders loads. For an integer the argument is the
+    // module's id; for `dependencyMap[idx]` the id comes from the factory's dependency array
+    // (`dep_ids`), falling back to the raw index.
+    pub(super) fn resolve_load(&self, expr: &crate::ir::Expression) -> Option<Load> {
         use crate::ir::{Constant, Expression, Value};
 
-        let (callee, arguments) = match expr {
-            Expression::Call { callee, arguments } => (callee, arguments),
-            _ => return None,
-        };
-
-        if !Self::callee_is_require_loader(callee) {
+        let Expression::Call { callee, arguments } = expr else {
             return None;
-        }
-
-        let args = Self::effective_args(arguments);
-        let id_arg = args.first()?;
-
-        if let Expression::Value(Value::Constant(Constant::Integer(id))) = id_arg {
+        };
+        // The callee has to be a loader. Accepting any turned every call whose argument
+        // happened to be an integer or an indexed member into a require:
+        // `atob(jwt.split(".")[1])` was printed as `require("module_1977")`, naming a
+        // dependency the program never loads.
+        let by = Self::loader_of(callee)?;
+        let id_arg = Self::effective_args(arguments).first()?;
+        let (name, id) = if let Expression::Value(Value::Constant(Constant::Integer(id))) = id_arg {
             let id = *id as u32;
-            return self
-                .lookup_module_name(id, true)
-                .map(|name| (name, self.shown_id(id)));
-        }
-
-        if let Some(idx) = Self::extract_array_index(id_arg) {
-            let abs_id = self
-                .dep_ids
-                .as_ref()
-                .and_then(|m| m.get(&idx).copied())
-                .unwrap_or(idx);
-            return self
-                .lookup_module_name(idx, false)
-                .map(|name| (name, self.shown_id(abs_id)));
-        }
-
-        None
+            (self.lookup_module_name(id, true)?, id)
+        } else {
+            let idx = Self::extract_array_index(id_arg)?;
+            let id = self.dep_ids.as_ref().and_then(|m| m.get(&idx).copied());
+            (self.lookup_module_name(idx, false)?, id.unwrap_or(idx))
+        };
+        Some(Load {
+            name,
+            id: self.shown_id(id),
+            by,
+        })
     }
 
     // Whether two modules of the bundle print under this name.
@@ -164,7 +130,7 @@ impl Codegen {
     }
 
     pub(crate) fn loads_module(&self, expr: &crate::ir::Expression) -> bool {
-        self.resolve_require_module_id(expr).is_some()
+        self.resolve_load(expr).is_some()
     }
 
     // Extract the integer index from a member expression like `dependencyMap[0]`.
@@ -343,6 +309,7 @@ impl Codegen {
 
 #[cfg(test)]
 mod tests {
+    use crate::analysis::metro::registry::LoaderKind;
     use crate::ir::{Expression, Value};
     use crate::transforms::Codegen;
 
@@ -360,15 +327,11 @@ mod tests {
     fn a_method_of_the_second_parameter_is_no_loader() {
         let arg1 =
             || Expression::Value(Value::Binding(crate::ir::Binding::Variable("arg1".into())));
-        assert!(Codegen::callee_is_require_loader(&arg1()));
-        assert!(!Codegen::callee_is_require_loader(&Expression::member(
-            arg1(),
-            "tag"
-        )));
-        assert!(Codegen::callee_is_require_loader(&Expression::member(
-            arg1(),
-            "importAll"
-        )));
+        let loader = |e: Expression| Codegen::loader_of(&e);
+        assert_eq!(loader(arg1()), Some(LoaderKind::Require));
+        assert_eq!(loader(Expression::member(arg1(), "tag")), None);
+        let all = Expression::member(arg1(), "importAll");
+        assert_eq!(loader(all), Some(LoaderKind::ImportAll));
     }
 
     // Only `globalThis.X` bound as `X` is redundant: a name taken off a

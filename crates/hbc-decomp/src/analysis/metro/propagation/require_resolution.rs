@@ -1,9 +1,9 @@
 // Require call resolution, resolves require() calls to module IDs.
 
 use super::is_dep_array_name;
-use crate::analysis::metro::registry::{FactoryRoles, MetroRegistry};
-use crate::ir::{Expression, PropertyKey, Value};
-use std::collections::HashMap;
+use crate::analysis::metro::registry::{FactoryRoles, LoaderKind, MetroRegistry};
+use crate::ir::{Expression, PropertyKey, Statement, Value};
+use std::collections::{HashMap, HashSet};
 
 pub(super) fn resolve_require_module(
     expr: &Expression,
@@ -111,6 +111,53 @@ pub(super) fn resolve_require_module(
         }
     }
     None
+}
+
+// The modules a function loads through two loaders, each as the loader's argument reads
+// (`dependencyMap[0]`). `require` gives all of a module's exports and `importDefault` its
+// default one, so the two values are not one variable named after the module.
+pub(super) struct TwoLoaders(HashSet<String>);
+
+impl TwoLoaders {
+    pub(super) fn of(stmts: &[Statement]) -> Self {
+        let mut first: HashMap<String, LoaderKind> = HashMap::new();
+        let mut two = HashSet::new();
+        for stmt in stmts {
+            let (Statement::Assign { value, .. } | Statement::Let { value, .. }) = stmt else {
+                continue;
+            };
+            if let Some((by, what)) = loader_and_argument(value) {
+                if *first.entry(what.clone()).or_insert(by) != by {
+                    two.insert(what);
+                }
+            }
+        }
+        Self(two)
+    }
+
+    // What a variable holding `value`, a load of the module `name`, is called.
+    pub(super) fn name_for(&self, value: &Expression, name: String) -> String {
+        match loader_and_argument(value) {
+            Some((by, what)) if self.0.contains(&what) => by.binding_name(name),
+            _ => name,
+        }
+    }
+}
+
+fn loader_and_argument(value: &Expression) -> Option<(LoaderKind, String)> {
+    let Expression::Call { callee, arguments } = value else {
+        return None;
+    };
+    let by = match &**callee {
+        Expression::Value(Value::Binding(crate::ir::Binding::Variable(name))) => {
+            FactoryRoles::loader_kind(name)?
+        }
+        Expression::Value(Value::Parameter(idx)) => {
+            FactoryRoles::loader_kind(&format!("arg{idx}"))?
+        }
+        _ => return None,
+    };
+    Some((by, arguments.last()?.to_string()))
 }
 
 // Extract module ID from a require() call expression.

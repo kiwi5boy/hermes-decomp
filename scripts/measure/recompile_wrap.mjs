@@ -168,8 +168,8 @@ function wrap(p) {
     return plain(n);
   }
   // The line codegen binds a kept `require(...)` with. The app calls its loader parameter there.
-  const own = (n) => p.slice(n.start, n.end) === 'const require = globalThis.__r;';
-  return ast.body.map((n) => (own(n) ? 'var require = __load;' : g(n))).join('\n');
+  const own = (n) => /^const (?:require = globalThis\.__r|(importDefault|importAll) = globalThis\.__r\.\1);$/.test(p.slice(n.start, n.end));
+  return ast.body.map((n) => (own(n) ? `var ${n.declarations[0].id.name} = __load;` : g(n))).join('\n');
 }
 
 const failed = [];

@@ -2615,8 +2615,6 @@
 226	28527	read .toString	1	app 2, ours 3
 226	35340	read .create	1	app 0, ours 1
 226	4105	read .self	3	app 1, ours 4
-2260	2261	read .__r	1	<module> app 0, ours 1
-2260	2261	read .importAll	1	<module> app 0, ours 1
 2261	2262	+	1	<module> app 1, ours 0
 2261	2262	read .ArkadeSwaps	1	<module> app 0, ours 1
 2261	2262	read .BoltzRefundError	1	<module> app 0, ours 1

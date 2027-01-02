@@ -1676,8 +1676,6 @@
 2658	2660	read .define	2	<module> app 1, ours 3
 2660	12477	===	2	toByteArray app 4, ours 6
 2660	2662	read .charCodeAt	1	<module> app 3, ours 4
-2664	2666	read .__r	1	<module> app 0, ours 1
-2664	2666	read .importAll	1	<module> app 0, ours 1
 2670	12520	+	1	getAvatarURL app 30, ours 29
 2679	12532	<	2	logout app 2, ours 0
 2680	12546	<	2	userTyping app 2, ours 0

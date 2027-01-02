@@ -4799,8 +4799,6 @@
 4176	26395	read .__METRO_GLOBAL_PREFIX__	1	app 1, ours 2
 4176	26397	read .Worker	3	unstable_createWorker app 0, ours 3
 4176	26397	read .crossOriginIsolated	1	unstable_createWorker app 1, ours 2
-4176	4183	read .__r	1	<module> app 0, ours 1
-4176	4183	read .importAll	1	<module> app 0, ours 1
 420	7988	read .accessibilityState	1	InternalTextInput app 1, ours 2
 420	7988	read .aria-busy	1	InternalTextInput app 1, ours 2
 420	7988	read .aria-checked	1	InternalTextInput app 1, ours 2

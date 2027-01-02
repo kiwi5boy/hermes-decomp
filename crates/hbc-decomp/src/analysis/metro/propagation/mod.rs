@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 use inference::infer_module_name_from_stmts;
 pub(crate) use phases::propagate_module_names_to_closures;
 use phases::{propagate_reexport_names, reverse_require_naming};
-use require_resolution::resolve_require_module;
+use require_resolution::{resolve_require_module, TwoLoaders};
 
 // Maximum iterations for dependency-chain module naming.
 // Convergence typically occurs in 2-3 iterations; 20 guarantees termination.
@@ -346,6 +346,7 @@ pub fn propagate_module_names(
         // `AssetRegistry`): the first a function loads keeps it, the others are
         // numbered, or their variables would become one.
         let mut names = ModuleNames::new(&effective_names, class_names, members_read(stmts));
+        let two_loaders = TwoLoaders::of(stmts);
 
         // Track register/variable sources for simple constant propagation
         // Map Name -> Parameter Index
@@ -427,6 +428,7 @@ pub fn propagate_module_names(
                     &reg_props,
                 ) {
                     if let Some(name) = names.of(mod_id, stmts) {
+                        let name = two_loaders.name_for(value, name);
                         // Found a target to rename!
                         if let Some(var_name) = target_to_key(target) {
                             renames.insert(var_name, name.clone());
