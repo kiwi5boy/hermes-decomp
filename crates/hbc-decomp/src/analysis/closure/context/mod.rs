@@ -29,6 +29,10 @@ pub struct ClosureContext {
     // as `async`, the helper's call says nothing more.
     #[serde(default)]
     pub babel_async: HashSet<u32>,
+    // A wrapper Babel makes for an `async` function, which has no parameters, -> the
+    // `function*` it prints as, which has them.
+    #[serde(default)]
+    pub declared_by: BTreeMap<u32, u32>,
     // Set of function IDs that are generators (created with CreateGeneratorClosure)
     pub generator_functions: HashSet<u32>,
     // A block environment a function built on top of its own (a class

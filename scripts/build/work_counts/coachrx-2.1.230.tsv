@@ -519,9 +519,12 @@
 1136	13758	<	1	setLogAttribute app 1, ours 0
 1136	13760	<	3	_INTERNAL_captureLog app 3, ours 0
 1139	13789	<	3	eventFromMessage app 3, ours 0
+1141	13801	<	1	createTransport app 1, ours 0
 1143	13830	<	1	parseRetryAfterHeader app 1, ours 0
 1143	13832	<	1	isRateLimited app 2, ours 1
 1143	13833	+	1	updateRateLimits app 5, ours 6
+1143	13833	<	1	updateRateLimits app 1, ours 0
+1144	13852	<	1	?anon_0_ app 2, ours 1
 1150	13919	<	2	applySdkMetadata app 2, ours 0
 1151	13923	<	1	getTraceData app 1, ours 0
 1154	13946	<	1	httpHeadersToSpanAttributes app 1, ours 0
@@ -746,6 +749,7 @@
 1238	15214	<	2	eventFromMessage app 2, ours 0
 1239	15223	read .WebAssembly	2	isWebAssemblyException app 1, ours 3
 1239	15227	<	3	eventFromMessage app 3, ours 0
+1240	15240	<	1	makeFetchTransport app 1, ours 0
 1241	15246	read .SENTRY_XHR_DATA_KEY	1	<module> app 0, ours 1
 1241	15246	read .addClickKeypressInstrumentationHandler	1	<module> app 0, ours 1
 1241	15246	read .addClsInstrumentationHandler	1	<module> app 0, ours 1
@@ -924,6 +928,7 @@
 1320	17024	<	1	app 1, ours 0
 1321	17032	<	1	tanstackRouterBrowserTracingIntegration app 1, ours 0
 1321	17037	===	2	app 0, ours 2
+1322	17047	<	2	instrumentReactRouter app 2, ours 0
 1322	17050	<	1	matchRoutes app 1, ours 0
 1324	17078	<	1	processResolvedRoutes app 1, ours 0
 1324	17080	<	2	updateNavigationSpan app 2, ours 0
@@ -1013,6 +1018,7 @@
 1357	17504	<	1	nativeLinkedErrorsIntegration app 1, ours 0
 1360	17529	read .push	2	?anon_0_ app 0, ours 2
 1364	17577	read .push	2	addNativeThreadCpuProfileToHermes app 1, ours 3
+1364	17583	<	1	hermesProfilingIntegration app 1, ours 0
 1368	17611	<	1	mapSamples app 2, ours 1
 1370	17619	+	1	iteratee app 4, ours 3
 1371	17626	read .push	2	enrichCombinedProfileWithEventContext app 0, ours 2
@@ -1060,6 +1066,7 @@
 1423	18335	read .sentryTraceGesture	1	<module> app 0, ours 1
 1423	18335	read .startIdleNavigationSpan	1	<module> app 0, ours 1
 1423	18335	read .startIdleSpan	1	<module> app 0, ours 1
+1426	18370	<	1	createIntegration app 1, ours 0
 1428	18390	<	1	startTimeToFullDisplaySpan app 1, ours 0
 1428	18396	<	1	updateInitialDisplaySpan app 1, ours 0
 1428	18402	===	2	TimeToDisplayWrapper app 0, ours 2
@@ -1661,6 +1668,8 @@
 1552	19894	<	2	useNetInfoInstance app 2, ours 0
 1552	19894	===	2	useNetInfoInstance app 1, ours 3
 1557	19937	read ._setIsInternetReachable	1	app 2, ours 3
+156	2361	<	1	setUpDefaltReactNativeEnvironment app 1, ours 0
+156	2361	===	1	setUpDefaltReactNativeEnvironment app 1, ours 0
 1565	20005	read .unstable_batchedUpdates	1	<module> app 1, ours 2
 1570	20026	read .unstable_batchedUpdates	1	<module> app 0, ours 1
 1572	20033	<	1	createSelectorHook app 1, ours 0
@@ -1763,6 +1772,13 @@
 1766	22570	+	1	userOffsets app 6, ours 5
 1766	22601	+	1	parse app 5, ours 4
 177	2524	read .AggregateError	1	getAggregateError app 1, ours 2
+1779	22737	<	1	?anon_0_ app 1, ours 0
+1779	22741	<	1	?anon_0_ app 1, ours 0
+1779	22749	<	1	?anon_0_ app 1, ours 0
+1779	22753	<	1	?anon_0_ app 1, ours 0
+1779	22769	<	1	?anon_0_ app 1, ours 0
+1779	22785	<	1	?anon_0_ app 1, ours 0
+1779	22789	<	1	?anon_0_ app 1, ours 0
 1779	22819	<	3	DownloadResumable app 3, ours 0
 1779	22841	<	1	?anon_0_ app 1, ours 0
 1787	23199	<	2	_default app 2, ours 0
@@ -1937,10 +1953,12 @@
 2030	26675	read .DEFAULT_ICON_COLOR	1	<module> app 0, ours 1
 2030	26675	read .DEFAULT_ICON_SIZE	1	<module> app 0, ours 1
 2031	26705	<	2	getImageSourceSync app 2, ours 0
+2031	26709	<	2	?anon_0_ app 2, ours 0
 204	2906	<	2	markPoint app 2, ours 0
 204	2909	<	2	startTimespan app 2, ours 0
 204	2910	<	2	stopTimespan app 2, ours 0
 2072	26813	<	3	createFA5iconSet app 3, ours 0
+2072	26816	<	1	createFontAwesomeStyle app 1, ours 0
 2073	26820	<	1	createMultiStyleIconSet app 1, ours 0
 2073	26827	<	1	getStyledIconSet app 1, ours 0
 2073	26828	<	1	getFontFamily app 1, ours 0
@@ -2073,6 +2091,7 @@
 2272	28561	read .StackActions	1	<module> app 0, ours 1
 2272	28561	read .TabActions	1	<module> app 0, ours 1
 2275	28593	<	1	customAlphabet app 1, ours 0
+2275	28594	<	1	app 1, ours 0
 2275	28595	<	1	nanoid app 1, ours 0
 2276	28601	read .push	1	addDrawerToHistory app 0, ours 1
 2277	28634	===	1	app 9, ours 10
@@ -2123,7 +2142,10 @@
 2375	29613	===	2	useStartupBranding app 0, ours 2
 2378	29674	read .WebBrowserPresentationStyle	1	<module> app 0, ours 1
 2378	29674	read .WebBrowserResultType	1	<module> app 0, ours 1
+2378	29695	<	1	?anon_0_ app 1, ours 0
 2378	29702	<	1	maybeCompleteAuthSession app 1, ours 0
+2378	29709	<	1	?anon_0_ app 1, ours 0
+2378	29714	<	1	?anon_0_ app 1, ours 0
 2381	29731	===	2	app 1, ours 3
 2381	29734	===	2	parseDeepLinkUrl app 5, ours 7
 2391	29799	+	1	chunk app 2, ours 1
@@ -2578,7 +2600,8 @@
 2615	31469	===	10	BottomSheetProvider app 0, ours 10
 2615	31473	<	3	app 3, ours 0
 2618	31519	===	10	WorkoutCommentsBottomSheet app 2, ours 12
-2618	31541	<	1	?anon_0_ app 2, ours 1
+2618	31541	<	2	?anon_0_ app 2, ours 0
+2618	31541	===	1	?anon_0_ app 2, ours 1
 2619	31570	read .PATTERN_CHARS	1	<module> app 0, ours 1
 2619	31570	read .Patterns	1	<module> app 0, ours 1
 2619	31570	read .TouchableHaptic	1	<module> app 0, ours 1
@@ -2771,6 +2794,7 @@
 2784	32559	read .SaveFormat	1	<module> app 0, ours 1
 2784	32559	read .manipulateAsync	1	<module> app 0, ours 1
 2784	32559	read .useImageManipulator	1	<module> app 0, ours 1
+2785	32570	<	2	?anon_0_ app 2, ours 0
 2789	32589	read .PermissionStatus	1	<module> app 0, ours 1
 2789	32591	===	2	validateOptions app 0, ours 2
 2789	32599	<	1	?anon_0_ app 1, ours 0
@@ -2867,6 +2891,8 @@
 2893	33981	read .promise	1	get app 1, ours 2
 2893	33985	<	1	clearInstance app 1, ours 0
 2893	33989	read .push	2	?anon_0_ app 0, ours 2
+2893	33995	<	1	isInitialized app 1, ours 0
+2893	33996	<	1	getOptions app 1, ours 0
 2893	33997	<	1	initialize app 1, ours 0
 2893	34002	<	1	normalizeInstanceIdentifier app 1, ours 0
 2894	34015	read .self	2	getGlobal app 1, ours 3
@@ -2879,7 +2905,7 @@
 2894	34050	read .self	2	app 0, ours 2
 2894	34062	===	1	deepEqual app 4, ours 5
 2894	34064	<	1	promiseWithTimeout app 1, ours 0
-2894	34083	<	1	calculateBackoffMillis app 2, ours 1
+2894	34083	<	2	calculateBackoffMillis app 2, ours 0
 2894	34160	&	2	stringToByteArray$1 app 10, ours 12
 2894	34160	+	1	stringToByteArray$1 app 16, ours 17
 2894	34160	>>	2	stringToByteArray$1 app 6, ours 8
@@ -2904,6 +2930,8 @@
 2899	34315	read .promise	1	get app 1, ours 2
 2899	34319	<	1	clearInstance app 1, ours 0
 2899	34323	read .push	2	?anon_0_ app 0, ours 2
+2899	34329	<	1	isInitialized app 1, ours 0
+2899	34330	<	1	getOptions app 1, ours 0
 2899	34331	<	1	initialize app 1, ours 0
 2899	34336	<	1	normalizeInstanceIdentifier app 1, ours 0
 2902	34355	==	1	PortalView app 10, ours 9
@@ -2934,6 +2962,7 @@
 2902	34367	read .scale	1	PortalViewJs4 app 0, ours 1
 2907	34403	read .ClipboardPasteButton	1	<module> app 0, ours 1
 2907	34408	<	1	?anon_0_ app 1, ours 0
+2907	34412	<	1	?anon_0_ app 1, ours 0
 2912	34458	read .EmojiKeyboard	1	<module> app 0, ours 1
 2912	34458	read .useRecentPicksPersistence	1	<module> app 0, ours 1
 2914	34498	===	2	app 1, ours 3
@@ -2946,13 +2975,17 @@
 295	4310	read .hasTasksToProcess	1	_processUpdate app 2, ours 3
 2979	34818	===	8	useUploadPickedImage app 0, ours 8
 298	4356	neg	2	interpolate app 2, ours 4
+2981	34843	<	1	?anon_0_ app 1, ours 0
 2985	34863	===	2	WorkoutItemWithoutMedia app 6, ours 4
 2995	34901	===	10	RestDayCommentsBottomSheet app 2, ours 12
-2995	34923	<	1	?anon_0_ app 2, ours 1
+2995	34923	<	2	?anon_0_ app 2, ours 0
+2995	34923	===	1	?anon_0_ app 2, ours 1
 2998	34963	===	8	LifestyleCommentsBottomSheet app 0, ours 8
-2998	34974	<	1	?anon_0_ app 2, ours 1
+2998	34974	<	2	?anon_0_ app 2, ours 0
+2998	34974	===	1	?anon_0_ app 2, ours 1
 3000	35007	===	8	CheckinCommentsBottomSheet app 0, ours 8
-3000	35018	<	1	?anon_0_ app 2, ours 1
+3000	35018	<	2	?anon_0_ app 2, ours 0
+3000	35018	===	1	?anon_0_ app 2, ours 1
 3002	35051	===	4	VideosBottomSheet app 2, ours 6
 3003	35067	read .Orientation	1	<module> app 0, ours 1
 3003	35067	read .OrientationLock	1	<module> app 1, ours 2
@@ -2996,11 +3029,14 @@
 309	4541	<	2	flatAnimatedNodes app 7, ours 5
 309	4542	<	1	mapAnimatedNodes app 4, ours 3
 3090	35910	===	8	CoachWorkoutCommentsBottomSheet app 0, ours 8
-3090	35921	<	1	?anon_0_ app 2, ours 1
+3090	35921	<	2	?anon_0_ app 2, ours 0
+3090	35921	===	1	?anon_0_ app 2, ours 1
 3092	35954	===	8	CoachLifestyleCommentsBottomSheet app 0, ours 8
-3092	35965	<	1	?anon_0_ app 2, ours 1
+3092	35965	<	2	?anon_0_ app 2, ours 0
+3092	35965	===	1	?anon_0_ app 2, ours 1
 3094	35998	===	8	CoachCheckinCommentsBottomSheet app 0, ours 8
-3094	36009	<	1	?anon_0_ app 2, ours 1
+3094	36009	<	2	?anon_0_ app 2, ours 0
+3094	36009	===	1	?anon_0_ app 2, ours 1
 3096	36042	===	4	CoachMetricBottomSheet app 0, ours 4
 3099	36066	===	4	SaveVideoBottomSheet app 2, ours 6
 310	4564	+	1	createAnimatedStyle app 1, ours 2
@@ -3011,7 +3047,10 @@
 3101	36148	<	2	?anon_0_ app 2, ours 0
 3101	36152	<	2	?anon_0_ app 2, ours 0
 3101	36156	<	1	?anon_0_ app 2, ours 1
+3101	36168	<	1	?anon_0_ app 1, ours 0
+3101	36180	<	1	?anon_0_ app 1, ours 0
 3101	36184	<	1	?anon_0_ app 1, ours 0
+3101	36192	<	2	?anon_0_ app 2, ours 0
 3101	36192	===	1	?anon_0_ app 4, ours 5
 3101	36196	<	1	?anon_0_ app 1, ours 0
 3101	36196	===	1	?anon_0_ app 1, ours 0
@@ -5287,7 +5326,8 @@
 4328	47395	===	2	useLoading app 0, ours 2
 4328	47399	===	2	useCollectionLoading app 0, ours 2
 4329	47413	<	2	useFont app 2, ours 0
-4329	47417	<	1	matchFont app 2, ours 1
+4329	47417	<	2	matchFont app 2, ours 0
+4329	47418	<	1	listFontFamilies app 1, ours 0
 4329	47424	===	2	useFonts app 0, ours 2
 4331	47435	<	1	makeImageFromView app 1, ours 0
 4331	47435	===	1	makeImageFromView app 3, ours 2
@@ -5522,7 +5562,7 @@
 4509	48822	read .tickStep	1	<module> app 0, ours 1
 4512	48915	<	2	left app 5, ours 3
 4512	48916	<	2	right app 5, ours 3
-4512	48917	<	1	center app 4, ours 3
+4512	48917	<	2	center app 4, ours 2
 4515	48933	<	1	app 5, ours 4
 4524	49007	<	1	InternMap app 1, ours 0
 4524	49013	<	1	InternSet app 1, ours 0
@@ -5539,7 +5579,7 @@
 4552	49140	<	1	leastIndex app 3, ours 2
 4553	49144	<	1	greatestIndex app 3, ours 2
 4555	49151	+	1	shuffle app 5, ours 4
-4555	49151	<	1	shuffle app 2, ours 1
+4555	49151	<	2	shuffle app 2, ours 0
 4574	49226	+	1	app 2, ours 3
 4574	49226	<	1	app 4, ours 5
 4575	49239	+	2	polymap app 4, ours 2
@@ -7233,6 +7273,10 @@
 840	10137	read .sharedHandlersCallbacks	1	reactNativeGestureHandler_useAnimatedGestureTs6 app 0, ours 1
 840	10137	read .stateControllers	1	reactNativeGestureHandler_useAnimatedGestureTs6 app 0, ours 1
 840	10137	read .touchEventTypeToCallbackType	1	reactNativeGestureHandler_useAnimatedGestureTs6 app 0, ours 1
+845	10219	<	1	enableExperimentalWebImplementation app 1, ours 0
+845	10219	===	1	enableExperimentalWebImplementation app 1, ours 0
+845	10220	<	1	enableLegacyWebImplementation app 1, ours 0
+845	10220	===	1	enableLegacyWebImplementation app 1, ours 0
 850	10237	read .attachHandlers	1	app 1, ours 2
 850	10237	read .dropHandlers	1	app 1, ours 2
 850	10237	read .validateDetectorChildren	1	app 1, ours 2
@@ -7438,5 +7482,6 @@
 983	11556	read .isSearchBarAvailableForCurrentPlatform	1	<module> app 0, ours 1
 983	11556	read .screensEnabled	1	<module> app 0, ours 1
 99	1385	==	1	accumulateDifferences app 2, ours 3
+990	11609	<	1	enableScreens app 1, ours 0
 990	11610	<	1	enableFreeze app 1, ours 0
 993	11632	===	2	DelayedFreeze app 0, ours 2

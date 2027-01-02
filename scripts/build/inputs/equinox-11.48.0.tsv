@@ -28,6 +28,7 @@
 118	1472	call ?.default - this ?	1	Dimensions: ours call ?.set - arg0
 1185	16313	param arg0	1	: ours does not read it
 1185	16315	call setTimeout - ?() arg0	1	flushIn: ours call setTimeout - fn arg0
+1185	16321	call ? - fn	1	_send: ours call fn.next -
 1186	16336	param arg0	1	: ours does not read it
 1219	16567	call ? - fn []	1	: ours call fn -
 1220	16585	IN A LOOP read []	1	getCharOrReplacement: 2 in the app, 1 in ours
@@ -1205,8 +1206,10 @@
 870	10445	param arg1	1	from: ours does not read it
 870	10445	param arg2	1	from: ours does not read it
 873	10522	call ? -	1	onCatch: ours call ? - fn
-873	10537	call ? - ?() ?	1	?anon_0_: ours call ? - fn ?
-873	10537	call ? - fn	1	?anon_0_: ours call ? - fn ?
+873	10531	call ? - fn	1	_some: ours call fn.next -
+873	10535	call ? - fn	1	_every: ours call fn.next -
+873	10537	call ? - ?() ?	1	?anon_0_: ours call ? - fn {arg1 / undefined}
+873	10537	call ? - fn	1	?anon_0_: ours call ? - fn {arg1 / undefined}
 873	10539	apply ?.apply - undefined ?	1	?anon_0_: ours apply ?.apply - this ?
 873	10547	param arg0	1	?anon_0_: ours does not read it
 873	10547	param arg1	1	?anon_0_: ours does not read it

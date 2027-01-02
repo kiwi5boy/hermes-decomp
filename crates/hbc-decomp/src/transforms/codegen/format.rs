@@ -133,7 +133,7 @@ impl Codegen {
         }
     }
 
-    pub(super) fn generate_assign_target(&self, target: &crate::ir::AssignTarget) -> String {
+    pub(crate) fn generate_assign_target(&self, target: &crate::ir::AssignTarget) -> String {
         use crate::ir::AssignTarget;
         match target {
             AssignTarget::Binding(crate::ir::Binding::Register(r)) => format!("r{r}"),

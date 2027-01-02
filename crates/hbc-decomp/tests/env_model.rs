@@ -521,3 +521,56 @@ fn a_babel_class_with_async_methods_prints_as_one() {
         assert!(!js.contains("value: null"), "v{v}: an entry is left");
     }
 }
+
+fn has_lines(name: &str, versions: &[u32], lines: &[&str]) {
+    for v in versions {
+        let js = decompile(&fixture_dir().join(format!("{name}.v{v}.hbc"))).expect("decompiles");
+        for line in lines {
+            assert!(js.contains(line), "{name} v{v}: no `{line}` in\n{js}");
+        }
+    }
+}
+
+#[test]
+fn a_babel_async_functions_defaults_are_parameters() {
+    has_lines(
+        "defaults_in_babel_async",
+        // The helper's own code is inlined on v98 and v99, and stays.
+        &[96],
+        &[
+            "_send(arg0, arg1, flag = false, num = 7) {",
+            "_options(arg0, tmp = {}, tmp3 = make()) {",
+            "_byHand(arg0, arg1) {",
+        ],
+    );
+}
+
+#[test]
+fn defaults_above_which_something_stands_are_parameters() {
+    has_lines(
+        "defaults_left_babel",
+        &[96, 98, 99],
+        &[
+            "below(num = 100) {",
+            "outer(arg0 = true) {",
+            ".make(arg0.size || ",
+            "unread() {\n",
+            // Inside an expression.
+            "insideObject(arg0 = ",
+            "insideLength(arg0, length = arg0.length) {",
+            "insideAfter(arg0) {",
+            // Below a pattern.
+            "pattern(arg0, { p, q }, nowResult = ",
+        ],
+    );
+    has_lines(
+        "defaults_left",
+        &[98, 99],
+        &[
+            "pattern(arg0, { p, q }, nowResult = ",
+            "first({ p, q = 2 }, nowResult = ",
+            "outer(arg0 = true) {",
+            "hand(arg0, arg1) {",
+        ],
+    );
+}

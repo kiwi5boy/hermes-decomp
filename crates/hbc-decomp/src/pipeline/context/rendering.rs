@@ -1669,7 +1669,13 @@ impl PipelineContext {
         bodies: &Bodies,
     ) -> Option<super::param_defaults::Defaults> {
         file.function_headers.get(func_id as usize)?;
-        let counted = crate::pipeline::user_param_count(file, func_id);
+        let declares = (self.closure_ctx.as_ref()).and_then(|c| c.declared_by.get(&func_id));
+        let counted = crate::pipeline::user_param_count(file, *declares.unwrap_or(&func_id));
+        // One its body never reads is not in the list of a wrapper that has none.
+        let padded: Vec<String> = (params.iter().cloned())
+            .chain((params.len()..counted).map(|i| format!("arg{i}")))
+            .collect();
+        let params = if declares.is_some() { &padded } else { params };
         let text = |f: u32| {
             let origin = self.variant_origin.get(&f).copied().unwrap_or(f);
             self.worklet_source_for(file, origin)
@@ -1728,12 +1734,19 @@ impl PipelineContext {
             let shape = self.shape(file, func_id, (params, body_stmts), bodies);
             let (params, body_stmts) = match &shape.defaults {
                 Some(d) => {
-                    let printed = d.params.iter().map(|(name, value)| match value {
-                        Some(v) => {
-                            format!("{name} = {}", inner_codegen.generate_expr(v))
-                        }
-                        None => name.clone(),
-                    });
+                    let printed =
+                        d.params
+                            .iter()
+                            .enumerate()
+                            .map(|(i, (name, value))| match value {
+                                _ if d.patterns.contains_key(&i) => {
+                                    inner_codegen.generate_assign_target(&d.patterns[&i])
+                                }
+                                Some(v) => {
+                                    format!("{name} = {}", inner_codegen.generate_expr(v))
+                                }
+                                None => name.clone(),
+                            });
                     (printed.collect::<Vec<_>>(), d.body.as_slice())
                 }
                 None => (params.to_vec(), body_stmts),

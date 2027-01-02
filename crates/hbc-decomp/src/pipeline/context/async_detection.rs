@@ -562,6 +562,9 @@ pub(super) fn unwrap_async_wrappers(
 
         // Step 4: Mark wrapper as async
         closure_ctx.mark_async(wrapper_id);
+        if closure_ctx.babel_async.contains(&inner_id) {
+            closure_ctx.declared_by.insert(wrapper_id, inner_id);
+        }
 
         // Step 5: Ensure wrapper has enough params to cover the body's usage.
         // The inner function may have more params than the outer wrapper

@@ -10,6 +10,13 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **Parameter defaults that stood below something are in the header** (`wip/defaults-left`). Tests of `arguments[N]` go from 332 to 61 in the nine apps. 192 of them were in
+  `async` functions of Babel's: the count of parameters was read off the wrapper, which has none, not off the `function*` inside it (`ClosureContext.declared_by`). One of
+  Mattermost's, `_Bi`, had its hand-written test taken for a default by that, and has it back. The others stood inside a larger expression, below a function that reads
+  the parameter, below a pattern (`f(a, { p, q }, t = now())`: the pattern is then the parameter, and the native functions' `length` is right), into an outer variable, or
+  were made in steps. Each goes up only where nothing it passes can tell. The test of a default nothing reads is gone: its value is not in the bytecode. Left on purpose:
+  checks written by hand, defaults built with branches, and calls guarded by "Trying to call a non-function". On v98 and v99 Babel's `async` helper is inlined and the function
+  prints as a generator, so the first does nothing there; no app has one. Fixtures `defaults_in_babel_async`, `defaults_left_babel`, `defaults_left`.
 - **An import's form says what the app loads** (`wip/import-star`): `import X` is the default export (`importDefault`), `import * as X` is all a module exports (`require`) or its
   namespace (`importAll`). All three printed as `import X`. About 344,000 imports change in the nine apps and nothing else does, but for BlueWallet 1094, which re-exports
   a whole module and now says `export * as pbkdf2 from`. A member of an `importDefault` value is no longer a re-export. `loader_check.py` compares each import's form with the
