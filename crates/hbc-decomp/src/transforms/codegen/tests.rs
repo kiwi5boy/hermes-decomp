@@ -220,6 +220,7 @@ fn test_assign_target_member() {
             "obj".into(),
         ))),
         property: "prop".into(),
+        own: false,
     };
     let result = codegen.generate_assign_target(&target);
     assert_eq!(result, "obj.prop");
@@ -426,6 +427,7 @@ fn test_esm_export_from_assign() {
                 "exports".into(),
             ))),
             property: "default".into(),
+            own: false,
         },
         value: Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
             "MyComponent".into(),
@@ -451,6 +453,7 @@ fn test_esm_skip_esmodule_boilerplate() {
                     "exports".into(),
                 ))),
                 property: "__esModule".into(),
+                own: false,
             },
             value: Expression::constant(Constant::Bool(true)),
         },
@@ -481,6 +484,7 @@ fn test_esm_named_export() {
                 "exports".into(),
             ))),
             property: "loginWithToken".into(),
+            own: false,
         },
         value: Expression::Value(crate::ir::Value::Binding(crate::ir::Binding::Variable(
             "fn42".into(),
@@ -1046,6 +1050,7 @@ fn an_export_written_twice_is_exported_once() {
         target: AssignTarget::Member {
             object: var(object),
             property: name.into(),
+            own: false,
         },
         value,
     };
@@ -1089,6 +1094,7 @@ fn an_export_left_undefined_is_printed() {
                 "exports".into(),
             ))),
             property: name.into(),
+            own: false,
         },
         value: Expression::Value(Value::Constant(value)),
     };

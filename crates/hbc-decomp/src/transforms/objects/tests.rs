@@ -84,6 +84,7 @@ fn folds_named_member_placeholder_assigns() {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable("obj1".into()))),
                 property: "body".into(),
+                own: false,
             },
             value: Expression::Object {
                 properties: vec![ObjectProperty {
@@ -407,6 +408,7 @@ fn a_call_given_a_closure_is_not_folded_above_the_store_it_captures() {
                 target: AssignTarget::Member {
                     object: v("obj"),
                     property: "b".into(),
+                    own: false,
                 },
                 value,
             }
@@ -472,6 +474,7 @@ fn a_fill_does_not_move_above_a_destructuring_that_binds_what_it_reads() {
                     AssignTarget::Member {
                         object: var("obj"),
                         property: "channelId".into(),
+                        own: false,
                     },
                     None,
                 ),
@@ -487,6 +490,7 @@ fn a_fill_does_not_move_above_a_destructuring_that_binds_what_it_reads() {
             target: AssignTarget::Member {
                 object: var("obj"),
                 property: "threads".into(),
+                own: false,
             },
             value: Expression::Member {
                 object: Box::new(var("threads")),
@@ -513,6 +517,7 @@ fn an_outer_literal_does_not_read_an_inner_one_above_its_definition() {
         target: AssignTarget::Member {
             object: Expression::Value(Value::Binding(Binding::Register(r))),
             property: name.into(),
+            own: false,
         },
         value,
     };

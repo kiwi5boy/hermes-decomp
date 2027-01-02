@@ -99,7 +99,10 @@ fn replaced_prototypes(stmts: &[Statement], consumed: &HashSet<usize>) -> HashSe
     impl<'b> Visitor<'b> for Find {
         fn visit_statement(&mut self, s: &'b Statement) {
             if let Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 ..
             } = s
             {
@@ -493,7 +496,10 @@ impl<'a> ClassAnalyzer<'a> {
         for stmt in stmts {
             // Look for Foo.prototype usage
             if let Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 ..
             } = stmt
             {
@@ -705,6 +711,7 @@ impl<'a> ClassAnalyzer<'a> {
                                 ..
                             },
                         property,
+                        ..
                     },
                 value,
             } if matches!(value, Expression::Function { .. }) => {
@@ -756,7 +763,10 @@ impl<'a> ClassAnalyzer<'a> {
 
             // Pattern: Foo.staticMethod = function() { ... }
             Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 value,
             } if matches!(value, Expression::Function { .. }) => {
                 if let Some(class_name) = extract_name(object) {
@@ -775,7 +785,10 @@ impl<'a> ClassAnalyzer<'a> {
 
             // Pattern: Foo.prototype = { method: function() { ... }, ... }
             Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 value: Expression::Object { properties },
             } if property == "prototype" => {
                 if let Some(class_name) = extract_name(object) {
@@ -798,6 +811,7 @@ impl<'a> ClassAnalyzer<'a> {
                                 AssignTarget::Member {
                                     object: proto(),
                                     property: name.clone(),
+                                    own: false,
                                 }
                             }
                             PropertyKey::Index(i) => AssignTarget::Index {
@@ -1102,6 +1116,7 @@ mod candidate_tests {
                 target: AssignTarget::Member {
                     object: reg(3),
                     property: "prototype".into(),
+                    own: false,
                 },
                 value: Expression::member(reg(1), "prototype"),
             },
@@ -1250,6 +1265,7 @@ mod merge_tests {
             target: AssignTarget::Member {
                 object: Expression::register(4),
                 property: "prototype".into(),
+                own: false,
             },
             value: Expression::member(Expression::register(3), "prototype"),
         }];
@@ -1366,6 +1382,7 @@ mod nesting_tests {
                     target: AssignTarget::Member {
                         object: reg(1),
                         property: "prototype".into(),
+                        own: false,
                     },
                     value: Expression::Object {
                         properties: vec![
@@ -1383,7 +1400,10 @@ mod nesting_tests {
             ];
             let out = analyzer.analyze(stmts);
             let [Statement::Class { .. }, Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 value: Expression::Value(Value::Constant(Constant::String(value))),
             }] = out.as_slice()
             else {
@@ -1411,6 +1431,7 @@ mod nesting_tests {
                     target: AssignTarget::Member {
                         object: lodash(),
                         property: "range".into(),
+                        own: false,
                     },
                     value: func(902, "range"),
                 },
@@ -1418,6 +1439,7 @@ mod nesting_tests {
                     target: AssignTarget::Member {
                         object: Expression::member(lodash(), "prototype"),
                         property: "chain".into(),
+                        own: false,
                     },
                     value: func(903, "chain"),
                 },

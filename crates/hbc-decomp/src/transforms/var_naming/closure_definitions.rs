@@ -1669,6 +1669,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: var("obj"),
                     property: "login".into(),
+                    own: false,
                 },
                 value: var("closure_1_0"),
             }],
@@ -1750,6 +1751,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: var("exports"),
                     property: "originalConsoleMethods".into(),
+                    own: false,
                 },
                 value: stamped(),
             }],
@@ -1807,6 +1809,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: var("target"),
                 property: property.into(),
+                own: false,
             },
             value: stamped(),
         };

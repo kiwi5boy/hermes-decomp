@@ -569,6 +569,7 @@ mod tests {
                     AssignTarget::Member {
                         object: var("o"),
                         property: "b".into(),
+                        own: false,
                     },
                     None,
                 ),

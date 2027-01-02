@@ -2089,6 +2089,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: read(&obj),
                 property: p.into(),
+                own: false,
             },
             value: v,
         };
@@ -2102,6 +2103,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::This),
                 property: p.into(),
+                own: false,
             },
             value: v,
         };

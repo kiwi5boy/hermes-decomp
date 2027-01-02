@@ -1367,6 +1367,8 @@ impl PipelineContext {
             *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
                 let at = std::time::Instant::now();
                 let changing = closure_ctx.may_change(fid, &old);
+                let mut old = old;
+                transforms::open_own_stores(&mut old);
                 let mut s = transforms::sink_literals_to_fills(old, &changing);
                 steps[0] += at.elapsed();
                 let at = std::time::Instant::now();
@@ -1387,6 +1389,7 @@ impl PipelineContext {
                     s = transforms::fold_object_literals(s, &changing);
                     s = transforms::fold_array_literals(s, &changing);
                 }
+                transforms::close_own_stores(&mut s);
                 steps[4] += at.elapsed();
                 s
             });

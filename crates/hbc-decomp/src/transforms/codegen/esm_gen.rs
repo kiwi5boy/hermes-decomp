@@ -867,7 +867,9 @@ fn last_export_writes(
 // `exports.X = value`, but for the names that stand for the whole module.
 pub(super) fn export_write(s: &Statement) -> Option<(String, &crate::ir::Expression)> {
     let Statement::Assign {
-        target: crate::ir::AssignTarget::Member { object, property },
+        target: crate::ir::AssignTarget::Member {
+            object, property, ..
+        },
         value,
     } = s
     else {
@@ -886,7 +888,9 @@ fn undefined_exports(statements: &[Statement]) -> Vec<String> {
     let mut names = Vec::new();
     for s in statements {
         if let Statement::Assign {
-            target: AssignTarget::Member { object, property },
+            target: AssignTarget::Member {
+                object, property, ..
+            },
             ..
         } = s
         {
@@ -895,7 +899,9 @@ fn undefined_exports(statements: &[Statement]) -> Vec<String> {
             }
         }
         if let Statement::Assign {
-            target: AssignTarget::Member { object, property },
+            target: AssignTarget::Member {
+                object, property, ..
+            },
             value: Expression::Value(Value::Constant(Constant::Undefined)),
         } = s
         {

@@ -94,7 +94,9 @@ fn collect_expr_signals(
 fn collect_stmt_signals(stmt: &Statement, param_map: &HashMap<u32, u32>, sig: &mut FactorySignals) {
     // `param.exports = ...` → `module`.
     if let Statement::Assign {
-        target: AssignTarget::Member { object, property },
+        target: AssignTarget::Member {
+            object, property, ..
+        },
         value,
     } = stmt
     {
@@ -306,6 +308,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: param(4),
                 property: "exports".into(),
+                own: false,
             },
             value: Expression::Call {
                 callee: Box::new(param(1)),
@@ -354,6 +357,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: param(2),
                 property: "exports".into(),
+                own: false,
             },
             value: Expression::Value(Value::Constant(Constant::Integer(1))),
         }];

@@ -722,6 +722,7 @@ impl ObjectRegs {
                 ) if by_key && self.0.contains(r) => AssignTarget::Member {
                     property: n.to_string(),
                     object,
+                    own: false,
                 },
                 (Expression::Value(Value::Binding(Binding::Register(r))), _)
                     if self.0.contains(r) && number.is_some() =>
@@ -729,6 +730,7 @@ impl ObjectRegs {
                     AssignTarget::Member {
                         property: number.unwrap_or_default().to_string(),
                         object,
+                        own: false,
                     }
                 }
                 _ => AssignTarget::Index { object, key },

@@ -187,9 +187,14 @@ fn rename_target(target: AssignTarget, names: &BTreeMap<u32, String>) -> AssignT
                 AssignTarget::Binding(Binding::Register(r))
             }
         }
-        AssignTarget::Member { object, property } => AssignTarget::Member {
+        AssignTarget::Member {
+            object,
+            property,
+            own,
+        } => AssignTarget::Member {
             object: rename_expr(object, names),
             property,
+            own,
         },
         AssignTarget::Index { object, key } => AssignTarget::Index {
             object: rename_expr(object, names),

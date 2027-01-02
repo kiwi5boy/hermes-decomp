@@ -121,7 +121,10 @@ pub(super) fn default_export_function_name(stmts: &[Statement]) -> Option<String
 // `module.exports = …` or `exports.default = …`, under any spelling of the
 // factory parameters.
 fn is_default_export_target(target: &crate::ir::AssignTarget) -> bool {
-    let crate::ir::AssignTarget::Member { object, property } = target else {
+    let crate::ir::AssignTarget::Member {
+        object, property, ..
+    } = target
+    else {
         return false;
     };
     let (is_module, is_exports) = match object {
@@ -241,7 +244,9 @@ fn infer_module_name_from_stmts_heuristic(
     for stmt in stmts {
         if let Statement::Assign { target, value } = stmt {
             let is_default_export = match target {
-                crate::ir::AssignTarget::Member { object, property } => {
+                crate::ir::AssignTarget::Member {
+                    object, property, ..
+                } => {
                     property == "default"
                         && match object {
                             Expression::Value(Value::Binding(Binding::Variable(n))) => {
@@ -311,7 +316,10 @@ fn infer_module_name_from_stmts_heuristic(
     // Try naming from meaningful named const exports
     for stmt in stmts {
         if let Statement::Assign { target, .. } = stmt {
-            if let crate::ir::AssignTarget::Member { object, property } = target {
+            if let crate::ir::AssignTarget::Member {
+                object, property, ..
+            } = target
+            {
                 let is_exports = match object {
                     Expression::Value(Value::Binding(Binding::Variable(obj_name))) => {
                         FactoryRoles::matches_exports_name(obj_name)
@@ -568,6 +576,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: Expression::Value(Value::Binding(Binding::Variable("exports".into()))),
                     property: "__INTERNAL_VIEW_CONFIG".into(),
+                    own: false,
                 },
                 value: Expression::Value(Value::Binding(Binding::Variable("c".into()))),
             },

@@ -7,11 +7,13 @@ use std::collections::HashSet;
 
 mod inline_literals;
 mod inner;
+mod own_stores;
 mod sink;
 mod slot_fills;
 
 use inline_literals::inline_single_use_literals;
 pub use inner::put_literals_in_fills;
+pub use own_stores::{close_own_stores, open_own_stores};
 pub use sink::sink_literals_to_fills;
 pub use slot_fills::{fold_slot_index_fills, fold_slot_index_fills_nested};
 
@@ -356,6 +358,7 @@ fn is_put_prop(stmt: &Statement, obj_reg: u32, props: &mut Vec<ObjectProperty>) 
             AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Register(r))),
                 property,
+                ..
             },
         value,
     } = stmt

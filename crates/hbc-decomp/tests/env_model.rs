@@ -531,6 +531,21 @@ fn has_lines(name: &str, versions: &[u32], lines: &[&str]) {
     }
 }
 
+// The properties a v96 literal gets one by one are in it; an assignment after it is not.
+#[test]
+fn a_literals_own_stores_are_in_it() {
+    has_lines(
+        "literal_own_stores",
+        &[96],
+        &[
+            "const obj = { first: 1, size: num, name: value, last: str2 };",
+            "return { k: 1, inner: obj2, z: num };",
+            "const obj = { a: num };\n      closure_0.use(obj);\n      obj.b = ",
+            "obj.y = num;",
+        ],
+    );
+}
+
 // A number key is a property of its own, not a slot of the literal's shape.
 #[test]
 fn a_number_key_is_not_a_slot() {

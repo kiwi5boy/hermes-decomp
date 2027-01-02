@@ -36,7 +36,10 @@ impl<'a> Visitor<'a> for Uses {
         self.walk_expression(e);
     }
     fn visit_assign_target(&mut self, t: &'a AssignTarget) {
-        if let AssignTarget::Member { object, property } = t {
+        if let AssignTarget::Member {
+            object, property, ..
+        } = t
+        {
             if super::is_exports_like(&object.to_string()) {
                 self.written.insert(property.clone());
             }

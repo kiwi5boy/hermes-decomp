@@ -3205,6 +3205,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: Expression::Value(Value::Binding(Binding::Variable(on))),
                 property: "extra".into(),
+                own: false,
             },
             value: read("y"),
         };
@@ -3249,6 +3250,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: read("obj"),
                 property: "extra".into(),
+                own: false,
             },
             value: read("y"),
         };
@@ -3314,6 +3316,7 @@ mod tests {
             target: AssignTarget::Member {
                 object: read("obj"),
                 property: "extra".into(),
+                own: false,
             },
             value: read("y"),
         };
@@ -3607,6 +3610,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: read("obj"),
                     property: "pause".into(),
+                    own: false,
                 },
                 value: named,
             },

@@ -807,6 +807,7 @@ fn as_function(s: &Statement, name: &str) -> Option<Vec<Statement>> {
                     target: AssignTarget::Member {
                         object,
                         property: m.key.clone(),
+                        own: false,
                     },
                     value: m.value.clone(),
                 });
@@ -1172,7 +1173,10 @@ fn filled(
     if let Expression::Object { properties } = &mut literal {
         for (j, s) in before.iter().enumerate().skip(at + 1) {
             let Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 value: value @ Expression::Function { .. },
             } = s
             else {

@@ -245,6 +245,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: reg(1),
                     property: "p".into(),
+                    own: false,
                 },
                 value,
             },

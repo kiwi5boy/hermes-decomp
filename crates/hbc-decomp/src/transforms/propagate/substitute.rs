@@ -57,9 +57,14 @@ fn substitute_target(target: &AssignTarget, copies: &BTreeMap<u32, Expression>) 
             object: substitute_expr(object, copies),
             key: substitute_expr(key, copies),
         },
-        AssignTarget::Member { object, property } => AssignTarget::Member {
+        AssignTarget::Member {
+            object,
+            property,
+            own,
+        } => AssignTarget::Member {
             object: substitute_expr(object, copies),
             property: property.clone(),
+            own: *own,
         },
         _ => target.clone(),
     }

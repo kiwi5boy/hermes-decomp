@@ -144,7 +144,9 @@ impl fmt::Display for AssignTarget {
                 write!(f, "{sanitized}")
             }
             AssignTarget::Binding(Binding::Register(r)) => write!(f, "r{r}"),
-            AssignTarget::Member { object, property } => {
+            AssignTarget::Member {
+                object, property, ..
+            } => {
                 let obj = format!("{object}");
                 let s = crate::ir::expr::display::format_member_access_with(
                     &obj,

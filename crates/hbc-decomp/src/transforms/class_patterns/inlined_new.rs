@@ -585,9 +585,9 @@ fn is_install(s: &Statement, receiver: &Binding) -> bool {
     let on_receiver =
         |o: &Expression| matches!(o, Expression::Value(Value::Binding(b)) if b == receiver);
     match target {
-        AssignTarget::Member { object, property } => {
-            property.starts_with('#') && on_receiver(object)
-        }
+        AssignTarget::Member {
+            object, property, ..
+        } => property.starts_with('#') && on_receiver(object),
         // `o[tmp]` where the minting function still holds the name in a local.
         AssignTarget::Index { object, key } => {
             on_receiver(object) && matches!(key, Expression::Value(Value::Binding(_)))
@@ -667,6 +667,7 @@ fn leading_installs_this(stmts: &[Statement]) -> usize {
                 AssignTarget::Member {
                     object: Expression::Value(Value::This),
                     property,
+                    ..
                 } => property.starts_with('#'),
                 AssignTarget::Index {
                     object: Expression::Value(Value::This),

@@ -140,7 +140,9 @@ impl Codegen {
             AssignTarget::Binding(crate::ir::Binding::Variable(n)) => {
                 crate::util::sanitize_identifier(n)
             }
-            AssignTarget::Member { object, property } => {
+            AssignTarget::Member {
+                object, property, ..
+            } => {
                 let obj = self.generate_expr(object);
                 let obj = if matches!(
                     object,

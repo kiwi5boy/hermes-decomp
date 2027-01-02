@@ -90,7 +90,9 @@ impl<'b> Visitor<'b> for Constructed<'b> {
     }
     fn visit_assign_target(&mut self, t: &'b AssignTarget) {
         match t {
-            AssignTarget::Member { object, property } if property == "prototype" => {
+            AssignTarget::Member {
+                object, property, ..
+            } if property == "prototype" => {
                 self.add(object);
             }
             AssignTarget::DestructuringObject(properties)

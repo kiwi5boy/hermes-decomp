@@ -648,7 +648,9 @@ fn parse_result_return(stmts: &[Statement]) -> Option<(Expression, bool, usize)>
                         Expression::Value(Value::Constant(Constant::Integer(0)))
                     ),
                 )),
-                AssignTarget::Member { object, property } => Some((object, property == "value")),
+                AssignTarget::Member {
+                    object, property, ..
+                } => Some((object, property == "value")),
                 _ => None,
             };
             let (object, fills_value) = value_fill?;

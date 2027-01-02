@@ -295,9 +295,14 @@ impl Run<'_> {
             }
         };
         let target = match target {
-            AssignTarget::Member { object, property } => AssignTarget::Member {
+            AssignTarget::Member {
+                object,
+                property,
+                own,
+            } => AssignTarget::Member {
                 object: put(object)?,
                 property: property.clone(),
+                own: *own,
             },
             AssignTarget::Index { object, key } => AssignTarget::Index {
                 object: put(object)?,
@@ -1733,6 +1738,7 @@ mod tests {
             target: AssignTarget::Member {
                 object,
                 property: "x".into(),
+                own: false,
             },
             value: reg(of),
         };

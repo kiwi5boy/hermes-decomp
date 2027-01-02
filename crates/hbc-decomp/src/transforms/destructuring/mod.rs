@@ -179,6 +179,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: var("obj"),
                     property: "a".into(),
+                    own: false,
                 },
                 value: get("a"),
             },

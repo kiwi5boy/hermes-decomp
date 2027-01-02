@@ -615,6 +615,7 @@ mod tests {
                 target: AssignTarget::Member {
                     object: Expression::Value(Value::Binding(Binding::Variable("y".into()))),
                     property: "k".into(),
+                    own: false,
                 },
                 value: Expression::Value(Value::Binding(Binding::Variable("x".into()))),
             },

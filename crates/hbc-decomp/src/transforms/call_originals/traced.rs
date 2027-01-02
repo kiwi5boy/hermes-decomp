@@ -337,7 +337,10 @@ impl<'a> Steps<'a> {
                 value,
             } => self.store(v, value)?,
             Statement::Assign {
-                target: AssignTarget::Member { object, property },
+                target:
+                    AssignTarget::Member {
+                        object, property, ..
+                    },
                 value,
             } => {
                 let object = self.value(object)?;
