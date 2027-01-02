@@ -15,6 +15,7 @@
 1020	14887	<	1	filenameIsInApp app 1, ours 0
 1021	14897	<	1	_captureConsoleIntegration app 1, ours 0
 1023	14903	<	2	captureFeedback app 2, ours 0
+1024	14905	<	1	createTransport app 1, ours 0
 1026	14931	<	1	_debugIntegration app 1, ours 0
 1028	14947	<	1	loadModule app 1, ours 0
 1029	14949	read .__SENTRY_BROWSER_BUNDLE__	1	isBrowserBundle app 1, ours 2
@@ -30,6 +31,7 @@
 104	1401	===	2	parseCSSLinearGradient app 6, ours 8
 104	1401	read .push	1	parseCSSLinearGradient app 6, ours 7
 1041	15010	<	1	_linkedErrorsIntegration app 1, ours 0
+1044	15059	<	1	?anon_0_ app 2, ours 1
 1045	15066	<	1	addToMetricsAggregator app 1, ours 0
 1045	15067	<	2	increment app 2, ours 0
 1045	15069	<	2	timing app 2, ours 0
@@ -191,9 +193,12 @@
 1178	16254	<	2	eventFromMessage app 2, ours 0
 1178	16259	===	2	captureCheckIn app 0, ours 2
 1179	16271	<	3	eventFromMessage app 3, ours 0
+1182	16280	<	1	createTransport app 1, ours 0
 1184	16306	<	1	parseRetryAfterHeader app 1, ours 0
 1184	16308	<	1	isRateLimited app 2, ours 1
 1184	16309	+	1	updateRateLimits app 5, ours 6
+1184	16309	<	1	updateRateLimits app 1, ours 0
+1185	16323	<	1	?anon_0_ app 2, ours 1
 1189	16360	<	2	applySdkMetadata app 2, ours 0
 119	1477	read .create	1	<module> app 0, ours 1
 1190	16363	<	1	getTraceData app 1, ours 0
@@ -304,6 +309,7 @@
 1253	17479	<	1	_getFetchRequestArgBody app 1, ours 0
 1253	17500	===	4	_prepareXhrData app 3, ours 7
 1253	17504	read .Document	1	_parseXhrResponse app 0, ours 1
+1253	17547	<	1	?anon_0_ app 2, ours 1
 1253	17608	read .Node	1	app 0, ours 1
 1253	17608	read .add	1	app 1, ours 2
 1253	17608	read .droppedSet	1	app 2, ours 3
@@ -350,6 +356,7 @@
 1268	18190	+	1	getRouteStringFromRoutes app 2, ours 3
 1268	18190	<	1	getRouteStringFromRoutes app 2, ours 3
 1269	18194	read .create	1	<module> app 0, ours 1
+1269	18201	<	2	instrumentReactRouter app 2, ours 0
 1269	18201	===	2	instrumentReactRouter app 1, ours 3
 1269	18203	===	2	app 2, ours 4
 1269	18204	<	1	matchRoutes app 1, ours 0
@@ -406,6 +413,7 @@
 1327	18835	read .SEMANTIC_ATTRIBUTE_SENTRY_ORIGIN	1	<module> app 0, ours 1
 1327	18835	read .SEMANTIC_ATTRIBUTE_SENTRY_SAMPLE_RATE	1	<module> app 0, ours 1
 1327	18835	read .SEMANTIC_ATTRIBUTE_SENTRY_SOURCE	1	<module> app 0, ours 1
+1329	18843	<	1	createIntegration app 1, ours 0
 133	1527	read .create	1	<module> app 0, ours 1
 1331	18855	<	1	reactNavigationIntegration app 1, ours 0
 1333	18879	<	1	AsyncExpiringMap app 1, ours 0
@@ -476,6 +484,7 @@
 1351	19104	read .values	3	?anon_0_ app 4, ours 7
 1351	19105	<	1	symbolicate app 1, ours 0
 1352	19128	<	1	createSyntheticError app 1, ours 0
+1356	19172	<	1	hermesProfilingIntegration app 1, ours 0
 136	1541	==	2	diffProperties app 0, ours 2
 1362	19204	<	1	mapSamples app 2, ours 1
 1364	19224	<	2	walkErrorTree app 3, ours 1
@@ -748,6 +757,7 @@
 1674	21292	read .TabActions	1	<module> app 0, ours 1
 1674	21295	read .create	1	_interopRequireWildcard app 0, ours 1
 1677	21319	<	1	customAlphabet app 1, ours 0
+1677	21320	<	1	app 1, ours 0
 1677	21321	<	1	nanoid app 1, ours 0
 1678	21322	read .create	1	<module> app 0, ours 1
 1679	21359	===	1	app 9, ours 10
@@ -1316,6 +1326,7 @@
 2090	26241	read .isNonNullType	1	valueFromAST app 4, ours 5
 2090	26241	read .name	1	valueFromAST app 4, ours 5
 2090	26241	read .type	1	valueFromAST app 2, ours 3
+2091	26246	<	1	coerceInputValue app 1, ours 0
 2094	26255	read .DEFAULT_DEPRECATION_REASON	1	<module> app 0, ours 1
 2094	26255	read .GraphQLBoolean	1	<module> app 0, ours 1
 2094	26255	read .GraphQLDeprecatedDirective	1	<module> app 0, ours 1
@@ -1906,6 +1917,7 @@
 2807	30822	<	1	?anon_0_ app 1, ours 0
 2810	30837	+	2	getAddCustomSessionAttributes app 0, ours 2
 2812	30844	read .create	1	<module> app 0, ours 1
+2812	30848	<	1	getDayDiff app 1, ours 0
 2813	30870	read .create	1	_interopRequireWildcard app 0, ours 1
 2816	30887	read .create	1	<module> app 0, ours 1
 2819	30904	<	1	activityDuration app 5, ours 4
@@ -2002,6 +2014,8 @@
 2925	31768	<	2	trigger app 2, ours 0
 293	3383	<	2	normalizeDelay app 2, ours 0
 2930	31827	<	1	mayLaunchUrl app 1, ours 0
+2931	31847	<	1	?anon_0_ app 1, ours 0
+2931	31851	<	1	?anon_0_ app 1, ours 0
 2932	31884	===	11	parseValue app 6, ours 17
 2932	31884	read .parseBooleans	2	parseValue app 1, ours 3
 2932	31884	read .toLowerCase	9	parseValue app 3, ours 12
@@ -2761,6 +2775,7 @@
 4166	39542	===	6	useGetLocationPayload app 0, ours 6
 4166	39546	<	2	useGetLocation app 2, ours 0
 4166	39547	<	1	useGetLocationWithoutNavigatorFocus app 1, ours 0
+4168	39556	<	2	getCurrentPosition app 2, ours 0
 4168	39557	<	2	watchPosition app 2, ours 0
 4169	39560	read .create	1	<module> app 0, ours 1
 417	4984	read .create	1	<module> app 1, ours 2
@@ -3088,6 +3103,8 @@
 4552	42113	read .dispatchEvent	2	app 3, ours 5
 4552	42155	read .substr	2	removeBinaryContentType app 0, ours 2
 4553	42162	&	2	_superPropGet app 2, ours 0
+4556	42202	<	2	fetchFile app 5, ours 3
+4556	42202	===	1	fetchFile app 4, ours 3
 4558	42242	&	2	_superPropGet app 2, ours 0
 4559	42266	<	1	app 1, ours 0
 4563	42293	read .self	1	<module> app 0, ours 1
@@ -4110,6 +4127,7 @@
 551	6119	===	4	logToConsole app 4, ours 0
 551	6133	<	1	warn app 1, ours 0
 551	6135	<	1	error app 1, ours 0
+5514	49279	<	1	enableScreens app 1, ours 0
 5514	49280	<	1	enableFreeze app 1, ours 0
 5517	49293	==	6	handleRef app 6, ours 12
 5517	49293	read ._viewConfig	6	handleRef app 3, ours 9
@@ -6241,6 +6259,7 @@
 707	8260	read .defaultReturnValue	1	reactNativeReanimated_RNScreensTurboModuleTs1 app 0, ours 1
 708	8274	read .jest	1	beforeTest app 0, ours 1
 708	8275	read .jest	2	afterTest app 0, ours 2
+708	8277	<	1	advanceAnimationByTime app 1, ours 0
 708	8277	read .jest	2	advanceAnimationByTime app 0, ours 2
 708	8278	read .jest	2	advanceAnimationByFrame app 0, ours 2
 708	8280	<	1	setUpTests app 1, ours 0
@@ -7164,6 +7183,8 @@
 872	10477	+	3	normalizeEncoding app 1, ours 4
 873	10507	===	1	compose app 4, ours 3
 873	10525	<	1	asIndexedPairs app 1, ours 0
+873	10533	<	1	?anon_0_ app 1, ours 0
+873	10537	<	1	?anon_0_ app 1, ours 0
 873	10573	<	1	drop app 1, ours 0
 873	10578	<	1	take app 1, ours 0
 875	10594	+	1	compose app 9, ours 10
@@ -7194,6 +7215,8 @@
 909	11389	<	1	ae app 1, ours 0
 909	11392	===	1	ie app 5, ours 6
 909	11392	read .push	1	ie app 1, ours 2
+909	11394	<	2	ce app 2, ours 0
+909	11394	===	1	ce app 5, ours 4
 909	11399	===	6	has app 6, ours 12
 909	11404	<	1	pe app 1, ours 0
 909	11405	<	1	ge app 1, ours 0
@@ -7225,7 +7248,7 @@
 909	11527	calls in a try	1	yt app 1, ours 0
 909	11543	==	1	Et app 0, ours 1
 909	11547	read .setAttribute	1	Tt app 1, ours 2
-909	11548	<	1	Ct app 3, ours 2
+909	11548	<	2	Ct app 3, ours 1
 909	11548	===	1	Ct app 5, ours 4
 909	11551	read .Element	1	qt app 0, ours 1
 909	11557	read .CustomEvent	1	Ot app 0, ours 1
@@ -7240,6 +7263,7 @@
 909	11649	<	1	Za app 1, ours 0
 909	11658	===	2	app 0, ours 2
 909	11660	<	1	pn app 1, ours 0
+909	11663	<	1	subscribe app 1, ours 0
 909	11695	<	2	qn app 2, ours 0
 909	11734	<	2	Vn app 2, ours 0
 909	11818	===	3	onButtonAction app 9, ours 6
@@ -7272,6 +7296,8 @@
 909	12814	<	1	translatePeriodFrequency app 1, ours 0
 909	12815	<	1	translateDate app 1, ours 0
 909	12818	<	2	Aa app 2, ours 0
+909	12822	<	1	translatePeriod app 1, ours 0
+909	12823	<	1	translatePeriodUnit app 1, ours 0
 909	12824	<	1	translatePeriodFrequency app 1, ours 0
 909	12825	<	1	translateDate app 1, ours 0
 909	12846	<	1	oi app 1, ours 0
@@ -7885,6 +7911,7 @@
 979	14513	<	1	parseRetryAfterHeader app 1, ours 0
 979	14515	<	1	isRateLimited app 2, ours 1
 979	14516	+	1	updateRateLimits app 5, ours 6
+979	14516	<	1	updateRateLimits app 1, ours 0
 980	14518	<	1	extractPathForTransaction app 1, ours 0
 980	14521	<	1	extractRequestData app 1, ours 0
 983	14551	<	1	parseCookie app 3, ours 4

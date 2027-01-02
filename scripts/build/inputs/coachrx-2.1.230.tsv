@@ -207,6 +207,10 @@
 2031	26703	param arg3	1	createIconSet: ours does not read it
 204	2891	call ?.default - fn []	1	: ours call fn -
 206	2924	call ?.default - fn []	1	: ours call fn -
+2072	26813	call fn - "Brand" "400"	1	createFA5iconSet: ours call fn - "Brand" undefined; call fn - "Light" undefined; call fn - "Regular" undefined
+2072	26813	call fn - "Light" "100"	1	createFA5iconSet: ours call fn - "Brand" undefined; call fn - "Light" undefined; call fn - "Regular" undefined
+2072	26813	call fn - "Regular" "400"	1	createFA5iconSet: ours call fn - "Brand" undefined; call fn - "Light" undefined; call fn - "Regular" undefined
+2072	26813	call fn - "Solid" "700"	1	createFA5iconSet: ours call fn - "Brand" undefined; call fn - "Light" undefined; call fn - "Regular" undefined
 2073	26820	param arg0	1	createMultiStyleIconSet: ours does not read it
 210	2949	call ?.default - fn []	1	: ours call fn -
 2113	27000	call ?.default - this ?	1	SwipeRating: ours call ? - arg0

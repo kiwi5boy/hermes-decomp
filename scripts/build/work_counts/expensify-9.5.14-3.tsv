@@ -3668,7 +3668,7 @@
 248	106659	read .HTMLElement	1	getDataType app 1, ours 2
 248	106661	<	1	truncateForDisplay app 2, ours 1
 248	106663	read .localStorage	1	getIsReloadAndProfileSupported app 0, ours 1
-248	106665	<	2	dehydrate app 10, ours 12
+248	106665	<	1	dehydrate app 10, ours 11
 248	106665	===	17	dehydrate app 38, ours 55
 248	106665	read .byteLength	1	dehydrate app 1, ours 2
 248	106665	read .constructor	16	dehydrate app 27, ours 43

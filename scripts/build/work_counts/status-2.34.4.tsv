@@ -836,6 +836,7 @@
 1810	32456	<	1	pn app 1, ours 0
 1810	32459	read .process	2	ie app 3, ours 1
 1810	32475	<	1	He app 1, ours 0
+1810	32479	<	1	Je app 1, ours 0
 1810	32488	<	2	jn app 2, ours 0
 1810	32502	+	3	Vn app 3, ours 6
 1810	32502	===	2	Vn app 3, ours 5
@@ -1050,6 +1051,7 @@
 2005	35788	===	1	emit app 5, ours 6
 2007	35824	read .self	3	<module> app 1, ours 4
 2007	35825	read .self	3	w app 1, ours 4
+2007	35837	<	1	?anon_0_ app 1, ours 0
 2007	35846	<	1	register app 3, ours 2
 2007	35860	<	1	parseError app 1, ours 0
 2011	35891	+	3	parseConnectionError app 3, ours 6
@@ -1068,6 +1070,8 @@
 2023	36062	+	2	equalArrays app 1, ours 3
 2023	36062	<	2	equalArrays app 3, ours 5
 2023	36063	read .push	1	app 1, ours 2
+2024	36095	<	1	v app 1, ours 0
+2024	36098	<	1	w app 1, ours 0
 2024	36099	<	1	E app 1, ours 0
 2024	36120	<	1	L app 1, ours 0
 2024	36128	<	1	m app 1, ours 0
@@ -1076,6 +1080,7 @@
 2025	36174	read .self	2	pfGlobalThisOrFallback app 0, ours 2
 2026	36179	+	6	format app 35, ours 29
 203	20537	read .exec	2	processTransformOrigin app 3, ours 5
+2031	36251	<	1	?anon_0_ app 1, ours 0
 2031	36269	<	1	setConnection app 1, ours 0
 2031	36274	<	1	?anon_0_ app 1, ours 0
 2032	36283	+	3	<module> app 3, ours 0
@@ -1695,6 +1700,8 @@
 486	23534	read ._status	1	app 2, ours 3
 486	23534	read .dispatchEvent	2	app 3, ours 5
 486	23576	read .substr	2	removeBinaryContentType app 0, ours 2
+490	23621	<	2	fetchFile app 5, ours 3
+490	23621	===	1	fetchFile app 4, ours 3
 492	23676	<	1	app 1, ours 0
 496	23703	read .self	1	<module> app 0, ours 1
 496	23704	read .define	2	app 1, ours 3

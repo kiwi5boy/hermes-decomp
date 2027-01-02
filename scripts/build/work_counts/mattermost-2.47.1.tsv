@@ -69,6 +69,7 @@
 1101	10969	read .join	5	translateFiltersIntoMethods app 1, ours 6
 1101	10970	<	1	instrumentAuthOperation app 1, ours 0
 1103	10999	<	1	_linkedErrorsIntegration app 1, ours 0
+1104	11014	<	1	?anon_0_ app 2, ours 1
 1108	11032	<	1	_requestDataIntegration app 1, ours 0
 1110	11043	<	1	parseCookie app 3, ours 4
 1111	11047	<	1	app 1, ours 0
@@ -323,6 +324,8 @@
 1216	11944	<	1	dsnToString app 1, ours 0
 1216	11945	===	3	dsnFromString app 4, ours 7
 1219	11966	<	1	serializeAttributes app 1, ours 0
+122	1224	<	1	setUpDefaltReactNativeEnvironment app 1, ours 0
+122	1224	===	1	setUpDefaltReactNativeEnvironment app 1, ours 0
 1225	12046	<	1	updateSession app 2, ours 1
 1226	12050	<	1	merge app 2, ours 1
 1229	12072	===	2	withScope app 1, ours 3
@@ -351,15 +354,19 @@
 1259	12443	<	1	sendEvent app 1, ours 0
 1259	12446	<	1	recordDroppedEvent app 2, ours 1
 1259	12468	<	3	_captureEvent app 3, ours 0
+1261	12484	<	1	makePromiseBuffer app 1, ours 0
+1262	12496	<	1	createTransport app 1, ours 0
 1263	12508	<	1	parseRetryAfterHeader app 1, ours 0
 1263	12510	<	1	isRateLimited app 2, ours 1
 1263	12511	+	1	updateRateLimits app 5, ours 6
+1263	12511	<	1	updateRateLimits app 1, ours 0
 1264	12513	<	1	setLogAttribute app 1, ours 0
 1264	12515	<	2	_INTERNAL_captureLog app 2, ours 0
 1269	12532	<	1	setMetricAttribute app 1, ours 0
 1275	12573	<	2	eventFromMessage app 2, ours 0
 1275	12576	===	2	captureCheckIn app 0, ours 2
 1277	12594	<	3	eventFromMessage app 3, ours 0
+1280	12615	<	1	?anon_0_ app 2, ours 1
 1285	12667	<	1	stripDataUrlContent app 2, ours 1
 1289	12680	<	2	applySdkMetadata app 2, ours 0
 1290	12683	<	1	getTraceData app 1, ours 0
@@ -462,6 +469,7 @@
 1398	13763	<	1	createWidget app 1, ours 0
 14	235	read .create	1	_interopRequireWildcard app 0, ours 1
 1401	13822	<	1	init app 1, ours 0
+1403	13830	<	1	makeFetchTransport app 1, ours 0
 1404	13835	read .__SENTRY_DEBUG__	1	<module> app 1, ours 2
 1404	13835	read .charCodeAt	1	<module> app 1, ours 2
 1404	13849	read .repeat	1	maskInputValue app 1, ours 2
@@ -558,6 +566,7 @@
 1427	14972	<	1	app 1, ours 0
 1427	14975	+	1	getRouteStringFromRoutes app 2, ours 3
 1427	14975	<	1	getRouteStringFromRoutes app 2, ours 3
+1428	14983	<	2	instrumentReactRouter app 2, ours 0
 1428	14983	===	2	instrumentReactRouter app 1, ours 3
 1428	14985	===	2	app 2, ours 4
 1428	14986	<	1	matchRoutes app 1, ours 0
@@ -619,6 +628,7 @@
 1496	15745	read .SEMANTIC_ATTRIBUTE_SENTRY_ORIGIN	1	<module> app 0, ours 1
 1496	15745	read .SEMANTIC_ATTRIBUTE_SENTRY_SAMPLE_RATE	1	<module> app 0, ours 1
 1496	15745	read .SEMANTIC_ATTRIBUTE_SENTRY_SOURCE	1	<module> app 0, ours 1
+1498	15753	<	1	createIntegration app 1, ours 0
 1500	15769	<	1	reactNavigationIntegration app 1, ours 0
 1500	15774	<	1	startIdleNavigationSpan app 1, ours 0
 1502	15795	<	1	AsyncExpiringMap app 1, ours 0
@@ -694,6 +704,7 @@
 1525	16099	read .threads	1	?anon_0_ app 1, ours 2
 1525	16099	read .values	3	?anon_0_ app 4, ours 7
 1526	16124	<	1	createSyntheticError app 1, ours 0
+1534	16206	<	1	hermesProfilingIntegration app 1, ours 0
 1540	16239	<	1	mapSamples app 2, ours 1
 1541	16244	<	1	setLogAttribute app 1, ours 0
 1543	16282	<	2	walkErrorTree app 3, ours 1
@@ -753,6 +764,7 @@
 1562	16590	<	1	createDefaultFormatters app 1, ours 0
 1562	16604	<	3	IntlMessageFormat app 3, ours 0
 1563	16626	+	2	getBestPattern app 17, ours 15
+1563	16634	<	1	collectVariables app 1, ours 0
 1563	16638	===	2	app 1, ours 3
 1563	16641	<	1	parse app 1, ours 0
 1563	16648	<	1	Parser app 1, ours 0
@@ -1075,6 +1087,7 @@
 217	2170	===	2	set app 5, ours 3
 2172	19855	<	1	?anon_0_ app 1, ours 0
 2173	19856	read .DeviceType	1	<module> app 0, ours 1
+2176	19892	<	1	?anon_0_ app 1, ours 0
 2177	19918	<	1	getPreferenceValue app 1, ours 0
 2177	19920	<	1	getPreferenceAsBool app 1, ours 0
 2177	19922	<	1	getAdvanceSettingPreferenceAsBool app 1, ours 0
@@ -1134,6 +1147,7 @@
 2293	20654	read .DISPLAY_BANNER_BOTTOM	1	<module> app 0, ours 1
 2293	20654	read .DISPLAY_BANNER_TOP	1	<module> app 0, ours 1
 2295	20701	===	2	app 0, ours 2
+2298	20727	<	1	?anon_0_ app 1, ours 0
 2298	20728	<	1	observeMyChannelMentionCount app 1, ours 0
 2298	20832	<	1	queryMyChannelsByTeam app 1, ours 0
 2298	20847	<	2	observeDirectChannelsByTerm app 2, ours 0
@@ -1226,6 +1240,8 @@
 244	2422	+	1	setSurfaceProps app 8, ours 7
 2450	21539	<	1	isValidUrl app 1, ours 0
 2450	21543	<	1	sanitizeUrl app 1, ours 0
+2450	21547	<	1	?anon_0_ app 1, ours 0
+2450	21551	<	2	?anon_0_ app 2, ours 0
 2450	21552	<	1	stripTrailingSlashes app 1, ours 0
 2450	21553	<	1	removeProtocol app 1, ours 0
 2450	21559	<	2	getShortenedURL app 3, ours 1
@@ -1235,6 +1251,7 @@
 2451	21569	read .WebSocketReadyState	1	<module> app 0, ours 1
 2451	21569	read .getOrCreateAPIClient	1	<module> app 0, ours 1
 2451	21569	read .getOrCreateWebSocketClient	1	<module> app 0, ours 1
+2454	21587	<	2	?anon_0_ app 2, ours 0
 2454	21589	<	1	APIClient app 1, ours 0
 2460	21643	<	2	merge app 2, ours 0
 2461	21648	<	1	isIP app 1, ours 0
@@ -1330,6 +1347,7 @@
 2534	22921	<	1	_instanceof app 1, ours 0
 2537	23224	read .$brand	1	<module> app 0, ours 1
 2537	23224	read .config	1	<module> app 0, ours 1
+2539	23239	<	2	?anon_0_ app 2, ours 0
 2545	23282	read .self	2	lolcation app 1, ours 3
 2545	23286	<	1	Url app 3, ours 4
 2545	23286	read .protocol	2	Url app 11, ours 13
@@ -1347,6 +1365,7 @@
 2556	23331	<	2	trigger app 2, ours 0
 2556	23334	<	1	triggerPattern app 1, ours 0
 2556	23336	<	3	impact app 3, ours 0
+2561	23371	<	1	?anon_0_ app 1, ours 0
 2564	23385	<	1	aesEncryptAsync app 1, ours 0
 2564	23386	<	1	aesDecryptAsync app 1, ours 0
 2564	23387	<	1	convertBinaryInput app 1, ours 0
@@ -1410,6 +1429,7 @@
 2612	23852	<	1	?anon_0_ app 1, ours 0
 2613	23915	<	3	selectDefaultTeam app 3, ours 0
 2613	23917	<	1	sortTeamsByUserPreference app 1, ours 0
+2614	23926	<	1	?anon_0_ app 1, ours 0
 2614	23926	calls in a try	2	?anon_0_ app 30, ours 32
 2614	23926	read .prepareDestroyPermanently	2	?anon_0_ app 3, ours 5
 2614	23926	read .push	2	?anon_0_ app 3, ours 5
@@ -1422,6 +1442,7 @@
 2620	24099	<	1	app 1, ours 0
 2620	24103	===	2	app 2, ours 4
 2623	24153	<	1	resolveRenderPermission app 1, ours 0
+2625	24186	<	1	?anon_0_ app 3, ours 2
 2631	24292	<	1	?anon_0_ app 1, ours 0
 2631	24296	<	1	?anon_0_ app 1, ours 0
 2631	24320	<	1	?anon_0_ app 1, ours 0
@@ -1462,6 +1483,7 @@
 2667	24822	<	1	clearByName app 1, ours 0
 2669	24868	+	5	utf8ToBytes app 13, ours 18
 2669	24868	<	5	utf8ToBytes app 18, ours 23
+2723	25091	<	1	?anon_0_ app 1, ours 0
 2725	25107	===	2	useNetInfo app 0, ours 2
 2725	25110	<	2	useNetInfoInstance app 2, ours 0
 2725	25110	===	2	useNetInfoInstance app 1, ours 3
@@ -1469,6 +1491,12 @@
 2735	25240	+	2	requestSharedWebCredentials app 2, ours 0
 2735	25241	+	2	setSharedWebCredentials app 2, ours 0
 2738	25252	<	1	normalizeAuthPrompt app 1, ours 0
+2740	25265	<	2	?anon_0_ app 2, ours 0
+2740	25271	<	2	?anon_0_ app 2, ours 0
+2740	25277	<	2	?anon_0_ app 2, ours 0
+2740	25282	<	1	?anon_0_ app 1, ours 0
+2740	25289	<	2	?anon_0_ app 2, ours 0
+2740	25296	<	1	?anon_0_ app 1, ours 0
 2740	25299	<	2	?anon_0_ app 2, ours 0
 2740	25333	<	2	?anon_0_ app 2, ours 0
 2740	25339	<	1	?anon_0_ app 1, ours 0
@@ -1514,6 +1542,14 @@
 2780	26142	read .handlePropertyFieldCreatedOrUpdated	1	?anon_0_ app 1, ours 2
 2780	26142	read .handleRedactionForPropertyFieldChanged	1	?anon_0_ app 2, ours 3
 2780	26142	read .handleSessionAttributesPropertyFieldEvent	1	?anon_0_ app 1, ours 2
+2781	26147	<	1	?anon_0_ app 1, ours 0
+2781	26151	<	1	?anon_0_ app 1, ours 0
+2781	26155	<	1	?anon_0_ app 1, ours 0
+2781	26159	<	1	?anon_0_ app 1, ours 0
+2782	26164	<	1	?anon_0_ app 1, ours 0
+2782	26168	<	1	?anon_0_ app 1, ours 0
+2783	26173	<	1	?anon_0_ app 1, ours 0
+2783	26177	<	1	?anon_0_ app 1, ours 0
 2786	26239	<	1	?anon_0_ app 1, ours 0
 2786	26239	==	1	?anon_0_ app 7, ours 6
 2786	26239	===	3	?anon_0_ app 7, ours 4
@@ -1761,6 +1797,7 @@
 2887	27289	===	2	useCurrentScreen app 0, ours 2
 2888	27325	<	1	navigateToScreen app 1, ours 0
 2888	27326	<	1	navigateToScreenWithBaseRoute app 1, ours 0
+2888	27352	<	1	?anon_0_ app 1, ours 0
 2892	27378	read .Badge	1	<module> app 0, ours 1
 2892	27378	read .ErrorBoundary	1	<module> app 0, ours 1
 2892	27378	read .ExpoRoot	1	<module> app 0, ours 1
@@ -1857,6 +1894,7 @@
 2916	27631	read .TabActions	1	<module> app 0, ours 1
 2916	27631	read .TabRouter	1	<module> app 0, ours 1
 2918	27650	<	1	customAlphabet app 1, ours 0
+2918	27651	<	1	app 1, ours 0
 2918	27652	<	1	nanoid app 1, ours 0
 2920	27688	===	1	app 9, ours 10
 2920	27698	===	2	getRouteHistory app 8, ours 6
@@ -2051,6 +2089,7 @@
 3155	29486	read .screensEnabled	1	<module> app 0, ours 1
 316	3430	<	2	flatAnimatedNodes app 7, ours 5
 316	3431	<	1	mapAnimatedNodes app 4, ours 3
+3162	29558	<	1	enableScreens app 1, ours 0
 3162	29559	<	1	enableFreeze app 1, ours 0
 3165	29568	==	30	handleRef app 9, ours 39
 3165	29568	read .__viewConfig	24	handleRef app 3, ours 27
@@ -2166,14 +2205,36 @@
 3351	30913	read .name	2	isVideo app 2, ours 4
 3351	30914	==	1	isAudio app 1, ours 2
 3351	30914	read .name	2	isAudio app 2, ours 4
+3354	30959	<	1	?anon_0_ app 1, ours 0
+3354	30963	<	1	?anon_0_ app 1, ours 0
+3354	30967	<	1	?anon_0_ app 1, ours 0
 3354	30979	==	1	?anon_0_ app 7, ours 6
 3354	30979	===	3	?anon_0_ app 4, ours 1
 3354	30979	read .iterator	1	?anon_0_ app 1, ours 0
+3354	30996	<	1	?anon_0_ app 1, ours 0
+3355	31023	<	2	?anon_0_ app 2, ours 0
+3355	31027	<	1	?anon_0_ app 1, ours 0
+3355	31040	<	2	?anon_0_ app 2, ours 0
+3355	31045	<	1	?anon_0_ app 1, ours 0
+3355	31055	<	1	?anon_0_ app 1, ours 0
+3355	31061	<	2	?anon_0_ app 2, ours 0
+3355	31065	<	1	?anon_0_ app 1, ours 0
+3355	31070	<	1	?anon_0_ app 1, ours 0
+3355	31074	<	1	?anon_0_ app 2, ours 1
+3355	31079	<	1	?anon_0_ app 2, ours 1
+3355	31084	<	1	?anon_0_ app 1, ours 0
 3355	31084	==	1	?anon_0_ app 6, ours 5
 3355	31084	===	3	?anon_0_ app 4, ours 1
 3355	31084	read .iterator	1	?anon_0_ app 1, ours 0
+3355	31100	<	1	?anon_0_ app 1, ours 0
+3355	31108	<	1	?anon_0_ app 1, ours 0
+3356	31136	<	1	?anon_0_ app 1, ours 0
+3356	31149	<	2	?anon_0_ app 2, ours 0
+3356	31157	<	1	?anon_0_ app 1, ours 0
+3356	31163	<	1	?anon_0_ app 1, ours 0
 3356	31193	<	1	?anon_0_ app 1, ours 0
 3356	31199	<	2	?anon_0_ app 2, ours 0
+3357	31225	<	1	?anon_0_ app 1, ours 0
 3357	31225	==	1	?anon_0_ app 4, ours 5
 3357	31225	read .ActionType	1	?anon_0_ app 3, ours 4
 3357	31225	read .POSTS	1	?anon_0_ app 3, ours 4
@@ -2185,7 +2246,16 @@
 3357	31225	read .models	2	?anon_0_ app 5, ours 7
 3357	31225	read .push	1	?anon_0_ app 6, ours 7
 3357	31225	read .removePost	2	?anon_0_ app 1, ours 3
+3357	31230	<	4	?anon_0_ app 4, ours 0
+3357	31235	<	1	?anon_0_ app 1, ours 0
+3357	31239	<	4	?anon_0_ app 4, ours 0
+3357	31243	<	2	?anon_0_ app 2, ours 0
+3357	31252	<	2	?anon_0_ app 2, ours 0
+3357	31256	<	2	?anon_0_ app 2, ours 0
+3357	31260	<	2	?anon_0_ app 2, ours 0
 3357	31260	===	3	?anon_0_ app 2, ours 5
+3357	31264	<	1	?anon_0_ app 1, ours 0
+3357	31274	<	3	?anon_0_ app 3, ours 0
 3357	31301	read .batchRecords	1	?anon_0_ app 3, ours 4
 3357	31301	read .prepareUpdate	1	?anon_0_ app 2, ours 3
 3357	31301	read .removePost	2	?anon_0_ app 1, ours 3
@@ -2193,8 +2263,15 @@
 3357	31328	read .deletePost	1	?anon_0_ app 1, ours 2
 3357	31328	read .id	1	?anon_0_ app 2, ours 3
 3357	31337	===	4	?anon_0_ app 0, ours 4
+3359	31360	<	1	?anon_0_ app 1, ours 0
+3359	31364	<	1	?anon_0_ app 3, ours 2
+3359	31369	<	1	?anon_0_ app 1, ours 0
+3359	31375	<	1	?anon_0_ app 1, ours 0
+3359	31380	<	1	?anon_0_ app 1, ours 0
+3359	31385	<	1	?anon_0_ app 1, ours 0
 3359	31388	<	1	?anon_0_ app 1, ours 0
 3359	31392	<	1	?anon_0_ app 1, ours 0
+3360	31398	<	3	?anon_0_ app 3, ours 0
 3360	31398	===	2	?anon_0_ app 4, ours 6
 3361	31403	read .define	3	app 1, ours 4
 3361	31403	read .parseInt	1	app 0, ours 1
@@ -2252,8 +2329,31 @@
 3368	32157	<	2	selectOrderedPosts app 6, ours 4
 3368	32157	read .push	1	selectOrderedPosts app 4, ours 5
 3368	32165	<	2	preparePostList app 2, ours 0
+3370	32191	<	1	?anon_0_ app 1, ours 0
+3370	32196	<	1	?anon_0_ app 1, ours 0
+3370	32200	<	1	?anon_0_ app 1, ours 0
+3370	32204	<	1	?anon_0_ app 1, ours 0
+3370	32209	<	2	?anon_0_ app 2, ours 0
+3370	32214	<	1	?anon_0_ app 1, ours 0
+3370	32232	<	1	?anon_0_ app 1, ours 0
+3370	32236	<	2	?anon_0_ app 2, ours 0
+3370	32240	<	2	?anon_0_ app 3, ours 1
+3370	32259	<	6	?anon_0_ app 6, ours 0
 3370	32259	===	3	?anon_0_ app 4, ours 7
+3370	32266	<	2	?anon_0_ app 2, ours 0
 3370	32266	===	2	?anon_0_ app 1, ours 3
+3370	32270	<	2	?anon_0_ app 2, ours 0
+3370	32286	<	1	?anon_0_ app 2, ours 1
+3370	32294	<	2	?anon_0_ app 2, ours 0
+3370	32307	<	1	?anon_0_ app 1, ours 0
+3370	32311	<	2	?anon_0_ app 2, ours 0
+3370	32315	<	2	?anon_0_ app 2, ours 0
+3370	32319	<	2	?anon_0_ app 2, ours 0
+3370	32328	<	2	?anon_0_ app 2, ours 0
+3370	32348	<	1	?anon_0_ app 1, ours 0
+3370	32360	<	2	?anon_0_ app 2, ours 0
+3370	32372	<	1	?anon_0_ app 1, ours 0
+3370	32380	<	1	?anon_0_ app 1, ours 0
 3370	32401	<	1	?anon_0_ app 1, ours 0
 3370	32422	<	1	?anon_0_ app 1, ours 0
 3370	32422	==	1	?anon_0_ app 3, ours 4
@@ -2268,6 +2368,9 @@
 3372	32499	<	3	createCallRequest app 3, ours 0
 3373	32512	<	3	?anon_0_ app 3, ours 0
 3373	32518	<	3	?anon_0_ app 6, ours 3
+3374	32525	<	2	?anon_0_ app 3, ours 1
+3374	32529	<	1	?anon_0_ app 1, ours 0
+3374	32544	<	1	?anon_0_ app 2, ours 1
 3376	32580	<	3	?anon_0_ app 3, ours 0
 3376	32584	<	1	?anon_0_ app 1, ours 0
 3376	32584	read .DMS_CATEGORY	1	?anon_0_ app 1, ours 2
@@ -2385,6 +2488,7 @@
 3382	33527	read .window	4	isInsertableStreamSupported app 1, ours 5
 3382	33543	read .window	1	createE2EEKey app 0, ours 1
 3382	33548	+	1	parseRbsp app 7, ours 6
+3382	33556	<	2	debounce app 2, ours 0
 3382	33565	read .window	4	isElementInPiP app 2, ours 6
 3382	33566	read .getComputedStyle	1	isElementInViewport app 0, ours 1
 3382	33566	read .window	1	isElementInViewport app 0, ours 1
@@ -2649,7 +2753,6 @@
 3448	37431	<	2	app 13, ours 15
 3448	37432	+	2	app 12, ours 14
 3448	37432	<	1	app 12, ours 13
-3450	37460	<	1	setupIOSAudioManagement app 2, ours 1
 3451	37464	<	1	RNE2EEManager app 1, ours 0
 3451	37509	+	2	setParticipantCryptorEnabled app 1, ours 3
 3451	37509	==	1	setParticipantCryptorEnabled app 2, ours 3
@@ -2880,6 +2983,7 @@
 3455	38597	===	2	qu app 1, ours 3
 3455	38712	<	1	Yu app 1, ours 0
 3455	38755	<	1	?anon_0_ app 1, ours 0
+3455	38792	<	1	?anon_0_ app 1, ours 0
 3455	38798	===	2	Oi app 0, ours 2
 3455	38824	+	2	?anon_0_ app 2, ours 4
 3455	38824	read .x	1	?anon_0_ app 2, ours 3
@@ -3096,8 +3200,16 @@
 3592	40765	read .stopCallRecording	1	<module> app 0, ours 1
 3592	40765	read .unmuteMyself	1	<module> app 0, ours 1
 3592	40765	read .unraiseHand	1	<module> app 0, ours 1
+3593	40800	<	1	?anon_0_ app 1, ours 0
+3593	40804	<	1	?anon_0_ app 1, ours 0
+3593	40808	<	1	?anon_0_ app 1, ours 0
+3593	40816	<	2	?anon_0_ app 2, ours 0
+3593	40820	<	2	?anon_0_ app 3, ours 1
 3593	40820	===	2	?anon_0_ app 1, ours 3
+3593	40832	<	2	?anon_0_ app 3, ours 1
 3593	40832	===	2	?anon_0_ app 1, ours 3
+3593	40836	<	1	?anon_0_ app 4, ours 3
+3593	40841	<	1	?anon_0_ app 1, ours 0
 3593	40856	<	2	?anon_0_ app 2, ours 0
 3593	40870	<	2	?anon_0_ app 2, ours 0
 3593	40874	<	1	?anon_0_ app 1, ours 0
@@ -3113,6 +3225,8 @@
 3595	40916	===	2	?anon_0_ app 2, ours 4
 3595	40930	<	1	?anon_0_ app 1, ours 0
 3595	40934	<	2	?anon_0_ app 2, ours 0
+3596	40944	<	1	?anon_0_ app 1, ours 0
+3596	40948	<	2	?anon_0_ app 2, ours 0
 3597	40961	<	1	getErrorStringFromCode app 1, ours 0
 3599	40984	<	2	?anon_0_ app 2, ours 0
 3599	40996	<	2	?anon_0_ app 2, ours 0
@@ -3120,6 +3234,7 @@
 360	4066	===	4	addCells app 1, ours 5
 360	4066	read .first	1	addCells app 10, ours 9
 360	4070	+	1	_findRegion app 5, ours 6
+3601	41074	<	1	?anon_0_ app 6, ours 5
 3601	41095	<	2	?anon_0_ app 2, ours 0
 3601	41099	<	2	?anon_0_ app 2, ours 0
 3601	41099	===	4	?anon_0_ app 6, ours 10
@@ -3168,15 +3283,25 @@
 3629	41600	<	1	?anon_0_ app 1, ours 0
 3629	41628	<	1	?anon_0_ app 1, ours 0
 3630	41647	<	1	observeParticipantsIdsFromPlaybookModel app 1, ours 0
+3632	41664	<	2	?anon_0_ app 2, ours 0
 3632	41684	read .add	1	app 1, ours 2
 3632	41684	read .checklistId	1	app 1, ours 2
 3637	41733	<	1	?anon_0_ app 1, ours 0
 3637	41733	===	2	?anon_0_ app 1, ours 3
+3640	41754	<	1	?anon_0_ app 1, ours 0
 3648	41817	===	2	useAgentsConfig app 0, ours 2
+3649	41826	<	1	?anon_0_ app 1, ours 0
+3649	41833	<	1	?anon_0_ app 1, ours 0
 3652	41878	===	3	?anon_0_ app 4, ours 1
 3652	41878	read .iterator	1	?anon_0_ app 1, ours 0
 3653	41907	read .delete	3	?anon_0_ app 11, ours 8
 3653	41907	read .invalidateClient	3	?anon_0_ app 11, ours 8
+3656	41979	<	1	?anon_0_ app 1, ours 0
+3656	41985	<	1	?anon_0_ app 1, ours 0
+3656	41992	<	1	?anon_0_ app 1, ours 0
+3656	41997	<	1	?anon_0_ app 1, ours 0
+3656	42002	<	1	?anon_0_ app 1, ours 0
+3656	42007	<	1	?anon_0_ app 1, ours 0
 3656	42026	<	1	?anon_0_ app 1, ours 0
 3656	42030	<	1	?anon_0_ app 1, ours 0
 3657	42038	<	1	?anon_0_ app 1, ours 0
@@ -3192,6 +3317,10 @@
 3662	42071	read .ImageBackground	1	<module> app 0, ours 1
 3662	42071	read .useImage	1	<module> app 0, ours 1
 3671	42166	<	2	useImage app 2, ours 0
+3673	42177	<	2	?anon_0_ app 2, ours 0
+3673	42181	<	1	?anon_0_ app 1, ours 0
+3673	42185	<	1	?anon_0_ app 1, ours 0
+3673	42189	<	1	?anon_0_ app 1, ours 0
 3674	42201	===	2	app 1, ours 3
 3674	42204	===	2	?anon_0_ app 1, ours 3
 3675	42209	===	3	app 2, ours 5
@@ -3248,6 +3377,7 @@
 3721	43011	read .name	4	?anon_0_ app 8, ours 12
 3721	43011	read .username	1	?anon_0_ app 1, ours 2
 3721	43011	read .values	3	?anon_0_ app 6, ours 9
+3724	43069	<	1	?anon_0_ app 1, ours 0
 3730	43111	read .DEFAULT_ICON_COLOR	1	<module> app 0, ours 1
 3730	43111	read .DEFAULT_ICON_SIZE	1	<module> app 0, ours 1
 3730	43111	read .createIconSet	1	<module> app 0, ours 1
@@ -4833,11 +4963,13 @@
 4230	47788	<	1	match app 1, ours 0
 4230	47791	+	1	match app 3, ours 2
 4230	47792	+	1	pathToRegexp app 8, ours 9
+4230	47792	<	1	pathToRegexp app 1, ours 0
 4230	47797	<	1	toRegExpSource app 6, ours 7
 4230	47799	+	1	stringifyTokens app 10, ours 11
 4243	47946	read .appEntry	1	<module> app 0, ours 1
 4243	47946	read .loginEntry	1	<module> app 0, ours 1
 4243	47946	read .pushNotificationEntry	1	<module> app 0, ours 1
+4244	47954	<	1	?anon_0_ app 1, ours 0
 4246	47964	read .useStreamingState	1	<module> app 0, ours 1
 4251	48000	read .DefaultKeyboardToolbarTheme	1	<module> app 0, ours 1
 4251	48000	read .KeyboardAvoidingView	1	<module> app 0, ours 1
@@ -5492,6 +5624,10 @@
 4614	51342	read .handlerTag	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 4614	51342	read .setGestureState	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
 4614	51342	read .warningMessage	1	reactNativeGestureHandler_gestureStateManagerTs4 app 0, ours 1
+4616	51345	<	1	enableExperimentalWebImplementation app 1, ours 0
+4616	51345	===	1	enableExperimentalWebImplementation app 1, ours 0
+4616	51346	<	1	enableLegacyWebImplementation app 1, ours 0
+4616	51346	===	1	enableLegacyWebImplementation app 1, ours 0
 4617	51350	read .attachHandlers	1	app 1, ours 2
 4617	51350	read .dropHandlers	1	app 1, ours 2
 4617	51350	read .validateDetectorChildren	1	app 1, ours 2
@@ -5930,7 +6066,7 @@
 4773	52708	===	1	addValue app 3, ours 2
 4773	52708	read .currentCount	1	addValue app 3, ours 2
 4777	52721	===	2	useLayoutState app 0, ours 2
-4785	52847	<	1	slice app 2, ours 1
+4785	52847	<	2	slice app 2, ours 0
 4786	52852	<	1	RenderStackManager app 1, ours 0
 4786	52856	===	4	cleanup app 5, ours 9
 4787	52878	+	1	placeOptimizedMultiColumnItem app 17, ours 16
@@ -7006,6 +7142,7 @@
 6014	60552	read .errorCodes	1	<module> app 0, ours 1
 6014	60552	read .isErrorWithCode	1	<module> app 0, ours 1
 6022	60583	===	2	VideoFile app 1, ours 3
+6023	60597	<	1	?anon_0_ app 1, ours 0
 6027	60615	read .Node	1	JumboEmoji app 2, ours 3
 6027	60615	read .appendChild	2	JumboEmoji app 3, ours 5
 6036	60661	read .aryRearg	1	castRearg app 1, ours 2
@@ -8162,7 +8299,10 @@
 7003	66271	read .self	4	app 1, ours 5
 7004	66297	read .WebBrowserPresentationStyle	1	<module> app 0, ours 1
 7004	66297	read .WebBrowserResultType	1	<module> app 0, ours 1
+7004	66317	<	1	?anon_0_ app 1, ours 0
 7004	66324	<	1	maybeCompleteAuthSession app 1, ours 0
+7004	66331	<	1	?anon_0_ app 1, ours 0
+7004	66336	<	1	?anon_0_ app 1, ours 0
 7007	66347	===	4	SSOAuthenticationWithExternalBrowser app 0, ours 4
 7007	66350	<	1	app 1, ours 0
 7007	66351	read .formatMessage	2	onError app 2, ours 4
@@ -8587,6 +8727,7 @@
 891	8255	read .zip	1	<module> app 0, ours 1
 891	8255	read .zipAll	1	<module> app 0, ours 1
 891	8255	read .zipWith	1	<module> app 0, ours 1
+895	8379	<	1	subscribeToQueryReloading app 1, ours 0
 896	8384	<	1	subscribeToSimpleQuery app 1, ours 0
 897	8389	read .create	1	<module> app 0, ours 1
 909	8468	<	1	app 1, ours 0
@@ -9259,7 +9400,9 @@
 937	9480	<	1	sendEvent app 1, ours 0
 937	9483	<	1	recordDroppedEvent app 2, ours 1
 937	9505	<	3	_captureEvent app 3, ours 0
+939	9521	<	1	makePromiseBuffer app 1, ours 0
 941	9567	read .Element	1	isElement app 1, ours 2
+942	9575	<	1	createTransport app 1, ours 0
 943	9587	<	1	createEnvelope app 1, ours 0
 944	9608	<	2	normalize app 2, ours 0
 944	9609	<	2	normalizeToSize app 3, ours 1
@@ -9280,6 +9423,7 @@
 950	9674	<	1	parseRetryAfterHeader app 1, ours 0
 950	9676	<	1	isRateLimited app 2, ours 1
 950	9677	+	1	updateRateLimits app 5, ours 6
+950	9677	<	1	updateRateLimits app 1, ours 0
 952	9689	==	1	getReportDialogEndpoint app 0, ours 1
 953	9691	<	1	setLogAttribute app 1, ours 0
 953	9693	<	2	_INTERNAL_captureLog app 2, ours 0

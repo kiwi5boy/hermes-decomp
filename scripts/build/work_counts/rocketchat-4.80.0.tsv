@@ -150,6 +150,7 @@
 1050	1052	read .StackRouter	1	<module> app 0, ours 1
 1050	1052	read .TabActions	1	<module> app 0, ours 1
 1050	1052	read .TabRouter	1	<module> app 0, ours 1
+1052	21845	<	1	app 3, ours 2
 1052	9036	<	1	customAlphabet app 1, ours 0
 1052	9037	<	1	nanoid app 3, ours 2
 1053	21850	==	1	closeDrawer app 2, ours 1
@@ -451,6 +452,8 @@
 1187	1189	read .define	3	<module> app 1, ours 4
 1188	1190	read .define	3	<module> app 1, ours 4
 1189	1191	read .define	3	<module> app 1, ours 4
+119	6678	<	1	setUpDefaultReactNativeEnvironment app 1, ours 0
+119	6678	===	1	setUpDefaultReactNativeEnvironment app 1, ours 0
 1190	1192	read .define	3	<module> app 1, ours 4
 1190	1192	read .split	4	<module> app 4, ours 8
 1191	1193	read .define	3	<module> app 1, ours 4
@@ -830,6 +833,8 @@
 1577	1579	read .fetchThenEvalAsync	1	<module> app 0, ours 1
 158	6788	===	4	structuredCloneInternal app 11, ours 7
 1584	10289	+	2	getManifest app 2, ours 4
+1584	10289	<	1	getManifest app 1, ours 0
+1584	10289	===	1	getManifest app 5, ours 4
 1584	10289	read .CodedError	1	getManifest app 1, ours 2
 1584	1586	read .AppOwnership	1	<module> app 0, ours 1
 1584	1586	read .ExecutionEnvironment	1	<module> app 0, ours 1
@@ -1449,6 +1454,7 @@
 2359	2361	read .create	1	<module> app 0, ours 1
 2359	23841	read .create	1	app 0, ours 1
 2359	23848	<	1	app 1, ours 0
+2362	11661	<	1	subscribeToQueryReloading app 1, ours 0
 2363	11662	<	1	subscribeToSimpleQuery app 1, ours 0
 2364	2366	read .create	1	<module> app 0, ours 1
 2376	23901	<	1	app 1, ours 0
@@ -1516,6 +1522,8 @@
 2476	33320	===	1	adjustTypesFromJSONValue app 3, ours 2
 2476	33324	read .Uint8Array	1	app 1, ours 2
 2498	2500	==	4	<module> app 5, ours 9
+2517	33359	<	1	all app 1, ours 0
+2517	33362	<	1	online app 1, ours 0
 2518	24246	<	1	request app 1, ours 0
 2522	24266	<	1	Driver app 1, ours 0
 2522	33405	<	1	app 1, ours 0
@@ -1753,6 +1761,7 @@
 2801	12847	read .push	1	addCodeArg app 2, ours 1
 2802	25190	<	1	Scope app 1, ours 0
 2802	25194	read ._names	1	_nameGroup app 1, ours 2
+2802	25202	<	1	scopeRefs app 1, ours 0
 2802	25203	<	3	scopeCode app 3, ours 0
 2802	25204	<	2	_reduceValues app 2, ours 0
 2806	12859	+	6	schemaKeywords app 12, ours 18
@@ -2092,6 +2101,7 @@
 3121	3123	read .screensEnabled	1	<module> app 0, ours 1
 3122	26163	read .push	2	app 0, ours 2
 3122	26164	read .push	2	app 0, ours 2
+3129	13739	<	1	enableScreens app 1, ours 0
 3129	13740	<	1	enableFreeze app 1, ours 0
 3133	13745	===	2	DelayedFreeze app 0, ours 2
 3164	3166	read .RNSLog	1	<module> app 0, ours 1
@@ -2361,6 +2371,7 @@
 3574	14696	<	1	buildUserLink app 1, ours 0
 3574461401385	18296	<	1	reactNativeReanimated_lrgbTs1 app 2, ours 1
 3575	14730	+	2	serializeMath app 16, ours 18
+3575	14743	<	1	serializeInline app 3, ours 2
 3575	14744	read .replace	2	serializeMentionInScope app 7, ours 5
 3575	14744	read .text	1	serializeMentionInScope app 2, ours 1
 3575	26765	+	1	app 61, ours 62
@@ -2497,6 +2508,7 @@
 3761	15261	+	2	finishRange app 10, ours 12
 3761	15261	<	3	finishRange app 24, ours 27
 3761	15264	<	1	calculateItemsInView app 1, ours 0
+3761	15273	<	1	measureContainersInLayoutEffect app 2, ours 1
 3761	15280	===	3	useRecyclingEffect app 3, ours 6
 3761	15281	===	5	useRecyclingState app 4, ours 9
 3761	15288	===	2	ScrollAdjust app 1, ours 3
@@ -2645,6 +2657,7 @@
 393	7329	===	2	ScrollViewStickyHeader app 0, ours 2
 3930	15767	===	4	useAudioSourceLoader app 0, ours 4
 3935	15779	===	2	useSystemVolume app 0, ours 2
+3937	15784	<	1	activateKeepAwake app 1, ours 0
 3942	15805	+	1	startNextExtraction app 3, ours 4
 3942	15807	+	2	getVideoThumbnailPath app 3, ours 5
 3942	15807	read .cacheDirectory	1	getVideoThumbnailPath app 1, ours 2

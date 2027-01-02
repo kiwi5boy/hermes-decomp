@@ -34,6 +34,7 @@
 127	1257	call ?.default - fn [] []	1	: ours call fn -
 1280	12605	param arg0	1	: ours does not read it
 1280	12607	call setTimeout - ?() arg0	1	flushIn: ours call setTimeout - fn arg0
+1280	12613	call ? - fn	1	_send: ours call fn.next -
 1281	12628	param arg0	1	: ours does not read it
 133	1318	call ?.default - fn []	1	: ours call fn -
 1358	13240	call ? - fn	1	: ours call fn -
@@ -649,15 +650,16 @@
 3455	38323	param arg0	1	za: ours does not read it
 3455	38425	call ? - ? ? ?	1	: ours call ? - ? ?
 3455	38426	call ? - ? ? ?	1	: ours call ? -
-3455	38529	param arg0	1	: ours does not read it
-3455	38685	param arg0	1	Se: ours does not read it
 3455	38688	param arg0	1	: ours does not read it
+3455	38690	call ? -	1	Se: ours call ? - arg1
+3455	38690	call ? - arg0	1	Se: ours call ? - arg1
 3455	38806	param arg0	1	zi: ours does not read it
 3455	38820	=== arg0 undefined	1	Gi: ours === 6 undefined
 3455	38820	own.options {0 / arg0}	1	Gi: ours own.options {0 / 6}
 3455	38820	param arg0	1	Gi: ours does not read it
+3455	38822	apply ?.apply - this ?	1	fn: ours apply Function.prototype.apply arg0 arg1 arg2
 3455	38827	return ?.apply()	1	fn: ours return Object.assign()
-3455	38848	call ? - arg0	1	h: ours call ? - arg1
+3455	38842	return ?.prototype.apply.apply()	1	: ours return Object.assign()
 3455	38889	param arg2	1	: ours does not read it
 3455	38920	call ? - arg0	1	: ours call ? - this arg0 arg1 true
 3455	39017	=== -Infinity arg0	1	: ours === arg1 undefined
