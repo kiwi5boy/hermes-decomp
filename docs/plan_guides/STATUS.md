@@ -12,7 +12,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/literals-close` | Number keys, and literals that close (51,251 to 18,348 open). Full check done; its 133 new rows wait for approval |
 
 ## Order of work
 
