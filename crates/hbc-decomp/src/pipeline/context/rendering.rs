@@ -1734,12 +1734,19 @@ impl PipelineContext {
             let shape = self.shape(file, func_id, (params, body_stmts), bodies);
             let (params, body_stmts) = match &shape.defaults {
                 Some(d) => {
-                    let printed = d.params.iter().map(|(name, value)| match value {
-                        Some(v) => {
-                            format!("{name} = {}", inner_codegen.generate_expr(v))
-                        }
-                        None => name.clone(),
-                    });
+                    let printed =
+                        d.params
+                            .iter()
+                            .enumerate()
+                            .map(|(i, (name, value))| match value {
+                                _ if d.patterns.contains_key(&i) => {
+                                    inner_codegen.generate_assign_target(&d.patterns[&i])
+                                }
+                                Some(v) => {
+                                    format!("{name} = {}", inner_codegen.generate_expr(v))
+                                }
+                                None => name.clone(),
+                            });
                     (printed.collect::<Vec<_>>(), d.body.as_slice())
                 }
                 None => (params.to_vec(), body_stmts),

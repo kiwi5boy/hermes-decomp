@@ -7,15 +7,17 @@
 use super::default_steps;
 use super::free_names::FreeNames;
 use crate::ir::{
-    AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, Statement, UnaryOp, Value,
-    Visitor,
+    AssignTarget, BinaryOp, Binding, Constant, Expression, MutVisitor, PropertyKey, Statement,
+    UnaryOp, Value, Visitor,
 };
-use crate::transforms::Changing;
+use crate::transforms::{nature_of_statement, Changing};
 use std::collections::{BTreeMap, BTreeSet};
 
 // A parameter list with its defaults, and the body without them.
 pub(super) struct Defaults {
     pub(super) params: Vec<(String, Option<Expression>)>,
+    // What a parameter is taken apart into, in place of its name.
+    pub(super) patterns: BTreeMap<usize, AssignTarget>,
     pub(super) body: Vec<Statement>,
 }
 
@@ -36,6 +38,7 @@ pub(super) fn take(
     let mut rest = body.to_vec();
     let selves = selves(body);
     let mut last = None;
+    let mut patterns: BTreeMap<usize, AssignTarget> = BTreeMap::new();
     loop {
         // One that has its default goes by the name it prints with.
         let printed: Vec<String> = out.iter().map(|(p, _)| p.clone()).collect();
@@ -44,6 +47,15 @@ pub(super) fn take(
         };
         ReadsThis(&selves).visit_expression(&mut found.value);
         let index = found.index;
+        if found.below {
+            // It was made after a pattern, so that is a parameter's as well.
+            let Some(taken) = taken_apart(&rest, &found, &out, &patterns, free) else {
+                break;
+            };
+            found.crossed.clear();
+            found.gone.extend(taken.gone);
+            patterns.extend(taken.patterns);
+        }
         let names_any = |names: &BTreeSet<String>, list: &mut dyn Iterator<Item = &Statement>| {
             let mut uses = Uses {
                 names,
@@ -104,6 +116,7 @@ pub(super) fn take(
     last?;
     Some(Defaults {
         params: out,
+        patterns,
         body: rest,
     })
 }
@@ -113,13 +126,127 @@ struct Found {
     local: Option<String>,
     // A copy of the local made right after, and the statements that make it.
     second: Option<(String, Vec<usize>)>,
-    // The statements before the default that do more than copy a value.
+    // The statements before the default that do more than copy a value, and whether it
+    // has to stay below them.
     crossed: Vec<usize>,
+    below: bool,
     value: Expression,
     // The statements the default was made of, and the names between the parameter and
     // the local that has it: a generator's parameter goes through its wrapper's slot.
     gone: BTreeSet<usize>,
     through: BTreeSet<String>,
+}
+
+struct TakenApart {
+    patterns: BTreeMap<usize, AssignTarget>,
+    gone: Vec<usize>,
+}
+
+// `({ p, q } = a);`, or `const p = a.p;`, above the default of a later parameter: each
+// `a` is a parameter nothing else names, taken apart in the order of the list.
+fn taken_apart(
+    body: &[Statement],
+    found: &Found,
+    params: &[(String, Option<Expression>)],
+    had: &BTreeMap<usize, AssignTarget>,
+    free: &FreeNames<'_>,
+) -> Option<TakenApart> {
+    let mut patterns: BTreeMap<usize, AssignTarget> = BTreeMap::new();
+    let mut gone = found.crossed.clone();
+    let whole = |e: &Expression| {
+        (0..found.index).find(|&i| params[i].1.is_none() && is_param(e, &params[i].0, i))
+    };
+    // A default that is no literal was made before this.
+    let after = (params.iter())
+        .rposition(|(_, v)| v.as_ref().is_some_and(|v| !default_steps::is_literal(v)))
+        .max(had.keys().next_back().copied());
+    for &at in &found.crossed {
+        let (i, made) = match &body[at] {
+            Statement::Assign {
+                target: target @ AssignTarget::DestructuringObject(_),
+                value,
+            } => {
+                let i = whole(value)?;
+                if patterns.contains_key(&i) {
+                    return None;
+                }
+                (i, target.clone())
+            }
+            Statement::Let {
+                name,
+                value:
+                    Expression::Member {
+                        object,
+                        property: PropertyKey::Ident(key),
+                        optional: false,
+                    },
+                ..
+            } => {
+                let local = AssignTarget::Binding(Binding::Variable(name.clone()));
+                let i = whole(object)?;
+                let mut list = match patterns.remove(&i) {
+                    Some(AssignTarget::DestructuringObject(list)) => list,
+                    _ => Vec::new(),
+                };
+                list.push((key.clone(), local, None));
+                (i, AssignTarget::DestructuringObject(list))
+            }
+            _ => return None,
+        };
+        if after.is_some_and(|a| i <= a) || patterns.keys().next_back().is_some_and(|k| *k > i) {
+            return None;
+        }
+        patterns.insert(i, made);
+    }
+    let mut bound = BTreeSet::new();
+    for target in patterns.values() {
+        let AssignTarget::DestructuringObject(list) = target else {
+            return None;
+        };
+        for (_, t, value) in list {
+            let AssignTarget::Binding(Binding::Variable(name)) = t else {
+                return None;
+            };
+            if !bound.insert(name.name.clone())
+                || params.iter().any(|(p, _)| *p == name.name)
+                || value
+                    .as_ref()
+                    .is_some_and(|v| !default_steps::is_literal(v))
+            {
+                return None;
+            }
+        }
+    }
+    // `let p;` further up.
+    for (at, s) in body.iter().enumerate() {
+        if matches!(s, Statement::Let { name, value, .. }
+            if bound.contains(&name.name) && is_undefined(value))
+        {
+            gone.push(at);
+        }
+    }
+    let others = || (body.iter().enumerate()).filter(|(i, _)| !gone.contains(i));
+    let first = *found.crossed.first()?;
+    for &i in patterns.keys() {
+        let mut uses = Uses {
+            names: &BTreeSet::from([params[i].0.clone()]),
+            index: i,
+            free,
+            found: false,
+        };
+        others().for_each(|(_, s)| uses.visit_statement(s));
+        if uses.found {
+            return None;
+        }
+    }
+    let mut uses = Uses {
+        names: &bound,
+        index: usize::MAX,
+        free,
+        found: false,
+    };
+    (others().take_while(|(i, _)| *i < first)).for_each(|(_, s)| uses.visit_statement(s));
+    (!uses.found).then_some(TakenApart { patterns, gone })
 }
 
 struct Copy {
@@ -155,17 +282,25 @@ fn next(
             if index < counted || last.is_some_and(|l| index <= l) {
                 return None;
             }
-            // Nothing sees when a literal is made.
-            if reads_out && value.has_side_effects()
-                || !crossed.is_empty() && !default_steps::is_literal(&value)
-            {
+            if reads_out && value.has_side_effects() {
                 return None;
             }
+            // Nothing sees when a literal is made.
+            let below = !default_steps::is_literal(&value)
+                && crossed.iter().any(|&c| {
+                    !matches!(body[c], Statement::Let { .. } | Statement::Assign { .. })
+                        || !default_steps::goes_above(
+                            &value,
+                            nature_of_statement(&body[c], changing).1,
+                            changing,
+                        )
+                });
             let mut found = Found {
                 index,
                 local: None,
                 second: None,
                 crossed: crossed.clone(),
+                below,
                 value,
                 gone: BTreeSet::from([at]),
                 through: BTreeSet::new(),
@@ -201,6 +336,36 @@ fn next(
             found.through.remove(target);
             found.local = Some(target.to_string());
             return Some(found);
+        }
+        // `on = p; if (p === undefined) { on = V; }`, `on` no local of the body.
+        if let (None, Statement::Assign { target, value }) = (set(s, body, at), s) {
+            let given = |last: &Statement| {
+                matches!(last, Statement::Assign { target: t, value: v }
+                    if t == target && default_steps::is_literal(v))
+            };
+            let after = body.get(at + 1).and_then(|s| match s {
+                Statement::If { then_body, .. } if matches!(then_body.as_slice(), [l] if given(l)) => {
+                    test(s, changing)
+                }
+                _ => None,
+            });
+            if let Some((tested, _, default)) = after {
+                let index = (0..params.len()).find(|&i| is_param(tested, &params[i], i));
+                if let Some(index) = index
+                    .filter(|i| value == tested && *i >= counted && last.is_none_or(|l| *i > l))
+                {
+                    return Some(Found {
+                        index,
+                        local: None,
+                        second: None,
+                        crossed: crossed.clone(),
+                        below: false,
+                        value: default,
+                        gone: BTreeSet::from([at + 1]),
+                        through: BTreeSet::new(),
+                    });
+                }
+            }
         }
         match s {
             Statement::Comment(_) => continue,

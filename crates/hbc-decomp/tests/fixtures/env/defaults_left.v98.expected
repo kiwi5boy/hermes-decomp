@@ -1,0 +1,42 @@
+#pattern 2
+threw TypeError 
+[{"p":1},null,2,9] now
+[{"q":3},4,null,5] 
+threw TypeError 
+threw TypeError 
+#first 1
+[1,2,9,1] now
+[1,2,{"q":2},1] 
+[null,3,{"p":4},5] 
+threw TypeError 
+[6,2,9,0] p,now
+#again 1
+[1,null,9] now
+[1,null,{"q":2}] 
+[null,3,{"p":4}] 
+threw TypeError now
+[6,null,9] now,p
+#outer 0
+false on
+false on
+false on
+false on
+false on
+#object 0
+[{"p":1}] 
+[{"p":1}] 
+[{"q":3}] 
+[{}] 
+[{"p":6}] p
+#below 0
+[[{"p":1},1],[[{"p":1},1]]] 
+[[{"p":1},1],[[{"p":1},1]]] 
+[[{"q":3},1],[[{"q":3},1]]] 
+[[9,1],[[9,1]]] now
+[[{"p":6},1],[[{"p":6},1]]] p,p
+#hand 2
+[{"p":1},1] 
+[{"p":1},{"q":2}] 
+[{"q":3},{"p":4}] 
+threw TypeError 
+[{"p":6},6] p,p

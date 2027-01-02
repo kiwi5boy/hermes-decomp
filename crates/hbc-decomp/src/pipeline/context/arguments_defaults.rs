@@ -5,7 +5,7 @@
 // settles whether it can stand in the parameter list. The parameters have to go on
 // where the header's stop, and the first of them has a default, or `length` changes.
 // `arguments` keeps what was passed: a function with a default has no mapped one.
-use super::default_steps::is_literal;
+use super::default_steps::{self, is_literal};
 use super::free_names::FreeNames;
 use super::param_defaults::{self, is_undefined, variable, Defaults, Uses};
 use crate::ir::{
@@ -34,7 +34,25 @@ pub(super) fn take(
     if params.len() != counted {
         return None;
     }
-    let mut sites = find(body);
+    let cleared = prepared(body);
+    let (body, dropped) = (cleared.as_ref()).map_or((body, false), |(b, d)| (b.as_slice(), *d));
+    defaults(params, counted, body, free, changing).or_else(|| {
+        dropped.then(|| Defaults {
+            patterns: BTreeMap::new(),
+            params: params.iter().map(|p| (p.clone(), None)).collect(),
+            body: body.to_vec(),
+        })
+    })
+}
+
+fn defaults(
+    params: &[String],
+    counted: usize,
+    body: &[Statement],
+    free: &FreeNames<'_>,
+    changing: Changing<'_>,
+) -> Option<Defaults> {
+    let mut sites = find(body, changing);
     if sites.is_empty() {
         return None;
     }
@@ -104,7 +122,7 @@ fn rewritten(
                 .filter(|(at, _)| !site.at.contains(at))
                 .map(|(_, s)| s.clone())
                 .collect();
-            if names_any(&before, &one, free) {
+            if seen_early(&before, &one, free) {
                 return None;
             }
             gone.extend(&site.at);
@@ -150,11 +168,116 @@ fn rewritten(
     Some(found)
 }
 
+// Whether any of these reads the names, or runs a function that does: one made here
+// reads them only once it is called.
+fn seen_early(body: &[Statement], names: &BTreeSet<String>, free: &FreeNames<'_>) -> bool {
+    let mut made = false;
+    body.iter().any(|s| {
+        let value = match s {
+            Statement::Let { value, .. } => value,
+            s => match assigned(s) {
+                Some((_, value)) => value,
+                None => return made || names_any(std::slice::from_ref(s), names, free),
+            },
+        };
+        if let Expression::Function { id, .. } = value {
+            made |= free.any(id.0, names);
+            return declares(std::slice::from_ref(s), names);
+        }
+        made && !matches!(value, Expression::Value(_))
+            || names_any(std::slice::from_ref(s), names, free)
+    })
+}
+
+// The body without the tests of a default nothing reads, whose value the bytecode no
+// longer has; and `on = V; if (…) { on = arguments[0]; }`, `on` no local of the body, as
+// the one value it is given. With whether it had the former; None when it has neither.
+fn prepared(body: &[Statement]) -> Option<(Vec<Statement>, bool)> {
+    let mut out: Vec<Statement> = Vec::with_capacity(body.len());
+    let (mut changed, mut dropped) = (false, false);
+    for s in body {
+        let Statement::If {
+            condition,
+            then_body,
+            else_body,
+        } = s
+        else {
+            out.push(s.clone());
+            continue;
+        };
+        let (i, has, not) = match (present(condition), absent(condition), longer(condition)) {
+            (Some(i), ..) => (i, then_body, else_body),
+            (_, Some(i), _) => (i, else_body, then_body),
+            (_, _, Some(i)) => (i, then_body, else_body),
+            _ => {
+                out.push(s.clone());
+                continue;
+            }
+        };
+        if let ([Statement::Let { value, .. }], []) = (has.as_slice(), not.as_slice()) {
+            if is_argument(value, i) {
+                (changed, dropped) = (true, true);
+                continue;
+            }
+        }
+        match outer(&out, condition, i, has, not) {
+            Some(whole) => {
+                if not.is_empty() {
+                    out.pop();
+                }
+                out.push(whole);
+                changed = true;
+            }
+            None => out.push(s.clone()),
+        }
+    }
+    changed.then_some((out, dropped))
+}
+
+fn outer(
+    above: &[Statement],
+    condition: &Expression,
+    i: usize,
+    has: &[Statement],
+    not: &[Statement],
+) -> Option<Statement> {
+    let set = |list: &[Statement]| match list {
+        [Statement::Assign {
+            target: target @ AssignTarget::Binding(_),
+            value,
+        }] => Some((target.clone(), value.clone())),
+        _ => None,
+    };
+    let (target, value) = set(has)?;
+    let given = match not {
+        [] => set(above.get(above.len().checked_sub(1)?..)?)?,
+        not => set(not)?,
+    };
+    let local = matches!(&target, AssignTarget::Binding(Binding::Variable(v))
+        if above.iter().any(|s| matches!(s, Statement::Let { name, .. } if name.name == v.name)));
+    let whole = present(condition).is_some() || absent(condition).is_some();
+    if local || !whole || given.0 != target || !is_argument(&value, i) || !is_literal(&given.1) {
+        return None;
+    }
+    let (then_expr, else_expr) = match present(condition) {
+        Some(_) => (value, given.1),
+        None => (given.1, value),
+    };
+    Some(Statement::Assign {
+        target,
+        value: Expression::Conditional {
+            condition: Box::new(condition.clone()),
+            then_expr: Box::new(then_expr),
+            else_expr: Box::new(else_expr),
+        },
+    })
+}
+
 // The first test of each argument at the top of the body.
-fn find(body: &[Statement]) -> BTreeMap<usize, Site> {
+fn find(body: &[Statement], changing: Changing<'_>) -> BTreeMap<usize, Site> {
     let mut sites: BTreeMap<usize, Site> = BTreeMap::new();
     for (at, s) in body.iter().enumerate() {
-        if let Some((i, site)) = statement(body, at, s) {
+        if let Some((i, site)) = statement(body, at, s, changing) {
             sites.entry(i).or_insert(site);
             continue;
         }
@@ -163,6 +286,10 @@ fn find(body: &[Statement]) -> BTreeMap<usize, Site> {
             loops: 0,
         };
         inside.visit_statement(s);
+        // Any other is made where it stands, unless nothing before it there can tell.
+        let other = |e: &Expression| either(e)?.1.filter(|v| !is_literal(v));
+        let first = default_steps::first_in(s, &other, changing);
+        inside.found.extend(first.and_then(either));
         for (i, value) in inside.found {
             let site = Site {
                 at: vec![at],
@@ -191,7 +318,12 @@ fn is_same(value: &Option<Expression>) -> bool {
 }
 
 // A statement that gives a local the argument, or its default.
-fn statement(body: &[Statement], at: usize, s: &Statement) -> Option<(usize, Site)> {
+fn statement(
+    body: &[Statement],
+    at: usize,
+    s: &Statement,
+    changing: Changing<'_>,
+) -> Option<(usize, Site)> {
     // `let x;` further up.
     let bare = |name: &str| {
         body[..at].iter().position(|s| {
@@ -276,18 +408,14 @@ fn statement(body: &[Statement], at: usize, s: &Statement) -> Option<(usize, Sit
             let (n, value) = assigned(one).filter(|(n, _)| *n == name)?;
             (vec![bare(n)?], value.clone())
         }
-        [Statement::Let {
-            name: made, value, ..
-        }, one] => {
+        // `const s = a.size || L; x = mod.make(s);`
+        [steps @ .., one] => {
             let (_, last) = assigned(one).filter(|(n, _)| *n == name)?;
-            let value = if variable(last) == Some(&made.name) {
-                value.clone()
-            } else {
-                called_on(last, &made.name, value)?
-            };
-            (vec![bare(name)?], value)
+            (
+                vec![bare(name)?],
+                default_steps::joined(steps, last, changing)?,
+            )
         }
-        _ => return None,
     };
     at_first.push(at);
     let site = Site {
@@ -296,24 +424,6 @@ fn statement(body: &[Statement], at: usize, s: &Statement) -> Option<(usize, Sit
         value: Some(value),
     };
     Some((i, site))
-}
-
-// `const obj = mod; x = obj.make();` is `x = mod.make()`: what is read first in the
-// call, once.
-fn called_on(call: &Expression, name: &str, object: &Expression) -> Option<Expression> {
-    variable(object)?;
-    let mut out = call.clone();
-    let Expression::Call { callee, arguments } = &mut out else {
-        return None;
-    };
-    let Expression::Member { object: on, .. } = callee.as_mut() else {
-        return None;
-    };
-    if variable(on) != Some(name) || arguments.iter().any(|a| !is_literal(a)) {
-        return None;
-    }
-    **on = object.clone();
-    Some(out)
 }
 
 fn assigned(s: &Statement) -> Option<(&str, &Expression)> {

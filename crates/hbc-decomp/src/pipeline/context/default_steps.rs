@@ -1,8 +1,10 @@
 // A default made in steps, `const P = m.P; const t = new T(); x = new P(t);`, as the one
 // expression it is in the source.
 use super::param_defaults::variable;
-use crate::ir::{BinaryOp, Expression, MutVisitor, PropertyKey, Statement, Value, Visitor};
-use crate::transforms::{nature_of, Changing};
+use crate::ir::{
+    AssignTarget, BinaryOp, Expression, MutVisitor, PropertyKey, Statement, Value, Visitor,
+};
+use crate::transforms::{nature_of, Changing, Nature};
 
 pub(super) fn joined(
     steps: &[Statement],
@@ -23,9 +25,8 @@ pub(super) fn joined(
             _ => return None,
         }
         let mut before = Vec::new();
-        if !leads_to(&whole, &name.name, &mut before) {
-            return None;
-        }
+        let read = |e: &Expression| variable(e) == Some(&name.name);
+        leads_to(&whole, &read, &mut before)?;
         let n = nature_of(value, changing);
         if !before.iter().all(|e| n.swaps_with(nature_of(e, changing))) {
             return None;
@@ -112,10 +113,48 @@ fn is_path(e: &Expression) -> bool {
     }
 }
 
-// Whether `name` is read each time `e` is evaluated, and what is evaluated before it.
-fn leads_to<'e>(e: &'e Expression, name: &str, before: &mut Vec<&'e Expression>) -> bool {
-    if variable(e) == Some(name) {
-        return true;
+// The part of a statement that is evaluated first each time it runs, and nothing but it
+// before any `wanted` in it, whose value would be the same made first.
+pub(super) fn first_in<'e>(
+    s: &'e Statement,
+    wanted: &dyn Fn(&Expression) -> Option<Expression>,
+    changing: Changing<'_>,
+) -> Option<&'e Expression> {
+    let whole = match s {
+        Statement::Let { value, .. }
+        | Statement::Assign {
+            target: AssignTarget::Binding(_),
+            value,
+        } => value,
+        Statement::Expr(e)
+        | Statement::Return(Some(e))
+        | Statement::Throw(e)
+        | Statement::If { condition: e, .. } => e,
+        _ => return None,
+    };
+    let mut before = Vec::new();
+    let found = leads_to(whole, &|e| wanted(e).is_some(), &mut before)?;
+    let value = wanted(found)?;
+    (before.iter())
+        .all(|e| goes_above(&value, nature_of(e, changing), changing))
+        .then_some(found)
+}
+
+// Whether a default can be made above something of this nature: neither changes what the
+// other reads, and one that could throw stays below any code that runs.
+pub(super) fn goes_above(value: &Expression, other: Nature, changing: Changing<'_>) -> bool {
+    nature_of(value, changing).swaps_with(other)
+        && (variable(value).is_some() || !other.runs_code())
+}
+
+// The `wanted` that is evaluated each time `e` is, and what is evaluated before it.
+fn leads_to<'e>(
+    e: &'e Expression,
+    wanted: &dyn Fn(&Expression) -> bool,
+    before: &mut Vec<&'e Expression>,
+) -> Option<&'e Expression> {
+    if wanted(e) {
+        return Some(e);
     }
     let parts: Vec<&Expression> = match e {
         Expression::Member {
@@ -141,23 +180,25 @@ fn leads_to<'e>(e: &'e Expression, name: &str, before: &mut Vec<&'e Expression>)
             ..
         } => vec![left],
         Expression::Binary { left, right, .. } => vec![left, right],
-        Expression::Unary { operand, .. } => vec![operand],
+        Expression::Unary { operand, .. } | Expression::Await(operand) => vec![operand],
+        // A part is made a string before the next is read.
+        Expression::TemplateLiteral { expressions, .. } => expressions.iter().take(1).collect(),
         Expression::Conditional { condition, .. } => vec![condition],
         Expression::Array { elements } => elements.iter().flatten().collect(),
         Expression::Object { properties } => (properties.iter())
             .flat_map(|p| p.key.computed().into_iter().chain([&p.value]))
             .collect(),
-        _ => return false,
+        _ => return None,
     };
     for part in parts {
         let mut inside = Vec::new();
-        if leads_to(part, name, &mut inside) {
+        if let Some(found) = leads_to(part, wanted, &mut inside) {
             before.extend(inside);
-            return true;
+            return Some(found);
         }
         before.push(part);
     }
-    false
+    None
 }
 
 // One whose making cannot be seen, and that reads nothing.

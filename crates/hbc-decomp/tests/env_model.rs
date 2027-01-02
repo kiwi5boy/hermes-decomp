@@ -544,3 +544,33 @@ fn a_babel_async_functions_defaults_are_parameters() {
         ],
     );
 }
+
+#[test]
+fn defaults_above_which_something_stands_are_parameters() {
+    has_lines(
+        "defaults_left_babel",
+        &[96, 98, 99],
+        &[
+            "below(num = 100) {",
+            "outer(arg0 = true) {",
+            ".make(arg0.size || ",
+            "unread() {\n",
+            // Inside an expression.
+            "insideObject(arg0 = ",
+            "insideLength(arg0, length = arg0.length) {",
+            "insideAfter(arg0) {",
+            // Below a pattern.
+            "pattern(arg0, { p, q }, nowResult = ",
+        ],
+    );
+    has_lines(
+        "defaults_left",
+        &[98, 99],
+        &[
+            "pattern(arg0, { p, q }, nowResult = ",
+            "first({ p, q = 2 }, nowResult = ",
+            "outer(arg0 = true) {",
+            "hand(arg0, arg1) {",
+        ],
+    );
+}
