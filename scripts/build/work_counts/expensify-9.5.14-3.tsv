@@ -5898,7 +5898,6 @@
 5073	77296	read .constructor	1	PdfViewFlatList app 1, ours 0
 5074	5076	read .define	3	<module> app 1, ours 4
 5075	5077	read .define	3	<module> app 1, ours 4
-5075	77297	calls in a try	1	app 1, ours 0
 5075	77297	read .self	3	app 1, ours 4
 5078	43459	read .onError	1	convertHeicImage app 2, ours 1
 5078	43459	read .onFinish	1	convertHeicImage app 2, ours 1
@@ -7310,6 +7309,7 @@
 6425	46584	read .curveType	1	Line app 1, ours 2
 6425	46584	read .points	1	Line app 1, ours 2
 6435	46599	read .animate	1	PieSlice app 1, ours 2
+6436	80299	read .Skia	1	app 5, ours 4
 6438	46602	===	2	useSliceAngularInsetPath app 0, ours 2
 6441	46609	read .animate	1	Scatter app 1, ours 2
 6441	46609	read .points	1	Scatter app 1, ours 2
@@ -7841,7 +7841,6 @@
 7037	49655	read .keyboardHandlingEnabled	1	buildPlatformSpecificNavigationOptions app 2, ours 3
 7037	49655	read .native	1	buildPlatformSpecificNavigationOptions app 1, ours 2
 7037	49655	read .web	1	buildPlatformSpecificNavigationOptions app 1, ours 2
-704	15764	calls in a try	1	bytesToBlob app 6, ours 7
 7049	49662	read .navigation	1	screenLayoutWrapper app 1, ours 2
 7051	49667	===	4	ScreenActivityWrapper app 6, ours 10
 7053	49670	===	4	useDeferVisibleUntilFocusTransitionEnd app 2, ours 6
@@ -10147,6 +10146,7 @@
 8694	103613	read .messages	2	app 5, ours 3
 8694	103613	read .meta	2	app 3, ours 1
 8694	103613	read .push	1	app 2, ours 1
+8694	103617	put []	9	app 17, ours 8
 8694	103621	read .dateNF	1	app 1, ours 2
 8694	103623	+	1	app 3, ours 4
 8694	103642	+	2	finish_cell app 30, ours 32

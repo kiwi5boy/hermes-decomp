@@ -1487,20 +1487,30 @@ impl PipelineContext {
 // A literal that waited below a module load, in the functions whose loads W16h made reads
 // of an import: `o = { w: this.w, s: null }; t = require(9); o.s = t.pick(x)`. What loads
 // where the app has it is a call still, and keeps what it kept.
+//
+// In any function a method goes back to its call (`f = o.m; f.call(o, x)`): before, as a
+// literal may wait for it, and after, where a literal held it up.
 pub(super) fn close_literals_past_imports(
     all_ir: &mut BTreeMap<u32, Vec<Statement>>,
     closure_ctx: &ClosureContext,
     rewritten: &[u32],
+    is_factory: &(impl Fn(u32) -> bool + Sync),
 ) {
     use rayon::prelude::*;
     let rewritten: std::collections::HashSet<u32> = rewritten.iter().copied().collect();
-    let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = (all_ir.iter_mut())
-        .filter(|(f, _)| rewritten.contains(f))
-        .collect();
+    let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
     bodies.par_iter_mut().for_each(|(fid, stmts)| {
+        let back = |stmts: &mut Vec<Statement>| {
+            let changing = closure_ctx.may_change(**fid, stmts);
+            transforms::put_methods_back(stmts, is_factory(**fid), &changing)
+        };
+        if !back(stmts) && !rewritten.contains(fid) {
+            return;
+        }
         close_literals(closure_ctx, **fid, stmts);
         let changing = closure_ctx.may_change(**fid, stmts);
         **stmts = transforms::reconstruct_jsx(std::mem::take(*stmts), &changing);
+        back(stmts);
     });
 }
 

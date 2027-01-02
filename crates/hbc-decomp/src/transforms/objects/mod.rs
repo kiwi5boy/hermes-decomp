@@ -7,12 +7,14 @@ use std::collections::HashSet;
 
 mod inline_literals;
 mod inner;
+mod method_calls;
 mod own_stores;
 mod sink;
 mod slot_fills;
 
 use inline_literals::inline_single_use_literals;
 pub use inner::put_literals_in_fills;
+pub use method_calls::put_methods_back;
 pub use own_stores::{close_own_stores, open_own_stores};
 pub use sink::sink_literals_to_fills;
 pub use slot_fills::{fold_slot_index_fills, fold_slot_index_fills_nested};

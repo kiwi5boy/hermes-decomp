@@ -10,6 +10,20 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **A method goes back to its call, and a dynamic import is one** (`wip/method-calls`).
+  - *Calls.* `post = http.post; request = { url: urlOf(id) }; post.call(http, request)` is `http.post({ url: urlOf(id) })`. The bytecode reads the method before the
+    arguments; the inliners keep a literal on its own line, and the read may not pass a call in it. `objects/method_calls.rs` puts the values that hold the read up into the
+    call, each in its turn by the inliners' own rule (`eval_order.rs`), then the method; where that would change the order of anything, all stays. It runs in every
+    function after W16h, before and after the literals close. A module the factory itself loads keeps its line, or it would no longer print as an import.
+    `f.call(o, …)` lines: 87,420 to 54,285 in the nine apps, and of the ones a script finds fixable 27,875 to 954 (loops, `yield`, methods read by a computed name). The rest have a
+    branch or another statement between, are read elsewhere, or are real (`hasOwnProperty.call`). A value an element's tag is read from keeps its line: a call can't be
+    written there, and printed as `React.createElement` with no `React` (Discord 17815). Compared function by function with the text before, no call is lost, and but for
+    Equinox 861, which makes an empty object earlier, none changed places with another. Fixture `env/method_calls`.
+  - *Imports.* `asyncRequire(12600, dependencyMap.paths)` is what Metro makes of `import("./x")`, and prints as `import("Name" /* 12600 */)`, with the path as written where the
+    app has it (Expensify's chunks): 1,174 in seven apps. The load of `asyncRequire` and the list of dependencies go where nothing else reads them
+    (`module_hoist/dynamic.rs`). hermesc compiles no `import(…)`, so `recompile_wrap.mjs` gives the recompile check Metro's call back. Fixture `bundles/dynamic_imports`.
+
+  Open literals: 18,348 to 17,950, those that waited for a method's read.
 - **A number key is not a slot, and literals close** (`wip/literals-close`). Six changes:
   - *Wrong code, in all nine apps.* `o[0] = 7` on `{ a: null }` printed as `o.a = 7`: a store by value with a number key was taken for the literal's slot of that number. 122
     literals had 594 wrong values, most of them TypeScript enums (`{ UNKNOWN: "UNKNOWN" }` for `{ UNKNOWN: 0, 0: "UNKNOWN" }`). `ir/builder/number_keys.rs` finds

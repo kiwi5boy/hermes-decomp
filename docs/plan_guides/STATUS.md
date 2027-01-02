@@ -5,14 +5,14 @@ hold the design; finished ones are in the `done/` folders. When an item changes,
 Open work comes first. A finished item leaves its table and becomes one short line under Done, at the bottom;
 its details go to `LOG.md` in the `done/` folder of its stage.
 
-Last updated 2027-01-01. The open items that could be counted in the nine apps or tried in a snippet were checked on
+Last updated 2027-01-02. The open items that could be counted in the nine apps or tried in a snippet were checked on
 2026-12-31; the others keep the number, and the commit or date, they had.
 
 ## In flight
 
 | Branch | What |
 |---|---|
-| none | |
+| – | nothing |
 
 ## Order of work
 
@@ -20,8 +20,8 @@ Wrong code first, then what tells us about wrong code, then speed, then readabil
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
 1. **Speed, what is left:** nothing large and simple; see Speed below for the two things known.
-2. **Object literals that stay open:** 18,348 (were 51,251); 14,619 of them close only if a value that can't move gets a name of its own. To decide.
-3. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+2. **Object literals that stay open:** 17,950 (were 51,251); most of them, 14,619 when last counted, close only if a value that can't move gets a name of its own. To decide.
+3. **Generators:** little is left to gain: no native `for await` in the nine apps, two v96 array patterns with a rest element at most, then one lifter in place of two (G5).
 4. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
    keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
 5. **Write path:** string packing P3a, the measurement P3 waits for.
@@ -30,22 +30,22 @@ Not in line: rows marked parked, research or blocked, and the minor ones with no
 
 ## Gate state
 
-**Last full gate:** `wip/literals-close` (`6497da2`), 2027-01-01, with `--bundles`: eight of nine steps passed in 10:08, no app skipped. The ninth, the lists, found 132 new
-rows (73 out of order, 27 work counts, 32 inputs), accepted that day, and 133 gone: a closed literal stores its values later, and functions pair differently.
+**Last full gate:** `wip/method-calls` (`b694dbf`), 2027-01-02, with `--bundles`: eight of nine steps passed in 10:03, no app skipped. The ninth, the lists, found 90 new
+rows (18 out of order, 20 work counts, 52 inputs) and one higher count, accepted that day, and 103 gone: mostly like functions paired differently, and imports the input check can't compare.
 
 The accepted rows of each list, and the seconds one app takes to decompile alone (quick build):
 
 | Bundle | HBC | Work counts | Inputs | Out of order | Lost text | Bad variables | Seconds |
 |---|---|---|---|---|---|---|---|
-| Equinox 11.48.0 | 96 | 7,942 | 1,344 | 80 | 33 | 1 | 17 |
-| CoachRX 2.1.230 | 96 | 7,487 | 594 | 33 | 42 | 3 | 10 |
-| Mattermost 2.47.1 | 96 | 9,385 | 1,154 | 110 | 111 | 1 | 19 |
-| Status 2.34.4 | 96 | 2,619 | 1,607 | 43 | 4 | 1 | 60 |
-| Expensify 9.5.14-3 | 98 | 12,437 | 570 | 94 | 9 | 2 | 54 |
-| Discord 350.8 | 98 | 13,372 | 1,525 | 155 | 15 | 1 | 68 |
-| CoachRX 2.1.233 | 99 | 6,305 | 169 | 26 | 5 | 2 | 15 |
-| BlueWallet 8.0.5 | 99 | 4,477 | 449 | 71 | 6 | 1 | 15 |
-| Rocket.Chat 4.80.0 | 99 | 3,913 | 208 | 36 | 5 | 2 | 15 |
+| Equinox 11.48.0 | 96 | 7,944 | 1,342 | 82 | 33 | 1 | 17 |
+| CoachRX 2.1.230 | 96 | 7,487 | 593 | 33 | 42 | 3 | 10 |
+| Mattermost 2.47.1 | 96 | 9,386 | 1,145 | 110 | 111 | 1 | 19 |
+| Status 2.34.4 | 96 | 2,619 | 1,566 | 45 | 4 | 1 | 60 |
+| Expensify 9.5.14-3 | 98 | 12,437 | 576 | 95 | 9 | 2 | 54 |
+| Discord 350.8 | 98 | 13,376 | 1,538 | 157 | 15 | 1 | 68 |
+| CoachRX 2.1.233 | 99 | 6,305 | 170 | 27 | 5 | 2 | 15 |
+| BlueWallet 8.0.5 | 99 | 4,478 | 448 | 71 | 6 | 1 | 15 |
+| Rocket.Chat 4.80.0 | 99 | 3,917 | 209 | 36 | 5 | 2 | 15 |
 
 - **A row is not a fault, nor proof there is none.** Most are hermesc's own doing. The work counts and the inputs were read by kind and by sample, not row by row.
 - **Zero on all nine:** unparsable modules, lost blocks, modules loaded through another loader, unrecovered for-in loops, raw generator machines, `closure_unknown_N`, and variables used
@@ -111,11 +111,11 @@ The plan for generators is [GENERATOR_LIFT_PLAN.md](04_transforms/GENERATOR_LIFT
 | `decompile --function` doesn't see who awaits a machine, so one lifted for that stays raw | open, minor | CoachRX 233 F46701 |
 | A Babel class's async method on v96 stays an entry of `_createClass` | open, minor | the function it is made in is not written out there, so its value is a call: Equinox 128 entries. They are defined after the class body's methods, so the order of the names changes |
 | A Babel class made inside an `if` stays a function and a method list | open, no app case | `rebuild_babel_classes` reads a function's own list only; Rocket.Chat's one (module 1705) no longer shows |
-| A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open | 0 in five apps when last counted; still so in a snippet on v98 and v99 |
-| v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open | not counted; still so in a snippet, where v98 and v99 print the pattern |
-| A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`), or a method is read off its object first (`t = o.t; obj.b = t.call(o, …)`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor | `wip/literals-close`: Equinox 2,576, CoachRX 230 915, Mattermost 1,210, Status 293, CoachRX 233 1,121, BlueWallet 861, Rocket.Chat 463, Expensify 3,275, Discord 7,634 |
+| A native `for await` (v98, v99) prints as the iterator calls it stands for; with a `yield` inside one, an async generator stays raw | open, no app case | 0 in the nine apps (2027-01-01); still so in a snippet on v98 and v99 |
+| v96: an array pattern with a rest element that sets members prints step by step (04_transforms/RISKS.md) | open, minor | two in the nine apps at most (Mattermost 573 and 2577, unread); still so in a snippet, where v98 and v99 print the pattern |
+| A literal stays open where a value would pass a call or a property read it may not (`o = { a: f(), b: null }; t = p.x; if (t) …; o.b = t`) | `transforms/objects/sink.rs`, `slot_fills.rs`, `inner.rs` | open, minor | `wip/method-calls`: Equinox 2,522, CoachRX 230 905, Mattermost 1,052, Status 289, CoachRX 233 1,109, BlueWallet 834, Rocket.Chat 450, Expensify 3,249, Discord 7,540 |
 | G5: one generator lifter in place of two | open, cleanup | – |
-| G6: temporaries and loader calls left in lifted bodies | open; count first | – |
+| G6: temporaries left in lifted bodies | open, minor | mostly method calls with a branch or a `yield` between: `wip/method-calls` took the others |
 
 ### Structure
 
@@ -179,6 +179,7 @@ What was wrong, the fix, its fixture and its numbers are in three logs:
 
 | Date | Closure model and naming | Output | Speed, gate and checks |
 |---|---|---|---|
+| 01-02 | – | A method goes back to its call when its arguments are in place (`f.call(o, …)` lines 87,420 to 54,285); 1,174 dynamic imports print as `import("…")`; open object literals 18,348 to 17,950 | The recompile check reads `import(…)` as the app's own call |
 | 01-01 | – | Values stored under a number key no longer land on a named property (122 literals, wrong in all nine apps); object literals close (51,251 open to 18,348); parameter defaults that stood below something (`arguments[N]` tests 332 to 61); one flag set for another where inlined copies became a helper (Discord 2020); a `finally` kept on every `return` of a generator (Rocket.Chat's `downloadMediaFile`); four more `finally`s in BlueWallet; 17,400 leftover lines of v96 `new`s and `for…in`s; array patterns only of lists; reads at the top of a loop that ran once (149 loops changed); methods called without their object keep their variable (about 850 calls); module ids for a function's own `arg6[0]` (BlueWallet's scrypt); 101 more inlined subclass `new`s; `importDefault` printed as `require` in eight Discord modules, and 220 modules with real imports for `globalThis.__r`; one import for each of Metro's loaders (1,259 Discord modules); `import * as X` for all a module exports, `import X` for its default (344,000 imports) | Unmatched cleanups join the gate, v96 generators too; the input check lists what the app does in a loop and ours does outside; Shopify, a one-off test, finishes in 77 s; Status 88 s to 60 s, Discord 81 s to 68 s; dead code and second copies removed, one hook for a variable in every walk, `plan_env_levels` split into stages; a decompile no longer hangs now and then while matching inlined `new`s; the input check sees what a function tests, returns, throws and puts at a key; the loader a module calls, and the form of each import, are checked against the bytecode |
 | 12-31 | Locals named like an outer variable. Closed on checking: d3's `hue` declares `diff1` once; no `closure_unknown_N` prints in any app | Code after a `try` with several ways out, in generators too; 95 more `finally`s in them; calls doubled by JSX props; modules loaded only behind a branch | Status 99 s to 80 s; nested loops; full gate 12 min to 8; the input comparison joins the gate, then sees `typeof`, `.apply` and one thing done twice |
 | 12-30 | Mattermost 3382; modules of one name | Lost `new`s, calls and updates; `eval`; comparisons' parentheses; optional modules; no app loses a block; more literals close; bodies, imports and exports as data; `--show-offsets` | Status finishes, and joins the gate with Mattermost; order rows are a list |

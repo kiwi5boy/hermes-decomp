@@ -367,6 +367,32 @@ fn a_literal_closes_past_imports() {
     }
 }
 
+// `import("./x")` is a call of Metro's `asyncRequire` with the list of bundles; the app's own
+// use of that function is what it is.
+#[test]
+fn a_dynamic_import_is_one() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("dynamic_imports.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "return import(\"HomeScreen\" /* 3 */);",
+            "return import(\"./screens/Settings\" /* 4 */);",
+            "[import(\"HomeScreen\" /* 3 */), import(\"SettingsScreen\" /* 4 */)]",
+            ".prefetch(3, dependencyMap.paths)",
+            "return asyncRequire(arg0, arg1);",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}` in\n{js}");
+        }
+        let last = js.split("=== Module 5").nth(1).expect("the last module");
+        let own = last.split("// ===").next().unwrap_or_default();
+        assert!(
+            !own.contains("import *"),
+            "v{v}: the loader is left in\n{own}"
+        );
+    }
+}
+
 // A module's variable that holds `this` is not left with the name `self`: a module declares
 // nothing under a global's name, and reading it threw.
 #[test]
@@ -584,6 +610,26 @@ fn a_literals_own_stores_are_in_it() {
             "return { k: 1, inner: obj2, z: num };",
             "const obj = { a: num };\n      closure_0.use(obj);\n      obj.b = ",
             "obj.y = num;",
+        ],
+    );
+}
+
+// A method whose arguments hold a literal is called on its object, and only where nothing
+// changes places.
+#[test]
+fn a_method_goes_back_to_its_call() {
+    has_lines(
+        "method_calls",
+        &[96, 98, 99],
+        &[
+            "return arg0.post({ url: arg1.make(body), body });",
+            "return arg0.post([fn(1)], { k: fn(2) });",
+            "return arg0.post({ k: arg0.post([fn(3)], 1) }, fn(4));",
+            "return arg0.post(obj);",
+            // What the app has between, its own order, another object.
+            "return post.call(arg0, obj);",
+            "return post.call(arg0, tmp2, tmp);",
+            "return post.call(arg1, [fn(13)]);",
         ],
     );
 }

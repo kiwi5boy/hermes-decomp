@@ -1,3 +1,4 @@
+1095	F21908	store ?; call entries/1; call map/1; call fromEntries/1	1	call entries/1; store ?; call map/1; call fromEntries/1
 168	PerformanceObserverEntryList	call default#3; call defineProperty#4; call default#3	1	call defineProperty#4; call default#3; call default#3
 1757	F23203	store ?; store ?; call column/1; call gt/1; call where/2; call notEq/1; call where/2; call where/2; call and/2; call or/2; call ?#2	1	call column/1; call gt/1; call where/2; call notEq/1; call where/2; store ?; store ?; call where/2; call and/2; call or/2; call ?#2
 1757	F23203	store ?; store ?; call concat#3; call map/1; call join/1	1	call concat#3; store ?; store ?; call map/1; call join/1
@@ -14,7 +15,6 @@
 2612	F33585	store ?; call map/1; call new Set/1; store ?; store ?; call map/1; store ?; store ?; call new Set/1; store ?; store ?; call map/1; call new Set/1; store ?; store ?	1	store ?; call map/1; call new Set/1; store ?; store ?; store ?; call map/1; store ?; call new Set/1; store ?; store ?; call map/1; call new Set/1; store ?; store ?
 2615	F38177, F39590	store ?; store ?; call ?#2	1	call ?#2; store ?; store ?
 2639	F39609	store ?; call ?#2	1	call ?#2; store ?
-2687	F33707	store ?; call ?#2; store ?	1	call ?#2; store ?; store ?
 2835	code	call let/1; call setParams/1; store "else"; store "then"; store the result of let/1; store the result of let/1; call if/3	1	call let/1; store the result of let/1; call setParams/1; store "else"; store "then"; store the result of let/1; call if/3
 2864	F2866	call ?#2; store .default; call ?#2; call Symbol/1; store the result of Symbol/1; call Symbol/1; store the result of Symbol/1; call default#3; put .Emitter	1	call ?#2; call ?#2; store .default; call Symbol/1; store the result of Symbol/1; call Symbol/1; store the result of Symbol/1; call default#3; put .Emitter
 3569	F34698	store ?; store ?; call ?#2	1	call ?#2; store ?; store ?

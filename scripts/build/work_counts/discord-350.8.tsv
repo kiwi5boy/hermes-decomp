@@ -640,7 +640,6 @@
 10726	55135	read .style	1	ArrowSmallLeftIcon app 1, ours 2
 10728	55136	===	2	OAuth2AuthorizeContent app 39, ours 41
 10728	55137	===	2	OAuth2AuthorizeContent app 0, ours 2
-10731	55170	calls in a try	1	generateRoleConnectionMetadataItems app 7, ours 8
 10738	55172	read .headerIcon	1	UserProfileSection app 1, ours 2
 10738	55172	read .showContainer	1	UserProfileSection app 1, ours 2
 10738	55172	read .style	1	UserProfileSection app 1, ours 2
@@ -1285,6 +1284,7 @@
 11610	57828	read .banner	1	createAppMessageEmbed app 1, ours 2
 11610	57828	read .getUserBannerURL	1	createAppMessageEmbed app 1, ours 2
 11610	57828	read .id	1	createAppMessageEmbed app 5, ours 6
+11610	57828	read .intl	1	createAppMessageEmbed app 7, ours 6
 11611	57830	read .DISPLAY	1	getContentClassificationVisibility app 2, ours 3
 11611	57831	read .DISPLAY	1	useContentClassificationVisibility app 2, ours 3
 11611	57832	read .DISPLAY	1	useContentClassificationVisibility app 2, ours 3
@@ -2514,7 +2514,6 @@
 12580	60947	read .data	2	getStatusExpiryParts app 4, ours 2
 12580	60947	read .intl	2	getStatusExpiryParts app 4, ours 2
 12581	60949	read .attachments	3	formatMessagePreview app 8, ours 5
-12581	60949	read .formatToPlainString	3	formatMessagePreview app 22, ours 19
 12581	60949	read .intl	3	formatMessagePreview app 29, ours 26
 12581	60949	read .t	1	formatMessagePreview app 28, ours 29
 12581	60949	read .v05Xd6	1	formatMessagePreview app 1, ours 2
@@ -2624,7 +2623,8 @@
 12664	61238	read .author	1	validateJumpWithAlert app 4, ours 5
 12664	61238	read .cZcG+P	1	validateJumpWithAlert app 1, ours 2
 12664	61238	read .formatToPlainString	1	validateJumpWithAlert app 4, ours 5
-12664	61238	read .intl	3	validateJumpWithAlert app 13, ours 16
+12664	61238	read .intl	4	validateJumpWithAlert app 13, ours 17
+12664	61238	read .show	1	validateJumpWithAlert app 4, ours 5
 12664	61238	read .t	4	validateJumpWithAlert app 13, ours 17
 12664	61238	read .username	1	validateJumpWithAlert app 4, ours 5
 12665	113255	read .ref	1	children app 1, ours 2
@@ -2998,6 +2998,7 @@
 13084	114472	read .Easing	1	ne app 2, ours 3
 13084	114472	read .linear	1	ne app 2, ours 3
 13084	114472	read .runOnJS	1	ne app 1, ours 2
+13084	114472	read .withTiming	1	ne app 2, ours 3
 13084	62351	===	2	MediaViewer app 0, ours 2
 13086	62360	===	6	MediaViewerItem app 0, ours 6
 13088	62364	===	2	useEntranceAnimation app 6, ours 8
@@ -3560,7 +3561,6 @@
 13903	65431	===	2	GuildBoostingMarketingFaq app 0, ours 2
 13921	65451	===	4	SubscribeModalSuccessAlert app 28, ours 32
 13921	65452	===	4	SubscribeModalSuccessAlert app 0, ours 4
-13940	65569	calls in a try	1	dispatchMultiple app 10, ours 11
 13953	13954	read .Uint8Array	1	<module> app 1, ours 2
 13956	13957	read .create	10	<module> app 0, ours 10
 13956	65675	&	2	longest_match app 1, ours 3
@@ -3849,6 +3849,8 @@
 14133	157850	read .batchUpdates	2	?anon_0_ app 5, ours 3
 14133	66686	===	6	useFetchShareEmbed app 0, ours 6
 14135	146180	===	3	?anon_0_ app 12, ours 9
+14140	66704	+	1	openGuildActionSheet app 2, ours 1
+14140	66704	read .id	1	openGuildActionSheet app 5, ours 4
 14140	66704	read .paths	1	openGuildActionSheet app 3, ours 2
 14146	66736	===	2	GuildSettingsServerTagPreview app 60, ours 62
 14146	66737	===	2	GuildSettingsServerTagPreview app 6, ours 8
@@ -8247,7 +8249,6 @@
 18727	81307	read .Emitter	2	receiveNotification app 1, ours 3
 18727	81307	read .batched	2	receiveNotification app 1, ours 3
 1874	1875	+	4	<module> app 4, ours 0
-18749	81317	calls in a try	1	DispatcherBridge app 17, ours 18
 18753	81333	===	2	useInitialization app 4, ours 6
 18753	81334	===	2	useInitialization app 1, ours 3
 18754	152443	+	9	?anon_0_ app 16, ours 7
@@ -10513,6 +10514,7 @@
 7121	41323	read .formatToPlainString	1	getExternalManagementMessage app 2, ours 3
 7121	41323	read .intl	1	getExternalManagementMessage app 4, ours 5
 7121	41323	read .t	1	getExternalManagementMessage app 4, ours 5
+7122	41324	calls in a try	1	emitMWRCSentryErrorOnFailure app 4, ours 5
 713	21162	===	3	dsnFromString app 4, ours 7
 7131	41364	===	2	UserSettingsPremium app 3, ours 5
 7139	140484	===	3	?anon_0_ app 26, ours 23
@@ -11753,6 +11755,8 @@
 8398	47273	read .color	1	PauseIcon app 1, ours 2
 8398	47273	read .style	1	PauseIcon app 1, ours 2
 8400	47274	===	4	SliderComponent app 11, ours 15
+8406	98490	read .stepsIndicator	1	app 2, ours 1
+8406	98490	read .styles	1	app 4, ours 3
 8410	47281	read .onCloseCallback	1	MediaModalSheetWrapper app 1, ours 2
 8413	141306	read .max	1	R app 1, ours 2
 8413	141306	read .min	1	R app 1, ours 2

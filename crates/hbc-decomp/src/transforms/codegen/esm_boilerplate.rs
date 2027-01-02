@@ -123,6 +123,34 @@ impl Codegen {
         })
     }
 
+    // `import("./x" /* 12 */)`: the path the app wrote if it is known, or the module's name,
+    // and the id every import has beside it.
+    pub(super) fn dynamic_import(
+        &self,
+        callee: &crate::ir::Expression,
+        arguments: &[crate::ir::Expression],
+    ) -> Option<String> {
+        use crate::ir::{Constant, Expression, Value, DYNAMIC_IMPORT};
+
+        if !matches!(callee, Expression::Unknown { opcode, .. } if opcode == DYNAMIC_IMPORT) {
+            return None;
+        }
+        let Some(Expression::Value(Value::Constant(Constant::Integer(id)))) = arguments.first()
+        else {
+            return None;
+        };
+        let id = *id as u32;
+        let shown = self.shown_id(id);
+        let name = match arguments.get(1) {
+            Some(path) => self.generate_expr(path),
+            None => match self.lookup_module_name(id, true) {
+                Some(name) => format!("\"{name}\""),
+                None => format!("\"module_{shown}\""),
+            },
+        };
+        Some(format!("import({name} /* {shown} */)"))
+    }
+
     // Whether two modules of the bundle print under this name.
     pub(super) fn is_shared_name(&self, name: &str) -> bool {
         let names = self.import_map.iter().flat_map(|names| names.values());

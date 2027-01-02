@@ -182,7 +182,7 @@ fn whole_program_a_parameter_prologue_lifts_without_its_suspend() {
     // Each slot the pattern fills has its key's name, there and where it is read.
     assert!(body.contains("const { getState, dispatch } = "), "{js}");
     assert!(body.contains("= getState().auth.token;"), "{js}");
-    assert!(body.contains("= await get.call("), "{js}");
+    assert!(body.contains("= await _default.get({ url: "), "{js}");
     let first_await = body.find("await ").unwrap();
     assert!(!body[first_await..].starts_with("await undefined;"), "{js}");
     assert!(

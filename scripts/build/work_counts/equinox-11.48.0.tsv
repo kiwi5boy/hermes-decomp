@@ -2649,6 +2649,7 @@
 391	4809	read .create	1	<module> app 0, ours 1
 3912	38274	<	2	useSessionFilterMapping app 2, ours 0
 3915	38314	read .create	1	_interopRequireWildcard app 0, ours 1
+3915	38365	read .quiltImageContainer	1	app 2, ours 1
 3917	38375	read .create	1	_interopRequireWildcard app 0, ours 1
 3917	38376	===	2	Range app 3, ours 5
 3918	38386	read .create	1	_interopRequireWildcard app 0, ours 1
@@ -6211,6 +6212,7 @@
 7009	58662	read .create	1	<module> app 0, ours 1
 7009	58665	===	7	AudioPlayer app 1, ours 8
 7012	58702	read .create	1	<module> app 0, ours 1
+7012	58705	read .accessibility	1	MediaPlayerProgressBar app 2, ours 1
 7013	58709	read .create	1	<module> app 0, ours 1
 7013	58715	===	2	ProgressBarFill app 0, ours 2
 7013	58718	read .__closure	1	indexTsx1 app 0, ours 1

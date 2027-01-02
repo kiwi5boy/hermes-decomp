@@ -62,7 +62,7 @@
 11828	106078	call ? -	1	e: ours call arg0.forEach - fn
 11828	95687	param arg0	1	: ours does not read it
 11828	95688	call cancelAnimationFrame - arg0	1	: ours call arg0 -
-11829	62759	call ?() - ?[18] ?.paths	1	_default: ours call ? - 11974 ?.paths
+11829	62759	call ?() - ?[18] ?.paths	1	_default: ours call ?() - 0 ?.paths
 122	64788	return arg0._debugInfo[?].name	1	getComponentNameFromFiber: ours return "Activity"
 122	64789	call ? - ?.type.render	1	getCurrentFiberStackInDev: ours call ? - "Activity"
 122	64835	param arg2	1	logRenderPhase: ours does not read it
@@ -85,6 +85,10 @@
 1250	69321	call ?.default().on - "flush" fn	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
 1250	69321	call Reflect.construct - ?.default() [] ?.default().constructor	1	ReactNativeClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession; call new ?.on - "flush" fn; call new ?.on - "afterCaptureLog" fn
 1258	98845	call ?().debug.error - "[Sentry] Failed to restart replay after returning to the foreground" arg0	1	: ours call ?.debug.error - "[Sentry] Failed to stop replay before backgrounding" arg0
+1261	107158	call ?().NATIVE.primitiveProcessor - ?[arg0]	1	: ours call ?.NATIVE.primitiveProcessor - arg1; call ? - arg0 arg1
+1261	98861	call ? - arg0 arg1	1	: ours call ?.NATIVE.primitiveProcessor - ?[arg0]
+1261	98861	call ?().NATIVE.primitiveProcessor - arg1	1	: ours call ?.NATIVE.primitiveProcessor - ?[arg0]
+1261	98861	param arg1	1	: ours does not read it
 1266	98886	call fn.next -	1	: ours call ? - global undefined undefined ?
 1331	69620	call fn.next -	1	: ours call arg0 - ?
 1331	69621	call fn.next -	1	: ours call arg0 - ?
@@ -196,61 +200,61 @@
 2358	22954	IN A LOOP read []	1	getSpanID: 2 in the app, 1 in ours
 2428	72355	call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?
 2428	72358	call ?.default.info - "[PersistedRequests] Successfully persisted request removal to disk" false ?	1	: ours call ?.default.info - "[PersistedRequests] Request successfully persisted to disk" false ?
-2479	23565	call ?() - ?[13] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
-2479	23565	call ?() - ?[15] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
-2479	23565	call ?() - ?[17] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
-2479	23565	call ?() - ?[18] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
-2479	23565	call ?() - ?[19] ?.paths	1	: ours call ? - 2485 ?.paths; call ? - 2502 ?.paths; call ? - 2525 ?.paths
-2479	23566	call ?() - ?[20] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
-2479	23566	call ?() - ?[21] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
-2479	23566	call ?() - ?[22] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
-2479	23566	call ?() - ?[23] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
-2479	23566	call ?() - ?[24] ?.paths	1	: ours call ? - 2528 ?.paths; call ? - 2529 ?.paths; call ? - 2535 ?.paths
-2479	23567	call ?() - ?[25] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
-2479	23567	call ?() - ?[26] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
-2479	23567	call ?() - ?[27] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
-2479	23567	call ?() - ?[28] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
-2479	23567	call ?() - ?[29] ?.paths	1	: ours call ? - 2538 ?.paths; call ? - 1479 ?.paths; call ? - 2539 ?.paths
-2479	23568	call ?() - ?[30] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
-2479	23568	call ?() - ?[31] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
-2479	23568	call ?() - ?[32] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
-2479	23568	call ?() - ?[33] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
-2479	23568	call ?() - ?[34] ?.paths	1	: ours call ? - 2542 ?.paths; call ? - 2543 ?.paths; call ? - 2549 ?.paths
-2479	23569	call ?() - ?[35] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
-2479	23569	call ?() - ?[36] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
-2479	23569	call ?() - ?[37] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
-2479	23569	call ?() - ?[38] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
-2479	23569	call ?() - ?[39] ?.paths	1	: ours call ? - 2552 ?.paths; call ? - 2553 ?.paths; call ? - 2559 ?.paths
-2479	23570	call ?() - ?[40] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
-2479	23570	call ?() - ?[41] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
-2479	23570	call ?() - ?[42] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
-2479	23570	call ?() - ?[43] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
-2479	23570	call ?() - ?[44] ?.paths	1	: ours call ? - 2562 ?.paths; call ? - 2563 ?.paths; call ? - 2569 ?.paths
-2479	23571	call ?() - ?[45] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
-2479	23571	call ?() - ?[46] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
-2479	23571	call ?() - ?[47] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
-2479	23571	call ?() - ?[48] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
-2479	23571	call ?() - ?[49] ?.paths	1	: ours call ? - 2572 ?.paths; call ? - 2573 ?.paths; call ? - 2579 ?.paths
-2479	23572	call ?() - ?[50] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
-2479	23572	call ?() - ?[51] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
-2479	23572	call ?() - ?[52] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
-2479	23572	call ?() - ?[53] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
-2479	23572	call ?() - ?[54] ?.paths	1	: ours call ? - 2582 ?.paths; call ? - 2583 ?.paths; call ? - 2589 ?.paths
-2479	23573	call ?() - ?[55] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
-2479	23573	call ?() - ?[56] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
-2479	23573	call ?() - ?[57] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
-2479	23573	call ?() - ?[58] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
-2479	23573	call ?() - ?[59] ?.paths	1	: ours call ? - 2592 ?.paths; call ? - 2593 ?.paths; call ? - 2599 ?.paths
-2479	23574	call ?() - ?[60] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
-2479	23574	call ?() - ?[61] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
-2479	23574	call ?() - ?[62] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
-2479	23574	call ?() - ?[63] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
-2479	23574	call ?() - ?[64] ?.paths	1	: ours call ? - 2602 ?.paths; call ? - 2603 ?.paths; call ? - 2609 ?.paths
-2479	23575	call ?() - ?[65] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
-2479	23575	call ?() - ?[66] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
-2479	23575	call ?() - ?[67] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
-2479	23575	call ?() - ?[68] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
-2479	23575	call ?() - ?[69] ?.paths	1	: ours call ? - 2612 ?.paths; call ? - 2613 ?.paths; call ? - 2619 ?.paths
+2479	23565	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23565	call ?() - ?[15] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23565	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23565	call ?() - ?[18] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23565	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23566	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23566	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23566	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23566	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23566	call ?() - ?[24] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23567	call ?() - ?[25] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23567	call ?() - ?[26] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23567	call ?() - ?[27] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23567	call ?() - ?[28] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23567	call ?() - ?[29] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23568	call ?() - ?[30] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23568	call ?() - ?[31] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23568	call ?() - ?[32] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23568	call ?() - ?[33] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23568	call ?() - ?[34] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23569	call ?() - ?[35] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23569	call ?() - ?[36] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23569	call ?() - ?[37] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23569	call ?() - ?[38] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23569	call ?() - ?[39] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23570	call ?() - ?[40] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23570	call ?() - ?[41] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23570	call ?() - ?[42] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23570	call ?() - ?[43] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23570	call ?() - ?[44] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23571	call ?() - ?[45] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23571	call ?() - ?[46] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23571	call ?() - ?[47] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23571	call ?() - ?[48] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23571	call ?() - ?[49] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23572	call ?() - ?[50] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23572	call ?() - ?[51] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23572	call ?() - ?[52] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23572	call ?() - ?[53] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23572	call ?() - ?[54] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23573	call ?() - ?[55] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23573	call ?() - ?[56] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23573	call ?() - ?[57] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23573	call ?() - ?[58] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23573	call ?() - ?[59] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23574	call ?() - ?[60] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23574	call ?() - ?[61] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23574	call ?() - ?[62] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23574	call ?() - ?[63] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23574	call ?() - ?[64] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23575	call ?() - ?[65] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23575	call ?() - ?[66] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23575	call ?() - ?[67] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23575	call ?() - ?[68] ?.paths	1	: ours call ?() - 0 ?.paths
+2479	23575	call ?() - ?[69] ?.paths	1	: ours call ?() - 0 ?.paths
 248	109255	=== this undefined	1	Agent: ours === arg1 undefined
 2515	107603	throw arg0	1	: ours throw new TypeError
 2658	36799	return arg0[?.process.env.EXPO_OS]	1	select: ours return arg0[process.env.EXPO_OS]
@@ -355,12 +359,12 @@
 3561	75630	put.f ? ?.f	1	skewY: ours put.f ? (((0*?.b)+(0*?.d))+this.f)
 3561	75632	put.x ? ?.x	1	matrixTransform: ours put.x ? (((?.a*?.x)+(?.c*?.y))+arg0.e)
 3561	75632	put.y ? ?.y	1	matrixTransform: ours put.y ? (((?.b*?.x)+(?.d*?.y))+arg0.f)
-3632	41897	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustrationsChunk: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
-3632	41898	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustration: ours call ? - 3633 ?.paths "./chunks/illustrations.chunk"
-3863	41901	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIconsChunk: ours call ? - 3864 ?.paths "./chunks/expensify-icons.chunk"
-3863	41902	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIcon: ours call ? - 3864 ?.paths "./chunks/expensify-icons.chunk"
-4191	75957	call ?() - ?[7] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
-4191	75957	call ?() - ?[9] ?.paths	1	t2: ours call ? - 4193 ?.paths; call ? - 4194 ?.paths
+3632	41897	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustrationsChunk: ours call ?() - 0 ?.paths "./chunks/illustrations.chunk"
+3632	41898	call ?() - ?[0] ?.paths "./chunks/illustrations.chunk"	1	loadIllustration: ours call ?() - 0 ?.paths "./chunks/illustrations.chunk"
+3863	41901	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIconsChunk: ours call ?() - 0 ?.paths "./chunks/expensify-icons.chunk"
+3863	41902	call ?() - ?[0] ?.paths "./chunks/expensify-icons.chunk"	1	loadExpensifyIcon: ours call ?() - 0 ?.paths "./chunks/expensify-icons.chunk"
+4191	75957	call ?() - ?[7] ?.paths	1	t2: ours call ?() - 0 ?.paths
+4191	75957	call ?() - ?[9] ?.paths	1	t2: ours call ?() - 0 ?.paths
 430	66583	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
 44	13701	+ "You attempted to set the key `" arg0	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
 44	13701	+ ((("You attempted to set the key `"+arg0)+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."	1	throwOnImmutableMutation: ours + ((?.concat()+"` with the value `")+JSON.stringify()) "` on an object that is meant to be immutable and has been frozen."
@@ -386,8 +390,8 @@
 5050	101477	* ((1/?.state.pageAspectRate)*?.state.contentContainerSize.width) ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
 5050	101477	* (1/?.state.pageAspectRate) ?.state.contentContainerSize.width	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
 5050	101477	* ?.state.contentContainerSize.height ?.state.scale	1	: ours * ?.state.contentContainerSize.height ?.state.pageAspectRate; * (?.state.contentContainerSize.height*?.state.pageAspectRate) ?.state.scale; * ?.state.contentContainerSize.width ?.state.scale
-5342	44034	call ?() - ?[1] ?.paths	1	importEmojiLocale: ours call ? - 5351 ?.paths; call ? - 5350 ?.paths
-5342	44034	call ?() - ?[3] ?.paths	1	importEmojiLocale: ours call ? - 5351 ?.paths; call ? - 5350 ?.paths
+5342	44034	call ?() - ?[1] ?.paths	1	importEmojiLocale: ours call ?() - 0 ?.paths
+5342	44034	call ?() - ?[3] ?.paths	1	importEmojiLocale: ours call ?() - 0 ?.paths
 5408	77856	call ? -	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
 5408	77856	call ?.default - ?.default() "message" arg1 ?.default() 1	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
 5408	77856	call ?.default - ?.default() "name" arg0 ?.default() 1	1	CameraError: ours call ?.default - ?.default() "name" arg0 new ? 1; call ?.default - ?.default() "message" arg1 new ? 1
@@ -433,8 +437,8 @@
 6386	46523	call Math.abs - (?().getOffsetFromAngle()*?.getMaxAxisLabelLayout().width)	1	transformHorizontalInputData: ours call Math.abs - (?.getMaxAxisLabelLayout().width*?.getOffsetFromAngle())
 6392	46535	call Math.abs - (?().getOffsetFromAngle()*?.getMaxAxisLabelLayout().width)	1	transformInputData: ours call Math.abs - (?.getMaxAxisLabelLayout().width*?.getOffsetFromAngle())
 6468	46653	- ((?.round()-?.round())*-(?()-?.x)) ((?.resolvedLabel.y-?.round())*(?.round()-?.center.y))	1	VictoryChartPieLabelIndicator: ours - ((?.round()-?)*-(?()-?.x)) ((?-?.center.y)*(?.resolvedLabel.y-?))
-6556	46836	call ?() - ?[12] ?.paths	1	: ours call ? - 6650 ?.paths
-6556	46837	call ?() - ?[14] ?.paths	1	: ours call ? - 6801 ?.paths
+6556	46836	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+6556	46837	call ?() - ?[14] ?.paths	1	: ours call ?() - 0 ?.paths
 6665	80981	call fn.next -	1	: ours call setTimeout - arg0 0
 6720	47865	param arg4	1	getPayOption: ours does not read it
 680	67458	call ? -	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
@@ -444,8 +448,8 @@
 680	67458	call ?.default - this {?.default().apply() / Reflect.construct()}	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 680	67458	call Object.setPrototypeOf - ?.default() ?.prototype	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
 680	67458	call Reflect.construct - ?.default() [] ?.default().constructor	1	DOMException: ours call Object.setPrototypeOf - new ? ?.prototype
-6801	48089	call ?() - ?[5] ?.paths	1	: ours call ? - 6803 ?.paths
-6801	48090	call ?() - ?[7] ?.paths	1	: ours call ? - 6811 ?.paths
+6801	48089	call ?() - ?[5] ?.paths	1	: ours call ?() - 0 ?.paths
+6801	48090	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
 708	97969	call fn - ? "options"	1	read: ours call fn - ? 0
 721	67635	call ?.default - ?	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
 721	67635	call ?.default - this	1	BrowserClient: ours call new ?.on - "beforeSendSession" ?.addAutoIpAddressToSession
@@ -465,13 +469,15 @@
 8183	52675	call arg0.replace - re ""	1	: ours call ? - arg0; call ?().replace - ? ?
 8183	52675	call atob - arg0.replace()	1	: ours call ? - arg0; call ?().replace - ? ?
 8183	52675	return atob()	1	: ours return ?().replace()
+8281	108159	call ?.default.warn - "Error taking photo" {String() / arg0.message}	1	: ours call ?.default.warn - "Error cropping photo" {String() / arg0.message}
+8281	109645	call ?.default.warn - "Error cropping photo" {String() / arg0.message}	1	: ours call ?.default.warn - "Error taking photo" {String() / arg0.message}
 8426	53340	- Math.floor() (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	- {(?+1) / 0} (?.getScale()*arg2.margin)	1	qrToImageData: ours - Math.floor() (arg2.margin*exports.getScale()); - {(?+1) / 0} (arg2.margin*exports.getScale())
 8426	53340	<= (?.getScale()*arg2.margin) {(?+1) / 0}	1	qrToImageData: ours <= (arg2.margin*exports.getScale()) {(?+1) / 0}
 8454	53511	IN A LOOP +	1	relative: 2 in the app, 1 in ours
 8465	53589	call arg1 - arg0.value arg0	1	generate: ours call arg1 - "," arg0
 8690	54292	call ?().getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?().getRequireFieldsPendingActionForCategory()===?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE)	1	getCategoryContextualRules: ours call ?.getRequireFieldsRuleDescriptionsForCategory - arg0.category arg0.translate arg0.convertToDisplayString {?.default.CURRENCY.USD / arg0.policy.outputCurrency} (?.default.RED_BRICK_ROAD_PENDING_ACTION.DELETE===?.getRequireFieldsPendingActionForCategory())
-8692	86080	call ?() - ?[27] ?.paths "xlsx"	1	readFile: ours call ? - 8694 ?.paths "xlsx"
+8692	86080	call ?() - ?[27] ?.paths "xlsx"	1	readFile: ours call ?() - 0 ?.paths
 8694	103610	call ? - [].filter()	1	: ours call ? - arg0.data
 8694	103610	call [].filter - fn	1	: ours call ? - arg0.data
 8694	103610	call [].push - ?()	1	: ours call ? - arg0.data

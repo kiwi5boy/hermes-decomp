@@ -226,7 +226,6 @@
 2600	23723	call ?.default - fn [] []	1	: ours call ?.default - ? []
 262	2486	call ?.default - fn []	1	: ours call fn -
 2644	24519	call ?()[Symbol.iterator] -	1	?anon_0_: ours call fn - ?
-2644	24519	call ?.database.get().query - ?().Q.where()	1	?anon_0_: ours call fn - ?
 2644	24519	test ?().done	1	?anon_0_: ours test arg0.teamId
 265	2510	call ?.default - fn []	1	: ours call fn -
 2654	24631	call ?.default - fn []	1	: ours call fn -
@@ -345,7 +344,6 @@
 3382	32864	call ? - arg0 "string"	1	_toPropertyKey: ours call ? - arg0 undefined
 3382	33479	call new ?.createGain().connect - new AudioContext.createMediaStreamDestination()	1	getEmptyAudioStreamTrack: ours call new ?.createOscillator().connect - new ?.AudioContext.createGain(); call new ?.createGain().connect - new ?.AudioContext.createMediaStreamDestination()
 3382	33479	call new ?.createOscillator().connect - new AudioContext.createGain()	1	getEmptyAudioStreamTrack: ours call new ?.createOscillator().connect - new ?.AudioContext.createGain(); call new ?.createGain().connect - new ?.AudioContext.createMediaStreamDestination()
-3382	33600	call ?.writable.getWriter().write - new Uint8Array	1	?anon_0_: ours call new ?.CompressionStream.writable.getWriter new CompressionStream.writable; call new ?.CompressionStream.readable.getReader new CompressionStream.readable
 3382	33714	call new DecompressionStream.writable.getWriter -	1	?anon_0_: ours call new ?.DecompressionStream.writable.getWriter new DecompressionStream.writable
 3382	33810	call ?.default - fn []	1	: ours call fn -
 3382	33811	call ?.default - this ?	1	Message: ours call fn -
@@ -666,12 +664,12 @@
 3457	39096	apply ?.apply - undefined ?	1	o: ours apply ?.apply - this ?
 3457	39121	return ?().rt()	1	: ours return Object.assign()
 3457	39131	own.className "lk-toast"	1	: ours own.className "lk-grid-layout"
-3457	39136	call ?.k().chatMessages.map - fn	1	$e: ours call ? - "input" ?; call ? - "button" ?
+3457	39136	call ?.k().chatMessages.map - fn	1	$e: ours call ? - "input" ?; call ? - "button" ?; call ? - "form" ?
 3457	39136	param arg0	1	$e: ours does not read it
 3457	39278	call ?().rt - ? ? ?	1	: ours call ?.rt - ? ?
 3457	39286	return Object.assign()	1	: ours return ?.rt()
 3457	39289	call ?().rt - ? ?	1	: ours call ?.rt - ? ? ?
-3457	39309	call ? - ?().entry 3000	1	: ours call ? - ?().entry undefined
+3457	39309	call ? - ?().entry 3000	1	: ours call ? - ?().entry undefined; call ? - "video" ?
 346	3822	call ? - arg3	1	: ours call fn - arg0
 346	3822	param arg1	1	: ours does not read it
 346	3822	param arg2	1	: ours does not read it
@@ -864,14 +862,12 @@
 4471	50421	call ?.default - this ? []	1	Shape: ours call ? - arg0
 4484	50492	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
 4485	50557	call fn - [] false false	1	peg$parse: ours call fn - [] undefined undefined
-4567	50964	call ?().onStart().onChange - ?	1	ProgressBar: ours call ? - ?.View ?; call ? - ?.GestureDetector ?
 4569	51029	call ?.default - this ?	1	InnerBaseButton: ours call ? - arg0
 4569	51029	call ?.default - this ? []	1	InnerBaseButton: ours call ? - arg0
 4569	51038	call ?.default - this ?	1	InnerRectButton: ours call ? - arg0
 4569	51038	call ?.default - this ? []	1	InnerRectButton: ours call ? - arg0
 4569	51043	call ?.default - this ?	1	InnerBorderlessButton: ours call ? - arg0
 4569	51043	call ?.default - this ? []	1	InnerBorderlessButton: ours call ? - arg0
-4570	51049	call Object.keys().reduce - fn ?	1	: ours call ? - ?.NativeViewGestureHandler ?
 4572	51059	call ?.default - this ?	1	Handler: ours call ? - arg0
 4572	51059	call ?.default - this ? []	1	Handler: ours call ? - arg0
 4585	51119	call ?.default - fn null []	1	: ours call fn -
@@ -938,7 +934,6 @@
 4963	53965	test ?()()	1	simpleSubset: ours test ?().next().done
 4966	53997	call ?.default - fn []	1	: ours call fn -
 4971	54196	call ? - (?*?.index) ?	1	indexTsx1: ours call this.__closure.withTiming - (?.__closure.state.index*this.__closure.tabWidth) ?
-4997	54340	call new Intl.DateTimeFormat.format - new Date	1	FormattedDate: ours call ? - ?.Text ?
 50	357	call ?.default - fn [] []	1	: ours call fn -
 5034	54541	return ?.apply()	1	: ours return Object.assign()
 5046	54673	call ?.default - fn []	1	: ours call fn -
@@ -1117,10 +1112,6 @@
 6692	64103	param arg0	1	filterSearchData: ours does not read it
 6813	65019	call setTimeout - fn 300	1	: ours call clearTimeout - ?
 6855	65245	< 2 ?	1	waitForSheetExtended: ours < 0 {250 / arg2}
-6877	65447	call ?().onEnd().onFinalize - ?	1	ProgressBar: ours call ? - ?.View ?
-6877	65447	call ?().onStart().onUpdate - ?	1	ProgressBar: ours call ? - ?.View ?
-6877	65447	call ?().onUpdate().onEnd - ?	1	ProgressBar: ours call ? - ?.View ?
-6877	65447	call ?.Gesture.Tap().onEnd - ?	1	ProgressBar: ours call ? - ?.View ?
 6886	65523	call ? -	1	: ours call clearTimeout - ?
 6891	65555	+ (?*arg0) (?*arg0)	1	indexTsx1: ours + (?*arg0) (arg0*this.__closure.gutterWidthToUse)
 6891	65557	+ (?*?.value) ((?*?.value)-2)	1	indexTsx2: ours + (?.__closure.length.value*this.__closure.width) ((?.__closure.gutterWidthToUse*?.length.value)-2)

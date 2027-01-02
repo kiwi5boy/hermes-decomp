@@ -1241,6 +1241,8 @@
 202	204	read .charCodeAt	1	<module> app 3, ours 4
 202	6910	===	2	toByteArray app 4, ours 6
 2028	11231	read .Symbol	1	app 1, ours 2
+2030	32982	read .SequenceError	1	app 1, ours 2
+2030	32982	read .error	1	app 1, ours 2
 204	19665	==	1	NativeEventEmitter app 1, ours 0
 2045	33006	read .create	1	app 0, ours 1
 2049	11254	read .Symbol	1	app 1, ours 2
@@ -2342,6 +2344,8 @@
 340	7248	+	1	createCompositeKeyForObject app 1, ours 2
 340	7248	<	1	createCompositeKeyForObject app 2, ours 3
 340	7249	===	1	areCompositeKeysEqual app 7, ours 8
+3441	34530	read .SequenceError	1	app 1, ours 2
+3441	34530	read .error	1	app 1, ours 2
 3456	34554	read .create	1	app 0, ours 1
 3472	14418	===	2	useCurrentScreen app 2, ours 4
 3473	14419	===	2	RoomView app 21, ours 23
