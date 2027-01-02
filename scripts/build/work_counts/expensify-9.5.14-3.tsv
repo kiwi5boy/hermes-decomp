@@ -3748,8 +3748,6 @@
 2501	24783	read .__METRO_GLOBAL_PREFIX__	1	app 1, ours 2
 2501	24785	read .Worker	3	unstable_createWorker app 0, ours 3
 2501	24785	read .crossOriginIsolated	1	unstable_createWorker app 1, ours 2
-2501	2503	read .__r	1	<module> app 0, ours 1
-2501	2503	read .importAll	1	<module> app 0, ours 1
 2510	2512	read .LookupSupportedLocales	1	<module> app 0, ours 1
 2510	2512	read .ResolveLocale	1	<module> app 0, ours 1
 2513	24802	===	3	isMatched app 9, ours 12

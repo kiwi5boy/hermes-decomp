@@ -116,6 +116,11 @@ class Wrapped(unittest.TestCase):
         self.assertIn("var require = __load;", text)
         self.assertNotIn("__r;", text)
 
+    def test_the_other_loaders_we_bind_are_too(self):
+        text = self.wrapped("const importDefault = globalThis.__r.importDefault;", "const a = globalThis.__r.importAll;")
+        self.assertIn("var importDefault = __load;", text)
+        self.assertIn("globalThis.__r.importAll;", text)
+
     def test_a_read_of_the_loader_in_the_app_stays(self):
         text = self.wrapped("const load = globalThis.__r;", "function f() { const require = globalThis.__r; }")
         self.assertEqual(text.count("globalThis.__r;"), 2)

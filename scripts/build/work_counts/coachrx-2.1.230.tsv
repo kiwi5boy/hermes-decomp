@@ -4801,8 +4801,6 @@
 4002	44375	+	2	<module> app 6, ours 4
 4002	44377	===	2	EmbeddedComponent app 3, ours 5
 4002	44384	===	2	app 0, ours 2
-4006	44454	read .__r	1	<module> app 0, ours 1
-4006	44454	read .importAll	1	<module> app 0, ours 1
 4012	44490	===	2	Goals app 0, ours 2
 4015	44520	===	4	BodyProgressScreen app 0, ours 4
 4029	44607	===	2	ConsultationBookingScreen app 0, ours 2
