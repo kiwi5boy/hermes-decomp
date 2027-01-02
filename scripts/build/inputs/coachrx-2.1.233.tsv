@@ -152,6 +152,7 @@
 3695	47374	=== ? arg1	1	: ours === ?[arg1] arg0
 3757	37489	call ? - fn	1	onPress: ours call ? - "password" arg0 !!arg0
 4161	45706	call fn.next -	1	?anon_0_: ours call ? - arg0
+4172	47697	call ?() - ?[9] ?.paths ?	1	?anon_0_: ours call ?() - ? ?.paths
 4222	45804	call fn.next -	1	?anon_0_: ours call ? - fn this ?
 4470	39176	call ? - arg0.type true	1	describeFiber: ours call ? - arg0.type
 4470	39286	put.current ? ?._currentValue	1	beginWork: ours put.current ? arg1; put.current ? ?()

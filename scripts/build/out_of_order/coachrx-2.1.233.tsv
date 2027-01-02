@@ -3,6 +3,7 @@
 1435	initMediaInteractionObserver	store ?; store ?; call addEventListener/3; call ?#2; store "seeked"; store the result of ?#2	1	store ?; call addEventListener/3; call ?#2; store "seeked"; store ?; store the result of ?#2
 1435	initMediaInteractionObserver	store ?; store ?; call addEventListener/3; call ?#2; store "volumechange"; store the result of ?#2	1	store ?; call addEventListener/3; call ?#2; store "volumechange"; store ?; store the result of ?#2
 1435	initMoveObserver	store ?; store ?; call addEventListener/3; store "touchmove"; store ?	1	store ?; call addEventListener/3; store "touchmove"; store ?; store ?
+1436	F1443	call now/0; call toString/0; call test/1; store ?; call ?#2; store "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; store ?	1	call now/0; call toString/0; call test/1; store ?; store ?; call ?#2; store "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 1632	getInitialState	call nanoid/0; call concat#2; call nanoid/0; call concat#4	1	call nanoid/0; call nanoid/0; call concat#4; call concat#2
 1658	F33141, getPathFromState	store ?; call entries/1; call map/1; call default#2	1	call entries/1; store ?; call map/1; call default#2
 1811	F42192	store ?; call runNext/1; store ?	1	store ?; store ?; call runNext/1

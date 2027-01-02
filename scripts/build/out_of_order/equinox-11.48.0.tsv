@@ -16,6 +16,8 @@
 3245	BookingActionSheet	call getPrice/2; call jsx#3; call jsxs#3; call jsx#3	1	call jsx#3; call getPrice/2; call jsx#3; call jsxs#3
 3693	parseMusicList	call reduce/2; call join/1; call concat#3; call join/1; call concat#3	1	call reduce/2; call join/1; call join/1; call concat#3; call concat#3
 3747	F37293, F37296	call ?#2; call default#3	1	call default#3; call ?#2
+3976	trackHTOnDemandQuickFilterApplied	call ?#1; call ?#1; call concat#2; call assign#5; call track/2	1	call concat#2; call ?#1; call ?#1; call assign#5; call track/2
+3976	trackHTOnDemandQuickFilterRemoved	call ?#1; call ?#2; call concat#2; call assign#5; call track/2	1	call concat#2; call ?#1; call ?#2; call assign#5; call track/2
 3994	F38881	call ?#2; call getMonthFormat/1; call format/1	1	call getMonthFormat/1; call format/1; call ?#2
 424	F5011	put .default; call create/1; store the result of create/1	1	call create/1; put .default; store the result of create/1
 4272	F40246	call jsx#4; store false	1	store false; call jsx#4

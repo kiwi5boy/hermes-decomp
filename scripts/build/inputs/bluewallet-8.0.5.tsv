@@ -264,16 +264,16 @@
 2285	37034	call ? - arg0 ? ?() ?	1	: ours call ? - arg1
 233	16343	call ?.default - this ?	1	FileReader: ours call new ?._reset -
 233	16343	call ?.default()._reset -	1	FileReader: ours call new ?._reset -
-2435	14120	call ?() - ?[17] ?.paths	1	: ours call ? - 2694 ?.paths
-2435	14121	call ?() - ?[19] ?.paths	1	: ours call ? - 3013 ?.paths
-2435	14122	call ?() - ?[20] ?.paths	1	: ours call ? - 3065 ?.paths
-2435	14123	call ?() - ?[21] ?.paths	1	: ours call ? - 3092 ?.paths
-2435	14124	call ?() - ?[22] ?.paths	1	: ours call ? - 3094 ?.paths
-2435	14125	call ?() - ?[23] ?.paths	1	: ours call ? - 3096 ?.paths
-2435	14126	call ?() - ?[24] ?.paths	1	: ours call ? - 3098 ?.paths
-2435	14127	call ?() - ?[25] ?.paths	1	: ours call ? - 3100 ?.paths
-2435	14128	call ?() - ?[26] ?.paths	1	: ours call ? - 3059 ?.paths
-2435	14129	call ?() - ?[27] ?.paths	1	: ours call ? - 3102 ?.paths
+2435	14120	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14121	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14122	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14123	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14124	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14125	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14126	call ?() - ?[24] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14127	call ?() - ?[25] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14128	call ?() - ?[26] ?.paths	1	: ours call ?() - 0 ?.paths
+2435	14129	call ?() - ?[27] ?.paths	1	: ours call ?() - 0 ?.paths
 2461	26583	param arg0	1	: ours does not read it
 2461	26583	param arg1	1	: ours does not read it
 2551	26668	put.a ? ?.a	1	multiply: ours put.a ? ((arg0.a*this.a)+(arg0.b*this.c))
@@ -354,53 +354,52 @@
 2700	27171	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
 2701	27174	call console.warn - (?+"Array type is deprecated.")	1	render: ours call console.warn - "LinearGradient 'start' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient 'end' property should be an object with fields 'x' and 'y', Array type is deprecated."; call console.warn - "LinearGradient '
 2752	14875	param arg0	1	getDefaultHeaderHeight: ours does not read it
-2842	15041	call ?() - ?[55] ?.paths	1	: ours call ? - 3003 ?.paths
+2842	15041	call ?() - ?[55] ?.paths	1	: ours call ?() - 0 ?.paths
 2871	37264	call ? - ? ? ? ? (arg1+1)	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
-2871	37264	call ?.push - ?	1	?anon_0_: ours call ? - ? ? ? ? ? (arg1+1)
 29	3244	call ?().parse this arg0	1	parse: ours call ?.parse - arg0
 2903	34748	call ? - arg1	1	?anon_0_: ours call ? - ? arg1
-3013	15462	call ?() - ?[8] ?.paths	1	: ours call ? - 3024 ?.paths
-3013	15463	call ?() - ?[10] ?.paths	1	: ours call ? - 3029 ?.paths
-3013	15464	call ?() - ?[11] ?.paths	1	: ours call ? - 3031 ?.paths
-3013	15465	call ?() - ?[12] ?.paths	1	: ours call ? - 3032 ?.paths
-3013	15466	call ?() - ?[13] ?.paths	1	: ours call ? - 3033 ?.paths
-3013	15467	call ?() - ?[14] ?.paths	1	: ours call ? - 3037 ?.paths
-3013	15468	call ?() - ?[15] ?.paths	1	: ours call ? - 3038 ?.paths
-3013	15469	call ?() - ?[16] ?.paths	1	: ours call ? - 3039 ?.paths
-3013	15470	call ?() - ?[17] ?.paths	1	: ours call ? - 3043 ?.paths
-3013	15471	call ?() - ?[18] ?.paths	1	: ours call ? - 3046 ?.paths
-3013	15472	call ?() - ?[19] ?.paths	1	: ours call ? - 3047 ?.paths
-3013	15473	call ?() - ?[20] ?.paths	1	: ours call ? - 3050 ?.paths
-3013	15474	call ?() - ?[21] ?.paths	1	: ours call ? - 3056 ?.paths
-3013	15475	call ?() - ?[22] ?.paths	1	: ours call ? - 3057 ?.paths
-3013	15476	call ?() - ?[23] ?.paths	1	: ours call ? - 3058 ?.paths
-3013	15477	call ?() - ?[24] ?.paths	1	: ours call ? - 3059 ?.paths
-3065	15564	call ?() - ?[12] ?.paths	1	: ours call ? - 3072 ?.paths
-3065	15565	call ?() - ?[14] ?.paths	1	: ours call ? - 3075 ?.paths
-3065	15566	call ?() - ?[15] ?.paths	1	: ours call ? - 3082 ?.paths
-3065	15567	call ?() - ?[16] ?.paths	1	: ours call ? - 3084 ?.paths
-3065	15568	call ?() - ?[17] ?.paths	1	: ours call ? - 3085 ?.paths
-3065	15569	call ?() - ?[18] ?.paths	1	: ours call ? - 3087 ?.paths
-3065	15570	call ?() - ?[19] ?.paths	1	: ours call ? - 2845 ?.paths
-3065	15571	call ?() - ?[20] ?.paths	1	: ours call ? - 2921 ?.paths
-3065	15572	call ?() - ?[21] ?.paths	1	: ours call ? - 3090 ?.paths
-3065	15573	call ?() - ?[22] ?.paths	1	: ours call ? - 3003 ?.paths
-3065	15574	call ?() - ?[23] ?.paths	1	: ours call ? - 3059 ?.paths
-3092	15625	call ?() - ?[7] ?.paths	1	: ours call ? - 3093 ?.paths
-3092	15626	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
-3092	15627	call ?() - ?[10] ?.paths	1	: ours call ? - 2844 ?.paths
-3092	15628	call ?() - ?[11] ?.paths	1	: ours call ? - 2843 ?.paths
-3092	15629	call ?() - ?[12] ?.paths	1	: ours call ? - 3059 ?.paths
-3094	15632	call ?() - ?[7] ?.paths	1	: ours call ? - 3095 ?.paths
-3094	15633	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
-3094	15634	call ?() - ?[10] ?.paths	1	: ours call ? - 2845 ?.paths
-3094	15635	call ?() - ?[11] ?.paths	1	: ours call ? - 2856 ?.paths
-3094	15636	call ?() - ?[12] ?.paths	1	: ours call ? - 2862 ?.paths
-3094	15637	call ?() - ?[13] ?.paths	1	: ours call ? - 3059 ?.paths
-3096	15640	call ?() - ?[7] ?.paths	1	: ours call ? - 3097 ?.paths
-3096	15641	call ?() - ?[9] ?.paths	1	: ours call ? - 2921 ?.paths
-3098	15644	call ?() - ?[7] ?.paths	1	: ours call ? - 3099 ?.paths
-3100	15648	call ?() - ?[7] ?.paths	1	: ours call ? - 3101 ?.paths
+3013	15462	call ?() - ?[8] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15463	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15464	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15465	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15466	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15467	call ?() - ?[14] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15468	call ?() - ?[15] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15469	call ?() - ?[16] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15470	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15471	call ?() - ?[18] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15472	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15473	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15474	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15475	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15476	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+3013	15477	call ?() - ?[24] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15564	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15565	call ?() - ?[14] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15566	call ?() - ?[15] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15567	call ?() - ?[16] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15568	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15569	call ?() - ?[18] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15570	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15571	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15572	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15573	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
+3065	15574	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+3092	15625	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
+3092	15626	call ?() - ?[9] ?.paths	1	: ours call ?() - 0 ?.paths
+3092	15627	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
+3092	15628	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
+3092	15629	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15632	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15633	call ?() - ?[9] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15634	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15635	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15636	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+3094	15637	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
+3096	15640	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
+3096	15641	call ?() - ?[9] ?.paths	1	: ours call ?() - 0 ?.paths
+3098	15644	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
+3100	15648	call ?() - ?[7] ?.paths	1	: ours call ?() - 0 ?.paths
 347	16740	< 0 ?.default()._mass	1	SpringAnimation: ours < 0 new ?._mass
 367	16825	call ?.default - this ?	1	FlatList: ours call new ?._checkProps - new ?.props
 367	16825	call ?.default - this ? []	1	FlatList: ours call new ?._checkProps - new ?.props

@@ -418,7 +418,7 @@
 3921	43225	param arg1	1	round: ours does not read it
 3997	44316	call ?.default - this ?	1	EmbeddedPaymentElement: ours call fn -
 3999	44339	call ?.default - fn []	1	: ours call fn -
-4002	44379	call ?() - ?[10] ?.paths "react-native-webview"	1	?anon_0_: ours call ? - 3018 ?.paths "react-native-webview"
+4002	44379	call ?() - ?[10] ?.paths "react-native-webview"	1	?anon_0_: ours call ?() - 0 ?.paths
 404	5619	call ?.default - fn arg0	1	: ours call fn - arg0
 404	5620	call ?.default - this ?	1	KeyboardAvoidingView: ours call ? - arg0
 404	5620	call ?.default - this ? []	1	KeyboardAvoidingView: ours call ? - arg0
@@ -470,7 +470,6 @@
 458	6008	call ?.default - this ? []	1	LinkingImpl: ours call ? - undefined
 4618	49712	call ? - 1900 undefined 1	1	: ours call ? - 1900 undefined undefined; call ? - ?().y 0 undefined
 4618	49712	call ? - ?().y 0 1	1	: ours call ? - 1900 undefined undefined; call ? - ?().y 0 undefined
-4632	49921	call ?.Path.Make().addRect - ?.Skia.XYWHRect()	1	: ours call ? - ?.Line ? "frame-top"; call ? - ?.Path ? "full-frame"
 4654	50179	call ?.default - fn []	1	: ours call fn -
 4668	50300	call ?.default - fn []	1	: ours call fn -
 4668	50307	call ?.default - fn []	1	: ours call fn -

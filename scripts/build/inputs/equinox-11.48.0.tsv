@@ -508,7 +508,6 @@
 4861	44636	call ? - ? ? ? 0 ((?*?)/100)	1	: ours call ? - ? ? ? undefined ((?*?)/100)
 487	5454	call ?.default - fn null []	1	: ours call fn -
 4965	45171	call ? - fn	1	: ours call ? - true
-500	5504	call Object.keys().reduce - fn ?	1	: ours call ? - ?.NativeViewGestureHandler ?
 5004	45462	call ? - 0 {0 / ?.__wrapped__.value().length} this.__views__	1	Qt: ours call ? - undefined {0 / ?.__wrapped__.value().length} this.__views__
 502	5520	call ? - this ? []	1	Handler: ours call ? - arg0
 502	5520	call ?.default - this ?	1	Handler: ours call ? - arg0
@@ -574,7 +573,6 @@
 535	5801	call ? - ? "onChange" this 3	1	onChange: ours call ? - ? undefined this undefined
 536	5809	call ? - this ?	1	ComposedGesture: ours call ? -
 536	5809	call ?.default - this ?	1	ComposedGesture: ours call ? -
-5463	48984	* (?.rad2Deg*Math.acos()) ?.minutesPerDegree	1	getDistanceInMi: ours * (?.acos()*?.rad2Deg) ?.minutesPerDegree
 548	6107	return !!?._IS_FABRIC	1	isFabric: ours return !!_IS_FABRIC
 553	6166	new ?().ReanimatedError ?	1	reactNativeReanimated_shareablesTs6: ours new ReanimatedError (("[Reanimated] Invalid array view name `"+?.__closure.typeName)+"`."); new ReanimatedError (("[Reanimated] Constructor for `"+?.__closure.typeName)+"` not found.")
 553	6166	throw new ?().ReanimatedError	1	reactNativeReanimated_shareablesTs6: ours throw new ReanimatedError
@@ -976,11 +974,11 @@
 747	8511	call ? - this ? []	1	TouchableHighlight: ours call ? - arg0
 747	8511	call ?.default - this ?	1	TouchableHighlight: ours call ? - arg0
 7493	61827	return ?().androidSheetHeightShared.value	1	actionSheetRoutesTsx1: ours return this.__closure.androidSheetHeightShared.value
-7545	62149	call ?() - ?[8] ?.paths	1	: ours call ? - 7555 ?.paths
-7545	62150	call ?() - ?[10] ?.paths	1	: ours call ? - 7562 ?.paths
-7545	62151	call ?() - ?[11] ?.paths	1	: ours call ? - 7571 ?.paths
-7545	62152	call ?() - ?[12] ?.paths	1	: ours call ? - 7585 ?.paths
-7545	62153	call ?() - ?[13] ?.paths	1	: ours call ? - 7212 ?.paths
+7545	62149	call ?() - ?[8] ?.paths	1	: ours call ?() - 0 ?.paths
+7545	62150	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
+7545	62151	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
+7545	62152	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+7545	62153	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
 755	8560	call ? - this ? []	1	Swipeable: ours call ? - arg0
 755	8560	call ?.default - this ?	1	Swipeable: ours call ? - arg0
 757	8587	call ? - ?().gestureToPressableEvent()	1	reactNativeGestureHandler_PressableTsx2: ours call this.__closure.clearTimeout - this.__closure.hoverOutTimeout.current; call this.__closure.gestureToPressableEvent - arg0; call this.__closure.onHoverIn - this.__closure.gestureToPressableEvent()
@@ -1000,48 +998,48 @@
 758	8619	call ? - arg0 Date.now() 0	1	gestureToPressableEvent: ours call ? - arg0 Date.now() undefined
 758	8621	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
 758	8622	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
-7589	62411	call ?() - ?[6] ?.paths	1	: ours call ? - 7590 ?.paths
-7589	62412	call ?() - ?[8] ?.paths	1	: ours call ? - 6267 ?.paths
-7589	62413	call ?() - ?[9] ?.paths	1	: ours call ? - 7595 ?.paths
-7589	62414	call ?() - ?[10] ?.paths	1	: ours call ? - 7062 ?.paths
-7589	62415	call ?() - ?[11] ?.paths	1	: ours call ? - 7083 ?.paths
-7589	62416	call ?() - ?[12] ?.paths	1	: ours call ? - 5022 ?.paths
-7589	62417	call ?() - ?[13] ?.paths	1	: ours call ? - 7009 ?.paths
-7589	62418	call ?() - ?[14] ?.paths	1	: ours call ? - 8207 ?.paths
-7589	62419	call ?() - ?[15] ?.paths	1	: ours call ? - 6247 ?.paths
-7589	62420	call ?() - ?[16] ?.paths	1	: ours call ? - 8208 ?.paths
-7589	62421	call ?() - ?[17] ?.paths	1	: ours call ? - 8210 ?.paths
-7589	62422	call ?() - ?[18] ?.paths	1	: ours call ? - 8212 ?.paths
-7589	62423	call ?() - ?[19] ?.paths	1	: ours call ? - 8213 ?.paths
-7589	62424	call ?() - ?[20] ?.paths	1	: ours call ? - 8214 ?.paths
-7589	62425	call ?() - ?[21] ?.paths	1	: ours call ? - 7156 ?.paths
-7589	62426	call ?() - ?[22] ?.paths	1	: ours call ? - 7169 ?.paths
-7589	62427	call ?() - ?[23] ?.paths	1	: ours call ? - 8216 ?.paths
-7589	62428	call ?() - ?[24] ?.paths	1	: ours call ? - 8218 ?.paths
-7589	62429	call ?() - ?[25] ?.paths	1	: ours call ? - 8220 ?.paths
-7589	62430	call ?() - ?[26] ?.paths	1	: ours call ? - 8221 ?.paths
-7589	62431	call ?() - ?[27] ?.paths	1	: ours call ? - 8222 ?.paths
-7589	62432	call ?() - ?[28] ?.paths	1	: ours call ? - 8224 ?.paths
-7589	62433	call ?() - ?[23] ?.paths	1	: ours call ? - 8216 ?.paths
-7589	62434	call ?() - ?[29] ?.paths	1	: ours call ? - 8227 ?.paths
-7589	62435	call ?() - ?[30] ?.paths	1	: ours call ? - 7555 ?.paths
-7589	62436	call ?() - ?[31] ?.paths	1	: ours call ? - 8228 ?.paths
-7589	62437	call ?() - ?[32] ?.paths	1	: ours call ? - 8231 ?.paths
-7589	62438	call ?() - ?[33] ?.paths	1	: ours call ? - 8233 ?.paths
-7589	62439	call ?() - ?[34] ?.paths	1	: ours call ? - 8234 ?.paths
-7589	62440	call ?() - ?[35] ?.paths	1	: ours call ? - 8242 ?.paths
-7589	62441	call ?() - ?[36] ?.paths	1	: ours call ? - 8244 ?.paths
-7589	62442	call ?() - ?[37] ?.paths	1	: ours call ? - 8248 ?.paths
-7589	62443	call ?() - ?[38] ?.paths	1	: ours call ? - 6052 ?.paths
-7589	62444	call ?() - ?[39] ?.paths	1	: ours call ? - 8250 ?.paths
-7589	62445	call ?() - ?[40] ?.paths	1	: ours call ? - 8252 ?.paths
-7589	62446	call ?() - ?[41] ?.paths	1	: ours call ? - 8256 ?.paths
-7589	62447	call ?() - ?[42] ?.paths	1	: ours call ? - 5294 ?.paths
-7589	62448	call ?() - ?[43] ?.paths	1	: ours call ? - 8257 ?.paths
-7589	62449	call ?() - ?[44] ?.paths	1	: ours call ? - 6664 ?.paths
-7589	62450	call ?() - ?[45] ?.paths	1	: ours call ? - 6726 ?.paths
-7589	62451	call ?() - ?[46] ?.paths	1	: ours call ? - 8259 ?.paths
-7589	62452	call ?() - ?[47] ?.paths	1	: ours call ? - 8261 ?.paths
+7589	62411	call ?() - ?[6] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62412	call ?() - ?[8] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62413	call ?() - ?[9] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62414	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62415	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62416	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62417	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62418	call ?() - ?[14] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62419	call ?() - ?[15] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62420	call ?() - ?[16] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62421	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62422	call ?() - ?[18] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62423	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62424	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62425	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62426	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62427	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62428	call ?() - ?[24] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62429	call ?() - ?[25] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62430	call ?() - ?[26] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62431	call ?() - ?[27] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62432	call ?() - ?[28] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62433	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62434	call ?() - ?[29] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62435	call ?() - ?[30] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62436	call ?() - ?[31] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62437	call ?() - ?[32] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62438	call ?() - ?[33] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62439	call ?() - ?[34] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62440	call ?() - ?[35] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62441	call ?() - ?[36] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62442	call ?() - ?[37] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62443	call ?() - ?[38] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62444	call ?() - ?[39] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62445	call ?() - ?[40] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62446	call ?() - ?[41] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62447	call ?() - ?[42] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62448	call ?() - ?[43] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62449	call ?() - ?[44] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62450	call ?() - ?[45] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62451	call ?() - ?[46] ?.paths	1	: ours call ?() - 0 ?.paths
+7589	62452	call ?() - ?[47] ?.paths	1	: ours call ?() - 0 ?.paths
 759	8631	call ? - this ? []	1	DrawerLayout: ours call ? - arg0
 759	8631	call ?.default - this ?	1	DrawerLayout: ours call ? - arg0
 76	1110	call ?.default - fn [] []	1	: ours call fn -

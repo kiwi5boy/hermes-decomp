@@ -425,6 +425,7 @@
 1358	13247	===	1	get app 2, ours 3
 1362	13289	<	2	createDeepProxy app 2, ours 0
 1362	13290	===	1	get app 2, ours 3
+1366	13325	+	3	apply app 6, ours 3
 1366	13335	<	2	createDeepProxy app 2, ours 0
 1366	13336	===	1	get app 2, ours 3
 1368	13341	<	1	contentUnionToMessages app 1, ours 0
@@ -1040,7 +1041,7 @@
 1922	18607	===	1	__classPrivateFieldGet app 4, ours 5
 1922	18608	===	1	__classPrivateFieldSet app 4, ours 5
 1922	18618	read .create	1	extendStatics app 0, ours 1
-1935	18740	read .setTimeout	3	app 2, ours 5
+1935	18740	read .setTimeout	2	app 2, ours 4
 1935	18744	read .clearTimeout	1	app 1, ours 2
 196	1972	<	1	addEventListener app 2, ours 1
 196	1974	<	1	removeEventListener app 2, ours 1
@@ -1048,7 +1049,7 @@
 1963	18865	read .push	1	app 1, ours 2
 1963	18865	read .read	2	app 1, ours 3
 1963	18865	read .trys	1	app 1, ours 2
-1983	18955	read .setInterval	3	app 2, ours 5
+1983	18955	read .setInterval	2	app 2, ours 4
 1983	18959	read .clearInterval	1	app 1, ours 2
 1989	18988	read .cancelAnimationFrame	1	schedule app 1, ours 2
 1989	18988	read .requestAnimationFrame	1	schedule app 1, ours 2

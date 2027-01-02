@@ -2193,6 +2193,7 @@
 2132	11896	===	1	toASM app 5, ours 4
 2132	11896	read .iterator	1	toASM app 0, ours 1
 2132	11897	+	1	fromASM app 1, ours 2
+2132	11897	calls in a try	1	fromASM app 3, ours 2
 2132	11903	+	1	computeArkadeScriptPublicKey app 1, ours 0
 2132	11906	read .push	1	enforcePayToMaybeAsset app 0, ours 1
 2132	11916	===	2	parseArtifact app 4, ours 6
@@ -2586,6 +2587,7 @@
 2249	25700	+	6	nextToken app 43, ours 49
 2249	25700	read .parseError	3	nextToken app 1, ours 4
 2249	25703	+	4	_parseAsBigInt app 3, ours 7
+2249	25703	calls in a try	1	_parseAsBigInt app 5, ours 4
 2249	25703	read .input	4	_parseAsBigInt app 2, ours 6
 2249	25703	read .parseError	1	_parseAsBigInt app 1, ours 2
 2249	25703	read .pos	4	_parseAsBigInt app 2, ours 6
@@ -3668,7 +3670,6 @@
 3090	15624	===	2	CoinControl app 2, ours 4
 3093	15631	===	4	LNDCreateInvoice app 1, ours 5
 3095	15639	===	10	ScanLNDInvoice app 6, ours 16
-3095	28387	calls in a try	1	app 14, ours 15
 3095	28393	read .isLightningAddress	4	processTextForInvoice app 2, ours 6
 3095	28393	read .isLnurl	4	processTextForInvoice app 2, ours 6
 3095	28393	read .isLnurlAuth	4	processTextForInvoice app 1, ours 5
