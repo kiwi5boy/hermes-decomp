@@ -1361,40 +1361,8 @@ impl PipelineContext {
         // fills it as each value is computed, often inside a branch. Move each
         // literal down to the fills that complete it and fold them, in every
         // nested body, now that no generator machine is left to hide.
-        let literals = |fid: u32, stmts: &mut Vec<Statement>| {
-            let mut steps = [std::time::Duration::ZERO; 5];
-            let old = std::mem::take(stmts);
-            *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
-                let at = std::time::Instant::now();
-                let changing = closure_ctx.may_change(fid, &old);
-                let mut old = old;
-                transforms::open_own_stores(&mut old);
-                let mut s = transforms::sink_literals_to_fills(old, &changing);
-                steps[0] += at.elapsed();
-                let at = std::time::Instant::now();
-                transforms::fold_slot_index_fills_nested(&mut s, &changing);
-                steps[1] += at.elapsed();
-                let at = std::time::Instant::now();
-                let s = transforms::fold_object_literals(s, &changing);
-                steps[2] += at.elapsed();
-                let at = std::time::Instant::now();
-                let mut s = transforms::fold_array_literals(s, &changing);
-                steps[3] += at.elapsed();
-                // One of these made inside another's: whole now, it goes where it is read,
-                // and the store that reads it follows its literal. Each round is a level.
-                let at = std::time::Instant::now();
-                while transforms::put_literals_in_fills(&mut s, &changing) {
-                    s = transforms::sink_literals_to_fills(s, &changing);
-                    transforms::fold_slot_index_fills_nested(&mut s, &changing);
-                    s = transforms::fold_object_literals(s, &changing);
-                    s = transforms::fold_array_literals(s, &changing);
-                }
-                transforms::close_own_stores(&mut s);
-                steps[4] += at.elapsed();
-                s
-            });
-            steps
-        };
+        let literals =
+            |fid: u32, stmts: &mut Vec<Statement>| close_literals(closure_ctx, fid, stmts);
         let steps = {
             use rayon::prelude::*;
             let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = all_ir.iter_mut().collect();
@@ -1514,6 +1482,66 @@ impl PipelineContext {
             });
         });
     }
+}
+
+// A literal that waited below a module load, in the functions whose loads W16h made reads
+// of an import: `o = { w: this.w, s: null }; t = require(9); o.s = t.pick(x)`. What loads
+// where the app has it is a call still, and keeps what it kept.
+pub(super) fn close_literals_past_imports(
+    all_ir: &mut BTreeMap<u32, Vec<Statement>>,
+    closure_ctx: &ClosureContext,
+    rewritten: &[u32],
+) {
+    use rayon::prelude::*;
+    let rewritten: std::collections::HashSet<u32> = rewritten.iter().copied().collect();
+    let mut bodies: Vec<(&u32, &mut Vec<Statement>)> = (all_ir.iter_mut())
+        .filter(|(f, _)| rewritten.contains(f))
+        .collect();
+    bodies.par_iter_mut().for_each(|(fid, stmts)| {
+        close_literals(closure_ctx, **fid, stmts);
+        let changing = closure_ctx.may_change(**fid, stmts);
+        **stmts = transforms::reconstruct_jsx(std::mem::take(*stmts), &changing);
+    });
+}
+
+// W16i on one body: what each step took.
+fn close_literals(
+    closure_ctx: &ClosureContext,
+    fid: u32,
+    stmts: &mut Vec<Statement>,
+) -> [std::time::Duration; 5] {
+    let mut steps = [std::time::Duration::ZERO; 5];
+    let old = std::mem::take(stmts);
+    *stmts = crate::pipeline::timing::each("W16i literals", fid, old, |old| {
+        let at = std::time::Instant::now();
+        let changing = closure_ctx.may_change(fid, &old);
+        let mut old = old;
+        transforms::open_own_stores(&mut old);
+        let mut s = transforms::sink_literals_to_fills(old, &changing);
+        steps[0] += at.elapsed();
+        let at = std::time::Instant::now();
+        transforms::fold_slot_index_fills_nested(&mut s, &changing);
+        steps[1] += at.elapsed();
+        let at = std::time::Instant::now();
+        let s = transforms::fold_object_literals(s, &changing);
+        steps[2] += at.elapsed();
+        let at = std::time::Instant::now();
+        let mut s = transforms::fold_array_literals(s, &changing);
+        steps[3] += at.elapsed();
+        // One of these made inside another's: whole now, it goes where it is read,
+        // and the store that reads it follows its literal. Each round is a level.
+        let at = std::time::Instant::now();
+        while transforms::put_literals_in_fills(&mut s, &changing) {
+            s = transforms::sink_literals_to_fills(s, &changing);
+            transforms::fold_slot_index_fills_nested(&mut s, &changing);
+            s = transforms::fold_object_literals(s, &changing);
+            s = transforms::fold_array_literals(s, &changing);
+        }
+        transforms::close_own_stores(&mut s);
+        steps[4] += at.elapsed();
+        s
+    });
+    steps
 }
 
 // The two times a body's locals are set apart from the variables it captures.

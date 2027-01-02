@@ -325,6 +325,26 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// A literal closes below the imports its last value needs, and stays above a load that
+// runs in place.
+#[test]
+fn a_literal_closes_past_imports() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("literal_past_imports.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "height: this.asset.height, uri, scale: obj2.pick(this.asset.scales, ratio.ratio) };",
+            ".name = ",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}` in\n{js}");
+        }
+        let literal = js.find("{ size: global.size").expect("the literal");
+        let load = js.find("require(\"module_4\")").expect("the load");
+        assert!(literal < load, "v{v}: the load is first in\n{js}");
+    }
+}
+
 // A module's variable that holds `this` is not left with the name `self`: a module declares
 // nothing under a global's name, and reading it threw.
 #[test]

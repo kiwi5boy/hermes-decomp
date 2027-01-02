@@ -250,13 +250,18 @@ impl PipelineContext {
                 hoist_params.insert(fid, names);
             }
             let tt = timing::start("W16h import hoisting");
-            transforms::hoist_module_loaders_checked(
+            let rewritten = transforms::hoist_module_loaders_checked(
                 &mut all_ir,
                 &registry,
                 &child_functions,
                 &hoist_params,
                 closure_ctx.as_ref(),
             );
+            tt.end();
+            let tt = timing::start("W16h literals past imports");
+            if let Some(ctx) = closure_ctx.as_ref() {
+                transforms_phase::close_literals_past_imports(&mut all_ir, ctx, &rewritten);
+            }
             tt.end();
             log::debug!("[pipeline] import hoisting: {:.2?}", t.elapsed());
             phase.finish();
