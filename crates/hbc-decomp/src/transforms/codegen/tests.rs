@@ -1,5 +1,7 @@
 use super::*;
-use crate::ir::{AssignTarget, BinaryOp, Binding, Constant, Expression, Value};
+use crate::ir::{
+    AssignTarget, BinaryOp, Binding, Constant, Expression, ObjectProperty, PropertyKey, Value,
+};
 
 #[test]
 fn test_simple_codegen() {
@@ -1220,5 +1222,44 @@ fn a_comparison_of_a_comparison_is_parenthesized() {
         (not(same()), "b !== c"),
     ] {
         assert_eq!(codegen.generate_expr(&e), text);
+    }
+}
+
+#[test]
+fn a_literal_folded_into_an_element_is_its_attributes() {
+    let prop = |key: &str, value: Expression| ObjectProperty {
+        key: PropertyKey::Ident(key.into()),
+        value,
+    };
+    let list = |n: usize| Expression::Array {
+        elements: (0..n).map(|_| Some(var("x"))).collect(),
+    };
+    let element = |properties: Vec<ObjectProperty>| Expression::JSXElement {
+        tag: Box::new(var("View")),
+        attributes: vec![("...".into(), Expression::Object { properties })],
+        children: vec![],
+    };
+    let print = |e: Expression| Codegen::new(CodegenOptions::new()).generate_expr(&e);
+    assert_eq!(
+        print(element(vec![
+            prop("style", var("s")),
+            prop("children", list(2))
+        ])),
+        "<View style={s}>{x}{x}</View>"
+    );
+    // A list of one is not its child, `key` is no prop, and `f()` runs after the children.
+    assert_eq!(
+        print(element(vec![prop("children", list(1))])),
+        "<View>{[x]}</View>"
+    );
+    let call = Expression::Call {
+        callee: Box::new(var("f")),
+        arguments: vec![],
+    };
+    for kept in [
+        vec![prop("key", var("k"))],
+        vec![prop("children", list(2)), prop("style", call)],
+    ] {
+        assert!(print(element(kept)).starts_with("<View {...{"));
     }
 }

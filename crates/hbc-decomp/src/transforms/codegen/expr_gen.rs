@@ -666,6 +666,11 @@ impl Codegen {
                 children,
             } => {
                 use crate::ir::{Constant, Value};
+                let plain = spread_literal_props(attributes, children);
+                let (attributes, children) = match &plain {
+                    Some((attributes, children)) => (attributes, children),
+                    None => (attributes, children),
+                };
                 // Named here like any other reference. Inlining can leave a tag JSX
                 // cannot write (`<f() />`, or `<foo />`, an intrinsic), so that one is
                 // a call.
@@ -894,4 +899,59 @@ fn jsx_plain_attribute(val: &crate::ir::Expression) -> Option<&str> {
         .chars()
         .any(|c| matches!(c, '"' | '\\' | '&') || c.is_control());
     plain.then_some(s.as_str())
+}
+
+// `<View {...{ style, children }} />` as `<View style={style}>{children}</View>`: the element
+// was made while its props were a variable, and the literal was folded into it later. `key`
+// is no prop, so a literal with one stays a spread, as does one JSX cannot write.
+type Props = (
+    Vec<(String, crate::ir::Expression)>,
+    Vec<crate::ir::Expression>,
+);
+fn spread_literal_props(
+    attributes: &[(String, crate::ir::Expression)],
+    children: &[crate::ir::Expression],
+) -> Option<Props> {
+    use crate::ir::{Expression, PropertyKey};
+    let at = attributes.iter().position(|(k, _)| k == "...")?;
+    let (_, Expression::Object { properties }) = &attributes[at] else {
+        return None;
+    };
+    let mut out = attributes[..at].to_vec();
+    let mut inner = children.to_vec();
+    for (i, p) in properties.iter().enumerate() {
+        let (PropertyKey::Ident(k) | PropertyKey::String(k)) = &p.key else {
+            return None;
+        };
+        let named = k
+            .bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+            && (k.bytes()).all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+        if !named || k == "key" || k == "__proto__" || out.iter().any(|(had, _)| had == k) {
+            return None;
+        }
+        if k != "children" {
+            out.push((k.clone(), p.value.clone()));
+            continue;
+        }
+        // Children run after the attributes, and another attribute may set them too.
+        let last = (properties[i + 1..].iter()).all(|p| !p.value.has_side_effects());
+        if !inner.is_empty() || !last || at + 1 != attributes.len() {
+            return None;
+        }
+        match &p.value {
+            // One child is not a list of one, and a hole or a spread is no child.
+            Expression::Array { elements }
+                if elements.len() > 1
+                    && (elements.iter())
+                        .all(|e| !matches!(e, None | Some(Expression::Spread(_)))) =>
+            {
+                inner.extend(elements.iter().flatten().cloned());
+            }
+            value => inner.push(value.clone()),
+        }
+    }
+    out.extend_from_slice(&attributes[at + 1..]);
+    Some((out, inner))
 }
