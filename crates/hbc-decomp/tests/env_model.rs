@@ -316,7 +316,7 @@ fn an_optional_module_is_loaded_in_its_try() {
             "  message = require(\"module_1\");",
             "  exports.found = require(\"name\").name;",
             "  exports.found = require(\"module_3\").name;",
-            "import _mod3 from \"module_3\" /* 3 */;",
+            "import * as _mod3 from \"module_3\" /* 3 */;",
             "    return name.name;",
         ] {
             assert!(js.contains(line), "v{v}: no `{line}`");
@@ -383,8 +383,8 @@ fn a_module_behind_a_branch_is_loaded_there() {
             "  module.exports = require(\"module_1\");",
             "  module.exports = require(\"module_2\");",
             "const name = global.mode.bind || require(\"module_4\").name;",
-            "import _mod5 from \"module_5\" /* 5 */;",
-            "import _mod6 from \"module_6\" /* 6 */;",
+            "import * as _mod5 from \"module_5\" /* 5 */;",
+            "import * as _mod6 from \"module_6\" /* 6 */;",
         ] {
             assert!(js.contains(line), "v{v}: no `{line}`");
         }

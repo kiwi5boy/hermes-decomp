@@ -165,9 +165,11 @@ def prepare_node(decomp, bundle, work):
             lambda g: f'{g.group(1)}"./{by_name[g.group(2)]}.mjs"' if g.group(2) in by_name else g.group(0),
             src,
         )
-        # The decompiler's `import X from "m"` is Metro's require: the module's
-        # exports, which node gives only as a `default` export. A module with
-        # none exports its own namespace as one.
+        # The decompiler's `import * as X from "m"` is Metro's require: the module's
+        # exports, which can be a function. Node gives that only as a `default`
+        # export. A module with none exports its own namespace as one.
+        src = re.sub(r"^import \* as ([\w$]+) from", r"import \1 from", src, flags=re.MULTILINE)
+        src = re.sub(r'^export \* as ("[^"\n]*"|[\w$]+) from', r"export { default as \1 } from", src, flags=re.MULTILINE)
         if not re.search(r"^export default\b|^export \{[^}]*\bas default\b", src, re.M):
             src += f'\nimport * as __self from "./{mid}.mjs";\nexport default __self;\n'
         open(os.path.join(mjs, mid + ".mjs"), "w", encoding="utf-8").write(src)

@@ -112,7 +112,7 @@ function wrap(p) {
           return `var ${s.local.name} = ${from};`;
         }).join(' ') || '__load(__deps[0]);';
       case 'ExportAllDeclaration':
-        return '__load(__deps[0]);';
+        return `${n.exported ? `__exports[${str(n.exported.name ?? n.exported.value)}] = ` : ''}__load(__deps[0]);`;
       case 'ExportDefaultDeclaration': {
         const d = n.declaration;
         if (d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') {

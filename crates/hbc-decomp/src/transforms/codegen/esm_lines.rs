@@ -28,7 +28,8 @@ pub(super) struct Import {
 pub(super) enum Binds {
     // `import "m";`
     Nothing,
-    // `import local from "m";`
+    // `import local from "m";` of the default export, `import * as local from "m";` of all of
+    // them: `by` says which.
     Whole(String),
     // `import { a, b as c } from "m";`
     Named(Vec<Specifier>),
@@ -144,7 +145,10 @@ impl fmt::Display for Import {
         f.write_str("import ")?;
         match &self.binds {
             Binds::Nothing => {}
-            Binds::Whole(local) => write!(f, "{local} from ")?,
+            Binds::Whole(local) if self.by == LoaderKind::ImportDefault => {
+                write!(f, "{local} from ")?;
+            }
+            Binds::Whole(local) => write!(f, "* as {local} from ")?,
             Binds::Named(specifiers) => {
                 f.write_str("{ ")?;
                 for (i, s) in specifiers.iter().enumerate() {
@@ -166,6 +170,11 @@ impl fmt::Display for Import {
 pub(super) enum Export {
     // `export * from "m";`
     All {
+        module: String,
+    },
+    // `export * as name from "m";`
+    AllAs {
+        name: String,
         module: String,
     },
     // `export { export as name } from "m";`
@@ -213,6 +222,7 @@ impl Export {
     pub(super) fn name(&self) -> Option<&str> {
         match self {
             Export::From { name, .. }
+            | Export::AllAs { name, .. }
             | Export::Local { name, .. }
             | Export::Const { name, .. }
             | Export::Function { name, .. }
@@ -233,7 +243,7 @@ impl Export {
             Export::Function { text, .. }
             | Export::PrivateFunction { text, .. }
             | Export::NotExported(text) => text,
-            Export::All { .. } | Export::From { .. } => "",
+            Export::All { .. } | Export::AllAs { .. } | Export::From { .. } => "",
         }
     }
 
@@ -247,7 +257,7 @@ impl Export {
             | Export::Function { text: code, .. }
             | Export::PrivateFunction { text: code, .. }
             | Export::NotExported(code) => *code = with(code),
-            Export::All { .. } | Export::From { .. } => {}
+            Export::All { .. } | Export::AllAs { .. } | Export::From { .. } => {}
         }
     }
 
@@ -283,6 +293,9 @@ impl fmt::Display for Export {
         };
         match self {
             Export::All { module } => write!(f, "export * from \"{module}\";"),
+            Export::AllAs { name, module } => {
+                write!(f, "export * as {} from \"{module}\";", exported(name))
+            }
             Export::From {
                 export,
                 name,
@@ -624,10 +637,18 @@ mod tests {
         let id = Some(530);
         for (import, line) in [
             (Import::bare("m"), "import \"m\";"),
-            (Import::whole("a", "m", None), "import a from \"m\";"),
+            (Import::whole("a", "m", None), "import * as a from \"m\";"),
+            (
+                Import::whole("a", "m", None).loaded_by(LoaderKind::ImportDefault),
+                "import a from \"m\";",
+            ),
+            (
+                Import::whole("a", "m", None).loaded_by(LoaderKind::ImportAll),
+                "import * as a from \"m\";",
+            ),
             (
                 Import::whole("a", "m", id),
-                "import a from \"m\" /* 530 */;",
+                "import * as a from \"m\" /* 530 */;",
             ),
             (
                 Import::named("a", "a", "m", id),
@@ -651,7 +672,7 @@ mod tests {
         let local = crate::util::sanitize_identifier("get ActivityIndicator");
         assert_eq!(
             Import::whole(&local, "get ActivityIndicator", None).to_string(),
-            "import get_ActivityIndicator from \"get ActivityIndicator\";"
+            "import * as get_ActivityIndicator from \"get ActivityIndicator\";"
         );
     }
 
@@ -676,6 +697,13 @@ mod tests {
         let s = str::to_string;
         for (export, line) in [
             (Export::All { module: s("m") }, "export * from \"m\";"),
+            (
+                Export::AllAs {
+                    name: s("a"),
+                    module: s("m"),
+                },
+                "export * as a from \"m\";",
+            ),
             (
                 Export::From {
                     export: s("a"),
@@ -733,7 +761,7 @@ mod tests {
     fn a_rename_leaves_what_is_not_the_modules_own() {
         let mut import = Import::whole("dep", "dep", None);
         import.rename("dep", "dep2");
-        assert_eq!(import.to_string(), "import dep2 from \"dep\";");
+        assert_eq!(import.to_string(), "import * as dep2 from \"dep\";");
         let mut exports = [Export::Const {
             name: "dep".into(),
             value: "dep.x".into(),

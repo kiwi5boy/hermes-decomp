@@ -1,5 +1,7 @@
+use super::esm_boilerplate::Load;
 use super::esm_lines::{Export, Import};
 use super::{is_exports_like, is_module_like, sanitize_import_name, Codegen, EsmClassification};
+use crate::analysis::metro::registry::LoaderKind;
 use crate::ir::Statement;
 
 impl Codegen {
@@ -79,10 +81,8 @@ impl Codegen {
                         }
                         if property == "default" {
                             // Try to resolve re-exports: export default require(N) → export { default } from "mod"
-                            if let Some(mod_name) = self.resolve_require_module(value) {
-                                return EsmClassification::Export(from_module(
-                                    "default", "default", mod_name,
-                                ));
+                            if let Some(load) = self.resolve_load(value) {
+                                return EsmClassification::Export(loaded_as_default(load));
                             }
                             // Try require(N).prop → export { prop as default } from "mod"
                             if let Expression::Member {
@@ -100,13 +100,14 @@ impl Codegen {
                             }
                             // Try require(N)(args) → import + export default call
                             if let Expression::Call { callee, arguments } = value {
-                                if let Some(mod_name) = self.resolve_require_module(callee) {
-                                    let import_name = sanitize_import_name(&mod_name);
+                                if let Some(load) = self.resolve_load(callee) {
+                                    let import_name = sanitize_import_name(&load.name);
                                     if !import_name.is_empty() {
                                         let call_str =
                                             self.format_call(&import_name, None, arguments, "");
                                         return EsmClassification::ImportAndExport(
-                                            Import::whole(&import_name, &mod_name, None),
+                                            Import::whole(&import_name, &load.name, None)
+                                                .loaded_by(load.by),
                                             Export::Default(call_str),
                                         );
                                     }
@@ -199,10 +200,8 @@ impl Codegen {
                     // module.exports = value (or arg2.exports, p2.exports)
                     if is_module_like(&obj_str) && property == "exports" {
                         // Try to resolve re-exports
-                        if let Some(mod_name) = self.resolve_require_module(value) {
-                            return EsmClassification::Export(from_module(
-                                "default", "default", mod_name,
-                            ));
+                        if let Some(load) = self.resolve_load(value) {
+                            return EsmClassification::Export(loaded_as_default(load));
                         }
                         // Try require(N).prop → export { prop as default } from "mod"
                         if let Expression::Member {
@@ -220,13 +219,14 @@ impl Codegen {
                         }
                         // Try require(N)(args) → import + export default call
                         if let Expression::Call { callee, arguments } = value {
-                            if let Some(mod_name) = self.resolve_require_module(callee) {
-                                let import_name = sanitize_import_name(&mod_name);
+                            if let Some(load) = self.resolve_load(callee) {
+                                let import_name = sanitize_import_name(&load.name);
                                 if !import_name.is_empty() {
                                     let call_str =
                                         self.format_call(&import_name, None, arguments, "");
                                     return EsmClassification::ImportAndExport(
-                                        Import::whole(&import_name, &mod_name, None),
+                                        Import::whole(&import_name, &load.name, None)
+                                            .loaded_by(load.by),
                                         Export::Default(call_str),
                                     );
                                 }
@@ -344,6 +344,18 @@ mod rebound_import_tests {
             }
             _ => panic!("expected an import plus a local alias"),
         }
+    }
+}
+
+// `exports.default = require(N)`: the whole of the module, or its default export.
+fn loaded_as_default(load: Load) -> Export {
+    let name = "default".to_string();
+    if load.by == LoaderKind::ImportDefault {
+        return from_module("default", "default", load.name);
+    }
+    Export::AllAs {
+        name,
+        module: load.name,
     }
 }
 

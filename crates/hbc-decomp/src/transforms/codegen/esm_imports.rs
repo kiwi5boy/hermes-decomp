@@ -116,7 +116,7 @@ mod tests {
         let input = vec![whole("_curry2", "_curry2", 3251); 3];
         assert_eq!(
             printed(&consolidate_imports(input)),
-            ["import _curry2 from \"_curry2\" /* 3251 */;"]
+            ["import * as _curry2 from \"_curry2\" /* 3251 */;"]
         );
     }
 
@@ -143,7 +143,7 @@ mod tests {
         assert_eq!(
             printed(&consolidate_imports(input)),
             [
-                "import a from \"A\" /* 1 */;",
+                "import * as a from \"A\" /* 1 */;",
                 "import { x, y } from \"B\" /* 2 */;",
             ]
         );
@@ -207,7 +207,7 @@ mod tests {
         let others = fold_duplicate_defaults(&mut imports, &body, &[]);
         assert_eq!(
             printed(&imports),
-            ["import extractTimestamp from \"extractTimestamp\" /* 13 */;"]
+            ["import * as extractTimestamp from \"extractTimestamp\" /* 13 */;"]
         );
         assert_eq!(
             others,
