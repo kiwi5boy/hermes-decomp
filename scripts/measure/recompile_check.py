@@ -615,6 +615,7 @@ def main():
         plain = pool.map(compile_apart, work) if a.counts else []
         if a.inputs:
             import input_check
+            import loader_check
 
             app_does = app_does.result()
             modules = input_check.modules_of(app_does)
@@ -638,6 +639,11 @@ def main():
             for piece in pieces:
                 for m, fs in piece.result().items():
                     app_on.setdefault(m, {}).update(fs)
+            registered = loader_check.registrations(loader_check.read_functions(app_dis, last=0).get(0, ()))
+            input_check.name_imports(app_on, loader_check.dependencies(a.bundle, registered) or {})
+            imports = {int(m): ids for m, ids in wrapped["imports"].items()}
+            input_check.name_imports(on, imports)
+            input_check.name_imports(apart_on, imports)
             parts = input_check.parts(app_does, does, apart, (app_on, on, apart_on))
             rows, n = work_check.gather(pool.map(input_check.compare, parts))
             work_check.write(a.inputs, sorted(rows))

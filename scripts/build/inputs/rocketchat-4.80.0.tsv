@@ -103,7 +103,6 @@
 2615	33593	param arg1	1	: ours does not read it
 2615	33593	param arg2	1	: ours does not read it
 2615	33593	param arg3	1	: ours does not read it
-2656	33666	call ?() - ?[10] ?.paths	1	?anon_0_: ours call ?() - 0 ?.paths
 2739	24850	call ?.default - this ?	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
 2739	24850	call ?.mediaStreamCreate - ?.default().id	1	MediaStream: ours call ?.mediaStreamCreate - new ?.id
 2740	24862	test ?.default().remote	1	MediaStreamTrack: ours test new ?.remote

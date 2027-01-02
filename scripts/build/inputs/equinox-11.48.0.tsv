@@ -974,11 +974,6 @@
 747	8511	call ? - this ? []	1	TouchableHighlight: ours call ? - arg0
 747	8511	call ?.default - this ?	1	TouchableHighlight: ours call ? - arg0
 7493	61827	return ?().androidSheetHeightShared.value	1	actionSheetRoutesTsx1: ours return this.__closure.androidSheetHeightShared.value
-7545	62149	call ?() - ?[8] ?.paths	1	: ours call ?() - 0 ?.paths
-7545	62150	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
-7545	62151	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
-7545	62152	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
-7545	62153	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
 755	8560	call ? - this ? []	1	Swipeable: ours call ? - arg0
 755	8560	call ?.default - this ?	1	Swipeable: ours call ? - arg0
 757	8587	call ? - ?().gestureToPressableEvent()	1	reactNativeGestureHandler_PressableTsx2: ours call this.__closure.clearTimeout - this.__closure.hoverOutTimeout.current; call this.__closure.gestureToPressableEvent - arg0; call this.__closure.onHoverIn - this.__closure.gestureToPressableEvent()
@@ -998,48 +993,6 @@
 758	8619	call ? - arg0 Date.now() 0	1	gestureToPressableEvent: ours call ? - arg0 Date.now() undefined
 758	8621	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
 758	8622	call ? - arg0 ? 0	1	: ours call ? - arg0 ? undefined
-7589	62411	call ?() - ?[6] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62412	call ?() - ?[8] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62413	call ?() - ?[9] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62414	call ?() - ?[10] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62415	call ?() - ?[11] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62416	call ?() - ?[12] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62417	call ?() - ?[13] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62418	call ?() - ?[14] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62419	call ?() - ?[15] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62420	call ?() - ?[16] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62421	call ?() - ?[17] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62422	call ?() - ?[18] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62423	call ?() - ?[19] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62424	call ?() - ?[20] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62425	call ?() - ?[21] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62426	call ?() - ?[22] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62427	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62428	call ?() - ?[24] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62429	call ?() - ?[25] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62430	call ?() - ?[26] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62431	call ?() - ?[27] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62432	call ?() - ?[28] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62433	call ?() - ?[23] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62434	call ?() - ?[29] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62435	call ?() - ?[30] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62436	call ?() - ?[31] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62437	call ?() - ?[32] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62438	call ?() - ?[33] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62439	call ?() - ?[34] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62440	call ?() - ?[35] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62441	call ?() - ?[36] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62442	call ?() - ?[37] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62443	call ?() - ?[38] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62444	call ?() - ?[39] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62445	call ?() - ?[40] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62446	call ?() - ?[41] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62447	call ?() - ?[42] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62448	call ?() - ?[43] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62449	call ?() - ?[44] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62450	call ?() - ?[45] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62451	call ?() - ?[46] ?.paths	1	: ours call ?() - 0 ?.paths
-7589	62452	call ?() - ?[47] ?.paths	1	: ours call ?() - 0 ?.paths
 759	8631	call ? - this ? []	1	DrawerLayout: ours call ? - arg0
 759	8631	call ?.default - this ?	1	DrawerLayout: ours call ? - arg0
 76	1110	call ?.default - fn [] []	1	: ours call fn -

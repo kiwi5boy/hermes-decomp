@@ -108,6 +108,8 @@ class Wrapped(unittest.TestCase):
             with open(js, "w", encoding="utf-8", newline="\n") as f:
                 f.write("\n".join(["// === Module 7: a ===", *lines, ""]))
             subprocess.run(["node", os.path.join(rc.HERE, "recompile_wrap.mjs"), js, hold, "10"], check=True)
+            with open(os.path.join(hold, "wrap.json"), encoding="utf-8") as f:
+                self.imports = json.load(f)["imports"]
             with open(os.path.join(hold, "w0.json"), encoding="utf-8") as f:
                 return json.load(f)[0][1]
 
@@ -120,6 +122,13 @@ class Wrapped(unittest.TestCase):
         text = self.wrapped("const importDefault = globalThis.__r.importDefault;", "const a = globalThis.__r.importAll;")
         self.assertIn("var importDefault = __load;", text)
         self.assertIn("globalThis.__r.importAll;", text)
+
+    def test_an_import_keeps_the_id_it_names(self):
+        text = self.wrapped('import("A" /* 12600 */); import("./b" /* 9 */); import("c"); import("A" /* 12600 */);')
+        self.assertEqual(self.imports, {"7": [-1, 12600, 9, -1]})
+        self.assertIn("__load(__deps[0])(__deps[1], __deps.paths);", text)
+        self.assertIn('__load(__deps[0])(__deps[2], __deps.paths, "./b");', text)
+        self.assertIn("__load(__deps[0])(__deps[3], __deps.paths);", text)
 
     def test_a_read_of_the_loader_in_the_app_stays(self):
         text = self.wrapped("const load = globalThis.__r;", "function f() { const require = globalThis.__r; }")

@@ -303,7 +303,6 @@
 10283	53769	read .selected	1	ChannelRow app 1, ours 2
 10283	53769	read .subLabel	1	ChannelRow app 2, ours 3
 10283	53769	read .trailing	1	ChannelRow app 1, ours 2
-10285	142828	read .paths	1	?anon_0_ app 2, ours 1
 10285	53773	read .LO3kaK	1	getActionSheetButtons app 1, ours 2
 10285	53773	read .intl	2	getActionSheetButtons app 36, ours 38
 10285	53773	read .s5/5fm	1	getActionSheetButtons app 1, ours 2
@@ -3849,9 +3848,6 @@
 14133	157850	read .batchUpdates	2	?anon_0_ app 5, ours 3
 14133	66686	===	6	useFetchShareEmbed app 0, ours 6
 14135	146180	===	3	?anon_0_ app 12, ours 9
-14140	66704	+	1	openGuildActionSheet app 2, ours 1
-14140	66704	read .id	1	openGuildActionSheet app 5, ours 4
-14140	66704	read .paths	1	openGuildActionSheet app 3, ours 2
 14146	66736	===	2	GuildSettingsServerTagPreview app 60, ours 62
 14146	66737	===	2	GuildSettingsServerTagPreview app 6, ours 8
 14148	66741	read .badge	1	GuildBadge app 1, ours 2

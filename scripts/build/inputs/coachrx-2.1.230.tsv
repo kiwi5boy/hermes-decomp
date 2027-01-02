@@ -418,7 +418,6 @@
 3921	43225	param arg1	1	round: ours does not read it
 3997	44316	call ?.default - this ?	1	EmbeddedPaymentElement: ours call fn -
 3999	44339	call ?.default - fn []	1	: ours call fn -
-4002	44379	call ?() - ?[10] ?.paths "react-native-webview"	1	?anon_0_: ours call ?() - 0 ?.paths
 404	5619	call ?.default - fn arg0	1	: ours call fn - arg0
 404	5620	call ?.default - this ?	1	KeyboardAvoidingView: ours call ? - arg0
 404	5620	call ?.default - this ? []	1	KeyboardAvoidingView: ours call ? - arg0
