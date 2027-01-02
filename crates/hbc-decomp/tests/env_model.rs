@@ -325,6 +325,24 @@ fn an_optional_module_is_loaded_in_its_try() {
     }
 }
 
+// `exports.status = { dark: log("dark") }; log("merged")`: the export's line is not below the
+// call that follows it.
+#[test]
+fn an_export_that_runs_code_stays_above_code_that_does() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("exports_that_run.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        let at = |text: &str| {
+            js.find(text)
+                .unwrap_or_else(|| panic!("v{v}: no `{text}` in\n{js}"))
+        };
+        let order = ["export const status", "\"merged\"", "export const both"].map(at);
+        assert!(order.is_sorted(), "v{v}: {order:?} in\n{js}");
+        assert!(at("\"merged\"") < at("export const plain"), "v{v}:\n{js}");
+    }
+}
+
 // A literal closes below the imports its last value needs, and stays above a load that
 // runs in place.
 #[test]

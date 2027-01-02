@@ -1,12 +1,14 @@
 // Where an export prints. Export lines go below the module's code, out of its way, but
 // `exports.X` used by code that runs while the module loads (`exports.setTyped(on)`, a pattern
 // built from `exports.UNITS`, `exports.IS_NEW = true` in a `try` over the default) needs the
-// export where the app stores it: below, a read finds nothing and a write is undone. Such an
-// export leaves a mark in the body, which its line replaces once the lines are final.
+// export where the app stores it: below, a read finds nothing and a write is undone. So does
+// a value that runs code, `exports.status = add(a, b); merge(c)`, over code that does too.
+// Such an export leaves a mark in the body, which its line replaces once the lines are final.
 
 use super::esm_gen::export_write;
 use super::esm_lines::{Export, Line};
 use crate::ir::{AssignTarget, Expression, PropertyKey, Statement, Visitor};
+use crate::transforms::inline::eval_order::{nature_of, nature_of_statement};
 use std::collections::HashSet;
 
 // What a statement does to the module's own exports as it runs. Function bodies are text by
@@ -48,6 +50,20 @@ impl<'a> Visitor<'a> for Uses {
     }
 }
 
+// Whether a statement of the body runs code there. A load is an import above all of it, and
+// `Object.defineProperty(exports, …)` is an export line or nothing.
+fn runs(stmt: &Statement) -> bool {
+    let (Statement::Let { value, .. } | Statement::Assign { value, .. } | Statement::Expr(value)) =
+        stmt
+    else {
+        return nature_of_statement(stmt, &|_| true).1.runs_code();
+    };
+    let declared = matches!(value, Expression::Call { callee, arguments }
+        if super::Codegen::loader_of(callee).is_some()
+            || arguments.iter().any(|a| super::is_exports_like(&a.to_string())));
+    !declared && nature_of_statement(stmt, &|_| true).1.runs_code()
+}
+
 // The exports that stay in place: the statement of each, its name, and whether code below
 // writes it again.
 pub(super) struct Placed(Vec<(usize, String, bool)>);
@@ -57,18 +73,21 @@ impl Placed {
     pub(super) fn find(statements: &[Statement], last: impl Fn(usize, &str) -> bool) -> Self {
         let mut placed = Vec::new();
         let (mut read, mut written) = (HashSet::new(), HashSet::new());
+        let mut runs_below = false;
         for (i, stmt) in statements.iter().enumerate().rev() {
-            let export = export_write(stmt)
-                .map(|(name, _)| name)
-                .filter(|name| last(i, name));
+            let export = export_write(stmt).filter(|(name, _)| last(i, name));
+            let value_runs =
+                (export.as_ref()).is_some_and(|(_, value)| nature_of(value, &|_| true).runs_code());
+            let export = export.map(|(name, _)| name);
             if let Some(name) = &export {
                 let again = written.contains(name);
                 // Below, between other exports, it is above whatever they read.
-                if !again && !read.contains(name) {
+                if !again && !read.contains(name) && !(value_runs && runs_below) {
                     continue;
                 }
                 placed.push((i, name.clone(), again));
             }
+            runs_below |= runs(stmt);
             let mut uses = Uses::default();
             uses.visit_statement(stmt);
             if let Some(name) = export {
