@@ -124,7 +124,7 @@ def loads(functions, factory):
         seen.add(f)
         saved = False  # a generator reads the scope it saved before the line that saves it
         for _ in range(2):
-            at, made = {}, 0
+            at, made, inner = {}, 0, []
             for op, a in functions.get(f, ()):
                 if op.startswith("LoadParam"):
                     at[a[0]] = ("param", int(a[1])) if f == factory else None
@@ -161,10 +161,10 @@ def loads(functions, factory):
                 elif op.startswith("LoadFromEnvironment"):
                     env = at.get(a[1])
                     at[a[0]] = slots.get((env[1], a[2])) if env and env[0] == "env" else None
-                elif op.startswith(("CreateClosure", "CreateAsync", "CreateGenerator")):
-                    env = at.get(a[1])
+                elif op.startswith(("CreateClosure", "CreateAsync", "CreateGenerator", "CreateBaseClass", "CreateDerivedClass")):
+                    env = at.get(a[2] if "Class" in op else a[1])
                     if a[-1].isdigit():
-                        todo.append((int(a[-1]), env[1] if env and env[0] == "env" else None))
+                        inner.append((int(a[-1]), env[1] if env and env[0] == "env" else None))
                     at[a[0]] = None
                 elif op.startswith("Call"):
                     callee = at.get(a[1]) if len(a) > 1 else None
@@ -176,6 +176,7 @@ def loads(functions, factory):
                     at[a[0]] = None
             if not saved:
                 break
+        todo += inner
     return found
 
 
@@ -213,6 +214,10 @@ def compare(text, app, deps):
         body, printed = text[start:end], defaultdict(set)
         for names, n in IMPORT.findall(body):
             printed[int(n)].add("{" if "{" in names else names)
+            form = "namespace" if names.startswith("* as ") else "names" if "{" in names else "default"
+            gives = {"importDefault"} if form == "default" else {"require", "importAll"}
+            if not unknown and not gives & asked.get(int(n), set()):
+                rows.add((module, int(n), f"imports the {form}"))
         unnamed = []
         for loader, name, n in CALL.findall(body):
             ours = {int(n)} if n else ids[name] & set(asked) or ids[name]

@@ -25,7 +25,7 @@ pub(super) fn undeclared_assignments(imports: &[Import], code: &[impl AsRef<str>
             r"\bcatch\s*\(\s*([A-Za-z_$][\w$]*)",
             r"\bclass\s+([A-Za-z_$][\w$]*)",
             // import default and named list
-            r"^\s*import\s+(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))",
+            r"^\s*import\s+(?:\{([^}]*)\}|(?:\*\s+as\s+)?([A-Za-z_$][\w$]*))",
         ]
         .iter()
         .map(|p| regex::Regex::new(p).expect("static pattern"))

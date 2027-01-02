@@ -221,9 +221,10 @@ Two more columns of `output_baseline.tsv`, and a list:
   runs then is printed as a `catch`.
 
 - **Module loaders:** Metro gives a module three loaders: `require` returns all a module exports, `importDefault` its default export,
-  `importAll` a namespace object. `loader_check.py` reads from the bytecode which one each module calls for each dependency, and fails on a call
-  printed with another, or on one import standing for two loaders' values. None is allowed. It cannot tell a plain `import X` of a default export
-  from one of all exports: both print the same way. `scripts/measure/loader_test.py` holds what must be found.
+  `importAll` a namespace object. `import X` stands for `importDefault`, `import * as X` for the other two. `loader_check.py` reads from the bytecode
+  which one each module calls for each dependency, and fails on a call printed with another, on an import of another form, or on one import standing for
+  two loaders' values. None is allowed. A module that loads an id kept in a variable is not judged (14 in six of the apps). `scripts/measure/loader_test.py`
+  holds what must be found.
 
 The rows of the last run are in `target/ratchets/<label>.never.tsv`, `<label>.order.tsv`
 and `<label>.hidden.tsv`.

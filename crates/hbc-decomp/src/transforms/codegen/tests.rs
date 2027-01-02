@@ -165,7 +165,7 @@ fn a_module_from_two_loaders_is_two_imports() {
         1,
         None,
     );
-    assert!(text.contains("import GuildIcon from"), "{text}");
+    assert!(text.contains("import * as GuildIcon from"), "{text}");
     assert!(text.contains("import GuildIconDefault from"), "{text}");
     assert!(!text.contains("GuildIconDefault = GuildIcon"), "{text}");
 }
@@ -367,7 +367,7 @@ fn test_esm_import_from_require() {
         .with_esm_mode(dep_names);
     let output = codegen.generate_esm_module(&stmts, 42, Some("my-module"));
     assert!(
-        output.contains("import React from \"react\""),
+        output.contains("import * as React from \"react\""),
         "Expected import, got: {}",
         output
     );
@@ -403,12 +403,12 @@ fn test_esm_renames_array_result_import_binding() {
         .with_esm_mode(BTreeMap::new());
     let output = codegen.generate_esm_module(&stmts, 1, Some("GiftCodeUtils"));
     assert!(
-        output.contains("import Logger from \"logger/Logger\""),
+        output.contains("import * as Logger from \"logger/Logger\""),
         "Expected Logger binding from path specifier, got: {output}"
     );
     assert!(
-        output.contains("import Logger2 from \"Logger\"")
-            || output.contains("import Logger from \"Logger\""),
+        output.contains("import * as Logger2 from \"Logger\"")
+            || output.contains("import * as Logger from \"Logger\""),
         "Expected second Logger module binding, got: {output}"
     );
     assert!(
@@ -542,7 +542,7 @@ mod nested_write_import_tests {
     fn a_name_no_nested_body_writes_stays_a_plain_import() {
         let out = generate(&[]);
         assert!(
-            out.contains("import React from \"react\""),
+            out.contains("import * as React from \"react\""),
             "expected a plain import, got: {out}"
         );
         assert!(
@@ -565,7 +565,7 @@ mod nested_write_import_tests {
         let first = Statement::let_stmt("React", require_module(0));
         let out = generate_from(vec![first, load_again(0), load_again(0)], &[]);
         assert_eq!(
-            out.matches("import React from \"react\"").count(),
+            out.matches("import * as React from \"react\"").count(),
             1,
             "{out}"
         );
@@ -576,7 +576,10 @@ mod nested_write_import_tests {
     fn another_module_loaded_into_the_name_still_gets_its_own_binding() {
         let first = Statement::let_stmt("React", require_module(0));
         let out = generate_from(vec![first, load_again(1)], &[]);
-        assert!(out.contains("import React_mod2 from \"preact\""), "{out}");
+        assert!(
+            out.contains("import * as React_mod2 from \"preact\""),
+            "{out}"
+        );
         assert!(
             out.contains("let React = React_mod;\nReact = React_mod2;"),
             "{out}"
@@ -595,7 +598,7 @@ mod nested_write_import_tests {
     fn a_name_written_by_an_inlined_body_gets_its_own_binding() {
         let out = generate(&[("React", 1)]);
         assert!(
-            out.contains("import React_mod from \"react\""),
+            out.contains("import * as React_mod from \"react\""),
             "expected the import to move to its own binding, got: {out}"
         );
         assert!(
@@ -608,7 +611,7 @@ mod nested_write_import_tests {
     fn a_nested_write_to_another_name_leaves_the_import_alone() {
         let out = generate(&[("somethingElse", 4)]);
         assert!(
-            out.contains("import React from \"react\""),
+            out.contains("import * as React from \"react\""),
             "an unrelated name must not disturb the import, got: {out}"
         );
     }
@@ -874,7 +877,7 @@ fn an_export_star_leaves_the_rest_of_its_module() {
         "the call was dropped: {out}"
     );
     assert!(
-        out.contains("import scale from"),
+        out.contains("import * as scale from"),
         "scale is not bound: {out}"
     );
 }

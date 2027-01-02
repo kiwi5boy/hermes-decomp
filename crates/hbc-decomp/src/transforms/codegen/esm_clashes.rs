@@ -5,6 +5,7 @@
 use super::esm_lines::{mentions, Binds, Export, Import, Line};
 use super::esm_scan::{top_level_bound_names, undeclared_assignments};
 use super::sanitize_import_name;
+use crate::analysis::metro::registry::LoaderKind;
 use crate::util::is_valid_identifier;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -98,8 +99,19 @@ fn as_clause(
         });
     };
     let export = match &import.binds {
-        // `export const x = dep;` re-exports that module's default.
-        Binds::Whole(_) => property.unwrap_or("default"),
+        // `export const x = dep;` re-exports what `dep` is: the default export, whose own
+        // members the module does not export, or all of them.
+        Binds::Whole(_) => match (import.by, property) {
+            (LoaderKind::ImportDefault, None) => "default",
+            (LoaderKind::ImportDefault, Some(_)) => return None,
+            (_, Some(property)) => property,
+            (_, None) => {
+                return Some(Export::AllAs {
+                    name,
+                    module: import.module.clone(),
+                })
+            }
+        },
         // A property of one of the module's exports is not one of them.
         Binds::Named(specifiers) if property.is_none() => {
             &specifiers.iter().find(|s| s.local == root)?.export
@@ -612,6 +624,33 @@ mod tests {
             resolved(&mut named(), constant("Name", "a.x")),
             "export const Name = a.x;"
         );
+    }
+
+    // What `require` gives is every export, and what `importDefault` gives is the default
+    // one, whose members the module does not export.
+    #[test]
+    fn a_whole_import_is_exported_as_its_loader_gives_it() {
+        let by = |by| [whole("Icon", "Icon").loaded_by(by), whole("X", "X")];
+        for (loader, value, line) in [
+            (LoaderKind::Require, "Icon", "export * as X from \"Icon\";"),
+            (
+                LoaderKind::Require,
+                "Icon.Sizes",
+                "export { Sizes as X } from \"Icon\";",
+            ),
+            (
+                LoaderKind::ImportDefault,
+                "Icon",
+                "export { default as X } from \"Icon\";",
+            ),
+            (
+                LoaderKind::ImportDefault,
+                "Icon.Sizes",
+                "export const X = Icon.Sizes;",
+            ),
+        ] {
+            assert_eq!(resolved(&mut by(loader), constant("X", value)), line);
+        }
     }
 
     #[test]

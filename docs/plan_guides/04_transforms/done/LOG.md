@@ -10,6 +10,11 @@ written then: "above", "below" and the numbers are of its own date.
 
 ## 2027-01-01
 
+- **An import's form says what the app loads** (`wip/import-star`): `import X` is the default export (`importDefault`), `import * as X` is all a module exports (`require`) or its
+  namespace (`importAll`). All three printed as `import X`. About 344,000 imports change in the nine apps and nothing else does, but for BlueWallet 1094, which re-exports
+  a whole module and now says `export * as pbkdf2 from`. A member of an `importDefault` value is no longer a re-export. `loader_check.py` compares each import's form with the
+  bytecode. It follows class constructors and the functions a generator makes now, which it had missed. `import * as X` with `X()` is a whole module that is
+  a function (`module.exports = function …`): strict ES modules have no such thing, but the app calls what `require` gives it.
 - **Each of Metro's loaders keeps its own import and its own name** (`wip/loader-kinds`). Discord is the one app of the nine that calls more than `require`.
   One module loaded by `require` and by `importDefault` printed as one import, so the default export and all the exports were one variable
   (1,466 places); a call left where the app makes it printed `require` whichever it was; and a library's own loader, bundled inside a module, printed as Metro's
