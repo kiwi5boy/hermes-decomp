@@ -11,7 +11,7 @@
 // is not enough: the plugin numbers worklets per file, so every `index.tsx` has
 // an `indexTsx1`. Pure blackbox: both the string and the name come from the binary.
 
-use crate::ir::{Constant, Expression, PropertyKey, Statement, Value};
+use crate::ir::{Constant, Expression, PropertyKey, Statement, Value, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Function name -> original source (`function NAME(...){...}`), per module.
@@ -28,7 +28,7 @@ pub fn collect_worklet_sources(
     for (&id, stmts) in all_ir {
         let mut here = Found::new();
         for stmt in stmts {
-            collect_in_stmt(stmt, &mut here);
+            Sources(&mut here).visit_statement(stmt);
         }
         if !here.is_empty() {
             let module = found.entry(module_root(id)).or_default();
@@ -51,76 +51,28 @@ pub fn collect_worklet_sources(
 
 type Found = BTreeMap<String, BTreeSet<String>>;
 
-fn collect_in_stmt(stmt: &Statement, out: &mut Found) {
-    // Any object literal with a `code: "function NAME(...){...}"` property.
-    match stmt {
-        Statement::Assign { value, .. } | Statement::Let { value, .. } | Statement::Expr(value) => {
-            collect_in_expr(value, out)
-        }
-        _ => {}
-    }
-    // Recurse into nested bodies.
-    match stmt {
-        Statement::If {
-            then_body,
-            else_body,
-            ..
-        } => {
-            then_body.iter().for_each(|s| collect_in_stmt(s, out));
-            else_body.iter().for_each(|s| collect_in_stmt(s, out));
-        }
-        Statement::While { body, .. }
-        | Statement::DoWhile { body, .. }
-        | Statement::For { body, .. }
-        | Statement::ForIn { body, .. }
-        | Statement::ForOf { body, .. } => body.iter().for_each(|s| collect_in_stmt(s, out)),
-        Statement::Block(inner) => inner.iter().for_each(|s| collect_in_stmt(s, out)),
-        Statement::TryCatch {
-            try_body,
-            catch_body,
-            finally_body,
-            ..
-        } => {
-            try_body.iter().for_each(|s| collect_in_stmt(s, out));
-            catch_body.iter().for_each(|s| collect_in_stmt(s, out));
-            finally_body.iter().for_each(|s| collect_in_stmt(s, out));
-        }
-        Statement::Switch { cases, default, .. } => {
-            for (_, body) in cases {
-                body.iter().for_each(|s| collect_in_stmt(s, out));
-            }
-            if let Some(d) = default {
-                d.iter().for_each(|s| collect_in_stmt(s, out));
-            }
-        }
-        _ => {}
-    }
-}
+// Any object literal with a `code: "function NAME(...){...}"` property, wherever it stands:
+// `factory({ init: { code: "…" } })` too.
+struct Sources<'f>(&'f mut Found);
 
-fn collect_in_expr(expr: &Expression, out: &mut Found) {
-    if let Expression::Object { properties } = expr {
-        for p in properties {
-            let is_code =
-                matches!(&p.key, PropertyKey::Ident(k) | PropertyKey::String(k) if k == "code");
-            if is_code {
-                if let Expression::Value(Value::Constant(Constant::String(src))) = &p.value {
+impl<'a> Visitor<'a> for Sources<'_> {
+    fn visit_expression(&mut self, e: &'a Expression) {
+        if let Expression::Object { properties } = e {
+            for p in properties {
+                let (PropertyKey::Ident(k) | PropertyKey::String(k)) = &p.key else {
+                    continue;
+                };
+                let Expression::Value(Value::Constant(Constant::String(src))) = &p.value else {
+                    continue;
+                };
+                if k == "code" {
                     if let Some(name) = worklet_fn_name(src) {
-                        out.entry(name).or_default().insert(src.clone());
+                        self.0.entry(name).or_default().insert(src.clone());
                     }
                 }
             }
-            collect_in_expr(&p.value, out);
         }
-    }
-    // Recurse into nested object/array values that might hold initData.
-    match expr {
-        Expression::Array { elements } => {
-            for e in elements.iter().flatten() {
-                collect_in_expr(e, out);
-            }
-        }
-        Expression::Assignment { value, .. } => collect_in_expr(value, out),
-        _ => {}
+        self.walk_expression(e);
     }
 }
 
@@ -167,6 +119,23 @@ mod tests {
                 }],
             },
         }]
+    }
+
+    // `factory({ init: { code: "…" } })`.
+    #[test]
+    fn a_source_inside_a_calls_arguments_is_found() {
+        let Some(Statement::Assign { value, .. }) = init_data("function w1(){}").pop() else {
+            unreachable!()
+        };
+        let call = Expression::Call {
+            callee: Box::new(Expression::Value(Value::Binding(
+                crate::ir::Binding::Variable("factory".into()),
+            ))),
+            arguments: vec![value],
+        };
+        let all_ir = BTreeMap::from([(3, vec![Statement::Expr(call)])]);
+        let found = collect_worklet_sources(&all_ir, |_| 0);
+        assert_eq!(found[&0]["w1"], "function w1(){}");
     }
 
     #[test]
