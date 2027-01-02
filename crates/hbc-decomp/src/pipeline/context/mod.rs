@@ -264,6 +264,7 @@ impl PipelineContext {
                     registry.get_module_for_function(f).is_some()
                 });
             }
+            transforms::name_dynamic_imports(&mut all_ir);
             tt.end();
             log::debug!("[pipeline] import hoisting: {:.2?}", t.elapsed());
             phase.finish();

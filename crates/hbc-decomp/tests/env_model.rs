@@ -367,6 +367,32 @@ fn a_literal_closes_past_imports() {
     }
 }
 
+// `import("./x")` is a call of Metro's `asyncRequire` with the list of bundles; the app's own
+// use of that function is what it is.
+#[test]
+fn a_dynamic_import_is_one() {
+    let bundles = fixture_dir().with_file_name("bundles");
+    for v in [96, 98, 99] {
+        let hbc = bundles.join(format!("dynamic_imports.v{v}.hbc"));
+        let js = decompile(&hbc).unwrap_or_else(|e| panic!("v{v}: {e}"));
+        for line in [
+            "return import(\"HomeScreen\" /* 3 */);",
+            "return import(\"./screens/Settings\" /* 4 */);",
+            "[import(\"HomeScreen\" /* 3 */), import(\"SettingsScreen\" /* 4 */)]",
+            ".prefetch(3, dependencyMap.paths)",
+            "return asyncRequire(arg0, arg1);",
+        ] {
+            assert!(js.contains(line), "v{v}: no `{line}` in\n{js}");
+        }
+        let last = js.split("=== Module 5").nth(1).expect("the last module");
+        let own = last.split("// ===").next().unwrap_or_default();
+        assert!(
+            !own.contains("import *"),
+            "v{v}: the loader is left in\n{own}"
+        );
+    }
+}
+
 // A module's variable that holds `this` is not left with the name `self`: a module declares
 // nothing under a global's name, and reading it threw.
 #[test]

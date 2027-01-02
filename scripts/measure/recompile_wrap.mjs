@@ -2,7 +2,8 @@
 //
 // Each `// === Module N` section becomes one function named __m_N: an import is a call of the
 // loader, as is the `require` codegen binds, an export a store on the exports parameter, JSX a
-// jsx() call. With --lower (Hermes before v98, which has neither), a class becomes a function with prototype stores and an async
+// jsx() call, and `import(…)` the call Metro makes of it. With --lower (Hermes before v98, which
+// has neither), a class becomes a function with prototype stores and an async
 // function a generator whose `await` is `yield`. The result is only compiled, never run: it has
 // to hold the same names, strings and calls, not to behave the same.
 //
@@ -111,6 +112,10 @@ function wrap(p) {
           const from = s.type === 'ImportSpecifier' ? `${load}[${str(s.imported.name ?? s.imported.value)}]` : load;
           return `var ${s.local.name} = ${from};`;
         }).join(' ') || '__load(__deps[0]);';
+      // Metro's call for `import("./x")`, which hermesc does not compile: of `asyncRequire`, with
+      // the module, the list of bundles and, where the app has it, the path as written.
+      case 'ImportExpression':
+        return `__load(__deps[0])(0, __deps.paths${/^["']\.\.?\//.test(g(n.source)) ? `, ${g(n.source)}` : ''})`;
       case 'ExportAllDeclaration':
         return `${n.exported ? `__exports[${str(n.exported.name ?? n.exported.value)}] = ` : ''}__load(__deps[0]);`;
       case 'ExportDefaultDeclaration': {

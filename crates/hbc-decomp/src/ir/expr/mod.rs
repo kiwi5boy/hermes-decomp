@@ -144,6 +144,10 @@ pub enum Expression {
 // are; codegen prints the template (`transforms::builtins`).
 pub const TAGGED_TEMPLATE: &str = "__tagged_template";
 
+// The callee of `import("./x")`: an `Unknown` with this opcode. The call's arguments are the
+// module's id and, where the app has it, the path as written (`transforms::module_hoist`).
+pub const DYNAMIC_IMPORT: &str = "__dynamic_import";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectProperty {
     pub key: PropertyKey,

@@ -17,6 +17,7 @@
 //   * The exact loader callee is preserved on inject.
 
 mod detect;
+mod dynamic;
 mod hoist;
 mod kinds;
 mod lazy;
@@ -26,4 +27,5 @@ mod optional;
 #[cfg(test)]
 mod tests;
 
+pub use dynamic::name_dynamic_imports;
 pub use hoist::{hoist_module_loaders, hoist_module_loaders_checked};

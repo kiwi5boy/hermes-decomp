@@ -81,7 +81,7 @@ pub use inline::{
     note_class_method_stores, separate_own_slots_from_captures, split_same_spelled_locals,
 };
 pub use logic_simplify::simplify_logic_advanced;
-pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked};
+pub use module_hoist::{hoist_module_loaders, hoist_module_loaders_checked, name_dynamic_imports};
 pub use name_inference::infer_names;
 pub use objects::{
     close_own_stores, fold_slot_index_fills, fold_slot_index_fills_nested, open_own_stores,

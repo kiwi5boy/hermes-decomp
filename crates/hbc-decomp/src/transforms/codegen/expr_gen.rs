@@ -347,6 +347,9 @@ impl Codegen {
                 self.format_member_access(&obj, opt, property)
             }
             Expression::Call { callee, arguments } => {
+                if let Some(text) = self.dynamic_import(callee, arguments) {
+                    return text;
+                }
                 // In ESM mode, try to resolve require calls to readable require("moduleName")
                 if self.esm_mode {
                     if let Some(Load { name, id, by }) = self.resolve_load(expr) {
