@@ -287,6 +287,37 @@ class Inputs(unittest.TestCase):
         self.assertEqual(row(text.format("jsx", 2), text.format("__jsx", 2)), [])
         self.assertEqual(len(row(text.format("jsx", 2), text.format("__jsx", 3))), 1)
 
+    def test_an_import_is_of_the_module_it_names(self):
+        text = """
+            LoadFromEnvironment r0, r9, 0
+            LoadFromEnvironment r1, r9, 1
+            Call2 r2, r0, r8, r7
+            {}
+            GetById r4, r1, 0, "paths"
+            Call3 r5, r2, r8, r3, r4
+        """
+        by_index, by_id = text.format("GetByIndex r3, r1, 2"), text.format("GetByIndex r3, r1, 1")
+        count = Counter({"call": 1})
+
+        def rows(ours, deps, text=by_id):
+            app, on = {5: {1: told(by_index)}}, {5: {9: told(text)}}
+            ic.name_imports(app, deps)
+            ic.name_imports(on, {5: [-1, ours]})
+            return ic.compare([(5, ([(1, "f", count)], [(9, "f", count)]), (app[5], on[5]))])[0]
+
+        self.assertEqual(rows(12600, {5: [7, 8, 12600]}), [])
+        self.assertEqual([r[2] for r in rows(8, {5: [7, 8, 12600]})], ["call ?() - ?[12600] ?.paths"])
+        # A call not printed as an import passes the id.
+        for n in (12600, 8):
+            own = by_id.replace("GetByIndex r3, r1, 1", f"LoadConstInt r3, {n}")
+            self.assertEqual(len(rows(0, {5: [7, 8, 12600]}, own)), n == 8)
+        # Some apps pass the path as written too.
+        by_index = by_index.replace("Call3 r5, r2, r8, r3, r4", 'LoadConstString r6, "./x"\nCall4 r5, r2, r8, r3, r4, r6')
+        self.assertEqual(rows(12600, {5: [7, 8, 12600]}), [])
+        # Not known: the list is too short, or there is none.
+        self.assertEqual([r[2] for r in rows(12600, {5: [7]})], ["call ?() - ?[2] ?.paths"])
+        self.assertEqual([r[2] for r in rows(12600, {})], ["call ?() - ?[2] ?.paths"])
+
     def test_like_functions_paired_the_wrong_way_round(self):
         get = "LoadParam r0, 1\nGetById r1, r0, 0, \"{}\"\nRet r1"
         count = Counter({"get": 1})

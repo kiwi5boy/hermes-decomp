@@ -12,7 +12,7 @@ Last updated 2027-01-02. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| – | nothing |
+| `wip/import-targets` | The input comparison knows which module an `import(…)` loads: built, in the full check |
 
 ## Order of work
 

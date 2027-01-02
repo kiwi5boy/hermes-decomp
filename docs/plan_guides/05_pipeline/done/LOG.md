@@ -3,6 +3,14 @@
 Finished work, most recent first, moved here from [STATUS.md](../../STATUS.md) on 2026-12-31. Each entry is as it was
 written then: "above", "below" and the numbers are of its own date.
 
+## 2027-01-02
+
+- **The input comparison knows which module an `import(…)` loads** (`wip/import-targets`). The app passes `dependencyMap[8]` and the recompile check's wrapper passed `0`,
+  so each of the 1,141 rows about them said nothing. The wrapper now reads the module off a list of its own, as the app does, and `input_check.py` puts the module's id
+  in place of the index on both sides (the app's lists as `loader_check.py` reads them). All 1,141 rows go, no new one in any app, and four work counts of Discord with them.
+  With a wrong id planted in every import, all are seen in the other six apps that have any; in Discord all but 10 of 908: three stand in a module's body, which
+  this check leaves out, and seven are in functions it did not flag. The path as written, which some apps pass too, is left to the lost text.
+
 ## 2027-01-01
 
 - **The input comparison sees more of what a function does** (`wip/input-check-deeper`): what it tests, returns, throws and puts at a key, which parameter it uses,

@@ -18,7 +18,8 @@ const [, , input, work, size, flag] = process.argv;
 const lower = flag === '--lower';
 const parts = fs.readFileSync(input, 'utf8').split(/^(?=\/\/ === Module -?\d+)/m).filter((p) => /^\/\/ === Module -?\d/.test(p));
 
-function wrap(p) {
+// `imported`: the modules `p` imports with `import(…)`, by where `__deps` has them; 0 is every other import.
+function wrap(p, imported) {
   const ast = Parser.parse(p, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true });
   const str = JSON.stringify;
   const kids = (n) => {
@@ -113,9 +114,14 @@ function wrap(p) {
           return `var ${s.local.name} = ${from};`;
         }).join(' ') || '__load(__deps[0]);';
       // Metro's call for `import("./x")`, which hermesc does not compile: of `asyncRequire`, with
-      // the module, the list of bundles and, where the app has it, the path as written.
-      case 'ImportExpression':
-        return `__load(__deps[0])(0, __deps.paths${/^["']\.\.?\//.test(g(n.source)) ? `, ${g(n.source)}` : ''})`;
+      // the module, the list of bundles and, where the app has it, the path as written. The module
+      // is read off a list of ours, as the app reads it off its own: wrap.json has the ids printed
+      // beside the names, for input_check.py. Without one it is no module's.
+      case 'ImportExpression': {
+        const id = Number(p.slice(n.source.end, n.end).match(/\/\* (\d+) \*\//)?.[1] ?? -1);
+        const at = imported.indexOf(id, 1) > 0 ? imported.indexOf(id, 1) : imported.push(id) - 1;
+        return `__load(__deps[0])(__deps[${at}], __deps.paths${/^["']\.\.?\//.test(g(n.source)) ? `, ${g(n.source)}` : ''})`;
+      }
       case 'ExportAllDeclaration':
         return `${n.exported ? `__exports[${str(n.exported.name ?? n.exported.value)}] = ` : ''}__load(__deps[0]);`;
       case 'ExportDefaultDeclaration': {
@@ -178,6 +184,7 @@ function wrap(p) {
 }
 
 const failed = [];
+const imports = {};
 let batch = [];
 let count = 0;
 const flush = () => {
@@ -186,12 +193,14 @@ const flush = () => {
 };
 for (const p of parts) {
   const id = Number(p.match(/^\/\/ === Module (-?\d+)/)[1]);
+  const imported = [-1];
   try {
-    batch.push([id, `globalThis["m${id}"] = function __m_${String(id).replace("-", "n")}(__load, __exports, __deps) {\n${wrap(p)}\n};\n`]);
+    batch.push([id, `globalThis["m${id}"] = function __m_${String(id).replace("-", "n")}(__load, __exports, __deps) {\n${wrap(p, imported)}\n};\n`]);
   } catch (e) {
     failed.push([id, String(e.message).slice(0, 120)]);
   }
+  if (imported.length > 1) imports[id] = imported;
   if (batch.length >= Number(size)) flush();
 }
 flush();
-fs.writeFileSync(`${work}/wrap.json`, JSON.stringify({ modules: parts.length, batches: count, failed }));
+fs.writeFileSync(`${work}/wrap.json`, JSON.stringify({ modules: parts.length, batches: count, failed, imports }));

@@ -29,12 +29,14 @@ NO_RESULT = ("Put", "Store", "J", "Define", "Throw", "Ret", "TryPut", "Switch", 
 NUMBER = re.compile(r"-?\d+$")
 
 
-def read_functions(path):
-    """Each function's instructions: (opcode, operands), strings left out."""
+def read_functions(path, last=None):
+    """Each function's instructions: (opcode, operands), strings left out. None past function `last`."""
     functions, now = {}, None
     with open(path, encoding="utf8", errors="replace") as f:
         for line in f:
             if line.startswith("function "):
+                if last is not None and last in functions:
+                    break
                 now = functions.setdefault(int(line.split(None, 2)[1].rstrip(":")), [])
                 continue
             op, _, rest = line.strip().partition(" ")

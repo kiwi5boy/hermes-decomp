@@ -17,6 +17,9 @@ way too and printed `mod.fn(x)`: those are left out.
 `param arg1` is a parameter the app's function uses and ours does not; `test`, `return`, `throw`, `own.key`,
 `put[3]` and `jsx` are what a function does with a value where it compares and calls nothing.
 
+`call ?() - ?[12600] ?.paths` is `import("./x")` as Metro writes it, with the id of the module it loads
+in place of where the module's list has it. The path as written, which some apps pass too, is left out.
+
 What it cannot follow is `?`, which fits anything: a value from an environment, a module, an object
 literal, a register filled differently on two ways. So a row means two known values differ. Most
 are hermesc's doing all the same (a value read again or kept, a branch folded), hence the lists.
@@ -63,6 +66,7 @@ CONSTANTS = {
 }
 LABEL = re.compile(r"(L\d+):$")
 REGISTER = re.compile(r"r\d+$")
+AN_INDEX = re.compile(r"\?\[(\d+)\]")
 # These name a register first and do not write it.
 WRITES_NONE = re.compile(
     r"J|Put|Store|Ret|Throw|Define|Debugger|Switch|Unreachable|IteratorClose|SaveGenerator|StartGenerator"
@@ -478,6 +482,8 @@ def called(f, this, args):
         this = "-"
     if f in (UNKNOWN, "require") and len(args) == 1 and A_MODULE.match(args[0]):
         return None
+    if len(args) == 3 and args[1] == "?.paths":
+        args = args[:2]
     if f.endswith(".apply") and len(args) == 2:
         return ("apply", f, this, *args)
     if f.rsplit(".", 1)[-1] in OTHER_FORM:
@@ -664,6 +670,21 @@ def functions(lines, module_of):
             body.append(line)
     close()
     return dict(out)
+
+
+def name_imports(side, deps):
+    """Put the module an `import("./x")` loads in place of where the module's list of dependencies has
+    it: `asyncRequire(?[8], ?.paths)` is of `?[12600]`. `deps` is the app's lists, or for our text
+    those recompile_wrap.mjs made. A call of ours not printed as an import has the id itself."""
+    for m, fs in side.items():
+        for facts in fs.values():
+            for x in [x for x in facts or () if "?.paths" in x[1:]]:
+                at = x.index("?.paths") - 1
+                i, known = AN_INDEX.fullmatch(x[at]), deps.get(m) or ()
+                of = x[at] if x[at].isdigit() else known[int(i[1])] if i and int(i[1]) < len(known) else None
+                if x[0] == "call" and of is not None:
+                    y = (*x[:at], f"?[{of}]", *x[at + 1 :])
+                    facts[y] = facts.get(y, 0) + facts.pop(x)
 
 
 def app_pieces(dis, count):
