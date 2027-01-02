@@ -12,7 +12,7 @@ Last updated 2027-01-01. The open items that could be counted in the nine apps o
 
 | Branch | What |
 |---|---|
-| none | |
+| `wip/defaults-left` | Parameter defaults that stood below something; its full check waits for approval of longer work-count and input lists |
 
 ## Order of work
 
@@ -20,12 +20,11 @@ Wrong code first, then what tells us about wrong code, then speed, then readabil
 known fault left. Closure naming is one subsystem, so its branches run one after another; the rest may run beside them.
 
 1. **Speed, what is left:** nothing large and simple; see Speed below for the two things known.
-2. **Parameter defaults still in the body,** under 40 functions.
-3. **Object literals that stay open:** read what is left before changing anything.
-4. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
-5. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
+2. **Object literals that stay open:** read what is left before changing anything.
+3. **Generators:** native `for await`, v96 array patterns with a rest element, then one lifter in place of two (G5) and the leftovers in lifted bodies (G6).
+4. **Naming:** accesses the scope graph doesn't place (A2c3), then the rest of A3, then readable names for `fn31451_of`, then a copied `first1` that
    keeps its name over a better one (about 20 in Discord, `product` and `width` among them).
-6. **Write path:** string packing P3a, the measurement P3 waits for.
+5. **Write path:** string packing P3a, the measurement P3 waits for.
 
 Not in line: rows marked parked, research or blocked, and the minor ones with no app case.
 
@@ -70,7 +69,7 @@ This code parses and does something else, or may.
 
 | Item | Where | State | Latest numbers |
 |---|---|---|---|
-| Parameter defaults still in the body: one built with branches of its own, one below a destructured parameter (`f({ a }, t = Date.now())`), one that is no literal below other code, and a class constructor's in a native class on v99. The function's `length` is then one too high | `pipeline/context/param_defaults.rs`, `default_steps.rs` | open, minor | under 40 functions, Expensify 911 among them. Babel's `arguments[N] === undefined` left: Mattermost 190, CoachRX 2.1.230 59, Equinox 46, Rocket.Chat 27, Status 10, Expensify 1; how many are defaults was not read for the first two and Status |
+| Parameter defaults still in the body: built with branches of their own, guarded by "Trying to call a non-function", or a class constructor's in a native class on v99. The function's `length` is then one too high | `pipeline/context/param_defaults.rs`, `arguments_defaults.rs`, `default_steps.rs` | open, minor | 61 tests of `arguments[N]` left in the nine apps, hand-written checks among them (Rocket.Chat 21, Equinox 12, Mattermost 10) |
 | Imports placed after a module's early `return` always load | `module_hoist/` | open, minor | – |
 | `x++` whose value is not known to be a number, nor a BigInt, and that has no `++` form prints `+x + 1`: a BigInt throws there | `codegen/expr_gen.rs`, `transforms/numeric.rs` | open, no case known | of the modules that name BigInt in four apps, all 40 or so sites count places |
 | `for (const x of …)` over a slot of the function's own prints one variable a round, where the bytecode has one for the loop; seen only through a closure kept past the round | none yet | open, minor: the source most likely had `const` | v96, v98 and v99, in a snippet |
